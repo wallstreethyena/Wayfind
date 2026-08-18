@@ -414,3 +414,8 @@ node scripts/check-rail-routes.mjs
 # (c) every rail must actually SELECT — six of fifteen once led with the same
 #     place because an unfiltered rail is a perfectly valid duplicate.
 node scripts/test-rail-select.mjs
+
+# WF-006 / WF-008 / WF-009 / WF-010 / WF-011 — partner geo, sitemap membership, landmarks, nested interactives
+node scripts/test-partner-geo.mjs
+node scripts/check-sitemap.mjs
+node scripts/check-one-main.mjs
