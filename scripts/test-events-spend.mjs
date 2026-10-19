@@ -52,6 +52,9 @@ async function routeWith({ cacheValue = null, spendAllowed = false }) {
     const tripBreaker = async () => {};
     const classifyProviderFailure = () => null;
     const BREAKER_COOLDOWN_MS = 1000;
+    // 2026-10-19: read-time MLB first-pitch correction (lib/mlbGameTimes.js) is
+    // pure pass-through here; it is tested in scripts/test-site-fixes-20261019.mjs.
+    const reconcileMlbGames = async (events) => events;
     const eventProviderCap = () => globalThis.__eventsSpend.cap;
     const eventProviderSpendAllow = async () => {
       globalThis.__eventsSpend.grants++;

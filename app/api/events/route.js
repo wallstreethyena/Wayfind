@@ -21,6 +21,7 @@ import { fetchCuratedEvents, CURATED_REACH_MI, CURATED_SOURCE } from "../../../l
 import { cget, cset, DAY } from "../../../lib/serverCache";
 import { breakerOpen, tripBreaker, classifyProviderFailure, BREAKER_COOLDOWN_MS } from "../../../lib/providerHealth.js";
 import { eventProviderCap, eventProviderSpendAllow } from "../../../lib/eventProviderSpend.js";
+import { reconcileMlbGames } from "../../../lib/mlbGameTimes.js";
 
 function isoNowZ() {
   return new Date().toISOString().slice(0, 19) + "Z";
@@ -765,7 +766,18 @@ async function withDeadline(provider, promise, ms = PROVIDER_TIMEOUT_MS) {
 // feed (the Columbus, OH poster). Cached payloads built before the rule may hold
 // out-of-state rows, so the key moves.
 const EVENTS_FEED_RULES = "florida-v1";
-async function aggregateEvents({ lat, lng, keyword, radius, city }) {
+// 2026-10-19 — Florida MLB home games take first pitch and title from MLB's
+// own schedule at READ time, so a 21-day cached row carrying Ticketmaster's
+// "If Necessary" placeholder (17:00 for ALCS Game 6; real first pitch 8:08 PM
+// ET) is corrected without changing the cache rules. See lib/mlbGameTimes.js.
+async function aggregateEvents(input) {
+  const payload = await aggregateEventsRaw(input);
+  if (payload && Array.isArray(payload.events) && payload.events.length) {
+    payload.events = await reconcileMlbGames(payload.events);
+  }
+  return payload;
+}
+async function aggregateEventsRaw({ lat, lng, keyword, radius, city }) {
   let evK = null;
   const todayStr = today();
   // Same rule as validateEvent: a running event stays until its LAST day.
