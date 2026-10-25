@@ -42,6 +42,7 @@ const SPEC_RAILS = [
   ["boat-parades", "Boat Parades & Coastal Traditions", "BOAT PARADES"],
   ["parades", "Christmas Parades", "PARADES"],
   ["shows-outings", "Shows, Historic Homes & Holiday Outings", "SHOWS"],
+  ["candlelight", "Candlelight Concerts", "CANDLELIGHT"],
   ["popup-bars", "Christmas Bars & Themed Dining", "BARS & DINING"],
   ["seasonal-food", "Christmas Treats & Seasonal Drinks", "FESTIVE BITES"],
   ["parties", "Christmas Parties", "PARTIES"],
@@ -53,7 +54,7 @@ const noDash = (s) => !/[—–]| - /.test(String(s || ""));
 
 // ── 1. The definitions ──────────────────────────────────────────────────────
 ok(Array.isArray(CHRISTMAS_INTENT_RAIL_DEFS) && Object.isFrozen(CHRISTMAS_INTENT_RAIL_DEFS), "rail definitions are a frozen array");
-ok(CHRISTMAS_INTENT_RAIL_DEFS.length === 9, "exactly nine rail definitions");
+ok(CHRISTMAS_INTENT_RAIL_DEFS.length === 10, "exactly ten rail definitions");
 SPEC_RAILS.forEach(([id, title], i) => {
   const def = CHRISTMAS_INTENT_RAIL_DEFS[i];
   ok(def && def.id === id && def.title === title, `definition ${i + 1} is ${id} / "${title}" (got ${JSON.stringify(def)})`);
@@ -107,10 +108,10 @@ const placeFixture = () => BAR_IDS.map((id, i) => ({
 const classify = (id) => christmasEventRail(events.find((e) => e.event_id === id));
 for (const id of THEME_PARK_IDS) ok(classify(id) === "theme-parks", `theme park event ${id} classifies as theme-parks through the explicit map (got ${classify(id)})`);
 ok(classify("x-show-2026") === "shows-outings" && classify("x-party-2026") === "parties" && classify("x-train-2026") === "theme-parks", "an explicit christmas_rail wins over the name");
-ok(christmasEventRail(ev("x-bad-rail", "Christmas Lights", "2026-12-01", "2026-12-02", { christmas_rail: "beaches" })) === null, "an explicit rail that is not one of the nine is refused, never guessed");
+ok(christmasEventRail(ev("x-bad-rail", "Christmas Lights", "2026-12-01", "2026-12-02", { christmas_rail: "beaches" })) === null, "an explicit rail that is not one of the ten is refused, never guessed");
 ok(christmasEventRail(ev("x-spooky", "Halloween Trail", "2026-12-01", "2026-12-02", { christmas_rail: "lights" })) === null, "a Halloween name is refused even with an explicit rail");
 ok(CHRISTMAS_EVENT_RAIL["mvmcp-2026"] === "theme-parks" && CHRISTMAS_EVENT_RAIL["jollywood-nights-2026"] === "theme-parks" && !Object.values(CHRISTMAS_EVENT_RAIL).filter((r) => r === "parties").length && CHRISTMAS_EVENT_RAIL["cocoa-beach-holiday-boat-parade-2026"] === "boat-parades" && CHRISTMAS_EVENT_RAIL["winter-park-christmas-parade-2026"] === "parades", "existing wf_events rows carry an explicit rail");
-ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "every mapped rail is one of the nine");
+ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "every mapped rail is one of the ten");
 ok(classify("sarasota-boat-parade-2026") === "boat-parades" && classify("lighted-regatta-2026") === "boat-parades", "an unmapped boat parade or regatta falls back to boat-parades");
 ok(classify("both-words-2026") === "boat-parades", "an event matching boat parade AND lights is claimed once, by boat-parades");
 ok(classify("town-parade-2026") === "parades", "an unmapped Christmas parade falls back to parades");
@@ -125,7 +126,7 @@ ok(christmasEventRail(null) === null, "null event classifies as null");
 
 // ── 4. Composition ──────────────────────────────────────────────────────────
 const composed = composeChristmasIntentRails(events, placeFixture(), { ...SARASOTA, today: TODAY });
-ok(Array.isArray(composed.rails) && composed.rails.length === 9, "nine rails come back");
+ok(Array.isArray(composed.rails) && composed.rails.length === 10, "ten rails come back");
 SPEC_RAILS.forEach(([id, title], i) => {
   const rail = composed.rails[i];
   ok(rail && rail.id === id && rail.title === title, `rail ${i + 1} is ${id} with the exact title`);
@@ -149,8 +150,8 @@ ok(new Set(allIds).size === allIds.length, `no card appears in two rails (${allI
 for (const r of composed.rails) ok(new Set(r.cards.map((c) => c.id)).size === r.cards.length, `${r.id}: no repeated card inside the rail`);
 ok(composed.rails.every((r) => r.cards.every((c) => c.kind === "place" || c.kind === "event")), "every card is a place or an event");
 const noEvents = composeChristmasIntentRails([], [], { ...SARASOTA, today: TODAY });
-ok(noEvents.rails.length === 9 && noEvents.rails.every((r) => r.cards.length === 0 && r.fallbackUsed === false), "no inventory still returns nine empty rails, never fewer");
-ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.length === 9, "no location still returns nine rails");
+ok(noEvents.rails.length === 10 && noEvents.rails.every((r) => r.cards.length === 0 && r.fallbackUsed === false), "no inventory still returns ten empty rails, never fewer");
+ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.length === 10, "no location still returns ten rails");
 
 // Hospitality gets its own local shelf without becoming a market, a party,
 // or a destination exception. The existing Christmas grouping law still wins.
@@ -248,9 +249,9 @@ ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.l
 
 // ── 4c. The research data (EXECUTED; deep checks in check-christmas-research) ─
 {
-  ok(CHRISTMAS_PUBLISHED_RESEARCH.length >= 450 && CHRISTMAS_PUBLISHED_RESEARCH.every((r) => SPEC_IDS.includes(christmasEventRail(r))), `every published research listing carries one of the nine rails (${CHRISTMAS_PUBLISHED_RESEARCH.length})`);
+  ok(CHRISTMAS_PUBLISHED_RESEARCH.length >= 450 && CHRISTMAS_PUBLISHED_RESEARCH.every((r) => SPEC_IDS.includes(christmasEventRail(r))), `every published research listing carries one of the ten rails (${CHRISTMAS_PUBLISHED_RESEARCH.length})`);
   ok(Object.keys(CHRISTMAS_CITY_POINTS).length > 200 && Object.values(CHRISTMAS_CITY_POINTS).every(([la, ln]) => la > 24.3 && la < 31.1 && ln > -87.7 && ln < -79.8), "the Census city points are all in Florida");
-  ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "the fallback rail map only names the nine rails");
+  ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "the fallback rail map only names the ten rails");
 }
 
 // ── 5. Copy (EXECUTED) ──────────────────────────────────────────────────────
@@ -325,7 +326,7 @@ ok(Object.isFrozen(CHRISTMAS_RAIL_GUIDE_SLUGS), "the rail to guide map is frozen
 const EXPECT_SLUG = { lights: "florida-holiday-nights-out-2026", "theme-parks": "florida-theme-park-christmas-2026", "boat-parades": "florida-christmas-boat-parades-2026" };
 ok(JSON.stringify(CHRISTMAS_RAIL_GUIDE_SLUGS) === JSON.stringify(EXPECT_SLUG), "lights, theme parks and boat parades link their guide; the other rails have none");
 const withGuides = withChristmasGuides(composed.rails, "2026-12-01");
-ok(withGuides.length === 9 && withGuides.every((r, i) => r.id === composed.rails[i].id && r.cards === composed.rails[i].cards), "attaching guides keeps the nine rails, order and cards");
+ok(withGuides.length === 10 && withGuides.every((r, i) => r.id === composed.rails[i].id && r.cards === composed.rails[i].cards), "attaching guides keeps the ten rails, order and cards");
 for (const r of withGuides) {
   if (!EXPECT_SLUG[r.id]) { ok(!r.guide, `${r.id}: no guide`); continue; }
   ok(!!r.guide && r.guide.slug === EXPECT_SLUG[r.id], `${r.id}: gets its own guide ${EXPECT_SLUG[r.id]} (got ${r.guide && r.guide.slug})`);
@@ -417,7 +418,7 @@ ok(christmasEventRail(live("Fall Harvest Lights Night", "2026-11-21", "2026-11-2
 
 // ── 6f. Short card labels: the red pill never truncates ────────────────────
 {
-  ok(Object.isFrozen(CHRISTMAS_CARD_LABELS) && Object.keys(CHRISTMAS_CARD_LABELS).length === 9, "nine frozen card labels");
+  ok(Object.isFrozen(CHRISTMAS_CARD_LABELS) && Object.keys(CHRISTMAS_CARD_LABELS).length === 10, "ten frozen card labels");
   for (const [id, , want] of SPEC_RAILS) {
     const label = CHRISTMAS_CARD_LABELS[id];
     ok(label === want && label.length <= 14, `${id}: card label is the short "${want}" (<= 14 chars; got "${label}")`);
@@ -513,12 +514,12 @@ const route = read("app/api/events/christmas/route.js");
 ok(/christmas-intents:v\d+:/.test(route), "the route has its own christmas cache key");
 ok(!/googleapis|maps\.google|places\.googleapis|fetch\(/.test(route), "the route makes no network fetch and no Google call (owned Supabase reads only)");
 ok(/\.from\("wf_inventory"\)/.test(route) && /fetchCuratedEvents\(/.test(route), "the route reads wf_inventory and wf_events");
-ok(/rails\?\.length === 9/.test(route), "the route's cache gate requires exactly nine rails");
+ok(/rails\?\.length === 10/.test(route), "the route's cache gate requires exactly ten rails");
 const comp = read("app/components/ChristmasIntentRails.js");
-ok(/result\.rails\.length !== RAIL_COUNT/.test(comp) && /RAIL_COUNT = 9/.test(comp), "the component requires exactly nine rails");
+ok(/result\.rails\.length !== RAIL_COUNT/.test(comp) && /RAIL_COUNT = 10/.test(comp), "the component requires exactly ten rails");
 ok(/<RailGuideSlot railId=\{rail\.id\} guide=\{rail\.guide/.test(comp) && !/GuideRailCollection|<aside/.test(comp), "each rail puts its own guide third inside its own track, nothing between rails (static; owner rule 2026-10-08)");
 ok(/onTrack=\{onTrack\}/.test(comp) && /"guide_open", props/.test(read("app/components/RailGuideSlot.js")) && /rail: railId/.test(read("app/components/RailGuideSlot.js")), "a guide click is tracked as guide_open with the rail and slug (static)");
-ok(/christmas-intents:v10:/.test(route) && /mergeChristmasResearch\(rows \|\| \[\]\)/.test(route) && /mergedRows\.filter\(/.test(route) && /enrichChristmasEvent\(e, inventoryById\)/.test(route) && /withChristmasGuides\(composed\.rails, today\)/.test(route), "the route bumps its cache key, merges the research data at read time, enriches and attaches guides server side (static)");
+ok(/christmas-intents:v11:/.test(route) && /mergeChristmasResearch\(rows \|\| \[\]\)/.test(route) && /mergedRows\.filter\(/.test(route) && /enrichChristmasEvent\(e, inventoryById\)/.test(route) && /withChristmasGuides\(composed\.rails, today\)/.test(route), "the route bumps its cache key, merges the research data at read time, enriches and attaches guides server side (static)");
 ok(/christmasEventCard\(e, \{ today, inventory: inventoryById\.get\(e\.place_id\) \|\| null, pageSlugs, byDealId \}\)/.test(route), "every event card is built by the shared christmasEventCard (static; executed in check-christmas-research)");
 ok(/from "\.\.\/\.\.\/lib\/christmasCardCopy\.js"/.test(comp) && !/lib\/christmasIntentRails|lib\/christmasDiscoveries2026|lib\/christmasPool/.test(comp) && !/^\s*import/m.test(read("lib/christmasCardCopy.js")), "the client component imports only the client safe card copy, so the registry never ships to the browser (static; production chunks are swept after the build)");
 ok(!/directionsUrl|fallSkin|isSpookyCard|spookySkin|wf-fall/.test(comp), "the component wears no fall or spooky skin and no Directions button");

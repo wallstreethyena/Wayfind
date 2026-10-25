@@ -55,6 +55,7 @@ const cases = [
   [{ name: "Ordinary restaurant", halloweenRail: "decorated-bars" }, "decorated-bars"],
   [{ name: "Verified Treats", halloween_rail: "themed-food" }, "themed-food"],
   [{ name: "Ordinary restaurant", halloweenRail: "festivals" }, null],
+  [{ name: "Candlelight: A Haunted Evening of Halloween Classics", subcategory: "candlelight-concert", tags: ["halloween", "candlelight"] }, "candlelight"],
 ];
 for (const [card, expected] of cases) ok(halloweenCardRail(card) === expected, `classifies ${card.name}`);
 const event = (id, extras = {}) => ({ id, kind: "event", name: `${id} Halloween party`, start_date: "2026-10-13", end_date: "2026-10-31", distMi: 5, ...extras });
@@ -62,7 +63,7 @@ const source = [{ cards: [event("soon"), event("old", { end_date: "2026-10-12" }
 const before = JSON.stringify(source);
 const rails = composeHalloweenRails(source, "2026-10-13");
 const ids = (id) => rails.find((rail) => rail.id === id).cards.map((card) => card.id);
-ok(rails.length === 9 && new Set(rails.map((rail) => rail.id)).size === 9, "exactly nine unique rails");
+ok(rails.length === 10 && new Set(rails.map((rail) => rail.id)).size === 10, "exactly ten unique rails");
 ok(HALLOWEEN_INTENT_RAIL_DEFS.every((rail) => rail.deck.split(/\s+/).length <= 8), "concise decks");
 ok(ids("festivals").length === 5, "eligible primary inventory only");
 for (const id of ["old", "late", "cancelled", "exhausted", "after", "duplicate2"]) ok(!ids("festivals").includes(id), `excludes ${id}`);

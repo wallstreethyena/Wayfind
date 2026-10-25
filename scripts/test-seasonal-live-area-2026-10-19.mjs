@@ -40,6 +40,9 @@ const FALL_RAIL = {
   "oldsmar-haunted-happenings-2026": "family",
   "folly-farm-fright-nights-2026": "haunts",
   "bloomingdale-square-trick-or-treat-2026": "family",
+  "tampa-candlelight-halloween-classics-2026": "date-night",
+  "savor-st-pete-food-and-wine-festival-2026": "festivals",
+  "st-pete-country-fest-2026": "festivals",
 };
 const HALLOWEEN_RAIL = {
   "dinosaur-world-jurassic-haunt-2026": "family",
@@ -58,6 +61,9 @@ const HALLOWEEN_RAIL = {
   "oldsmar-haunted-happenings-2026": "family",
   "folly-farm-fright-nights-2026": "haunts",
   "bloomingdale-square-trick-or-treat-2026": "family",
+  "tampa-candlelight-halloween-classics-2026": "candlelight",
+  "savor-st-pete-food-and-wine-festival-2026": null,
+  "st-pete-country-fest-2026": null,
 };
 const PLACE = {
   "dinosaur-world-jurassic-haunt-2026": "ChIJleFCpOE03YgR_W7zvLgzvVQ",
@@ -76,6 +82,9 @@ const PLACE = {
   "oldsmar-haunted-happenings-2026": "ChIJV66wZBXswogRrM3FN9_qikA",
   "folly-farm-fright-nights-2026": "ChIJoakkImnuwogRj5Szyimd6b8",
   "bloomingdale-square-trick-or-treat-2026": "ChIJU4LV-XbSwogRmb2VHDNtVuk",
+  "tampa-candlelight-halloween-classics-2026": "ChIJo-8jH13EwogRuKIb6MNc2aA",
+  "savor-st-pete-food-and-wine-festival-2026": "ChIJESS-JgvhwogRnfB1lK46okc",
+  "st-pete-country-fest-2026": "ChIJESS-JgvhwogRnfB1lK46okc",
 };
 // Family radius is 27 miles, so the two Sarasota trunk-or-treats are true at
 // a Sarasota viewer and absent for downtown Tampa. That is the radius, not a miss.
@@ -83,7 +92,7 @@ const TAMPA_FALL = Object.keys(FALL_RAIL).filter((id) => id !== "sahib-shrine-tr
 const SARASOTA = { lat: 27.3364, lng: -82.5307 };
 
 check("live-area rows are trusted, pinned, photo-backed and still upcoming on Oct 19", () => {
-  assert.equal(FALL_LIVE_AREA_2026_10_19.length, 16);
+  assert.equal(FALL_LIVE_AREA_2026_10_19.length, 19);
   for (const row of FALL_LIVE_AREA_2026_10_19) {
     assert.equal(FALL_DISCOVERY_RAIL[row.event_id], FALL_RAIL[row.event_id], row.event_id);
     assert.equal(fallEventRail(row), FALL_RAIL[row.event_id], row.event_id);
@@ -116,6 +125,7 @@ check("Tampa Fall and Halloween rails place each in-range live-area card on its 
   assert.ok(idsOf(sarasota.rails, "family").includes("robert-taylor-trunk-or-treat-2026"));
   const halloween = composeHalloweenRails(fall.rails, TODAY);
   for (const id of TAMPA_FALL) {
+    if (!HALLOWEEN_RAIL[id]) continue;
     assert.ok(idsOf(halloween, HALLOWEEN_RAIL[id]).includes(id), `${id} missing from Halloween ${HALLOWEEN_RAIL[id]}`);
   }
   assert.ok(idsOf(halloween, "last-minute").includes("ami-mangrove-murders-paddle-2026"));
@@ -148,7 +158,7 @@ function xmasRails(today) {
 }
 
 check("eight Christmas rows are confirmed, in the Nov 15 window, and photo-backed", () => {
-  assert.equal(RAW.length, 770);
+  assert.equal(RAW.length, 775);
   for (const [id, expect] of Object.entries(XMAS)) {
     const raw = RAW.find((row) => row.id === id);
     assert.ok(raw, id);
@@ -180,6 +190,11 @@ const XMAS_MORE = {
   "sarasota-art-museum-barker-holiday-2026": { rail: "shows-outings", place: "ChIJx1DBNl1Aw4gR6Zi9XjSh7r4", start: "2026-12-17" },
   "boyd-hill-smores-with-santa-2026": { rail: "shows-outings", place: "ChIJDa6Sb_4dw4gRvC9L3jFeVfo", start: "2026-12-12" },
   "vinoy-park-holiday-movie-2026": { rail: "shows-outings", place: "ChIJESS-JgvhwogRnfB1lK46okc", start: "2026-12-12" },
+  "seminole-heights-candlelight-carols-2026": { rail: "candlelight", place: "ChIJY8ox6qHGwogRuVDBPjx0laE", start: "2026-12-18" },
+  "tampa-centro-asturiano-candlelight-christmas-2026": { rail: "candlelight", place: "ChIJo-8jH13EwogRuKIb6MNc2aA", start: "2026-12-19" },
+  "st-pete-first-baptist-candlelight-christmas-2026": { rail: "candlelight", place: null, start: "2026-12-19" },
+  "clearwater-karol-hotel-candlelight-christmas-2026": { rail: "candlelight", place: null, start: "2026-12-12" },
+  "sarasota-st-boniface-candlelight-christmas-2026": { rail: "candlelight", place: null, start: "2026-12-18" },
 };
 
 check("ten more confirmed Christmas rows stay in the window and off the Florida catchall", () => {

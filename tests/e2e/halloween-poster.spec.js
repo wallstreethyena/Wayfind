@@ -7,7 +7,7 @@ const HALLOWEEN = [
   ['haunts', 'Haunted Houses & Fright Nights'], ['farms', 'Pumpkin Patches & Fall Farms'],
   ['corn-mazes', 'Corn Mazes'], ['family', 'Halloween With the Kids'],
   ['festivals', 'Halloween Festivals & Parties'], ['ghost-tours', 'Ghost Tours & Haunted History'],
-  ['last-minute', 'Last Minute Halloween Plans'],
+  ['candlelight', 'Candlelight Concerts'], ['last-minute', 'Last Minute Halloween Plans'],
 ];
 const FALL = ['food', 'farms', 'theme-parks', 'haunts', 'family', 'oktoberfest', 'date-night', 'festivals', 'photos', 'day-trips'].map(id => [id, `Fall fixture ${id}`]);
 const countFor = id => ['haunts', 'decorated-bars'].includes(id) ? 25 : 1;
@@ -75,7 +75,7 @@ for (const width of [390, 768, 1440]) {
     const urlBefore = page.url();
     await poster.locator('button.wf8-tlink').click();
     for (const [, title] of HALLOWEEN) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(9);
+    await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(10);
     expect(page.url()).toBe(urlBefore);
     expect(await page.evaluate(() => window.__halloweenDocument)).toBe('same-document');
     const haunts = page.locator('[data-rail="halloween-intent-haunts"]');
@@ -131,7 +131,7 @@ for (const width of [390, 768, 1440]) {
     await page.getByRole('button', { name: '✕ Close', exact: true }).click();
     await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(0);
     await poster.locator('button.wf8-tlink').click();
-    await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(9);
+    await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(10);
     await page.locator('[data-id="augtober"] button.wf8-tlink').click();
     await expect(page.locator('[data-rail^="fall-intent-"]')).toHaveCount(10);
     await expect(page.locator('[data-rail^="halloween-intent-"]')).toHaveCount(0);
@@ -139,6 +139,6 @@ for (const width of [390, 768, 1440]) {
     expect(errors).toEqual([]);
     expect(network.every(url => /https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(url))).toBe(true);
     assertContained(containment, expect);
-    console.log(JSON.stringify({ width: await page.evaluate(() => innerWidth), cards: geometries, eventPaging: 25, placePaging: 25, rails: 9 }));
+    console.log(JSON.stringify({ width: await page.evaluate(() => innerWidth), cards: geometries, eventPaging: 25, placePaging: 25, rails: 10 }));
   });
 }

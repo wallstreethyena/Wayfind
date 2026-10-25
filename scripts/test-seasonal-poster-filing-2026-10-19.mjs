@@ -53,7 +53,7 @@ ok(pendingDecision("K045").status === "flagged" && pendingDecision("K045").conte
 ok(pendingDecision("K027").status === "flagged" && pendingDecision("K027").content === "unstated", "Dracula A Comedy of Terrors is not Halloween-named and is not moved");
 ok(pendingDecision("K057").status === "ok" && pendingDecision("K057").target === "fall" && pendingDecision("K057").move == null && pendingDecision("K057").onHalloween === false, "Day of the Dead keeps its fall label and is already only on Fall");
 ok(pendingDecision("K029").status === "ok" && pendingDecision("K029").move == null && pendingDecision("K029").onHalloween === false, "Neighborhood Fall Festival is already a Fall-only card");
-ok(live.every((row) => byEvent.get(row.event_id).status === "flagged" && byEvent.get(row.event_id).move == null), "all 15 live-area cards carry both labels and stay where they are");
+ok(live.every((row) => byEvent.get(row.event_id).move == null && (row.tags.includes("halloween") ? byEvent.get(row.event_id).status === "flagged" : byEvent.get(row.event_id).status === "ok" && byEvent.get(row.event_id).target === "fall")), "all live-area cards stay where they are (dual-labeled Halloween cards flagged, Fall-only festivals ok)");
 
 const exclusiveHaunt = {
   event_id: "synthetic-exclusive-haunt",

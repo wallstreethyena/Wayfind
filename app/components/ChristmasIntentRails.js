@@ -31,7 +31,7 @@ const TICKET_SURFACE = "christmas_intent_rail";
 
 const COLORS = { text: "#FFF7ED", muted: "#A99FA8" };
 export const CHRISTMAS_LOAD_TIMEOUT_MS = 10000;
-const RAIL_COUNT = 9;
+const RAIL_COUNT = 10;
 const compact = (value) => Number(value) >= 1000 ? Math.round(Number(value) / 100) / 10 + "k" : String(Number(value) || 0);
 
 function eventChips(card, { onOpenVenue = null, today = "" } = {}) {
