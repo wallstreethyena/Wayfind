@@ -15,6 +15,7 @@ import {
   hauntCopyProblems,
   hauntsForFilter,
   halloweenHauntModel,
+  halloweenHauntProductSchema,
   halloweenHauntSchema,
 } from "../lib/halloweenHauntVault.js";
 import { boHauntFallback, parseBoReply, stripBoDashes, boPrompt } from "../lib/boHauntChat.js";
@@ -144,6 +145,12 @@ for (const section of hub.sections) {
   for (const link of section.links) hubStrings.push(link.label);
 }
 for (const text of hubStrings) ok(!DASH.test(text), "hub copy is dash free: " + text.slice(0, 60));
+
+const productSchema = halloweenHauntProductSchema(model);
+ok(productSchema["@type"] === "Product" && productSchema.sku === "wfFlHalloween2026", "product schema is a Product with dash free sku");
+ok(!DASH.test(productSchema.name + " " + productSchema.description + " " + productSchema.sku + " " + productSchema.brand.name), "product schema copy is dash free");
+ok(productSchema.offers && productSchema.offers["@type"] === "Offer" && productSchema.offers.price === "27.00" && productSchema.offers.priceCurrency === "USD" && productSchema.offers.availability === "https://schema.org/InStock", "product schema offer carries InStock USD price");
+ok(page.includes("halloweenHauntProductSchema(model)") && page.includes('"og:type": "product"') && page.includes('"product:price:amount": "27.00"'), "page renders Product JSON LD and Open Graph product meta tags");
 
 const schema = halloweenHauntSchema(model);
 ok(schema.numberOfItems === 19 && schema.itemListElement.length === 19, "schema lists 19 events");

@@ -233,6 +233,14 @@ const nextConfig = {
         source: "/.well-known/apple-app-site-association",
         destination: "/api/aasa",
       },
+      {
+        source: "/products/halloween-in-florida",
+        destination: "/halloween-in-florida",
+      },
+      {
+        source: "/product/halloween-in-florida",
+        destination: "/halloween-in-florida",
+      },
     ];
   },
   async redirects() {
