@@ -7,7 +7,7 @@ Christmas v4 (2026-10-13). Source: `data/christmas-2026-research.json` (752 rows
 
 To publish a watchlist row: confirm the 2026 edition and its dates on the official page, then update its state in the research data.
 
-187 watchlist rows, 36 excluded rows.
+177 watchlist rows (10 promoted to confirmed_dated on 2026-10-27), 36 excluded rows.
 
 ## Watchlist
 
@@ -60,7 +60,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Beaches Town Center Tree Lighting and Holiday Celebration | Neptune Beach | First Coast | 2026 date not posted | https://www.coab.us/2199/Holiday-Tree-Lighting |
 | Palatka Christmas Market | Palatka | First Coast | 2026 dates not posted | https://palatkachristmasmarket.com/visitor-information/ |
 | San Marco Holiday Magic (Square festival) | Jacksonville | First Coast | 2026 Holiday Magic schedule not posted by the merchants association | https://www.sanmarcomerchants.com/community/tree-lighting-ceremony-3jpah-7k3dc-5kaxm |
-| Surf Illumination (St. Augustine Beach tree lighting) | St. Augustine Beach | First Coast | 2026 date not posted on the official page; only the 2025 edition is listed | https://www.visitstaugustine.com/event/surf-illumination |
 | Candles, Carols & Carriages | Floral City | North Florida & Big Bend | Only a tour operator blog lists the date; no organizer page read | https://riverventures.com/blog/winter-festivals-events-crystal-river-citrus-county |
 | Cedar Key Dock Street Christmas Market | Cedar Key | North Florida & Big Bend | 2026 date not announced (2025 edition Dec 6, 10 AM to 4 PM) | https://cityofcedarkey.org/wp-content/uploads/12-16-2025-Commission-Meeting-Agenda-Packet.pdf |
 | Chiefland Christmas Festival and Lighted Parade | Chiefland | North Florida & Big Bend | No official Chiefland Chamber page found; only an aggregator that says 2026 not confirmed | https://www.festivalsinamerica.com/festival/chiefland-christmas-festival-chiefland |
@@ -69,7 +68,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Crystal River Christmas Tree Lighting Festival | Crystal River | North Florida & Big Bend | No city page found; aggregator only, 2026 not confirmed | https://www.festivalsinamerica.com/festival/crystal-river-christmas-tree-lighting-festival-crystal-river |
 | Holiday Stroll in Downtown Micanopy | Micanopy | North Florida & Big Bend | 2026 edition and date not announced (2025 edition was Dec 6) | https://www.visitgainesville.com/event/5th-annual-holiday-stroll-in-downtown-micanopy/ |
 | Light Up Tioga | Newberry | North Florida & Big Bend | Official Tioga Town Center page not read; text seen on an aggregator copy of the organizer announcement | https://www.tiogatowncenter.com |
-| Newberry Christmas Tree Lighting Ceremony (8th annual) | Newberry | North Florida & Big Bend | City calendar page itself not read; date seen only via an aggregator that credits the City of Newberry calendar | https://www.newberryfl.gov/calendar.aspx?EID=2384 |
 | Old Fashioned Christmas on Main Street | Trenton | North Florida & Big Bend | No official chamber page found; aggregator says 2026 not confirmed | https://www.festivalsinamerica.com/festival/old-fashioned-christmas-on-main-street-trenton |
 | A Very Niceville Christmas | Niceville | Panhandle | 2026 dates | https://nicevillefl.gov/545/A-Very-Niceville-Christmas |
 | Christmas ZOObilee | Gulf Breeze | Panhandle | 2026 ZOObilee dates | https://www.gbzoo.com/events |
@@ -92,7 +90,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Charlotte County Winter Wonderland | Port Charlotte | Southwest Florida | 2026 date | https://www.yoursun.com/charlotte/news/holiday-happenings/article_0181ca13-cfd0-4235-893b-dd32bb16b8b3.html |
 | Clewiston Christmas Tree Lighting | Clewiston | Southwest Florida | 2026 date | https://www.clewiston-fl.gov/Calendar.aspx |
 | Deck the Tower Tree Lighting Celebration | Fort Myers | Southwest Florida | Date is only on an aggregator listing; Bell Tower Shops official page not read | https://www.belltowershops.com/ |
-| Grand Illuminations at The Village Shops | Naples | Southwest Florida | Official event page not read | https://www.venetianvillage.com/ |
 | Gulf Coast Town Center 9th Annual Tree Lighting (Candy Cane Lane) | Fort Myers | Southwest Florida | Organizer page not read; date from aggregator | https://www.gulfcoasttowncenter.com/ |
 | Immokalee South Park Zocalo Tree Lighting | Immokalee | Southwest Florida | Parks department page confirming date and time | https://www.active.com/immokalee-fl/classes/imsp-tree-lighting-zocalo-2026 |
 | Mercato Tree Lighting Ceremony | Naples | Southwest Florida | 2026 date (official events page did not load) | https://www.mercatonaples.com/events |
@@ -109,11 +106,8 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | John's Pass Village Tree Lighting | Madeira Beach | Tampa Bay | 2026 date not posted; 2025 was Sat Dec 6, 6pm | https://madeirabeachfl.gov/event/johns-pass-village-tree-lighting-2/ |
 | Sponge Docks Christmas Tree Lighting | Tarpon Springs | Tampa Bay | organizer 2026 confirmation; Palm Harbor Happenings lists Thu Dec 3 2026, 5 to 6pm, year not on organizer page | https://exploretarponsprings.com/event/sponge-docks-christmas-tree-lighting/ |
 | Winter Wonderland | Clearwater | Tampa Bay | 2026 dates and location not posted; 2025 ran Nov 29 to Dec 23 | https://clearwatercommunityvolunteers.org/ccv-annual-events/winter-wonderland/ |
-| Downtown Vero Beach Tree Lighting Festival | Vero Beach | Treasure Coast & Palm Beaches | Chamber page not retrieved; Nov 21 2026, 3 to 7 PM comes from Treasure Coast Mom roundup only | https://www.indianriverchamber.com/tree-lighting-festival |
 | Royal Poinciana Plaza Surfboard Tree | Palm Beach | Treasure Coast & Palm Beaches | 2026 reveal date and designer not announced; site shows the 2025 event as passed | https://theroyalpoincianaplaza.com/event/the-holiday-reveal/ |
-| There's Snow Place Like Jupiter | Jupiter | Treasure Coast & Palm Beaches | Town page retrieved shows features but no 2026 date; Dec 12 2026, 4 to 7 PM reported only by Palm Beach Gardens Now | https://jupiter.fl.us/1703/Theres-Snow-Place-Like-Jupiter |
 | Winter in Paradise | West Palm Beach | Treasure Coast & Palm Beaches | Only the 2025 edition (Dec 6, 2025) is published; no 2026 date | https://www.wpb.org/News-Folder/News-2025/112525-Sandi-Tree-Lighting |
-| Worth Avenue Tree Lighting (Holidays on Worth) | Palm Beach | Treasure Coast & Palm Beaches | 2026 date not posted (last year was the Tuesday after Thanksgiving weekend, Dec 2, 2025) | https://worth-avenue.com/events/christmas-tree-lighting/ |
 
 ### Theme Parks, Snow, Trains & Santa
 
@@ -136,7 +130,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Water Taxi Holiday Lights Cruises | Fort Lauderdale | South Florida & Keys | Water Taxi's own 2026 booking page was not read; dates from a local news roundup only | https://fortlauderdalejournal.com/holiday-lights-and-christmas-events/ |
 | Beachcomber Trading Post Boat Parade (Lemon Bay) | Englewood | Southwest Florida | 2026 announcement | https://www.yoursun.com/charlotte/news/holiday-happenings/article_0181ca13-cfd0-4235-893b-dd32bb16b8b3.html |
 | Fort Myers Beach Christmas Boat Parade (38th annual) | Fort Myers Beach | Southwest Florida | 2026 route, time and viewing spots not posted; page notice says it carries 2025 info. No public viewing spot with a sourced coordinate | https://www.fortmyersbeach.org/events/37th-annual-boat-parade/ |
-| Holiday Boat A Long and Christmas Movie | Cape Coral | Southwest Florida | City page has not been updated to 2026; date Dec 19 is not confirmed by the city | https://www.capecoral.gov/community/special_events/holiday_boat_a_long.php |
 | St. James City Christmas Boat Parade | St. James City | Southwest Florida | No organizer page found | https://happeningnext.com/event/st-james-city-christmas-boat-parade-eid3a0e154pbv |
 | Christmas on Bridge Street and Bradenton Beach Holiday Boat Parade | Bradenton Beach | Suncoast | 2026 date and route; bradentonbeachmarina.com has no mention of the parade | https://www.amisouthend.com/ |
 | Englewood Christmas Boat Parade | Englewood | Suncoast | 2026 date and viewing spots | https://www.englewoodchamber.com/events-news/events/2025-12-20-christmas-boat-parade |
@@ -219,7 +212,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Victorian Christmas Stroll | Tampa | Tampa Bay | 2026 edition dates, hours and prices not posted; page shows 2025 run | https://www.plantmuseum.com/events/victorian-christmas-stroll |
 | YuleTides | Tampa | Tampa Bay | 2026 dates and programming not posted; page shows 2025 run Nov 28 to Jan 4 | https://www.flaquarium.org/yuletides/ |
 | Every Christmas Story Ever Told (A.C.T. Studio Theatre) | Stuart | Treasure Coast & Palm Beaches | Theatre's own page not retrieved; dates Dec 3 to 13 from a local guide | https://www.williammerchant.com/blog/treasure-coast-december-christmas-guide |
-| Santa at The Gardens Mall | Palm Beach Gardens | Treasure Coast & Palm Beaches | Mall's own page not fetched; Nov 13 6 PM arrival parade and Nov 14 to Dec 24 photos come from Palm Beach Gardens Now and Palm Beach Moms | https://www.thegardensmall.com/blog/santa-photos/ |
 
 ### Christmas Pop Up Bars (21+)
 
@@ -228,8 +220,6 @@ To publish a watchlist row: confirm the 2026 edition and its dates on the offici
 | Sippin' Santa at Shark Bar Orlando | Orlando | Central Florida | Orlando/Shark Bar does not appear on the 2026 Sippin' Santa location list read | https://www.sippinsantapopup.com/locations-2026 |
 | The Reindeer Room | Orlando | Central Florida | No 2026 dates or year on the official page | https://reindeerroomorlando.com/ |
 | Miracle in Miami (Drink Miami) at Better Days | Miami | South Florida & Keys | page does not state a year; photos from 2018 | https://www.miracleinmiami.com/ |
-| Christmas Club Pop Up Bar | Naples | Southwest Florida | Official page does not state the year or the 2026 opening date; Visit Naples listing still shows Nov 19, 2025 to Jan 3, 2026 | https://theoasisnaples.com/26523-2/ |
-| Christmas Club Pop Up at The Oasis | Naples | Southwest Florida | 2026 announcement | https://www.visitnaplesfl.com/event/christmas-club-pop-up |
 | Santa's Cove at Morgan's Cove | St. Petersburg | Tampa Bay | 2026 return not announced; 2025 ran all December, 21+, walk in only | https://morganscovetampa.com/set-sail-for-santas-cove-all-december-long/ |
 | Xmas Bar St. Pete | St. Petersburg | Tampa Bay | 2026 opening not confirmed; the page says Closed for the Season and its Nov 7 start is not tied to a year | https://www.xmasbar.com/st-pete |
 

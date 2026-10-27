@@ -93,6 +93,8 @@ An ambiguous search is not a second guess. Those venues stay off the posters.
 | K051 | 4340 Calienta St, Hernando Beach | 4340 Calienta St, Hernando Beach, FL 34607 | Hernando Beach | Hernando Beach Haunted House | 2026-10-30 |
 | K052 | UF/IFAS Manatee County Extension Office | 1303 17th St W, Palmetto, FL 34221 | Palmetto | Spooktacular Snakes! | 2026-10-30 |
 | K053 | The Church of Jesus Christ of Latter-day Saints | 5208 12th Street Northeast, Apollo Beach, FL 33572 | Apollo Beach | Trunk or Treat with the Wimauma Branch | 2026-10-30 |
+| K054 | USF St. Petersburg Campus | 140 7th Ave S, St. Petersburg, FL 33701 | St. Petersburg | Halloween Fest at USF St. Petersburg | 2026-10-30 |
+| K055 | BayCare Ballpark | 601 N Old Coachman Rd, Clearwater, FL 33765 | Clearwater | Boo Bash at BayCare Ballpark | 2026-10-31 |
 | K045 | Trinity Presbyterian Church | 14925 North Boulevard, Tampa, FL 33613 | Tampa | Community Fall Festival and Trunk or Treat | 2026-10-31 |
 | K046 | Clearwater Community Volunteers Center | 133 North Fort Harrison Avenue, Clearwater, FL 33755 | Clearwater | Halloween Village Trick-or-Treat Trail | 2026-10-31 |
 | K047 | The Pink Plaza | 1012 Broadway, Dunedin, FL 34698 | Dunedin | Haunted Picnic AT The Pink Plaza | 2026-10-31 |

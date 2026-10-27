@@ -35,7 +35,7 @@ const HALLOWEEN = {
   K020: "family", K023: "family", K024: "family", K025: "family", K026: "family",
   K029: null, K030: "family", K013: null, K038: "family", K048: "festivals",
   K049: "family", K018: "family", K035: "family", K036: "haunts", K042: "haunts",
-  K050: null, K051: "haunts", K052: "family", K053: "family", K045: "family",
+  K050: null, K051: "haunts", K052: "family", K053: "family", K054: "family", K055: "family", K045: "family",
   K046: "family", K047: "family", K057: null, K061: null, K059: null, K063: null,
   K069: null, K058: null, K037: null,
 };
@@ -78,10 +78,10 @@ function idsOn(rails, railId) {
   return (rails.find((rail) => rail.id === railId)?.cards || []).map((card) => card.event_id || card.id);
 }
 
-ok(CATALOG.length === 71, `catalog has 71 rows, got ${CATALOG.length}`);
-ok(new Set(CATALOG.map((row) => row.row_id)).size === 71, "every row_id is unique");
-ok(new Set(CATALOG.map((row) => row.event_id)).size === 71, "every event_id is unique");
-ok(planIds.length === 65 && planIds.every((id) => byId.has(id)), "all 65 plan rows are in the catalog");
+ok(CATALOG.length === 73, `catalog has 73 rows, got ${CATALOG.length}`);
+ok(new Set(CATALOG.map((row) => row.row_id)).size === 73, "every row_id is unique");
+ok(new Set(CATALOG.map((row) => row.event_id)).size === 73, "every event_id is unique");
+ok(planIds.length === 67 && planIds.every((id) => byId.has(id)), "all 67 plan rows are in the catalog");
 ok(!byId.has("K028") && !byId.has("K060"), "K028 and K060 stay outside this pass");
 ok(droppedSeasonalPending().length === 1 && droppedSeasonalPending()[0].row_id === "K034"
   && /canal route/i.test(droppedSeasonalPending()[0].reason), "only Haunting For Hunger is dropped, because a canal route is not one venue");
@@ -108,7 +108,7 @@ ok(matchSeasonalVenue(byId.get("K002"), [photoPlace(byId.get("K002"), { excluded
 
 const { places, seen } = allVenues();
 const ready = resolveSeasonalLiveArea(places, { today: TODAY });
-ok(ready.fall.length === 33, `33 fall rows resolve when every venue has a photo, got ${ready.fall.length}`);
+ok(ready.fall.length === 35, `35 fall rows resolve when every venue has a photo, got ${ready.fall.length}`);
 ok(ready.christmas.length === 37, `37 Christmas rows resolve when every venue has a photo, got ${ready.christmas.length}`);
 ok(ready.fall.every((event) => event.place_id && event.lat != null), "every resolved fall card has the inventory place");
 ok(ready.christmas.every((event) => event.place_id && event.lat != null), "every resolved Christmas card has the inventory place");

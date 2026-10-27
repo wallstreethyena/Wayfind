@@ -40,6 +40,7 @@ const FALL_RAIL = {
   "oldsmar-haunted-happenings-2026": "family",
   "folly-farm-fright-nights-2026": "haunts",
   "bloomingdale-square-trick-or-treat-2026": "family",
+  "pirate-water-taxi-haunted-river-tour-2026": "date-night",
 };
 const HALLOWEEN_RAIL = {
   "dinosaur-world-jurassic-haunt-2026": "family",
@@ -58,6 +59,7 @@ const HALLOWEEN_RAIL = {
   "oldsmar-haunted-happenings-2026": "family",
   "folly-farm-fright-nights-2026": "haunts",
   "bloomingdale-square-trick-or-treat-2026": "family",
+  "pirate-water-taxi-haunted-river-tour-2026": "ghost-tours",
 };
 const PLACE = {
   "dinosaur-world-jurassic-haunt-2026": "ChIJleFCpOE03YgR_W7zvLgzvVQ",
@@ -76,6 +78,7 @@ const PLACE = {
   "oldsmar-haunted-happenings-2026": "ChIJV66wZBXswogRrM3FN9_qikA",
   "folly-farm-fright-nights-2026": "ChIJoakkImnuwogRj5Szyimd6b8",
   "bloomingdale-square-trick-or-treat-2026": "ChIJU4LV-XbSwogRmb2VHDNtVuk",
+  "pirate-water-taxi-haunted-river-tour-2026": "ChIJy7zze_HEwogRxlL7hirJ2HI",
 };
 // Family radius is 27 miles, so the two Sarasota trunk-or-treats are true at
 // a Sarasota viewer and absent for downtown Tampa. That is the radius, not a miss.
@@ -83,7 +86,7 @@ const TAMPA_FALL = Object.keys(FALL_RAIL).filter((id) => id !== "sahib-shrine-tr
 const SARASOTA = { lat: 27.3364, lng: -82.5307 };
 
 check("live-area rows are trusted, pinned, photo-backed and still upcoming on Oct 19", () => {
-  assert.equal(FALL_LIVE_AREA_2026_10_19.length, 16);
+  assert.equal(FALL_LIVE_AREA_2026_10_19.length, 17);
   for (const row of FALL_LIVE_AREA_2026_10_19) {
     assert.equal(FALL_DISCOVERY_RAIL[row.event_id], FALL_RAIL[row.event_id], row.event_id);
     assert.equal(fallEventRail(row), FALL_RAIL[row.event_id], row.event_id);

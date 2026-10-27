@@ -44,8 +44,8 @@ const required = [
 for (const line of required) ok(model.lines.includes(line), "required Bo line: " + line.slice(0, 42));
 ok(hauntCopyProblems(model).length === 0, "the live model is dash free and phrase safe");
 
-ok(model.haunts.length === 14, "fourteen haunts");
-ok(hauntsForFilter(model, "all").length === 14, "All Haunts is the full vault");
+ok(model.haunts.length === 19, "nineteen haunts");
+ok(hauntsForFilter(model, "all").length === 19, "All Haunts is the full vault");
 const major = hauntsForFilter(model, "major").map((row) => row.id);
 ok(major.includes("howlTampa") && major.includes("howlOrlando") && major.includes("hhn") && !major.includes("peppa"), "major scream parks are the three big nights");
 ok(hauntsForFilter(model, "local").some((row) => row.name === "Scream A Geddon Horror Park"), "local trails include Scream A Geddon");
@@ -78,6 +78,11 @@ const expectedEvent = {
   petrified: "/florida-events/a-petrified-forest-scream-park-2026-altamonte-springs-2026",
   undead: "/florida-events/undead-in-the-water-tampa-2026",
   frightfest: "/florida-events/sarasota-frightfest-2026",
+  ghostbustersVanWezel: "/florida-events/ghostbusters-in-concert-van-wezel-2026",
+  usfStPeteFest: "/florida-events/halloween-fest-at-usf-st-petersburg-2026",
+  guppyween: "/florida-events/florida-aquarium-guppyween-2026",
+  baycareBooBash: "/florida-events/baycare-ballpark-boo-bash-2026",
+  pirateHauntedRiver: "/florida-events/pirate-water-taxi-haunted-river-tour-2026",
 };
 const organizerHref = {
   screamageddon: "https://screamageddon.com/tickets/",
@@ -85,6 +90,11 @@ const organizerHref = {
   petrified: "https://events.ticketleap.com/tickets/a-petrified-forest/a-petrified-forest-scream-park-2026",
   undead: "https://www.undeadinthewater.com/",
   frightfest: "https://www.sarasotafrightfest.com/",
+  ghostbustersVanWezel: "https://www.vanwezel.org/events/detail/ghostbusters-in-concert",
+  usfStPeteFest: "https://www.stpetersburg.usf.edu/events/halloween-fest/index.aspx",
+  guppyween: "https://www.flaquarium.org/news-events/attend-an-event/calendar/guppyween/",
+  baycareBooBash: "https://www.milb.com/clearwater/ballpark/specialevents",
+  pirateHauntedRiver: "https://piratewatertaxi.com/special-event/haunted-river-tours/",
 };
 const parkAdmission = new Set(["spooktacular", "brick", "peppa", "spookquarium"]);
 
@@ -136,7 +146,7 @@ for (const section of hub.sections) {
 for (const text of hubStrings) ok(!DASH.test(text), "hub copy is dash free: " + text.slice(0, 60));
 
 const schema = halloweenHauntSchema(model);
-ok(schema.numberOfItems === 14 && schema.itemListElement.length === 14, "schema lists 14 events");
+ok(schema.numberOfItems === 19 && schema.itemListElement.length === 19, "schema lists 19 events");
 const schemaBlob = JSON.stringify(schema);
 ok(!schemaBlob.includes("/api/commerce/go"), "schema does not embed the redirect");
 for (const entry of schema.itemListElement) {
