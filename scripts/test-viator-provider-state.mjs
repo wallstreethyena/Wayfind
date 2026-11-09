@@ -7,6 +7,8 @@ import { offerBelongsToRequestedCity } from "../lib/partnerGeo.js";
 import { isDeniedViatorSku, isViatorSearchOrHomeUrl } from "../lib/viatorIntegrity.js";
 import { credential } from "../lib/envPlaceholder.js";
 import { VIATOR_PROVIDER_STATES, viatorSearchOutcomeState, viatorProviderLog } from "../lib/viatorProviderState.js";
+import { automatedSpendReason } from "../lib/automatedCaller.js";
+import { DAY_MS } from "../lib/viatorSharedCache.js";
 
 assert.equal(viatorSearchOutcomeState({ candidateCount: 0 }), "zero_candidates");
 assert.equal(viatorSearchOutcomeState({ candidateCount: 1, verifiedCount: 0 }), "integrity_rejected");
@@ -20,11 +22,13 @@ const logs = [];
 let qn = 0;
 try {
   console.log = (line) => logs.push(line);
-  globalThis.__viatorState = { grants: [], decisions: [], calls: 0, status: 200, results: [], persists: 0 };
-  globalThis.__viatorFunctions = { offerBelongsToRequestedCity, isDeniedViatorSku, isViatorSearchOrHomeUrl, credential, viatorSearchOutcomeState, viatorProviderLog };
+  globalThis.__viatorState = { grants: [], decisions: [], calls: 0, status: 200, results: [], persists: 0, shared: new Map() };
+  globalThis.__viatorFunctions = { offerBelongsToRequestedCity, isDeniedViatorSku, isViatorSearchOrHomeUrl, credential, viatorSearchOutcomeState, viatorProviderLog, automatedSpendReason, DAY_MS };
   const source = readFileSync("app/api/viator/tours/route.js", "utf8").replace(/^import[^;]+;\n/gm, "");
   const route = await import("data:text/javascript," + encodeURIComponent(`
-    const { offerBelongsToRequestedCity, isDeniedViatorSku, isViatorSearchOrHomeUrl, credential, viatorSearchOutcomeState, viatorProviderLog } = globalThis.__viatorFunctions;
+    const { offerBelongsToRequestedCity, isDeniedViatorSku, isViatorSearchOrHomeUrl, credential, viatorSearchOutcomeState, viatorProviderLog, automatedSpendReason, DAY_MS } = globalThis.__viatorFunctions;
+    const readViatorShared = async (k) => { const s = globalThis.__viatorState.shared; return s.has(k) ? { answer: s.get(k) } : null; };
+    const writeViatorShared = async (k, answer) => { if (answer !== undefined) globalThis.__viatorState.shared.set(k, answer); };
     const providerSpendDecision = async () => { const s = globalThis.__viatorState; const d = s.decisions.shift() || { allow: true, reason: "granted" }; s.grants.push(d); return d; };
     const getFanoutCount = async () => 0;
     const persistOffer = async () => { globalThis.__viatorState.persists++; };
@@ -33,7 +37,8 @@ try {
   `));
   const fixture = (n, destination = "123") => ({ productCode: `999999P${n}`, productUrl: `https://www.viator.com/tours/Fixture/Fixture/d123-999999P${n}`, title: `Fixture ${n}`, destId: destination, images: [{ variants: [{ url: "https://images.example.test/fixture.jpg", width: 640 }] }] });
   globalThis.fetch = async (url) => { assert.equal(new URL(url).hostname, "api.viator.com"); const s = globalThis.__viatorState; s.calls++; return s.status === 200 ? Response.json({ products: { results: s.results } }) : new Response("fixture failure", { status: s.status }); };
-  const get = (query = `fixture${qn++}`, count = 3, mode = "city") => route.GET(new Request(`https://fixture.test/api/viator/tours?q=${query}&mode=${mode}&destId=123&count=${count}`));
+  const BROWSER_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1";
+  const get = (query = `fixture${qn++}`, count = 3, mode = "city", ua = BROWSER_UA) => route.GET(new Request(`https://fixture.test/api/viator/tours?q=${query}&mode=${mode}&destId=123&count=${count}`, { headers: ua ? { "user-agent": ua } : {} }));
   const reset = ({ results = [], status = 200, decisions = [] } = {}) => Object.assign(globalThis.__viatorState, { results, status, decisions: [...decisions], grants: [], calls: 0, persists: 0 });
   delete process.env.VIATOR_API_KEY;
   reset(); assert.equal((await (await get()).json()).provider_state, "no_key"); assert.equal(globalThis.__viatorState.calls, 0); assert.equal(globalThis.__viatorState.grants.length, 0);
@@ -55,6 +60,22 @@ try {
   assert.equal(globalThis.__viatorState.persists, 1); const previousCalls = globalThis.__viatorState.calls, previousGrants = globalThis.__viatorState.grants.length;
   assert.deepEqual(await (await get(cachedQuery)).json(), healthy, "a healthy warm cache preserves classification");
   assert.equal(globalThis.__viatorState.calls, previousCalls); assert.equal(globalThis.__viatorState.grants.length, previousGrants);
+  // Scraper protection (2026-11-09): automation never buys a search, but still
+  // reads an answer a person's request already paid for.
+  for (const ua of ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "python-requests/2.32.3", ""]) {
+    reset({ results: [fixture(1)] });
+    const bot = await (await get(`botq${qn++}`, 3, "city", ua)).json();
+    assert.equal(bot.provider_state, "automated_caller", `automation gets no spend: ${ua || "(empty UA)"}`);
+    assert.equal(globalThis.__viatorState.calls, 0); assert.equal(globalThis.__viatorState.grants.length, 0);
+  }
+  {
+    const sharedQuery = `sharedq${qn++}`;
+    reset({ results: [fixture(1)] });
+    const paid = await (await get(sharedQuery)).json(); assert.equal(paid.provider_state, "success");
+    const crawler = await (await get(sharedQuery, 3, "city", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)")).json();
+    assert.deepEqual(crawler, paid, "a crawler reads the cached answer a person paid for");
+    assert.equal(globalThis.__viatorState.calls, 1, "and that read buys nothing");
+  }
   // A pagination refusal preserves the already verified first page, obtains
   // no second provider call, and does not grant two requests from one debit.
   reset({ results: Array.from({ length: 50 }, (_, n) => fixture(n + 1)), decisions: [{ allow: true, reason: "granted" }, { allow: false, reason: "ledger_denied" }] });

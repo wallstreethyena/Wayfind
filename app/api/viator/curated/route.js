@@ -11,6 +11,8 @@ import { cachedExperienceCard, viatorProductCard } from "../../../../lib/viatorP
 import { isDeniedViatorSku } from "../../../../lib/viatorIntegrity.js";
 import { credential } from "../../../../lib/envPlaceholder.js";
 import { providerSpendAllow } from "../../../../lib/providerSpend.js";
+import { isAutomatedSpendCaller } from "../../../../lib/automatedCaller.js";
+import { readViatorShared, writeViatorShared, DAY_MS } from "../../../../lib/viatorSharedCache.js";
 
 const TTL = 6 * 3600 * 1000;
 const mem = new Map();
@@ -35,8 +37,18 @@ async function cachedCards(codes) {
   }
 }
 
-async function liveCard(code, key) {
+// Scraper protection (2026-11-09): the ledger grant used to be taken BEFORE the
+// `next.revalidate` fetch, so a Data Cache hit still burned one of the monthly
+// Viator grants, and a cold lambda re-bought every card. A live card is now
+// read from the shared wf_places_cache row first (1 day), and automation
+// (crawlers, headless browsers, our monitors) never buys a new one.
+const sharedCardKey = (code) => "curated-card|" + code;
+
+async function liveCard(code, key, automated = false) {
   if (!key) return null;
+  const shared = await readViatorShared(sharedCardKey(code));
+  if (shared && shared.answer && shared.answer.code === code) return shared.answer;
+  if (automated) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4500);
   try {
@@ -52,7 +64,9 @@ async function liveCard(code, key) {
     });
     if (!res.ok) return null;
     const card = viatorProductCard(await res.json());
-    return card && card.code === code ? card : null;
+    if (!(card && card.code === code)) return null;
+    await writeViatorShared(sharedCardKey(code), card, DAY_MS);
+    return card;
   } catch {
     return null;
   } finally {
@@ -79,9 +93,15 @@ export async function GET(req) {
   const cached = await cachedCards(codes);
   const byCode = new Map(cached.map((card) => [card.code, card]));
   const missing = codes.filter((code) => !byCode.get(code)?.image);
-  const live = await Promise.all(missing.map((code) => liveCard(code, getKey())));
+  const automated = isAutomatedSpendCaller(req.headers);
+  const live = await Promise.all(missing.map((code) => liveCard(code, getKey(), automated)));
   for (const card of live) if (card) byCode.set(card.code, { ...(byCode.get(card.code) || {}), ...card });
   const items = codes.map((code) => byCode.get(code)).filter(Boolean);
+  // An automated reader's answer may be missing cards a person would have paid
+  // for: never let it into the warm cache or the CDN.
+  if (automated && live.some((card) => !card)) {
+    return Response.json({ items }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   mem.set(cacheKey, { items, exp: Date.now() + TTL });
   return Response.json({ items }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
 }

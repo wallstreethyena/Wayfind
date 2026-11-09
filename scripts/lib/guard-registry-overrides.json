@@ -1063,5 +1063,13 @@
    "detail": "Regressing click-token attribution, commission separation, or Google Ads API v26 conversion adjustment contracts either drops booking attribution, reports customer gross booking spend as Wayfind commission, or sends retired API v18 / invalid dual-identifier payloads that Google Ads rejects."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-scraper-protection.mjs": {
+  "protects": "Crawlers, headless browsers, HTTP libraries and our own monitors never buy a new Viator or Google Places call; shared Viator answers are reused before the ledger and non-answers are never stored; HTTP-library UAs are refused only on same-origin JSON routes; counted_click marks only proven human taps.",
+  "blastRadius": {
+    "category": "revenue",
+    "detail": "A regression lets scraper traffic drain the monthly Viator and Places caps (both hit in early November 2026), blanks booking rails for real users, or breaks link previews and search crawlers if the edge refusal widens."
+  },
+  "owner": "Revenue QA"
  }
 }

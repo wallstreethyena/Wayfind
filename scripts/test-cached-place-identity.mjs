@@ -42,7 +42,7 @@ try {
     const getInventoryIdentity = async () => { globalThis.__cachedIdentityTest.calls.push("inventory"); return globalThis.__cachedIdentityTest.inventory; };
     const getCachedPlaceIdentity = globalThis.__cachedIdentityHelper;
     const placeDiscoveryRef = globalThis.__cachedIdentityRef;
-    const gateShut = () => globalThis.__cachedIdentityTest.shut;
+    const gateShut = () => globalThis.__cachedIdentityTest.shut; const automatedSpendReason = () => null; /* automated-caller gate: covered by scripts/test-scraper-protection.mjs */
     const spendAllow = async sku => { const s = globalThis.__cachedIdentityTest; s.grants.push([sku]); return !s.denied; };
     const spendAllowDetailsAtmosphere = async sku => { const s = globalThis.__cachedIdentityTest; s.grants.push([sku, "atmosphere"]); return !s.denied; };
   `);
@@ -110,7 +110,7 @@ try {
   // Mutation proof exercises the real handler with just the fallback removed.
   const removed = routeSource.replace(/const cached = await getCachedPlaceIdentity\(placeId\);/, "const cached = null;");
   ok(removed !== routeSource, "red proof targets real cached identity route branch");
-  const prelude = `const NextResponse={json:(b,i)=>Response.json(b,i)}; const getInventoryIdentity=async()=>null; const getCachedPlaceIdentity=globalThis.__cachedIdentityHelper; const gateShut=()=>false; const spendAllow=async()=>false; const spendAllowDetailsAtmosphere=async()=>false;`;
+  const prelude = `const NextResponse={json:(b,i)=>Response.json(b,i)}; const getInventoryIdentity=async()=>null; const getCachedPlaceIdentity=globalThis.__cachedIdentityHelper; const gateShut=()=>false; const automatedSpendReason = () => null; /* automated-caller gate: covered by scripts/test-scraper-protection.mjs */ const spendAllow=async()=>false; const spendAllowDetailsAtmosphere=async()=>false;`;
   const mutant = await load(removed, prelude);
   const red = await (await mutant.POST(new Request("https://fixture.test/api/places/details", {method:"POST",body:JSON.stringify({placeId:PLACE,kind:"place"})}))).json();
   eq(red.error, "budget", "red proof: removing fallback reproduces inaccessible cached venue");

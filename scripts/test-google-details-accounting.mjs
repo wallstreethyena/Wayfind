@@ -58,7 +58,7 @@ try {
   const route = await sourceModule("app/api/places/details/route.js", `
     const NextResponse = { json: (body, init) => Response.json(body, init) };
     const getInventoryIdentity = async () => globalThis.__detailsAccounting.inventory;
-    const gateShut = () => false;
+    const gateShut = () => false; const automatedSpendReason = () => null; /* automated-caller gate: covered by scripts/test-scraper-protection.mjs */
     const spendAllow = async (sku) => { globalThis.__detailsAccounting.grants.push([sku]); return !globalThis.__detailsAccounting.denied; };
     const spendAllowDetailsAtmosphere = async (sku) => { globalThis.__detailsAccounting.grants.push([sku, "details_enterprise_atmosphere"]); return !globalThis.__detailsAccounting.denied; };
   `);

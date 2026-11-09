@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL } from "./lib/apiGuard";
+import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLACES_DETAILS_RL, VIATOR_RAIL_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
 // unauthenticated proxies to METERED third-party APIs — Google Places
@@ -214,6 +214,12 @@ export function middleware(req) {
   const rateLimitOnly = NAV_302_ROUTES.has(path) || IMAGE_ROUTES.has(path)
     || isOperatorDiagnostic(path, req.nextUrl && req.nextUrl.searchParams);
   // Apple pin budget: its own 10/min per-IP window (lib/apiGuard.APPLE_BUDGET_RL).
-  const routeLimit = path === "/api/maps/apple-budget" ? APPLE_BUDGET_RL : undefined;
-  return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
+  // Scraper protection (2026-11-09): tighter per-IP windows on the two routes
+  // whose cache miss buys a metered Google or Viator call, and HTTP-library /
+  // empty User-Agents refused on the same-origin JSON routes. See lib/apiGuard.js.
+  const routeLimit = path === "/api/maps/apple-budget" ? APPLE_BUDGET_RL
+    : path === "/api/places/details" ? PLACES_DETAILS_RL
+      : (path === "/api/viator/tours" || path === "/api/viator/curated") ? VIATOR_RAIL_RL
+        : undefined;
+  return guardPaidRoute(req, { rateLimitOnly, routeLimit, denyScraperUa: true }) || NextResponse.next();
 }

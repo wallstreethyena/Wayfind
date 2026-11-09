@@ -45,7 +45,7 @@ const PRELUDE = `
   const placeDiscoveryRef = (id) => "places/" + id + "/photos/fixture";
   const getCachedPlaceIdentity = async () => null;
   const getInventoryIdentity = async () => { const s = globalThis.__budgetRefusal; s.inventoryReads++; return s.inventory; };
-  const gateShut = () => globalThis.__budgetRefusal.shut;
+  const gateShut = () => globalThis.__budgetRefusal.shut; const automatedSpendReason = () => null; /* automated-caller gate: covered by scripts/test-scraper-protection.mjs */
   const spendAllow = async (sku) => { const s = globalThis.__budgetRefusal; s.grants.push(sku); return !s.denied; };
   const spendAllowDetailsAtmosphere = async (sku) => { const s = globalThis.__budgetRefusal; s.grants.push(sku); return !s.denied; };
 `;

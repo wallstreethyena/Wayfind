@@ -22,12 +22,22 @@ import { isDeniedViatorSku, isViatorSearchOrHomeUrl } from "../../../../lib/viat
 import { credential } from "../../../../lib/envPlaceholder.js";
 import { providerSpendDecision } from "../../../../lib/providerSpend.js";
 import { viatorSearchOutcomeState, viatorProviderLog } from "../../../../lib/viatorProviderState.js";
+import { automatedSpendReason } from "../../../../lib/automatedCaller.js";
+import { readViatorShared, writeViatorShared, DAY_MS } from "../../../../lib/viatorSharedCache.js";
 
 const getKey = () => credential(process.env["VIATOR_API_KEY"]);
 
 // Warm-instance memory cache: query -> { items, provider_state, exp }
 const mem = new Map();
 const TTL = 6 * 3600 * 1000;
+// Scraper protection (2026-11-09): the verified answer is also kept in the
+// shared wf_places_cache row so a COLD lambda reuses it instead of buying a new
+// freetext search. A verified list lives a day; an honest "nothing verifies"
+// answer lives 6h. Spend denials and upstream errors are never stored.
+const SHARED_TTL_SUCCESS = DAY_MS;
+const SHARED_TTL_EMPTY = 6 * 3600 * 1000;
+const sharedKey = (ck) => "tours|" + ck;
+const CACHED_HEADERS = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" };
 
 function toursJson(items, provider_state, init) {
   const body = { items: Array.isArray(items) ? items : [], provider_state };
@@ -82,6 +92,20 @@ export async function GET(req) {
   const hit = mem.get(ck);
   if (hit && hit.exp > Date.now()) {
     return toursJson(hit.items, hit.provider_state || (hit.items.length ? "success" : "zero_candidates"), { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+  }
+
+  const shared = await readViatorShared(sharedKey(ck));
+  if (shared && shared.answer && Array.isArray(shared.answer.items)) {
+    const { items, provider_state } = shared.answer;
+    mem.set(ck, { items, provider_state, exp: Date.now() + TTL });
+    return toursJson(items, provider_state || (items.length ? "success" : "zero_candidates"), { headers: CACHED_HEADERS });
+  }
+
+  // Scraper protection (2026-11-09): a crawler, headless browser, HTTP library
+  // or our own monitor gets the cached answer above or nothing; never a new
+  // Partner API search. no-store so a CDN can't hand this empty list to a person.
+  if (automatedSpendReason(req.headers)) {
+    return toursJson([], "automated_caller", { headers: { "Cache-Control": "private, no-store" } });
   }
 
   const KEY = getKey();
@@ -212,7 +236,8 @@ export async function GET(req) {
     } catch (e) {}
     const provider_state = viatorSearchOutcomeState({ candidateCount: candidates.length, verifiedCount: verified.length });
     mem.set(ck, { items, provider_state, exp: Date.now() + TTL });
-    return toursJson(items, provider_state, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+    await writeViatorShared(sharedKey(ck), { items, provider_state }, items.length ? SHARED_TTL_SUCCESS : SHARED_TTL_EMPTY);
+    return toursJson(items, provider_state, { headers: CACHED_HEADERS });
   } catch (e) {
     try { console.log(JSON.stringify({ tag: "booking_integrity_diag", q, name, regionTokens, decision: "exception", error: String((e && e.message) || e).slice(0, 200) })); } catch (e2) {}
     return toursJson([], "upstream_error");

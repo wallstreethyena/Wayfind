@@ -26,6 +26,7 @@ import { placeDiscoveryRef } from "../../../../lib/discoveryRef.js";
 import { getInventoryIdentity } from "../../../../lib/inventoryIdentity.js";
 import { getCachedPlaceIdentity } from "../../../../lib/cachedPlaceIdentity.js";
 import { loadPlaceDetailPhotos } from "../../../../lib/placeDetailGallery.js";
+import { automatedSpendReason } from "../../../../lib/automatedCaller.js";
 
 export const dynamic = "force-dynamic";
 
@@ -146,6 +147,12 @@ export async function POST(req) {
       return NextResponse.json({ error: reason, degraded: reason }, { status: 503 });
     };
     if (gateShut()) return budgetRefusal("gate shut");
+    // SCRAPER PROTECTION (2026-11-09): details_enterprise hit 988/988 at
+    // 2026-11-03 11:53 UTC. In the 60 hours before that, 964 of 2,065 calls to
+    // this route came from Tencent cloud networks and 202 from Googlebot. A
+    // crawler, headless browser, HTTP library or our own monitor is answered
+    // from owned inventory (or an honest 503) and never buys a Google call.
+    if (automatedSpendReason(req.headers)) return budgetRefusal("automated caller");
     const legacySku = kind === "area" ? "details_pro" : "details_enterprise";
     const atmosphere = !!sessionToken || kind === "detail";
     const allowed = atmosphere ? await spendAllowDetailsAtmosphere(legacySku) : await spendAllow(legacySku);
