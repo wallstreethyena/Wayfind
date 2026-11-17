@@ -172,6 +172,10 @@ Each photo uses the license named below; images may be resized, cropped and conv
 - `/guides/picks/myakka-river-state-park-guide/canopy-walkway.webp` — myakka-river-state-park-guide: The Canopy Walkway and tower. [Troy Jacobson](https://commons.wikimedia.org/wiki/File:Myakka_River_State_Park_Canopy_Walk.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/myakka-river-state-park-guide/myakka-lake-alligators.webp` — myakka-river-state-park-guide: The lake, the birdwalk, and the gators. [Mx. Granger](https://commons.wikimedia.org/wiki/File:Alligators_in_Myakka_River_State_Park.jpg); [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 
+## orlando-christmas-concerts-and-santa-2026
+
+- `/guides/picks/orlando-christmas-concerts-and-santa-2026/sea-life-orlando-aquarium.jpg` — orlando-christmas-concerts-and-santa-2026: SEA LIFE Orlando Aquarium: an optional indoor visit. [Coughdrop12](https://commons.wikimedia.org/wiki/File:Bit_off_more_than_it_could_chew.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
+
 ## orlando-halloween-food-2026
 
 - `/guides/picks/orlando-halloween-food-2026/raglan-sign.webp` — orlando-halloween-food-2026: Bandaged Bangers. [Ross Hawkes](https://www.flickr.com/photos/52768784@N07/5538137260); [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
@@ -267,6 +271,10 @@ Each photo uses the license named below; images may be resized, cropped and conv
 
 - `/guides/picks/st-armands-circle-restaurants/shore.webp` — st-armands-circle-restaurants: Shore. [Ebyabe](https://commons.wikimedia.org/wiki/File:Sarasota_FL_Harding_Circle_HD_St_Armands_Circle03.jpg); [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/st-armands-circle-restaurants/st-armands-circle-storefronts.webp` — st-armands-circle-restaurants: hero image. [Ebyabe](https://commons.wikimedia.org/wiki/File:Sarasota_FL_Harding_Circle_HD_St_Armands_Circle03.jpg); [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Adaptation (resized, cropped, WebP) released under the same licence.
+
+## st-augustine-christmas-coffee-snow-walk-2026
+
+- `/guides/picks/st-augustine-christmas-coffee-snow-walk-2026/oldest-wooden-school-house.jpg` — st-augustine-christmas-coffee-snow-walk-2026: Oldest Wooden School House: start before closing. [Olga Ernst](https://commons.wikimedia.org/wiki/File:Oldest_Wooden_Schoolhouse_in_USA.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 
 ## st-pete-restaurants
 
@@ -497,7 +505,6 @@ Each photo uses the license named below; images may be resized, cropped and conv
 
 - `/guides/picks/things-to-do-sarasota/lido-mangrove-tunnel.webp` — things-to-do-sarasota: Kayak Lido's mangrove tunnels. [Fred Hsu](https://commons.wikimedia.org/wiki/File:2017_Sarasota_Red_Mangrove_Tunnels_2_FRD_9456.jpg); [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/things-to-do-sarasota/selby-gardens-banyan.webp` — things-to-do-sarasota: Marie Selby Botanical Gardens. [Daderot](https://commons.wikimedia.org/wiki/File:Banyan_-_Marie_Selby_Botanical_Gardens_-_Sarasota,_Florida_-_DSC01239.jpg); [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
-- `/guides/picks/things-to-do-sarasota/mote-marine-laboratory.webp` — things-to-do-sarasota: Mote Marine Laboratory. [Ebyabe](https://commons.wikimedia.org/wiki/File:FL_Sarasota_Mote_Marine_Lab01.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/things-to-do-sarasota/myakka-alligators.webp` — things-to-do-sarasota: Myakka River State Park. [Mx. Granger](https://commons.wikimedia.org/wiki/File:Alligators_in_Myakka_River_State_Park.jpg); [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 - `/guides/picks/things-to-do-sarasota/pinecraft-post-office.webp` — things-to-do-sarasota: Pinecraft. [Witherpshins](https://commons.wikimedia.org/wiki/File:Pinecraft_Florida_Post_Office,_1240_Yoder_Avenue,_Pinecraft_Florida_34278.JPG); [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/things-to-do-sarasota/legacy-trail.webp` — things-to-do-sarasota: Ride the Legacy Trail. [Sanibel sun](https://commons.wikimedia.org/wiki/File:Legacy_Trail_in_Sarasota.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
@@ -550,6 +557,11 @@ Each photo uses the license named below; images may be resized, cropped and conv
 - `/guides/picks/tonights-move-tampa-september-12-2026/st-pete-artwalk.webp` — tonights-move-tampa-september-12-2026: St. Pete ArtWalk. [Beyond My Ken](https://commons.wikimedia.org/wiki/File:Crislip_Arcade,_645_Central_Avenue,_St._Petersburg,_Florida.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/tonights-move-tampa-september-12-2026/ruth-eckerd-hall.webp` — tonights-move-tampa-september-12-2026: The Mavericks. [PalauanReich](https://commons.wikimedia.org/wiki/File:RuthEckerdHall_03.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
 - `/guides/picks/tonights-move-tampa-september-12-2026/amalie-arena.webp` — tonights-move-tampa-september-12-2026: The Strokes. [Miosotis Jade](https://commons.wikimedia.org/wiki/File:Amalie_Arena,_Tampa.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
+
+## trending-in-florida-this-week-nov-16-2026
+
+- `/guides/picks/trending-in-florida-this-week-nov-16-2026/gene-simmons-band-with-lita-ford.jpg` — trending-in-florida-this-week-nov-16-2026: Gene Simmons Band with Lita Ford. [V-spectrum](https://commons.wikimedia.org/wiki/File:VSpectrum-Gene_Simmons-0204.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Adaptation (resized, cropped, WebP) released under the same licence.
+- `/guides/picks/trending-in-florida-this-week-nov-16-2026/symphony-in-lights.jpg` — trending-in-florida-this-week-nov-16-2026: Symphony in Lights. [Christopher Hollis](https://commons.wikimedia.org/wiki/File:The_Shops_at_Wiregrass_(Christmas_2008).jpg); [Public domain](https://creativecommons.org/publicdomain/mark/1.0/).
 
 ## trending-in-florida-this-week-nov-2-2026
 

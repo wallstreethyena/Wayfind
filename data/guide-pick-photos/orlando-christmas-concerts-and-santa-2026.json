@@ -1,6 +1,27 @@
 {
   "slug": "orlando-christmas-concerts-and-santa-2026",
-  "picks": {},
+  "picks": {
+    "SEA LIFE Orlando Aquarium: an optional indoor visit": {
+      "src": "/guides/picks/orlando-christmas-concerts-and-santa-2026/sea-life-orlando-aquarium.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "An orange flame cardinalfish swimming past a coral encrusted log in front of a purple sea fan inside a tank at SEA LIFE Orlando Aquarium",
+      "caption": "Inside the Indian Ocean exhibit at SEA LIFE Orlando Aquarium in 2021.",
+      "credit": "Coughdrop12",
+      "creditHref": "https://commons.wikimedia.org/wiki/File:Bit_off_more_than_it_could_chew.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bit_off_more_than_it_could_chew.jpg",
+      "author": "Coughdrop12",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped to 1280x853 JPEG. The adaptation is released under the same licence.",
+      "sourceKind": "commons",
+      "placeId": "ChIJmy7U4VJ-54gRi1LoS6wwFj0",
+      "verification": "Commons file Bit off more than it could chew.jpg, CC BY-SA 4.0, by Coughdrop12, described as a flame cardinalfish in the Indian Ocean exhibit at SEA LIFE Orlando Aquarium, Orange County, Florida, March 30 2021. Viewed the 1280x853 crop: fish, coral log and sea fan inside the tank, no text or logos.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-11-17"
+    }
+  },
   "gaps": {
     "ICON Park: The Santa Workshop Experience": {
       "reason": "no-verified-source",
@@ -10,11 +31,6 @@
     "Carousel on the Promenade: the nearby extra": {
       "reason": "no-verified-source",
       "placeId": null,
-      "note": "Creator screenshots are discovery evidence and do not grant image reuse. Use the established neutral fallback until an exact licensed or permissioned photo is available."
-    },
-    "SEA LIFE Orlando Aquarium: an optional indoor visit": {
-      "reason": "no-verified-source",
-      "placeId": "ChIJmy7U4VJ-54gRi1LoS6wwFj0",
       "note": "Creator screenshots are discovery evidence and do not grant image reuse. Use the established neutral fallback until an exact licensed or permissioned photo is available."
     },
     "Madame Tussauds Orlando: another separate option": {

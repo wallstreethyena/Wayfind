@@ -1,12 +1,28 @@
 {
   "slug": "st-augustine-christmas-coffee-snow-walk-2026",
-  "picks": {},
-  "gaps": {
+  "picks": {
     "Oldest Wooden School House: start before closing": {
-      "reason": "no-verified-source",
+      "src": "/guides/picks/st-augustine-christmas-coffee-snow-walk-2026/oldest-wooden-school-house.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "The weathered cypress Oldest Wooden School House on St. George Street in St. Augustine with Christmas wreaths on its shuttered windows and lights along the roofline",
+      "caption": "The Oldest Wooden School House on St. George Street, decorated for Christmas in December 2025.",
+      "credit": "Olga Ernst",
+      "creditHref": "https://commons.wikimedia.org/wiki/File:Oldest_Wooden_Schoolhouse_in_USA.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oldest_Wooden_Schoolhouse_in_USA.jpg",
+      "author": "Olga Ernst",
+      "position": "50% 40%",
+      "modificationNotice": "Resized and cropped to 1280x853 JPEG. The adaptation is released under the same licence.",
+      "sourceKind": "commons",
       "placeId": "wfadd_oldest_wooden_school_house_st_augustine",
-      "note": "Creator screenshots are discovery evidence and do not grant image reuse. Use the established neutral fallback until an exact licensed or permissioned photo is available."
-    },
+      "verification": "Commons file Oldest Wooden Schoolhouse in USA.jpg, CC BY-SA 4.0, by Olga Ernst, described as the Oldest Wooden Schoolhouse in the United States, St. Augustine, December 2025. Viewed the 1280x853 crop: the wooden schoolhouse with wreaths on both windows and string lights on the eaves. The painted sign is part of the building; the figure in the dormer window is the museum's mannequin.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-11-17"
+    }
+  },
+  "gaps": {
     "St. Augustine Coffee House: Santa's Toy Shop": {
       "reason": "no-verified-source",
       "placeId": "ChIJhWCYaL4n5IgRhwgdf5lIGbc",
