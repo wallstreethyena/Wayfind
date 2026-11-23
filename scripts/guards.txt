@@ -2760,3 +2760,5 @@ node scripts/test-primary-cta-gap.mjs
 node scripts/test-indexnow.mjs
 # 2026-11-23 SEO engine: Sarasota guide and Christmas hub headlines carry the searched words, real picks only.
 node scripts/test-seo-money-headlines.mjs
+# 2026-11-23 Live Music repeat photos: official event covers with Photo credit, one venue photo per rail.
+node scripts/test-official-event-covers.mjs
