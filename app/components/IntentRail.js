@@ -33,6 +33,7 @@
 // wider page rather than dressing two cards as a shortlist — the same rule
 // RANKING_AND_FEATURING_SPEC.md §4 already applies to the creator row.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import RailCard, { RailNav, RailDots } from "./RailCard";
 import useEditorialHooks from "./useEditorialHooks";
 import { toHookLine } from "../../lib/editorialHook";
@@ -132,7 +133,9 @@ const POOL = new Map();
 const poolKey = (intent, lat, lng, bucket, gate) =>
   intent + "|" + lat.toFixed(2) + "," + lng.toFixed(2) + "|" + bucket + "|" + (gate ? "out" : "in");
 
-const photoUrl = (r) => (r && r.photoRef ? "/api/photo?ref=" + encodeURIComponent(r.photoRef) + "&g=2&w=480" : null);
+// No ref: ask the same place's free photo rungs (owned, signals.photos cover,
+// wf_place_photo) by id. nospend=1: the card lane may serve free rungs only, never a Google purchase.
+const photoUrl = (r) => (r && r.photoRef ? "/api/photo?ref=" + encodeURIComponent(r.photoRef) + "&g=2&w=480" : (r && ownedPlacePhotoSrc(r.id, 480, true)) || null);
 const compactReviews = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0));
 // Same shape businessStatus reads on every other surface; toRow already carries
 // both fields, so open/closed here is the real thing, not a guess.

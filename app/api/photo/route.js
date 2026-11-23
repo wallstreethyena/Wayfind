@@ -183,6 +183,8 @@ async function handlePhotoGet(req) {
     w,
     retainGoogle: true,
     storedSurface: surfaceWanted && wantJson,
+    // A credited signals.photos cover yields to an active wf_place_photo row.
+    hasFreePhoto: () => getFreePhoto().then((f) => !!(f && f.url)),
     // Google is asked ONLY for a credited surface; everywhere else the
     // resolver stops before any grant (reason not-google-surface).
     googleSurface,
@@ -308,6 +310,9 @@ async function handlePhotoGet(req) {
     if (wantJson) {
       if (result.reason === "google" && !probe) logGoogleGrant(req, result.reason);
       const c = result.credit || {};
+      if (result.reason === "inventory-gallery") {
+        return jsonAnswer({ src: result.location, source: "wayfind", credit: result.credit || null }, "public, max-age=86400, s-maxage=86400", result.reason);
+      }
       return result.reason === "google" || result.reason === "google-stored"
         ? jsonAnswer({ src: result.location, source: "google", credit: { name: c.name || "", uri: c.uri || null, mapsUri: c.mapsUri || null, authors: c.authors || [] } }, "private, no-store", result.reason)
         : jsonAnswer({ src: result.location, source: "wayfind", credit: null }, "private, max-age=300", result.reason || "inventory");

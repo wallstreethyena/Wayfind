@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import RailCard, { RailNav, RailDots } from "./RailCard";
 import { C, directionsUrl } from "./kit";
 import { tbPhotoUrl } from "../../lib/todaysBest.js";
+import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { priceLabel } from "../../lib/price.js";
 import { markExplodingInteraction, noteExplodingReturn } from "../../lib/explodingExperiment.js";
@@ -66,7 +67,8 @@ function asPlace(p, photoRef) {
     type: p.primaryType || p.category,
     category: p.category,
     types: p.types || [],
-    photo: tbPhotoUrl(photoRef || p.photoRef, 720),
+    // No ref: the same place's free rungs by id (nospend=1, so never a Google purchase).
+    photo: tbPhotoUrl(photoRef || p.photoRef, 720) || ownedPlacePhotoSrc(p.id, 720, true) || null,
     photos: (photoRef || p.photoRef) ? [tbPhotoUrl(photoRef || p.photoRef, 720)] : [],
     wfScore: shownScore(p),
     distMi: p.distanceMi,

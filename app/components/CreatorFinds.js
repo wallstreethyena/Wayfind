@@ -31,6 +31,7 @@
 // the ranking is bad; an honest empty state teaches them it is careful."
 // This is that rule, applied to the one surface that never got it.
 import { useEffect, useState } from "react";
+import { landingCardPhotoSrc } from "../../lib/placePhoto.js";
 import { PLATFORM, FEATURED_CREATOR } from "../../lib/creatorVideos";
 import { hasFeaturedCreatorVideoAt, hasScoringCreatorVideoAt } from "../../lib/creatorBoost";
 import { CREATOR_FINDS_MAX, CREATOR_FINDS_MIN, CREATOR_BRIDGE_MAX_MI, CREATOR_FINDS_RADIUS_MI, orderFinds, bridgeCity, scoutedSpots, mergeCreatorInventory } from "../../lib/creatorFinds";
@@ -109,7 +110,9 @@ export function creatorSearchPlace(first, fallbackName = "") {
   return {
     id: first.id || first.place_id || null,
     name,
-    photo: ref && REF_RX.test(ref) ? "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=280" : "",
+    // No ref: the row's own photo_url or signals.photos cover, else the same
+    // place's free rungs by id with nospend=1 (never a Google purchase).
+    photo: ref && REF_RX.test(ref) ? "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=280" : (landingCardPhotoSrc(first, { noSpend: true }) || ""),
     types: Array.isArray(first.types) ? first.types : (Array.isArray(first.google_types) ? first.google_types : []),
     rating: signals.rating != null && Number.isFinite(Number(signals.rating)) ? Number(signals.rating) : (first.rating != null && Number.isFinite(Number(first.rating)) ? Number(first.rating) : null),
     reviews: signals.reviews != null && Number.isFinite(Number(signals.reviews)) ? Number(signals.reviews) : (first.userRatingCount != null && Number.isFinite(Number(first.userRatingCount)) ? Number(first.userRatingCount) : Number(first.reviews) || 0),
