@@ -81,7 +81,28 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
     if (/wf_spend_take/.test(u)) return new Response("true", { status: 200 });
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   };
-  const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
+  const picksFixture = [
+    ["fixture-restaurant", "Fixture Restaurant", "restaurant"],
+    ["fixture-bar-one", "Fixture Bar One", "bar"],
+    ["fixture-bar-two", "Fixture Bar Two", "bar"],
+    ["fixture-coffee-one", "Fixture Coffee One", "cafe"],
+    ["fixture-coffee-two", "Fixture Coffee Two", "cafe"],
+    ["fixture-coffee-three", "Fixture Coffee Three", "cafe"],
+  ].map(([id, name, primaryType]) => ({ id, name, primaryType, city: "Tampa", state: "FL", lat: 27.95, lng: -82.46, wfScore: 9.7 }));
+  const atlasSource = read("lib/plannerLocalInventory.js").replace("return loadAtlasPlaces();", "return [];");
+  const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, {
+    sourceOverrides: new Map([
+      [path.join(REPO, "lib/plannerLocalInventory.js"), atlasSource],
+      [path.join(REPO, "app/api/search/route.js"), `
+        const places = ${JSON.stringify(picksFixture)};
+        export async function GET(req) {
+          const query = new URL(req.url).searchParams.get("q") || "";
+          const type = query.includes("coffee") ? "cafe" : /bars?|cocktail/.test(query) ? "bar" : "restaurant";
+          return Response.json({ places: places.filter((place) => place.primaryType === type) });
+        }
+      `],
+    ]),
+  });
   let ip = 0;
   const post = async (body) => { ip += 1; const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${ip}` }, body: JSON.stringify(body) })); return res.json(); };
   for (const m of ["Can u book me a redtaurant?", "book me a table for 4 tonight at 7", "book Ulele Friday at 7 for 4"]) {
@@ -97,6 +118,29 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
   ok(find.ok && find.mode === "clarify" && modelCalls === 0, `"find a redtaurant near me" with no known location asks for the city, no model call (got ${find.mode}, ${modelCalls})`);
   const findHere = await post({ message: "find a redtaurant near me", voice: "santa", point: { lat: 27.95, lng: -82.46 }, homeCity: "Tampa, FL" });
   ok(findHere.ok && findHere.mode === "recommend" && findHere.ask && findHere.ask.count === 1 && modelCalls === 0, `with the picked city it answers with one restaurant pick, no model call (got ${findHere.mode}, ${JSON.stringify(findHere.ask)})`);
+  // Time references qualify the picks. A reply must not propose or edit either open itinerary.
+  const date = today;
+  const openPlans = [
+    { proposedPlan: { city: "Tampa", startDate: date, endDate: date, days: [{ date, stops: [{ id: "fixture-parade", slotLabel: "6 PM" }] }] } },
+    { activeTrip: { key: "fl_tampa_fixture", city: "Tampa", startDate: date, endDate: date, items: [{ id: "fixture-parade", day: date, place: { name: "Fixture Parade", city: "Tampa" } }] } },
+  ];
+  for (const plan of openPlans) {
+    for (const [message, count, prefix] of [
+      ["Give me one restaurant after the parade", 1, "fixture-restaurant"],
+      ["Suggest two bars before the show", 2, "fixture-bar-"],
+      ["What coffee shops are open later?", 3, "fixture-coffee-"],
+    ]) {
+      modelCalls = 0;
+      const reply = await post({ ...plan, message, voice: "santa", homeCity: "Tampa, FL" });
+      ok(reply.ok && reply.mode === "recommend" && reply.picks?.length === count && reply.picks.every((pick) => pick.id.startsWith(prefix))
+        && !("actions" in reply) && !("proposedPlan" in reply) && !("revisionStatus" in reply) && modelCalls === 0,
+      `"${message}" with ${plan.proposedPlan ? "a draft" : "a saved trip"} returns ${count} picks without editing the plan (got ${reply.mode || reply.code})`);
+    }
+  }
+  const { asksToEditPlan } = await import("../lib/plannerAsk.js");
+  for (const message of ["Add a restaurant after the parade", "Swap the park for a beach", "Make dinner later"]) {
+    ok(asksToEditPlan(message), `"${message}" retains edit intent`);
+  }
   modelCalls = 0;
   const neg = await post({ message: "I read a book about Tampa", voice: "santa" });
   ok(neg.mode !== "reserve", "a negative control is not routed to Reserve");
