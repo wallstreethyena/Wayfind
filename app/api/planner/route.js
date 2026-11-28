@@ -42,8 +42,9 @@ import {
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
 import { sameDayPlannerWindow } from "../../../lib/plannerSameDay.js";
-import { readAsk, askedWhen, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { readAsk, askedWhen, asksToEditPlan, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
 import { fetchCurrentWeather } from "../../../lib/plannerWeather.js";
+import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek } from "../../../lib/nowContext.js";
 import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
 import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
@@ -536,6 +537,17 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
  * exactly `ask.count` of them, never closed now, with the local time, weather and each place's hours status.
  * No model call: grounded search plus pure ranking (lib/plannerRecommend.js).
  */
+function withVerifiedHours(candidate, nowMs) {
+  if (!candidate || !candidate.id || candidate.itemType === "event") return candidate;
+  if (candidate.ownedHours && isUsableOwnedHours(candidate.ownedHours, nowMs)) return candidate;
+  try {
+    const snap = resolveOwnedHoursSnapshot(candidate.id, { lat: candidate.lat, lng: candidate.lng, placeName: candidate.name, nowMs });
+    return snap && isUsableOwnedHours(snap, nowMs) ? { ...candidate, ownedHours: snap } : candidate;
+  } catch {
+    return candidate;
+  }
+}
+
 async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs }) {
   const typed = parsePlannerCity(message);
   const fromContext = contextCity ? parsePlannerCity(contextCity) : null;
@@ -566,7 +578,10 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
     { sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() },
   ];
-  const candidates = buildGroundedCandidatePool(rawGroups, { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) });
+  // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
+  // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
+  const candidates = buildGroundedCandidatePool(rawGroups, { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
+    .map((c) => withVerifiedHours(c, nowMs));
   const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when });
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, closedSkipped: ranked.closedSkipped });
   return {
@@ -635,8 +650,10 @@ export async function POST(req) {
   // A plan is only built when they ask for one; the reply offers "Turn this into a plan" instead.
   const hasDraftForAsk = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
   const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(routed.text || message, { plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }) });
-  // While a plan draft or a saved trip is open, the words edit that plan (the draft reviser below), never a new list.
-  if (ask.kind === "picks" && !activeTrip && !hasDraftForAsk) {
+  // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
+  // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
+  // restaurant" swapped a draft's evening stop). The chat keeps the draft on screen for a "recommend" reply.
+  if (ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
     return okJson(await recommendPicks({ message, ask, voice, contextCity: typeof body?.contextCity === "string" ? body.contextCity.slice(0, 80) : null, homeCity, point, nowMs }));
   }
 
