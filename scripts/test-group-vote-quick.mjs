@@ -29,6 +29,15 @@ ok(/Send to group/.test(html) && /class="gq-bar"/.test(html), "a sticky Send to 
 ok(!/Friend 1|Who’s voting\?|Your people &amp; your text|Let Santa pick/.test(html), "no friend-name form, people step or extra buttons");
 ok(!/required=""/.test(html), "nothing is required except a spot and a time, so the button never silently fails");
 ok(/optional/.test(html), "the organizer's name is optional");
+// Every option shows a real photo: its own credited one, else the shared card photo for that same place.
+const railHtml = renderToStaticMarkup(React.createElement(UI.GroupQuickCreate, { placeId: "ChIJplaceAAAAAAAAAAAAAAAA", placeName: "Mall", session: null, demo: true, initialPool: [
+  { id: "ChIJplaceAAAAAAAAAAAAAAAA", kind: "place", name: "Mall", city: "manatee-sarasota", category: "shopping", score: 93 },
+  { id: "ChIJotherBBBBBBBBBBBBBBBB", kind: "place", name: "Circle", city: "Sarasota", category: "shopping", score: 96, photo: "https://upload.wikimedia.org/x.jpg", photoAttr: "Credit Line" },
+  { id: "vx_1", kind: "experience", name: "Boat tour", score: 95 },
+] }));
+ok(railHtml.includes('src="/api/photo?place=ChIJplaceAAAAAAAAAAAAAAAA"'), "a place without its own credited photo shows its shared card photo");
+ok(railHtml.includes('src="https://upload.wikimedia.org/x.jpg"') && railHtml.includes("Credit Line"), "a credited photo shows with its credit line");
+ok(!/manatee-sarasota/i.test(railHtml) && /Sarasota/.test(railHtml), "a region slug never shows as the city");
 const client = read("app/group-plans/GroupPlanClient.js");
 ok(/mode==="new"\?<GroupQuickCreate /.test(client), "the new-vote page uses the quick form");
 ok(/openGroup:true,autoStart:true,invitees:\[\]/.test(client), "one open group link, started at once, no stored friends");

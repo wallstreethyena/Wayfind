@@ -5,6 +5,7 @@ import { parseZonedDateTime, formatGroupTimeShort } from "../../lib/groupPlanTim
 import { ORGANIZER_SMS_CONSENT_TEXT, groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js";
 import { SITE_URL } from "../../lib/site.js";
+import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
@@ -384,18 +385,23 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
 // to use"). One short screen: pick spots in a swipe rail, say when, tap
 // "Send to group". The phone's own share sheet / Messages sends the link, so
 // friends' numbers never touch Wayfind. Name is optional; no friend-name form.
+// A region slug ("manatee-sarasota") is not a city a person would say.
+function quickCity(city){const c=String(city||"").trim();return !c||/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(c)?"":c;}
 function QuickCard({item,on,disabled,onToggle,original}) {
   const score=Number.isFinite(item.score)?(item.score>10?(item.score/10).toFixed(1):Number(item.score).toFixed(1)):null;
-  const photo=typeof item.photo==="string"&&/^(https:\/\/|\/)/.test(item.photo)?item.photo:null;
+  const own=typeof item.photo==="string"&&/^(https:\/\/|\/)/.test(item.photo)?item.photo:null;
+  // No credited photo of its own: the same shared card photo every Wayfind card shows for this place.
+  const photo=own||(item.kind!=="experience"?railPhotoSrc({id:item.id}):null);
+  const [broken,setBroken]=useState(false);
   const kind=item.kind==="experience"?"Tour":String(item.category||"").replace(/_/g," ");
   return <button type="button" className={`gq-card${on?" is-on":""}`} aria-pressed={on} disabled={!on&&disabled} onClick={()=>onToggle(item)} aria-label={`${on?"Remove":"Add"} ${item.name}`}>
-    <span className="gq-photo">{photo?<img src={photo} alt="" loading="lazy" decoding="async"/>:<span className="gq-photo-blank" aria-hidden="true">{String(item.name||"?").slice(0,1)}</span>}
+    <span className="gq-photo">{photo&&!broken?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setBroken(true)}/>:<span className="gq-photo-blank" aria-hidden="true">{String(item.name||"?").slice(0,1)}</span>}
       <span className="gq-check" aria-hidden="true">{on?"✓":"+"}</span>
       {score&&<span className="gq-score" aria-hidden="true">{score}</span>}
       {original&&<span className="gq-orig">Your pick</span>}
     </span>
-    <span className="gq-body"><strong>{item.name}</strong><span>{[kind,item.city].filter(Boolean).join(" · ")}</span></span>
-    {item.photoAttr&&<span className="gq-credit">{item.photoAttr}</span>}
+    <span className="gq-body"><strong>{item.name}</strong><span>{[kind,quickCity(item.city)].filter(Boolean).join(" · ")}</span></span>
+    {own&&item.photoAttr&&<span className="gq-credit">{item.photoAttr}</span>}
   </button>;
 }
 export function GroupQuickCreate({placeId,placeName="",session,request=groupRequest,initialPool=null,demo=false}) {
