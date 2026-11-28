@@ -50,6 +50,9 @@ eq(GROUP_OPTION_MIN_SCORE, 90, "9.0 floor");
 ok(premiumGroupOption({ score: 90, photo: "https://x.test/a.jpg" }), "9.0 with a photo qualifies");
 ok(!premiumGroupOption({ score: 89, photo: "https://x.test/a.jpg" }), "8.9 does not");
 ok(!premiumGroupOption({ score: 95, photo: null }), "no photo does not");
+ok(premiumGroupOption({ score: 92, photo: null, hasCardPhoto: true }), "a 9.2 place with a Google photo on file qualifies (shared card photo)");
+ok(!premiumGroupOption({ score: 88, photo: null, hasCardPhoto: true }), "a photo on file never lifts a score under 9.0");
+ok(!premiumGroupOption({ kind: "experience", score: 95, photo: null, hasCardPhoto: true }), "a tour still needs its own photo");
 ok(!premiumGroupOption({ score: 95, photo: "javascript:alert(1)" }), "a non-web photo does not");
 
 // Wiring: suggest ranks by quality, filters premium, and smart search dedupes.
