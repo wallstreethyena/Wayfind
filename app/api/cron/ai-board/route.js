@@ -11,7 +11,7 @@
 // alert is sent from here (an offline AI is an EXPECTED state, CLAUDE.md
 // Expected-State Rule); the result is on the board's "last check-in" line.
 // Every terminal path records a wf_job_pulse row for job-watch:
-//   attempted = AIs that were online and asked, succeeded = AIs that posted.
+//   attempted = AIs that were online and asked, succeeded = AIs whose update was saved.
 // All AIs offline is attempted 0 (idle, not a failure); only "every online AI
 // failed" reads as a dead run.
 export const runtime = "nodejs";
@@ -36,8 +36,8 @@ export async function GET(req) {
     try { console.log(JSON.stringify({ tag: "ai_board_round", ok: out.ok, online: out.online, posted: out.posted, reason: out.reason || null })); } catch {}
     const turns = Array.isArray(out.turns) ? out.turns : [];
     const attempted = turns.filter((t) => !t.offline).length;
-    const succeeded = turns.filter((t) => t.posted > 0).length;
-    const failedNames = turns.filter((t) => !t.offline && !(t.posted > 0)).map((t) => `${t.provider}=${t.reason || "no_posts"}`);
+    const succeeded = turns.filter((t) => t.checkInPosted === true).length;
+    const failedNames = turns.filter((t) => !t.offline && t.checkInPosted !== true).map((t) => `${t.provider}=${t.reason || "no_posts"}`);
     await recordPulse(JOB, { attempted, succeeded, failed: failedNames.length, note: out.ok ? (failedNames.length ? "partial: " + failedNames.join(",").slice(0, 160) : null) : "skipped: " + String(out.reason || "unknown") });
     return Response.json({ ok: out.ok, reason: out.reason || null, online: out.online || [], posted: out.posted || 0 }, { headers: { "cache-control": "no-store" } });
   } catch (e) {

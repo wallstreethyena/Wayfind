@@ -34,7 +34,7 @@ export async function GET(req, ctx) {
   if (!gate.ok) return jsonNoStore(gate.body, gate.status);
   if (!(opts.deps && opts.deps.sb) && !sbEnv()) return jsonNoStore({ ok: false, reason: "storage_not_configured" }, 503);
   try {
-    const [board, providers] = await Promise.all([readBoard(opts.deps || {}), providerStatus(opts.deps || {})]);
+    const [board, providers] = await Promise.all([readBoard(opts.deps || {}, { includeDaily: true }), providerStatus(opts.deps || {})]);
     return jsonNoStore({ ok: true, ...board, providers, fetchedAt: new Date().toISOString() });
   } catch (e) {
     return jsonNoStore({ ok: false, reason: "board_unavailable" }, 502);
