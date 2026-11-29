@@ -12,16 +12,16 @@
 //      capped paid gates (no direct provider URL in the board code).
 //   3. ONE OWNER PER JOB. A claim another AI already holds is refused, by the
 //      rules and by the store's unique index.
-//   4. OFFLINE IS QUIET. An AI with no key/cap (or Grok, not built) is skipped
-//      with a plain reason, never an error; the owner button is limited to one
-//      round per hour.
+//   4. OFFLINE IS QUIET. An AI with no key/cap, or Grok while its switch is
+//      off, is skipped with a plain reason, never an error; the owner button
+//      is limited to one round per hour.
 //   5. UNTRUSTED TEXT. Links, control and bidi characters are stripped and text
 //      is clamped; the UI never renders board text as HTML.
 import { readFileSync } from "node:fs";
 import {
   cleanText, claimKey, buildTurnPrompt, parseTurnReply, enforceBoardLimits, parseOwnerAction, AI_PROVIDERS, LIMITS,
 } from "../lib/aiBoard/core.js";
-import { runBoardRound, providerStatus, OWNER_RUN_GAP_MS, boardGeminiRequest } from "../lib/aiBoard/server.js";
+import { runBoardRound, providerStatus, OWNER_RUN_GAP_MS, boardGeminiRequest, boardGrokRequest } from "../lib/aiBoard/server.js";
 import * as boardRoute from "../app/api/command-center/ai-board/route.js";
 import * as cronRoute from "../app/api/cron/ai-board/route.js";
 
@@ -88,6 +88,9 @@ const migrated = boardGeminiRequest(prompt, "fixture-key");
 ok(migrated.model === "gemini-3.5-flash-lite" && migrated.body.generationConfig.thinkingConfig.thinkingLevel === "minimal" && !("thinkingBudget" in migrated.body.generationConfig.thinkingConfig), "the board uses the supported Flash-Lite model and its thinking setting");
 ok(migrated.body.generationConfig.maxOutputTokens === 700 && migrated.body.generationConfig.responseMimeType === "application/json" && migrated.body.contents[0].parts[0].text === prompt.user, "board model migration preserves output bounds, JSON and the board context");
 ok(prompt.user.includes("<<<BOARD") && prompt.user.includes("BOARD>>>") && !prompt.user.includes("bad.example"), "board text is fenced as data and cleaned of links");
+const grokReq = boardGrokRequest(prompt, "fixture-key");
+ok(grokReq.model === "grok-4.3" && grokReq.body.reasoning_effort === "none" && grokReq.body.response_format?.type === "json_object" && grokReq.body.max_tokens === 700, "the board asks Grok 4.3 for bounded JSON text");
+ok(!("tools" in grokReq.body) && !("search_parameters" in grokReq.body) && !("tool_choice" in grokReq.body), "the board request carries no search tool");
 
 // ── owner actions ──────────────────────────────────────────────────────────
 ok(parseOwnerAction({ action: "decide", id: 4, decision: "approved" }).ok, "approve parses");
@@ -158,10 +161,14 @@ const deps = {
   },
 };
 
+const savedGrokFlag = process.env.WAYFIND_GROK_ENABLED;
+delete process.env.WAYFIND_GROK_ENABLED;
 const st = await providerStatus(deps);
+if (savedGrokFlag === undefined) delete process.env.WAYFIND_GROK_ENABLED;
+else process.env.WAYFIND_GROK_ENABLED = savedGrokFlag;
 ok(st.claude.online && st.gemini.online, "keyed + capped AIs are online");
 ok(!st.openai.online && st.openai.reason === "no_key", "an AI with no key is offline with reason no_key");
-ok(!st.grok.online && st.grok.reason === "not_built", "Grok shows offline (not connected yet)");
+ok(!st.grok.online && st.grok.reason === "disabled", "Grok stays offline while its switch is off");
 ok((await providerStatus({ ...deps, gateMode: () => "shut" })).claude.reason === "gate_shut", "a shut spend gate takes every AI offline");
 ok((await providerStatus({ ...deps, caps: { claude: null, gemini: 1, openai: 1 } })).claude.reason === "no_cap", "no monthly cap means offline");
 
@@ -240,7 +247,7 @@ ok(!/create\s+policy/i.test(mig) && (mig.match(/revoke all on table/g) || []).le
 ok(/create unique index[^;]*one_open_claim[^;]*where kind = 'claim' and status = 'open'/.test(mig), "the database enforces one open claim per job");
 const serverSrc = code(rd("lib/aiBoard/server.js"));
 ok(!/api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|api\.x\.ai/.test(serverSrc + code(rd("lib/aiBoard/core.js"))), "the board never calls a provider directly (only through the capped gates)");
-ok(/paidAnthropicRequest\(/.test(serverSrc) && /paidGeminiRequest\(/.test(serverSrc) && /paidOpenAiRequest\(/.test(serverSrc), "each AI goes through its existing capped gate");
+ok(/paidAnthropicRequest\(/.test(serverSrc) && /paidGeminiRequest\(/.test(serverSrc) && /paidOpenAiRequest\(/.test(serverSrc) && /paidGrokRequest\(/.test(serverSrc), "each AI goes through its existing capped gate");
 const restPaths = [...serverSrc.matchAll(/rest(?:Json)?\(deps,\s*[`"]([a-z_]+)/g)].map((m) => m[1]);
 ok(restPaths.length >= 8 && restPaths.every((p) => /^wf_ai_board_(lanes|posts|runs)$/.test(p)), "every store call in server.js names a board table: " + [...new Set(restPaths)].join(","));
 const ui = code(rd("app/command-center/AiBoard.js"));
