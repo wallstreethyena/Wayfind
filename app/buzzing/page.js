@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { grokBuzzEnabled } from "../../lib/grokBuzz.js";
 import { readBuzzForPage } from "../../lib/grokBuzzRead.js";
 import BuzzingNowRail from "../components/BuzzingNowRail";
+import ShareButton from "../components/ShareButton";
+import { pageShareUrl } from "../../lib/pageShareUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,7 @@ export default async function BuzzingPage() {
   return (
     <main>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
+      <ShareButton url={pageShareUrl("/buzzing")} title="Buzzing now in Florida" text="Florida places people are talking about on X." label="Share" />
       <BuzzingNowRail items={rail.items} />
     </main>
   );

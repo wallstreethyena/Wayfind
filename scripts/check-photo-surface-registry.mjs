@@ -92,6 +92,9 @@ EXEMPT["app/components/SeasonalMoviesRail.js"] =
   "movie cards, not place cards: it reuses RailCard only for the standard rail card look and passes place={null}, so there is no place id and no Google place photo to source. The image is a self-hosted official poster under /movies/ (registry art.src, downloaded once, no /api/photo) or the designed placeholder tile (EventPlaceholderTile); it never passes photoFallback or a /api/photo URL.";
 
 // (2026-11-12) Reserve a table preview page: a fixture, not a surface visitors see.
+EXEMPT["app/components/BuzzingNowRail.js"] =
+  "Florida buzzing rail: it reuses RailCard and passes a photo URL the cron already stored. It never calls /api/photo, never passes photoFallback, and never spends a Google photo. The page stays hidden until WAYFIND_GROK_BUZZ_ENABLED is exactly 1, and a card without a stored photo is dropped before it can render.";
+
 EXEMPT["app/reserve/test/TestCard.js"] =
   "preview-only test page (404 in production, noindex, not in the sitemap) for the Reserve a table booking flow. It renders the real IconicPlaceCard for ONE hardcoded fixture place (wf-test-kitchen) whose photo is a bundled repo image (/cards/where-to-eat.jpg) with photoNoSpend:true, so it never requests /api/photo, never spends a Google photo call and has no place photo that can be missing.";
 
@@ -112,6 +115,10 @@ EXEMPT["app/reserve/test/TestCard.js"] =
 {
   const mv = readFileSync(path.join(REPO, "app/components/SeasonalMoviesRail.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
   ok(!/\/api\/photo|photoFallback|ownedPlacePhotoSrc|googleusercontent|places\.googleapis/.test(mv) && /place=\{null\}/.test(mv), "app/components/SeasonalMoviesRail.js is EXEMPT as a movie (non place) renderer but now references place-photo plumbing or no longer passes place={null}; register it in a PHOTO_SURFACES entry instead");
+}
+{
+  const buzz = readFileSync(path.join(REPO, "app/components/BuzzingNowRail.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  ok(!/\/api\/photo|photoFallback|ownedPlacePhotoSrc|googleusercontent|places\.googleapis/.test(buzz), "app/components/BuzzingNowRail.js is EXEMPT because it only paints a stored photo URL, but it now requests a live place photo — register it in PHOTO_SURFACES instead");
 }
 
 const candidates = [];
