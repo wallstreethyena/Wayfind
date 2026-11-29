@@ -17,6 +17,7 @@ const ENV_KEYS = [
   "WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP",
   "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
   "ANTHROPIC_API_KEY", "LLM_API_KEY", "GEMINI_API_KEY", "GOOGLE_AI_API_KEY", "OPENAI_API_KEY",
+  "XAI_MONTHLY_SPEND_CAP_USD",
 ];
 
 async function withEnv(patch, fn) {
@@ -55,11 +56,13 @@ const goodBody = {
   ],
 };
 
-function ledgerStub({ grant = true, answer = "{\"update\":\"Florida buzz is an idea to check.\"}" } = {}) {
+function ledgerStub({ grant = true, cents = true, answer = "{\"update\":\"Florida buzz is an idea to check.\"}" } = {}) {
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     calls.push({ target, init });
+    if (target.includes("/rest/v1/rpc/wf_spend_take_n")) return jsonResponse(cents);
+    if (target.includes("/rest/v1/rpc/wf_spend_refund")) return jsonResponse(true);
     if (target.includes("/rest/v1/rpc/wf_spend_take")) return jsonResponse(grant);
     if (target === "https://api.x.ai/v1/chat/completions") {
       return jsonResponse({ choices: [{ message: { role: "assistant", content: answer } }] });
@@ -149,14 +152,33 @@ await withEnv(base, async () => {
   ok(grant.p_sku === "xai_requests" && grant.p_cap === 200, "the denied grant still asked the ledger for the xai_requests cap: " + JSON.stringify(grant));
 });
 
+await withEnv({ ...base, XAI_MONTHLY_SPEND_CAP_USD: "25" }, async () => {
+  const calls = ledgerStub();
+  const r = await paidGrokRequest({ model: "grok-4.3", apiKey: KEY, body: goodBody });
+  const body = await r.json();
+  ok(r.status === 503 && body.reason === "missing_or_invalid_XAI_MONTHLY_SPEND_CAP_USD" && calls.length === 0, "a dollar cap above $20 fails closed before any grant");
+});
+
+await withEnv(base, async () => {
+  const calls = ledgerStub({ cents: false });
+  const r = await paidGrokRequest({ model: "grok-4.3", apiKey: KEY, body: goodBody });
+  const body = await r.json();
+  const chat = calls.some((c) => c.target === "https://api.x.ai/v1/chat/completions");
+  const refund = calls.find((c) => c.target.includes("wf_spend_refund"));
+  ok(r.status === 503 && body.reason === "monthly_spend_cap_reached_or_ledger_unavailable" && !chat && refund && JSON.parse(refund.init.body).p_sku === "xai_requests", "a full dollar budget never reaches xAI and gives the request grant back");
+});
+
 await withEnv({ ...base, XAI_MONTHLY_REQUEST_CAP: null }, async () => {
   const calls = ledgerStub();
   const r = await paidGrokRequest({ model: "grok-4.3", apiKey: KEY, body: goodBody });
-  const sent = JSON.parse(calls[1].init.body);
-  const grant = JSON.parse(calls[0].init.body);
+  const xai = calls.find((c) => c.target === "https://api.x.ai/v1/chat/completions");
+  const grant = JSON.parse(calls.find((c) => c.target.endsWith("/wf_spend_take")).init.body);
+  const cents = JSON.parse(calls.find((c) => c.target.endsWith("/wf_spend_take_n")).init.body);
+  const sent = JSON.parse(xai.init.body);
   ok(r.status === 200 && grant.p_sku === "xai_requests" && grant.p_cap === 200, "an unset cap spends one xai_requests grant at the default 200");
-  ok(calls[1].target === "https://api.x.ai/v1/chat/completions" && calls[1].init.redirect === "error" && calls[1].init.cache === "no-store", "the happy path calls xAI with redirect:error and no-store");
-  ok(calls[1].init.headers.authorization === "Bearer " + KEY && !calls[1].target.includes(KEY), "the key travels only in the Authorization header");
+  ok(cents.p_sku === "xai_usd_cents" && cents.p_cap === 2000 && cents.p_n === 2, "an unset dollar cap reserves cents against the $20 budget");
+  ok(xai.init.redirect === "error" && xai.init.cache === "no-store", "the happy path calls xAI with redirect:error and no-store");
+  ok(xai.init.headers.authorization === "Bearer " + KEY && !xai.target.includes(KEY), "the key travels only in the Authorization header");
   ok(sent.model === "grok-4.3" && sent.reasoning_effort === "none" && !("tools" in sent) && !("search_parameters" in sent), "the sent body is grok-4.3 text with no search tool");
   ok(extractGrokText(await r.clone().json()) === "{\"update\":\"Florida buzz is an idea to check.\"}", "the mocked completion text is readable");
 });
@@ -269,7 +291,7 @@ await withEnv({ ...base, XAI_MONTHLY_REQUEST_CAP: null }, async () => {
   const xai = calls.find((c) => c.target === "https://api.x.ai/v1/chat/completions");
   const sent = xai ? JSON.parse(xai.init.body) : {};
   ok(xai && sent.model === "grok-4.3" && !("tools" in sent), "the live board path calls grok-4.3 with no search tool");
-  ok(calls.filter((c) => c.target.includes("wf_spend_take")).length === 1, "the board turn takes one request grant");
+  ok(calls.filter((c) => c.target.endsWith("/wf_spend_take")).length === 1 && calls.some((c) => c.target.endsWith("/wf_spend_take_n")), "the board turn takes one request grant and reserves cents");
 });
 
 const src = readFileSync(new URL("../lib/paidGrok.js", import.meta.url), "utf8");
