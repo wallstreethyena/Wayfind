@@ -20,8 +20,6 @@ const ENV_KEYS = [
 ];
 
 async function withEnv(patch, fn) {
-  const prev = {};
-  for (const k of ENV_KEYS) prev[k] = process.env[k];
   for (const k of ENV_KEYS) delete process.env[k];
   for (const [k, v] of Object.entries(patch)) {
     if (v == null) delete process.env[k];
@@ -31,10 +29,7 @@ async function withEnv(patch, fn) {
   try { return await fn(); }
   finally {
     globalThis.fetch = realFetch;
-    for (const k of ENV_KEYS) {
-      if (prev[k] === undefined) delete process.env[k];
-      else process.env[k] = prev[k];
-    }
+    for (const k of ENV_KEYS) delete process.env[k];
   }
 }
 
