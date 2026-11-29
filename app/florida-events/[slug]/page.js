@@ -3,6 +3,7 @@ import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCover
 import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
 import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
 import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
+import { eventOverviewCopy } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
@@ -258,7 +259,7 @@ export default async function CuratedEventPage({ params }) {
   if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
   if (!e) notFound();
   // Stored why-go blurb for a listing with no hand-written why_go (cache read only).
-  const aiWhyGo = await readWhyGo(e);
+  const overview = eventOverviewCopy(e, await readWhyGo(e));
 
   const shots = eventPhotos(e.event_id);
   // Same photos as the Halloween card for this event (cover first, event tag
@@ -448,9 +449,9 @@ export default async function CuratedEventPage({ params }) {
           {e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
-          {e.card_hook ? <p style={S.hook}>{e.card_hook}</p> : null}
-          {e.editorial_summary ? <p style={S.p}>{e.editorial_summary}</p> : null}
-          {e.why_go ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p}>{e.why_go}</p></> : aiWhyGo ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go="">{aiWhyGo}</p></> : null}
+          {overview.hook ? <p style={S.hook}>{overview.hook}</p> : null}
+          {overview.summary ? <p style={S.p}>{overview.summary}</p> : null}
+          {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
         </>}
         quickAction={<>
       {/* SEO audit 2026-11-27 (conversion): the ticket block sits right under
