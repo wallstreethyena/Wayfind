@@ -380,6 +380,7 @@ export default async function EventPage({ params }) {
     : [];
   const storyEvent = eventStoryEvidence(e);
   const initialStory = eventStoryFallback(storyEvent);
+  const organizerNotes = String(e.description || "").slice(0, 600).trim();
   // One builder for provider Event markup (lib/providerEventJsonLd.js): full
   // PostalAddress, real end/price only, url = this page. null (no place or no
   // start) publishes nothing rather than a broken Event.
@@ -423,7 +424,7 @@ export default async function EventPage({ params }) {
               />
             </>
           ) : null}
-          story={<EventStory eventId={e.id} initialStory={initialStory} />}
+          story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
           </>}
@@ -447,10 +448,10 @@ export default async function EventPage({ params }) {
             nearbyQuery={{ city: e.city, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre, placeId: e.place_id || e.placeId }}
           />
         )}
-        {e.description && (
+        {organizerNotes && (
           <details id="event-notes" data-event-section="Organizer notes" tabIndex={-1} style={{ marginTop: 14, borderTop: "1px solid #263041", paddingTop: 12 }}>
             <summary style={{ color: "#CBD5E1", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Organizer notes</summary>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#94A3B8", margin: "9px 0 0" }}>{String(e.description).slice(0, 600)}</p>
+            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#94A3B8", margin: "9px 0 0" }}>{organizerNotes}</p>
           </details>
         )}
         {!cancelled && <EventPlan lat={e.lat} lng={e.lng} city={e.city} venue={e.venue} time={e.time} anchorName={e.venue || e.city || "Event venue"} awaitVenue={eventLocationTrust(e).trust === "provider" && !(e.venueAnchor && e.venueAnchor.source === "wayfind-inventory")} />}
