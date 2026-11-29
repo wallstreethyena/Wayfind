@@ -18,7 +18,7 @@ async function test(name,fn) { cases++; try { await fn(); } catch(e) { failures.
 const markup = (C,props={}) => renderToStaticMarkup(React.createElement(C,props));
 const nodes = (v) => Array.isArray(v) ? v.flatMap(nodes) : (!v || typeof v !== "object") ? [] : [v, ...nodes(v.props?.children)];
 const text = (v) => Array.isArray(v) ? v.map(text).join(" ") : v && typeof v === "object" ? text(v.props?.children) : v == null ? "" : String(v);
-const button = (tree,label) => nodes(tree).find(n => n.type === "button" && text(n).startsWith(label));
+const button = (tree,label) => nodes(tree).find(n => n.type === "button" && text(n).trim().startsWith(label));
 const labelBoxes = (tree) => nodes(tree).filter(n => n.type === "label" && nodes(n).some(x => x.type === "input" && x.props.type === "checkbox"));
 const checkbox = (tree,label) => { const l = labelBoxes(tree).find(n => text(n).includes(label)); return l && nodes(l).find(n => n.type === "input"); };
 const boxLabels = (tree) => labelBoxes(tree).map(text);
@@ -70,7 +70,7 @@ const FLAGS = { partial: "Not everyone replied", tie: "It’s a tie", unavailabl
 await test("device contacts require a tap; only checked phone numbers enter the local Messages draft", async () => {
  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
- const drafts = [], prompts = [], notices = [];
+ const drafts = [], prompts = [], notices = [], clipboard = [];
  let contacts = [];
  const picker = { async select(fields, options) {
    prompts.push({ fields, options });
@@ -78,7 +78,7 @@ await test("device contacts require a tap; only checked phone numbers enter the 
    return contacts;
  } };
  const win = { isSecureContext: true, location: { assign(uri) { drafts.push(uri); } } };
- const nav = {};
+ const nav = { clipboard: { async writeText(value) { clipboard.push(value); } } };
  Object.defineProperty(globalThis, "window", { value: win, configurable: true });
  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true });
  let organizer, unsupported, supported;
@@ -93,6 +93,10 @@ await test("device contacts require a tap; only checked phone numbers enter the 
    const fallbackUri = nodes(fallback).find(node => node.type === "a").props.href;
    eq(new URL(fallbackUri).searchParams.get("body"), props.body);
    matches(props.body, /#group=fixture-group-token/);
+   eq(clipboard, [], "mounting never copies the group's voting URL");
+   await button(organizer.tree, "Copy link").props.onClick();
+   eq(clipboard, ["https://www.gowayfind.com/group-plans/vote-plan#group=fixture-group-token"], "explicit organizer copy preserves the exact voting capability in the local clipboard");
+   matches(text(organizer.render()), /Group vote link copied/, "successful clipboard copy is acknowledged");
    nav.contacts = picker;
    supported = hooks(entry.type, props);
    supported.render();

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatGroupTimeShort } from "../../lib/groupPlanTime.js";
 import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut } from "../../lib/shareOut.js";
+import { copyShareLink } from "../../lib/shareChooser.js";
 import { SITE_URL } from "../../lib/site.js";
 import { C } from "../components/kit.js";
 import { SantaSvg } from "../components/santaArt.js";
@@ -172,10 +173,8 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride})
   const groupBody=groupUrl?groupShareMessage({organizerName:plan.organizerName,places:plan.places,url:groupUrl,santa:useSantaText,single:isSingleFriend}):"";
   const copyGroupLink=async()=>{
     if(!groupUrl)return;
-    try{
-      await navigator.clipboard.writeText(groupUrl);
-      setNotice("Group vote link copied. Paste it into your group text or DM.");
-    }catch{setNotice("Couldn’t copy here. Try Share options.");}
+    const copied=await copyShareLink(groupUrl);
+    setNotice(copied?"Group vote link copied. Paste it into your group text or DM.":"Couldn’t copy here. Try Share options.");
   };
   const shareGroupOut=()=>{
     if(!groupUrl)return;
