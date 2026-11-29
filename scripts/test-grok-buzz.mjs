@@ -97,15 +97,12 @@ const reader = readFileSync(new URL("../lib/grokBuzzRead.js", import.meta.url), 
 ok(!/paidGrok|api\.x\.ai/.test(page + api + reader), "the page and its reader never call xAI");
 ok(/wf_grok_buzz/.test(reader), "the reader loads the buzz cache");
 
-const prev = {};
-for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) {
-  prev[k] = process.env[k];
-}
+const searchKey = "xai-" + "c".repeat(24);
+for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
 process.env.WAYFIND_GROK_ENABLED = "1";
 process.env.WAYFIND_GATE = "open";
-process.env.XAI_API_KEY = "xai-" + "c".repeat(24);
+process.env.XAI_API_KEY = searchKey;
 process.env.XAI_MONTHLY_REQUEST_CAP = "200";
-delete process.env.XAI_MONTHLY_SPEND_CAP_USD;
 process.env.SUPABASE_URL = "https://ledger.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "svc";
 const calls = [];
@@ -117,14 +114,11 @@ globalThis.fetch = async (url) => {
   if (String(url).includes("wf_spend_take")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
   throw new Error("xAI must not be called when the dollar cap is spent");
 };
-const blocked = await paidGrokXSearch({ apiKey: process.env.XAI_API_KEY, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") });
+const blocked = await paidGrokXSearch({ apiKey: searchKey, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") });
 const blockedBody = await blocked.json();
 ok(blocked.status === 503 && blockedBody.reason === "monthly_spend_cap_reached_or_ledger_unavailable" && !calls.some((u) => u.includes("api.x.ai")), "X search stops when the $20 ledger is full");
 globalThis.fetch = realFetch;
-for (const [k, v] of Object.entries(prev)) {
-  if (v === undefined) delete process.env[k];
-  else process.env[k] = v;
-}
+for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
 
 if (failed) { console.error(`test-grok-buzz: ${failed} failed, ${passed} passed`); process.exit(1); }
 console.log(`test-grok-buzz: OK (${passed} checks: match, cap, cache-only, flag off)`);
