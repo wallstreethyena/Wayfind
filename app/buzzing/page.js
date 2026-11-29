@@ -6,6 +6,14 @@ import BuzzingNowRail from "../components/BuzzingNowRail";
 
 export const dynamic = "force-dynamic";
 
+const on = grokBuzzEnabled();
+export const metadata = {
+  title: "Buzzing now in Florida | Wayfind",
+  description: "Florida places people are talking about on X. Nothing here is a paid ranking.",
+  alternates: { canonical: "https://www.gowayfind.com/buzzing" },
+  robots: { index: on, follow: on },
+};
+
 export default async function BuzzingPage() {
   if (!grokBuzzEnabled()) notFound();
   const rail = await readBuzzForPage();

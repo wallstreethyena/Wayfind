@@ -2,7 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { readBuzzForPage } from "../../../../lib/grokBuzzRead.js";
+import { readBuzzForPage } from "../../../lib/grokBuzzRead.js";
 
 export async function GET() {
   const rail = await readBuzzForPage();
