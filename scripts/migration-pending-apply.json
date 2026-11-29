@@ -136,7 +136,7 @@
     "file": "supabase/migrations/20261129170000_wf_ai_board_grok_lane.sql",
     "sha256": "352c70fcf61a4031cf0f44a32be8c13863ee102b9641917b0c7707e36bbd1195",
     "decision_owner": "wallstreethyena",
-    "tracking": "Gabe approval 2026-11-29, Grok board lane #291129",
+    "tracking": "Gabe approval 2026-11-29, Grok board lane #2933",
     "reason": "NOT APPLIED. Sets Grok's AI-board lane from the placeholder to Live X buzz and Florida trend checks. Owner applies after review. Does not change the live site."
   }
 ]
