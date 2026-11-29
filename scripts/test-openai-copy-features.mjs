@@ -226,7 +226,7 @@ ok(/eventOverviewCopy\(e, await readWhyGo\(e\)\)/.test(page) && /overview\.reaso
   const repeat = eventOverviewCopy(repetitive, "A good pick for families who want to enjoy a festive atmosphere while exploring local shops, artists, and makers at Vinoy Park during Thanksgiving weekend. The event offers free entry, making it accessible for all.");
   ok(repeat.hook && !repeat.summary && !repeat.reason, "paraphrased overview and generic cached blurb each add nothing");
   const report = eventOverviewCopy({ ...repetitive, slug: "shopapalooza-festival-2026" }, "stale generation");
-  ok(/350/.test(report.hook) && /live painting/.test(report.summary) && /south end/.test(report.reason) && !report.aiReason, "exact edition gets organizer-backed, distinct specifics");
+  ok(/350/.test(report.hook) && /live painting/.test(report.summary) && /south end/.test(report.reason) && /Bayshore Drive is closed/.test(report.reason) && /paid SouthCore Garage for a free trolley/.test(report.reason) && !report.aiReason, "exact edition gets organizer-backed, distinct specifics");
   const nextYear = eventOverviewCopy({ ...repetitive, slug: "shopapalooza-festival-2027" }, "");
   ok(!/350/.test(nextYear.hook), "one edition cannot inherit an older year's specifics");
   const fresh = eventOverviewCopy({ ...repetitive, editorial_summary: "Local shops, artists and makers fill Vinoy Park with 350 vendors.", why_go: "Ask for a sensory activity near the south entrance." }, "generated alternate");

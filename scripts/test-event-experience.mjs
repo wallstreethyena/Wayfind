@@ -8,6 +8,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { eventOverviewCopy } from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
 import { eventDatesLabel } from '../lib/eventOccurrences.js';
@@ -50,7 +51,7 @@ function page(file) {
   websiteUrl:()=> 'https://www.universalorlando.com',websiteHost:()=> 'universalorlando.com',safeUrl:()=>null,SITE_URL:'https://www.gowayfind.com',
   eventPairings:async()=>Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),
   cachedEventPairings:async()=>({places:Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),unavailable:false}),pairingHref:()=>'/p/fixture',clockLabel:()=>null,
-  eventSocialPosts:()=>social,
+  eventSocialPosts:()=>social,eventOverviewCopy,
   PLATFORM:{instagram:{label:"Instagram",color:"#E1306C"}},
   eventDetailTicketAction:()=>curated?.is_free?null:{kind:'affiliate',href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
   eventTicketCta:()=>curated?.is_free?null:{href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
@@ -93,6 +94,7 @@ function page(file) {
 const live=page('app/events/[city]/[slug]/page.js');
 const local=page('app/florida-events/[slug]/page.js');
 const longReason='A specific reason to go that deliberately wraps across several lines on a narrow phone: arrive early for the opening set, expect a lively crowd, and leave enough time to find the entrance with your group.';
+const longHook='An evening concert at Fixture Hall with live bands and a rotating line-up.';
 const longVerdict='Worth traveling for if you like being scared, can handle the crowd, and want a full evening plan whose recommendation wraps without colliding with Save or Share.';
 const fixture={id:'fixture',name:'A deliberately long real fixture concert title for narrow phones',date:'2026-09-18',time:'19:00',venue:'Fixture Hall With A Long Formal Venue Name',city:'Sarasota',lat:27.3,lng:-82.5,image:'/fixture-photo.jpg',url:'https://www.ticketmaster.com/fixture',price:'$45–$70',ticketed:true,source:'Fixture provider'};
 function assertShellOrder(html,label){
@@ -142,7 +144,7 @@ for(const cancelled of [false,true])for(const hasPhoto of [false,true]){
  checks+=5;assertShellOrder(html,`live ${cancelled?'cancelled':'scheduled'} ${hasPhoto?'photo':'fallback'}`);
 }
 for(const free of [false,true])for(const hasPhoto of [false,true]){
- curated={event_id:'fixture',event_name:'Fixture local event with a deliberately long title',year:2026,city:'Sarasota',state:'FL',venue:'Fixture Hall',is_free:free,price_band:'$25',visit_restrictions:['Timed entry required'],lat:27.3,lng:-82.5,card_hook:longReason,why_go:longReason,wayfind_verdict:longVerdict,hero_image:hasPhoto?'/row-photo.jpg':null,image_alt:'Venue exterior'};
+ curated={event_id:'fixture',event_name:'Fixture local event with a deliberately long title',year:2026,city:'Sarasota',state:'FL',venue:'Fixture Hall',is_free:free,price_band:'$25',visit_restrictions:['Timed entry required'],lat:27.3,lng:-82.5,card_hook:longHook,editorial_summary:longHook,why_go:longReason,wayfind_verdict:longVerdict,hero_image:hasPhoto?'/row-photo.jpg':null,image_alt:'Venue exterior'};
  photographs=hasPhoto?{hero:{src:'/owned-photo.jpg',alt:'Owned event photo',w:1200,h:630},photos:[{src:'/owned-photo.jpg',alt:'Duplicate hero',w:1200,h:630},{src:'/portrait-one.jpg',alt:'Portrait one',w:853,h:1280},{src:'/portrait-two.jpg',alt:'Portrait two',w:853,h:1280}],credit:'Fixture photographer'}:null;
  const html=renderToStaticMarkup(await local({params:{slug:'fixture'}}));
  assert.match(html,/class="wf-event-booking"/);assert.match(html,/Fixture local event/);assert.match(html,/123 Test St/);
@@ -153,6 +155,7 @@ for(const free of [false,true])for(const hasPhoto of [false,true]){
  assert.equal(html.includes('/row-photo.jpg'),false);
  assert.ok(!html.includes('$59'));checks+=6;
  assert.match(html,/Worth traveling for/);assert.match(html,/A specific reason to go/);
+ assert.equal((html.match(/An evening concert at Fixture Hall/g)||[]).length,1,'the real event page renders an identical hook and summary only once');checks++;
  assert.match(html,/>Save</);assert.match(html,/>Share</);
  assert.match(html,/Timed entry required/,'the real visit-facts helper preserves the provider entry restriction');
  checks+=8;assertShellOrder(html,`curated ${free?'free':'paid'} ${hasPhoto?'owned':'fallback'}`);
