@@ -64,7 +64,8 @@ export default async function Page({ params }) {
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   return <div className={styles.page} data-valentines-region={region.id}>
     <CommerceClickBeacon surface={VALENTINES_SURFACE} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbs, ...(itemList.numberOfItems ? [itemList] : [])]).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
+    {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
     <GuideArticleHero title={region.title} description={summary(region, view)} category="Valentine's Day" region={region.label} image={hero}
       backHref={VALENTINES_HUB_PATH} backLabel="All of Florida" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />} />

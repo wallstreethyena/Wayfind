@@ -8,6 +8,7 @@
 //      or fixtures and must produce zero problems. Inline page builders are
 //      covered in production by scripts/check-live-jsonld.mjs (canary.yml).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { jsonLdProblems, htmlJsonLdProblems } from "../lib/jsonLdCheck.js";
 import { nyeItemListSchema, nyeModel } from "../lib/newYearsEve.js";
 import { allMovieRows, movieJsonLd } from "../lib/moviePages.js";
@@ -69,6 +70,18 @@ ok("New Year's Eve ItemList (real listings) is clean", () => {
   const cards = model.regions.flatMap((r) => r.cards || []);
   assert.ok(cards.length >= 5, `only ${cards.length} NYE cards: the fixture is not exercising the builder`);
   clean("nye", nyeItemListSchema(cards, { siteUrl: S, name: "NYE", url: S + "/new-years-in-florida" }));
+});
+ok("every seasonal region emits separate context-bearing JSON-LD documents", () => {
+  // Some browser readers expect a scalar @context on each script's root.
+  // Keep ItemList/BreadcrumbList independently readable; do not drop either.
+  for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
+    const source = readFileSync(new URL(`../app/${route}/[region]/page.js`, import.meta.url), "utf8");
+    const blocks = source.split("\n").filter((line) => line.includes('type="application/ld+json"'));
+    assert.equal(blocks.length, 2, route);
+    assert.ok(blocks.some((line) => line.includes("JSON.stringify(breadcrumbs)")), route);
+    assert.ok(blocks.some((line) => line.includes("JSON.stringify(itemList)")), route);
+    assert.ok(blocks.every((line) => !line.includes("JSON.stringify([")), route);
+  }
 });
 ok("every movie page's Movie block is clean", () => {
   const rows = allMovieRows();

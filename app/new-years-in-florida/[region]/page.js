@@ -67,7 +67,8 @@ export default async function Page({ params }) {
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   return <div className={styles.page} data-nye-region={region.id}>
     <CommerceClickBeacon surface="nye_hub" />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([itemList, breadcrumbs]).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     <GuideArticleHero title={region.title} description={summary(region, view.cards)} category="New Year's Eve" region={region.label} image={hero}
       backHref={NYE_HUB_PATH} backLabel="All of Florida" jumpHref="#nye-listings" jumpLabel="See Dec 31 plans"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "nye_region", region: region.id }} />} />
