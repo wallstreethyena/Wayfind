@@ -161,11 +161,8 @@ const deps = {
   },
 };
 
-const savedGrokFlag = process.env.WAYFIND_GROK_ENABLED;
 delete process.env.WAYFIND_GROK_ENABLED;
 const st = await providerStatus(deps);
-if (savedGrokFlag === undefined) delete process.env.WAYFIND_GROK_ENABLED;
-else process.env.WAYFIND_GROK_ENABLED = savedGrokFlag;
 ok(st.claude.online && st.gemini.online, "keyed + capped AIs are online");
 ok(!st.openai.online && st.openai.reason === "no_key", "an AI with no key is offline with reason no_key");
 ok(!st.grok.online && st.grok.reason === "disabled", "Grok stays offline while its switch is off");
