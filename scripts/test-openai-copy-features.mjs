@@ -16,6 +16,7 @@
 //      real Apple Maps route link.
 //   5. WIRED. The metered routes sit in middleware's matcher, the why-go cron is
 //      scheduled and CRON_SECRET gated, the page reads blurbs from cache only.
+import { eventOverviewCopy } from "../lib/eventOverviewCopy.js";
 import { readFileSync } from "node:fs";
 import { laneCap, OPENAI_COPY_LANES, openAiCopy, hasBannedCopy, numbersGrounded, namesGrounded, parseJsonObject } from "../lib/openAiCopy.js";
 import { whyGoEvidence, validateWhyGo, whyGoCacheKey, readWhyGo, WHY_GO_READ_REVALIDATE_S } from "../lib/eventWhyGo.js";
@@ -219,7 +220,20 @@ const cronSrc = rd("app/api/cron/ai-why-go/route.js");
 ok(/CRON_SECRET/.test(cronSrc) && /status: 401/.test(cronSrc) && (cronSrc.match(/recordPulse\(/g) || []).length >= 2, "the why-go cron is secret gated and pulses");
 const page = rd("app/florida-events/[slug]/page.js");
 ok(/readWhyGo\(e\)/.test(page) && !/generateWhyGo/.test(page) && /data-ai-why-go/.test(page), "the event page reads stored blurbs only and renders them");
-ok(/e\.why_go \? .*: aiWhyGo \?/.test(page), "a hand-written why_go always wins over the stored blurb");
+ok(/eventOverviewCopy\(e, await readWhyGo\(e\)\)/.test(page) && /overview\.reason/.test(page), "the public overview uses the editorial selector");
+{
+  const repetitive = { event_name: "Shopapalooza", venue: "Vinoy Park", city: "St. Petersburg", card_hook: "Local shops, artists and makers fill Vinoy Park for Thanksgiving weekend in St. Petersburg.", editorial_summary: "Shopapalooza, where local shops, artists and makers fill Vinoy Park on Thanksgiving weekend." };
+  const repeat = eventOverviewCopy(repetitive, "A good pick for families who want to enjoy a festive atmosphere while exploring local shops, artists, and makers at Vinoy Park during Thanksgiving weekend. The event offers free entry, making it accessible for all.");
+  ok(repeat.hook && !repeat.summary && !repeat.reason, "paraphrased overview and generic cached blurb each add nothing");
+  const report = eventOverviewCopy({ ...repetitive, slug: "shopapalooza-festival-2026" }, "stale generation");
+  ok(/350/.test(report.hook) && /live painting/.test(report.summary) && /south end/.test(report.reason) && /Bayshore Drive is closed/.test(report.reason) && /paid SouthCore Garage for a free trolley/.test(report.reason) && !report.aiReason, "exact edition gets organizer-backed, distinct specifics");
+  const nextYear = eventOverviewCopy({ ...repetitive, slug: "shopapalooza-festival-2027" }, "");
+  ok(!/350/.test(nextYear.hook), "one edition cannot inherit an older year's specifics");
+  const fresh = eventOverviewCopy({ ...repetitive, editorial_summary: "Local shops, artists and makers fill Vinoy Park with 350 vendors.", why_go: "Ask for a sensory activity near the south entrance." }, "generated alternate");
+  ok(/350/.test(fresh.summary) && /sensory/.test(fresh.reason) && !fresh.aiReason, "preserve new detail and let a distinct editorial reason win");
+  const cache = eventOverviewCopy(repetitive, "Catch aerial silks beside the Dockside Sessions.");
+  ok(cache.aiReason && /aerial silks/.test(cache.reason), "keep a specific cache entry that adds information");
+}
 {
   // INCIDENT 2026-11-27: a no-store read inside the ISR event page 500ed every re-rendered event page.
   process.env.SUPABASE_URL = "https://example.supabase.co";
