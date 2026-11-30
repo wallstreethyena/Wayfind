@@ -83,11 +83,12 @@ console.log('check-universal-holiday-guide: OK — original and new stops, food 
 
 dom.window.close();
 const interactive = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://www.gowayfind.com/guides/universal-orlando-christmas-2026', pretendToBeVisual: true });
-const original = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent };
+const original = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent, MutationObserver: globalThis.MutationObserver };
 globalThis.window = interactive.window; globalThis.document = interactive.window.document;
 globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
 globalThis.cancelAnimationFrame = id => clearTimeout(id);
 globalThis.CustomEvent = interactive.window.CustomEvent;
+globalThis.MutationObserver = interactive.window.MutationObserver;
 interactive.window.matchMedia = () => ({ matches: false });
 interactive.window.HTMLElement.prototype.scrollTo = function(options) { this.scrollLeft = options.left || 0; this.scrollTop = options.top || 0; };
 const { createRoot } = await import('react-dom/client');
@@ -142,5 +143,5 @@ assert.ok(document.querySelector('[data-creator-post] iframe[src^="https://www.i
 flushSync(() => { root.unmount(); });
 interactive.window.close();
 globalThis.window = original.window; globalThis.document = original.document;
-globalThis.requestAnimationFrame = original.requestAnimationFrame; globalThis.cancelAnimationFrame = original.cancelAnimationFrame; globalThis.CustomEvent = original.CustomEvent;
+globalThis.requestAnimationFrame = original.requestAnimationFrame; globalThis.cancelAnimationFrame = original.cancelAnimationFrame; globalThis.CustomEvent = original.CustomEvent; globalThis.MutationObserver = original.MutationObserver;
 console.log('check-universal-holiday-guide: interaction OK — every pin selects its credited photo card and entry, food filters work, and tapping a cover mounts the player.');
