@@ -152,5 +152,19 @@
     "decision_owner": "wallstreethyena",
     "tracking": "Gabe approval 2026-11-29, Grok board lane #2933",
     "reason": "NOT APPLIED. Sets Grok's AI-board lane from the placeholder to Live X buzz and Florida trend checks. Owner applies after review. Does not change the live site."
+  },
+  {
+    "file": "supabase/migrations/20261129180000_wf_spend_take_n.sql",
+    "sha256": "d67091db90aba856ce6ceca32a5e8ba149c6a9ae5bdef1cb1073b0c5a7666cbd",
+    "decision_owner": "wallstreethyena",
+    "tracking": "Gabe approval 2026-11-29, Grok dollar cap #2934",
+    "reason": "NOT APPLIED. Adds wf_spend_take_n so the Grok dollar budget can reserve several cents in one atomic grant. Service role only. Owner applies after review."
+  },
+  {
+    "file": "supabase/migrations/20261129181000_wf_grok_buzz.sql",
+    "sha256": "c3f1424034f73bcbb593ccfa981df037f0cae2ca5530126ae82a8aab34e1a983",
+    "decision_owner": "wallstreethyena",
+    "tracking": "Gabe approval 2026-11-29, buzzing cache #2934",
+    "reason": "NOT APPLIED. Private cache table for the Florida buzzing rail. RLS on, no policies, anon and authenticated revoked. Owner applies after review. The page stays hidden until then."
   }
 ]

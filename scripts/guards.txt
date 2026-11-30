@@ -2837,6 +2837,8 @@ node scripts/test-guide-day-action.mjs
 node scripts/test-ai-board.mjs
 # 2026-11-29: Grok's owner-board seat. Key, kill switch, request cap, ledger grant.
 node scripts/test-grok-board.mjs
+# 2026-11-29: Florida buzzing rail. Flag off, cache-only page, exact place match, $20 cap.
+node scripts/test-grok-buzz.mjs
 # Trip log rewards (2026-11-25): RLS, points rule, anti spam (PGlite) and the
 # rules, server flow and renders of Log your visit and the rewards drawer.
 node scripts/test-trip-rewards-rls.mjs
