@@ -88,42 +88,33 @@
    },
    "evidence": [
     {
-     "source": "https://adventureisland.com/pools/",
-     "source_name": "Adventure Island \u2014 official source",
+     "source": "https://adventure-island.com/",
+     "source_name": "Adventure Island Orange Beach official site",
      "source_class": "official_venue",
-     "checked_at": "2026-11-04",
+     "checked_at": "2026-11-30",
      "supports": [
-      "Adventure Island Tampa Bay has a 17,000 square foot wave pool called Endless Surf",
-      "Rambling Bayou at Adventure Island is a calm, half-mile tube trip through the park",
-      "Castaway Falls at Adventure Island has more than 100 distinct play elements",
-      "Shaka-Laka Shores at Adventure Island features 25 play elements"
-     ]
-    },
-    {
-     "source": "https://adventureisland.com/park-info/water-park-hours-b/",
-     "source_name": "Adventure Island \u2014 official source",
-     "source_class": "official_venue",
-     "checked_at": "2026-11-04",
-     "supports": [
-      "Adventure Island is a seasonal water park"
+      "Adventure Island at 24559 Perdido Beach Blvd, Orange Beach, AL 36561 is a family owned amusement center",
+      "The official site lists go karts, two 18 hole adventure golf courses, indoor glow golf, an arcade with over 100 games, and kiddie rides",
+      "Bumper boats are temporarily closed",
+      "The park opens Thursday to Sunday at 10:30 AM"
      ]
     }
    ],
    "editorial": {
-    "hook": "Water park with a 17,000 square foot wave pool in Tampa Bay",
-    "why_here": "Adventure Island in Tampa Bay combines Endless Surf, a 17,000 square foot wave pool, with Rambling Bayou, a calm, half-mile tube trip. Castaway Falls has more than 100 distinct play elements and Shaka-Laka Shores features 25 play elements.",
-    "know_before": "Adventure Island is a seasonal water park.",
+    "hook": "Family amusement center in Orange Beach with go karts, golf, and an arcade.",
+    "why_here": "Adventure Island at 24559 Perdido Beach Blvd, Orange Beach, AL 36561 is a family owned amusement center on the Gulf Coast. The official site lists go karts, two 18 hole adventure golf courses, indoor glow golf, an arcade with over 100 games, and kiddie rides. Bumper boats are temporarily closed. It opens Thursday to Sunday at 10:30 AM. This is not the Tampa water park.",
+    "know_before": "This card is the Orange Beach amusement center, not Adventure Island Tampa. Address 24559 Perdido Beach Blvd, Orange Beach, AL 36561. It opens Thursday to Sunday at 10:30 AM.",
     "local_tip": null,
     "best_time": null,
     "citations": {
      "hook": [
-      "https://adventureisland.com/pools/"
+      "https://adventure-island.com/"
      ],
      "why_here": [
-      "https://adventureisland.com/pools/"
+      "https://adventure-island.com/"
      ],
      "know_before": [
-      "https://adventureisland.com/pools/"
+      "https://adventure-island.com/"
      ],
      "local_tip": [
       null
@@ -134,24 +125,20 @@
     },
     "facts": [
      {
-      "claim": "Adventure Island Tampa Bay has a 17,000 square foot wave pool called Endless Surf",
-      "source": "https://adventureisland.com/pools/"
+      "claim": "Adventure Island at 24559 Perdido Beach Blvd, Orange Beach, AL 36561 is a family owned amusement center",
+      "source": "https://adventure-island.com/"
      },
      {
-      "claim": "Rambling Bayou at Adventure Island is a calm, half-mile tube trip through the park",
-      "source": "https://adventureisland.com/pools/"
+      "claim": "The official site lists go karts, two 18 hole adventure golf courses, indoor glow golf, an arcade with over 100 games, and kiddie rides",
+      "source": "https://adventure-island.com/"
      },
      {
-      "claim": "Castaway Falls at Adventure Island has more than 100 distinct play elements",
-      "source": "https://adventureisland.com/pools/"
+      "claim": "Bumper boats are temporarily closed",
+      "source": "https://adventure-island.com/"
      },
      {
-      "claim": "Shaka-Laka Shores at Adventure Island features 25 play elements",
-      "source": "https://adventureisland.com/pools/"
-     },
-     {
-      "claim": "Adventure Island is a seasonal water park",
-      "source": "https://adventureisland.com/park-info/water-park-hours-b/"
+      "claim": "The park opens Thursday to Sunday at 10:30 AM",
+      "source": "https://adventure-island.com/"
      }
     ]
    }

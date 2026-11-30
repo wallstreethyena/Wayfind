@@ -131,5 +131,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#2878",
     "reason": "Deploy the reviewed general-photo worker and confirm its existing-worklist fallback before applying this service-only candidate view."
+  },
+  {
+    "file": "supabase/migrations/20261130183000_leftover_venue_copy.sql",
+    "sha256": "82cd4aabead01fe2e4955239c09e29c88551d9df42954268f6963dc81a0c57c5",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#2952 leftover venue copy follow up",
+    "reason": "NOT APPLIED. Owner applies after review. Corrects Polynesian when to go text, Boggy Creek duration wording, Orange Beach Adventure Island copy, and hides five Lakeland placeholder photos near Christmas Lane. Does not touch the earlier fact correction migration."
   }
 ]
