@@ -275,6 +275,8 @@ const namedGrp = start(make({ shareMode: 'group', openGroup: false, invitees: [{
 const matchedAlice = apply(namedGrp, { id: 'join-alice', type: 'join_respond', slotId: 'unused-id', guestName: 'alice private', placeId: 'place-1', availableTimeIds: ['time-1'], declined: false });
 eq(matchedAlice.invitees.length, 2, 'case-insensitive match reuses pre-listed unvoted slot');
 eq(matchedAlice.invitees[0].response.placeId, 'place-1', 'matched slot receives vote');
+rejects(() => apply(openGrp, { id: 'join-link', type: 'join_respond', slotId: 'joined-x', guestName: 'https://evil.test', placeId: 'place-1', availableTimeIds: ['time-1'], declined: false }), 'INVALID_INPUT');
+rejects(() => apply(start(), { id: 'too-many-times', type: 'respond', slotId: 'guest-1', placeId: 'place-1', availableTimeIds: ['time-1', 'time-2', 'time-3'], declined: false }), 'INVALID_TIME');
 
 const source = readFileSync(new URL('../lib/groupPlan.js', import.meta.url), 'utf8');
 yes(!/Date\.now\(|Math\.random\(|fetch\(|process\.env/.test(source), 'domain has no ambient clock/random/network/config');

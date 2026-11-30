@@ -193,6 +193,7 @@ const codeOnly = (src) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:]
 {
   const { mergePlacePage, atlasPlaceFor } = await import("../lib/atlasPlaceAllowlist.js");
   const { guidePlaceFor } = await import("../lib/guidePlaceIndex.js");
+  const { placeCity } = await import("../lib/placeCity.js");
   // A real id atlasPlaceFor/guidePlaceFor both know nothing about.
   const nobody = mergePlacePage("ChIJ-not-a-real-place-0000000", { skel: null, details: null, atlas: null, guide: null, editorial: null });
   eq(nobody, null, "sanity: an id with no atlas/guide/skel record merges to null, same as loadPlace() would refuse it");
@@ -202,7 +203,9 @@ const codeOnly = (src) => src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:]
   const gGuide = guidePlaceFor(gatorlandId);
   const gatorland = mergePlacePage(gatorlandId, { skel: null, details: null, atlas: gAtlas, guide: gGuide, editorial: null });
   ok(!!gatorland, "Gatorland merges to a real place (guide pick + Atlas card)");
-  const gFeatured = featuredInFor(gatorland, { city: gatorland.guideCity });
+  const gCity = placeCity(gatorland);
+  ok(gCity === "Orlando", "Gatorland's own address names Orlando, not the guide's market label");
+  const gFeatured = featuredInFor(gatorland, { city: gCity });
   ok(!!(gFeatured && gFeatured.city && gFeatured.city.landing), "Gatorland gets a real city hub link (Orlando things-to-do)");
   eq(gFeatured.nearby, [], "Gatorland has no lat/lng (Atlas cards never carry coordinates), so it gets no nearby list — never a guessed one");
 }
