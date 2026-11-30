@@ -369,7 +369,7 @@ function scrubJs(src) {
 
         function realGit(args, { cwd, binary } = {}) {
           try {
-            const out = execFileSync("git", args, { cwd: cwd || REPO, stdio: ["ignore", "pipe", "pipe"], encoding: binary ? null : "utf8" });
+            const out = execFileSync("git", args, { cwd: cwd || REPO, stdio: ["ignore", "pipe", "pipe"], encoding: binary ? null : "utf8", maxBuffer: 256 * 1024 * 1024 });
             return { ok: true, out: binary ? out : out.trim() };
           } catch (e) {
             return { ok: false, out: binary ? Buffer.alloc(0) : "", error: String((e && (e.stderr || e.message)) || e).trim() };

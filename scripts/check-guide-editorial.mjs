@@ -25,7 +25,7 @@ function dimensionsMatch(art, dimensions) {
 const slugs = Object.keys(GUIDES);
 const pageSource = fs.readFileSync(path.resolve('app/guides/[slug]/page.js'), 'utf8');
 const hubSource = fs.readFileSync(path.resolve('app/guides/page.js'), 'utf8');
-const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n'));
+const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim().split('\n'));
 ok(tracked.size > 0, 'tracked image inventory is nonempty');
 ok(slugs.length > 0, 'the guide registry is nonempty before measuring coverage');
 ok(slugs.length === 102, `the reviewed publication set includes 102 guides (got ${slugs.length})`);

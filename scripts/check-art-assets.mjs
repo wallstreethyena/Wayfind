@@ -39,7 +39,7 @@ const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 
 // What git actually has. This is the whole point: not what is on disk.
 const tracked = new Set(
-  execSync("git ls-files public", { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  execSync("git ls-files public", { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 })
     .trim().split("\n").filter(Boolean).map((p) => p.replace(/^public/, ""))
 );
 ok(tracked.size > 0, "read the tracked asset list from git (an empty list would make every check below vacuous)");
