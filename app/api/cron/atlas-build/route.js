@@ -275,7 +275,7 @@ async function writeEditorial(place, d, key, sources, stats, systemBlocks, timeo
         model: MODEL(), max_tokens: 700, temperature: 0.4, system: systemBlocks,
         messages: [{ role: "user", content: "Write the atlas-590-v1 editorial for this place. Source every claim from the website or Google Maps URL provided; invent nothing.\n\n" + JSON.stringify(ctx) }],
       }),
-    });
+    }, { feature: "anthropic_atlas" });
     // TEMPORARY DIAGNOSTIC — remove once the 100%-failure cause is identified.
     // See the ATLAS-DIAG note in the file header. Status + provider message only;
     // the key is never read here and must never be logged.

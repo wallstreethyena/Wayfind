@@ -92,7 +92,7 @@ async function adjudicateBatch(key, rows) {
         model: MODEL, max_tokens: 1600, system: ADJUDICATE_SYSTEM,
         messages: [{ role: "user", content: buildAdjudicationBatch(rows) }],
       }),
-    });
+    }, { feature: "anthropic_scout" });
     if (!r.ok) return { verdicts: null, error: `anthropic ${r.status}: ${(await r.text()).slice(0, 140)}` };
     const data = await r.json();
     const text = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
