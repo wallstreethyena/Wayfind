@@ -1,103 +1,84 @@
-# Wayfind
+# Wayfind — Live Version
 
-**Official website:** [Discover things to do in Florida on Wayfind](https://www.gowayfind.com/)  
-**Local planning guides:** [Wayfind Florida guides](https://blog.gowayfind.com/)
+This is the real, production Wayfind. It uses your Google Maps API key to pull
+**live places** (real restaurants, bars, hotels, attractions, shopping) and show
+a **real street map**. No more curated lists, no more grid map.
 
-Wayfind is a Next.js discovery app backed by owned inventory and guarded
-server-side provider integrations. The interactive map uses MapLibre and needs
-no Google browser key.
+You do not need to install anything or write code. Everything below happens in
+your web browser. Total time: about 20 minutes.
 
-## Local development
+---
 
-```bash
-npm ci
-npm run dev
-```
+## What you have
 
-Copy `.env.local.example` to `.env.local` for optional integrations. Never put
-paid provider credentials in a `NEXT_PUBLIC_*` variable: Next.js embeds those
-values in browser assets.
+A complete website project (these files). To make it live on the internet, you
+put these files on **GitHub** (free storage) and connect them to **Vercel**
+(free hosting). Vercel turns the files into a real website with a link you can
+open on your phone.
 
-## How Gabe runs it
+---
 
-This adds the seasonal venues from the 19 October 2026 plan. It does not
-deploy the site, and it does not change rankings or scores. A place that is
-already on the live list is left as it is.
+## Step 1 — Create a free GitHub account
 
-There is no `.nvmrc` and no `engines` field in `package.json`. The checks run
-on Node 22. On the Mac, install Node 22, then confirm it:
+1. Go to **github.com** and sign up (free). Verify your email.
 
-```bash
-node -v
-```
+## Step 2 — Put the project on GitHub
 
-You should see `v22`. Then, in the project folder:
+1. Click the **+** in the top-right of GitHub → **New repository**.
+2. Name it `wayfind`. Leave it **Public** (or Private, either works). Click **Create repository**.
+3. On the next page, click the link **"uploading an existing file"** (in the line
+   "Get started by … uploading an existing file").
+4. On your computer, **unzip** the Wayfind project I gave you. You'll see folders
+   named `app`, `lib`, and files like `package.json`.
+5. **Drag all of those files and folders** into the GitHub upload box at once.
+   (Select everything inside the unzipped folder and drag it in.)
+6. Scroll down and click **Commit changes**.
 
-```bash
-git fetch origin
-git checkout seasonal-venues-add-2026-10-19
-npm ci
-```
+> Tip: make sure you upload the **contents** of the project folder (the `app`
+> folder, `lib` folder, `package.json`, etc.), not a single zip file.
 
-Create `.env.local` in that same folder with three lines, using your own
-values. Do not commit that file.
+## Step 3 — Deploy on Vercel
 
-```text
-SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
-GOOGLE_MAPS_SERVER_KEY=your Google server key
-```
+1. Go to **vercel.com** → **Sign Up** → choose **Continue with GitHub** (this
+   links the two accounts so Vercel can see your project).
+2. Click **Add New… → Project**.
+3. Find your `wayfind` repository in the list and click **Import**.
+4. **Before clicking Deploy**, open the **Environment Variables** section and add:
+   - **Name:** `NEXT_PUBLIC_GOOGLE_MAPS_KEY`
+   - **Value:** paste your Google key (the long string starting with `AIza…`)
+   - Click **Add**.
+5. Click **Deploy**. Wait 1–2 minutes.
+6. Vercel gives you a link like `wayfind-xxxx.vercel.app`. **Open it on your phone.**
 
-The service-role key has to be an `sb_secret_` key. The old JWT keys were
-turned off.
+That's it — you should see real places and a real map.
 
-Dry run first. This spends Google calls but writes no inventory:
+---
 
-```bash
-npm run add-seasonal-venues
-```
+## Step 4 — Lock your key to your website (do this right after it works)
 
-Every call requires the existing `WAYFIND_GATE` and atomic monthly ledger
-allowance. Set the gate explicitly in `.env.local` if it is not configured.
-The script does not increase budgets or provide a cap bypass.
+Now that you have your live link, go back to Google Cloud and restrict the key so
+only your site can use it. This protects you from anyone running up your bill.
 
-When the matches are ready to write:
+1. Go to **console.cloud.google.com** → menu → **APIs & Services → Credentials**.
+2. Click your API key.
+3. Under **Application restrictions**, choose **Websites**.
+4. Click **Add**, and enter your Vercel address two ways so both work:
+   - `wayfind-xxxx.vercel.app/*`
+   - `*.vercel.app/*`
+5. Save. (If you later get a custom domain like `wayfind.com`, add `wayfind.com/*` too.)
 
-```bash
-npm run add-seasonal-venues -- --apply
-```
+---
 
-Each run stops at 130 billed Google calls. A dry run spends one Text Search
-for every venue it can locate. Apply spends those searches again, then one
-Place Details call for each verified place. Doing both is two separate runs.
-Rio Body Wax is skipped. Do not run `node scripts/backfill-place-photos.mjs`.
+## Notes & honesty
 
-The address check before Google is a free US Census lookup, so the 1 km test
-does not spend a Google call. The summary at the end says how many places were
-added, why each failure was skipped, the live place count before and after,
-and how many billed Google calls were used.
+- **Cost:** You have $300 in free trial credit. Normal testing and showing friends
+  costs little to nothing. Set a budget alert in Google Cloud → Billing → Budgets
+  & alerts (e.g., alert at $10) so you're never surprised.
+- **Events tab:** This first version covers Food, Nightlife, Attractions, Hotels,
+  and Shopping from Google. Live **Events** need a separate source (Ticketmaster /
+  Eventbrite) — that's the next add-on once this is running.
+- **Sub-filters & source badges** (Romantic, Karaoke, "Loved on Reddit", etc.)
+  from the prototype are layered back in after the core live version is confirmed
+  working. We build on a foundation that works, then add.
 
-## Paid-provider controls
-
-All paid or quota-limited provider calls run on the server. `WAYFIND_GATE` must
-be explicitly set to `free` or `open`; an absent, misspelled, or `shut` value
-blocks provider spend. Every provider also requires its positive finite monthly
-cap and an available atomic Supabase spend ledger.
-
-Examples include `GOOGLE_GEOCODING_MONTH_CAP`,
-`GOOGLE_TEXT_ENTERPRISE_MONTH_CAP`, `ANTHROPIC_MONTHLY_REQUEST_CAP`, and the
-provider-specific `*_MONTH_CAP` values documented in `.env.local.example`.
-Cached and owned data continue to serve when a provider is unavailable or its
-budget is exhausted.
-
-## Verification
-
-```bash
-node scripts/run-guards.mjs
-npm run check:jsx
-npm run build
-```
-
-The guard suite includes client-boundary discovery, atomic-ledger denial tests,
-authentication tombstones, public diagnostic retirement, and SSRF regression
-cases. Its tests use injected transports and do not call paid providers.
+If anything errors out, tell me exactly what the screen says and I'll fix it.

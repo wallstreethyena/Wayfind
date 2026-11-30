@@ -5,7 +5,6 @@
 import { readFileSync } from "fs";
 import { TB_SECTIONS, isRenderablePick, dedupeBrands, tbPhotoUrl } from "../lib/todaysBest.js";
 import { chipCommerce } from "../lib/browseCommerceMap.js";
-import { topPickAward } from "../lib/topPickAward.js";
 
 let n = 0, failn = 0;
 const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
@@ -26,7 +25,7 @@ const dd = dedupeBrands([
 ]);
 ok(dd.length === 2 && dd[1].name === "Coquina Beach", "same-brand branches collapse to the best-ranked one");
 
-ok(tbPhotoUrl("places/ChIJa/photos/AWx1") === "/api/photo?ref=" + encodeURIComponent("places/ChIJa/photos/AWx1") + "&g=2&w=240", "valid ref -> proxied URL");
+ok(tbPhotoUrl("places/ChIJa/photos/AWx1") === "/api/photo?ref=" + encodeURIComponent("places/ChIJa/photos/AWx1") + "&w=240", "valid ref -> proxied URL");
 ok(tbPhotoUrl("https://evil.example/x.jpg") === null && tbPhotoUrl("") === null, "non-resource refs refused");
 
 // source contract
@@ -69,7 +68,7 @@ ok(bn.includes("Best places to eat nearby") && bn.includes("Top things to do"), 
 ok(bn.includes('category: "food"') && bn.includes("fetchTodaysBest") && bn.includes("fetchThingsToDo"), "eat rides wf_best_picks(food); things-to-do rides wf_things_to_do — the day's engines, no client re-ranking");
 ok(bn.includes('CARD_BG = "#0B0E15"'), "card is the owner's almost-black, one step lighter than the page");
 ok(/r\.selling_out \? <SellingFast \/> : null/.test(bn), "Selling-fast badge renders ONLY on the engine's flag (Viator's own signal)");
-ok(!bn.includes("earn a commission"), "no inline commission disclosure renders with the tours (one footer disclosure plus one on true detail pages is the law now)");
+ok(bn.includes("affiliate links; Wayfind may earn a commission"), "affiliate disclosure renders with the tours");
 ok(bn.includes("PlaceScoreChip"), "numbers are the Wayfind Score chip");
 ok(!/rating\.toFixed/.test(bn) && !/reviews\.toLocaleString/.test(bn), "no google-star composition");
 ok(/data === (LOAD_PENDING|"loading")/.test(bn) && bn.includes("wf-sk"), "reserved-geometry loading rows");
@@ -79,21 +78,6 @@ const lib2 = readFileSync(new URL("../lib/todaysBest.js", import.meta.url), "utf
 ok(lib2.includes('supabase.rpc("wf_things_to_do"'), "lib calls the real merge engine");
 // Owner: menus read best-to-worst by the VISIBLE Wayfind Score
 import("../lib/todaysBest.js").then((m2) => {
-  // v9.0 — dinner's contradiction tier is 0, like every other meal's
-  // (owner, 2026-09-07: no breakfast place in the dinner spot). Executed.
-  if (typeof m2.mealCompose === "function") {
-    const dinnerRows = [
-      { name: "Keke's Breakfast Cafe", primary_type: "breakfast_restaurant" },
-      { name: "Gulley's", primary_type: "seafood_restaurant" },
-      { name: "Ocean Prime", primary_type: "steak_house" },
-      { name: "Pier 22", primary_type: "american_restaurant" },
-    ];
-    const composed = m2.mealCompose(dinnerRows, { meal: "dinner" }, 1);
-    ok(!composed.some((r) => r.primary_type === "breakfast_restaurant"), "mealCompose(dinner) admits ZERO breakfast_restaurant rows (was max 1)");
-    ok(composed.length === 3, "…and keeps the three real dinner rooms");
-    const bfRows = [{ name: "Ocean Prime", primary_type: "steak_house" }, { name: "First Watch", primary_type: "breakfast_restaurant" }];
-    ok(!m2.mealCompose(bfRows, { meal: "breakfast" }, 1).some((r) => r.primary_type === "steak_house"), "control: breakfast still refuses a steak_house");
-  }
   const rows = [{ name: "A", rating: 4.6, reviews: 5000 }, { name: "B", rating: 4.9, reviews: 12 }, { name: "C", rating: 4.8, reviews: 2000 }];
   const o = m2.byVisibleScore(rows).map((r) => r.name).join("");
   if (o !== "CAB") { console.error("FAIL: byVisibleScore orders by review-weighted score (got " + o + ")"); process.exit(1); }
@@ -110,15 +94,10 @@ import("../lib/todaysBest.js").then((m2) => {
 ok(lib2.includes("byVisibleScore(dedupeBrands(pool))") && lib2.includes("byVisibleScore(vetBeachDistance(pool.filter(isRenderableThing)"), "both menus sort by the visible Score, best to worst");
 ok(/kind === "experience"\) return !!r\.booking_url/.test(lib2), "a tour without a booking link never renders");
 
-// ── v6.47 / v8.49 (owner 2026-08-25) ────────────────────────────────────────
-// Rank marks on leftover compact lists are the house dark circle + number.
-// Gold champagne/silver/bronze trophies were the rejected BEST … PICK chrome.
-// The pick CHIP itself still stops at rank 3 — prove it by CALLING the helper.
-ok(/function Medal\(\{\s*i\s*\}\)/.test(bn), "positive control: Medal is still declared for the (off) trends list");
-ok(/background:\s*"#334155"/.test(bn) && !/CHAMPAGNE\.base/.test(bn),
-  "rank marks are the house dark circle, not gold champagne trophies");
-ok(topPickAward({ category: "Food", rank: 3 }) && topPickAward({ category: "Food", rank: 4 }) === null,
-  "pick chips still stop at rank 3 (called, not grepped)");
+// ── v6.47 (owner batch 3) ────────────────────────────────────────────────────
+// medals: top-3 trophies, champagne/silver/bronze — never past rank 3
+ok(/MEDAL = \[CHAMPAGNE\.base, "#C7CCD6", "#B8804A"\]/.test(bn), "top-3 medals are the premium champagne/silver/bronze set");
+ok(/if \(i > 2\) return/.test(bn), "medals stop at rank 3");
 // rows open OUR detail sheet, never a Google tab
 ok(bn.includes("onOpenPlace") && /onOpenPlace\(p\)/.test(bn), "rows hand the place to the app's own detail opener");
 // RE-POINTED v8.8: with <BestNearby> unmounted from "/" there is no home
@@ -141,15 +120,8 @@ ok(mw.includes('"/api/local/report"'), "report endpoint is IN the middleware gua
 ok(bn.includes("Creators are posting about these"), "video block header present");
 ok(bn.includes("videoPlaces") && /PLATFORM\[pl\]/.test(bn), "platform chips come from the curated video set");
 ok(!/\bviews\b|view count|viral/i.test(bn), "no view-count or virality claims");
-// RE-POINTED v9 (2026-09-02, WO9): home.js's own `videoPlaces` computation
-// (the source of the literal `hasCreatorVideo(pp)` this line used to grep
-// for) was confirmed dead — same v8.8 BestNearby-unmounted-from-"/" gap the
-// comment above already carved out for the other home-wiring assertions
-// here, just never applied to this one. Removed as a live creatorVideosFor()
-// call on every homepage render for a value nothing read (see app/home.js);
-// BestNearby.js's own component-level contract (assertion above) still pins
-// the video-block behavior for every surface that actually mounts it.
-ok(/No creator posts linked near you yet/.test(bn), "honest source-neutral empty state for the creator post block");
+ok(/hasCreatorVideo\(pp\)/.test(home), "trend places are exactly the video-linked ones");
+ok(/No creator videos linked near you yet/.test(bn), "honest empty state for the video block");
 // ── v8 (2026-08-15): THE HERO SWIPE DECK IS GONE ────────────────────────────
 // Six assertions used to live here pinning that deck's implementation — its
 // scroll-snap swiper, its beach slide, its date-night and family slides, and
@@ -186,10 +158,8 @@ ok(/No creator posts linked near you yet/.test(bn), "honest source-neutral empty
   ok(/href: "\/date-night"/.test(rails) && /href: "\/family"/.test(rails), "date-night and family must still be reachable from the home rail");
   ok(/datenight: 'datenight_hero_open'/.test(dayparts) && /family: 'family_hero_open'/.test(dayparts),
     "the legacy hero events must keep firing for one release, or live dashboards flatline at cutover");
-  ok(/beach: 'beach_hero_open'/.test(dayparts) && /trending: 'buzz_hero_open'/.test(dayparts) && /today: 'discovery_hero_open'/.test(dayparts),
-    "…all active legacy mappings, not just the two that were easy to remember");
-  ok(!/gems: 'hidden_gems_hero_open'/.test(dayparts),
-    "the retired Hidden Gems homepage poster cannot keep emitting a phantom open event");
+  ok(/beach: 'beach_hero_open'/.test(dayparts) && /trending: 'buzz_hero_open'/.test(dayparts) && /gems: 'hidden_gems_hero_open'/.test(dayparts),
+    "…all eight of them, not just the two that were easy to remember");
 }
 // 2026-08-06 (owner decision, SUPERSEDES "the sparkle lives beside search").
 // The search-bar sparkle is gone and "What are you feeling?" moved into the
@@ -225,7 +195,7 @@ const ttd = readFileSync(new URL("../app/components/ThingsToDoList.js", import.m
 // award band, never an overlay on the photograph.
 ok(!/aria-label="Wayfind Pick"/.test(ttd), "the ✦ PICK photo overlay is back on the rank-1 row — owner removed it 2026-08-19");
 ok(/r\.selling_out \?/.test(ttd), "tour badge rides only the engine flag");
-ok(ttd.includes("Some links on this page are affiliate links. We may earn a commission if you book through them."), "one visible disclosure line, list bottom");
+ok(ttd.includes("affiliate links; it never changes our rankings"), "one disclosure line, list bottom");
 ok(!/TABS\.map/.test(ttd), "the list has NO internal tab row — the menu sub-tabs are the one filter row");
 ok(/browseCat === "attractions" && \(sub === "all" \|\| !sub\) && <ThingsToDoList/.test(home), "attractions 'All' view IS the ranked list; sub-picks return the classic feed");
 ok(!/browseCat === "attractions" \|\| browseCat === "family"\) && <ViatorRail/.test(home), "the stacked Viator rail is gone from attractions");
@@ -256,7 +226,7 @@ ok(chipCommerce("attractions", "outdoors").catalogs.length >= 3, "Outdoors spans
 // rail gained a cat= prop when it was extended to all seven browse categories.
 {
   const mount = (home.match(/\{browseCat === "attractions" && center && <UnifiedBrowseCommerceRail[^\n]*/) || [""])[0];
-  ok(!/includeExperiences=\{!!\(sub && sub !== "all"\)\}/.test(mount), "the unified commerce rail includes bookable inventory on Attractions/All as well as every submenu");
+  ok(/includeExperiences=\{!!\(sub && sub !== "all"\)\}/.test(mount), "the unified commerce rail renders once and only adds experience inventory on sub-filters");
 }
 // v6.79: these two assertions used to require the literal `|| t.url` /
 // `|| r.booking_url` fallback. The DECISION they encode is right — a tour href
@@ -276,36 +246,19 @@ ok(ttd.includes("r.editorial_hook"), "TTD cards lost the verified editorial hook
 // where a user could not teach Wayfind anything, and the taste model never heard
 // a signal from it. Each property below is one edit away from going silent again.
 ok(/onLike/.test(ttd) && /onDislike/.test(ttd), "the TTD rail still renders like/dislike — without them this list contributes nothing to the taste model");
-// Place rows ARE IconicPlaceCard. The a11y lives on that card, not a second
-// TTD-only pill. Grepping TTD for "Remove like" went green-on-move the day
-// the pills moved — assert the component that actually paints them.
-{
-  const iconic = readFileSync(new URL("../app/components/IconicPlaceCard.js", import.meta.url), "utf8");
-  ok(/<IconicPlaceCard[\s/>]/.test(ttd), "TTD place rows mount IconicPlaceCard — the house card owns the taste pills");
-  ok(/aria-pressed=\{isLikedNow\}/.test(iconic) && /Remove like/.test(iconic),
-    "the house-card taste pills still announce their state (aria-pressed + a label that flips)");
-  ok(/stayOnRailReaction\(e, doLike, place\)/.test(iconic) && /stayOnRailReaction\(e, doDislike, place\)/.test(iconic),
-    "IconicPlaceCard hands the mapped `place` into like/dislike, not a rebuilt row");
-}
-// Tour rows never get like/dislike: a Viator PRODUCT id is not a place id,
-// and the tour card IS an <a>, so a <button> inside it would nest interactives.
-ok(/if \(!isTour\)/.test(ttd), "the place/tour split remains — like/dislike only exist on the place branch");
-{
-  const tour = ttd.slice(ttd.indexOf("const award = topPickAward"), ttd.indexOf("export default function ThingsToDoList"));
-  ok(tour.includes("ViatorCommerceLink") && tour.length > 200 && !/onLike=/.test(tour) && !/onDislike=/.test(tour),
-    "the tour branch (Viator <a>) never nests like/dislike buttons");
+ok(/liked \? "Remove like"/.test(ttd) && /aria-pressed=/.test(ttd), "the taste pills still announce their state (aria-pressed + a label that flips) — an unlabelled icon toggle is unusable without sight");
+// Gated on !isTour for two INDEPENDENT reasons, so assert it rather than trust it.
+for (const p of ["onLike", "onDislike"]) {
+  ok(new RegExp(`!isTour && ${p}`).test(ttd), `${p} stays gated on !isTour: a tour row's id is a Viator PRODUCT id (a like would write a taste row nothing can resolve), and the tour card IS an <a>, so a <button> inside it nests interactive elements`);
 }
 // One row->place mapping. toggleLike stores `{ place: p }`, and the Saved
 // screen's Liked folder renders that stored object later — so a thin mapping at
 // one call site shows up as a placeholder card in a folder somewhere else.
 ok(/export function ttdPlace\(/.test(ttd), "ttdPlace is still the single row->place mapping");
 ok(!/onOpenPlace\(\{ id: r\.id/.test(ttd), "no call site rebuilds the place shape inline — they all go through ttdPlace");
-ok(/const place = ttdPlace\(r\)/.test(ttd) && /place=\{place\}/.test(ttd),
-  "one ttdPlace(r) mapping is handed to IconicPlaceCard as `place` — not rebuilt per action");
-ok(/onSave=\{onSave \? \(e, p\) => onSave\(p\)/.test(ttd),
-  "onSave receives the mapped place IconicPlaceCard already holds, not the raw row");
-ok(/onLike=\{onLike\}/.test(ttd) && /onDislike=\{onDislike\}/.test(ttd),
-  "onLike/onDislike pass through; IconicPlaceCard calls them with the mapped place");
+for (const p of ["onSave(ttdPlace(r))", "onLike(e, ttdPlace(r))", "onDislike(e, ttdPlace(r))"]) {
+  ok(ttd.includes(p), `${p} hands the MAPPED place to app/home.js, not the raw row`);
+}
 ok(/photo: tbPhotoUrl\(r\.photo_ref/.test(ttd), "ttdPlace still carries the photo — it is what the Liked/Saved folder renders for these rows");
 ok(/category: r\.category/.test(ttd), "ttdPlace still carries `category` — isBeach(detail) resolves a beach row from it alone (these rows carry no coordinates or types)");
 ok(/liked=\{liked\}/.test(home) && /disliked=\{disliked\}/.test(home), "app/home.js still passes liked/disliked into the rail, or the pills can never render their state");
@@ -325,33 +278,7 @@ import("../lib/editorialRule.js").then((er) => {
 });
 const edRoute = readFileSync(new URL("../app/api/editorial/route.js", import.meta.url), "utf8");
 ok(edRoute.indexOf("CARD_BY_ID.has(id)") < edRoute.indexOf("await wfEditorialFor("), "precedence: Atlas card beats the fleet row (hand curation wins)");
-// ASSERT THE CEILING, NOT THE LITERAL (2026-09-05). This read
-// `includes("s-maxage=3600")`, so it went red when the route TIGHTENED its cache
-// from 3600s to 300s — a change that satisfies this assertion's own stated
-// intent ("within the hour, not a day") more strictly than the value it was
-// pinned to. An exact-literal assertion cannot tell an improvement from a
-// regression; it just knows the string moved. The invariant is a CEILING, so
-// parse the numbers and compare.
-{
-  const HOUR = 3600;
-  // STRIP COMMENTS FIRST. The route's own header comment explains what the
-  // values USED to be ("these were s-maxage=86400 with stale-while-revalidate
-  // =604800"), and the first version of this check read raw source and failed on
-  // that prose — reporting a day-long cache that does not exist in any header.
-  // CLAUDE.md names this exact trap; a guard that greps raw source fails on its
-  // own explanatory comment.
-  const edCode = edRoute
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
-  const cacheHeaders = [...edCode.matchAll(/s-maxage=(\d+)/g)].map((m) => Number(m[1]));
-  ok(cacheHeaders.length > 0,
-    "POSITIVE CONTROL: the route declares at least one s-maxage — a zero-match parse would make the ceiling check below vacuously true forever");
-  ok(cacheHeaders.every((v) => v <= HOUR),
-    `fleet rows surface within the hour, not a day (found s-maxage values ${JSON.stringify(cacheHeaders)}; all must be <= ${HOUR})`);
-  const swr = [...edCode.matchAll(/stale-while-revalidate=(\d+)/g)].map((m) => Number(m[1]));
-  ok(swr.every((v) => v <= HOUR),
-    `…and STALE serving is bounded too (found ${JSON.stringify(swr)}) — the original 604800 meant a week-old "go here" could outlive a closure, which is the hole the 2026-09-05 servability gate closed`);
-}
+ok(edRoute.includes("s-maxage=3600"), "fleet rows surface within the hour (not a day)");
 
 console.log(`test-todays-best: ${n - failn}/${n} passed`);
 if (failn) process.exit(1);

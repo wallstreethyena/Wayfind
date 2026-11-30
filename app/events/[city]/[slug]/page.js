@@ -5,43 +5,17 @@
 // shows real, current data; an id that no longer resolves 404s via
 // notFound() — never a silent redirect to the homepage. This implements
 // the /events/[city]/[event-slug] leg of the audit prompt's URL scheme.
-import EventSignIn from "../../../components/EventSignIn.js";
-import EventPlacePhoto from "../../../components/EventPlacePhoto.js";
-import { EventHeroPhotoProvider, EventHeroCredit } from "../../../components/EventHeroPhotoContext.js";
-import { eventImageIsVenue } from "../../../../lib/eventImageProvenance.js";
-import EventDetailShell from "../../../components/EventDetailShell.js";
-import EventSectionNav from "../../../components/EventSectionNav.js";
-import EventExperienceStyles from "../../../components/EventExperienceStyles.js";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
-import { isTicketmasterFamily } from "../../../../lib/affiliates.js";
-import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
+import { ticketOutUrl, isTicketmasterFamily } from "../../../../lib/affiliates.js";
+import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow } from "../../../../lib/eventsList.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
-import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
-import { siteTodayStr } from "../../../../lib/siteTime.js";
-import { addressLine, appleDirectionsUrl, websiteUrl } from "../../../../lib/placeWhere.js";
-import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
-import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
-import EventWhere from "../../../components/EventWhere.js";
 import EventStory from "./EventStory.js";
 import EventPlan from "./EventPlan.js";
-import EventActions from "./EventActions.js";
+import OpenAppCTA from "../../../components/OpenAppCTA.js";
 import { eventStoryEvidence, eventStoryFallback } from "../../../../lib/eventStory.js";
-import RailCard, { RailDots, RailNav } from "../../../components/RailCard.js";
-import { WF_PLACE_CARD_CSS } from "../../../components/css.js";
-import ShareButton from "../../../components/ShareButton.js";
-import { pageShareUrl } from "../../../../lib/pageShareUrl.js";
-import { eventPlaceholder } from "../../../../lib/eventPlaceholder.js";
-import { providerEventJsonLd } from "../../../../lib/providerEventJsonLd.js";
-import { applyStoredStartCorrection } from "../../../../lib/eventStartRefresh.js";
-import { styleHtml } from "../../../../lib/styleHtml.js";
-import { eventCostSummary, eventHoursOnDay } from "../../../../lib/eventVisitFacts.js";
-import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../../../../lib/regionalWeekend.js";
-import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
-import NewsletterSignup from "../../../components/NewsletterSignup";
-import { regionForCity } from "../../../../lib/newsletter.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +31,7 @@ async function fetchCityEvents(citySlug) {
   const city = LANDING_CITIES[citySlug];
   if (!city) return null;
   try {
-    const h = await headers();
+    const h = headers();
     const host = h.get("x-forwarded-host") || h.get("host");
     const proto = h.get("x-forwarded-proto") || (host && host.startsWith("localhost") ? "http" : "https");
     const base = host ? `${proto}://${host}` : CANON;
@@ -87,35 +61,17 @@ function fmtDate(dateStr, timeStr) {
 async function getEvent(params) {
   const id = idFromSlug(params.slug);
   if (!id) return null;
-  const e = await resolveEventById(id);
-  // The by-id Ticketmaster read above is already live. One stored start
-  // correction still applies when that feed's clock is the placeholder.
-  // The helper may replace the clock and title. A null result is not a
-  // missing event: notFound() stays reserved for an id that did not resolve.
-  //
-  // 2026-10-22 — a Ticketmaster venue point is a ZIP/city centroid often
-  // enough (Tropicana Field 3.5 km off) that everything this page ranks from
-  // it was wrong. When Wayfind owns the venue's row, anchor the event on it
-  // BEFORE picks, stays and the plan are computed (lib/venueAnchor.js: strict
-  // name, 30 km, unique; fails closed to the row as resolved). It lives here,
-  // not in the resolver, so the resolver's provider-authority contract (one
-  // read, never a stale fallback) stays exactly as locked.
-  return anchorEventVenue(applyStoredStartCorrection(e) || e);
+  return resolveEventById(id);
 }
 
 export async function generateMetadata({ params }) {
-  params = await params;
   if (isEventWindow(params.slug)) {
     const city = LANDING_CITIES[params.city];
     if (!city) return { title: "Events · Wayfind", robots: { index: false, follow: true } };
     const win = EVENT_WINDOWS[params.slug];
-    const region = weekendRegion(params.city, params.slug);
-    const heading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name}, ${city.state} This Weekend` : `Events ${win.title} in ${city.name}, ${city.state}`;
-    const title = `${heading} | Wayfind`;
-    const description = region
-      ? `Plan this weekend in ${region.name}. Find local event picks, free options, family outings and dates, with times, admission and parking details where available.`
-      : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state} — real, bookable events ranked by Wayfind.`;
-    const ogImg = `${CANON}/api/og?t=${encodeURIComponent(heading)}&loc=${encodeURIComponent((region?.name || city.name) + ", " + city.state)}`;
+    const title = `Events ${win.title} in ${city.name}, ${city.state} | Wayfind`;
+    const description = `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state} — real, bookable events ranked by Wayfind.`;
+    const ogImg = `${CANON}/api/og?t=${encodeURIComponent("Events " + win.title + " in " + city.name)}&loc=${encodeURIComponent(city.name + ", " + city.state)}`;
     return {
       title, description,
       alternates: { canonical: `${CANON}/events/${params.city}/${params.slug}` },
@@ -131,334 +87,158 @@ export async function generateMetadata({ params }) {
   if (!e) return { title: "Event not found · Wayfind", robots: { index: false, follow: true } };
   const where = [e.venue, e.city].filter(Boolean).join(", ");
   const story = eventStoryFallback(e);
-  const ogTitle = `${e.name} · Wayfind Events`;
-  const ogDesc = `${e.name} on ${fmtDate(e.date, e.time)}`;
-  // v9 (owner, 2026-09-23): "everything on wayfind that is sharable looks
-  // premium." This used to point straight at e.image (an aggregator-supplied
-  // photo, no width/height, and no openGraph.images key at all — so no
-  // twitter card either — when it was absent). The hero route resolves an
-  // OWNED, consent-cleared photo for this event id when one exists
-  // (lib/eventPhotos.js — none of this live aggregator's ids match that
-  // curated registry today, so this always lands on the typographic
-  // fallback for now) and otherwise falls back to a card carrying this
-  // event's own name and venue, never a hole and never an unlicensed photo.
-  const og = `${CANON}/api/og/hero?kind=event&id=${encodeURIComponent(e.id)}`
-    + `&t=${encodeURIComponent(e.name)}&cat=Event&loc=${encodeURIComponent(where || e.city || "")}`;
   return {
     title: `${e.name}${where ? " at " + where : ""} · Wayfind Events`,
     description: `${story.whyGo} ${e.name} is scheduled for ${fmtDate(e.date, e.time)}${where ? " at " + where : ""}.`,
     alternates: { canonical: `${CANON}/events/${params.city}/${params.slug}` },
-    openGraph: { title: ogTitle, description: ogDesc, images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: ogTitle }] },
-    twitter: { card: "summary_large_image", title: ogTitle, description: ogDesc, images: [og] },
+    openGraph: { title: `${e.name} · Wayfind Events`, description: `${e.name} on ${fmtDate(e.date, e.time)}`, ...(e.image ? { images: [e.image] } : {}) },
     robots: { index: false, follow: true }, // noindex until the owner decides event pages should enter the crawl budget (infinite, dated inventory)
   };
-}
-
-// "20:08:00" -> "8:08 PM". The card used to print the raw 24-hour feed value.
-function fmtClock(timeStr) {
-  const m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})/);
-  if (!m) return null;
-  const h = Number(m[1]);
-  if (h > 23) return null;
-  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
 function fmtDay(dateStr) {
   try { return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); } catch { return dateStr; }
 }
 
-// A list item is a full Event when the row supports one, else a plain
-// url ListItem (valid on its own; never an Event missing its location).
-function listEventItem(e) {
-  const url = e.destKind === "internal" ? `${CANON}${e.dest}` : e.dest;
-  if (e.windowAvailability) return { name: e.name, url };
-  const item = providerEventJsonLd(e, { pageUrl: url });
-  return item ? { item } : { name: e.name, url };
-}
-
 async function EventListPage({ params }) {
   const win = EVENT_WINDOWS[params.slug];
-  const region = weekendRegion(params.city, params.slug);
-  const now = new Date();
-  const range = windowRange(params.slug, now);
-  const [res, curated] = await Promise.all([
-    fetchCityEvents(params.city),
-    region ? readWeekendEvents(range.start, range.end).catch((error) => {
-      console.error("Regional weekend picks unavailable", params.city, error);
-      return null;
-    }) : null,
-  ]);
+  const res = await fetchCityEvents(params.city);
   if (!res) notFound();
   const { city } = res;
-  const picks = curated ? regionalWeekendPicks(curated, region, now) : [];
-  const pickSlugs = new Set(picks.map(({ href }) => href));
-  const heading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name}, ${city.state} This Weekend` : `Events ${win.title} in ${city.name}, ${city.state}`;
-  const dateLabel = range.start === range.end ? fmtDay(range.start) : `${fmtDay(range.start)} to ${fmtDay(range.end)}`;
-  // Every day in the window gets a slot before any day gets a second one
-  // (a plain slice(0, 60) of the date-ordered feed made this-month == this-weekend).
-  const events = spreadAcrossDays(filterByWindow(res.events, params.slug, now).filter((event) =>
-    !pickSlugs.has(event.dest) && (!region || eventInWeekendRegion(event, region))), 60);
+  const range = windowRange(params.slug);
+  const events = filterByWindow(res.events, params.slug).slice(0, 60);
   const A = "#2EC9A6";
   const canonBase = `${CANON}/events/${params.city}/${params.slug}`;
   // ItemList + per-item Event schema (Phase 5). Only real, validated events.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: heading,
-    itemListElement: [...picks.map(({ event, href }, i) => ({
-      "@type": "ListItem", position: i + 1, name: event.event_name, url: `${CANON}${href}`,
-    })), ...events.map((e, i) => ({
-      "@type": "ListItem", position: picks.length + i + 1,
-      ...listEventItem(e),
-    }))],
-  };
-  // 2026-11-27: the trail Google shows above the result (Wayfind > Events >
-  // this list). /events/<city> itself redirects, so the list is level 3.
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Wayfind", item: CANON },
-      { "@type": "ListItem", position: 2, name: "Events", item: `${CANON}/events` },
-      { "@type": "ListItem", position: 3, name: heading, item: canonBase },
-    ],
+    name: `Events ${win.title} in ${city.name}`,
+    itemListElement: events.map((e, i) => ({
+      "@type": "ListItem", position: i + 1,
+      item: {
+        "@type": "Event", name: e.name,
+        startDate: e.time ? `${e.date}T${e.time.slice(0, 5)}` : e.date,
+        eventStatus: "https://schema.org/EventScheduled",
+        url: e.destKind === "internal" ? `${CANON}${e.dest}` : e.dest,
+        ...(e.venue ? { location: { "@type": "Place", name: e.venue, ...(e.city ? { address: e.city } : {}) } } : {}),
+        ...(e.image ? { image: [e.image] } : {}),
+      },
+    })),
   };
   return (
-    <div className="wf-page-canvas" style={{ background: "#0D1117", minHeight: "100dvh", color: "#CBD5E1", fontFamily: "var(--wf-sans)" }}>
-      <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
+    <div style={{ background: "#0D1117", minHeight: "100dvh", color: "#CBD5E1", fontFamily: "var(--wf-sans)" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 48px" }}>
         <a href="/events" style={{ color: A, fontWeight: 800, textDecoration: "none", fontSize: 13.5 }}>‹ All events</a>
-        <h1 style={{ fontSize: 26, fontWeight: 800, color: "#F1F5F9", lineHeight: 1.2, margin: "16px 0 4px" }}>{heading}</h1>
-        {region ? (
-          <p style={{ fontSize: 14, color: "#CBD5E1", lineHeight: 1.6, marginBottom: 8 }}>
-            <strong>{dateLabel}</strong> · {region.cities}. Pick an outing and check the time, admission and parking before you go.
-          </p>
-        ) : (
-          <p style={{ fontSize: 14, color: "#94A3B8", lineHeight: 1.6, marginBottom: 8 }}>Concerts, games, festivals and things to do {win.label.toLowerCase()} near {city.name} — real, bookable events ranked by Wayfind.</p>
-        )}
-        <div style={{ margin: "4px 0 10px" }}>
-          <ShareButton
-            url={pageShareUrl(`/events/${params.city}/${params.slug}`)}
-            title={heading}
-            text={heading}
-            label="Share"
-            tone="dark"
-            event="page_share"
-            meta={{ surface: "events_window", city: params.city, window: params.slug, placement: "header" }}
-          />
-        </div>
+        <h1 style={{ fontSize: 26, fontWeight: 800, color: "#F1F5F9", lineHeight: 1.2, margin: "16px 0 4px" }}>Events {win.title} in {city.name}, {city.state}</h1>
+        <p style={{ fontSize: 14, color: "#94A3B8", lineHeight: 1.6, marginBottom: 8 }}>Concerts, games, festivals and things to do {win.label.toLowerCase()} near {city.name} — real, bookable events ranked by Wayfind.</p>
         {/* Time-window nav (durable, shareable URLs). */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0 18px" }}>
           {Object.keys(EVENT_WINDOWS).map((w) => (
             <a key={w} href={`/events/${params.city}/${w}`} style={{ padding: "7px 14px", borderRadius: 999, fontSize: 13, fontWeight: 700, textDecoration: "none", border: `1px solid ${w === params.slug ? A : "#263041"}`, color: w === params.slug ? "#0D1117" : "#CBD5E1", background: w === params.slug ? A : "transparent" }}>{EVENT_WINDOWS[w].label}</a>
           ))}
         </div>
-        {region && (
-          <section aria-labelledby="weekend-picks-title" style={{ margin: "24px 0 28px" }}>
-            <h2 id="weekend-picks-title" style={{ fontSize: 20, color: "#F1F5F9" }}>Weekend picks</h2>
-            {picks.length ? (
-              <ul style={{ padding: 0, listStyle: "none" }}>
-                {picks.map(({ event, day, href, label }) => (
-                  <li key={href} style={{ borderTop: "1px solid #263041", padding: "12px 0" }}>
-                    <span style={{ color: A, fontWeight: 700, fontSize: 13 }}>{label} · {event.city}</span>
-                    <h3 style={{ fontSize: 17, lineHeight: 1.4, margin: "2px 0" }}>
-                      <a href={href} style={{ color: "#F1F5F9", display: "inline-flex", alignItems: "center", minHeight: 44 }}>{event.event_name}</a>
-                    </h3>
-                    <p style={{ margin: "0 0 6px", fontSize: 14 }}>{event.card_hook}</p>
-                    <p style={{ margin: 0, color: "#A8B6CA", fontSize: 13, lineHeight: 1.6 }}>
-                      {fmtDay(day)} · {eventHoursOnDay({ ...event, occurrence_dates: [day] }, day) || "Check hours"} · {eventCostSummary(event)}
-                    </p>
-                    {event.parking_tip && <p style={{ margin: "4px 0 0", fontSize: 13 }}>{event.parking_tip}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : <p>{curated ? "More verified picks will appear here as dates are announced." : "The shortlist is temporarily unavailable."}</p>}
-            <a href={region.guide} style={{ color: A, fontWeight: 700 }}>More things to do in {region.name}</a>
-          </section>
-        )}
-        {events.length === 0 && !picks.length ? (
+        {events.length === 0 ? (
           <div style={{ textAlign: "center", padding: "48px 16px", color: "#94A3B8" }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: "#CBD5E1" }}>No events {win.label.toLowerCase()} in {city.name} yet</div>
             <p style={{ fontSize: 13.5, margin: "8px auto 16px", maxWidth: 360, lineHeight: 1.55 }}>We searched {range.start === range.end ? "today" : `${fmtDay(range.start)} – ${fmtDay(range.end)}`}. Try another window or browse everything nearby.</p>
             <a href="/events" style={{ display: "inline-block", background: A, color: "#0D1117", fontWeight: 800, fontSize: 14, borderRadius: 12, padding: "11px 20px", textDecoration: "none" }}>Browse all events</a>
           </div>
-        ) : events.length ? (
+        ) : (
           <div>
-            <RailNav railId={`event-window-${params.city}-${params.slug}`} count={events.length} total={events.length} unit="events" />
-            <div className="wf-rail" data-rail={`event-window-${params.city}-${params.slug}`} role="region" tabIndex={0} aria-label={`Events ${win.label.toLowerCase()} in ${city.name}`}>
             {events.map((e) => {
               const internal = e.destKind === "internal";
-              const actionLabel = e.windowAvailability === "sold_out" ? "Sold out" : e.windowAvailability === "off_sale" ? "Off sale" :
-                e.windowSeries && e.ticketed ? "See showtimes" : e.ticketed ? "Get tickets ↗" : "Explore event";
-              // 2026-10-08 (owner): no stock photo stands in for an event.
-              const image = e.image || "";
-              return <RailCard
-                key={e.id}
-                photo={image}
-                placeholder={eventPlaceholder(e.segment || e.genre || "events", e)}
-                title={e.name}
-                eyebrow="Event"
-                when={{ label: fmtDay(e.date).toUpperCase(), value: fmtClock(e.time) || (e.allDay ? "All day" : "Check times"), tone: "later" }}
-                facts={[e.venue || city.name, e.price || null].filter(Boolean)}
-                href={e.dest}
-                external={!internal}
-                actionItem={{ id: e.id, type: "event", title: e.name, image, url: e.dest, provider: e.source || null }}
-                cta={{ label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
-                ariaLabel={`Open ${e.name}`}
-              />;
+              return (
+                <a key={e.id} href={internal ? e.dest : e.dest} {...(internal ? {} : { target: "_blank", rel: "noreferrer" })} style={{ display: "flex", gap: 12, alignItems: "center", textDecoration: "none", background: "#131A24", border: "1px solid #263041", borderRadius: 12, padding: "12px 14px", marginBottom: 9 }}>
+                  <div style={{ flexShrink: 0, width: 46, textAlign: "center" }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: A, textTransform: "uppercase" }}>{fmtDay(e.date).split(" ")[1]}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "#F1F5F9", lineHeight: 1 }}>{fmtDay(e.date).split(" ")[2]}</div>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 700, color: "#F1F5F9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</div>
+                    <div style={{ fontSize: 12.5, color: "#94A3B8", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fmtDay(e.date)}{e.time ? " · " + e.time.slice(0, 5) : ""}{e.venue ? " · " + e.venue : ""}</div>
+                  </div>
+                  {e.ticketed
+                    ? <span style={{ flexShrink: 0, background: A, color: "#0D1117", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 800 }}>Get tickets ↗</span>
+                    : <span style={{ color: A, fontSize: 15, fontWeight: 800 }}>›</span>}
+                </a>
+              );
             })}
-            </div>
-            <RailDots railId={`event-window-${params.city}-${params.slug}`} count={events.length} />
           </div>
-        ) : null}
-        <p style={{ margin: "20px 0 0", fontSize: 14 }}>
-          <a href={`/things-to-do/${params.city}`} style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Best things to do in {city.name}, any weekend</a>
-        </p>
-        <NewsletterSignup source="events_list" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} style={{ padding: 0 }} />
+        )}
         <div style={{ marginTop: 18, fontSize: 11.5, color: "#64748B" }}>Every listing is a real, validated event — no dead links, no past dates. Times can change; confirm before you go.</div>
       </div>
     </div>
   );
 }
 
-// 2026-10-22 — WHERE THE POINT CAME FROM decides whether the browser map may
-// move it. Ticketmaster venue records often carry a ZIP/city centroid
-// (Tropicana Field sat 3.5 km south of the stadium; 51 of 146 live Florida
-// venues are over 150 m off), so their point is a "provider" hint that
-// lib/appleVenueLocation.js verifies against Apple before the pin, the
-// parking search and the walk/drive links are drawn. Staples (ls_*) carry
-// owner-set coordinates and stay "verified": never queried, never moved.
-function eventLocationTrust(e) {
-  // No venue name, or a placeholder ("TBA"), gives Apple nothing to match:
-  // the page would otherwise search the CITY name as a venue.
-  if (!e || e.source !== "Ticketmaster" || !String(e.venue || "").trim() || /^(tba|tbd|to be announced|to be determined)\b/i.test(String(e.venue).trim())) return { trust: "verified" };
-  return { trust: "provider", street: e.address || "", city: e.city || "", state: e.stateCode || e.state || "", segment: e.segment || "" };
-}
-
 export default async function EventPage({ params }) {
-  params = await params;
   if (isEventWindow(params.slug)) return EventListPage({ params });
   const e = await getEvent(params);
   if (!e) notFound();
   const cancelled = /cancelled|canceled|postponed/i.test(e.status || "");
   const where = [e.venue, e.city].filter(Boolean).join(", ");
-  // v8.88 — ONE RULE FOR WHERE (lib/placeWhere.js). This built a Maps SEARCH
-  // on the string `venue + " " + city` while the row it was describing already
-  // carried `address`, `lat` and `lng` from the provider — so the most precise
-  // fields on the object were the ones the link ignored, and the reader landed
-  // on a search result they then had to tap Directions on themselves.
-  //
-  // maps/dir instead of maps/search removes that second tap; the ladder in
-  // placeWhere picks the exact destination, and returns null when the row
-  // genuinely cannot name one, in which case no button renders at all.
-  //
-  // 2026-09-08 — Apple, permanently (owner). The in-page map is Apple MapKit
-  // (#1144); the outbound link now is too, so the event surface is one map
-  // vocabulary end to end. Same ladder, same null-means-no-button rule.
-  const mapsUrl = appleDirectionsUrl(e);
-  const streetLine = addressLine(e);
-  // Pass the official URL. TicketButton wraps Ticketmaster-family through
-  // /api/ticketmaster/go so the Impact URL never sits in the DOM (founder P0).
-  const external = e.url || null;
-  // v8.99 — the "Official site" button in <EventWhere>. A Ticketmaster-family
-  // URL is an AFFILIATE destination and must only ever leave through
-  // TicketButton's /api/ticketmaster/go wrapper (founder P0 above), so it is
-  // never handed to the plain website button; the organiser sites the local
-  // seeds carry (frrm.org, mywatersideplace.com) are.
-  const site = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
-  // Ranked nearby places for the map pins + numbered cards — [] when there is
-  // nothing honestly nearby (lib/eventPairings.js), and then no shelf at all.
-  const lat = e.lat == null || e.lat === "" ? NaN : Number(e.lat);
-  const lng = e.lng == null || e.lng === "" ? NaN : Number(e.lng);
-  // name/date/time/segment/genre feed lib/eventOuting.js's classifyEvent so
-  // the picks below are BEFORE/AFTER this specific event (a symphony, a
-  // ballgame, a kids' matinee), not a generic top-rated shelf near the point.
-  const picks = Number.isFinite(lat) && Number.isFinite(lng)
-    ? (await eventPairings({ lat, lng, city: e.city, place_id: e.place_id || e.placeId, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre }, {}).catch(() => [])).map((p) => ({ ...p, href: pairingHref(p) }))
-    : [];
+  const mapsUrl = where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((e.venue || "") + " " + (e.city || ""))}` : null;
+  const external = e.url ? ticketOutUrl(e.url, "event") : null;
   const storyEvent = eventStoryEvidence(e);
   const initialStory = eventStoryFallback(storyEvent);
-  const organizerNotes = String(e.description || "").slice(0, 600).trim();
-  // One builder for provider Event markup (lib/providerEventJsonLd.js): full
-  // PostalAddress, real end/price only, url = this page. null (no place or no
-  // start) publishes nothing rather than a broken Event.
-  const jsonLd = providerEventJsonLd(e, { pageUrl: `${CANON}/events/${params.city}/${params.slug}` });
-  const A = "#F97316";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: e.name,
+    startDate: e.time ? `${e.date}T${e.time.slice(0, 5)}` : e.date,
+    eventStatus: cancelled ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
+    ...(e.venue ? { location: { "@type": "Place", name: e.venue, ...(e.city ? { address: e.city } : {}) } } : {}),
+    ...(e.image ? { image: [e.image] } : {}),
+    ...(e.url ? { url: e.url } : {}),
+  };
+  const A = "#2EC9A6";
   return (
-    <div className="wf-event-experience"><EventExperienceStyles />
-      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
-      <div className="wf-event-wrap">
-        <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 18 }}>
-          <a href="/" aria-label="Wayfind home" style={{ display: "inline-flex", alignItems: "center" }}><img src="/brand/wayfind-official-white.png" alt="Wayfind" width="132" height="38" style={{ width: 132, height: "auto", display: "block" }} /></a>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            <a href="/events" style={{ color: "#FDBA74", fontWeight: 850, textDecoration: "none", fontSize: 13.5 }}>‹ All events</a>
-            <EventSignIn returnPath={`/events/${encodeURIComponent(params.city)}/${encodeURIComponent(params.slug)}`} />
-          </span>
-        </nav>
-        <EventSectionNav />
-      <EventHeroPhotoProvider src={e.image || ""}>
-      <EventDetailShell
-          title={e.name}
-          status={cancelled ? (
+    <div style={{ background: "#0D1117", minHeight: "100dvh", color: "#CBD5E1", fontFamily: "var(--wf-sans)" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 20px 48px" }}>
+        <a href="/events" style={{ color: A, fontWeight: 800, textDecoration: "none", fontSize: 13.5 }}>‹ All events</a>
+        {e.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={e.image} alt="" style={{ width: "100%", maxHeight: 300, objectFit: "cover", borderRadius: 16, marginTop: 14, display: "block" }} />
+        )}
+        {cancelled && (
           <div style={{ marginTop: 14, background: "rgba(239,68,68,.12)", border: "1px solid rgba(239,68,68,.5)", borderRadius: 12, padding: "11px 14px", color: "#FCA5A5", fontWeight: 800, fontSize: 13.5 }}>
             This event has been {/postponed/i.test(e.status) ? "postponed" : "cancelled"} by the organizer. Check the official listing before making plans.
           </div>
-        ) : null}
-          facts={[
-            { label: "When", value: fmtDate(e.date, e.time) },
-            { label: "Where", value: (where || streetLine) ? <>{where ? <div>{where}</div> : null}{streetLine && streetLine !== where ? <div>{streetLine}</div> : null}</> : null },
-            { label: "Cost", value: e.price || "See the organiser for admission details" },
-          ]}
-          quickAction={!cancelled && external ? (
-            <>
-              {/* SEO audit 2026-11-27 (conversion): the one ticket button sits
-                  under the facts, on the first phone screen, above the story. */}
-              <TicketButton
-                url={external}
-                label={e.ticketed ? "Get tickets ↗" : "Official site ↗"}
-                eventId={e.id}
-                provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
-                lead={ticketDecisionLine(e, siteTodayStr())}
-              />
-            </>
-          ) : null}
-          story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
-          actions={<>
-            <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
-          </>}
-          note={e.ticketed ? "Confirm availability and booking terms with the ticket provider before paying." : "Confirm dates and availability on the official listing."}
-          credit={e.image ? <EventHeroCredit eventName={e.name} isVenue={eventImageIsVenue(e, e.image)} style={{ fontSize: 12.5, color: "#8B949E", margin: "0 0 22px" }} linkStyle={{ color: "#FF8A3D", textDecoration: "none", fontWeight: 700 }} /> : null}
-          media={e.image ? <div className="wf-event-photo"><EventPlacePhoto hero priority src={e.image} name={e.name} /></div> : <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${e.name}: no photo available yet`}><span>{String(e.name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase()}</span></div>}
-        />
-      </EventHeroPhotoProvider>
-        {/* v8.99 — the shared WHERE block (address, official site, map with
-            your route, nearby picks). Same component as /florida-events. */}
-        {(where || (Number.isFinite(lat) && Number.isFinite(lng))) && (
-          <EventWhere
-            venue={e.venue || e.city || "Event venue"}
-            address={streetLine}
-            directionsHref={mapsUrl}
-            website={site}
-            lat={lat}
-            lng={lng}
-            picks={picks}
-            location={eventLocationTrust(e)}
-            nearbyQuery={{ city: e.city, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre, placeId: e.place_id || e.placeId }}
-          />
         )}
-        {organizerNotes && (
-          <details id="event-notes" data-event-section="Organizer notes" tabIndex={-1} style={{ marginTop: 14, borderTop: "1px solid #263041", paddingTop: 12 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 800, color: "#F1F5F9", lineHeight: 1.2, margin: "16px 0 6px" }}>{e.name}</h1>
+        <div style={{ fontSize: 15, fontWeight: 700, color: A }}>{fmtDate(e.date, e.time)}</div>
+        <EventStory eventId={e.id} initialStory={initialStory} />
+        {where && (
+          <div style={{ marginTop: 14, background: "#131A24", border: "1px solid #263041", borderRadius: 14, padding: "13px 15px" }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.6px", textTransform: "uppercase", color: "#94A3B8" }}>Venue</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#F1F5F9", marginTop: 3 }}>{e.venue || e.city}</div>
+            {e.city && e.venue && <div style={{ fontSize: 13, color: "#94A3B8", marginTop: 1 }}>{e.city}</div>}
+            {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 9, color: A, fontWeight: 800, fontSize: 13, textDecoration: "none" }}>Directions ↗</a>}
+          </div>
+        )}
+        {e.description && (
+          <details style={{ marginTop: 14, borderTop: "1px solid #263041", paddingTop: 12 }}>
             <summary style={{ color: "#CBD5E1", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Organizer notes</summary>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#94A3B8", margin: "9px 0 0" }}>{organizerNotes}</p>
+            <p style={{ fontSize: 13, lineHeight: 1.6, color: "#94A3B8", margin: "9px 0 0" }}>{String(e.description).slice(0, 600)}</p>
           </details>
         )}
-        {!cancelled && <EventPlan lat={e.lat} lng={e.lng} city={e.city} venue={e.venue} time={e.time} anchorName={e.venue || e.city || "Event venue"} awaitVenue={eventLocationTrust(e).trust === "provider" && !(e.venueAnchor && e.venueAnchor.source === "wayfind-inventory")} />}
+        {e.price && <div style={{ marginTop: 12, fontSize: 14, fontWeight: 700, color: "#22C55E" }}>{e.price}</div>}
+        {!cancelled && external && (
+          <TicketButton
+            url={external}
+            label={e.ticketed ? "Get tickets ↗" : "Official site ↗"}
+            eventId={e.id}
+            provider={isTicketmasterFamily(external) ? "ticketmaster" : "event_official"}
+          />
+        )}
+        {!cancelled && <EventPlan lat={e.lat} lng={e.lng} city={e.city} venue={e.venue} time={e.time} />}
         <div style={{ marginTop: 16, fontSize: 11.5, color: "#64748B" }}>
           Listing from {e.source}. Times and availability can change — confirm on the {e.ticketed ? "ticket page" : "official site"} before you go.
         </div>
-        <NewsletterSignup source="event" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
+        <OpenAppCTA to="/events" label="Explore events" />
         <a href="/events" style={{ display: "inline-block", marginTop: 20, color: A, fontWeight: 800, fontSize: 13.5, textDecoration: "none" }}>‹ Back to all events</a>
       </div>
     </div>

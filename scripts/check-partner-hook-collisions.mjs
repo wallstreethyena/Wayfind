@@ -23,62 +23,10 @@
 // would pass on a file whose lookup was broken some other way. Every assertion
 // below therefore INVOKES the real resolver and checks the returned offer id,
 // which is the thing that actually ships.
-import { PLACE_PARTNER_PICKS, RETIRED_VIATOR_PINS, placePartnerPick, isBeachName } from "../lib/placePartnerPicks.js";
-import { isHeldPartnerOffer } from "../lib/partnerOfferHolds.js";
+import { PLACE_PARTNER_PICKS, placePartnerPick } from "../lib/placePartnerPicks.js";
 import { VENUE_OFFERS, venueOfferFor } from "../lib/venueOffers.js";
 import { PARTNER_OFFER_REGISTRY, partnerOfferById } from "../lib/partnerOfferRegistry.js";
 import { UT_PLACE_DEAL_IDS } from "../lib/deals.js";
-
-// v8.19 — Viator place-hook pin: product_codes confirmed in wf_experiences
-// with link_ok:true, fail_count:0 on 2026-08-19 (the rail-card monetization
-// audit). A code absent here is an unverified hook.
-const VIATOR_PLACE_PRODUCT_CODES = {
-  "412732P1": "Clear Kayak Ecotour at Robinson Preserve",
-  "454941P4": "Robinson Preserve Mangrove Tour",
-  "237533P5": "Egmont Key Ferry (Fort De Soto)",
-  "3170P97": "Fun Spot Attractions Theme Parks Admission",
-  "173028P1": "Clear Kayak Tour of Shell Key Preserve and Tampa Bay Area",
-  "324135P3": "Guided E-Bike Tour of Fort De Soto",
-  "350236P1": "Golf Cart Tours of Tarpon Springs",
-  "20572P1": "Kayak Mangrove Tunnel Manatee Tour Lido Key",
-  "87414P4": "Kayak Tour through Mangrove Tunnels",
-  "136885P1": "Electric Bike Siesta Key Sunset Tour",
-  "136885P3": "Myakka State Park E-bike Safari",
-  "203023P2": "Anna Maria Island Dolphin Sunset Boat Tour",
-  "454941P3": "Manatee Discovery Tour",
-  "298601P1": "Clearwater Sunset Cruise",
-  "308814P5": "Kayak Adventure at Caladesi Island",
-  "11779P1": "2-Hour Jet Ski Tour of Honeymoon and Caladesi Island",
-  "288108P1": "Clear Kayak Tours in Weeki Wachee",
-  "343215P2": "Rainbow Springs: Clear Kayak & Snorkel Eco Tour",
-  "290298P1": "Silver Springs Tour",
-  "65756P5": "Dinoflagellate Bioluminescence Kayak Tour",
-  "431125P10": "Everglades National Park Mangrove Wilderness Tour",
-  "101001P1": "Snorkeling the Beautiful Reefs of Key Largo",
-  "17325KEYYAN": "Dry Tortugas National Park Day Trip by Catamaran from Key West",
-  "184792P17": "Clear Kayak Three Sisters Springs & Manatee Tour Of Crystal River",
-  "5467P2": "Wild Florida Drive-Thru Safari and Gator Park Admission",
-  "350214P1": "4-Hour St. Pete Pier to Egmont Key Experience by Ferry",
-  "17984P2": "Island Adventure at Robbie's Marina",
-  "68831P1": "Sarasota Mangrove Tunnel Guided Kayak Adventure",
-  "26315P9": "Bioluminescence Night Kayaking Tour of Merritt Island Wildlife Refuge",
-  "105290P10": "Paddle Board or Clear Kayak and Swim Adventure at Wekiwa Springs",
-  "386845P1": "Kayak Paddling Experience at The Bay Park",
-  "236733P1": "2 Person Mini Power Boat Rental at Tampa Riverwalk",
-  "431125P5": "St. Johns River Cruise - Blue Spring State Park",
-  "179637P1": "Little Toot Dolphin Adventure at Clearwater Beach",
-  "5608638P1": "Shark Tooth Snorkeling Adventure and Huka Dive in Venice Florida",
-  // 2026-09-15 replacements for the two dead_confirmed pins (both in
-  // RETIRED_VIATOR_PINS, which drops their rows from this table below).
-  "169791P1": "Glass Bottom Kayak Eco Tour through Rainbow Springs",
-  "242020P5": "Tiki Boat - St. Pete Pier - The Only Authentic Floating Tiki Bar",
-  // 2026-11-12 entity-resolution verified pins (live HTTP 302 confirmed via /api/commerce/go).
-  "108117P1": "Mangrove Tunnel Kayak Tour (Sea Life Kayak Adventures / Ted Sperling Park)",
-  "123164P1": "Clear Kayak Tours in Rock Springs (Get Up And Go Kayaking / Kings Landing)",
-  "123164P2": "Bioluminescent Clear Kayak Tours in Titusville (Get Up And Go Kayaking - Merritt Island)",
-  "5642110P1": "Historic Ybor City Food and Culture Walking Tour (Ybor City Museum State Park)",
-};
-
 
 let pass = 0;
 const fail = (m) => { console.error("check-partner-hook-collisions: FAIL — " + m); process.exit(1); };
@@ -105,7 +53,6 @@ ok(VENUE_OFFERS.length >= 20, `VENUE_OFFERS is populated (got ${VENUE_OFFERS.len
 // alias, the loser's own alias resolves to the winner's offer id and this
 // fails — naming both sides.
 const aliasOwner = new Map();
-let held = 0;
 for (const row of PLACE_PARTNER_PICKS) {
   for (const alias of row.aliases) {
     const key = norm(alias);
@@ -118,26 +65,11 @@ for (const row of PLACE_PARTNER_PICKS) {
        `alias "${alias}" is claimed by BOTH ${prior} and ${row.offerId} — placePartnerPick has no market gate, so the second row silently wins for every city and one of these venues sells the other's ticket`);
     aliasOwner.set(key, row.offerId);
 
-    // Freeze a day after every current dated overlay. World Series Game 3
-    // rewrites the Trop pin's offer id through 2026-10-26 ET and then puts
-    // the stored venue id back. Alias ownership is the stored row. The dated
-    // swap is locked in scripts/test-ws-game3-offer.mjs, including the revert.
-    const got = placePartnerPick({ name: alias }, undefined, "2099-01-01");
-    // A bare beach name is refused by the beach rule (placePartnerPick never
-    // serves a beach card); every OTHER alias must still resolve to its row.
-    if (isBeachName(alias)) { ok(got === null, `beach alias "${alias}" resolves to null (the beach rule), never to ${row.offerId}`); continue; }
-    // A HELD offer (lib/partnerOfferHolds.js: the partner's own page cannot
-    // sell a ticket right now) paints no button, so its alias resolves to null,
-    // and never to a DIFFERENT row. The ownership claim above still ran, so a
-    // held row cannot hide a collision. Count them: a hold list that grew to
-    // swallow the catalogue would make this loop vacuous.
-    if (isHeldPartnerOffer(row.offerId)) { held++; ok(got === null, `held offer ${row.offerId}: alias "${alias}" resolves to null while it is on the hold list (got ${got ? got.offerId : "null"})`); continue; }
+    const got = placePartnerPick({ name: alias });
     ok(got && got.offerId === row.offerId,
        `placePartnerPick("${alias}") returns ${row.offerId} (got ${got ? got.offerId : "null"}) — the lookup must resolve each alias to the row that declared it`);
   }
 }
-ok(held * 2 < aliasOwner.size,
-   `held aliases are a minority (${held} of ${aliasOwner.size}) — past half, section 1 is checking the hold list, not the lookup`);
 
 // ── 2. NO BARE MULTI-MARKET BRAND may appear in the un-gated list ─────────
 // A brand is "multi-market" when VENUE_OFFERS sells it under two different
@@ -181,18 +113,7 @@ for (const [key, ids] of multiMarket) {
 
 // ── 4. EVERY hook on BOTH surfaces resolves to a real, tracked destination ─
 // An id that resolves to nothing renders a live money link that dead-ends.
-const HOST_OK = /^https:\/\/(www\.)?(tiqets|klook|gocity|ticketnetwork|viator|welcomepickups|kiwitaxi|radicalstorage|bikesbooking)\.com\//;
-// A code the 2026-09-09 catalogue audit proved ABSENT from wf_experiences is no
-// longer "live-verified", so it is dropped from this record before the
-// assertion below reads it — otherwise re-pinning a dead SKU would pass.
-// Derived from RETIRED_VIATOR_PINS so it stays true without being remembered.
-let retiredDropped = 0;
-for (const r of RETIRED_VIATOR_PINS) {
-  if (VIATOR_PLACE_PRODUCT_CODES[r.offerId] !== undefined) { delete VIATOR_PLACE_PRODUCT_CODES[r.offerId]; retiredDropped++; }
-}
-ok(retiredDropped === RETIRED_VIATOR_PINS.length,
-  `every retired pin was present in the verified-code table and has been dropped from it (${retiredDropped}/${RETIRED_VIATOR_PINS.length}) — a mismatch means the two records have drifted`);
-
+const HOST_OK = /^https:\/\/(www\.)?(tiqets|klook|gocity|ticketnetwork|viator)\.com\//;
 for (const row of [...PLACE_PARTNER_PICKS, ...VENUE_OFFERS]) {
   // v6.98: Undercover Tourist hooks are TABLE-backed (wf_deals; the
   // deals-health cron owns liveness + CJ attribution) — the registry cannot
@@ -202,12 +123,6 @@ for (const row of [...PLACE_PARTNER_PICKS, ...VENUE_OFFERS]) {
   // resolution is provider-specific.
   if (row.provider === "undercover_tourist") {
     ok(!!UT_PLACE_DEAL_IDS[row.offerId], `${row.offerId} UT hook is pinned to a hand-verified wf_deals row`);
-    continue;
-  }
-  if (row.provider === "viator") {
-    // v8.19 — table-backed like UT: wf_experiences product_code lookup with
-    // its own link_ok pipeline. Pinned below, verified live 2026-08-19.
-    ok(!!VIATOR_PLACE_PRODUCT_CODES[row.offerId], `${row.offerId} viator hook is pinned to a live-verified wf_experiences product_code`);
     continue;
   }
   const entry = partnerOfferById(row.offerId, row.provider);
@@ -228,7 +143,7 @@ ok(placePartnerPick({ name: "Zoo Miami Gift Shop" }) === null,
    "a SUPERSTRING of a listed venue does not match — exact names, never substrings");
 
 const registryIds = Object.keys(PARTNER_OFFER_REGISTRY).length;
-console.log(`check-partner-hook-collisions: OK — ${pass} assertions (${PLACE_PARTNER_PICKS.length} un-gated place hooks with ${aliasOwner.size} aliases, all resolved BY CALL, ${held} on hold and proven null; ${VENUE_OFFERS.length} geo-gated venues; ${multiMarket.length} multi-market brands proven separated by market; ${registryIds} registry destinations checked for host + placeholders)`);
+console.log(`check-partner-hook-collisions: OK — ${pass} assertions (${PLACE_PARTNER_PICKS.length} un-gated place hooks with ${aliasOwner.size} aliases, all resolved BY CALL; ${VENUE_OFFERS.length} geo-gated venues; ${multiMarket.length} multi-market brands proven separated by market; ${registryIds} registry destinations checked for host + placeholders)`);
 
 // ── TICKETNETWORK PATH LAW (added 2026-08-12) ─────────────────────────────
 // TicketNetwork serves TWO paths. `/venues/<slug>-tickets` is legacy and

@@ -1,5 +1,3 @@
-import ReturnToWayfind from "../components/ReturnToWayfind";
-import { aboutPageLd } from "../../lib/brandEntity.js";
 // v5.29 — E-E-A-T foundation (SEO audit July 2026): a real, named "who is
 // behind this" page. Every claim here must stay true; nothing aspirational.
 //
@@ -15,7 +13,7 @@ import { aboutPageLd } from "../../lib/brandEntity.js";
 // not the third paragraph. No new facts were invented — every sentence here
 // still has to be true the way the original comment above demands.
 const _t = "About Wayfind · Who we are and how we work";
-const _d = "Wayfind ranks places on merit. Payment cannot change a Score or an organic ranking. Paid placements and affiliate links are labeled.";
+const _d = "Wayfind is a local discovery engine built in Florida by Gabriel Pereira and WAYFIND LLC. Every rank is decided by real reviews and what's actually true right now — no ads, no paid placement, ever.";
 const _og = "https://www.gowayfind.com/api/og?t=" + encodeURIComponent("Who is behind Wayfind");
 export const metadata = {
   title: _t,
@@ -44,16 +42,15 @@ const S = {
 };
 
 const DIFFERENTIATORS = [
-  { icon: "🚫", title: "Scores stay independent", body: "A business cannot buy, raise, or change a Wayfind Score, or move up an organic list. A paid placement is labeled and sits outside that order." },
+  { icon: "🚫", title: "No ads, no paid placement — ever", body: "A business cannot buy its way up a Wayfind list. There is no product for that, and there never will be." },
   { icon: "⏱️", title: "Ranked for right now, not just nearby", body: "Distance, open-now status, weather, and the time of day all shape the order — a great spot that's closed tonight shouldn't win tonight." },
   { icon: "📖", title: "One public method, no black box", body: "Every ranked list traces back to the same documented Wayfind Score. You can go read exactly how it's calculated." },
 ];
 
 export default function Page() {
   return (
-    <article style={S.page} className="wf-page-canvas">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutPageLd()) }} />
-      <ReturnToWayfind style={S.back} />
+    <article style={S.page}>
+      <a style={S.back} href="/">‹ Back to Wayfind</a>
       <div style={S.kicker}>About Wayfind</div>
       <h1 style={S.h1}>Built to answer one question honestly: what&apos;s actually worth your time, right now?</h1>
       <p style={S.lede}>Wayfind is a local discovery engine operated by WAYFIND LLC and founded by <b>Gabriel Pereira</b>, based in the Sarasota–Bradenton area of Florida. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems near you using live data — real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
@@ -69,7 +66,7 @@ export default function Page() {
       </div>
 
       <h2 style={S.h2}>How Wayfind decides</h2>
-      <p style={S.p}>Every ranked list starts from the same place: a review-weighted method we call the Wayfind Score, built so a place with thousands of consistent reviews isn&apos;t beaten by five perfect ones. From there, what&apos;s true right now takes over — how far you&apos;d have to go, whether the place is actually open, and whether the weather makes an outdoor pick a good idea or a bad one. Affiliate partnerships never change any of it: when we link to a booking partner we say so, and the pick was already ranked on merit before that link ever existed. Read the principles at <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a>.</p>
+      <p style={S.p}>Every ranked list starts from the same place: a review-weighted method we call the Wayfind Score, built so a place with thousands of consistent reviews isn&apos;t beaten by five perfect ones. From there, what&apos;s true right now takes over — how far you&apos;d have to go, whether the place is actually open, and whether the weather makes an outdoor pick a good idea or a bad one. Affiliate partnerships never change any of it: when we link to a booking partner we say so, and the pick was already ranked on merit before that link ever existed. The full method, unedited, is public at <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a>.</p>
 
       <h2 style={S.h2}>Who&apos;s behind it</h2>
       <div style={S.founder}>

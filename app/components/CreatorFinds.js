@@ -31,8 +31,7 @@
 // the ranking is bad; an honest empty state teaches them it is careful."
 // This is that rule, applied to the one surface that never got it.
 import { useEffect, useState } from "react";
-import { PLATFORM, FEATURED_CREATOR } from "../../lib/creatorVideos";
-import { hasFeaturedCreatorVideoAt, hasScoringCreatorVideoAt } from "../../lib/creatorBoost";
+import { PLATFORM } from "../../lib/creatorVideos";
 import { CREATOR_FINDS_MAX, CREATOR_FINDS_MIN, CREATOR_BRIDGE_MAX_MI, CREATOR_FINDS_RADIUS_MI, orderFinds, bridgeCity, scoutedSpots, mergeCreatorInventory } from "../../lib/creatorFinds";
 import { C, TYPE } from "./kit";
 // v7.02: the row renders the canonical place card (see RailCard.js). The chip
@@ -40,20 +39,12 @@ import { C, TYPE } from "./kit";
 // adaptation of home.js's experienceBadges that check-collection-look.mjs
 // already pins — rather than a fourth copy of the same badge logic.
 import RailCard, { RailNav, RailDots } from "./RailCard";
-import useEditorialHooks from "./useEditorialHooks.js";
-import { toHookLine } from "../../lib/editorialHook.js";
-import { coarseCat, humanTypeFallback } from "../../lib/ranking";
+import { coarseCat } from "../../lib/ranking";
 import { toDisplayScore } from "../../lib/score";
 import { wayfindScore } from "../../lib/google";
 import { governedWayfindScore } from "../../lib/wayfindScore";
-
-// A registry spot filmed by the featured creator carries her own score term
-// (owner, 2026-10-29, lib/wayfindScore.js creatorVideoTerm), same as a pool row.
-const spotIsFeatured = (spot) => !!(spot && spot.video && String(spot.video.creator || "").toLowerCase() === FEATURED_CREATOR);
 import { priceLabel } from "../../lib/price";
 import { businessStatus } from "../../lib/businessStatus";
-import { openShareFlow } from "../../lib/shareFlow.js";
-import { canonicalShareUrl } from "../../lib/site.js";
 
 const compactCount = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0));
 
@@ -82,15 +73,14 @@ function cardFacts(p) {
   ].filter(Boolean);
 }
 
-// The post is a score disclosure on this card. The rail's browse action
-// opens the library; the place's own detail has any available media.
-const CREATOR_POST_CHIPS = [{ key: "creatorvideo", label: "Creator post" }];
-
-export function creatorFindHref(spot, resolvedId) {
-  const id = spot.placeId || resolvedId;
-  if (id) return "/p/" + encodeURIComponent(id) + "?t=" + encodeURIComponent(spot.name);
-  const query = spot.city ? spot.name + " in " + spot.city : spot.name;
-  return "/?q=" + encodeURIComponent(query);
+// Two chips, because a 318px card fits two. The creator video leads (it is why
+// this row exists), then the strongest evidence-bound experience tag.
+function creatorChips(p, onExperience) {
+  // v7.15 (owner, 2026-08-11): the experience-tag bubble is gone; the creator
+  // video chip stays because it is the row's identity and a score disclosure.
+  return [
+    { key: "creatorvideo", icon: "🎬", label: "Creator video", onClick: onExperience ? () => onExperience("creatorvideo", p) : null },
+  ];
 }
 
 // Cross-render cache so a scouted spot's resolved photo survives re-renders and
@@ -112,7 +102,7 @@ export function creatorSearchPlace(first, fallbackName = "") {
   return {
     id: first.id || first.place_id || null,
     name,
-    photo: ref && REF_RX.test(ref) ? "/api/photo?ref=" + encodeURIComponent(ref) + "&g=2&w=280" : "",
+    photo: ref && REF_RX.test(ref) ? "/api/photo?ref=" + encodeURIComponent(ref) + "&w=280" : "",
     types: Array.isArray(first.types) ? first.types : (Array.isArray(first.google_types) ? first.google_types : []),
     rating: signals.rating != null && Number.isFinite(Number(signals.rating)) ? Number(signals.rating) : (first.rating != null && Number.isFinite(Number(first.rating)) ? Number(first.rating) : null),
     reviews: signals.reviews != null && Number.isFinite(Number(signals.reviews)) ? Number(signals.reviews) : (first.userRatingCount != null && Number.isFinite(Number(first.userRatingCount)) ? Number(first.userRatingCount) : Number(first.reviews) || 0),
@@ -144,9 +134,9 @@ async function resolveScoutedPlace(spot, center) {
     // Never attach a creator or score to Google's first fuzzy result. Resolve
     // the declared Place ID when available, otherwise require the exact venue
     // name. A miss stays an honest score-pending card.
-    const first = wantedId
-      ? candidates.find((p) => String(p.id || p.place_id || "") === wantedId)
-      : candidates.find((p) => normalizedName(p.name || (p.displayName && p.displayName.text)) === wantedName);
+    const first = candidates.find((p) => wantedId && String(p.id || p.place_id || "") === wantedId)
+      || candidates.find((p) => normalizedName(p.name || (p.displayName && p.displayName.text)) === wantedName)
+      || null;
     if (!first) { _scoutedPhotoCache.set(key, null); return null; }
     // THE HYDRATED SHAPE. Everything here was LOOKED UP against the real Google
     // place, so a rating or a type on this row is measured, not invented — the
@@ -164,7 +154,7 @@ async function resolveScoutedPlace(spot, center) {
 // lib/creatorFinds.js so a guard can EXECUTE it instead of grepping for it.
 export { CREATOR_FINDS_MAX, CREATOR_FINDS_MIN, CREATOR_BRIDGE_MAX_MI, CREATOR_FINDS_RADIUS_MI, orderFinds, bridgeCity, scoutedSpots, mergeCreatorInventory };
 
-export default function CreatorFinds({ items, byCity, center, excludePlaceIds, onVisibleIds, onOpenPlace, onBrowse, onLog, isSaved, liked, disliked, onSave, onLike, onDislike, onShare, bare }) {
+export default function CreatorFinds({ items, byCity, center, excludePlaceIds, onVisibleIds, onOpenPlace, onBrowse, onLog, isSaved, liked, disliked, onSave, onLike, onDislike, onShare, onExperience, bare }) {
   // v7.07 — ONE INVENTORY. Registry spots used to be a FALLBACK: scoutedSpots()
   // returned [] unless the pool was completely empty, so a reader with three
   // pool finds saw three cards while the registry held twenty more within the
@@ -204,20 +194,6 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registryRows.map((r) => r.key).join(","), center && center.lat, center && center.lng]);
 
-  // THE EDITORIAL LINE (owner, 2026-10-31): creator cards named the creator
-  // but never said why the place is worth going to. Resolve the same verified
-  // line every other place card uses. VERIFIED RUNG ONLY ("wayfind" tier) —
-  // no researched line means the card stays silent. Registry spots ask only
-  // once hydration has resolved them to a real place id; an unresolved spot
-  // has no identity to look editorial up by, so it is never asked about.
-  const hookItems = [];
-  for (const e of inventory) {
-    if (e.kind === "pool" && e.row && e.row.p && e.row.p.id) hookItems.push(e.row.p);
-    else { const h = hydrated[e.key]; if (h && h.id) hookItems.push(h); }
-  }
-  const hooks = useEditorialHooks(hookItems);
-  const verifiedTake = (id, name) => (id && hooks.tiers && hooks.tiers[id] === "wayfind" ? toHookLine(hooks[id], name) || null : null);
-
   const excluded = new Set((excludePlaceIds || []).map(String));
   const creatorEntryId = (entry) => {
     if (!entry) return "";
@@ -231,7 +207,7 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
       if (!p) return -Infinity;
       if (Number.isFinite(p.governed_score)) return p.governed_score;
       const base = p.wfScore != null ? p.wfScore : wayfindScore(p.rating, p.reviews);
-      const governed = governedWayfindScore(base, { hasCreatorVideo: p.creator_video === true || hasScoringCreatorVideoAt(p, p.city), hasFeaturedCreatorVideo: p.featured_creator_video === true || hasFeaturedCreatorVideoAt(p), distanceMi: p.distMi, trending: !!p.trending });
+      const governed = governedWayfindScore(base, { hasCreatorVideo: true, distanceMi: p.distMi, trending: !!p.trending });
       // Stamp the exact sort key onto the rendered place so the badge and rank
       // cannot disagree on the creator shelf.
       if (governed != null) p.governed_score = governed;
@@ -239,7 +215,7 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
     }
     const h = hydrated[entry.key];
     return h && h.rating
-      ? governedWayfindScore(wayfindScore(h.rating, h.reviews), { hasCreatorVideo: true, hasFeaturedCreatorVideo: spotIsFeatured(entry.spot) }) ?? -Infinity
+      ? governedWayfindScore(wayfindScore(h.rating, h.reviews), { hasCreatorVideo: true }) ?? -Infinity
       : -Infinity;
   };
   // v7.08: the id-level safety net behind sameVenueName() — hydration resolves
@@ -308,22 +284,20 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
                 key={p.id}
                 photo={p.photo || null}
                 title={p.name}
-                eyebrow={coarseCat(p) || humanTypeFallback(p.primaryType || p.primary_type) || "Local find"}
+                eyebrow={coarseCat(p) || p.primaryType || "Local find"}
                 rank={i + 1}
                 score={cardScore(p)}
                 facts={cardFacts(p)}
-                take={verifiedTake(p.id, p.name)}
                 award={v && v.creator ? { tone: "creator", icon: "🎬", label: "@" + v.creator + (plat ? " on " + plat.label : "") } : null}
-                chips={CREATOR_POST_CHIPS}
+                chips={creatorChips(p, onExperience)}
                 ariaLabel={"Open " + p.name}
-                place={p}
                 onOpen={open}
                 saved={isSaved ? !!isSaved(p.id) : false}
                 liked={liked ? !!liked[p.id] : false}
                 disliked={disliked ? !!disliked[p.id] : false}
-                onSave={onSave ? (e) => onSave(e, p) : undefined}
-                onLike={onLike ? (e) => onLike(e, p) : undefined}
-                onDislike={onDislike ? (e) => onDislike(e, p) : undefined}
+                onSave={(e) => { if (onSave) onSave(e, p); }}
+                onLike={(e) => { if (onLike) onLike(e, p); }}
+                onDislike={(e) => { if (onDislike) onDislike(e, p); }}
                 onShare={() => { if (onShare) onShare(p); }}
               />
             );
@@ -344,27 +318,20 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
           const h = hydrated[entry.key] || null;
           const v = s0 && s0.video;
           const plat = v && PLATFORM[v.platform];
-          const spotHref = creatorFindHref(s0, h?.id);
-          const openRegistry = () => {
-            try { onLog?.("creator_find_open", { id: h?.id || s0.placeId || entry.key, name: s0.name }, { pos: i, creator: v?.creator || null, hydrated: h ? "resolved" : "registry" }); } catch (e) {}
-            if (h?.id && onOpenPlace) onOpenPlace({ ...h, primaryType: (h.types || [])[0] || null });
-            else if (typeof window !== "undefined") window.location.assign(spotHref);
-          };
+          const openRegistry = () => { try { onLog && onLog("creator_find_open", { id: h && h.id ? h.id : entry.key, name: s0.name }, { pos: i, creator: (v && v.creator) || null, hydrated: h ? "resolved" : "registry" }); } catch (e) {} if (h && h.id && onOpenPlace) onOpenPlace({ ...h, primaryType: (h.types || [])[0] || null }); else if (onBrowse) onBrowse(); };
           return (
             <RailCard
               key={entry.key || i}
               photo={(h && h.photo) || null}
               title={s0.name}
               eyebrow={s0.city ? "Scouted in " + s0.city : "Scouted"}
-              score={h && h.rating ? toDisplayScore(governedWayfindScore(wayfindScore(h.rating, h.reviews), { hasCreatorVideo: true, hasFeaturedCreatorVideo: spotIsFeatured(s0) })) : null}
+              score={h && h.rating ? toDisplayScore(governedWayfindScore(wayfindScore(h.rating, h.reviews), { hasCreatorVideo: true })) : null}
               facts={h ? cardFacts({ reviews: h.reviews, priceLevel: h.priceLevel, oh: h.oh, utcOffset: h.utcOffset }) : [s0.city || null].filter(Boolean)}
-              take={verifiedTake(h && h.id, s0.name)}
               award={v && v.creator ? { tone: "creator", icon: "🎬", label: "@" + v.creator + (plat ? " on " + plat.label : "") } : null}
-              chips={CREATOR_POST_CHIPS}
+              chips={[{ key: "video", icon: "🎬", label: "Creator video", onClick: () => { if (onBrowse) onBrowse(); } }]}
               ariaLabel={"Open " + s0.name}
-              place={h && h.id ? { ...h, name: h.name || s0.name } : undefined}
               onOpen={openRegistry}
-              onShare={h && h.id && onShare ? () => onShare({ ...h, name: h.name || s0.name }) : (h && h.id ? undefined : () => openShareFlow({ title: s0.name, city: s0.city, url: canonicalShareUrl(spotHref), groupSearch: true }))}
+              onShare={() => { if (onBrowse) onBrowse(); }}
             />
           );
         })}

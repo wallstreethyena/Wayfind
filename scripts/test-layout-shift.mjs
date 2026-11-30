@@ -18,8 +18,6 @@
 // MAX-WIDTH, MARGIN or DISPLAY re-creates the bug, so this test fails the build.
 import { readFileSync } from "node:fs";
 import { shellSrc } from "./lib/shellSrc.mjs";
-import { loadComponent } from "./lib/jsxLoad.mjs";
-import { PLACE_CARD_HEIGHT_PX } from "../lib/placeCardStandard.js";
 
 let passed = 0;
 const fail = (m) => { console.error("test-layout-shift: FAIL — " + m); process.exit(1); };
@@ -49,9 +47,7 @@ const css = cssM[1].replaceAll("${WF_DESKTOP_BP}", bpM[1]);
 // The guarantee this assertion protects — WF_LAYOUT_CSS is concatenated into
 // a SERVER-RENDERED <style> tag, not injected by a client-side effect — still
 // holds under the new form, so we just recognize the new syntax.
-// RE-POINTED again 2026-11-13: the { __html } object now comes from lib/styleHtml.js (same markup;
-// a fresh object per render made React rewrite the sheet on every commit, see that file). Same guarantee.
-ok(/<style dangerouslySetInnerHTML=\{styleHtml\(`[^`]*\$\{WF_LAYOUT_CSS\}/.test(src), "WF_LAYOUT_CSS must be rendered into the inline <style dangerouslySetInnerHTML> block");
+ok(/<style dangerouslySetInnerHTML=\{\{ __html: `[^`]*\$\{WF_LAYOUT_CSS\}/.test(src), "WF_LAYOUT_CSS must be rendered into the inline <style dangerouslySetInnerHTML> block");
 
 // 2. The breakpoint must stay in lockstep with the old JS threshold (900).
 ok(shell.includes("const WF_DESKTOP_BP = 900"), "WF_DESKTOP_BP must be 900 to match the previous vw >= 900 behaviour");
@@ -117,49 +113,64 @@ ok(/window\.matchMedia\('\$\{RAILS_DESKTOP_MQ\}'\)\.matches/.test(layoutSrc),
 ok(!/isDesktop[^\n]*DEFAULT_COLLAPSED_RAILS/.test(src),
   "the collapsed default must never be selected from JS state — same rule as §5, one layer up: it decides how tall the feed is on first paint");
 
-// ─── 7. THE AFFILIATE RAIL CANNOT IDLE-JUMP ───────────────────────────────
-// The former hourly singleton mutated the middle of the feed on a timer. The
-// replacement is a stable ranked window: it fetches only when screen/center
-// changes, retains a live rail across transient refresh failures, and every card
-// inherits the fixed .wf-place-card geometry.
-ok(!/todBucket|setInterval\(tick, 5 \* 60 \* 1000\)|pickHomeExp/.test(src),
-  "the removed rotating singleton must not leave a timer-driven layout mutation behind");
+// ─── 7. THE IDLE JUMP (v6.43) ────────────────────────────────────────────────
+// A SECOND, unrelated incident on the same page. Owner report: "you're
+// stopped, and all of a sudden, it jumps." Production web-vitals CLS
+// attribution confirmed it: shifts with cls_load_state="complete" landing
+// 17s to 8180s after load, almost all on route "/" with cls_target inside
+// #wf-main>…>div.wf-col-main — i.e. the feed moving while nobody touched it.
+//
+// The only timer-driven layout mutation on the homepage is the "Make a day of
+// it" bookable card. Three separate defects stacked:
+//   a) todBucket was a COUNTER, so its every tick (and every visibilitychange)
+//      re-ran the fetch and re-set the card — ~72×/day plus once per tab focus
+//      — even though lib/homeExpPick only rotates on the HOUR.
+//   b) the fetch nulled the pick on a thrown request or an empty response,
+//      deleting a live card out of the middle of the feed.
+//   c) the card's title is clamped to two lines but reserved none, so a short
+//      pick and a long pick were different heights.
+// Section 5 above bans geometry from isDesktop; this section bans the jump from
+// coming back through the refresh path.
+const HOME_EXP_NOTE = "\n  This is the v6.43 idle-jump fix — see the comments at each site in app/home.js.";
 
-const affiliateEffect = src.match(/const key = String\(center\.lat\)[\s\S]{0,1200}?\}, \[screen, center\]\);/);
-ok(!!affiliateEffect, "the home affiliate fetch remains scoped to screen and center");
-ok(/homeAffiliateCenter\.current !== key[\s\S]{0,160}?setHomeAffiliateItems\(\[\]\)/.test(affiliateEffect[0]),
-  "a real center move clears the old city's affiliate rail");
-ok(!/catch[^}]*setHomeAffiliateItems\(\[\]\)/.test(affiliateEffect[0]),
-  "a transient refresh failure cannot collapse an already-visible rail");
-ok(/if \(!cancelled && next\.length\) setHomeAffiliateItems\(next\)/.test(affiliateEffect[0]),
-  "only a non-empty validated replacement may update the rail");
+// a) The hour bucket holds the HOUR, so React bails out when it has not changed.
+//
+// v6.72: these two asserted the literal string `new Date().getHours()`. They
+// went red when the hour moved to its single source (lib/nowContext) even
+// though the invariant they exist for — "this value is an HOUR, so it changes
+// at most 24x/day" — was untouched. That is the "assert the invariant, not the
+// string" trap from CLAUDE.md, and the dangerous half is the inverse: the old
+// regex would have gone GREEN on any useState seeded from getHours() even if
+// the ticker had been switched back to a counter.
+//
+// So: accept EITHER hour source by name, and lean on the anti-counter assertion
+// below, which is the one that actually encodes the defect.
+const HOUR_SOURCE = "(?:new Date\\(\\)\\.getHours\\(\\)|siteHourFloat\\(\\))";
+ok(new RegExp("const \\[todBucket, setTodBucket\\] = useState\\(\\(\\) => \\{[^\\n]*" + HOUR_SOURCE).test(src),
+  "todBucket must be initialised to the current HOUR (new Date().getHours() or siteHourFloat()), not a counter seed." + HOME_EXP_NOTE);
+ok(new RegExp("setTodBucket\\((?:Math\\.floor\\()?" + HOUR_SOURCE).test(src),
+  "the todBucket ticker must set the current HOUR." + HOME_EXP_NOTE);
+ok(!/setTodBucket\(\s*\(\s*\w+\s*\)\s*=>/.test(src),
+  "todBucket must not be an incrementing counter again — every tick would produce a new value and re-run the /api/experiences fetch, re-setting the card ~72×/day for a pick that can only change 24×/day." + HOME_EXP_NOTE);
 
-const affiliateComponent = readFileSync(new URL("../app/components/HomeAffiliateActivityRail.js", import.meta.url), "utf8");
-ok(/<RailCard[\s\S]*photo=\{item\.image\}[\s\S]*title=\{item\.title\}/.test(affiliateComponent),
-  "every affiliate activity renders through the shared fixed iconic place-card component");
-ok(!/minHeight|fit-content|height:\s*["']?auto/.test(affiliateComponent),
-  "the activity rail does not reintroduce content-driven card geometry");
-{
-  const { WF_PLACE_CARD_CSS } = await loadComponent(new URL("../app/components/css.js", import.meta.url).pathname, new URL("../", import.meta.url).pathname);
-  const cssSrc = String(WF_PLACE_CARD_CSS).replace(/\s*\n\s*/g, "");
-  const rule = (cssSrc.match(/\.wf-place-card(?:,[^{]+)?\{[^}]*--wf-card-h[^}]*\}/) || [""])[0];
-  ok(rule.includes(`--wf-card-h:${PLACE_CARD_HEIGHT_PX}px`) && /height:var\(--wf-card-h\)/.test(cssSrc),
-    `.wf-place-card still owns the shared fixed ${PLACE_CARD_HEIGHT_PX}px height`);
-}
+// b) A refresh may replace the pick; only a center move may clear it.
+const expEffect = src.match(/const q = new URLSearchParams\(\{ lat: String\(center\.lat\), lng: String\(center\.lng\), mi: "60"[\s\S]{0,700}?\}, \[screen, center, todBucket\]\);/);
+ok(!!expEffect, "the homeExp fetch effect moved or changed shape — re-point this assertion before shipping");
+ok(!/setHomeExp\(null\)/.test(expEffect[0]),
+  "the homeExp refresh must not null the pick — a thrown fetch or a momentarily empty inventory would delete a live card out of the middle of the feed. Clear it at the center-move check instead." + HOME_EXP_NOTE);
+ok(/if \(!cancelled && next\) setHomeExp\(next\)/.test(expEffect[0]),
+  "the homeExp refresh must only apply a real replacement pick." + HOME_EXP_NOTE);
+ok(/homeExpCenter\.current !== key\) \{ homeExpCenter\.current = key; setHomeExp\(null\); \}/.test(src),
+  "the homeExp pick must be cleared when the search center moves — otherwise the previous city's tour survives the move." + HOME_EXP_NOTE);
 
+// c) The clamped title reserves exactly the lines it clamps to.
+ok(/const HOME_EXP_TITLE_MIN_H = HOME_EXP_TITLE_FS \* HOME_EXP_TITLE_LH \* 2;/.test(src),
+  "HOME_EXP_TITLE_MIN_H must stay DERIVED from the font size and line height — a hardcoded pixel value silently stops matching when the type changes." + HOME_EXP_NOTE);
+const titleLine = src.split("\n").find((l) => l.includes("HOME_EXP_TITLE_MIN_H") && l.includes("minHeight"));
+ok(!!titleLine, "no JSX element applies HOME_EXP_TITLE_MIN_H as a minHeight — the bookable card's title is unreserved again." + HOME_EXP_NOTE);
+ok(/WebkitLineClamp: 2\b/.test(titleLine),
+  "the reserved title must still clamp to exactly 2 lines — the reservation and the clamp have to agree or the card can outgrow its reserved box." + HOME_EXP_NOTE);
+ok(/fontSize: HOME_EXP_TITLE_FS/.test(titleLine) && /lineHeight: HOME_EXP_TITLE_LH/.test(titleLine),
+  "the reserved title must read its font size and line height from the same constants the reservation is derived from." + HOME_EXP_NOTE);
 
-
-// ─── 8. DISABLED IS A STATE, NEVER A SIDE (2026-09-09) ────────────────────
-// Production desktop CLS probe: the right rail arrow starts disabled. A shared
-// `[disabled]` selector assigned left:0, then .r assigned only right:0; when the
-// arrow enabled it lost the disabled match and travelled across the viewport.
-// Disabled may change interactivity/opacity, never horizontal geometry.
-const railMenuCssSrc = readFileSync(new URL("../app/components/railMenuCss.js", import.meta.url), "utf8");
-ok(!/\.wf8-nav\[disabled\][^{]*\{[^}]*left\s*:\s*0/.test(railMenuCssSrc),
-  "disabled rail navigation must never choose the left edge — state cannot determine horizontal geometry");
-ok(/\.wf8-nav\.l,\.wf8-pnav\.l\{left:0;/.test(railMenuCssSrc),
-  "left rail navigation classes must still own left:0 after the disabled-state fix");
-ok(/\.wf8-nav\.r,\.wf8-pnav\.r\{right:0;/.test(railMenuCssSrc),
-  "right rail navigation classes must still own right:0 after the disabled-state fix");
-
-console.log(`test-layout-shift: OK — ${passed} assertions (responsive layout is CSS-driven at the 900px breakpoint; isDesktop never sets geometry; the affiliate rail cannot idle-jump)`);
+console.log(`test-layout-shift: OK — ${passed} assertions (responsive layout is CSS-driven at the 900px breakpoint; isDesktop never sets geometry; the hourly bookable-card refresh cannot move the feed)`);

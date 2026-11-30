@@ -83,7 +83,7 @@ try {
 /* ── 2. run-guards must set it for every child ────────────────────────────── */
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 const runner = strip(readFileSync(REPO + "scripts/run-guards.mjs", "utf8"));
-ok(/spawn(?:Sync)?\([\s\S]{0,240}WF_SUPPRESS_ANALYTICS:\s*["']1["']/.test(runner),
+ok(/spawnSync\([\s\S]{0,240}WF_SUPPRESS_ANALYTICS:\s*["']1["']/.test(runner),
   "run-guards.mjs must pass WF_SUPPRESS_ANALYTICS=1 in the env of every guard it spawns");
 ok(/env:\s*\{\s*\.\.\.process\.env/.test(runner),
   "run-guards must SPREAD process.env, not replace it — a bare env object strips PATH and every guard dies");
@@ -111,7 +111,7 @@ function capturingRoutes(dir, out = []) {
     const full = dir + "/" + e.name;
     if (e.isDirectory()) { capturingRoutes(full, out); continue; }
     if (e.name !== "route.js") continue;
-    if (!/\bcaptureServer(?:InBackground)?\s*\(/.test(readFileSync(full, "utf8"))) continue;
+    if (!/\bcaptureServer\s*\(/.test(readFileSync(full, "utf8"))) continue;
     out.push(full.slice(full.indexOf("app/api")).replace(/\.js$/, ""));
   }
   return out;

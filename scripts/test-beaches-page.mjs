@@ -3,7 +3,6 @@
 // with recorded reasons, honest conditions (no water-quality until sourced),
 // OG card from the curated best picture.
 import { readFileSync } from "fs";
-import { stay22AreaSearchUrl } from "../lib/hotelRedirect.js";
 import { BEACH_METROS, BEACH_SHARE_PHOTO, rankBeaches, beachWhy } from "../lib/beaches.js";
 
 let n = 0, failn = 0;
@@ -55,8 +54,8 @@ const pageSrc2 = readFileSync(new URL("../app/best-beaches/[metro]/page.js", imp
 ok(!pageSrc2.includes("<BeachLiveChips"), "v6.60: live water chips are OFF the list — the beach photo sells, chips live in the detail sheet");
 {
   const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-  ok(/setBeachCond\(null\);\s*setBeachCondLoading\(true\);/.test(home) && /loadBeachConditions\(detail\)/.test(home) && /\[detail, supabaseReady\]/.test(home.slice(home.indexOf("loadBeachConditions(detail)") - 400, home.indexOf("loadBeachConditions(detail)") + 400)),
-    "chips render per beach's OWN values — the detail sheet resets and refetches on every detail change and once lazy Supabase is ready, so a fast-opened beach cannot permanently miss its DB-backed water/popularity values");
+  ok(/setBeachCond\(null\);\s*setBeachCondLoading\(true\);/.test(home) && /loadBeachConditions\(detail\)/.test(home) && /\[detail\]/.test(home.slice(home.indexOf("loadBeachConditions(detail)") - 400, home.indexOf("loadBeachConditions(detail)") + 400)),
+    "chips render per beach's OWN values — the detail sheet resets to null and refetches loadBeachConditions(detail) on every [detail] change, so it can never show the #1 beach's values on another");
 }
 // THE RULE: verified editorial replaces the metric sentence (core law)
 ok(pageSrc2.includes("editorialsFor(") && pageSrc2.includes("ed.why"), "verified wf_editorial rows replace the metric prose");
@@ -67,7 +66,7 @@ ok(pageSrc2.includes("editorialsFor(") && pageSrc2.includes("ed.why"), "verified
 ok(pageSrc2.includes("Know before you go:") && pageSrc2.includes("ed.watchOut, ed.goodToKnow") && pageSrc2.includes("How we verified this"), "know_before (ed.watchOut/ed.goodToKnow) renders as the 'Know before you go' line, collapsed behind the verify details");
 ok(pageSrc2.includes("Sourced:"), "sources footnote renders (transparency = the brand)");
 ok(/water QUALITY[\s\S]{0,80}no wired source/i.test(parts), "water quality stays absent until a real source is wired");
-ok(parts.includes("openShareFlow(data"), "ranking share reuses the unified text-first policy");
+ok(parts.includes("navigator.share"), "native share with clipboard fallback");
 // THE FORMULA IS NO LONGER COPIED, so this no longer compares two copies of
 // its constants (2026-08-06). It used to read `const m = 60; const C = 3.9;`
 // out of both lib/google.js and lib/beaches.js and assert they matched — a
@@ -127,29 +126,16 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   const serve = readFileSync(new URL("../lib/experiencesServe.js", import.meta.url), "utf8");
   ok(ts.includes('"use client"') && !/SUPABASE_SERVICE_ROLE_KEY|VIATOR_API_KEY|s\.key/.test(ts), "tours read must stay server-only — TourStrip is a client component and holds no service/API key");
   ok(!/"use client"/.test(serve) && /SUPABASE_SERVICE_ROLE_KEY/.test(readFileSync(new URL("../lib/serverCache.js", import.meta.url), "utf8")), "the service key lives only in the server-only serveExperiences call chain (lib/serverCache.sbEnv), never in a client component");
-  // The pid= completeness filter moved to lib/tourStripItems.js (shared by the server seed and the client refresh), so it is asserted on the UNION of both files.
-  const tsItems = readFileSync(new URL("../lib/tourStripItems.js", import.meta.url), "utf8");
-  ok(/href=\{t\.url\}/.test(ts) && /\/pid=\/\.test\(t\.url\)/.test(ts + tsItems), "tour links must be Viator's OWN product_url VERBATIM (mcid+pid intact) — a link missing pid= never ships (never hand-built, never unattributed)");
+  ok(/href=\{t\.url\}/.test(ts) && /\/pid=\/\.test\(t\.url\)/.test(ts), "tour links must be Viator's OWN product_url VERBATIM (mcid+pid intact) — a link missing pid= never ships (never hand-built, never unattributed)");
   ok(ts.includes('rel="noopener sponsored nofollow"'), "affiliate links must carry nofollow+sponsored");
   ok(ts.includes("items.length < 2") && /return null/.test(ts), "the section hides below 2 tours — never a lonely ad");
-  ok(!ts.includes("earn a commission"), "TourStrip renders no inline commission disclosure (one footer disclosure plus one on true detail pages is the law now)");
+  ok(ts.includes("may earn a commission"), "the disclosure line is required");
   ok(ts.includes("wayfindScore(t.rating, t.reviews)"), "tour tiles carry the ONE Score");
 }
 // v6.55b Stay lane: the house hotel pattern, honestly.
 {
   const src = readFileSync(new URL("../app/best-beaches/[metro]/page.js", import.meta.url), "utf8");
-  ok(src.includes('href={stay22AreaSearchUrl(beaches[0].name + " Florida", "beaches-" + params.metro)}'), "stay lane uses the attributed area-search builder before any client script runs");
-  for (const [metro, beach] of Object.entries({ tampa: "Ben T Davis Beach", orlando: "Cocoa Beach", "manatee-sarasota": "Siesta Beach" })) {
-    const link = new URL(stay22AreaSearchUrl(beach + " Florida", "beaches-" + metro));
-    ok(link.origin === "https://www.stay22.com" && link.pathname === "/allez/booking", metro + ": initial link reaches Stay22, without relying on JavaScript");
-    ok(link.searchParams.get("aid") === "wayfindllc" && link.searchParams.get("campaign") === "beaches-" + metro, metro + ": existing affiliate account and truthful page campaign");
-    const booking = new URL(link.searchParams.get("link"));
-    ok(booking.origin === "https://www.booking.com" && booking.searchParams.get("ss") === beach + " Florida", metro + ": keeps the exact beach area search");
-    ok(!booking.searchParams.has("dest_type"), metro + ": makes no exact-property booking claim");
-  }
-  for (const [query, campaign] of [["", "beaches-tampa"], ["x".repeat(501), "beaches-tampa"], ["Cocoa Beach", ""]]) {
-    ok(stay22AreaSearchUrl(query, campaign) === null, "invalid area search fails closed");
-  }
+  ok(src.includes("booking.com/searchresults.html?ss="), "the stay lane lost the plain-Booking pattern Stay22 LinkSwap monetizes");
   ok(src.includes("Stay near {beaches[0].name}"), "the stay card must anchor on the REAL #1 beach, never an invented hotel claim");
   ok(!/best hotel|top hotel/i.test(src), "no invented hotel superlatives on this page");
 }
@@ -171,7 +157,7 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   ok(src.includes('variant="premium"') && src.includes("No paid placement. No sponsored rankings."), "premium hero lost its share action or trust signal");
   ok(src.includes("Stop searching. Start choosing.") && src.includes("the shortlist we’d send a friend"), "premium hero lost its confident editorial hook");
   ok(src.includes("How we verified this") && src.includes("<details"), "the depth must collapse behind How-we-verified-this — too many words on a phone otherwise");
-  ok(!src.includes("Why Wayfind ranked them this way") && !src.includes("One Bayesian formula"), "the beach list explains the beaches, never the scoring method (owner 2026-10-08)");
+  ok(src.includes("Why Wayfind ranked them this way") && src.includes('i === 2 && beaches.length > 3'), "the trust section after rank 3 is gone");
   ok(src.includes("Partner stay option — it does not affect this ranking."), "the stay card lost its no-conflict label — it clashes with no-paid-placement without it");
   ok(src.includes("Know before you go:"), "the one practical line is gone");
   // Intent sheets now use the subject-neutral editorial template under their
@@ -180,10 +166,7 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   const rep = readFileSync(new URL("../app/components/RankedExperiencePage.js", import.meta.url), "utf8");
   const editorialHero = readFileSync(new URL("../app/components/EditorialLandingHero.js", import.meta.url), "utf8");
   ok(/backControl=\{topLeft\}/.test(rep), "RankedExperiencePage no longer forwards the back control to its editorial hero");
-  // v9 (lib/seasonalBrand.js): the raw path became a resolver call
-  // (`src={seasonalWordmark.png}`) so the mark can go seasonal; accept either
-  // form as proof the official logo (never a lookalike) still renders here.
-  ok(editorialHero.includes("backControl || (") && (editorialHero.includes("/brand/wayfind-wordmark-original-v3.png") || editorialHero.includes("src={seasonalWordmark.png}")), "editorial hero lost the back-control slot or official Wayfind logo");
+  ok(editorialHero.includes("backControl || (") && editorialHero.includes("/brand/wayfind-wordmark-transparent-v2.png"), "editorial hero lost the back-control slot or official Wayfind logo");
   const icx = readFileSync(new URL("../app/components/IntentPageClient.js", import.meta.url), "utf8");
   ok(icx.includes('topLeft={<BackControl fallback="/" variant="editorial" />}'), "family/date-night lost their back button");
 }

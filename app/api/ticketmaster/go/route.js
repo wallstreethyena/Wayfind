@@ -17,16 +17,13 @@ export const runtime = "nodejs";
 // NO sub_id on the outbound link (same rule as /api/commerce/go). The click_id
 // is minted and recorded on our side only.
 
-import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js";
 import { randomUUID } from "node:crypto";
-import { captureServerInBackground, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
-import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
+import { captureServer, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
+import { commercePayload, rankBucket } from "../../../../lib/commerce.js";
 import { isTicketmasterFamily, ticketOutUrl } from "../../../../lib/affiliates.js";
-import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
-import { ticketHandoffVerdict } from "../../../../lib/ticketHandoffVerdict.js";
-import { supabase, supabaseLive } from "../../../../lib/supabase.js";
+import { isCrawler } from "../../../../lib/crawler.js";
 
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FALLBACK = "/events";
 
 export async function GET(req) {
@@ -36,11 +33,10 @@ export async function GET(req) {
   const contentId = String(sp.get("content") || "").trim().slice(0, 120) || null;
   const offerId = String(sp.get("offer") || "").trim().slice(0, 120) || null;
   const rank = sp.get("rank");
-  const clickId = sanitizeClientClickId(sp.get("click_id")) || randomUUID();
-  // The visitor's PostHog id when the cookie is present; otherwise the click id,
-  // sent personless so a cookie-less click never becomes a new "visitor".
-  const cookieDistinctId = distinctIdFromCookies(req.headers.get("cookie"));
-  const distinctId = cookieDistinctId || clickId;
+  const clickIdFromClient = String(sp.get("click_id") || "").trim();
+
+  const clickId = UUID_LIKE.test(clickIdFromClient) ? clickIdFromClient : randomUUID();
+  const distinctId = distinctIdFromCookies(req.headers.get("cookie")) || clickId;
 
   const base = {
     provider: "ticketmaster",
@@ -53,12 +49,10 @@ export async function GET(req) {
     rank_bucket: rankBucket(rank),
   };
 
-  // Our own verifier scripts (WayfindVerify UA, bare node fetch) still get the real redirect; only the class changes.
-  let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
   const emit = (event, extra) => {
     try {
-      const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
-      captureServerInBackground(event, { distinctId, properties: props, headers: req.headers, personless: !cookieDistinctId });
+      const props = commercePayload(event, { ...base, ...(extra || {}) });
+      captureServer(event, { distinctId, properties: props });
     } catch {}
   };
 
@@ -68,38 +62,15 @@ export async function GET(req) {
       status: 302,
       headers: {
         Location: new URL(FALLBACK, req.url).toString(),
-        ...noStoreHeaders(),
+        "Cache-Control": "no-store, max-age=0",
         "Referrer-Policy": "no-referrer",
       },
     });
   };
 
-  if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
-  const traffic = await gateRedirectTraffic(req, {
-    offerKey: "ticketmaster:" + (rawUrl || "unknown"),
-    siteLocation: new URL(FALLBACK, req.url).toString(),
-    emitRefused: (extra) => emit("provider_redirect_refused", extra),
-  });
-  if (traffic.response) return traffic.response;
+  if (isCrawler(req.headers.get("user-agent"))) return fail("crawler-refused");
   if (!rawUrl) return fail("missing-url");
   if (!isTicketmasterFamily(rawUrl)) return fail("url-not-ticketmaster-family");
-
-  // 2026-11-11: never hand a visitor to a show that has ended, was called off,
-  // or is held. A refusal is not a failure (nothing went wrong with tracking):
-  // it is provider_redirect_refused with refusal_class "event", and the visitor
-  // lands on our live listings instead. See lib/ticketHandoffVerdict.js.
-  const verdict = await ticketHandoffVerdict({ url: rawUrl, contentId: contentId || offerId, db: supabaseLive || supabase });
-  if (!verdict.ok) {
-    try { emit("provider_redirect_refused", { refusal_class: "event", refusal_reason: verdict.reason }); } catch {}
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: new URL(verdict.christmas ? "/christmas-in-florida" : FALLBACK, req.url).toString(),
-        ...noStoreHeaders(),
-        "Referrer-Policy": "no-referrer",
-      },
-    });
-  }
 
   const dest = ticketOutUrl(rawUrl, surface);
   if (!dest) return fail("tracking-failed");
@@ -109,13 +80,8 @@ export async function GET(req) {
     status: 302,
     headers: {
       Location: dest,
-      ...noStoreHeaders(),
+      "Cache-Control": "no-store, max-age=0",
       "Referrer-Policy": "no-referrer",
     },
   });
-}
-
-// HEAD is never a click (link checkers, unfurlers): 204, no event, no partner.
-export async function HEAD() {
-  return headResponse();
 }

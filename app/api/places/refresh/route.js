@@ -1,5 +1,3 @@
-import { gateShut, gateFree, spendAllowCapped, textEnterpriseCap } from "../../../../lib/spendGate";
-import { placeDiscoveryRef } from "../../../../lib/discoveryRef.js";
 // app/api/places/refresh/route.js — v6.35 REFRESH-AHEAD worker.
 //
 // Poked fire-and-forget by /api/places/search when it serves a fresh-but-aging
@@ -29,7 +27,7 @@ const FIELD_MASK = [
   "places.id", "places.displayName", "places.location", "places.rating",
   "places.userRatingCount", "places.priceLevel", "places.priceRange",
   "places.formattedAddress", "places.regularOpeningHours",
-  "places.utcOffsetMinutes", "places.types", "places.primaryType", "places.photos", "places.businessStatus",
+  "places.utcOffsetMinutes", "places.types", "places.photos", "places.businessStatus",
 ].join(",");
 
 const keyFor = (q, lat, lng, radius, n) =>
@@ -56,9 +54,6 @@ async function handle(params) {
   if (cur.ageMs != null && cur.ageMs < MIN_GAP_MS) return NextResponse.json({ ok: true, skipped: true, reason: "recently refreshed" });
 
   try {
-    if (!(await spendAllowCapped("text_enterprise", textEnterpriseCap()))) {
-      return NextResponse.json({ ok: false, skipped: "text search budget unavailable" });
-    }
     const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Goog-Api-Key": serverKey, "X-Goog-FieldMask": FIELD_MASK },
@@ -67,9 +62,6 @@ async function handle(params) {
     if (!r.ok) return NextResponse.json({ ok: false, status: r.status });
     const data = await r.json();
     const places = data.places || [];
-    // COMPLIANCE (2026-10-08): Google forbids caching a photo name or author credit.
-    // Keep only a place-only pseudo-ref (same rule as /api/places/search).
-    for (const pl of places) if (pl && typeof pl === "object" && "photos" in pl) pl.photos = Array.isArray(pl.photos) && pl.photos.length && pl.id ? [{ name: placeDiscoveryRef(pl.id) }] : [];
     if (places.length) await cset(k, places, FRESH_TTL_MS); // resets wrote_at → hot again
     return NextResponse.json({ ok: true, refreshed: places.length });
   } catch (e) {
@@ -78,8 +70,6 @@ async function handle(params) {
 }
 
 export async function GET(req) {
-  // COST GUARD (2026-08-25): WAYFIND_GATE=shut stops ALL metered Google spend.
-  if (gateShut() || gateFree()) return NextResponse.json({ skipped: "gate " + (gateShut() ? "shut" : "free: scheduled re-buys are the waste free mode exists to stop") });
   const u = new URL(req.url);
   return handle(Object.fromEntries(u.searchParams));
 }

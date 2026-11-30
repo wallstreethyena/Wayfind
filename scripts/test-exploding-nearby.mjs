@@ -5,8 +5,6 @@
 import { readFileSync } from "node:fs";
 import { EXPLODING_NEARBY_UNIVERSE, EXPLODING_NEARBY_KEYS, CONCEPTS } from "../lib/trendTaxonomy.js";
 import { governedTrendPlace, hasSpecificTrendEvidence, matchAvailabilityAllows, selectExplodingNearby } from "../lib/explodingNearby.js";
-import { explodingMetroFor, explodingUiErrorCopy, explodingUiStatus, serveExplodingNearby, shouldPaintExplodingEmpty, UNAVAILABLE_COPY, PARTIAL_UNAVAILABLE_COPY, OWNER_LIST_EXPLANATION } from "../lib/explodingNearbyServe.js";
-import { TrendConfigError } from "../lib/trendRights.js";
 import { matchConcept, MATCH_CODES } from "../lib/trendMatch.js";
 import { TREND_EVENTS, SUCCESS_METRICS } from "../lib/trendTelemetry.js";
 import { recommendationIds, uniqueRecommendations } from "../lib/recommendationDedupe.js";
@@ -18,10 +16,6 @@ const fail = (m) => { console.error("test-exploding-nearby: FAIL — " + m); pro
 const ok = (c, m) => { if (!c) fail(m); pass++; };
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
-// v8.25 (owner reversal, 2026-08-19): the 2026-08-11 top-20 grew to 32 when
-// the owner supplied his Florida 40-map ("make sure we are looking for all of
-// these"). Twelve honestly-gateable clusters joined at ranks 21-32; the
-// original 20 keep their exact ranks and labels — re-pointed, not deleted.
 const EXPECTED = [
   "Smash burgers", "Elevated ramen and noodle bowls", "Caribbean curry bowls", "Miso and umami seafood",
   "Functional smoothies and a\u00e7a\u00ed bowls", "High-protein grab-and-go", "Fiber and gut-health food",
@@ -29,25 +23,21 @@ const EXPECTED = [
   "Savory cocktails", "Food halls", "Experiential dining", "Reformer Pilates and Lagree",
   "Cold plunge and sauna recovery", "Social wellness clubs", "Soft clubbing and coffee raves",
   "Listening bars", "Pickleball and padel", "Golf simulators and social play",
-  "Springs swimming and tubing", "Kayak and clear-kayak tours", "Manatee encounters",
-  "Dolphin and sunset cruises", "Fishing charters", "Escape rooms and game bars",
-  "Retro arcades and pinball", "Comedy and small live shows", "Destination bakeries",
-  "Cuban and Latin flavor", "Omakase and sushi counters", "Fresh-catch seafood",
 ];
-ok(EXPLODING_NEARBY_UNIVERSE.length === 32, `the launch universe has exactly 32 trends, got ${EXPLODING_NEARBY_UNIVERSE.length}`);
-ok(JSON.stringify(EXPLODING_NEARBY_UNIVERSE.map((t) => t.label)) === JSON.stringify(EXPECTED), "the 32 labels and the owner's rank order are exact");
+ok(EXPLODING_NEARBY_UNIVERSE.length === 20, `the launch universe has exactly 20 trends, got ${EXPLODING_NEARBY_UNIVERSE.length}`);
+ok(JSON.stringify(EXPLODING_NEARBY_UNIVERSE.map((t) => t.label)) === JSON.stringify(EXPECTED), "the 20 labels and the owner's rank order are exact");
 const ranks = EXPLODING_NEARBY_UNIVERSE.map((t) => t.rank);
-ok(ranks.length === new Set(ranks).size && Math.min(...ranks) === 1 && Math.max(...ranks) === 32, "owner ranks are 1..32 and unique");
+ok(ranks.length === new Set(ranks).size && Math.min(...ranks) === 1 && Math.max(...ranks) === 20, "owner ranks are 1..20 and unique");
 for (const t of EXPLODING_NEARBY_UNIVERSE) {
   ok(TIME_BUCKETS.includes(t.primaryBucket), `${t.key} declares a real primary daypart`);
   ok(Array.isArray(t.alsoBuckets) && t.alsoBuckets.every((b) => TIME_BUCKETS.includes(b)) && !t.alsoBuckets.includes(t.primaryBucket),
     `${t.key} also-works windows are real buckets and never repeat the primary`);
 }
-ok(JSON.stringify(launchTrendsForBucket("night").map((t) => t.rank)) === JSON.stringify([1, 2, 4, 8, 10, 11, 13, 18, 20, 26, 27, 28, 31, 32, 3, 12, 19, 24, 30]),
+ok(JSON.stringify(launchTrendsForBucket("night").map((t) => t.rank)) === JSON.stringify([1, 2, 4, 8, 10, 11, 13, 18, 20, 3, 12, 19]),
   "night eligibility is primary-night trends by owner rank, then also-works trends by owner rank");
-ok(JSON.stringify(launchTrendsForBucket("morning").map((t) => t.rank)) === JSON.stringify([5, 6, 7, 9, 14, 15, 16, 17, 21, 22, 23, 25, 29, 19]),
+ok(JSON.stringify(launchTrendsForBucket("morning").map((t) => t.rank)) === JSON.stringify([5, 6, 7, 9, 14, 15, 16, 17, 19]),
   "morning eligibility follows the owner's daypart table");
-ok(JSON.stringify(launchTrendsForBucket("afternoon").map((t) => t.rank)) === JSON.stringify([3, 12, 19, 24, 30, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 29, 32]),
+ok(JSON.stringify(launchTrendsForBucket("afternoon").map((t) => t.rank)) === JSON.stringify([3, 12, 19, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20]),
   "afternoon leads with its primary trends and then admits every also-works trend by rank");
 ok(EXPLODING_NEARBY_KEYS.length === new Set(EXPLODING_NEARBY_KEYS).size, "every launch concept key is unique");
 ok(SCHEDULE_REQUIRED.has("soft_clubbing") && SCHEDULE_REQUIRED.has("puppy_yoga") && SCHEDULE_REQUIRED.has("candlelight_concerts"),
@@ -84,59 +74,23 @@ const googlePlace = (id, name, types, lat = 27.337) => ({
   rating: 4.8, userRatingCount: 700, businessStatus: "OPERATIONAL", types,
   photos: [{ name: `places/${id}/photos/one` }],
 });
-// ── v8.39 — THE TWO TIERS ────────────────────────────────────────────────────
-// The venues below used to come back null. They now come back TIERED, and the
-// law they used to enforce is enforced on the tier instead: a place that does
-// not prove the offering may never be called a spot for the trend, may never
-// lead a module, and may never wear the trend chip. These asserts are that law
-// restated, not relaxed — each one names the tier explicitly, so a future
-// change that promotes a categorical venue to "offering" goes red here.
-ok(placeFromGoogle(googlePlace("plain-cafe", "Main Street Coffee", ["cafe", "coffee_shop"]), "hojicha_lattes", center)?.trendProof === "category",
-  "an exact Google query still cannot turn a generic cafe into a hojicha match — it is the right venue nearby, never proof of the offering");
-const smashLive = placeFromGoogle(googlePlace("smash-live", "Smashburger", ["hamburger_restaurant", "restaurant"]), "smash_burgers", center);
-ok(smashLive?.governedScore > 0,
+ok(placeFromGoogle(googlePlace("plain-cafe", "Main Street Coffee", ["cafe", "coffee_shop"]), "hojicha_lattes", center) == null,
+  "an exact Google query still cannot turn a generic cafe into a hojicha match");
+ok(placeFromGoogle(googlePlace("smash-live", "Smashburger", ["hamburger_restaurant", "restaurant"]), "smash_burgers", center)?.governedScore > 0,
   "a correctly typed Google result whose own identity proves the offering receives the governed score");
-ok(smashLive?.trendProof === "offering",
-  "a venue whose own name proves the trend is tier 'offering' — the only tier allowed to lead a module");
 // Proof cases for the new top-20 concepts: type proof and name proof.
-const ramenType = placeFromGoogle(googlePlace("ramen-type", "Kazu Kitchen", ["ramen_restaurant", "restaurant"]), "elevated_ramen", center);
-ok(ramenType?.governedScore > 0 && ramenType?.trendProof === "offering",
+ok(placeFromGoogle(googlePlace("ramen-type", "Kazu Kitchen", ["ramen_restaurant", "restaurant"]), "elevated_ramen", center)?.governedScore > 0,
   "a dedicated Google type proves the offering even when the name says nothing (types are truth)");
 ok(placeFromGoogle(googlePlace("ramen-none", "Joe's Diner", ["restaurant"]), "elevated_ramen", center) == null,
   "a generic restaurant with no ramen identity is refused for the ramen trend");
-ok(placeFromGoogle(googlePlace("matcha-name", "Blossom Matcha Bar", ["cafe"]), "matcha_specialty_coffee", center)?.trendProof === "offering",
+ok(placeFromGoogle(googlePlace("matcha-name", "Blossom Matcha Bar", ["cafe"]), "matcha_specialty_coffee", center)?.governedScore > 0,
   "a cafe whose own identity names matcha is admitted by name proof");
-ok(placeFromGoogle(googlePlace("matcha-chain", "Starbucks", ["coffee_shop", "cafe"]), "matcha_specialty_coffee", center)?.trendProof === "category",
-  "a generic coffee chain is not a matcha or specialty answer without proof — it is a coffee shop nearby and is labelled as one");
+ok(placeFromGoogle(googlePlace("matcha-chain", "Starbucks", ["coffee_shop", "cafe"]), "matcha_specialty_coffee", center) == null,
+  "a generic coffee chain is not a matcha or specialty answer without proof");
 ok(placeFromGoogle(googlePlace("golf-shop", "Golf Galaxy", ["sporting_goods_store", "store"]), "golf_simulators", center) == null,
   "a golf shop selling clubs is vetoed by type: names lie");
 ok(placeFromGoogle(googlePlace("curry-wrong", "Curry Palace Indian Cuisine", ["indian_restaurant", "restaurant"]), "caribbean_curry_bowls", center) == null,
   "an Indian curry house is not a Caribbean curry answer: the word curry alone is not identity");
-
-// v8.25 — proof cases for the 40-map concepts, EXECUTED like the originals:
-// each gate admits the real shape and refuses the classic false positive.
-ok(placeFromGoogle(googlePlace("sp-1", "Warm Mineral Springs Park", ["park", "tourist_attraction"]), "springs_swimming", center)?.governedScore > 0,
-  "a springs park with 'springs' in its name qualifies for springs swimming");
-ok(placeFromGoogle(googlePlace("sp-2", "Palm Springs Plaza", ["shopping_mall", "store"]), "springs_swimming", center) == null,
-  "a mall named Springs is refused by the type gate");
-ok(placeFromGoogle(googlePlace("ky-1", "Happy Paddler Kayak Tours", ["tourist_attraction", "travel_agency"]), "kayak_wildlife_tours", center)?.governedScore > 0,
-  "a kayak tour operator qualifies for kayak tours");
-ok(placeFromGoogle(googlePlace("ky-2", "West Marine", ["sporting_goods_store", "store"]), "kayak_wildlife_tours", center) == null,
-  "a paddle-gear store is refused: denyTypes beats a matching word");
-ok(placeFromGoogle(googlePlace("fc-1", "Reel Deal Charters", ["fishing_charter", "marina"]), "fishing_charters", center)?.governedScore > 0,
-  "a fishing_charter-typed operator qualifies on type evidence alone");
-ok(placeFromGoogle(googlePlace("ar-1", "Lowry Pinball Hall", ["amusement_center"]), "retro_arcades", center)?.governedScore > 0,
-  "a pinball hall qualifies by name evidence");
-ok(placeFromGoogle(googlePlace("ar-2", "Fun Center", ["amusement_center"]), "retro_arcades", center)?.trendProof === "category",
-  "a generic amusement center with no arcade identity is never called a retro arcade — it rides behind the proven ones as what it is");
-ok(placeFromGoogle(googlePlace("bk-1", "Rise & Flour Bakehouse", ["bakery", "cafe"]), "artisanal_bakeries", center)?.governedScore > 0,
-  "a bakery qualifies on Google's own bakery type");
-ok(placeFromGoogle(googlePlace("om-1", "Sora Omakase", ["sushi_restaurant", "japanese_restaurant"]), "omakase", center)?.governedScore > 0,
-  "an omakase counter qualifies by name evidence");
-ok(placeFromGoogle(googlePlace("om-2", "Tokyo Express Sushi", ["sushi_restaurant"]), "omakase", center)?.trendProof === "category",
-  "a takeout sushi shop is not an omakase answer: the sushi type alone is not the claim, so it can only ever ride as a sushi restaurant nearby");
-ok(placeFromGoogle(googlePlace("cu-1", "Havana Cafe", ["cuban_restaurant", "restaurant"]), "cuban_latin_flavor", center)?.governedScore > 0,
-  "a cuban_restaurant qualifies on type evidence");
 
 const searchCalls = [];
 const liveByQuery = [
@@ -158,61 +112,12 @@ ok(liveList.status === "ok" && liveList.source === "provided-20-trend-list" && l
   "the launch feed reads the supplied list rather than a Semrush API and names the daypart it served");
 ok(JSON.stringify(liveList.trends.map((t) => t.conceptKey)) === JSON.stringify(["smash_burgers", "elevated_ramen", "golf_simulators"]),
   "night answers surface in the owner's rank order");
-// v8.25 — 12 grew to 19 when the owner's Florida 40-map clusters joined the
-// universe (5 new night-primary + 2 new night-also trends are all searched
-// when nothing upstream fills the ten-trend cap).
-ok(searchCalls.length === 19 && searchCalls.every((u) => u.startsWith("/api/places/search?")),
-  "exactly the 19 night-eligible trends are searched through the shared Google-search cache, never a trend-provider API");
+ok(searchCalls.length === 12 && searchCalls.every((u) => u.startsWith("/api/places/search?")),
+  "exactly the 12 night-eligible trends are searched through the shared Google-search cache, never a trend-provider API");
 ok(!searchCalls.some((u) => /pilates|sauna|matcha|acai/i.test(decodeURIComponent(u))),
   "a morning trend is never searched at night: the daypart trigger is also the cost gate");
 ok(typeof liveList.trends[0].stat === "string" && /650%/.test(liveList.trends[0].stat),
   "a launch trend still carries its owner-supplied search-data stat when one exists");
-
-// ── v8.39 — THE TIER LAW, EXECUTED THROUGH THE WHOLE WALK ────────────────────
-// The unit asserts above pin what placeFromGoogle stamps. These pin what the
-// walk DOES with it, which is where the trust actually lives: a categorical
-// venue may ride a rail, and may never lead one or be counted as a spot for
-// the trend. Fixture: one burger place that proves smash (name) and three that
-// are only hamburger restaurants — the exact Parrish shape (1 proven, N near).
-const tierFetch = async (url) => {
-  const q = new URL(String(url), "https://wayfind.test").searchParams.get("q") || "";
-  if (!/smash burger/i.test(q)) return { ok: true, status: 200, json: async () => ({ places: [] }) };
-  return { ok: true, status: 200, json: async () => ({ places: [
-    // The categorical ones outscore the proven one on purpose: if ordering
-    // were left to governedScore, a place that never proved the offering
-    // would lead the module and wear its superlative.
-    { ...googlePlace("t-cat-1", "Beachside Grill", ["hamburger_restaurant", "restaurant"]), rating: 4.9, userRatingCount: 4000 },
-    { ...googlePlace("t-cat-2", "Corner Burger Co", ["hamburger_restaurant", "restaurant"]), rating: 4.9, userRatingCount: 3000 },
-    { ...googlePlace("t-cat-3", "Joe's Diner", ["restaurant"]), rating: 5.0, userRatingCount: 9000 },
-    { ...googlePlace("t-proven", "Coastal Smash", ["hamburger_restaurant", "restaurant"]), rating: 4.5, userRatingCount: 300 },
-  ] }) };
-};
-const tierList = await loadProvidedTrendList({ center, city: "Parrish", bucket: "night", fetchImpl: tierFetch });
-const tierTrend = tierList.trends.find((t) => t.conceptKey === "smash_burgers");
-ok(!!tierTrend, "positive control: the tiered fixture produced the smash burger module");
-ok(tierTrend && tierTrend.matches[0].id === "t-proven" && tierTrend.matches[0].trendProof === "offering",
-  "the LEAD is the place that proved the offering even when three categorical venues outrank it on score");
-ok(tierTrend && tierTrend.provenCount === 1 && tierTrend.matches.length === 3,
-  "the module reports ONE proven spot and carries the two categorical burger places behind it");
-ok(tierTrend && !tierTrend.matches.some((p) => p.id === "t-cat-3"),
-  "a place whose only qualifying type is the catch-all `restaurant` is refused at every tier — Joe's Diner is not a burger card");
-ok(tierTrend && tierTrend.matches.slice(1).every((p) => p.trendProof === "category"),
-  "every card after the proven ones is tagged category, so the chip can name the venue instead of the trend");
-
-// A market with NO proof renders nothing, however many of the right kind of
-// venue it holds. This is the "food hall in Parrish" case: 17 qualifying
-// venues, zero food courts, and the honest answer is an absent module.
-const noProofFetch = async (url) => {
-  const q = new URL(String(url), "https://wayfind.test").searchParams.get("q") || "";
-  if (!/smash burger/i.test(q)) return { ok: true, status: 200, json: async () => ({ places: [] }) };
-  return { ok: true, status: 200, json: async () => ({ places: [
-    { ...googlePlace("np-1", "Beachside Grill", ["hamburger_restaurant", "restaurant"]), rating: 4.9, userRatingCount: 4000 },
-    { ...googlePlace("np-2", "Corner Grill", ["hamburger_restaurant", "restaurant"]), rating: 4.8, userRatingCount: 2000 },
-  ] }) };
-};
-const noProofList = await loadProvidedTrendList({ center, city: "Parrish", bucket: "night", fetchImpl: noProofFetch });
-ok(!noProofList.trends.some((t) => t.conceptKey === "smash_burgers"),
-  "a trend with zero proven matches renders NOTHING — two well-reviewed burger joints are not a smash burger obsession");
 
 const morningCalls = [];
 const morningFetch = async (url) => {
@@ -224,9 +129,7 @@ const morningFetch = async (url) => {
 const morningList = await loadProvidedTrendList({ center, city: "Sarasota", bucket: "morning", fetchImpl: morningFetch });
 ok(JSON.stringify(morningList.trends.map((t) => t.conceptKey)) === JSON.stringify(["pilates_reformer", "cold_plunge_sauna"]),
   "morning serves the morning trends in owner rank order (#14 before #15)");
-// v8.25 — 8 grew to 13: five 40-map morning trends (springs, kayaks,
-// manatees, charters, bakeries) joined; soft clubbing stays schedule-gated.
-ok(morningCalls.length === 13, "13 searchable morning trends: 14 eligible minus schedule-required soft clubbing");
+ok(morningCalls.length === 8, "8 searchable morning trends: 9 eligible minus schedule-required soft clubbing");
 ok(!morningCalls.some((u) => /smash|golf|martini/i.test(decodeURIComponent(u))), "a night trend is never searched in the morning");
 
 // The ranked walk stops at ten modules (owner: "top 10 ideally, work our way down").
@@ -323,92 +226,39 @@ const scoreAtHighMomentum = governedTrendPlace({ ...inventory[0], trend_strength
 ok(scoreAtLowMomentum === scoreAtHighMomentum, "topic momentum cannot change a place's displayed governed score");
 
 const route = read("app/api/trends/nearby/route.js");
-const serve = read("lib/explodingNearbyServe.js");
 const getRoute = route.slice(route.indexOf("export async function GET"));
-// RE-POINTED 2026-08-26 (owner: Exploding Trends broken again on live home).
-// The v8.12 owner-list fallback still 502/503'd: serverEnv() threw before
-// the list could run, and owner-basis matches set public_explanation:null
-// so selectExplodingNearby dropped them. The law moved into
-// serveExplodingNearby (executed below). What is pinned now:
-//   1. GET calls serveExplodingNearby — it does not fail before the floor;
-//   2. snapshot cadence is still validated BEFORE private trend tables;
-//   3. owner basis still runs matchTopicToInventory;
-//   4. a stale snapshot is still refused loudly;
-//   5. owner-list matches carry a controlled explanation (not a stat).
-ok(/serveExplodingNearby\s*\(/.test(getRoute), "GET delegates to serveExplodingNearby so configuration failure cannot bypass the owner floor");
-ok(serve.indexOf("const cadence = importCadence()") > -1 && serve.indexOf("const cadence = importCadence()") < serve.indexOf("wf_trend_snapshots"), "the snapshot basis validates freshness configuration before its private trend tables are read");
-ok(/matchTopicToInventory\(t\.key, inventory, \{ metro \}\)/.test(serve), "the owner basis runs the SAME evidence-gated matcher — nothing serves without proof");
-ok(/ownerTopics\(/.test(serve) && /EXPLODING_NEARBY_UNIVERSE/.test(serve), "owner-basis topics come from the owner's licensed universe, in his rank order");
-ok(!/RIGHTS_MODE|RIGHTS_REF|requireCapability|rightsReference/.test(route + serve), "the serving path contains no retired external-approval gate");
-ok(/refused a stale snapshot/.test(serve), "a stale snapshot is refused loudly, never served");
-ok(!/canonical_topic/.test(route + serve), "raw source topic names never leave the serving path");
+// RE-POINTED v8.12 (owner, 2026-08-18: "the exploding trends do not have the
+// 20 top trending items"). The route now serves TWO lawful bases: the
+// provider snapshot (cadence-gated, exactly as before — but only when a
+// snapshot actually exists) and the OWNER LIST (EXPLODING_NEARBY_UNIVERSE
+// through the same evidence-gated matcher). The old assertion pinned
+// cadence-validation-before-anything, which is precisely what turned an
+// import that never ran into a permanent 503 over the owner's own licensed
+// list. What is pinned now:
+//   1. the snapshot basis still validates cadence BEFORE reading its private
+//      tables;
+//   2. only TrendConfigError falls through to the owner basis — real errors
+//      still throw;
+//   3. the owner basis runs the SAME matcher (matchTopicToInventory), so
+//      nothing serves without evidence;
+//   4. a stale snapshot is still refused loudly (console.error), never used.
+ok(getRoute.indexOf("const cadence = importCadence()") > -1 && getRoute.indexOf("const cadence = importCadence()") < getRoute.indexOf("wf_trend_snapshots"), "the snapshot basis validates freshness configuration before its private trend tables are read");
+ok(/instanceof TrendConfigError\)\) throw e/.test(getRoute), "only an unconfigured provider import falls through to the owner basis — every other error still throws");
+ok(/matchTopicToInventory\(t\.key, inventory, \{ metro \}\)/.test(getRoute), "the owner basis runs the SAME evidence-gated matcher — nothing serves without proof");
+ok(/EXPLODING_NEARBY_UNIVERSE\.map/.test(getRoute), "owner-basis topics come from the owner's licensed universe, in his rank order");
+ok(!/RIGHTS_MODE|RIGHTS_REF|requireCapability|rightsReference/.test(route), "the serving route contains no retired external-approval gate");
+ok(/refused a stale snapshot/.test(route), "a stale snapshot is refused loudly, never served");
+ok(!/canonical_topic/.test(route), "raw source topic names never leave the serving route");
 ok(read("middleware.js").includes('"/api/trends/nearby"'), "the service-role trend-data route is same-origin and rate-limit guarded");
-ok(OWNER_LIST_EXPLANATION.length > 0 && !/search(?:es)? up|%/i.test(OWNER_LIST_EXPLANATION),
-  "owner-list public_explanation is controlled copy, not a fabricated stat");
-
-ok(explodingMetroFor(27.5859, -82.4254) === "manatee-sarasota", "Parrish pin maps to manatee-sarasota");
-ok(explodingMetroFor(27.498, -82.575) === "manatee-sarasota", "Bradenton maps to manatee-sarasota");
-const cfgMiss = await serveExplodingNearby({
-  lat: 27.5859, lng: -82.4254,
-  readRows: async () => { throw new TrendConfigError("SUPABASE_URL", "is not set"); },
-});
-ok(cfgMiss.httpStatus === 503 && cfgMiss.status === "trend_configuration_error" && /SUPABASE_URL/.test(cfgMiss.error),
-  "a missing secret fails loudly and names its configuration instead of impersonating empty inventory");
-ok(explodingUiStatus({ status: "trend_data_error", error: UNAVAILABLE_COPY, trends: [] }).status === "no_verified_inventory",
-  "a primary-walk error defers to the owner floor while that fallback remains untried");
-const exhaustedFloor = explodingUiStatus({
-  status: "trend_data_error", error: UNAVAILABLE_COPY, trends: [], ownerFloorFailed: true,
-});
-ok(exhaustedFloor.status === "trend_data_error" && exhaustedFloor.error === UNAVAILABLE_COPY,
-  "a failed Google walk stays an error after the owner-floor request also fails");
-for (const status of ["no_verified_inventory", "ok"]) {
-  const failedHttp = explodingUiStatus({ status, trends: [], ownerFloorFailed: true });
-  ok(failedHttp.status === "trend_data_error" && failedHttp.error === UNAVAILABLE_COPY,
-    `a failed owner-floor HTTP response cannot paint its ${status} body as success`);
-}
-ok(explodingUiStatus({ status: "no_verified_inventory", trends: [] }).status === "no_verified_inventory",
-  "a successful owner-floor response can still report an honest verified-inventory empty");
-ok(shouldPaintExplodingEmpty({ status: "no_verified_inventory", hasRankedFallback: false }) === true,
-  "the specialized trend module keeps genuine empty copy when the parent drop has no ranked cards");
-ok(shouldPaintExplodingEmpty({ status: "no_verified_inventory", hasRankedFallback: true }) === false,
-  "the specialized trend module suppresses contradictory empty copy when ranked fallback cards are visible");
-ok(shouldPaintExplodingEmpty({ status: "trend_data_error", hasRankedFallback: true }) === false,
-  "ranked fallback cards do not convert or consume a genuine trend error state");
-ok(explodingUiErrorCopy({ error: "rate limited", ownerFloorFailed: true, hasRankedFallback: true }) === PARTIAL_UNAVAILABLE_COPY,
-  "a failed optional trend module uses contextual reader copy while ranked cards remain available");
-ok(explodingUiErrorCopy({ error: "SUPABASE_SERVICE_ROLE_KEY is not set", ownerFloorFailed: true }) === UNAVAILABLE_COPY,
-  "provider and configuration details stay out of reader copy when no ranked fallback is available");
 
 const ui = read("app/components/ExplodingNearby.js");
-ok(ui.includes("loadProvidedTrendList") && ui.includes("/api/trends/nearby") && ui.includes("explodingUiStatus"),
-  "the homepage walks the supplied list first, then consults the owner-list nearby floor before painting an error");
-ok(ui.includes("explodingUiErrorCopy") && ui.includes("{errorCopy}"),
-  "the reader-facing alert uses normalized copy rather than the raw owner-floor response error");
-ok(/if \(!r\.ok\) return \{ ok: false, body \}/.test(ui) && /ownerFloorFailed:\s*result\.ownerFloorFailed/.test(ui),
-  "the homepage distinguishes a failed owner-floor HTTP response through the final paint from a successful empty response");
-ok(/const floor = await ownerFloor\(\);\s*if \(ctrl\.signal\.aborted\) return;\s*if \(floor\.ok\)/.test(ui),
-  "the owner-floor success tail rechecks cancellation before a prior location can publish stale results");
-ok(/let primaryAccepting = true;[\s\S]*onPartial: \(body\) => \{\s*if \(!primaryAccepting \|\| ctrl\.signal\.aborted\) return;[\s\S]*\.then\(async \(settled\) => \{\s*primaryAccepting = false;/.test(ui),
-  "the bounded primary walk closes its partial-result gate before processing a terminal decision");
-ok(/\.catch\(\(\) => \{\s*primaryAccepting = false;\s*if \(ctrl\.signal\.aborted\) return;/.test(ui),
-  "the terminal catch cannot update state after unmount or a location change");
-const daypart = read("app/components/DaypartRail.js");
-// v31 (owner, 2026-11-05): the Trending drop mounts TrendingRails, which owns
-// the ranked place cards itself, so there is no separate place rail for this
-// module to defer to. Whenever ExplodingNearby IS mounted, the wiring rule holds.
-const daypartCode = daypart.replace(/\/\*[\s\S]*?\*\//g, "");
-ok(/<ExplodingNearby[\s/>]/.test(daypartCode)
-  ? /<ExplodingNearby[\s\S]{0,120}hasRankedFallback=\{dropList\.length > 0\}/.test(daypart)
-  : /selRail\.id === "trending" \? \(\s*<TrendingRails[\s/>]/.test(daypartCode),
-  "the Trending parent tells its specialized module when the ranked place rail is visibly populated (or mounts TrendingRails, which owns its place cards)");
+ok(ui.includes("loadProvidedTrendList") && !ui.includes("/api/trends/nearby"),
+  "the homepage consumes the supplied 20-trend list and does not wait for a provider snapshot");
 for (const event of [
   "exploding_section_impression", "trend_impression", "trend_expand", "primary_trend_card_click",
   "trend_horizontal_scroll", "additional_trend_place_click", "place_detail_view", "trend_card_save",
-  "trend_card_share", "time_to_first_meaningful_interaction", "interaction_within_12_seconds",
+  "trend_card_share", "directions", "time_to_first_meaningful_interaction", "interaction_within_12_seconds",
 ]) ok(ui.includes(`"${event}"`), `the UI emits ${event}`);
-// v8.56.18 (owner, 2026-09-16): the card face carries no Directions button, so
-// the rail no longer emits a card-level "directions" event; the detail page owns it.
-ok(!/label:\s*"Directions/.test(ui), "the exploding rail card carries no Directions CTA");
 ok(ui.includes("<RailCard") && ui.includes("wf-exploding-primary") && ui.includes("wf-rail-exploding"),
   "the primary vertical answers and optional horizontal rail reuse Wayfind's real place card");
 ok(!/trending place|this place is exploding/i.test(ui), "the UI never converts a topic claim into a place-level claim");
@@ -442,7 +292,7 @@ ok(/uniqueRecommendations\(top40, (?:\[\]|[A-Za-z_$][\w$]*), TOP40_MAX\)/.test(h
   /uniqueRecommendations\(rows\.eat, eatClaimedBefore, 10\)/.test(home) &&
   /excludePlaceIds=\{excludeBySection\[sdef\.id\] \|\| \[\]\}/.test(home),
   "the homepage still wires the answer → later menus as one ordered venue-claim chain, whatever sits at its head");
-for (const copy of ["The Best Around You", "Actually Worth Eating", "What Should We Do Today?", "Places You'd Never Find", "Creators Pick", "Events Near You", "Tonight's Move", "Worth the Drive"]) {
+for (const copy of ["The Best Around You", "Actually Worth Eating", "What Should We Do Today?", "Places You'd Never Find", "Locals Know", "Events Near You", "Tonight's Move", "Worth the Drive"]) {
   ok(home.includes(copy), `the renamed hierarchy includes ${copy}`);
 }
 const collapse = read("lib/railCollapse.js");
@@ -461,36 +311,4 @@ for (const metric of ["exploding_to_place_ctr", "interaction_within_12_seconds_r
   ok(SUCCESS_METRICS.some((m) => m.metric === metric && m.denominator), `${metric} has an explicit denominator`);
 }
 
-// v8.24 — THE STREAMED WALK, executed (owner: "the exploding trends always
-// take so long to load"). loadProvidedTrendList must surface trends found so
-// far via onPartial BEFORE the promise resolves, each partial a RANKED PREFIX
-// of the final list, so cold metros render batch 1 in ~1.5s instead of
-// sitting on skeletons for the whole 5-batch walk.
-{
-  // Fixtures reuse the SAME archetypes the placeFromGoogle assertions above
-  // already prove pass their concepts' evidence gates (Smashburger /
-  // hamburger_restaurant, ramen_restaurant, matcha name-evidence). Each call
-  // mints fresh ids so the walk's claimed-id dedupe cannot starve later
-  // trends of the shared archetypes.
-  let calls = 0;
-  const mkw = (id, name, types) => ({ id, displayName: { text: name }, location: { latitude: 27.337, longitude: -82.531 }, rating: 4.8, userRatingCount: 700, businessStatus: "OPERATIONAL", types, photos: [{ name: "places/" + id + "/photos/one" }] });
-  const fetchImpl = async () => { calls++; const n = calls; return { ok: true, json: async () => ({ places: [
-    mkw("smash-" + n, "Smashburger", ["hamburger_restaurant", "restaurant"]),
-    mkw("ramen-" + n, "Kazu Ramen Kitchen", ["ramen_restaurant", "restaurant"]),
-    mkw("matcha-" + n, "Blossom Matcha Bar", ["cafe"]),
-  ] }) }; };
-  const partials = [];
-  const finalBody = await loadProvidedTrendList({
-    center: { lat: 27.336, lng: -82.531 }, city: "Sarasota", bucket: "afternoon", fetchImpl,
-    onPartial: (b) => partials.push(b.trends.map((t) => t.conceptKey)),
-  });
-  ok(finalBody.status === "ok" && finalBody.trends.length >= 2, "streamed walk: the fixture walk resolves ok with multiple trends");
-  ok(partials.length >= 2, "streamed walk: onPartial fired across batches BEFORE the promise resolved");
-  const finalKeys = finalBody.trends.map((t) => t.conceptKey);
-  for (const p of partials) {
-    ok(p.length <= finalKeys.length && p.every((k, idx) => finalKeys[idx] === k),
-      "streamed walk: every partial is a ranked PREFIX of the final list — nothing reorders under the reader");
-  }
-}
-
-console.log(`test-exploding-nearby: OK — ${pass} assertions (32-topic taxonomy, evidence gates, lawful place order, UI hierarchy, analytics, streamed walk)`);
+console.log(`test-exploding-nearby: OK — ${pass} assertions (20-topic taxonomy, evidence gates, lawful place order, UI hierarchy, analytics)`);

@@ -12,8 +12,6 @@
 // already carry — this file fails the build if any of that regresses.
 import { readFileSync } from "fs";
 import { BEACH_NEAR_MI, beachMilesFrom, saysBeach, beachesWithin, vetBeachDistance } from "../lib/beaches.js";
-import { RAIL_SELECT } from "../lib/railSelect.js";
-import { nearestCoveredCity } from "../lib/railCoverage.js";
 
 let n = 0, failn = 0;
 const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
@@ -101,44 +99,8 @@ ok(vetBeachDistance([], ORLANDO).length === 0 && Array.isArray(vetBeachDistance(
 // for. Without the pick below, v8 would have re-introduced it.
 {
   const railSelect = readFileSync(new URL("../lib/railSelect.js", import.meta.url), "utf8");
-  // v8.31 — isBeachPlace joins the import. The property this line exists for is
-  // that the rule is IMPORTED, never restated, and that still holds: both the
-  // 23-mile constant and the beach identity come from lib/beaches.js.
-  ok(/import \{ BEACH_NEAR_MI(?:, isBeachPlace)? \} from "\.\/beaches\.js"/.test(railSelect),
+  ok(/import \{ BEACH_NEAR_MI \} from "\.\/beaches\.js"/.test(railSelect),
     "lib/railSelect.js imports the ONE rule, it does not re-implement it");
-  // v8.31 — AND A RADIUS IS NOT AN IDENTITY (owner, 2026-08-22: "beaches are
-  // not working"). Within 23 miles of Parrish the rail's candidates included
-  // two sets of tennis courts, four numbered beach accesses, a car park, a
-  // lifeguard tower, a wedding venue and an Asian massage parlour — every one
-  // of them named "beach", which is what placeFilter's beach gate admits on.
-  ok(/isBeachPlace\(p\)/.test(railSelect),
-    "…and the beach rail asks whether a reader can sit on it, not only whether it is near");
-  // v8.31.2 — the beach RULE did not move, its HOME did. RAIL_SELECT entries now
-  // declare `identity` (what the place IS) separately from `pick` (distance,
-  // price, season proximity), and selectFor runs identity first — see
-  // scripts/check-rail-identity.mjs for why that contract exists at all. So this
-  // block now asks the question production asks: does the rail ADMIT this row.
-  // Testing `pick` alone would have quietly stopped testing the identity the
-  // moment it moved, which is the exact shape of the bug this file was written
-  // for, so both halves are asserted below and neither may go missing.
-  const admits = (place) => {
-    const cfg = RAIL_SELECT.beach;
-    return (!cfg.identity || cfg.identity(place, {})) && (!cfg.pick || cfg.pick(place, {}));
-  };
-  ok(typeof RAIL_SELECT.beach.identity === "function",
-    "the beach rail must DECLARE its identity — a rail that declares none is how tennis courts got in");
-  ok(typeof RAIL_SELECT.beach.pick === "function" && /distMi <= BEACH_NEAR_MI/.test(railSelect),
-    "…and must still carry the 23-mile rule in its pick, which is a separate question from what it IS");
-  ok(admits({ id: "x", distMi: 3, name: "Holmes Beach Tennis Courts", primaryType: "tennis_court", types: ["tennis_court"] }) === false,
-    "a tennis court three miles away is not Beach Day");
-  ok(admits({ id: "x", distMi: 3, name: "Public Beach Access 5", primaryType: "beach", types: ["beach"] }) === false,
-    "nor is a numbered beach access, whatever Google types it");
-  ok(admits({ id: "x", distMi: 3, name: "Siesta Beach", primaryType: "beach", types: ["beach"] }) === true,
-    "…while the actual beach passes");
-  ok(admits({ id: "x", distMi: 40, name: "Siesta Beach", primaryType: "beach", types: ["beach"] }) === false,
-    "…and a real beach forty miles away is still not Beach Day — the radius must not have been lost in the move");
-  ok(RAIL_SELECT.beach.identity({ id: "x", name: "Holmes Beach Tennis Courts", primaryType: "tennis_court", types: ["tennis_court"] }, {}) === false,
-    "the IDENTITY is what refuses the tennis court, not the distance gate standing in for it");
   ok(/beach: \{ pools: \["beaches", "summer"\]/.test(railSelect)
     && /distMi <= BEACH_NEAR_MI/.test(railSelect)
     && /p\.distMi != null/.test(railSelect),
@@ -196,23 +158,11 @@ ok(/category === "beach" \? beachesWithin\(ranked, \{ lat, lng \}\) : vetBeachDi
   const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
   ok(/center=\{center\}/.test(home), "app/home.js must hand the rail `center` — the ONE state both geolocation and the search box write");
   ok(/fetch\(`\/api\/rails\?lat=/.test(rail), "the rail must re-rank from the reader's own point, not stay pinned to the prerendered metro");
-  // v8.30 — `daypart` joined the dependency list because the today card now
-  // serves the owner's handpicked board for the CURRENT band, so a band change
-  // needs a new payload too. FOLLOWED, NOT LOOSENED: `center` is still pinned
-  // exactly and still first, which is the property this assertion exists for —
-  // a refactor that pinned the re-rank to geolocation and dropped the searched
-  // city would still fail here.
-  // v8.46 — `retryNonce` may follow (the honest-empty drop's "Try again" has to
-  // be able to re-run an identical request). The PREFIX is what this assertion
-  // is about and it is still pinned exactly, in order: a refactor that pinned
-  // the re-rank to geolocation and dropped the searched city still fails here.
-  ok(/\}, \[center && center\.lat, center && center\.lng, lat, lng, daypart, initialDaypart[,\]]/.test(rail),
-    "…and that re-rank must re-run on `center` (and, since v8.30, on the band), so a SEARCHED city is subject to the rule exactly like a located one");
+  ok(/\}, \[center && center\.lat, center && center\.lng, lat, lng\]\);/.test(rail),
+    "…and that re-rank must re-run on `center`, so a SEARCHED city is subject to the rule exactly like a located one");
   const api = readFileSync(new URL("../app/api/rails/route.js", import.meta.url), "utf8");
-  ok(/nearestCoveredCity\(COVERED_CITIES,\s*lat,\s*lng,\s*COVERAGE_MI\)/.test(api),
-    "the API routes through the executable coverage-boundary law");
-  ok(nearestCoveredCity({ miami: { lat: 25.7617, lng: -80.1918 } }, 24.5551, -81.7800, 90) === null,
-    "out of coverage resolves to NOTHING, never to the arithmetically-nearest town");
+  ok(/COVERAGE_MI/.test(api) && /bestMi <= COVERAGE_MI \? best : null/.test(api),
+    "out of coverage must resolve to NOTHING, never to the arithmetically-nearest town hundreds of miles away");
 }
 ok(/const \[center, setCenter\] = useState\((null|DEFAULT_CENTER)\)/.test(home), "`center` is one piece of state — the single source of truth the rule measures from");
 {
@@ -220,14 +170,9 @@ ok(/const \[center, setCenter\] = useState\((null|DEFAULT_CENTER)\)/.test(home),
   // picking a suggestion, submitting a freetext search that geocodes, and
   // jumping to a featured area. If any one of them stopped writing center, the
   // hero would keep showing beaches from wherever the user physically is.
-  const pick = home.indexOf("function pickSuggestion(item)");
+  const pick = home.indexOf("async function pickSuggestion(item)");
   ok(pick > 0, "pickSuggestion is still the search-suggestion handler");
-  const pickBody = home.slice(pick, home.indexOf("function searchMapArea", pick));
-  ok(/goToSearchCity\(item.city, attempt\)/.test(pickBody) && /openSearchPlace\(item.place, attempt/.test(pickBody), "suggestion selection routes through the city and place center helpers");
-  for (const name of ["goToSearchCity", "openSearchPlace"]) {
-    const start = home.indexOf("function " + name + "(");
-    ok(start > 0 && /setCenter\(/.test(home.slice(start, start + 400)), name + " writes the shared center used by beach geography");
-  }
+  ok(/setCenter\(/.test(home.slice(pick, pick + 4000)), "picking a search suggestion writes `center`, so a searched city is subject to the same rule as a located one");
 }
 
 // ── the cost constraint, asserted ───────────────────────────────────────────

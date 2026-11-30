@@ -1,13 +1,11 @@
 "use client";
-import { openShareFlow } from "../../lib/shareFlow.js";
-import { shareOut } from "../../lib/shareOut.js";
 // TrendingNowClient — the page behind the "Trending near you" hero (owner:
 // the card must open a RANKED page of the top picks, not one detail sheet).
 // Real tier-2 popularity via wf_buzz_picks; each row's editorial line is
 // written by the built-in LLM in the Wayfind voice (/api/buzz/why, shared
 // 1-day pool). Same /best-beaches standard shell, same honest gating: it
 // shows only places carrying real popularity signals.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import RankedExperiencePage from "./RankedExperiencePage";
 import IconicPlaceCard from "./IconicPlaceCard";
@@ -20,33 +18,18 @@ import { wayfindScore } from "../../lib/google";
 import { attachTrendSignals } from "../../lib/trendSignal";
 import { byVisibleScore } from "../../lib/todaysBest";
 import { rankByHour, timeFit } from "../../lib/trendingTime";
-import { useCuratedRows } from "../../lib/curatorPicks";
 import { nowContext } from "../../lib/nowContext.js";
 import { canonicalShareUrl } from "../../lib/site";
 import { track } from "../../lib/track";
 import { readLocalLikeState, readLocalSavedState, persistLike, persistDislike, persistSave, recordLikeEvent, recordTasteSignal } from "../../lib/likeSignal";
-import { useReactionServerSync, rollbackReactionOnError } from "../../lib/useReactionSync";
-import { useCallback } from "react";
 import { askShareIntent } from "./shareIntentSheet";
 import { placeKinds } from "../../lib/dateInvite";
-import { settleLoad } from "../../lib/loadState.js";
-// v8.57 — THIS SURFACE PAINTS A SKELETON, SO IT MUST REACH A DECISION.
-// A try/catch (or .catch) only ever sees the failure mode that THROWS. The one
-// that stranded production was the other one: a fetch that neither resolves nor
-// rejects, which leaves every await pending, skips catch AND finally, and
-// leaves the reader on a permanent grey box. settleLoad (lib/loadState.js) arms
-// its clock BEFORE the work, so the pending state is always overwritten.
-// Locked by scripts/check-no-stuck-loading.mjs section 5.
-const TRENDING_NOW_LOAD_TIMEOUT_MS = 12000;
 
 const PHOTO_REF = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
 
 export default function TrendingNowClient() {
   const sp = useSearchParams();
   const [rows, setRows] = useState(null); // null = loading
-  // wf_buzz_picks rows are keyed place_id; curatorPicks matches on id, so carry one (the card's own place={{...id: r.place_id}} is unchanged).
-  const idRows = useMemo(() => (rows ? rows.map((r) => (r && r.id == null && r.place_id != null ? { ...r, id: r.place_id } : r)) : rows), [rows]);
-  const curatedRows = useCuratedRows(idRows); // lib/curatorPicks.js: owner picks re-score rows BEFORE the govKey sort
   const [copied, setCopied] = useState(false);
   const [sortBy, setSortBy] = useState("rated");
   // v6.90 — owner report: "trending near Parrish" rendered "No trending picks
@@ -67,18 +50,6 @@ export default function TrendingNowClient() {
   const [disliked, setDisliked] = useState({});
   const [likedItems, setLikedItems] = useState({});
   const [dislikedItems, setDislikedItems] = useState({});
-  // GLOBAL LIKE RULE: this page's maps converge with the shared store —
-  // server likes load on sign-in, shared-store deltas fold in, failed
-  // writes roll back (lib/useReactionSync.js).
-  const reactionMapsRef = useRef({ liked, disliked, likedItems, dislikedItems });
-  reactionMapsRef.current = { liked, disliked, likedItems, dislikedItems };
-  const applyReactionMaps = useCallback((mapsOrFn) => {
-    const next = typeof mapsOrFn === "function" ? mapsOrFn(reactionMapsRef.current) : mapsOrFn;
-    if (!next) return;
-    reactionMapsRef.current = next;
-    setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-  }, []);
-  useReactionServerSync({ supabase, user, apply: applyReactionMaps });
   useEffect(() => {
     try { const s = readLocalLikeState(); setLiked(s.liked); setDisliked(s.disliked); setLikedItems(s.likedItems); setDislikedItems(s.dislikedItems); } catch (e) {}
     try { const s = readLocalSavedState(); setSaved(s.saved); setSavedLists(s.lists); } catch (e) {}
@@ -92,27 +63,19 @@ export default function TrendingNowClient() {
     });
     return () => { active = false; if (sub && sub.subscription) sub.subscription.unsubscribe(); };
   }, []);
-  // lib/curatorPicksWrite.js trackCuratorWrite: bearer for the owner-verdict read.
-  const getCuratorHeaders = async () => { try { const { data } = await supabase.auth.getSession(); const t = data?.session?.access_token; return t ? { Authorization: "Bearer " + t } : undefined; } catch (er) { return undefined; } };
   function toggleLike(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); } catch (er) {}
     const wasLiked = !!liked[p.id];
-    const priorMaps = { liked, disliked, likedItems, dislikedItems };
     const next = persistLike({ supabase, user, place: p, wasLiked, liked, disliked, likedItems, dislikedItems });
-    rollbackReactionOnError(next.write, priorMaps, applyReactionMaps);
     setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-    if (next.write) import("../../lib/curatorPicksWrite").then((m) => m.trackCuratorWrite(p.id, !wasLiked, next.write, getCuratorHeaders, wasLiked)).catch(() => {});
-    if (!wasLiked) { try { track("like", { ...{ place_id: p.id, surface: "trending_now" }, on: true }); } catch (er) {} try { recordLikeEvent("like", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("like", p, { supabase, user }); } catch (er) {} } else { try { track("like", { ...{ place_id: p.id, surface: "trending_now" }, on: false }); } catch (er) {} }
+    if (!wasLiked) { try { track("like", { place_id: p.id, surface: "trending_now" }); } catch (er) {} try { recordLikeEvent("like", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("like", p, { supabase, user }); } catch (er) {} }
   }
   function toggleDislike(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); } catch (er) {}
     const wasDis = !!disliked[p.id];
-    const priorMaps = { liked, disliked, likedItems, dislikedItems };
     const next = persistDislike({ supabase, user, place: p, wasDisliked: wasDis, liked, disliked, likedItems, dislikedItems });
-    rollbackReactionOnError(next.write, priorMaps, applyReactionMaps);
     setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-    if (next.write && liked[p.id]) import("../../lib/curatorPicksWrite").then((m) => m.trackCuratorWrite(p.id, false, next.write, getCuratorHeaders, true)).catch(() => {});
-    if (!wasDis) { try { track("dislike", { ...{ place_id: p.id, surface: "trending_now" }, on: true }); } catch (er) {} try { recordLikeEvent("dislike", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("dislike", p, { supabase, user }); } catch (er) {} } else { try { track("dislike", { ...{ place_id: p.id, surface: "trending_now" }, on: false }); } catch (er) {} }
+    if (!wasDis) { try { track("dislike", { place_id: p.id, surface: "trending_now" }); } catch (er) {} try { recordLikeEvent("dislike", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("dislike", p, { supabase, user }); } catch (er) {} }
   }
   function toggleSave(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); e && e.preventDefault && e.preventDefault(); } catch (er) {}
@@ -133,28 +96,14 @@ export default function TrendingNowClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [floridaBrief, setFloridaBrief] = useState(null);
-
   useEffect(() => {
     if (!supabase || !isFinite(loc.lat)) { setRows([]); return; }
     let dead = false;
-    settleLoad(() => (async () => {
+    (async () => {
       let picks = [];
-      let intelByPlaceId = {};
       try {
-        const intelUrl = "/api/intelligence/florida?lat=" + encodeURIComponent(loc.lat) + "&lng=" + encodeURIComponent(loc.lng);
-        const [rpcRes, intelRes] = await Promise.all([
-          supabase.rpc("wf_buzz_picks", { p_lat: loc.lat, p_lng: loc.lng, p_radius_mi: 25, p_max: 12 }),
-          fetch(intelUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
-        const data = rpcRes && rpcRes.data;
+        const { data } = await supabase.rpc("wf_buzz_picks", { p_lat: loc.lat, p_lng: loc.lng, p_radius_mi: 25, p_max: 12 });
         picks = (Array.isArray(data) ? data : []).filter((r) => (r.sources_count || 0) >= 1);
-        if (intelRes && intelRes.floridaBrief && !dead) setFloridaBrief(intelRes.floridaBrief);
-        if (intelRes && Array.isArray(intelRes.trendingPicks)) {
-          for (const item of intelRes.trendingPicks) {
-            if (item && item.placeId && item.why) intelByPlaceId[item.placeId] = item.why;
-          }
-        }
       } catch (e) {}
       // HOUR-AWARE: re-rank by time-of-day fit so tonight's list leans to things
       // you can actually do now (a 9pm list shouldn't lead with museums/beaches),
@@ -165,14 +114,13 @@ export default function TrendingNowClient() {
       const hour = nowContext({ lat: loc.lat, lng: loc.lng, city: loc.city }).hour;
       const ranked = rankByHour(picks, hour).slice(0, 8);
       // Editorial in the Wayfind voice — one cached call per pick. Fail-soft:
-      // a pick with no honest line falls back to Gemini's cached Florida brief or data template.
+      // a pick with no honest line falls back to a data-templated one.
       const withWhy = await Promise.all(ranked.map(async (p) => {
         let line = null;
         try {
-          const r = await fetch("/api/buzz/why", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ place_id: p.place_id, name: p.name, category: p.category, metro: p.metro, rating: p.rating, reviews: p.reviews, popularity: p.popularity, sources_count: p.sources_count, by_source: p.by_source, freshest: p.freshest }) });
+          const r = await fetch("/api/buzz/why", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ place_id: p.place_id, name: p.name, category: p.category, city: loc.city, rating: p.rating, reviews: p.reviews, popularity: p.popularity, sources_count: p.sources_count, by_source: p.by_source, freshest: p.freshest }) });
           const j = r.ok ? await r.json() : null; line = j && j.line ? j.line : null;
         } catch (e) {}
-        if (!line && p.place_id && intelByPlaceId[p.place_id]) line = intelByPlaceId[p.place_id];
         return { ...p, why: line, timeFit: timeFit(p.category, hour) };
       }));
       // 2026-08-07: the UNIFIED trend signal (lib/trendSignal.js) decorates
@@ -182,22 +130,19 @@ export default function TrendingNowClient() {
       // rankByHour's hour-fit order is preserved (decoration mutates in place).
       try { await attachTrendSignals(withWhy, {}); byVisibleScore(withWhy); } catch (e) {}
       if (!dead) setRows(withWhy);
-    })(), { timeoutMs: TRENDING_NOW_LOAD_TIMEOUT_MS }).then((settled) => {
-      if (!settled.ok) {
-        if (!dead) setRows((prev) => (prev == null ? [] : prev));
-      }
-    });
+    })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const heroImg = passedRef ? "/api/photo?ref=" + encodeURIComponent(passedRef) + "&g=2&w=800"
-    : (rows && rows[0] && rows[0].photo_ref ? "/api/photo?ref=" + encodeURIComponent(rows[0].photo_ref) + "&g=2&w=800" : null);
+  const heroImg = passedRef ? "/api/photo?ref=" + encodeURIComponent(passedRef) + "&w=800"
+    : (rows && rows[0] && rows[0].photo_ref ? "/api/photo?ref=" + encodeURIComponent(rows[0].photo_ref) + "&w=800" : null);
 
-  const share = () => {
+  const share = async () => {
     // Canonical origin — see lib/site.canonicalShareUrl.
     const url = canonicalShareUrl(window.location.href);
-    openShareFlow({ title: "Trending near " + loc.city, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+    try { if (navigator.share) { await navigator.share({ title: "Trending near " + loc.city, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e) {}
   };
 
   const sharePlace = (place) => {
@@ -205,11 +150,16 @@ export default function TrendingNowClient() {
     try { track("place_card_share", { place_id: place.id, surface: "trending_now" }); } catch (e) {}
     try { recordLikeEvent("share", place, { supabase, user }); } catch (e) {}
     try { recordTasteSignal("share", place, { supabase, user }); } catch (e) {}
-    // Report whether visible text-first choices opened. The intent sheet must
-    // not start another composer underneath them. Copy feedback stays explicit.
-    const doShare = (u, title, quiet) => shareOut({ title, text: title, url: u }, () => {
-      if (!quiet) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
-    }) !== "failed";
+    // RETURNS TRUE IF THE OS SHEET OPENED. askShareIntent() confirms the invite
+    // itself when nothing native took over the screen, so `quiet` suppresses the
+    // page's own Copied chip on that path — one confirmation, not two.
+    const doShare = (u, title, quiet) => {
+      // NOT async, and not awaited. navigator.share() has to run inside the tap
+      // that called it — the sheet button's own click — or iOS refuses it.
+      try { if (navigator.share) { const pr = navigator.share({ title, url: u }); if (pr && pr.catch) pr.catch(() => {}); return true; } } catch (e) {}
+      try { navigator.clipboard.writeText(u); if (!quiet) { setCopied(true); setTimeout(() => setCopied(false), 1800); } } catch (e) {}
+      return false;
+    };
     askShareIntent({
       name: place.name, city: loc.city, id: place.id, kind: placeKinds(place),
       onPlain: () => doShare(url, place.name),
@@ -221,7 +171,7 @@ export default function TrendingNowClient() {
   // shows (incl. the disclosed trending bump) — falling back to the base for
   // any row byVisibleScore could not score. Shown == sorted, on this page too.
   const govKey = (r) => (Number.isFinite(r.governed_score) ? r.governed_score : wayfindScore(r.rating, r.reviews) ?? -Infinity);
-  const visibleRows = (curatedRows || []).filter((r) => r.distance_mi == null || r.distance_mi <= radius).slice().sort((a, b) => {
+  const visibleRows = (rows || []).filter((r) => r.distance_mi == null || r.distance_mi <= radius).slice().sort((a, b) => {
     if (sortBy === "near") return (a.distance_mi ?? 1e12) - (b.distance_mi ?? 1e12);
     return govKey(b) - govKey(a);
   });
@@ -235,7 +185,7 @@ export default function TrendingNowClient() {
          drawing people" / "Parrish" with nothing linking the two lines. */
       titleTop="What's drawing people to"
       titleBottom={loc.city}
-      subtitle={floridaBrief || ("The places near " + loc.city + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top.")}
+      subtitle={"The places near " + loc.city + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top."}
       heroImg={heroImg}
       location={loc.city}
       imageKicker="THE WAYFIND LIVE EDITION"
@@ -249,7 +199,7 @@ export default function TrendingNowClient() {
       footNote="Trending is measured from real popularity signals (search interest and cross-platform attention), never door counts or paid placement. The Wayfind Score stays the same for everyone."
     >
       {rows === null ? (
-        <div style={{ marginTop: 18 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="wf-sk" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}</div>
+        <div style={{ marginTop: 18 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="wf-skeleton" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}</div>
       ) : rows.length ? (
         <>
           <CollectionFilter sortBy={sortBy} onSort={setSortBy} radius={radius} onRadius={setRadius} city={loc.city} showPrice={false} />

@@ -101,7 +101,7 @@ const card = renderToStaticMarkup(createElement(Card, {
   place: { ...places[0], photoRef: "places/abc/photos/def", priceLevel: 2 },
   rank: 1, href: "/p/inside", editorial: "A museum locals use when the afternoon sky opens up.",
 }));
-for (const needle of ["Rank 1", "The Gallery", "WAYFIND", "650 reviews", "Moderate", "Top Activities pick", "Save", "Like The Gallery", "Not for me", "Share"]) {
+for (const needle of ["Rank 1", "The Gallery", "WAYFIND", "650 reviews", "Moderate", "Best activities pick", "Save", "Like The Gallery", "Not for me", "Share"]) {
   ok(card.includes(needle), `iconic card renders '${needle}'`);
 }
 // v6.88 (owner): the card used to stamp the page's own eyebrow ("Best of",
@@ -123,16 +123,7 @@ for (const klass of ["wf-place-card", "wf-place-card-layout", "wf-place-card-sco
 }
 const iconicSource = readFileSync(path.join(ROOT, "app/components/IconicPlaceCard.js"), "utf8");
 ok(card.includes("wf-sheet-card-actions"), "standalone sheet cards use the premium single-row action layout");
-// v8.29 — THE RULE, not the expression. This asserted the literal
-// `aria-pressed={!!saved}`. When the card began resolving its saved state
-// through its own fallback store (lib/cardActions.js) the expression became
-// `aria-pressed={isSavedNow}` and this failed — a check about STATEFULNESS
-// broken by a rename that kept the control stateful. Seventh time this suite
-// has pinned punctuation instead of behaviour; see v8.27's note on
-// test-first-screen.mjs. Now: the save control is a button that announces a
-// pressed state, whatever the card computes that state from.
-const saveControl = iconicSource.slice(iconicSource.indexOf('"wf-place-card-save"'), iconicSource.indexOf('"wf-place-card-save"') + 600);
-ok(iconicSource.includes("onSave") && /aria-pressed=\{[^}]+\}/.test(saveControl), "sheet cards expose a stateful save control");
+ok(iconicSource.includes("onSave") && iconicSource.includes("aria-pressed={!!saved}"), "sheet cards expose a stateful save control");
 ok(card.includes("data-card-opens-detail"), "the iconic card body opens the full place detail");
 ok(iconicSource.includes('target.closest("a,button,input,select,textarea,[role=\'button\']")'), "card opening excludes its buttons, links, chips, and controls");
 ok(!card.includes("View place") && !card.includes("minHeight:228"), "iconic card does not reintroduce the tall imitation footer");
@@ -149,12 +140,14 @@ ok(!intentSource.includes('?action=like"; return') && !intentSource.includes('?a
 const trendingSource = readFileSync(path.join(ROOT, "app/components/TrendingNowClient.js"), "utf8");
 ok(trendingSource.includes("persistSave") && trendingSource.includes("recordTasteSignal(\"share\""), "trending sheet actions feed the same shared persistence and taste loop");
 ok(intentSource.indexOf("areaCtx.headline_context") > intentSource.indexOf("<details"), "metro prose lives only in collapsed About city content below the list");
-// Owner 2026-10-08: ranked sheets talk about the places, never about how Wayfind scores them.
-ok(!intentSource.includes("ScoreDisclosure") && !intentSource.includes("<Methodology />"), "intent sheets carry no score-method explainer");
-ok(Blocks.ScoreDisclosure === undefined, "the score-method disclosure block is gone");
+ok(intentSource.includes("footerSlot={<ScoreDisclosure />}") && !intentSource.includes("<Methodology />"), "intent sheets render one glass-box disclosure instead of a duplicate methodology line");
+
+const disclosure = renderToStaticMarkup(createElement(Blocks.ScoreDisclosure));
+ok(disclosure.includes("The glass-box score") && disclosure.includes("published editorial opinion"), "the disclosure states the glass-box policy and editorial-opinion framing");
+ok(disclosure.includes('href="/how-wayfind-ranks"'), "the disclosure links to the published ranking method");
 
 const experienceSource = readFileSync(path.join(ROOT, "app/components/screens/Experience.js"), "utf8");
-ok(!experienceSource.includes("ScoreDisclosure") && !experienceSource.includes("<Methodology />"), "category sheets carry no score-method explainer either");
+ok((experienceSource.match(/<ScoreDisclosure\s*\/>/g) || []).length === 1 && !experienceSource.includes("<Methodology />"), "category sheets also render exactly one glass-box disclosure");
 
 const rankedSource = readFileSync(path.join(ROOT, "app/components/RankedExperiencePage.js"), "utf8");
 ok(rankedSource.includes("WF_PLACE_CARD_CSS"), "ranked sheets load the exact shared home place-card CSS");

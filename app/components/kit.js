@@ -6,12 +6,11 @@
 // state, no imports from app/home.js. Content guardrails grep the concatenated
 // shell source (scripts/lib/shellSrc.mjs), so moving code here never breaks them.
 import { useEffect, useRef } from "react";
-import { getScoreBand, isValidScore, BAND_COLOR, SCORE_TOKENS, pinGlyphColor, toDisplayScore, formatScore } from "../../lib/score";
+import { getScoreBand, isValidScore, BAND_COLOR, SCORE_TOKENS, pinGlyphColor, toDisplayScore } from "../../lib/score";
 import { isPerfectScore } from "../../lib/lawfulOrder";
 import { wayfindScore } from "../../lib/google"; // v6.40: the ONE score formula — chips self-heal from rating signals when wfScore is missing
 // PriceBadge renders these; it never derives a label of its own. See lib/price.js.
 import { priceLabel, priceLevelOf } from "../../lib/price";
-import PhotoFallbackTile from "./PhotoFallbackTile.js";
 
 export const C = {
   bg: "#040810", panel: "#161B22", card: "#1C2230", border: "#2D3748",
@@ -112,54 +111,6 @@ export const TRENDING_POPULARITY_THRESHOLD = 0.75;
 // 44×44px minimum interactive target (design standard, stricter than WCAG).
 export const TARGET = 44;
 
-// Reader-facing degraded state. This does not resolve the upstream outage; it
-// keeps a transient service miss from looking like an empty town or an endless
-// skeleton. This is the same tiny Critter already used by Wayfind's loader.
-function RailCritter({ size = 70 }) {
-  return (
-    <svg width={size} height={Math.round((size * 38) / 40)} viewBox="28 22 40 38" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: "block" }} aria-hidden="true">
-      <rect x="31" y="32" width="34" height="18" rx="3" fill="#F97316" />
-      <rect x="41" y="26" width="14" height="7" rx="2" fill="#F97316" />
-      <rect x="36.5" y="37.5" width="7" height="8" rx="1.5" fill="#0D1117" />
-      <rect x="52.5" y="37.5" width="7" height="8" rx="1.5" fill="#0D1117" />
-      <rect x="34" y="50" width="6" height="6" rx="1.5" fill="#F97316" />
-      <rect x="45" y="50" width="6" height="6" rx="1.5" fill="#F97316" />
-      <rect x="56" y="50" width="6" height="6" rx="1.5" fill="#F97316" />
-    </svg>
-  );
-}
-
-export function RailMascotBusy({ failure = null, rail = "", onRetry = null, onVisible = null }) {
-  const seen = useRef("");
-  const eventKey = failure?.requestId ? rail + "|" + failure.requestId : "";
-  useEffect(() => {
-    if (!eventKey || seen.current === eventKey) return;
-    seen.current = eventKey;
-    try { onVisible?.(); } catch {}
-  }, [eventKey, onVisible]);
-  return (
-    <div role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", border: "1px solid " + C.border, borderRadius: 16, background: "linear-gradient(145deg,rgba(22,27,34,.98),rgba(9,13,20,.98))" }}>
-      <div style={{ flex: "0 0 auto" }}><RailCritter /></div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ ...TYPE.title, color: C.text, marginBottom: 4 }}>Wayfind hit a snag</div>
-        <p style={{ ...TYPE.meta, color: C.light, margin: 0 }}>We couldn’t load these picks right now. Please come back in a little bit.</p>
-        {onRetry ? <button type="button" onClick={onRetry} style={{ marginTop: 10, minHeight: TARGET, padding: "0 13px", borderRadius: 999, border: "1px solid " + C.accent, background: "transparent", color: C.text, fontWeight: 700, cursor: "pointer" }}>Try again</button> : null}
-      </div>
-    </div>
-  );
-}
-
-// A 4xx/malformed contract is our bug, not an upstream outage. Do not put the
-// mascot on it and do not imply that retrying the provider is the answer.
-export function RailDevError() {
-  return (
-    <div role="status" aria-live="polite" style={{ padding: "13px 15px", border: "1px solid " + C.border, borderRadius: 14, background: C.panel }}>
-      <div style={{ ...TYPE.title, color: C.text, marginBottom: 4 }}>This rail isn’t available right now.</div>
-      <p style={{ ...TYPE.meta, color: C.muted, margin: 0 }}>Wayfind needs to fix this one. Please come back later.</p>
-    </div>
-  );
-}
-
 // ─── Line icons (premium redesign, v5.55) ───────────────────────────────────
 // ONE icon language for UI chrome: 24-viewbox stroke icons matching the
 // bottom nav's existing style (stroke 2, round caps). Emoji remain only as
@@ -235,10 +186,15 @@ export { imageDisplayState } from "../../lib/imageState.js";
 // Branded artwork fallback — the last link in the chain, shared by every
 // image surface (cards, hero, tiles) so a dead URL always ends here, never a
 // gray box. Matches the share-card prompt's "ends at branded artwork" rule.
-export function BrandedImageFallback({ style, className, name, icon, category }) {
-  // One look for every fallback: app/components/PhotoFallbackTile.js (category glyph
-  // when known, else the brand pin). Compact: callers here are thumbs and tiles.
-  return <PhotoFallbackTile compact className={className} style={style} name={name} icon={icon} category={category} />;
+export function BrandedImageFallback({ style }) {
+  return (
+    <div style={{ ...style, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #161B22 0%, #1C2230 55%, #232B3A 100%)" }} aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" strokeWidth="1.5" style={{ opacity: 0.5 }}>
+        <path d="M12 2.5C8.13 2.5 5 5.63 5 9.5c0 4.7 5.95 10.2 6.5 10.7a.74.74 0 0 0 1 0c.55-.5 6.5-6 6.5-10.7 0-3.87-3.13-7-7-7Z" />
+        <circle cx="12" cy="9.4" r="2.4" />
+      </svg>
+    </div>
+  );
 }
 
 // Calm brand pin (was GlowPin: halo rings + radial bloom + drop shadow — the
@@ -396,9 +352,9 @@ export function PlaceScoreChip({ p, size = 12 }) {
   // reader.
   const perfect = isPerfectScore(s);
   return (
-    <span aria-label={`Wayfind Score ${formatScore(s)} out of 10${perfect ? ", a perfect score" : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: col, color: "#0B0B0C", fontWeight: 800, fontSize: size, padding: "1px 7px 1px 5px", borderRadius: 6, lineHeight: 1.35 }} title={perfect ? `Wayfind Score ${formatScore(s)} / 10 — a perfect score` : `Wayfind Score ${formatScore(s)} / 10`}>
+    <span aria-label={`Wayfind Score ${s.toFixed(1)} out of 10${perfect ? ", a perfect score" : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: col, color: "#0B0B0C", fontWeight: 800, fontSize: size, padding: "1px 7px 1px 5px", borderRadius: 6, lineHeight: 1.35 }} title={perfect ? `Wayfind Score ${s.toFixed(1)} / 10 — a perfect score` : `Wayfind Score ${s.toFixed(1)} / 10`}>
       <svg width={size - 1} height={size - 1} viewBox="0 0 24 24" fill="none" stroke={pinGlyphColor(band)} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="2.4" fill={pinGlyphColor(band)} stroke="none" /></svg>
-      {formatScore(s)}
+      {s.toFixed(1)}
       {perfect ? <span aria-hidden="true" style={{ fontSize: size - 1, lineHeight: 1 }}>🔥</span> : null}
     </span>
   );
@@ -411,22 +367,21 @@ export function PlaceScoreChip({ p, size = 12 }) {
 // the big score with a small /10. Color is never the only signal — the number
 // always renders and the accessible name carries the score. Invalid scores
 // never reach here (callers gate on isValidScore); if one does, render nothing.
-export function WayfindScoreBadge({ score, confidence, modelVersion, onOpen, size = 1, staticRoot = false }) {
+export function WayfindScoreBadge({ score, confidence, modelVersion, onOpen, size = 1 }) {
   if (!isValidScore(score)) return null;
   const band = getScoreBand(score);
   const bandColor = BAND_COLOR[band];
   const glyph = pinGlyphColor(band);
   const s = (n) => Math.round(n * size);
-  const aria = `Wayfind Score ${formatScore(score)} out of 10${isPerfectScore(score) ? ", a perfect score" : ""}${confidence ? `, ${confidence} confidence` : ""}`;
-  const Root = staticRoot ? "span" : "button";
+  const aria = `Wayfind Score ${score.toFixed(1)} out of 10${isPerfectScore(score) ? ", a perfect score" : ""}${confidence ? `, ${confidence} confidence` : ""}`;
   return (
-    <Root
-      {...(staticRoot ? { role: "img" } : { type: "button" })}
+    <button
+      type="button"
       className="wayfind-score-badge"
       data-score-band={band}
       data-model-version={modelVersion || undefined}
       aria-label={aria}
-      onClick={staticRoot ? undefined : (onOpen ? (e) => { e.stopPropagation(); onOpen(); } : (e) => e.stopPropagation())}
+      onClick={onOpen ? (e) => { e.stopPropagation(); onOpen(); } : (e) => e.stopPropagation()}
       style={{
         display: "inline-flex", alignItems: "stretch", padding: 0,
         background: SCORE_TOKENS.bg, border: `2px solid ${bandColor}`,
@@ -443,7 +398,7 @@ export function WayfindScoreBadge({ score, confidence, modelVersion, onOpen, siz
       <span style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: s(1), padding: `${s(4)}px ${s(8)}px ${s(4)}px ${s(7)}px` }}>
         <span style={{ fontSize: s(7.5), fontWeight: 800, letterSpacing: "0.8px", color: SCORE_TOKENS.muted }}>WAYFIND</span>
         <span style={{ fontSize: s(15), fontWeight: 800, color: SCORE_TOKENS.text, display: "flex", alignItems: "baseline", gap: s(2) }}>
-          {formatScore(score)}
+          {score.toFixed(1)}
           <span style={{ fontSize: s(8.5), fontWeight: 700, color: SCORE_TOKENS.muted }}>/10</span>
           {/* v6.63 — the perfect-score flame. See the matching note in
               PlaceScoreChip above for why it lives inside the chip rather than
@@ -451,7 +406,7 @@ export function WayfindScoreBadge({ score, confidence, modelVersion, onOpen, siz
           {isPerfectScore(score) ? <span aria-hidden="true" style={{ fontSize: s(11), lineHeight: 1 }}>🔥</span> : null}
         </span>
       </span>
-    </Root>
+    </button>
   );
 }
 

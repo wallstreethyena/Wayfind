@@ -86,7 +86,7 @@ const RailCard = (await load("app/components/RailCard.js")).default;
 const RAIL_CASES = [
   ["a place card (score, facts, chips, actions)", {
     photo: "/x.jpg", title: "Smoke Test Place", eyebrow: "Fine dining", rank: 1, score: 9.4,
-    facts: ["8.7k reviews", "Open"], award: { tone: 1, icon: "1", label: "Top food pick" },
+    facts: ["8.7k reviews", "Open"], award: { tone: 1, icon: "🏆", label: "Top pick near you" },
     chips: [{ key: "c", icon: "🎬", label: "Creator video" }], onOpen: () => {}, onShare: () => {},
   }],
   ["an event card (NO score, a when badge)", {
@@ -101,93 +101,6 @@ for (const [label, props] of RAIL_CASES) {
   let err = null;
   try { renderToStaticMarkup(createElement(RailCard, props)); } catch (e) { err = e; }
   ok(!err, `RailCard renders with ${label} — threw: ${err && err.message}`);
-}
-
-// Creator evidence has two real card paths. Places resolve the compact registry
-// from their identity; fall events arrive with compact, pre-verified reel credit
-// because an event is deliberately not passed as a place. Render both paths and
-// the empty event control so a source-level prop assertion cannot claim a mark
-// that never reaches the DOM.
-{
-  const eventWithCreator = renderToStaticMarkup(createElement(RailCard, {
-    title: "Scream-A-Geddon", eyebrow: "Haunted Houses & Fright Nights",
-    href: "/florida-events/scream-a-geddon-dade-city-2026",
-    creatorVideos: [{ platform: "instagram", creator: "funtampa" }],
-  }));
-  const eventWithoutCreator = renderToStaticMarkup(createElement(RailCard, {
-    title: "No Social Event", eyebrow: "Fall Festivals",
-    href: "/florida-events/no-social-event",
-    creatorVideos: [],
-  }));
-  const ordinaryCuratedPlace = renderToStaticMarkup(createElement(RailCard, {
-    title: "Hashtag Café", eyebrow: "Coffee",
-    place: { id: "ChIJEUEmzE1Bw4gRHHXe_oxJF7E", name: "Hashtag Café", city: "Sarasota" },
-  }));
-  ok(eventWithCreator.includes("wf-place-card-credit") && eventWithCreator.includes("@funtampa") && eventWithCreator.includes("Instagram"),
-    "an event card renders its explicit, attributed Instagram reel credit");
-  ok(!eventWithoutCreator.includes("wf-place-card-credit"),
-    "an event with no creator reels renders no empty or invented creator mark");
-  ok(ordinaryCuratedPlace.includes("wf-place-card-credit") && ordinaryCuratedPlace.includes("@cindy.selects"),
-    "an ordinary place card still resolves creator credit from its place identity");
-  // RailCard owns body activation on its article, including keyboard activation;
-  // `href` is intentionally consumed by the click handler rather than emitted as
-  // a nested anchor around four in-card controls. The raw server markup should
-  // therefore stay button-shaped and the inert credit must not introduce a link.
-  ok(eventWithCreator.includes('role="button"') && !eventWithCreator.includes('href="/florida-events/scream-a-geddon'),
-    "the event remains a body-activatable RailCard without nesting its detail href around creator credit");
-}
-
-// VideoFacade must start as Wayfind-owned markup only. The official third-party
-// iframe appears after a reader action, which renderToStaticMarkup cannot fire.
-// Known video URLs show a visible SVG play control. Ambiguous Instagram /p/
-// posts retain a distinct post control without claiming they are videos.
-const videoFacadeModule = await load("app/components/VideoFacade.js");
-const VideoFacade = videoFacadeModule.default;
-const playbackDetailsModule = await load("app/components/CreatorPlaybackDetails.js");
-const CreatorPlaybackDetails = playbackDetailsModule.default;
-{
-  const reel = renderToStaticMarkup(createElement(VideoFacade, {
-    platform: "instagram", url: "https://www.instagram.com/reel/Dc2WqU-xuCD/",
-    label: "@funtampa's post about Scream-A-Geddon",
-  }));
-  const post = renderToStaticMarkup(createElement(VideoFacade, {
-    platform: "instagram", url: "https://www.instagram.com/p/Dc_KiM5xqhv/",
-    label: "@flacoffeefestival's post about Florida Coffee Festival",
-  }));
-  ok(reel.includes('aria-label="Play in Wayfind: @funtampa') && reel.includes("data-creator-play-icon") && !reel.includes("◎"),
-    "an Instagram reel has a visible SVG play triangle and an in-app play label");
-  ok(!reel.includes("<iframe") && !reel.includes("instagram.com/reel/Dc2WqU-xuCD/embed"),
-    "a reel facade makes no Instagram iframe request before the reader clicks");
-  ok(post.includes('aria-label="View post: @flacoffeefestival') && post.includes("data-creator-post-icon") && !post.includes("data-creator-play-icon"),
-    "an Instagram /p/ initially renders View with no video-only play mark");
-  ok(!post.includes("<iframe") && !post.includes("instagram.com/p/Dc_KiM5xqhv/embed"),
-    "a /p/ facade makes no Instagram iframe request before the reader clicks");
-
-  const grouped = renderToStaticMarkup(createElement(CreatorPlaybackDetails, {
-    details: createElement("a", { href: "https://www.instagram.com/reel/example/" }, "Creator's original post"),
-  }, createElement(VideoFacade, {
-    platform: "instagram", url: "https://www.instagram.com/reel/Dc2WqU-xuCD/",
-    label: "creator post", coverTitle: "A premium cover", coverCity: "Sarasota",
-  })));
-  ok(grouped.includes("data-creator-playback-details") && grouped.includes('aria-expanded="true"') && grouped.includes("Creator&#x27;s original post"),
-    "playback Details starts expanded in server markup with its attribution link");
-  ok(!grouped.includes("<iframe") && grouped.includes("aspect-ratio:3 / 4"),
-    "a premium poster keeps its 3:4 cover before interaction and still creates no eager iframe");
-
-  let open = true;
-  let playing = false;
-  videoFacadeModule.startCreatorPlayback(
-    (value) => { playing = value; },
-    () => { open = playbackDetailsModule.playbackDetailsReducer(open, "play"); },
-  );
-  ok(playing === true && open === false, "the real facade Play handler starts playback and collapses Details");
-  open = playbackDetailsModule.playbackDetailsReducer(open, "toggle");
-  ok(open === true, "the executed Details transition reopens the supporting content");
-
-  const facadeSource = readFileSync(path.join(REPO, "app/components/VideoFacade.js"), "utf8");
-  const playerSource = readFileSync(path.join(REPO, "app/components/CreatorVideoPlayer.js"), "utf8");
-  ok(/if \(play\)[\s\S]*?<CreatorVideoPlayer/.test(facadeSource) && /aspectRatio: platform === "youtube" \? "16 \/ 9" : "9 \/ 16"/.test(playerSource),
-    "the facade delegates to the shared player with portrait social and landscape YouTube frames");
 }
 
 // v7.05 — THE FOUR INTENT RAILS. IntentRailBody is the newest member of the
@@ -252,55 +165,9 @@ for (const [label, props] of INTENT_CASES) {
     "event discovery remains connected through home.js and its full Events screen");
 }
 
-// ── v8.92 — <DateNightRails>, the EXTRACTION, actually CALLED ───────────────
-//
-// CLAUDE.md's extraction rule: moving rendering code between modules is the
-// most dangerous refactor in this repo, and it ships green through every
-// source-as-text guard because nothing calls the component. #486 cost hours of
-// production on exactly this. So the newly extracted component is rendered here
-// across the two prop shapes that exist — the DROP (every card handler live)
-// and the PAGE (none of them, the card's own href is the answer) — plus the
-// degenerate shapes a real homepage passes before a pin resolves.
-//
-// WHAT THIS PROVES AND WHAT IT DOES NOT. renderToStaticMarkup does not run
-// effects, so this executes the module, the hook order, the memo key and the
-// skeleton / inactive branches. It does NOT reach the rails.map() branch, which
-// needs a resolved fetch. That branch's prop pairing is asserted statically by
-// check-card-actions (which reads this exact call site) and its data by
-// test-date-night-intent, which EXECUTES the composer. Naming the gap is the
-// point — a weaker check that reads as proof is worse than no check.
-const DateNightRails = (await load("app/components/DateNightRails.js")).default;
-const DN_CASES = [
-  ["the DROP shape — every handler live", {
-    active: true, center: CENTER, city: "Bradenton", onTrack: () => {}, onOpenPlace: () => {},
-    isSaved: () => false, isOnTrip: () => false, isLiked: () => false, isDisliked: () => false,
-    onSave: () => {}, onItinerary: () => {}, onLike: () => {}, onDislike: () => {}, onShare: () => {},
-  }],
-  ["the PAGE shape — no handlers, the card href is the answer", { active: true, center: CENTER, city: "Sarasota" }],
-  ["closed drop", { active: false, center: CENTER, city: "Bradenton" }],
-  ["no pin yet", { active: true, center: null, city: "" }],
-  ["a half-resolved center", { active: true, center: { lat: 27.5, lng: null }, city: "Tampa" }],
-  ["the legacy map shape (liked/disliked objects, not predicates)", {
-    active: true, center: CENTER, city: "Tampa", liked: {}, disliked: {},
-  }],
-  ["no props at all — every default has to be total", {}],
-];
-for (const [label, props] of DN_CASES) {
-  let err = null, html = "";
-  try { html = renderToStaticMarkup(createElement(DateNightRails, props)); } catch (e) { err = e; }
-  ok(!err, `DateNightRails renders with ${label} — threw: ${err && err.message}`);
-  if (!err) ok(typeof html === "string", `DateNightRails returned markup (or null) with ${label}`);
-}
-{
-  const open = renderToStaticMarkup(createElement(DateNightRails, { active: true, center: CENTER, city: "Bradenton" }));
-  const closed = renderToStaticMarkup(createElement(DateNightRails, { active: false, center: CENTER, city: "Bradenton" }));
-  ok(/aria-busy="true"/.test(open), "an OPEN drop paints the ranking skeleton, not an empty box — 'empty' must never read as 'still ranking'");
-  ok(closed === "", "a CLOSED drop renders nothing at all — the lazy mount is what keeps the homepage free of it");
-}
-
 if (fail.length) {
   console.error("test-home-rails-render-smoke: FAIL");
   fail.forEach((f) => console.error("  - " + f));
   process.exit(1);
 }
-console.log(`test-home-rails-render-smoke: OK — ${pass} assertions; BestNearby, RailCard, VideoFacade, IntentRailBody and DateNightRails were CALLED across ${CASES.length + RAIL_CASES.length + INTENT_CASES.length + DN_CASES.length + 6} prop shapes, which is the only check that separates "the source reads right" from "the component runs"`);
+console.log(`test-home-rails-render-smoke: OK — ${pass} assertions; BestNearby, RailCard and IntentRailBody were CALLED across ${CASES.length + RAIL_CASES.length + INTENT_CASES.length + 1} prop shapes, which is the only check that separates "the source reads right" from "the component runs"`);

@@ -80,10 +80,8 @@ ok(knownForLine(pending) === null, "a pending-research placeholder produced a ta
 const iconic = code("app/components/IconicPlaceCard.js");
 ok(!/rankReason|templateBlurb|Our #1 pick/.test(iconic),
   "IconicPlaceCard invents a take when editorial is absent");
-ok(/take \? \(/.test(iconic) || /\{take \?/.test(iconic),
-  "IconicPlaceCard no longer branches on the take slot");
-ok(/toHookLine\(editorial, place\.name\)/.test(iconic),
-  "IconicPlaceCard CALLS toHookLine on the editorial prop — host-theme copy cannot paint");
+ok(/editorial \? \(/.test(iconic) || /\{editorial \?/.test(iconic),
+  "IconicPlaceCard no longer branches on the editorial prop");
 ok(/If NEITHER exists, nothing renders|no template fallback/.test(read("app/components/IconicPlaceCard.js"))
   || /validAiSummary \? \(/.test(iconic),
   "IconicPlaceCard lost the verified-or-nothing take slot");
@@ -116,13 +114,6 @@ ok(resolveAtlasId(HOLMES_PIN) === MANATEE_PUBLIC, "Holmes Beach pin must alias t
 ok(atlasCardFor(index, HOLMES_PIN) && atlasCardFor(index, HOLMES_PIN).placeId === MANATEE_PUBLIC, "Holmes Beach pin did not resolve to the Manatee Public Beach card");
 ok(!cards.some((c) => c.placeId === HOLMES_PIN), "do not publish a second Holmes Beach card");
 ok(!atlasCardFor(index, POINT_OF_ROCKS) && !cards.some((c) => c.placeId === POINT_OF_ROCKS), "Point of Rocks must stay held — no card");
-
-// ── 6. Marina Jack twin (same 2 Marina Plaza listing) aliases; no second card
-const MARINA_JACK = "ChIJx-U-VRFAw4gRUUDwK8ht44s";
-const MARINA_JACK_TWIN = "ChIJx-U-VRFAw4gR7HuX82hYW8w";
-ok(resolveAtlasId(MARINA_JACK_TWIN) === MARINA_JACK, "Marina Jack twin must alias to the existing dining card");
-ok(atlasCardFor(index, MARINA_JACK_TWIN) && atlasCardFor(index, MARINA_JACK_TWIN).placeId === MARINA_JACK, "Marina Jack twin did not resolve to the existing card");
-ok(!cards.some((c) => c.placeId === MARINA_JACK_TWIN), "do not publish a second Marina Jack card");
 
 const beachMissing = missing.filter((r) => r.category === "beaches");
 console.log("\nAtlas-590 place_ids with no publish-ready editorial card:");

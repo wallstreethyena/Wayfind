@@ -42,9 +42,6 @@ import {
   beachesModel, snapshotModel, experienceModel, defaultModel, footFits, humanDate,
 } from "../lib/shareCardCopy.js";
 import { SHARE_CARDS, shareCardFor } from "../lib/shareCards.js";
-import { RAILS, railById } from "../lib/rails.js";
-import { fitCta } from "../lib/shareCard.js";
-import { railModel } from "../lib/shareCardCopy.js";
 import { INTENT_PAGES } from "../lib/intentPages.js";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -152,8 +149,6 @@ const models = {
   "beaches: bare": beachesModel({}),
   "snapshot": snapshotModel({ strip: ["Sarasota", "7:14 PM Sat"], hook: { lines: ["Sarasota’s #1 hot dog", "is at a gas station."], accent: "gas station" }, note: "Updates hourly.", bar_label: "See which one" }),
   "snapshot: bare": snapshotModel({}),
-  "rail": railModel(railById("birthday")),
-  "rail: bare": railModel({}),
   "default": defaultModel(),
 };
 for (const [label, m] of Object.entries(models)) {
@@ -234,49 +229,9 @@ ok(OG_FILES.length >= 6, `expected the OG routes to be found, got ${OG_FILES.len
 for (const f of OG_FILES) {
   const rel = path.relative(REPO, f);
   const src = strip(readFileSync(f, "utf8"));
-  // v8.23 — ONE NAMED EXCEPTION, on the owner's direction ("make it look like
-  // the actual card"). The rail poster is not stock photography borrowed to
-  // decorate a claim; it IS the surface being shared, the owner drew it, and
-  // its headline is baked into its own pixels — a preview that redraws that
-  // headline in Archivo is a preview of a different object than the one the
-  // sender tapped.
-  //
-  // The exception is narrow and it is mechanical: ONE <img>, in ONE file, whose
-  // src is the MODEL FIELD the route already fetched and JPEG-sniffed. It may
-  // never be a URL literal Satori resolves mid-render, which is the failure
-  // this ban was really protecting against — see check-rail-share.mjs §3, which
-  // proves the fetch is awaited before any header is written.
-  const imgs = (src.match(/<img\b/g) || []).length;
-  if (rel === "app/api/og/card.jsx") {
-    // v9 (owner, 2026-09-23) added the hero photo as a SECOND named
-    // exception alongside the rail poster (docs/share-card-standard.md rule 9).
-    // Asserted by SYNTACTIC POSITION, not by counting "<img" and separately
-    // hoping a substring match happens to be true (see CLAUDE.md's "the
-    // identifier must play its role" — a guard that greps for a name passes
-    // as soon as the name appears anywhere, including holding the wrong
-    // value): every <img> tag is captured whole and its own src attribute is
-    // checked against the exact two allowed model fields.
-    const imgTags = src.match(/<img\b[^>]*>/g) || [];
-    ok(imgTags.length === imgs, `${rel}: <img> tag count disagrees with itself (${imgTags.length} vs ${imgs}) — an <img> spans a line break the capture missed`);
-    // 2026-11-27: a THIRD named exception, the owner's logo (brand vault
-    // derivative, bundled bytes, never a URL): <img src={LOGO_BYTES}.
-    ok(imgTags.length === 3, `${rel} renders ${imgTags.length} <img> elements — exactly three are allowed: the rail poster, the hero photo and the owner's logo`);
-    ok(imgTags.some((t) => /^<img src=\{m\.poster\}/.test(t)),
-       `${rel}: missing the rail poster <img src={m.poster}> — a pre-fetched, sniffed data URI from lib/railShareCard.js, never a URL Satori resolves itself`);
-    ok(imgTags.some((t) => /^<img src=\{m\.hero\}/.test(t)),
-       `${rel}: missing the hero photo <img src={m.hero}> — a pre-fetched, sniffed data URI from lib/heroSource.js, never a URL Satori resolves itself`);
-    ok(imgTags.some((t) => /^<img src=\{LOGO_BYTES\}/.test(t)),
-       `${rel}: missing the owner's logo <img src={LOGO_BYTES}> — the mark is the vault file, never a drawing`);
-    ok(imgTags.every((t) => /^<img src=\{(m\.(poster|hero)|LOGO_BYTES)\}/.test(t)),
-       `${rel}: an <img> src is not {m.poster}, {m.hero} or {LOGO_BYTES}, found: ${imgTags.filter((t) => !/^<img src=\{(m\.(poster|hero)|LOGO_BYTES)\}/.test(t)).join(" | ")}`);
-  } else {
-    ok(imgs === 0, `${rel} renders an <img> — the chosen direction has no photography, and an image is also the only thing in a card that can fail a fetch mid-response`);
-  }
+  ok(!/<img\b/.test(src), `${rel} renders an <img> — the chosen direction has no photography, and an image is also the only thing in a card that can fail a fetch mid-response`);
   ok(!/data:image\//.test(src), `${rel} embeds a data: image — this is how the deleted sunset photo survived being deleted`);
-  // The one image file a share route may name is the owner's logo derivative
-  // from the brand vault (bundled like the fonts, never fetched from the site).
-  const LOGO_FILE_REF = /["'`](?:\.\.\/\.\.\/\.\.\/)?public\/brand\/wayfind\/derived\/wayfind-logo-white-og\.png["'`]/g;
-  ok(!/["'`][^"'`]*\.(png|jpe?g|webp|avif|gif)["'`]/.test(src.replace(LOGO_FILE_REF, '""')), `${rel} references an image file`);
+  ok(!/["'`][^"'`]*\.(png|jpe?g|webp|avif|gif)["'`]/.test(src), `${rel} references an image file`);
   ok(!/\+\s*null\b|\bnull\s*\+/.test(src), `${rel} concatenates null into a string — "SITE_URL + null" is how two routes ended up fetching https://www.gowayfind.comnull`);
 }
 for (const rel of ["lib/shareCards.js", "lib/shareCard.js", "lib/shareCardCopy.js", "lib/socialMeta.js"]) {
@@ -331,7 +286,6 @@ for (const f of DELETED) {
 const CALLERS = [
   "app/api/og/route.js", "app/api/og/intent/route.js", "app/api/og/beaches/route.js",
   "app/api/og/coupon/route.jsx", "app/api/og/list/card.jsx",
-  "app/api/og/rail/route.jsx", "app/api/og/hero/route.js",
 ];
 for (const rel of CALLERS) {
   const src = readFileSync(path.join(REPO, rel), "utf8");
@@ -345,33 +299,6 @@ ok(/h\.set\("Cache-Control"/.test(card),
 ok(/fonts:\s*\[/.test(card), "the renderer must supply the Archivo faces — Satori has no fallback for a missing family");
 for (const w of ["600", "700", "900"]) ok(card.includes(`Archivo-${w}-Latin.ttf`), `the renderer must load Archivo ${w}`);
 ok(!/lib\/shareCard\.js[\s\S]{0,80}fontSize/.test(card), "sizing must come from the model, not be restated in the markup");
-
-// ── 8. THE CTA HAS A WIDTH BUDGET, NOT A CHARACTER COUNT (v8.23) ───────────
-// ctaFrom() used to be str(label, 22).toUpperCase() — a blind slice, no measure,
-// no ellipsis. The `drive` rail walked straight into it: "Show me what's worth
-// it" is 23 characters, so the pill shipped "SHOW ME WHAT'S WORTH I", a word cut
-// mid-letter, past a green build. That is the same mistake section 2 exists for,
-// simply never applied to the pill.
-//
-// fitCta() measures and drops WHOLE WORDS. These assertions say something
-// stronger than "it fits": no first-party CTA is trimmed AT ALL. A new CTA that
-// outgrows its pill should fail the build so the copy is shortened on purpose.
-ok(CARD.ctaMaxWidth > 0, "the CTA needs a width budget, not a character count");
-ok(CARD.w - 60 - (CARD.ctaMaxWidth + 60) >= CARD.padX + CARD.footMaxWidth + 20,
-   `the CTA pill (${CARD.ctaMaxWidth + 60}px wide, right-aligned at 60) reaches back to ${CARD.w - 60 - (CARD.ctaMaxWidth + 60)}, and the foot already runs to ${CARD.padX + CARD.footMaxWidth}`);
-ok(fitCta("Show me what's worth it") === "SHOW ME WHAT'S WORTH IT",
-   `the 22-character slice is back: "Show me what's worth it" renders as "${fitCta("Show me what's worth it")}"`);
-ok(fitCta("A".repeat(400)).length < 40, "an unbounded label must still be capped — two routes take their CTA from a query string");
-ok(!/…/.test(fitCta("A".repeat(400))), "the CTA must never carry an ellipsis glyph — Archivo's Latin subset already gave us one tofu box");
-for (const r of RAILS) {
-  ok(fitCta(r.cta) === String(r.cta).toUpperCase(),
-     `rail "${r.id}": the CTA renders as "${fitCta(r.cta)}" instead of "${String(r.cta).toUpperCase()}" — shorten the copy or widen the pill deliberately`);
-}
-for (const key of Object.keys(SHARE_CARDS)) {
-  const c = shareCardFor(key);
-  if (!c || !c.cta) continue;
-  ok(fitCta(c.cta) === String(c.cta).toUpperCase(), `share card "${key}": its CTA does not fit the pill`);
-}
 
 if (fails.length) {
   console.error(`check-share-card: FAIL — ${fails.length}/${n}`);

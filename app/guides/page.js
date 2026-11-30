@@ -1,31 +1,15 @@
-import ReturnToWayfind from "../components/ReturnToWayfind";
-import SeasonalSearchNav from "../components/SeasonalSearchNav";
-import ShareButton from "../components/ShareButton";
 // v4.18 — Guides hub. A browsable index so humans and crawlers reach every
 // guide from one internally linked page, strengthening the authority flow.
 import { GUIDES } from "../../lib/guides";
-import { FLORIDA_CITY_GUIDES } from "../../lib/guidesCoverage2026";
-import { guideHero } from "../../lib/guideHero";
-import { guideRegions } from "../../lib/guideIndex";
-import { currentGuides, pastGuides } from "../../lib/guideLifecycle";
-import { STANDALONE_GUIDE_INDEX } from "../../lib/guideDedicatedRoutes";
-import styles from "./guides.module.css";
 import { SITE_URL } from "../../lib/site";
-import { pageShareUrl } from "../../lib/pageShareUrl";
 import { experienceGoUrl } from "../../lib/affiliates";
 import HubConversion from "../components/HubConversion";
-import GuideFigure from "../components/GuideFigure";
-import PhotoCreditLink from "../components/PhotoCreditLink";
-
-// Re-evaluate hourly so a dated guide leaves the hub the morning after its
-// last day (lib/guideLifecycle.js) instead of waiting for the next deploy.
-export const revalidate = 3600;
 
 const _ogGuides = SITE_URL + "/api/og?t=" + encodeURIComponent("Florida travel guides, written by a local");
 export const metadata = {
   title: "Florida Travel Guides | Wayfind",
   description: "Honest, local-written guides to Orlando, Sarasota, and Tampa Bay: where to eat, what's worth booking, and the mistakes to skip.",
-  openGraph: { type: "website", title: "Florida Travel Guides", description: "Honest, local-written guides to Orlando, Sarasota, and Tampa Bay: where to eat, what's worth booking, and the mistakes to skip.", url: SITE_URL + "/guides", siteName: "Wayfind", images: [{ url: _ogGuides, width: 1200, height: 630 }] },
+  openGraph: { title: "Florida Travel Guides", description: "Honest, local-written guides to Orlando, Sarasota, and Tampa Bay: where to eat, what's worth booking, and the mistakes to skip.", url: SITE_URL + "/guides", siteName: "Wayfind", images: [{ url: _ogGuides, width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", title: "Florida Travel Guides", images: [_ogGuides] },
   alternates: { canonical: SITE_URL + "/guides" },
 };
@@ -44,83 +28,26 @@ const S = {
 };
 
 export default function GuidesHub() {
-  // Current guides only. Anything that already happened lives on /guides/past
-  // (owner, 2026-09-23); its article URL is untouched.
-  const regions = guideRegions(currentGuides(GUIDES));
-  const standalonePast = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]);
-  const pastCount = pastGuides(GUIDES).length;
+  const regions = {};
+  for (const [slug, g] of Object.entries(GUIDES)) {
+    const r = g.region || "Orlando";
+    (regions[r] = regions[r] || []).push({ slug, ...g });
+  }
+  const order = ["Sarasota", "Orlando", "Tampa"];
   return (
-    <div className={styles.page}>
-      {/* v8.22 (owner, live /guides: "there is nothing on this page that makes
-          it easy to go back to the main page"). This hub renders OUTSIDE the
-          app shell — no nav, no logo — so a reader who landed here from search
-          or a card had no visible door home. Same chip language the app's
-          standalone screens use. */}
-      <ReturnToWayfind style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "#161B22", border: "1px solid #21262D", color: "#FF8A3D", fontSize: 13.5, fontWeight: 800, textDecoration: "none", marginBottom: 18 }} />
-      <header className={styles.header}>
-        <p className={styles.eyebrow}>The Wayfind journal</p>
-        <h1>Florida guides.<br />Better days out.</h1>
-        <p className={styles.lead}>Florida travel guides for the way you want to spend your day. Find a beach, compare a night out, or plan a weekend around something worth going to.</p>
-        <div style={{ margin: "0 0 18px" }}>
-          <ShareButton
-            url={pageShareUrl("/guides")}
-            title="Florida guides from Wayfind"
-            text="Florida guides for better days out: beaches, nights out and weekends worth planning. On Wayfind."
-            label="Share"
-            tone="dark"
-            event="page_share"
-            meta={{ surface: "guides_index", placement: "header" }}
-          />
-        </div>
-        <p className={styles.description}>Want fresh stories and local finds? <a style={S.link} href="https://blog.gowayfind.com/">Read the Wayfind Blog</a>.</p>
-        <nav className={styles.regions} aria-label="Browse guides by destination">
-          {regions.map(({ region }, i) => <a key={region} href={"#destination-" + i}>{region}</a>)}
-        </nav>
-      </header>
-      <section className={styles.section} aria-labelledby="seasonal-guide-title">
-        <div className={styles.sectionHead}><h2 id="seasonal-guide-title">Florida by season</h2></div>
-        <SeasonalSearchNav />
-      </section>
-      <section className={styles.section} aria-labelledby="city-guide-title">
-        <div className={styles.sectionHead}><h2 id="city-guide-title">Start with your city</h2></div>
-        <nav className={styles.regions} aria-label="Guides for every Florida coverage area">
-          {Object.entries(FLORIDA_CITY_GUIDES).map(([city, slug]) => <a key={city} href={"/guides/" + slug}>{city.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")}</a>)}
-        </nav>
-      </section>
-      {regions.map(({ region, guides }, i) => (
-        <section key={region} id={"destination-" + i} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <h2>{region}</h2><span>{guides.length} {guides.length === 1 ? "guide" : "guides"}</span>
-          </div>
-          <div className={styles.grid}>
-          {guides.map((g) => {
-            const art = guideHero(g.slug);
-            const hasImage = Boolean(art?.src);
-            const imageCaption = art?.cardCaption || art?.caption || null;
-            return <article key={g.slug} className={`${styles.card} ${hasImage ? "" : styles.cardWithoutMedia}`} data-guide-card={g.slug}><a href={"/guides/" + g.slug} className={styles.cardLink}>
-              {/* Wayfind Guide Visual Standard (docs/design/guide-visual-standard.md,
-                  GVS-1: index card = 16:10). The caption/credit note below stays its
-                  own hand-rolled markup — GuideFigure only owns the photo box here,
-                  since the credit line must sit OUTSIDE this clickable <a>. */}
-              {hasImage ? <GuideFigure role="card" image={{ ...art, position: art.position || "center" }} showCaption={false} /> : null}
-              <div className={styles.cardBody}>
-                <p className={styles.cardRegion}>{region}</p>
-                <h3>{g.title}</h3>
-                <p className={styles.description}>{g.description}</p>
-                <span className={styles.read}>Explore the guide <span aria-hidden="true">↗</span></span>
-              </div>
+    <main style={S.page}>
+      <div style={S.kicker}>Wayfind Guides</div>
+      <h1 style={S.h1}>Florida Travel Guides</h1>
+      <p style={S.sub}>Written like a local would tell you: what earns your time, what to order, and what to skip. Every guide links into the Wayfind app for live hours and directions.</p>
+      {order.filter((r) => regions[r]).map((r) => (
+        <section key={r}>
+          <div style={S.region}>{r}</div>
+          {regions[r].map((g) => (
+            <a key={g.slug} href={"/guides/" + g.slug} style={S.card}>
+              <p style={S.t}>{g.title}</p>
+              <p style={S.d}>{g.description}</p>
             </a>
-              {imageCaption || art?.credit || art?.license ? <div className={styles.imageNote}>
-                {imageCaption ? <p className={styles.cardCaption}>{imageCaption}{art.fullFrame ? " Full frame. Source license retained." : art.modificationNotice ? " Resized; display crop. Source license retained." : ""}</p> : null}
-                {art?.credit || art?.license ? <p className={styles.credit}>
-                  {art.credit ? <PhotoCreditLink href={art.source}>Image: {art.credit}</PhotoCreditLink> : null}
-                  {art.credit && art.license ? " · " : ""}
-                  {art.license ? <PhotoCreditLink href={art.licenseUrl || art.source}>{art.license}</PhotoCreditLink> : null}
-                </p> : null}
-              </div> : null}
-            </article>;
-          })}
-          </div>
+          ))}
         </section>
       ))}
       {/* The hub's one primary CTA. Orlando is not an arbitrary pick: it is the
@@ -137,7 +64,7 @@ export default function GuidesHub() {
         category="tours"
         cta={{
           label: "See tours & tickets in Orlando",
-          href: experienceGoUrl("things to do", "Orlando", "guides_hub", null, { surface: "guides_hub" }),
+          href: experienceGoUrl("things to do", "Orlando", "guides_hub"),
           provider: "viator",
           offerId: "guides_hub:orlando",
           monetized: true,
@@ -146,16 +73,7 @@ export default function GuidesHub() {
         }}
         next={{ label: "Read the Orlando guide", href: "/guides/things-to-do-orlando-not-theme-parks" }}
       />
-      {pastCount || standalonePast.length ? (
-        <section className={styles.section} aria-labelledby="guides-past-title" data-guides-past-link>
-          <div className={styles.sectionHead}>
-            <h2 id="guides-past-title">Already happened</h2><span>{pastCount} {pastCount === 1 ? "guide" : "guides"}</span>
-          </div>
-          <p className={styles.description}>Event weekends and seasonal editions that have wrapped. <a href="/guides/past" style={S.link}>See past guides</a></p>
-          {standalonePast.map(({ slug, label }) => <p key={slug} className={styles.description}><a href={`/guides/${slug}`} style={S.link}>{label}</a></p>)}
-        </section>
-      ) : null}
       <p style={S.foot}>Planning around a specific spot? <a href="/" style={S.link}>Open Wayfind</a> and search it, or start with what each city is known for: <a href="/culture/orlando" style={S.link}>Orlando</a>, <a href="/culture/sarasota" style={S.link}>Sarasota</a>, <a href="/culture/tampa" style={S.link}>Tampa</a>.</p>
-    </div>
+    </main>
   );
 }

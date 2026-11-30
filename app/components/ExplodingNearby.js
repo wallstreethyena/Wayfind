@@ -1,7 +1,6 @@
 "use client";
-import { openShareFlow } from "../../lib/shareFlow.js";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import RailCard, { RailNav, RailDots } from "./RailCard";
 import { C, directionsUrl } from "./kit";
 import { tbPhotoUrl } from "../../lib/todaysBest.js";
@@ -11,48 +10,13 @@ import { markExplodingInteraction, noteExplodingReturn } from "../../lib/explodi
 import useMissingPlacePhotos from "./useMissingPlacePhotos";
 import { loadProvidedTrendList } from "../../lib/explodingLaunchSearch.js";
 import { nowContext } from "../../lib/nowContext.js";
-import { gateOutdoor, coarseCat } from "../../lib/ranking.js";
-import { topPickAward } from "../../lib/topPickAward.js";
-import { explodingUiErrorCopy, explodingUiStatus, needsOwnerFloor, shouldPaintExplodingEmpty, UNAVAILABLE_COPY } from "../../lib/explodingNearbyServe.js";
-import { settleLoad } from "../../lib/loadState.js";
-import { useCuratorPicks, applyCuratorPicksRanked } from "../../lib/curatorPicks.js";
-
-// v8.57 — THE TRENDS WALK MUST REACH A DECISION.
-//
-// This rail had a .catch() and no clock. A .catch() fires on a REJECTION;
-// production's failure was the other one — /api/places/search black-holed
-// behind an upstream 429, so the promise never settled, .then and .catch both
-// never ran, and status stayed "loading" forever. The retry control below is
-// gated behind that same catch, so the reader could not even retry: the only
-// exit was closing the sheet. See lib/loadState.js for the doctrine and
-// scripts/check-no-stuck-loading.mjs section 5, which now red-proves that a
-// .catch() cannot catch a hang.
-//
-// 14s, not loadState's 12s default: this walk is a MULTI-STEP search that
-// streams partials (onPartial below), so it is legitimately slower than the
-// single-RPC rails the 12s default was tuned for. Still far short of the ~30s
-// at which a reader has already decided the site is broken.
-export const TRENDS_LOAD_TIMEOUT_MS = 14000;
-
-// v8.27 (owner, 2026-08-20, on a screenshot of the ramen card: "these pills are
-// too long"). "One of the best nearby places to try it" is 39 characters — it
-// wrapped the pill to two lines on a 390px phone and pushed the card's real
-// content down. The CLAIM is unchanged and still gated by
-// LAUNCH_LEAD_MIN_REVIEWS / LAUNCH_LEAD_MIN_SCORE; only its wording is shorter.
-// It reads under the trend heading, which already names the thing.
-export const LEAD_AWARD_LABEL = "Top nearby pick";
+import { gateOutdoor } from "../../lib/ranking.js";
 
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 const prettyType = (t) => {
   const s = String(t || "").replace(/_/g, " ").trim();
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 };
-
-// The shown score: the stamped governed_score once the owner's pick is applied
-// (lib/curatorPicks.js), else the walk's own governedScore. Null stays null.
-const shownScore = (p) => (Number.isFinite(p.governed_score) ? p.governed_score : p.governedScore);
-// Mirror governedScore into the keys stampOwnerPick bumps (wfScore + governed_score).
-const mirrorScore = (p) => (Number.isFinite(p.governedScore) && !Number.isFinite(p.governed_score) ? { ...p, wfScore: p.governedScore, governed_score: p.governedScore } : p);
 
 function asPlace(p, photoRef) {
   return {
@@ -68,7 +32,7 @@ function asPlace(p, photoRef) {
     types: p.types || [],
     photo: tbPhotoUrl(photoRef || p.photoRef, 720),
     photos: (photoRef || p.photoRef) ? [tbPhotoUrl(photoRef || p.photoRef, 720)] : [],
-    wfScore: shownScore(p),
+    wfScore: p.governedScore,
     distMi: p.distanceMi,
   };
 }
@@ -81,26 +45,17 @@ function evidenceChip(p) {
   return null;
 }
 
-function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlace, onFindSimilar, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlace, onFindSimilar, isSaved, liked, disliked, onSave, onLike, onDislike, onShare }) {
   const railSeen = useRef(false);
   const primary = trend.matches[0];
   const more = trend.matches.slice(1);
-  // v8.39 — derived from the ROWS, with `provenCount` only as a hint. The
-  // producer and the renderer are two modules and a cached payload apart; a
-  // count that disagreed with its own list is how a rail ends up claiming a
-  // number it cannot show. Counting the rendered rows cannot drift.
-  const provenCount = trend.matches.filter((p) => p.trendProof !== "category").length;
-  const nearbyCount = trend.matches.length - provenCount;
-  // What the extra cards ARE, named from the rows themselves: one venue type
-  // if they agree, the honest generic if they do not.
-  const nearbyTypes = new Set(trend.matches.filter((p) => p.trendProof === "category").map((p) => prettyType(p.primaryType || p.category).toLowerCase()));
-  const nearbyNoun = nearbyTypes.size === 1 ? [...nearbyTypes][0] + "s" : "places";
   if (!primary) return null;
 
   const card = (p, rank, additional) => {
     const place = asPlace(p, photoRefFor(p));
     const facts = [
       p.reviews ? compact(p.reviews) + " reviews" : null,
+      Number.isFinite(p.distanceMi) ? (p.distanceMi < 10 ? p.distanceMi.toFixed(1) : Math.round(p.distanceMi)) + " mi" : null,
       // v7.12 (owner): every place card carries the price when it is verified.
       priceLabel(p.priceLevel),
     ].filter(Boolean);
@@ -109,31 +64,11 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
       // v7.12 (owner): chips are CONTROLS, not decoration — the trend chip
       // runs the app's real search for the trend, which is exactly "identify
       // other place cards similar".
-      // v8.22 (owner: "these pills are very long winded — we should just say
-      // trending"). The section header directly above already names the trend
-      // in full ("6 spots for functional smoothies…"), so the pill repeating
-      // it was pure noise and forced a cut-off. One word on the pill; the full
-      // trend stays in the title for hover/screen readers.
-      // v8.39 — THE CHIP SAYS WHAT THIS CARD PROVED, NOT WHAT THE RAIL IS ABOUT.
-      //
-      // A "🔥 Trending" chip on a card asserts that THIS place offers the
-      // trend. That is true of an offering-proven match (a discriminating
-      // Google type, or the venue's own name) and it is NOT true of a
-      // categorical one — the right kind of venue nearby, returned by Google
-      // for this query, proven as nothing more. Giving both the same chip
-      // would launder the second into the first, which is the whole reason
-      // the tier exists. So the categorical card names its VENUE instead, and
-      // the find-similar search it runs is the venue type, not the trend.
-      p.trendProof === "category"
-        ? { key: "nearby-type", icon: "📍", label: prettyType(p.primaryType || p.category), title: prettyType(p.primaryType || p.category) + " nearby — not verified for " + trend.label, onClick: onFindSimilar ? () => {
-            onMeaningful("trend_find_similar", place, { concept_key: trend.conceptKey, query: prettyType(p.primaryType || p.category), proof: "category" });
-            onFindSimilar(prettyType(p.primaryType || p.category));
-          } : undefined }
-        : { key: "exploding-trend", icon: "🔥", label: "Trending", title: "Trending: " + trend.label, onClick: onFindSimilar ? () => {
-            onMeaningful("trend_find_similar", place, { concept_key: trend.conceptKey, query: trend.label, proof: "offering" });
-            onFindSimilar(trend.label);
-          } : undefined },
-      p.hasCreatorVideo ? { key: "creator-video", icon: "👤", label: "Creator post" } : null,
+      { key: "exploding-trend", icon: "🔥", label: "Trending: " + trend.label + " ›", onClick: onFindSimilar ? () => {
+        onMeaningful("trend_find_similar", place, { concept_key: trend.conceptKey, query: trend.label });
+        onFindSimilar(trend.label);
+      } : undefined },
+      p.hasCreatorVideo ? { key: "creator-video", icon: "🎬", label: "Creator video" } : null,
     ].filter(Boolean);
     const directionHref = directionsUrl(place);
     return (
@@ -144,34 +79,32 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
         title={p.name}
         eyebrow={prettyType(p.primaryType || p.category)}
         rank={rank}
-        score={toDisplayScore(shownScore(p))}
+        score={toDisplayScore(p.governedScore)}
         facts={facts}
-        award={!additional ? topPickAward({ category: coarseCat(place) || prettyType(p.primaryType || p.category) || "nearby", rank }) : null}
+        award={!additional ? { tone: 1, icon: "🏆", label: "One of the best nearby places to try it" } : null}
         chips={chips}
         take={p.editorialHook || null}
-        cta={null}
+        cta={directionHref ? {
+          label: "Directions ↗",
+          href: directionHref,
+          external: true,
+          onClick: () => onMeaningful("directions", place, { concept_key: trend.conceptKey, trend_position: index + 1, card_position: rank }),
+        } : null}
         ariaLabel={"Open " + p.name + " for " + trend.label}
-        // v8.29.2 — the row itself, so an unwired caller still gets a working
-        // thumb from lib/cardActions instead of a button that does nothing.
-        place={place}
         saved={!!(isSaved && isSaved(place))}
-        liked={!!(liked && liked[p.id]) || !!(isLiked && isLiked(p.id))}
-        disliked={!!(disliked && disliked[p.id]) || !!(isDisliked && isDisliked(p.id))}
+        liked={!!(liked && liked[p.id])}
+        disliked={!!(disliked && disliked[p.id])}
         onOpen={() => {
           onMeaningful(additional ? "additional_trend_place_click" : "primary_trend_card_click", place, { concept_key: trend.conceptKey, trend_position: index + 1, card_position: rank });
           try { onLog && onLog("place_detail_view", place, { surface: "exploding_nearby", concept_key: trend.conceptKey, card_position: rank }); } catch (e) {}
           if (onOpenPlace) onOpenPlace(place);
         }}
-        onSave={onSave ? (e) => {
+        onSave={(e) => {
           onMeaningful("trend_card_save", place, { concept_key: trend.conceptKey, card_position: rank });
-          onSave(e, place);
-        } : undefined}
-        // v8.29.2 — CONDITIONAL, not swallowing. `(e) => { if (onLike) ... }`
-        // is always a function, so RailCard could not tell a wired caller from
-        // an unwired one and rendered a live button over a no-op. undefined is
-        // the honest value, and it is what lets the card's own fallback run.
-        onLike={onLike ? (e) => onLike(e, place) : undefined}
-        onDislike={onDislike ? (e) => onDislike(e, place) : undefined}
+          if (onSave) onSave(e, place);
+        }}
+        onLike={(e) => { if (onLike) onLike(e, place); }}
+        onDislike={(e) => { if (onDislike) onDislike(e, place); }}
         onShare={() => {
           onMeaningful("trend_card_share", place, { concept_key: trend.conceptKey, card_position: rank });
           try { onLog && onLog("share", place, { surface: "exploding_nearby", kind: "place", concept_key: trend.conceptKey, card_position: rank }); } catch (e) {}
@@ -181,13 +114,16 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
     );
   };
 
-  const shareTrend = () => {
+  const shareTrend = async () => {
     const place = asPlace(primary, photoRefFor(primary));
     onMeaningful("share", place, { surface: "exploding_nearby", share_kind: "trend", concept_key: trend.conceptKey });
     const title = "🔥 " + trend.headline;
     const text = `${title}. ${primary.name} is one of Wayfind's best nearby places to try it.`;
     const url = typeof window !== "undefined" ? window.location.href : "";
-    openShareFlow({ title, text, url });
+    try {
+      if (navigator.share) await navigator.share({ title, text, url });
+      else if (navigator.clipboard) await navigator.clipboard.writeText(text + (url ? " " + url : ""));
+    } catch (e) {}
   };
 
   return (
@@ -208,22 +144,8 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
           make sure the user knows it has more." ONE rail holds every verified
           match, best governed score first; the primary card keeps its award
           band inside the rail, and RailDots is the there-is-more bubble. */}
-      {/* v8.39 — THE COUNT LINE COUNTS ONLY WHAT THE RAIL CAN CLAIM.
-          This read `count={trend.matches.length}` with unit "spots for <trend>",
-          which was exact while every card was offering-proven. Now that a rail
-          can carry categorical venues behind its proven ones, the same line
-          would call twelve burger restaurants twelve smash-burger spots. The
-          headline number is the PROVEN count; the rest are described as what
-          they are, in the same breath, so nothing has to be discovered by
-          tapping. */}
       {more.length ? (
-        <RailNav
-          railId={"exploding-" + trend.conceptKey}
-          count={provenCount}
-          total={trend.matches.length}
-          unit={(provenCount === 1 ? "spot for " : "spots for ") + trend.label.toLowerCase()
-            + (nearbyCount ? ", plus " + nearbyCount + " more " + nearbyNoun + " nearby" : "")}
-        />
+        <RailNav railId={"exploding-" + trend.conceptKey} count={trend.matches.length} unit={"spots for " + trend.label.toLowerCase()} />
       ) : null}
       <div
         className="wf-rail wf-rail-exploding"
@@ -245,16 +167,9 @@ function TrendBlock({ trend, index, photoRefFor, onLog, onMeaningful, onOpenPlac
   );
 }
 
-export default function ExplodingNearby({ center, city, weather, active, hasRankedFallback = false, onVisibleIds, onOpenPlace, onFindSimilar, onLog, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+export default function ExplodingNearby({ center, city, weather, active, onVisibleIds, onOpenPlace, onFindSimilar, onLog, isSaved, liked, disliked, onSave, onLike, onDislike, onShare }) {
   const [result, setResult] = useState({ status: "loading", trends: [] });
   const [retry, setRetry] = useState(0);
-  const curatorPicks = useCuratorPicks();
-  // Owner picks applied BEFORE the gate/render; matches are score-ordered, so
-  // re-rank (lib/curatorPicks.js). Memoised so rows keep identity across renders.
-  const curatedTrends = useMemo(() => {
-    const raw = Array.isArray(result.trends) ? result.trends : [];
-    return raw.map((t) => (t && Array.isArray(t.matches) ? { ...t, matches: applyCuratorPicksRanked(t.matches.map(mirrorScore), curatorPicks) } : t));
-  }, [result.trends, curatorPicks]);
   const rootRef = useRef(null);
   const mountedAt = useRef(Date.now());
   const firstMeaningful = useRef(false);
@@ -264,88 +179,9 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
     if (!active || !center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) return;
     const ctrl = new AbortController();
     setResult({ status: "loading", trends: [] });
-    const apply = (body, { ownerFloorFailed = false } = {}) => {
-      const painted = explodingUiStatus({
-        status: body && body.status,
-        trends: body && body.trends,
-        error: body && body.error,
-        ownerFloorFailed,
-      });
-      setResult({ ...painted, partial: !!(body && body.partial), ownerFloorFailed });
-    };
-    const ownerFloor = async () => {
-      const u = new URL("/api/trends/nearby", typeof window !== "undefined" ? window.location.origin : "https://www.gowayfind.com");
-      u.searchParams.set("lat", String(center.lat));
-      u.searchParams.set("lng", String(center.lng));
-      // Its own clock: this runs on BOTH the success tail and the failure tail
-      // below, so an unbounded floor fetch would re-create the same hang one
-      // level down.
-      const res = await settleLoad(async () => {
-        const r = await fetch(u.toString(), { cache: "no-store", signal: ctrl.signal });
-        const body = await r.json().catch(() => null);
-        if (!r.ok) return { ok: false, body };
-        if (!body || typeof body.status !== "string") return { ok: false, body };
-        if (!["ok", "no_verified_inventory", "unsupported_location", "invalid_location"].includes(body.status)) {
-          return { ok: false, body };
-        }
-        return { ok: true, body };
-      }, { timeoutMs: TRENDS_LOAD_TIMEOUT_MS });
-      return res.ok ? res.data : { ok: false, body: null };
-    };
-    // settleLoad bounds the walk but does not cancel its underlying promise.
-    // Close this gate as soon as the bounded result resolves so a late batch
-    // cannot overwrite the terminal owner-floor decision with partial:true.
-    let primaryAccepting = true;
-    settleLoad(() => loadProvidedTrendList({
-      center, city, signal: ctrl.signal,
-      // v8.24 — trends render AS THE WALK FINDS THEM (owner: "always takes so
-      // long to load"). Each partial is the ranked prefix of the final list,
-      // so nothing reorders under the reader; `partial` keeps a small tail
-      // skeleton up until the walk completes.
-      onPartial: (body) => {
-        if (!primaryAccepting || ctrl.signal.aborted) return;
-        if (Array.isArray(body.trends) && body.trends.length) setResult({ status: "ok", trends: body.trends, partial: true });
-      },
-    }), { timeoutMs: TRENDS_LOAD_TIMEOUT_MS })
-      .then(async (settled) => {
-        primaryAccepting = false;
+    loadProvidedTrendList({ center, city, signal: ctrl.signal })
+      .then((body) => {
         if (ctrl.signal.aborted) return;
-        // THE BRANCH THAT DID NOT EXIST. settleLoad cannot reject and cannot
-        // hang, so this runs even when the walk never answers.
-        if (!settled.ok) {
-          // A partial walk already painted real rows. Those rows are correct —
-          // they are the ranked prefix for this reader's own point — so keep
-          // them and just drop the tail skeleton. Blanking them would be the
-          // opposite bug (see DaypartRail's v8.73 note).
-          setResult((prev) => (prev && Array.isArray(prev.trends) && prev.trends.length
-            ? { ...prev, partial: false }
-            : explodingUiStatus({ status: "trend_data_error", trends: [], error: UNAVAILABLE_COPY })));
-          const floor = await ownerFloor();
-          if (ctrl.signal.aborted) return;
-          if (floor.ok) {
-            setResult((prev) => {
-              if (prev && Array.isArray(prev.trends) && prev.trends.length) return prev;
-              return explodingUiStatus({
-                status: floor.body.status,
-                trends: floor.body.trends,
-                error: floor.body.error,
-              });
-            });
-          } else {
-            setResult((prev) => {
-              if (prev && Array.isArray(prev.trends) && prev.trends.length) return prev;
-              const failed = floor.body || {};
-              return { ...explodingUiStatus({
-                status: failed.status || "trend_data_error",
-                trends: [],
-                error: failed.error || UNAVAILABLE_COPY,
-                ownerFloorFailed: true,
-              }), ownerFloorFailed: true };
-            });
-          }
-          return;
-        }
-        const body = settled.data;
         // v7.24 — THE GATE MOVED TO RENDER (see `gatedTrends` below). The
         // owner's rule is unchanged — "the result should be based on the time
         // of the day and weather also, use common sense", 2026-08-11 — but it
@@ -363,37 +199,10 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
         // pure filter over rows already in memory), needs no refetch, and fixes
         // the hour boundary too: a rail opened at 11:29 is re-gated at 11:31
         // when the bucket flips from morning to afternoon.
-        let next = body || {};
-        if (needsOwnerFloor(next)) {
-          const floor = await ownerFloor();
-          if (ctrl.signal.aborted) return;
-          if (floor.ok) next = floor.body;
-          else {
-            const failed = floor.body || next;
-            apply({
-              status: failed.status || "trend_data_error",
-              trends: [],
-              error: failed.error || next.error || UNAVAILABLE_COPY,
-            }, { ownerFloorFailed: true });
-            return;
-          }
-        }
-        apply(next);
+        const trends = Array.isArray(body.trends) ? body.trends : [];
+        setResult({ status: body.status || "trend_data_error", trends, error: body.error || null });
       })
-      .catch(() => {
-        primaryAccepting = false;
-        if (ctrl.signal.aborted) return;
-        // Terminal first — check-no-stuck-loading forbids an async catch that
-        // can leave status:"loading" on the skeleton. The floor still gets its
-        // chance; its own failure then replaces this provisional empty with an
-        // actionable error.
-        setResult(explodingUiStatus({ status: "trend_data_error", trends: [], error: UNAVAILABLE_COPY }));
-        ownerFloor().then((floor) => {
-          if (ctrl.signal.aborted) return;
-          if (floor.ok) apply(floor.body);
-          else apply({ status: "trend_data_error", trends: [], error: UNAVAILABLE_COPY }, { ownerFloorFailed: true });
-        }).catch(() => {});
-      });
+      .catch(() => { if (!ctrl.signal.aborted) setResult({ status: "trend_data_error", trends: [], error: "Trend recommendations are temporarily unavailable." }); });
     return () => ctrl.abort();
   }, [active, retry, city, center && center.lat, center && center.lng]);
 
@@ -403,7 +212,7 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
   // trend whose matches are all gated renders no module rather than a wrong
   // one. Fails open exactly as before: unreadable weather leaves every row in.
   const gatedTrends = (() => {
-    const list = curatedTrends;
+    const list = Array.isArray(result.trends) ? result.trends : [];
     if (!list.length || !center || !isFinite(center.lat)) return list;
     try {
       const ctx = nowContext({ lat: center.lat, lng: center.lng, city: city || null, weather: weather || null });
@@ -412,19 +221,8 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
         .filter((t) => t.matches.length);
     } catch (e) { return list; }
   })();
-  // Every match gated away is an honest empty state, not an error — unless
-  // the walk is still running (v8.24 partial), in which case it is simply
-  // still loading, not "nothing qualifies".
-  const status = result.status === "ok" && !gatedTrends.length ? (result.partial ? "loading" : "no_verified_inventory") : result.status;
-  // A dead Google walk is not painted until the owner floor gets its chance.
-  // If the floor also fails, carry that fact through this final paint so an
-  // outage cannot turn back into an inventory-empty message.
-  const painted = explodingUiStatus({
-    status,
-    trends: gatedTrends,
-    error: result.error,
-    ownerFloorFailed: result.ownerFloorFailed,
-  });
+  // Every match gated away is an honest empty state, not an error.
+  const status = result.status === "ok" && !gatedTrends.length ? "no_verified_inventory" : result.status;
 
   const visibleIdKey = status === "ok"
     ? gatedTrends.flatMap((trend) => trend.matches || []).map((p) => p && p.id).filter(Boolean).join("|")
@@ -483,29 +281,23 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
   };
 
   if (!active) return null;
-  if (status === "loading" || painted.status === "loading") {
+  if (status === "loading") {
     return (
       <div role="status" aria-busy="true" aria-label="Finding verified trends near you" style={{ padding: "4px 0 8px" }}>
         {[0, 1, 2].map((i) => <div key={i} className="wf-sk" style={{ height: 224, borderRadius: 17, marginTop: i ? 16 : 0 }} />)}
       </div>
     );
   }
-  if (status === "unsupported_location" || painted.status === "unsupported_location") {
-    return <div style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>Trending Near You is not available in this area yet.</div>;
+  if (status === "unsupported_location") {
+    return <div style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>Exploding Trends Near You is not available in this area yet.</div>;
   }
-  if (painted.status === "no_verified_inventory" && hasRankedFallback) return null;
-  if (shouldPaintExplodingEmpty({ status: painted.status, hasRankedFallback })) {
+  if (status === "no_verified_inventory") {
     return <div style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>No trend has enough verified local inventory to recommend right now.</div>;
   }
-  if (painted.status !== "ok" || !gatedTrends.length) {
-    const errorCopy = explodingUiErrorCopy({
-      error: painted.error,
-      ownerFloorFailed: result.ownerFloorFailed,
-      hasRankedFallback,
-    });
+  if (status !== "ok" || !gatedTrends.length) {
     return (
       <div role="alert" style={{ padding: "8px 2px 14px" }}>
-        <div style={{ color: "#F8C6B8", fontSize: 13, lineHeight: 1.5 }}>{errorCopy}</div>
+        <div style={{ color: "#F8C6B8", fontSize: 13, lineHeight: 1.5 }}>{result.error || "Trend recommendations are temporarily unavailable."}</div>
         <button type="button" onClick={() => setRetry((n) => n + 1)} style={{ marginTop: 8, minHeight: 38, padding: "0 13px", borderRadius: 9, border: "1px solid rgba(255,255,255,.15)", background: "rgba(255,255,255,.04)", color: C.text, fontWeight: 750, cursor: "pointer" }}>Try again</button>
       </div>
     );
@@ -525,17 +317,12 @@ export default function ExplodingNearby({ center, city, weather, active, hasRank
           isSaved={isSaved}
           liked={liked}
           disliked={disliked}
-          isLiked={isLiked}
-          isDisliked={isDisliked}
           onSave={onSave}
           onLike={onLike}
           onDislike={onDislike}
           onShare={onShare}
         />
       ))}
-      {/* v8.24 — the walk is still searching: one small tail skeleton says
-          "more coming" without blocking what is already verified above. */}
-      {result.partial ? <div role="status" aria-label="Finding more verified trends" className="wf-sk" style={{ height: 88, borderRadius: 17, marginTop: 16 }} /> : null}
       <div style={{ padding: "10px 2px 8px", color: "#6F7C8D", fontSize: 10.5, lineHeight: 1.45 }}>
         Trend momentum selects experiences. Wayfind Score ranks places. No paid placement.
       </div>

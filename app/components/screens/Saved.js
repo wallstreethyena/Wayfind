@@ -4,13 +4,11 @@
 // their exact conditions.
 import { useEffect, useState } from "react";
 import { C, Icon } from "../kit";
-import PhotoBackdrop from "../PhotoBackdrop.js";
 import { supabase } from "../../../lib/supabase";
 import { fetchSavedItems, removeSavedItem } from "../../../lib/savedItems";
 // v6.56: the SAME read model the taste sheet renders its chips from, so the
 // "N things learned" count can never disagree with the list it counts.
 import { tasteChips } from "../../../lib/taste";
-import { styleHtml } from "../../../lib/styleHtml.js";
 
 const SAVED_CSS = `
 .wf-saved-shell{padding:4px 0 28px}
@@ -327,7 +325,7 @@ export default function SavedScreen({ ctx }) {
   const activityTotal = activityFolders.reduce((sum, folder) => sum + Object.keys(folder.items || {}).length, 0);
   return (
     <>
-        <style dangerouslySetInnerHTML={styleHtml(SAVED_CSS)} />
+        <style dangerouslySetInnerHTML={{ __html: SAVED_CSS }} />
         {!activeList && !sysFolder && (
           <div className="wf-saved-shell">
             <section className="wf-saved-hero">
@@ -374,7 +372,7 @@ export default function SavedScreen({ ctx }) {
                   return (
                     <div className="wf-saved-list-card" key={l.id}>
                       <button className="wf-saved-list-open" onClick={() => setActiveList(l.id)}>
-                        <PhotoBackdrop className="wf-saved-list-preview" src={cover ? cover.photo : null}><span>{l.emoji}</span></PhotoBackdrop>
+                        <div className="wf-saved-list-preview" style={cover ? { backgroundImage: `linear-gradient(90deg,transparent 42%,rgba(14,21,31,.9)),url("${cover.photo}")` } : undefined}><span>{l.emoji}</span></div>
                         <div className="wf-saved-list-body">
                           <span className="wf-saved-list-label">Personal list</span>
                           <span className="wf-saved-list-name">{l.name}</span>
@@ -418,11 +416,11 @@ export default function SavedScreen({ ctx }) {
                 <div className="wf-saved-items-grid">
                   {savedItems.map((it) => (
                     <div className="wf-saved-item" key={it.id}>
-                      <a href={it.item_url || "#"} {...(it.item_type === "guide" ? {} : { target: "_blank", rel: "noopener sponsored" })}>
-                        <PhotoBackdrop className="wf-saved-item-image" src={it.item_image} />
+                      <a href={it.item_url || "#"} target="_blank" rel="noopener sponsored">
+                        <div className="wf-saved-item-image" style={it.item_image ? { backgroundImage: `url("${it.item_image}")` } : undefined} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="wf-saved-item-title">{it.item_title}</div>
-                          <div className="wf-saved-item-meta">{it.item_type === "deal" ? "Deal" : it.item_type === "event" ? "Event" : it.item_type === "guide" ? "Guide" : "Experience"}{it.provider ? " · via " + (it.provider === "undercover_tourist" ? "Undercover Tourist" : it.provider === "viator" ? "Viator" : it.provider) : ""}</div>
+                          <div className="wf-saved-item-meta">{it.item_type === "deal" ? "Deal" : it.item_type === "event" ? "Event" : "Experience"}{it.provider ? " · via " + (it.provider === "undercover_tourist" ? "Undercover Tourist" : it.provider === "viator" ? "Viator" : it.provider) : ""}</div>
                         </div>
                       </a>
                       <button className="wf-saved-item-remove" onClick={() => removeItem(it)} aria-label={"Remove " + it.item_title}>✕</button>

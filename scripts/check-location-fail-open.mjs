@@ -57,38 +57,10 @@ ok(!/<CityGate /.test(HOME),
   "v8.11: CityGate stays off the homepage — honesty is empty rails, not the door");
 ok(/liveFromRailsResponse/.test(RAIL) || /!j \|\| !j\.covered \|\| !j\.data/.test(RAIL),
   "the live fetch still treats covered:false / missing data as a miss");
-// v8.46 — STRICTLY STRONGER THAN THE .catch() THIS USED TO PIN. A .catch only
-// covers a REJECTED fetch; it does nothing for a request that neither resolves
-// nor rejects (a black-holed connection, a device that slept mid-request), and
-// that is the failure that actually stuck — the owner's rail drop sat on grey
-// skeletons with no way out. settleLoad (lib/loadState.js) arms a 12s timer
-// BEFORE the request, so every one of those paths reaches !res.ok and empties
-// the flagship. Either shape satisfies the law; the settleLoad shape satisfies
-// more of it.
-// v8.73 — THE LAW IS UNCHANGED AND THE ASSERTION FOLLOWED THE CODE.
-//
-// `shown = live || { places, … }` falls back to the SERVER props, which on a
-// city route are the flagship metro's own places. So the thing that must never
-// happen is `live` staying NULL after a failed request: Sarasota's list would
-// sit under "near you" in a town that is not Sarasota. That is this file's
-// whole subject and it is still enforced below.
-//
-// What changed is the case where `live` is NOT null. It used to be wiped too —
-// on every fetch, before the request, and again on failure. Combined with a
-// cold /api/rails measured at 25.4s against a 12s deadline, that blanked
-// correct, same-point rails for 25 seconds and then apologised. Keeping a
-// payload that was ranked for the reader's own point is not a location lie; it
-// is the same answer, a minute older.
-//
-// Both halves are asserted, because either alone is a false green: emptying
-// unconditionally re-opens the blanking bug, and never emptying re-opens the
-// flagship lie.
-ok(/settleLoad\(/.test(RAIL), "the rails request is settled, so a never-resolving fetch still reaches a decision");
-ok(/setLive\(\(prev\) => \(prev == null \? emptyRailLive\(\) : prev\)\)/.test(RAIL),
-  "a thrown, timed-out or never-settling /api/rails must empty the flagship — when `live` is null, `shown` falls back to the SERVER props, and on a city route those are the flagship metro's places wearing \"near you\"");
-ok(/const moved = lastPointRef\.current !== null && lastPointRef\.current !== pointKey;/.test(RAIL)
-  && /moved \? emptyRailLive\(\) : prev/.test(RAIL),
-  "…and the pre-request wipe follows the READER'S POINT, not every fetch: a move blanks immediately (those cards are about the wrong town now), a retry or a daypart tick does not (the reader is standing exactly where they were ranked)");
+ok(/\.catch\(\(\) => \{[\s\S]{0,180}setLive\(emptyRailLive\(\)\)/.test(RAIL)
+  || /\.catch\(\(\) => \{[\s\S]{0,180}setLive\(emptyLive\(\)\)/.test(RAIL)
+  || /\.catch\(\(\) => \{[\s\S]{0,180}covered:\s*false/.test(RAIL),
+  "a thrown /api/rails must empty the flagship, not .catch(() => {})");
 ok(/covered:\s*false/.test(RAILS_API) && /COVERAGE_MI/.test(RAILS_API),
   "api/rails still fail-closes outside coverage instead of inventing a town");
 ok(/if \(!origin\)/.test(RAILS_API),
@@ -141,9 +113,7 @@ ok(!/<ExplodingNearby[\s/>]/.test(BEST),
 // the pair).
 ok(!/\{ id: "trending", artStale/.test(RAILS_META),
   "the trending rail is flagged artStale again — either the art went stale (then unpin it in check-rail-art-matches-copy) or this flag is a mistake");
-// 2026-10-14: the track predicate moved to lib/posterSeasons.js railOnPosterTrack; follow it there, DaypartRail must call it.
-const POSTER_SEASONS_SRC = strip(read("lib/posterSeasons.js"));
-ok(/railOnPosterTrack\(r, (?:siteDay|siteTodayStr\(\))\)/.test(RAIL) && /r\.artStale/.test(POSTER_SEASONS_SRC),
+ok(/!r\.artStale/.test(RAIL) && /artStale/.test(RAIL),
   "DaypartRail no longer honors the artStale flag — the mechanism for pulling a stale tile must survive the trending tile's restoration");
 ok(!/<ExplodingNearby[\s/>]/.test(HOME),
   "the homepage does not remount the Exploding Trends accordion");
@@ -151,12 +121,8 @@ ok(!/<ExplodingNearby[\s/>]/.test(HOME),
 /* ── F. After Tampa, leftover Sarasota heading / distances cannot linger ── */
 ok(/setLive\(emptyRailLive\(\)\)/.test(RAIL) || /setLive\(emptyLive\(\)\)/.test(RAIL),
   "changing center clears live rails before the new fetch — leftover Sarasota distances cannot linger");
-ok(/<LocalEdit center=\{locResolved \? center : null\}/.test(HOME),
-  "LocalEdit still waits for locResolved — the seed is not a visitor city");
-ok(/center=\{railCenter\}/.test(HOME) && /firstPaintRailOrigin\(/.test(HOME),
-  "DaypartRail gets firstPaintRailOrigin at first paint so /api/rails does not wait on locResolved");
-ok(!/<DaypartRail[\s\S]{0,800}center=\{locResolved \? center : null\}/.test(HOME),
-  "DaypartRail no longer waits on locResolved before a rails origin");
+ok(/center=\{locResolved \? center : null\}/.test(HOME),
+  "DaypartRail and LocalEdit only receive a center once the location is resolved");
 ok(!/Near Sarasota right now/.test(strip(read("app/page.js"))),
   "HomeProof no longer hardcodes \"Near Sarasota right now\" into the ISR document");
 

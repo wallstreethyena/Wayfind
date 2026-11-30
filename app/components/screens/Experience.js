@@ -2,41 +2,26 @@
 // Extracted from app/home.js (G4, July 2026 decomposition). Render-only.
 // PageInner aliases cityFixM as "cityFix" locally; this file calls
 // ctx.cityFixM directly (same function, already flowing through ctx).
-import { useEffect, useState } from "react";
 import { C, PlaceScoreChip } from "../kit";
 import { HeroPill, HeroIconButton, HeroCta } from "../CollectionHero";
 import EditorialLandingHero, { editorialHeroCss } from "../EditorialLandingHero";
 import { byTopRated } from "../../../lib/ranking";
 import { shareTextFor } from "../../../lib/shareCards";
-import { CouponStrip, PerfectRightNow } from "../ExperienceBlocks";
+import { CouponStrip, PerfectRightNow, ScoreDisclosure } from "../ExperienceBlocks";
 import { nowContext, siteHourFloat } from "../../../lib/nowContext.js";
 import { experienceHeader } from "../../../lib/collectionHeader.js";
+import { areaSeasonalContext } from "../../../lib/areaSeasonalContext.js";
 import { currentSeason } from "../../../lib/seasons.js";
-import { styleHtml } from "../../../lib/styleHtml.js";
 
 export default function ExperienceScreen({ ctx }) {
   const { activeBadge, setActiveBadge, EXPERIENCES, expPlaces, expMi, setExpMi, expSort, setExpSort, expTours, expLoading, momentPicks, setBrowseCat, setIntent, setScreen, shareLink, listShareUrl, locName, showToast, logEvent, giveawayMark, setMapListOverride, hookLikes, toggleHookLike, saveHookList, ViatorRail, Loader, SortControl, isSaved, liked, disliked, openDetail, quickSaveFavorite, toggleLike, toggleDislike, addShared, blurbs, openExperience, openCuisine, PlaceCard, cityFixM, intentScopeLabel, center, weather, clipCoupon, setWalletOpen } = ctx;
-  // Town profiles ride this screen, which the homepage prefetches on idle.
-  // Load them when the screen mounts so that prefetch does not download the notes.
-  const headerCityName = locName ? locName.split(",")[0] : "";
-  const [headerArea, setHeaderArea] = useState(null);
-  useEffect(() => {
-    let live = true;
-    import("../../../lib/areaSeasonalContext.js").then((m) => {
-      if (live) setHeaderArea(m.areaSeasonalContext(headerCityName || "your area", currentSeason()));
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [headerCityName]);
           const exp = EXPERIENCES[activeBadge];
           let list = expPlaces || [];
           if (expMi < 60) list = list.filter((p) => p.distMi == null || p.distMi <= expMi);
           if (expSort === "near") list = [...list].sort((a, b) => (a.distMi ?? 1e12) - (b.distMi ?? 1e12));
           else if (expSort === "rated") list = [...list].sort(byTopRated); // v6.42 (owner, PERMANENT): Top rated = displayed Wayfind Score ONLY. The old distance penalty (-1.3/mi past 4, cap 30) is REMOVED — it made 9.4 sit above 9.8 ("Top Rated Near You", Parrish repro)
           else if (expSort === "price") list = [...list].sort((a, b) => (((a.price_level ?? a.priceLevel ?? 9)) - ((b.price_level ?? b.priceLevel ?? 9))) || ((b.rating || 0) - (a.rating || 0)));
-          // Default order is the number on the card too (owner, 2026-09-30:
-          // a liked 9.4 must climb above a 9.2). Raw wfScore omitted the
-          // creator/trending/distance terms the chip shows, so it could invert.
-          else list = [...list].sort(byTopRated);
+          else list = [...list].sort((a, b) => (b.wfScore || 0) - (a.wfScore || 0));
           // The eight home category chips use the beach-inspired editorial
           // header system while preserving this screen's exact PlaceCard list.
           // Back and Share remain primary; map and save move directly below the
@@ -58,16 +43,15 @@ export default function ExperienceScreen({ ctx }) {
             // so every row WITHOUT a heroImage behaves exactly as it did.
             const heroImg = (exp && exp.heroImage) || (((expPlaces || []).find((pp) => pp && pp.photo) || {}).photo) || ((expTours || []).find((t) => t && t.image_url) || {}).image_url || null;
           const listLiked = hookLikes.has("badge-" + activeBadge);
-          // The whole result set goes to the map; the map's server read decides which
-          // ids have a permitted coordinate (lib/mapAreaData.readMapPlacesByIds).
-          const mappable = list.filter((pp) => pp && pp.id);
+          const mappable = list.filter((pp) => pp && pp.lat != null);
           const shareThisList = () => { shareLink(cityFixM(exp.title), listShareUrl(activeBadge, cityFixM(exp.title), list.length, locName), () => showToast("Link copied"), shareTextFor(activeBadge, cityFixM(exp.title)), () => { try { logEvent("share", null, { kind: "list", theme: activeBadge }); } catch (e) {} giveawayMark("list:" + activeBadge); }); };
-          const headerCity = headerCityName || "your area";
-          const header = experienceHeader(activeBadge, exp, headerCity, headerArea || "");
+          const headerCity = locName ? locName.split(",")[0] : "your area";
+          const headerArea = areaSeasonalContext(headerCity, currentSeason());
+          const header = experienceHeader(activeBadge, exp, headerCity, headerArea);
           const momentContext = nowContext({ city: headerCity, weather });
           return (
             <div>
-              <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-experience-editorial"))} />
+              <style dangerouslySetInnerHTML={{ __html: editorialHeroCss("wf-experience-editorial") }} />
               <EditorialLandingHero
                 prefix="wf-experience-editorial"
                 heroImg={heroImg}
@@ -87,7 +71,7 @@ export default function ExperienceScreen({ ctx }) {
               />
               <div aria-label="List tools" style={{ display: "flex", justifyContent: "flex-end", gap: 8, margin: "0 0 12px" }}>
                 {mappable.length ? (
-                  <HeroIconButton ariaLabel="See this list on the map" title="See on map" onClick={() => { setMapListOverride(mappable); setScreen("map"); try { logEvent("maps_list", null, { theme: activeBadge, n: mappable.length, inapp: 1 }); } catch (e) {} }}>
+                  <HeroIconButton ariaLabel="See this list on the map" title="See on map" onClick={() => { setMapListOverride(mappable.slice(0, 20)); setScreen("map"); try { logEvent("maps_list", null, { theme: activeBadge, n: Math.min(list.length, 20), inapp: 1 }); } catch (e) {} }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3 3.6 5.4A1 1 0 0 0 3 6.3V20l6-2.5 6 2.5 5.4-2.4a1 1 0 0 0 .6-.9V3l-6 2.5Z" /><path d="M9 3v14.5" /><path d="M15 5.5V20" /></svg>
                   </HeroIconButton>
                 ) : null}
@@ -103,7 +87,7 @@ export default function ExperienceScreen({ ctx }) {
                   couponsForIntent, soonest-ending first, absent when there are
                   none. */}
               <CouponStrip intentId={activeBadge} lat={ctx.center && ctx.center.lat} lng={ctx.center && ctx.center.lng} onOpenCoupons={(coupon) => { if (coupon) clipCoupon(coupon); setWalletOpen(!!coupon); setScreen("coupons"); }} onLog={logEvent} />
-              {EXPERIENCES[activeBadge] && EXPERIENCES[activeBadge].viator && <ViatorRail title={EXPERIENCES[activeBadge].viatorMode === "gems" ? "Hidden gem experiences" : "Top-rated experiences"} items={expTours} query={headerCityName} theme={activeBadge} onLog={logEvent} onOpenExternal={ctx.openExternal} />}
+              {EXPERIENCES[activeBadge] && EXPERIENCES[activeBadge].viator && <ViatorRail title={EXPERIENCES[activeBadge].viatorMode === "gems" ? "Hidden gem experiences" : "Top-rated experiences"} items={expTours} theme={activeBadge} onLog={logEvent} onOpenExternal={ctx.openExternal} />}
               {/* v6.72 EXTRACTED — same rank number, name, PlaceScoreChip and
                   `why` line, now shared with every intent page. The badge match
                   stays HERE because it is this screen's concern: momentPicks is
@@ -177,6 +161,7 @@ export default function ExperienceScreen({ ctx }) {
               {!expLoading && list.map((p, i) => (
                 <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} selectedBadge={activeBadge} />
               ))}
+              <ScoreDisclosure />
             </div>
           );
 }

@@ -1,12 +1,3 @@
-import CommerceClickBeacon from "../../components/CommerceClickBeacon";
-import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCovers.js";
-import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
-import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
-import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
-import { eventOverviewCopy } from "../../../lib/eventOverviewCopy.js";
-import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
-import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 // v7.45 — The individual event page. Google is explicit that Event structured
 // data belongs on a single-event page with its own URL, not on a roundup, and
 // this is that page.
@@ -16,67 +7,9 @@ import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 // namespace.
 //
 // The answer box comes FIRST. Nobody wants 500 words before the date.
-import EventPlacePhoto from "../../components/EventPlacePhoto.js";
-import { EventHeroPhotoProvider, EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
-import EventDetailShell from "../../components/EventDetailShell.js";
-import EventSectionNav from "../../components/EventSectionNav.js";
-import EventExperienceStyles from "../../components/EventExperienceStyles.js";
-import { notFound, permanentRedirect } from "next/navigation";
-import { safeUrl } from "../../../lib/links.js";
+import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
-import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
-import EndedEvent, { endedEventDescription } from "./EndedEvent.js";
-import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
-import { eventPhotos } from "../../../lib/eventPhotos";
-import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
-import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
-import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
-import RemindMe from "../../components/RemindMe.js";
-import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
-import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
-import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
-import { ticketsUnavailable } from "../../../lib/ticketAvailability.js";
-import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
-import { siteTodayStr } from "../../../lib/siteTime.js";
-import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
-import { ticketPrice as christmasTicketPrice } from "../../../lib/christmasTickets.js";
-import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
-import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
-import ShareButton from "../../components/ShareButton";
-import SaveEventButton from "./SaveEventButton.js";
-import EventLogVisit from "../../components/EventLogVisit.js";
-import EventWhere from "../../components/EventWhere";
-import CrownOutbound from "../../components/CrownOutbound.js";
-import { CROWN_EVENT_SLUGS } from "../../../lib/crownCampaign.js";
-import ReturnToWayfind from "../../components/ReturnToWayfind.js";
-import EventSignIn from "../../components/EventSignIn.js";
-import { pairingHref } from "../../../lib/eventPairings";
-import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
-import { cachedEventPairings } from "../../../lib/eventPairingsCache";
-import { clockLabel } from "../../../lib/fallPool.js";
-import { eventSocialPosts } from "../../../lib/eventSocial.js";
-import CreatorVideoAction from "../../components/CreatorVideoAction";
-import VideoFacade from "../../components/VideoFacade.js";
-import CreatorPlaybackDetails from "../../components/CreatorPlaybackDetails.js";
-import CreatorVideoRail from "../../components/CreatorVideoRail.js";
-import { isEmbeddable } from "../../../lib/videoEmbed";
-import { loadEventDetailPhotos } from "../../../lib/placeDetailGallery.js";
-import { eventRailPhotoCredit } from "../../../lib/christmasPlacePhotos.js";
-import PhotoCreditLink from "../../components/PhotoCreditLink.js";
-import { EventFieldArticle } from "../../components/FloridaFieldArticle";
-import { STRAWBERRY_FESTIVAL_ARTICLE } from "../../../lib/floridaFieldArticles.js";
-import SnowcatTicketExplainer from "../../components/SnowcatTicketExplainer.js";
-import { isSnowcatTicketPage, SNOWCAT_PLACE_ID } from "../../../lib/snowcatTickets.js";
-import NewsletterSignup from "../../components/NewsletterSignup";
-import { regionForEvent } from "../../../lib/newsletter.js";
-
-// Same two-letter monogram convention as RailCard/IconicPlaceCard's card
-// fallback (app/components/css.js .wf-place-card-monogram) — the letters an
-// event with no photo shows instead of a blank panel (S.heroFallback below).
-function heroInitials(name) {
-  return String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
+import { fetchCuratedEvents, fetchCuratedEventBySlug, eventJsonLd, dateRangeLabel } from "../../../lib/curatedEvents";
 
 export const revalidate = 3600;
 
@@ -86,59 +19,16 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }) {
-  // Throws on a failed read. Do not catch — an outage is not "this event
-  // has no metadata", and catching would hide the same soft-fail the hub
-  // used to cache as a successful empty page.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts);
-  if (!e) {
-    // A finished event keeps its page (owner, 2026-11-25): see EndedEvent.js.
-    const ended = await fetchEndedEventBySlug(params.slug);
-    if (!ended) return {};
-    const endedTitle = `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events`;
-    const endedDesc = endedEventDescription(ended);
-    const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
-      + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
-    return {
-      title: endedTitle + " | Wayfind",
-      description: endedDesc,
-      openGraph: { type: "article", title: endedTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: endedTitle }] },
-      twitter: { card: "summary_large_image", title: endedTitle, images: [endedOg] },
-      alternates: { canonical: `${SITE_URL}/florida-events/${ended.slug}` },
-    };
-  }
-  // Search title leads with the date and "Free" when entry is free (SEO engine
-  // 2026-11-20, lib/eventSeoTitle.js). Facts from the row only.
-  const article = e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? STRAWBERRY_FESTIVAL_ARTICLE : null;
-  const title = eventSeoTitle(e);
-  const publishedTitle = article && !ticketsUnavailable(e) ? article.seoTitle : title;
-  // 2026-11-27 (owner): an event with no card hook leads its search snippet with
-  // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
-  const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
-  // A watchlist twin (2026 not confirmed) never "runs" on any date.
-  const desc = article?.description || (e.christmas_watchlist
-    ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
-    : `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.${eventIsFree(e) ? " Free entry." : ""} ${e.card_hook || aiWhyGo || ""} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
-  // THE SHARE CARD (v9, owner 2026-09-23: "everything on wayfind that is
-  // sharable looks premium"). An event that has owned, consent-cleared
-  // photography (lib/eventPhotos.js) now previews through the HERO ROUTE
-  // rather than pointing metadata straight at the static file: the route
-  // fetches those exact same bytes, converts and sniffs them BEFORE any
-  // response is built (the same safety contract lib/railShareCard.js already
-  // proved for the rail poster — see docs/share-card-standard.md rule 9 and
-  // scripts/check-hero-card.mjs), and lays the Wayfind mark, a kicker and
-  // this event's real name over it instead of shipping the bare photo with
-  // no brand or crop around it. Everything else falls back to the
-  // typographic card, carrying this exact event's own name — never a photo
-  // Wayfind has no consent to reuse. Built on SITE_URL because a scraper
-  // does not resolve a relative path (scripts/check-og-absolute.mjs).
-  const ogTitle = `${e.event_name}, ${eventDatesLabel(e, dateRangeLabel(e))}`;
-  const og = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(e.event_id)}`
-    + `&t=${encodeURIComponent(ogTitle)}&cat=Event&loc=${encodeURIComponent(e.city || "")}`;
+  const e = await fetchCuratedEventBySlug(params.slug);
+  if (!e) return {};
+  const title = `${e.event_name} ${e.year}: Dates, Tickets & What to Know`;
+  const desc = `${e.event_name} runs ${dateRangeLabel(e)} in ${e.city}. ${e.card_hook || ""} Wayfind's verdict, timing, parking and what to pair it with.`.trim();
+  const og = SITE_URL + "/api/og?t=" + encodeURIComponent(`${e.event_name} — ${dateRangeLabel(e)}`);
   return {
-    title: publishedTitle + " | Wayfind",
-    description: desc.slice(0, 155),
-    openGraph: { type: "article", title: publishedTitle, description: desc.slice(0, 155), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
-    twitter: { card: "summary_large_image", title: publishedTitle, images: [og] },
+    title: title + " | Wayfind",
+    description: desc.slice(0, 300),
+    openGraph: { title, description: desc.slice(0, 300), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, images: [og] },
     alternates: { canonical: `${SITE_URL}/florida-events/${e.slug}` },
   };
 }
@@ -146,12 +36,7 @@ export async function generateMetadata({ params }) {
 const S = {
   page: { maxWidth: 720, margin: "0 auto", padding: "28px 18px 60px", background: "#0D1117", color: "#E6EDF3", fontFamily: "var(--wf-sans)", lineHeight: 1.65 },
   kicker: { fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#FF8A3D" },
-  // v9.00 — THE CONCISE REASON TO GO, right under the title. card_hook is a
-  // line every curated row already carries (isTrusted requires one) and it
-  // used to surface nowhere on this page until "Why it's worth going" much
-  // further down — so a reader deciding whether to keep scrolling never saw
-  // the one sentence written specifically to make that decision for them.
-  hook: { fontSize: 16.5, lineHeight: 1.5, color: "#C9D1D9", margin: "0 0 18px", fontWeight: 600 },
+  h1: { fontSize: 30, lineHeight: 1.2, margin: "10px 0 14px", fontWeight: 800, color: "#FFFFFF" },
   box: { background: "#161B22", border: "1px solid #21262D", borderRadius: 14, padding: "14px 16px", margin: "0 0 22px" },
   row: { display: "flex", gap: 10, fontSize: 14.5, margin: "2px 0" },
   k: { color: "#8B949E", minWidth: 100, fontWeight: 700 },
@@ -161,242 +46,13 @@ const S = {
   note: { fontSize: 14.5, color: "#C9D1D9", background: "#161B22", borderLeft: "3px solid #FF8A3D", borderRadius: 8, padding: "10px 14px", margin: "0 0 14px" },
   link: { color: "#FF8A3D", textDecoration: "none", fontWeight: 700 },
   foot: { fontSize: 13.5, color: "#8B949E", marginTop: 30, borderTop: "1px solid #21262D", paddingTop: 14 },
-  heroFallbackRing: {
-    width: 84, height: 84, borderRadius: 22, display: "flex", alignItems: "center", justifyContent: "center",
-    border: "1px solid rgba(255,142,61,.34)", background: "rgba(255,255,255,.02)",
-    boxShadow: "0 18px 40px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.06)",
-  },
-  heroFallbackMark: { fontSize: 28, fontWeight: 900, letterSpacing: ".06em", color: "#FFC08F" },
-  credit: { fontSize: 12.5, color: "#8B949E", margin: "0 0 22px" },
-  social: { margin: "22px 0", padding: "16px", border: "1px solid #26303B", borderRadius: 14, background: "#111821" },
-  socialPost: { flex: "0 0 min(78vw, 300px)", maxWidth: 300, scrollSnapAlign: "start", borderRadius: 20, overflow: "hidden", border: "1px solid #65443d", background: "linear-gradient(180deg,#302021,#191415)" },
-  socialLink: { display: "block", color: "#efd0a6", fontSize: 14, fontWeight: 800, textDecoration: "none", padding: "0 16px 18px" },
-  // v8.88 — the way back. Byte-identical to the pill on /guides and
-  // /guides/[slug] (check-guides pins that anchor) because a reader who has
-  // seen it once should not have to learn a second control: this page simply
-  // never got one, so every route into it — the paid rail card, the augtober
-  // drop, a shared link — was a terminal page.
-  back: {
-    display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px",
-    borderRadius: 999, background: "#161B22", border: "1px solid #21262D",
-    color: "#FF8A3D", fontSize: 13.5, fontWeight: 800, textDecoration: "none",
-  },
-  // The bottom space lives on the row, not on each pill, so the header Sign in
-  // (EventSignIn) lines up with the two back links instead of sitting 9px low.
-  backRow: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 18 },
-  addr: { color: "#C9D1D9", fontSize: 14, marginTop: 2 },
-  // v9.00 (owner, 2026-09-07: "not a premium Wayfind event page … directions
-  // are duplicated"). Directions now lives in EXACTLY ONE place — the shared
-  // <EventWhere> block below — so this page no longer defines its own pill
-  // for it (the old S.dirs is gone). The TICKET control is what stays here,
-  // because it is the PRIMARY action on an event you have to buy your way
-  // into: full width, the strongest weight on the page, so a reader's thumb
-  // finds it before anything else. Directions is deliberately the SECONDARY
-  // action, one level down inside EventWhere — the hierarchy the owner asked
-  // for. scripts/check-event-hero-and-directions.mjs proves the count of one.
-  ticketWrap: { margin: "16px 0 24px" },
-  decision: { margin: "0 0 10px", textAlign: "center", fontSize: 15, fontWeight: 800, color: "#F1F5F9", lineHeight: 1.35 },
-  tix: {
-    display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-    width: "100%", boxSizing: "border-box", maxWidth: "100%", textAlign: "center", overflowWrap: "anywhere", padding: "16px 20px", borderRadius: 14,
-    background: "linear-gradient(180deg,#FFA35C,#F97316)", border: "1px solid #F97316", color: "#111827",
-    fontSize: 16, fontWeight: 850, textDecoration: "none", lineHeight: 1.4,
-    boxShadow: "0 0 22px rgba(249,115,22,.30), 0 12px 36px rgba(249,115,22,.38), inset 0 1px 0 rgba(255,255,255,.3)",
-  },
-  disclosure: { margin: "10px 0 0", fontSize: 11.5, color: "#8B949E", textAlign: "center" },
-  availability: { margin: "0 0 20px", padding: "12px 14px", border: "1px solid #30363D", borderRadius: 12, background: "#161B22" },
-  availabilityNote: { margin: "0 0 8px", fontSize: 14, lineHeight: 1.5, color: "#E6EDF3" },
-  availabilityList: { margin: 0, paddingLeft: 18, display: "grid", gap: 6, fontSize: 14, lineHeight: 1.45 },
-  actionsRow: { display: "flex", gap: 10, flexWrap: "wrap" },
-  shareEnd: { margin: "28px 0 4px", padding: "18px 20px", borderRadius: 16, background: "#0E1520", border: "1px solid #1F2A3A" },
-  shareAsk: { margin: "0 0 12px", fontSize: 15.5, lineHeight: 1.5, color: "#C9D1D9" },
-  // "Nearby & worth it" — compact place cards (thumbnail + text), the same
-  // visual language as the hub, linking into the app shell at /p/[id].
-  pgrid: { display: "grid", gridTemplateColumns: "1fr", gap: 10, margin: "6px 0 6px" },
-  pcard: { display: "flex", gap: 12, alignItems: "stretch", background: "#161B22", border: "1px solid #21262D", borderRadius: 12, overflow: "hidden", textDecoration: "none" },
-  pthumb: { width: 76, minWidth: 76, background: "linear-gradient(145deg,#1B2433,#0E1520)", objectFit: "cover", display: "block", alignSelf: "stretch" },
-  pbody: { flex: 1, minWidth: 0, padding: "10px 12px 10px 2px" },
-  pname: { fontSize: 15, fontWeight: 800, color: "#FFFFFF", lineHeight: 1.25, marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  pmetarow: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  pscore: { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 800, color: "#0D1117", background: "#8ED6C4", borderRadius: 999, padding: "2px 8px" },
-  pmeta: { fontSize: 12.5, color: "#8B949E", fontWeight: 600 },
 };
 
-// Throws on a failed read like the page itself: an outage never becomes a
-// redirect or a 404. Returns normally when there is nowhere valid to go.
-async function redirectRetiredChristmasEvent(slug) {
-  const moved = retiredChristmasEventTarget(slug);
-  if (!moved) return;
-  const landing = await fetchCuratedEventBySlug(moved).then((row) => christmasEventPageRow(row, moved));
-  if (landing) permanentRedirect("/florida-events/" + moved);
-}
-
-// A finished event (event_status "completed") keeps its page instead of a
-// 404 (owner, 2026-11-25; 447 such URLs in Search Console). When the same
-// series has a newer scheduled edition, the old URL redirects to it.
-async function endedEventPage(slug) {
-  const ended = await fetchEndedEventBySlug(slug);
-  if (!ended) return null;
-  const next = await fetchNextEditionSlug(ended);
-  if (next) permanentRedirect("/florida-events/" + next);
-  let upcoming = [];
-  try {
-    const today = siteTodayStr();
-    const city = String(ended.city || "").toLowerCase();
-    upcoming = city ? (await fetchCuratedEvents()).filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
-      .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
-  } catch { upcoming = []; }
-  return <EndedEvent e={ended} upcoming={upcoming} />;
-}
-
 export default async function CuratedEventPage({ params }) {
-  // Throws on a failed read. notFound() is only the honest miss (row
-  // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts);
-  // A merged research id keeps a valid destination (lib/christmasEventPage.js):
-  // redirect after a successful miss, and only to a listing that resolves.
-  if (!e) await redirectRetiredChristmasEvent(params.slug);
-  if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
+  const e = await fetchCuratedEventBySlug(params.slug);
   if (!e) notFound();
-  // Stored why-go blurb for a listing with no hand-written why_go (cache read only).
-  const overview = eventOverviewCopy(e, await readWhyGo(e));
 
-  const shots = eventPhotos(e.event_id);
-  // Same photos as the Halloween card for this event (cover first, event tag
-  // kept, the other SeaWorld event left out). Other events keep their own hero.
-  const detailPhotos = (await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [];
-  // The photo this event's rail card already shows (lib/eventPageImage.js):
-  // the venue's own photo by exact place_id when the row has no stored
-  // hero_image. Without this rung the card showed the farm and the page it
-  // opened showed only initials (owner, 2026-10-01).
-  const venueImage = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(e));
-  const heroSrc = (detailPhotos[0] && detailPhotos[0].src) || (shots && shots.hero ? shots.hero.src : (e.hero_image || venueImage || null));
-  // SERVER-resolved, never window.location — on a preview deploy that is a host
-  // the recipient cannot open (lib/site.js canonicalShareUrl).
-  const shareUrl = SITE_URL + "/florida-events/" + params.slug;
-  const datesLabel = eventDatesLabel(e, dateRangeLabel(e));
-  const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
-  const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
-  // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
-  // page): "how are people gonna be able to find it?"
-  //
-  // The answer box printed `{venue}, {city}, {state}` — "Möbius Sarasota,
-  // Sarasota, FL" — for a row that has held
-  // "2211 Whitfield Park Loop, Ste 101, Sarasota, FL 34243" since it was
-  // created. `address` is in EVENT_COLUMNS and is SELECTed on every read; the
-  // page just never printed it.
-  //
-  // AND THE SHARPEST PART: eventJsonLd() below has always emitted that street
-  // address as PostalAddress.streetAddress, plus GeoCoordinates. So Google has
-  // had the address on this page all along and the reader has not. Structured
-  // data was better informed than the human it was describing.
-  //
-  // Both values come from lib/placeWhere.js, the ONE rule, so this page and
-  // /events/[city]/[slug] cannot drift into two answers about where something
-  // is. directionsUrl returns null when the row cannot honestly send anyone
-  // anywhere (7 of 89 rows), and the button is simply not rendered — a dead
-  // "Directions" that drops you in the middle of a city is worse than none.
-  const where = addressLine(e);
-  // 2026-09-08 — Apple, permanently (owner): the same ladder addressed to
-  // Apple Maps, matching the in-page MapKit map and its Apple driving route.
-  const dirs = appleDirectionsUrl(e);
-  // Approximate rows (city-level pin only) get no map point and say so.
-  const mapPoint = eventMapPoint(e);
-  // v8.99 — the venue's own site, gated exactly like every other outbound
-  // link on the row (link_ok, quarantine, safeUrl). Rendered as a BUTTON
-  // beside directions, not a text link at the foot of the page — owner,
-  // 2026-09-06: "does not have the address nor the website for the place".
-  const site = eventWebsiteUrl(e) || null;
-  const christmasTopic = siteTodayStr() <= "2027-01-06" ? christmasTopicForEvent(e) : null;
-  // ONE ticket button: the affiliate deal when the registry has one, else the
-  // organiser's own verified ticket link (rel nofollow, not sponsored). Same
-  // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const ticket = eventDetailTicketAction(e, { surface: "florida_event_page" });
-  // Price, date and honest urgency right above the ticket button (owner
-  // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
-  // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
-  // prints nothing here, and a sold out page gets no line at all.
-  const decisionLine = (() => {
-    if (!ticket || ticketsUnavailable(e)) return null;
-    if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
-    const xp = christmasTicketPrice(e);
-    if (xp.soldOut) return null;
-    const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
-    return ticketDecisionLine(e, siteTodayStr(), { price });
-  })();
-  const resaleTicket = secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
-  // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
-  // and offer the bookable alternatives, instead of a silent organizer fallback.
-  // SOLD OUT (owner rule 2026-11-04; 2026-11-19): no ticket button (above), and
-  // the page says so plainly with up to three events open nearby instead of
-  // reading like a booking page (lib/eventAlternatives.js, relevance order only).
-  const soldOut = ticketsUnavailable(e);
-  let availability = partnerAvailabilityNote(e.event_id);
-  if (soldOut) {
-    const today = siteTodayStr();
-    let alts = [];
-    try { alts = availableAlternatives(e, await fetchCuratedEvents(), today); } catch { alts = []; }
-    availability = {
-      note: unavailableNote(e, alts.length > 0),
-      alternatives: alts.map((a) => ({ href: "/florida-events/" + encodeURIComponent(a.slug), label: alternativeLabel(a, today) })),
-      soldOut: true,
-    };
-  }
-  const crownTracked = CROWN_EVENT_SLUGS.has(params.slug);
-  // "Remind me" (owner, 2026-10-14): only for an event with a real date. An
-  // undated season, a watchlist twin and a past event get no button.
-  const remind = reminderFactsFor(e, { occurrences: occurrenceDatesFor(e) });
-  // Owner 2026-11-20: creator posts play inside Wayfind. A post Instagram will
-  // not play here (its embed only links out) never reaches the rail.
-  const socialPosts = (eventSocialPosts(e.event_id) || []).filter((post) => isEmbeddable(post.platform, post.url));
-  // The card's creator mark promises that the post is one tap away. Reuse the
-  // event's already-cleared hero as the click-to-load cover so that promise is
-  // visible before Instagram's third-party iframe is requested.
-  // A Google venue photo (/api/photo) cannot be a bare <img> cover (credited lane only), so it is not the creator-post cover.
-  // Owner 2026-11-18: no creator tile without a picture. When the hero is a
-  // Google photo (not allowed as a bare cover), use our own credited photo of
-  // the venue instead (lib/creatorCovers.js).
-  const heroCover = heroSrc && !heroSrc.startsWith("/api/photo") ? heroSrc : null;
-  const venueCover = !heroCover && socialPosts.length
-    ? ((e.place_id ? (await creatorCoversFor([e.place_id]))[e.place_id] : null) || (await posterCoverForPosts(socialPosts.map((p) => p.url))) || null)
-    : null;
-  const socialPoster = heroCover || venueCover?.src || null;
-  // Live check 2026-11-19: tiles covered by the event hero printed no credit. The hero's own
-  // credit (rail photo, registry shot or the event row's attribution) rides on the tile too.
-  const heroCoverCredit = heroCover ? (
-    (detailPhotos[0] && detailPhotos[0].src === heroCover && eventRailPhotoCredit(detailPhotos[0])?.text)
-    || (shots && shots.hero && shots.hero.src === heroCover && shots.credit ? "Photo: " + String(shots.credit).replace(/^photos?\s*(?:by|from|:)\s*/i, "") : null)
-    || (e.photoAttr && heroCover === e.hero_image ? "Photo: " + String(e.photoAttr).replace(/^photos?\s*(?:by|from|:)\s*/i, "") : null)
-    || null) : null;
-  const socialPosterCredit = heroCover ? heroCoverCredit : venueCover?.credit || null;
-  const socialPosterFallback = shots && shots.hero ? (e.hero_image || null) : null;
-  const socialDetails = (post) => <>
-    <div style={{ padding: "18px 16px 14px" }}>
-      <h3 style={{ margin: "0 0 6px", color: "#fff", fontFamily: "Georgia,serif", fontSize: 22, lineHeight: 1.25 }}>{e.event_name}</h3>
-      <p style={{ margin: "0 0 10px", color: "#aaa3a0", fontSize: 13 }}>{[e.venue, e.city].filter(Boolean).join(" · ")}</p>
-      <p style={{ margin: 0, color: "#cbbab2", fontSize: 13, lineHeight: 1.5 }}>Seen by @{post.creator}. {socialPoster ? "Event cover shown." : "Open the post here to see more."}</p>
-    </div>
-    <CreatorVideoAction platform={post.platform} url={post.url} style={S.socialLink}
-      label={`Open @${post.creator}'s post about ${e.event_name} in Wayfind`} />
-  </>;
-  // Real nearby places worth an outing, ranked by Wayfind — [] (and no section)
-  // where there is nothing honestly nearby, so a page never shows a thin shelf.
-  // They render inside <EventWhere> (numbered cards + the same numbers as pins).
-  // Nearby inventory does not tell us which park gates an event ticket opens
-  // or whether a ride is available after the party. Use the verified entry note.
-  const pairingResult = e.christmas_park_admission_note
-    ? { places: [], unavailable: false }
-    : await cachedEventPairings(e);
-  const pairings = pairingResult.places.map((p) => ({ ...p, href: pairingHref(p) }));
-  const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
-  const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
-    ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
-      lat: mapPoint.lat, lng: mapPoint.lng, maxMi: 40, max: 3, surface: "florida_event_page", page: "florida-event",
-    })
-    : [];
-  // Event JSON-LD only with a real date: a confirmed season with no dates yet
-  // gets none (it would publish a fake startDate).
-  const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
+  const ld = eventJsonLd(e, { siteUrl: SITE_URL });
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
@@ -407,336 +63,46 @@ export default async function CuratedEventPage({ params }) {
   };
 
   return (
-    <main className="wf-event-experience wf-page-canvas"><EventExperienceStyles />{crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}<div className="wf-event-wrap">
+    <main style={S.page}>
       {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
 
-      {/* v8.88 — THE WAY BACK (owner: "you need to put a way to go back to
-          Wayfind from that page … there's no way to get back").
-          Every route into this page was one-way: the paid rail card on the
-          homepage, the augtober drop, /florida-events, and every shared link.
-          Browser back covers the first three and covers NOTHING for the reader
-          who arrived from a text message — which, for an event page, is most of
-          them, because sharing is the whole point of the surface (there are two
-          share controls on this page and were zero ways out).
+      <div style={S.kicker}>Wayfind Events</div>
+      <h1 style={S.h1}>{e.event_name} {e.year}</h1>
 
-          Two doors, because they answer different questions: the product, and
-          the shelf this event sits on. */}
-      <div className="wf-event-brand"><a href="/" aria-label="Wayfind home"><img src="/brand/wayfind-official-white.png" alt="Wayfind" width="145" height="42" /></a><div style={S.backRow}>
-        <ReturnToWayfind style={S.back} />
-        <a style={S.back} href="/florida-events">&lsaquo; Florida Events</a>
-        <EventSignIn returnPath={"/florida-events/" + e.slug} />
+      {/* The answer box. Date first, always. */}
+      <div style={S.box}>
+        <div style={S.row}><span style={S.k}>When</span><span style={S.v}>{dateRangeLabel(e)}, {e.year}</span></div>
+        <div style={S.row}><span style={S.k}>Where</span><span style={S.v}>{e.venue ? e.venue + ", " : ""}{e.city}, {e.state}</span></div>
+        <div style={S.row}><span style={S.k}>Cost</span><span style={S.v}>{e.is_free ? "Free" : (e.price_band || "Ticketed — see the organiser")}</span></div>
+        {e.minimum_age ? <div style={S.row}><span style={S.k}>Age</span><span style={S.v}>{e.minimum_age}+</span></div> : null}
+        {e.duration_recommendation ? <div style={S.row}><span style={S.k}>Time needed</span><span style={S.v}>{e.duration_recommendation}</span></div> : null}
+        {e.crowd_level ? <div style={S.row}><span style={S.k}>Crowds</span><span style={S.v}>{e.crowd_level}</span></div> : null}
+        {e.wayfind_verdict ? <div style={S.row}><span style={S.k}>Verdict</span><span style={S.v}>{e.wayfind_verdict}</span></div> : null}
       </div>
 
-      </div>
-      <EventSectionNav />
-      <EventHeroPhotoProvider src={heroSrc}>
-      <EventDetailShell
-        soldOut={soldOut}
-        title={eventTitleWithYear(e.event_name, e.year)}
-        facts={[
-          { label: "When", value: `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}` },
-          { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
-          { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
-          { label: "Who it is for", value: e.audience_label || null },
-          { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
-          { label: "Time needed", value: e.duration_recommendation },
-          { label: "Crowds", value: e.crowd_level },
-          // A verdict can say "book a November date"; never on a sold out page.
-          { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
-        ]}
-        story={<>
-          {e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
-          {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
-          {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
-          {overview.hook ? <p style={S.hook}>{overview.hook}</p> : null}
-          {overview.summary ? <p style={S.p}>{overview.summary}</p> : null}
-          {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
-        </>}
-        quickAction={<>
-      {/* SEO audit 2026-11-27 (conversion): the ticket block sits right under
-          the facts, above the story, so it is on the first phone screen. It
-          used to come after the notes, hook, summary and "why it's worth
-          going", three or four paragraphs below the date. Moved, not copied:
-          still one ticket button and one decision line on the page. */}
-      {ticket ? (
-        <div style={S.ticketWrap}>
-          {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
-          <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
-            aria-label={ticket.label.replace(" ↗", "") + " for " + e.event_name}
-            {...(crownTracked ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
-            {...(!crownTracked && ticket.kind === "organizer" ? { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": params.slug } : {})}>
-            {"🎟️ " + ticket.label}
-          </a>
-          {ticket.kind === "affiliate" ? <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p> : null}
-          {resaleTicket ? <p style={S.disclosure} data-secondary-resale="">
-            <a href={resaleTicket.href} target="_blank" rel="sponsored nofollow noopener" style={S.link}>
-              {resaleTicket.label} at TicketSmarter
-            </a>
-            {" · "}{resaleTicket.via}
-          </p> : null}
-        </div>
-      ) : null}
-        </>}
-        actions={<>
-      {Array.isArray(nearbyChristmasTours) && nearbyChristmasTours.length ? (
-        <div style={S.box} data-nearby-holiday-tours="">
-          <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase", color: "#FF8A3D" }}>
-            Book a holiday lights tour nearby
-          </p>
-          <div style={{ display: "grid", gap: 10 }}>
-            {nearbyChristmasTours.map((tour) => (
-              <div key={tour.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingTop: 8, borderTop: "1px solid #21262D" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.3 }}>{tour.title}</div>
-                  <div style={{ fontSize: 12.5, color: "#8B949E", marginTop: 2 }}>{tour.city} · From {tour.price} · {tour.via}</div>
-                </div>
-                <a
-                  href={tour.href}
-                  target="_blank"
-                  rel="sponsored nofollow noopener"
-                  style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 14px", borderRadius: 10, background: "linear-gradient(180deg,#FFE9B8,#F5C451)", color: "#4A0610", fontSize: 13.5, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}
-                >{tour.label}</a>
-              </div>
-            ))}
-          </div>
-          <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
-        </div>
-      ) : null}
-      {availability ? (
-        <div style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
-          <p style={S.availabilityNote}>{availability.note}</p>
-          {availability.alternatives.length ? (
-            <ul style={S.availabilityList}>
-              {availability.alternatives.map((alt) => (
-                <li key={alt.href}><a style={S.link} href={alt.href}>{alt.label}</a></li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-      {isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? <SnowcatTicketExplainer /> : null}
+      {e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
+      {e.editorial_summary ? <p style={S.p}>{e.editorial_summary}</p> : null}
 
-      {/* Save + share, together, near the top — the owner's premium-event
-          list (2026-09-07). Save runs through the SAME lib/contentCardActions
-          store RailCard, IconicPlaceCard and the aggregator event page's
-          EventActions all use, so a save made here shows up as saved
-          everywhere else — no second save mechanism invented for this page.
-          Two share controls is the guide rule applied to an event
-          (scripts/check-guide-share.mjs): this one catches the reader who knew
-          they wanted to send it the moment they saw the date, and the one at
-          the foot catches the far larger group who only know after reading. An
-          event is the strongest share case on the site — the whole point of
-          "Friday, free, 7pm" is the person you are going with. */}
-      <div className="wf-event-secondary-actions">
-        <div style={S.actionsRow}>
-          <SaveEventButton
-            id={`wfc:${e.event_id}`}
-            name={e.event_name}
-            image={heroSrc}
-            url={shareUrl}
-          />
-          <RemindMe facts={remind} variant="page" ticketHref={ticket && ticket.kind === "affiliate" ? ticket.href : null} surface="event_page" />
-          <ShareButton
-            url={shareUrl}
-            title={eventTitleWithYear(e.event_name, e.year)}
-            text={shareText}
-            label="Share"
-            tone="dark"
-            event="event_share"
-            meta={{ slug: params.slug, event_id: e.event_id || null, city: e.city || null, placement: "hero" }}
-            invite={{
-              name: e.event_name,
-              city: e.city || "",
-              placeId: e.place_id || "",
-              category: e.category || "",
-              when: (e.season_undated || e.christmas_watchlist)
-                ? ""
-                : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
-                    ? occurrenceDatesFor(e)[0]
-                    : (e.start_date ? String(e.start_date).slice(0, 10) : "")),
-              eventDate: (e.season_undated || e.christmas_watchlist)
-                ? ""
-                : (Array.isArray(occurrenceDatesFor(e)) && occurrenceDatesFor(e).length
-                    ? occurrenceDatesFor(e).join(",")
-                    : (e.start_date ? (e.end_date && e.end_date !== e.start_date ? `${String(e.start_date).slice(0, 10)}..${String(e.end_date).slice(0, 10)}` : String(e.start_date).slice(0, 10)) : "")),
-              geo: mapPoint && Number.isFinite(mapPoint.lat) && Number.isFinite(mapPoint.lng) ? `${mapPoint.lat},${mapPoint.lng}` : "",
-              surface: "event",
-              label: "Ask someone",
-            }}
-          />
-        </div>
-      </div>
-
-        </>}
-        note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}
-        media={<>
-      {detailPhotos.length ? detailPhotos.map((photo, i) => {
-        const credit = eventRailPhotoCredit(photo);
-        return <div key={photo.src} className="wf-event-photo" data-detail-photo="">
-          <EventPlacePhoto hero={i === 0} priority={i === 0} src={photo.src} name={photo.alt || e.event_name} />
-          {credit ? <span className="wf-event-photo-credit" data-event-photo-credit="">{credit.href ? <PhotoCreditLink href={credit.href} rel="nofollow noopener noreferrer">{credit.text}</PhotoCreditLink> : credit.text}</span> : null}
-        </div>;
-      }) : shots && shots.hero ? (
-        <div className="wf-event-photo"><EventPlacePhoto hero priority src={shots.hero.src} name={shots.hero.alt || e.event_name} /></div>
-      ) : e.hero_image ? (
-        <div className="wf-event-photo"><EventPlacePhoto hero priority src={e.hero_image} name={e.image_alt || `${e.event_name} at ${e.venue || e.city}`} /></div>
-      ) : venueImage ? (
-        <div className="wf-event-photo"><EventPlacePhoto hero priority src={venueImage} name={`${e.venue || e.event_name}, venue photo`} /></div>
-      ) : e.christmas_rail ? (
-        // A Christmas listing with no verified photo: the same labelled
-        // illustration tile its card shows (lib/eventPlaceholder.js), never stock.
-        (() => { const tile = eventPlaceholder("community", { name: e.event_name, tags: e.tags, christmasRail: e.christmas_rail });
-          return <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${tile.label} illustration`} data-artwork="illustration" style={{ background: tile.tint, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <span aria-hidden="true" style={{ fontSize: 46 }}>{tile.icon}</span><span style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#FFE9C7" }}>{tile.label}</span>
-          </div>; })()
-      ) : (
-        <div className="wf-event-photo wf-event-photo-fallback" role="img" aria-label={`${e.event_name} — no photo available yet`}>
-          <div style={S.heroFallbackRing}><span style={S.heroFallbackMark}>{heroInitials(e.short_title || e.event_name)}</span></div>
-        </div>
-      )}
-
-      {!detailPhotos.length && shots && shots.photos.filter((p) => p.src !== shots.hero?.src).map((p) => (
-        <div key={p.src} className="wf-event-photo">
-          <EventPlacePhoto src={p.src} name={p.alt || e.event_name} />
-        </div>
-      ))}
-        </>}
-        credit={eventRailPhotoCredit(detailPhotos[0]) ? null : <EventHeroCredit
-          eventName={e.event_name}
-          isVenue={eventImageIsVenue(e, heroSrc)}
-          registryCredit={shots && shots.credit ? shots.credit : null}
-          registryCreditHref={shots && shots.credit && shots.creditUrl ? shots.creditUrl : null}
-          attr={e.photoAttr && heroSrc === e.hero_image ? e.photoAttr : null}
-          attrHref={e.photoAttrHref && heroSrc === e.hero_image ? e.photoAttrHref : null}
-          style={S.credit}
-          linkStyle={S.link}
-        />}
-      />
-      </EventHeroPhotoProvider>
-      {e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? <EventFieldArticle article={STRAWBERRY_FESTIVAL_ARTICLE} /> : null}
-
-      {/* A Fall card that names a creator must pay that promise off before the
-          map and nearby recommendations. The map can be more than a viewport
-          tall on mobile; placing the post after it made the card marker look
-          unrelated to the detail page. */}
-      {socialPosts.length ? (
-        <section id="event-creators" data-event-section="Creator posts" tabIndex={-1} style={{ ...S.social, maxWidth: 820, margin: "0 auto 40px" }} aria-label="Creator posts about this event">
-          <h2 style={{ ...S.h2, marginTop: 0 }}>Seen from local creators</h2>
-          <CreatorVideoRail label={`creator posts about ${e.event_name}`} hint="Swipe to see every creator post">
-            {socialPosts.map((post) => (
-              <article key={post.url} style={S.socialPost}>
-                {/* The facade paints only Wayfind UI until the reader taps it;
-                    Instagram's official iframe and third-party request are
-                    created after that click. The attributed action below opens
-                    the shared Wayfind player without navigating away. */}
-                {isEmbeddable(post.platform, post.url) ? <CreatorPlaybackDetails buttonStyle={{ color: "#efd0a6" }} details={socialDetails(post)}>
-                  <VideoFacade
-                    platform={post.platform}
-                    url={post.url}
-                    label={`@${post.creator}'s post about ${e.event_name}`}
-                    poster={socialPoster}
-                    posterCredit={socialPosterCredit}
-                    fallbackPoster={socialPosterFallback}
-                    placeId={socialPosterFallback ? null : e.place_id}
-                    coverTitle={e.event_name}
-                    coverCity={e.city}
-                    coverEyebrow={`THE @${post.creator} EDIT`}
-                    fallbackLabel="Event cover shown"
-                  />
-                </CreatorPlaybackDetails> : socialDetails(post)}
-              </article>
-            ))}
-          </CreatorVideoRail>
-        </section>
-      ) : null}
-
-      {/* v8.99 — WHERE IT IS, ON A MAP, WITH YOUR ROUTE AND WHAT IS NEARBY.
-          One shared block (app/components/EventWhere.js) — the rule for every
-          event page, curated or live. Sits right under the answer box because
-          "where" is part of the answer. */}
-      <EventWhere
-        venue={e.venue || e.event_name}
-        address={where}
-        directionsHref={dirs}
-        website={site}
-        lat={mapPoint ? mapPoint.lat : NaN}
-        lng={mapPoint ? mapPoint.lng : NaN}
-        approximate={isApproximateLocation(e)}
-        picks={pairings}
-        ticketLink={crownTracked}
-        location={{ trust: "verified" }}
-        placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
-      />
-      {pairingResult.unavailable ? (
-        <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
-          Nearby picks are temporarily unavailable.
-        </p>
-      ) : null}
-
-      <div className="wf-event-content" id="event-planning" data-event-section={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined} tabIndex={-1}>
+      {e.why_go ? (<><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p}>{e.why_go}</p></>) : null}
       {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
       {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
       {e.parking_tip ? (<><h2 style={S.h2}>Getting there</h2><p style={S.p}>{e.parking_tip}</p></>) : null}
       {e.fun_fact ? (<><h2 style={S.h2}>One thing worth knowing</h2><p style={S.p}>{e.fun_fact}</p></>) : null}
-      {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
-          to match the map pins). The editorial pairing sentence stays here as
-          the outing note it always was. */}
-      {e.pairing ? (<><h2 style={S.h2}>Make it an outing</h2><p style={S.p}>{e.pairing}</p></>) : null}
+      {e.pairing ? (<><h2 style={S.h2}>Make a day of it</h2><p style={S.p}>{e.pairing}</p></>) : null}
 
-      {seriesHubFor(e) ? (
+      {e.official_event_url ? (
         <p style={S.p}>
-          <a style={S.link} href={seriesHubFor(e).href} data-wf-series-hub="1">{seriesHubFor(e).label} &rsaquo;</a>
-        </p>
-      ) : null}
-
-      {/* 2026-11-25 (owner): every Christmas parade, light show, zoo lights and
-          Nutcracker page links up to its statewide overview and the hub, so
-          Google reads them as one topic (lib/christmasTopicPages.js). */}
-      {christmasTopic ? (
-        <p style={S.p} data-wf-christmas-topic={christmasTopic.slug}>
-          <a style={S.link} href={christmasTopicPath(christmasTopic.slug)}>See every listing: {christmasTopic.h1} &rsaquo;</a>
-          {" · "}
-          <a style={S.link} href="/christmas-in-florida">Christmas events in Florida 2026 &rsaquo;</a>
-        </p>
-      ) : null}
-
-      {site ? (
-        <p style={S.p}>
-          <a style={S.link} href={site} rel="nofollow noopener" target="_blank" {...(crownTracked ? { "data-wf-ticket": "1" } : {})}>
-            Official site: confirm dates and tickets before you travel
+          <a style={S.link} href={e.official_event_url} rel="nofollow noopener" target="_blank">
+            Official site — confirm dates and tickets before you travel
           </a>
         </p>
       ) : null}
 
-      {/* Log your visit (2026-11-25): members log an event they went to, for points and badges.
-          Low on the page, after the facts, so a card that appears after hydration moves nothing a reader is looking at. */}
-      <EventLogVisit eventId={e.event_id || ""} eventName={e.event_name || ""} />
-
-      <section style={S.shareEnd}>
-        <p style={S.shareAsk}>
-          Going? Send it to whoever you&rsquo;d go with. They&rsquo;ll get the dates, the hours and where to park.
-        </p>
-        <ShareButton
-          url={shareUrl}
-          title={eventTitleWithYear(e.event_name, e.year)}
-          text={shareText}
-          label="Share this event"
-          tone="solid"
-          event="event_share"
-          meta={{ slug: params.slug, event_id: e.event_id || null, city: e.city || null, placement: "page_end" }}
-        />
-      </section>
-
-      {/* Weekly email signup (owner 2026-11-27), preset to this event's area. */}
-      <NewsletterSignup source="event" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
-
       <p style={S.foot}>
         Verified {e.last_verified_at ? String(e.last_verified_at).slice(0, 10) : "recently"} against the organiser&rsquo;s own listing.
-        {safeUrl(e.source_url) ? <>{" "}<a style={S.link} href={safeUrl(e.source_url)} rel="nofollow noopener" target="_blank">Verification source</a>.</> : null}
         {" "}More in <a style={S.link} href="/florida-events">Florida Events</a>.
       </p>
-      </div></div>
     </main>
   );
 }

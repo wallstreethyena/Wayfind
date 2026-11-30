@@ -57,17 +57,7 @@ const CASES = [
     VT("ChIJx", [{ url: "https://www.viator.com/tours/Orlando/x/d123-456" }]), "Orlando, FL"],
   ["bookable kind, no product -> tracked search", D({ types: ["museum", "tourist_attraction"] }), "museum", null, "Orlando, FL"],
   ["BEACH is never bookable (the Coquina->Mumbai bug)", D({ types: ["beach", "natural_feature", "tourist_attraction"], category: "beach" }), "beach", null, "Sarasota, FL"],
-  // 2026-09-23: the Stay22 handoff now requires a booking-verification record
-  // (lib/hotelBookingVerification.js), so this case carries a REAL verified
-  // hotel id. With the generic "ChIJx" it would resolve to null and this case
-  // would silently stop testing the handoff it is named after.
-  ["hotel -> tracked Stay22 handoff",
-    D({ id: "wfh-days-inn-bradenton-near-the-gulf-27469", types: ["lodging", "hotel"] }),
-    "hotels", null, "Orlando, FL"],
-  // The same card without a verification record must produce NO handoff.
-  ["unverified hotel -> no Stay22 handoff",
-    D({ id: "wfh-never-verified-00000", types: ["lodging", "hotel"] }),
-    "hotels", null, "Orlando, FL"],
+  ["hotel -> Stay22", D({ types: ["lodging", "hotel"] }), "hotels", null, "Orlando, FL"],
   ["restaurant -> nothing monetized", D({ types: ["restaurant", "food"] }), "food", null, "Tampa, FL"],
   ["no address falls back to locName", D({ address: "", types: ["museum", "tourist_attraction"] }), "museum", null, "Orlando, FL"],
 ];
@@ -75,26 +65,12 @@ const CASES = [
 // side. If these ever disagree the extraction changed behaviour.
 const BEFORE_KINDS = ["museum", "wildlife", "entertainment", "scenic", "beach", "nature", "landmark", "waterfront"];
 const Aff = await import("../lib/affiliates.js");
-const { isHotelBookingVerified } = await import("../lib/hotelBookingVerification.js");
-function bookingTargetsExpected(detail, kind, topItem, locName) {
-  // 2026-09-23: the transcribed reference learns the booking-verification gate
-  // too. This file proves the EXTRACTION refactor changed no behaviour; the
-  // gate is a deliberate behaviour change, so baking it into both sides keeps
-  // the parity check honest instead of quietly asserting the old behaviour.
-  if (kind === "hotels") return { verifiedUrl: null, goFallback: null, tk: null,
-    tu: isHotelBookingVerified(detail)
-      ? "/api/hotels/go?" + new URLSearchParams({ name: detail.name, address: detail.address, surface: "hotel_booking", content: detail.id })
-      : null };
+function bookingTargetsBefore(detail, kind, topItem, locName) {
   const bcity = (() => { try { const parts = String(detail.address || "").split(",").map((x) => x.trim()); return parts.length >= 3 ? parts[1] : (locName ? locName.split(",")[0] : ""); } catch (e) { return ""; } })();
-  // Founder P0 (2026-08-19): earning href is viatorProductGoUrl, never
-  // viatorDirectUrl. Hotel Stay22/booking.com is fail-closed (no durable hop).
-  const verifiedUrl = (topItem && topItem.url && Aff.isTicketyPlace(detail)) ? Aff.viatorProductGoUrl(topItem.url, bcity, kind, "detail") : null;
-  // 2026-11-25 (partner deep-link audit): the search fallback now carries a
-  // surface so its redirect is attributable. A deliberate behaviour change,
-  // baked into the reference for the same reason as the 2026-09-23 gate.
-  const goFallback = (!verifiedUrl && BEFORE_KINDS.includes(kind) && Aff.isTicketyPlace(detail)) ? Aff.experienceGoUrl(detail.name, bcity, kind, detail.id, { surface: "booking_fallback" }) : null;
+  const verifiedUrl = (topItem && Aff.ticketsUrl(detail)) ? (Aff.viatorDirectUrl(topItem.url) || topItem.url) : null;
+  const goFallback = (!verifiedUrl && BEFORE_KINDS.includes(kind) && Aff.isTicketyPlace(detail)) ? Aff.experienceGoUrl(detail.name, bcity, kind, detail.id) : null;
   const tk = verifiedUrl || goFallback;
-  const tu = tk;
+  const tu = tk || Aff.hotelUrl(detail);
   return { verifiedUrl, goFallback, tk, tu };
 }
 let branchesExercised = 0;
@@ -111,13 +87,9 @@ for (const [label, detail, kind, viaTours, locName] of CASES) {
   const afterFull = bookingTargets(detail, kind, topItem, locName, gateOpen);
   // Only the four keys the pre-extraction implementation returned.
   const after = { verifiedUrl: afterFull.verifiedUrl, goFallback: afterFull.goFallback, tk: afterFull.tk, tu: afterFull.tu };
-  const before = bookingTargetsExpected(detail, kind, topItem, locName);
+  const before = bookingTargetsBefore(detail, kind, topItem, locName);
   ok(JSON.stringify(after) === JSON.stringify(before),
-    `${label}: matches P0 earning-href contract (gate open)\n      expected ${JSON.stringify(before)}\n      after    ${JSON.stringify(after)}`);
-  if (after.tu) {
-    ok(!/^https?:\/\/(?:www\.)?(?:viator|booking)\.com/i.test(String(after.tu)),
-      `${label}: earning tu must not BE a raw partner href (got ${after.tu})`);
-  }
+    `${label}: BYTE-IDENTICAL before/after (gate open)\n      before ${JSON.stringify(before)}\n      after  ${JSON.stringify(after)}`);
   if (after.tu) branchesExercised++;
 }
 // Both outcomes must occur, or "identical" is a claim about one branch.
@@ -150,12 +122,8 @@ ok(BOOKABLE_KINDS.join(",") === BEFORE_KINDS.join(","), "BOOKABLE_KINDS is uncha
   const conv = read("app/guides/[slug]/GuideConversion.js");
   ok(/rel: "noreferrer sponsored"/.test(conv),
     "the guide's monetized CTA carries rel=noreferrer sponsored");
-  // Founder P0 (2026-08-19): earning go-route Book is SAME-TAB. target=_blank
-  // remains only for non-go sponsored hrefs. Directions stays untagged.
-  ok(/cta\.sponsored/.test(conv) && /noreferrer sponsored/.test(conv),
-    "sponsored tagging is still gated on the resolver, so a Directions link is not falsely tagged");
-  ok(/withClickId/.test(conv) && /emitCommerce/.test(conv),
-    "GuideConversion reuses HubConversion withClickId + emitCommerce for the Book click_id join");
+  ok(/cta\.sponsored \? \{ target/.test(conv),
+    "...and only when the resolver marked it sponsored, so a non-monetized Directions link is not falsely tagged");
 }
 
 // ── THE RELEVANCE GATE (v6.76, owner's Ringling tap) ────────────────────────

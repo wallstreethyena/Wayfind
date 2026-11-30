@@ -1,5 +1,4 @@
 "use client";
-import PlaceDistance from "./PlaceDistance.js";
 // TodaysBest — the Today's Best accordion (owner direction 2026-07-21):
 // one drop-down row per engine-served category, each expanding to the best
 // of the best nearby from wf_best_picks (wf_trends boost seam ready in
@@ -7,7 +6,6 @@ import PlaceDistance from "./PlaceDistance.js";
 // Every number is the Wayfind Score (never the raw Google star); reserved-
 // height loading rows; an empty section says so honestly.
 import { useState, useRef } from "react";
-import CardPhoto from "./CardPhoto.js";
 import { LOAD_FAILED, LOAD_PENDING, canClaim, isFailed, settleLoad } from "../../lib/loadState.js";
 import { C, TYPE, RADII, SHADOW, FOCUS, TARGET, NavIcon, Icon, directionsUrl, PlaceScoreChip } from "./kit";
 import { TB_SECTIONS, fetchTodaysBest, tbPhotoUrl } from "../../lib/todaysBest.js";
@@ -15,19 +13,18 @@ import { TB_SECTIONS, fetchTodaysBest, tbPhotoUrl } from "../../lib/todaysBest.j
 // call new Date().getHours() and bucket the day by itself.
 import { nowContext } from "../../lib/nowContext.js";
 import { gateOutdoor } from "../../lib/ranking.js";
-import { styleHtml } from "../../lib/styleHtml.js";
 
 function PickRow({ p, onGo }) {
   const img = tbPhotoUrl(p.photo_ref, 240);
   return (
     <button onClick={() => onGo(p)} className="wf-tb-focus" style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "8px 2px", minHeight: TARGET, background: "transparent", border: "none", borderTop: "1px solid rgba(255,255,255,.06)", cursor: "pointer" }}>
       <div style={{ width: 46, height: 46, borderRadius: 9, overflow: "hidden", flexShrink: 0, background: C.card }}>
-        {img && <CardPhoto inLink src={img} alt="" compact style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+        {img && <img src={img} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: 14, fontWeight: 700, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2, ...TYPE.meta, fontSize: 12.5, color: C.muted }}>
-          <PlaceDistance place={p} />
+          {isFinite(p.distance_mi) ? <span>{p.distance_mi < 10 ? p.distance_mi.toFixed(1) : Math.round(p.distance_mi)} mi</span> : null}
           {/* v7.00 — was p={{rating, reviews}}. A synthetic object has no id and no
               name, so creatorVideosFor() could never match it and this row showed
               the UNBOOSTED number under a card the ranked list had just moved up.
@@ -101,7 +98,7 @@ export default function TodaysBest({ center, weather, onLog }) {
 
   return (
     <section aria-label="Today's Best" style={{ marginBottom: 16, background: "transparent", borderTop: "1px solid rgba(255,255,255,.08)" }}>
-      <style dangerouslySetInnerHTML={styleHtml(`.wf-tb-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}`)} />
+      <style dangerouslySetInnerHTML={{ __html: `.wf-tb-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}` }} />
       <div style={{ padding: "16px 2px 6px" }}>
         <div style={{ ...TYPE.eyebrow, color: C.light }}>Today's Best</div>
         <div style={{ fontSize: 12.5, color: C.muted, marginTop: 3 }}>The best of the best near you, ranked live for right now.</div>
