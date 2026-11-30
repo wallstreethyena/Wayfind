@@ -354,5 +354,26 @@ ok(
   "paid Gemini: granted request takes ledger, passes API key only in x-goog-api-key header (never URL), and uses redirect:error + no-store"
 );
 
+function discoverXaiEndpointLiterals() {
+  const out = [];
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = dir + "/" + entry.name;
+      if (entry.isDirectory()) { if (entry.name !== "node_modules" && entry.name !== ".next") walk(full); continue; }
+      if (!/\.js$/.test(entry.name)) continue;
+      const code = read(full).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      if (/api\.x\.ai/.test(code)) out.push(full);
+    }
+  };
+  ["app/api", "lib"].forEach(walk);
+  return out.sort();
+}
+const XAI_LITERAL_CALLERS = discoverXaiEndpointLiterals();
+if (JSON.stringify(XAI_LITERAL_CALLERS) !== JSON.stringify(["lib/paidGrok.js"])) {
+  die(`xAI endpoint literals must live only in lib/paidGrok.js; found ${XAI_LITERAL_CALLERS.join(", ") || "none"}`);
+}
+
 if (failed) { console.error(`check-spend-guard: ${failed} failure(s)`); process.exit(1); }
-console.log("check-spend-guard: OK — Google, Anthropic, and Gemini requests are discovered, fail-closed, and capped");
+console.log("check-spend-guard: OK — Google, Anthropic, Gemini, and xAI requests are discovered, fail-closed, and capped");

@@ -53,7 +53,7 @@ async function scoreOne(ref, key) {
         { type: "text", text: "Rate this photo." },
       ] }],
     }),
-  });
+  }, { feature: "anthropic_image_score" });
   if (!r.ok) return null;
   const d = await r.json();
   const txt = (d && d.content && d.content[0] && d.content[0].text) || "";
@@ -112,7 +112,7 @@ export async function POST(req) {
           { type: "text", text: "Rate this photo." },
         ] }],
       }),
-    });
+    }, { feature: "anthropic_image_score" });
     if (!r.ok) return Response.json({ ok: false }, { status: 200 });
     const d = await r.json();
     const txt = (d && d.content && d.content[0] && d.content[0].text) || "";

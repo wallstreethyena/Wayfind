@@ -275,6 +275,8 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
+    "/api/buzzing",
   ],
 };
 

@@ -41,6 +41,7 @@ import { waitUntil } from "@vercel/functions";
 import { fetchForecast, weatherLean, weatherNote, leanParsed } from "../../../lib/plannerWeather.js";
 import { gapRow, logGap, uncoveredCityMessage } from "../../../lib/plannerGaps.js";
 import { PLAN_SNAPSHOT_TTL_MS, newPlanRef, planSnapshot, planSnapshotKey, reengageConfigured } from "../../../lib/reengageServer.js";
+import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
 
 const NO_STORE = { "cache-control": "no-store" };
 const RATE_WINDOW_MS = 60_000;
@@ -182,7 +183,9 @@ export async function POST(req) {
         return json({ ok: false, code: "NEED_CITY", message: uncoveredCityMessage(askedCity) || parsedNotes.clarify }, 200);
       }
       const wx = await weatherFor(parsedNotes.parsed, today);
-      const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps });
+      const cityName = wx.parsed && wx.parsed.destination && wx.parsed.destination.name;
+      const grokBuzz = cityName ? await buzzCatalogForCity(cityName).catch(() => []) : [];
+      const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps: { ...deps, grokBuzz } });
       if (!built.ok) {
         recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: parsedNotes.mustInclude, weatherLean: wx.w && wx.w.lean }));
         return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits." }, 200);
@@ -203,7 +206,9 @@ export async function POST(req) {
     const hit = await cget(key).catch(() => null);
     if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
     if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
-    const built = await buildItinerary(wx.parsed, { deps });
+    const cityName = wx.parsed && wx.parsed.destination && wx.parsed.destination.name;
+    const grokBuzz = cityName ? await buzzCatalogForCity(cityName).catch(() => []) : [];
+    const built = await buildItinerary(wx.parsed, { deps: { ...deps, grokBuzz } });
     if (!built.ok) {
       recordGap(gapRow({ mode: "picks", outcome: "NO_PLAN", parsed: wx.parsed, weatherLean: wx.w && wx.w.lean }));
       return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try another vibe or a nearby city." }, 200);

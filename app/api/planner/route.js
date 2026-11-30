@@ -19,6 +19,7 @@ import {
   paidOpenAiRequest, extractOpenAiText, openaiMonthlyCap,
 } from "../../../lib/paidOpenAi.js";
 import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../lib/providerHealth.js";
+import { openAiCopy } from "../../../lib/openAiCopy.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
@@ -47,6 +48,8 @@ import { fetchCurrentWeather } from "../../../lib/plannerWeather.js";
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek } from "../../../lib/nowContext.js";
 import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
+import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
+import { withGrokBuzzCatalog } from "../../../lib/planMyDay.js";
 import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
 import {
   getPublishedChristmasResearchRows,
@@ -196,6 +199,12 @@ async function runOwnedSearchQuery(q, originPoint) {
   }
 }
 
+async function buzzRowsFor(city) {
+  const name = String(city || "").trim();
+  if (!name) return [];
+  try { return await buzzCatalogForCity(name); } catch { return []; }
+}
+
 async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null } = {}) {
   const origin = parsed.destination
     ? { lat: parsed.destination.lat, lng: parsed.destination.lng }
@@ -261,7 +270,8 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     { sourceKind: "user_saved", items: Array.isArray(savedPlaces) ? savedPlaces.slice(0, 24) : [] },
   ];
 
-  return buildGroundedCandidatePool(rawGroups, {
+  const buzzRows = await buzzRowsFor(parsed.destination && parsed.destination.name);
+  return buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
     destination: parsed.destination,
     maxRadiusKm: sameDay ? 16 : 58,
     today: sameDay?.date || today,
@@ -376,7 +386,8 @@ async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { p
     { sourceKind: "user_saved", items: Array.isArray(savedPlaces) ? savedPlaces.slice(0, 24) : [] },
   ];
 
-  return buildGroundedCandidatePool(rawGroups, {
+  const buzzRows = await buzzRowsFor(draftParsed.destination && draftParsed.destination.name);
+  return buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
     destination: draftParsed.destination,
     maxRadiusKm: 58,
   });
@@ -403,7 +414,7 @@ async function askClaudePlanner(promptObj, { maxTokens = 1400 } = {}) {
         system: promptObj.system,
         messages: [{ role: "user", content: promptObj.user }],
       }),
-    });
+    }, { feature: "anthropic_planner" });
 
     if (res.status === 503) {
       return { ok: false, reason: "gate_shut" };
@@ -427,10 +438,35 @@ async function askClaudePlanner(promptObj, { maxTokens = 1400 } = {}) {
   }
 }
 
+function plannerClaudeCheckOn() {
+  return String(process.env.WAYFIND_PLANNER_CLAUDE_CHECK || "").trim() === "on";
+}
+
+async function askOpenAiItinerary(promptObj, { json = true } = {}) {
+  const result = await openAiCopy("itinerary", {
+    system: promptObj.system,
+    user: promptObj.user,
+    json,
+    temperature: json ? 0.2 : 0.4,
+  });
+  if (!result.ok) return { ok: false, reason: result.reason || "unavailable", source: "openai" };
+  return { ok: true, text: result.text, source: "openai" };
+}
+
 async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } = {}) {
   if (voice !== "santa") {
-    const result = await askClaudePlanner(prompt, { maxTokens });
-    return { ...result, source: "claude" };
+    const result = await askOpenAiItinerary(prompt, { json });
+    // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
+    // A failed check keeps the OpenAI answer. Only an explicit NO drops it,
+    // and the caller then uses the same deterministic plan as any other miss.
+    if (!result.ok || !plannerClaudeCheckOn()) return result;
+    const check = await askClaudePlanner({
+      system: "You check one Wayfind planner answer against the request. Reply with exactly OK or NO. Do not rewrite the answer.",
+      user: "REQUEST:\n" + String(prompt.user || "").slice(0, 4000) + "\n\nANSWER:\n" + String(result.text || "").slice(0, 4000),
+    }, { maxTokens: 16 });
+    if (!check.ok) return result;
+    if (/^OK\b/i.test(String(check.text || "").trim())) return result;
+    return { ok: false, reason: "claude_check", source: "openai" };
   }
 
   const apiKey = openaiKey();
@@ -580,7 +616,8 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   ];
   // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
-  const candidates = buildGroundedCandidatePool(rawGroups, { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
+  const buzzRows = await buzzRowsFor(area.name);
+  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
     .map((c) => withVerifiedHours(c, nowMs));
   const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when });
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, closedSkipped: ranked.closedSkipped });

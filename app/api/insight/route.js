@@ -3,6 +3,7 @@ import { aiKey } from "../../../lib/aiKey";
 import { paidAnthropicRequest } from "../../../lib/paidAi";
 import { cget, cset, DAY } from "../../../lib/serverCache";
 import { validateWhyParagraph, filterSupportedItems, containsBannedPhrase, repeatsCardFacts, repeatsPlaceName } from "../../../lib/editorialValidator";
+import { shareFlight, readNegative, readPending, markNegative, markPending } from "../../../lib/aiFlight.js";
 
 // v6.9x (owner, editorial-quality audit 2026-08-01) — this route used to ask
 // for an 18-field grab-bag (verdict/oneWord/bestTime/bestFor/goWhen/skipIf/
@@ -17,6 +18,12 @@ import { validateWhyParagraph, filterSupportedItems, containsBannedPhrase, repea
 //   full    -> { what_to_order: [], pairs_well, caveat }
 // Nothing else. Every field that ships passes through the validator; nothing
 // rides along unchecked.
+export function insightCacheKey(p) {
+  const mode = p.mode === "full" ? "full" : "compact";
+  const kind = p.kind === "event" ? "event" : p.kind === "attraction" ? "attraction" : "dining";
+  return "insight2|" + String(p.name || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim() + "|" + String(p.city || "").toLowerCase().slice(0, 30) + "|" + mode + "|" + kind;
+}
+
 export async function POST(req) {
   let stored = null;
   try {
@@ -31,13 +38,20 @@ export async function POST(req) {
     // fields -> the 4-field DETAIL_EDITORIAL contract), so the old pool must
     // not be read as if it were the new one — same reasoning as CARD_SUMMARY's
     // blurb1| -> cardsum1| move in PR #548.
-    const ckey = "insight2|" + String(p.name || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim() + "|" + String(p.city || "").toLowerCase().slice(0, 30) + "|" + mode + "|" + kind;
+    const ckey = insightCacheKey(p);
     // Editorial is an owned Wayfind asset, not disposable response-cache data.
     // Keep expired rows readable as a fallback and refresh only after 21 days.
     // A provider outage or rejected rewrite can therefore never erase good copy.
     stored = p.name ? await cget(ckey, { staleMs: 10 * 365 * DAY }) : null;
-    if (stored && !stored.stale && stored.v && typeof stored.v === "object") {
+    if (stored && !stored.stale && stored.v && typeof stored.v === "object" && stored.v.miss !== true) {
       return Response.json({ ...stored.v, cached: true }, { status: 200 });
+    }
+    const staleCopy = stored?.v && typeof stored.v === "object" && stored.v.miss !== true ? stored.v : null;
+    if (await readNegative(cget, ckey)) {
+      return Response.json(staleCopy ? { ...staleCopy, cached: true, stale: true } : { error: true, cached: true }, { status: 200 });
+    }
+    if (await readPending(cget, ckey)) {
+      return Response.json(staleCopy ? { ...staleCopy, cached: true, stale: true } : { error: true, pending: true }, { status: 200 });
     }
     const key = aiKey();
     if (!key) return Response.json(stored?.v && typeof stored.v === "object" ? { ...stored.v, cached: true, stale: true } : { unavailable: true }, { status: 200 });
@@ -120,14 +134,25 @@ export async function POST(req) {
       body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: maxTokens, system, messages: [{ role: "user", content: factsText }] }),
     };
 
+    const shared = await shareFlight(ckey, async () => {
+    if (await readNegative(cget, ckey)) {
+      return Response.json(staleCopy ? { ...staleCopy, cached: true, stale: true } : { error: true, cached: true }, { status: 200 });
+    }
+    if (await readPending(cget, ckey)) {
+      return Response.json(staleCopy ? { ...staleCopy, cached: true, stale: true } : { error: true, pending: true }, { status: 200 });
+    }
+    await markPending(cset, ckey);
     let r;
     for (let attempt = 0; attempt < 3; attempt++) {
-      r = await paidAnthropicRequest(reqInit);
+      r = await paidAnthropicRequest(reqInit, { feature: "anthropic_insight" });
       if (r.ok) break;
       if (![429, 500, 502, 503, 529].includes(r.status)) break;
       await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
     }
-    if (!r || !r.ok) return Response.json(stored?.v && typeof stored.v === "object" ? { ...stored.v, cached: true, stale: true } : { error: true }, { status: 200 });
+    if (!r || !r.ok) {
+      await markNegative(cset, ckey);
+      return Response.json(staleCopy ? { ...staleCopy, cached: true, stale: true } : { error: true }, { status: 200 });
+    }
 
     const data = await r.json();
     let text = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
@@ -167,11 +192,15 @@ export async function POST(req) {
     const useful = mode === "compact"
       ? !!String(parsed?.why_wayfind_picked_this || "").trim()
       : !!(parsed && ((Array.isArray(parsed.what_to_order) && parsed.what_to_order.length) || String(parsed.pairs_well || "").trim() || String(parsed.caveat || "").trim()));
-    if (!useful && stored?.v && typeof stored.v === "object") {
+    if (!useful && stored?.v && typeof stored.v === "object" && stored.v.miss !== true) {
+      await markNegative(cset, ckey);
       return Response.json({ ...stored.v, cached: true, stale: true }, { status: 200 });
     }
     try { if (p.name && useful && !parsed.error && !parsed.unavailable) await cset(ckey, parsed, 21 * DAY); } catch (e) {}
+    if (!useful) await markNegative(cset, ckey);
     return Response.json(parsed, { status: 200 });
+    });
+    return shared.clone();
   } catch (e) {
     return Response.json(stored?.v && typeof stored.v === "object" ? { ...stored.v, cached: true, stale: true } : { error: true }, { status: 200 });
   }

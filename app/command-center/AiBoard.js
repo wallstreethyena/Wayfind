@@ -131,7 +131,7 @@ export default function AiBoard({ auth, authHeaders }) {
     if (turn.checkInPosted === true) return "Update posted";
     if (turn.checkInPosted == null && turn.posted > 0) return "Posted in an earlier board format";
     const known = {
-      not_built: "Not connected to the board", no_key: "No key configured", no_cap: "No monthly cap configured",
+      not_built: "Not connected to the board", disabled: "Switched off", no_key: "No key configured", no_cap: "No monthly cap configured",
       gate_shut: "Paid AI paused", breaker_open: "Provider temporarily paused", http_404: "Model endpoint unavailable",
       missing_update: "No status supplied", unreadable_reply: "Response could not be read", update_not_saved: "Update was not saved",
       quota: "Provider limit reached", billing: "Provider billing blocked the request",
@@ -177,6 +177,19 @@ export default function AiBoard({ auth, authHeaders }) {
         </div>
         {flash ? <div role="status" style={{ marginTop: 10, fontSize: 13, color: C.light }}>{flash}</div> : null}
       </section>
+
+      {d && d.buzzCompare && Number.isInteger(d.buzzCompare.agreed) && Number.isInteger(d.buzzCompare.disagreed) ? (
+        <section className={styles.dataSection} aria-labelledby="ai-buzz-h">
+          <h2 id="ai-buzz-h" className={styles.sectionTitle}>Buzzing now check</h2>
+          <div style={box}>
+            <p style={{ margin: 0, color: C.light, fontSize: 13.5, lineHeight: 1.5 }}>
+              {d.buzzCompare.mode === "both"
+                ? `Grok and OpenAI agreed on ${d.buzzCompare.agreed} and disagreed on ${d.buzzCompare.disagreed}. A place stays on the rail only when both call it relevant.`
+                : `OpenAI scoring is off, so the rail is using Grok only (${d.buzzCompare.agreed} matched, ${d.buzzCompare.disagreed} disagreed).`}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       <section className={styles.dataSection} aria-labelledby="ai-proposals-h">
         <h2 id="ai-proposals-h" className={styles.sectionTitle}>Waiting on your OK</h2>

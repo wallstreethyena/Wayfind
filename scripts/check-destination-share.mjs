@@ -72,6 +72,7 @@ const STANDARD = {
   "app/christmas-in-florida/[topic]/page.js": "app/christmas-in-florida/[topic]/page.js",
   "app/new-years-in-florida/page.js": "app/new-years-in-florida/page.js",
   "app/plan-my-day/page.js": "app/plan-my-day/page.js",
+  "app/buzzing/page.js": "app/buzzing/page.js",
   // 2026-11-25: New Year's Eve area pages, own ShareButton.
   "app/new-years-in-florida/[region]/page.js": "app/new-years-in-florida/[region]/page.js",
   // 2026-11-25: spring break 2027 hub and area pages, own ShareButton.
