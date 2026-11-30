@@ -649,7 +649,7 @@ scripts/test-city-fetch.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	12	1	0	964b0a9
 scripts/test-city-gate.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Qwen (Engineering)	20	1	0	912ef8bc336c6f85e2660ca914636023ed167c3386ca4e193e9b38393dcac6c0
 scripts/test-city-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	69348535de48f62f4383204c91a2351eaf6b32663a41738831c97e7cbd692afe
 scripts/test-city-viator.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	f105c1045be06bf1264334fe6c35d0abee175da894a43f3d094212d4e79940af
-scripts/test-city-weekend-seo.mjs	0	CALL	blocks-ci-and-deploy	1	-	75	0	0	c000b2644046833a8aff5df0141031ea11c26dbaa298bcb86bf63f638677d751
+scripts/test-city-weekend-seo.mjs	0	CALL	blocks-ci-and-deploy	1	-	85	0	0	57c5905c782d9138b386d54cb3dc4d36b79b11264db21e685f2a6ca82c3d9055
 scripts/test-classification.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	5f93defc3bc912bbb7cf1bc131d3aac44cf546bc9c8ce071bc0411d60e3adaa9
 scripts/test-classified-poster-json.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	32c1828de4708623e510517c07b31e6043520279a7184c0f25c9031a2d8dc3e1
 scripts/test-classifier-veto.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	7cb6ef5d6709c28f99635f8c41602719f770bc3e7ae60ec22142cc9616936660
@@ -1019,7 +1019,7 @@ scripts/test-morning-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	aff00f3ed9
 scripts/test-nearby-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	206e097425e2cacb8616478ec1ffe76b50d0c6e75035187bc4c407fe15c16c01
 scripts/test-nervous-system-health.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	d2378fdd6a088e39d169b51aa1a7fc59cc76548a947cf9f29a34a5583d07e40d
 scripts/test-new-years-eve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	0	0	6b21750f3283d724b33cc98a104629e28a52c7444e7daa64f6f30fba5e1e5dc5
-scripts/test-newsletter.mjs	0	RENDER	blocks-ci-and-deploy	1	-	80	0	0	1121fcd44437c126ce355a21ff69420fe6f19a584da0cefd56dbdac27d3f8ebb
+scripts/test-newsletter.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3928930fd6382743fd15e1870c44509d54a0612d3d4368351ee9b201b4c23c53
 scripts/test-night-out-identity-first.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	963731c128e78911fd088f109073e1229342a3b83b79539ec91459cc11907136
 scripts/test-night-out-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	119	0	0	813f05e1b0f8fdb9d9869c2e7498ebc1e6aa8a657c88837f20eee7f6b4f11a5f
 scripts/test-night-out-inventory-merge.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	4a2722d9865455336585d8c98aa6cfc1cd364dd0c0c4b014e1df470f1fef8a9d
