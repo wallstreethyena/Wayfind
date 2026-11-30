@@ -1,9 +1,14 @@
-// POST /api/reserve/concierge - the Reserve concierge. Claude is reached ONLY through paidAnthropicRequest
-// (monthly request cap, shut gate, fail closed), exactly like app/api/reserve-chat/route.js. With no key, a shut gate
-// or a bad answer the deterministic parser still answers: degraded is not failed.
+// POST /api/reserve/concierge - the Reserve concierge. OpenAI is the model
+// (lib/bookingAgentModel.js, sku openai_booking_agent). Claude is reached ONLY
+// through paidAnthropicRequest, and only when OpenAI is off or capped and Claude
+// has budget. With no key, a shut gate or a bad answer the deterministic parser
+// still answers: degraded is not failed.
 import { createReserveHandlers } from "../../../../lib/reserveApi.js";
 import { aiKey } from "../../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../../lib/paidAi.js";
+import { openaiKey } from "../../../../lib/openaiKey.js";
+import { paidOpenAiRequest } from "../../../../lib/paidOpenAi.js";
+import { classifyBookingIntent } from "../../../../lib/bookingIntent.js";
 import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../../lib/providerHealth.js";
 import { BO_MODEL } from "../../../../lib/boHauntChat.js";
 
@@ -11,5 +16,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
-  return createReserveHandlers({ aiKey, paidAnthropicRequest, breakerOpen, tripBreaker, classifyProviderFailure, model: BO_MODEL }).concierge(req);
+  return createReserveHandlers({
+    aiKey, paidAnthropicRequest, openaiKey, paidOpenAiRequest, classifyBookingIntent,
+    breakerOpen, tripBreaker, classifyProviderFailure, model: BO_MODEL,
+  }).concierge(req);
 }
