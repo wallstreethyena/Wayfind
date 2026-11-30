@@ -1296,6 +1296,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-booking-agent-openai.mjs": {
+  "protects": "Reserve chat and the concierge spend on the OpenAI booking lane first, fall back to Claude only when OpenAI is off or capped and Claude has budget, and route tickets, a table or directions without inventing a price, an opening or a partner term.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "The booking agent used to share the exhausted Claude cap. A wrong fallback would keep spending that cap, and a ticket or directions reply that invents a seller, a price or an opening would send a guest to the wrong place."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-valentines.mjs": {
   "protects": "The Valentine's Day 2027 pages (lib/valentines.js): the stated dates (Sunday Feb 14, Presidents Day Feb 15), only curated rows running Feb 12 to 15, 2027 that pass the /florida-events trust gates, real Viator product codes booked through /api/commerce/go and dropped when the sweep proves them dead, no invented price, free or sold-out claim, no ordering by commission, and area pages (and sitemap rows) only with at least 3 real listings, retired after the weekend.",
   "blastRadius": {
