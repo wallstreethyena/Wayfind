@@ -383,6 +383,7 @@ node scripts/check-no-disney-sources.mjs
 # a guard could not be written and then silently left out of prebuild.
 node scripts/test-seasonal-picks.mjs
 node scripts/test-place-suggestions.mjs
+node scripts/test-taxonomy-suggest.mjs
 node scripts/test-comment-photos.mjs
 node scripts/check-outdoors-cache-first.mjs
 node scripts/test-osm-regional.mjs
