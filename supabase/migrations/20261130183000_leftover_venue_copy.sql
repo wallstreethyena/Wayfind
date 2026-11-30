@@ -113,6 +113,25 @@ update public.wf_inventory
      'ChIJ4cz61Mk43YgRV4-NWp80aI4'
    );
 
+-- 5. Oscura. When to go still told people to come on weekday mornings for coffee.
+-- The venue is a live music room. Shows are in the evening. The calendar
+-- at oscura.live is the timing. There is no standing morning cafe.
+update public.wf_editorial
+   set best_time = 'Shows are in the evening. Doors and set times are on the calendar at oscura.live.'
+ where place_id = 'ChIJwbzTDQYXw4gRjZjUTMeTLYo'
+   and (
+     best_time like '%weekday mornings%'
+     or best_time like '%coffee%'
+   );
+
+-- The Adventure Island Tampa "From the Wayfind guide" excerpt is not a
+-- database column. lib/placePage.js renders guide.blurb from the first
+-- GUIDES pick (lib/guidePlaceIndex.js). That pick is the summer Tampa
+-- guide in lib/guidesSummer2026.js. The old "nine slides" and "lazy rivers"
+-- sentence is already replaced there. No editorial or inventory row still
+-- holds it, so this file does not rewrite a sentence the database does not
+-- have.
+
 -- Replay guard. Each correction must have landed.
 do $$
 declare
@@ -163,4 +182,11 @@ begin
      )
      and (photo_ref is null or photo_ref not like '%wfplacediscovery%');
   if n <> 5 then raise exception 'Lakeland placeholder photos were not hidden (% rows)', n; end if;
+
+  select count(*) into n from public.wf_editorial
+   where place_id = 'ChIJwbzTDQYXw4gRjZjUTMeTLYo'
+     and best_time = 'Shows are in the evening. Doors and set times are on the calendar at oscura.live.'
+     and best_time not like '%coffee%'
+     and best_time not like '%weekday mornings%';
+  if n <> 1 then raise exception 'Oscura timing did not land (% rows)', n; end if;
 end $$;

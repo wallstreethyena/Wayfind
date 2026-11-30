@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { GUIDES } from "../lib/guides.js";
+import { guidePlaceFor } from "../lib/guidePlaceIndex.js";
 
 const root = new URL("..", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), "utf8");
@@ -67,6 +68,25 @@ for (const phrase of [
 }
 assert.equal(sql.includes("about 30 minutes"), false, "drive time stays for the earlier migration");
 assert.equal(sql.includes("about 35 minutes"), false, "drive time stays for the earlier migration");
+assert.ok(sql.includes("Shows are in the evening. Doors and set times are on the calendar at oscura.live."), "migration missing Oscura timing");
+assert.equal(sql.includes("weekday mornings"), true, "migration still matches the old Oscura coffee timing");
+
+const tampaGuide = guidePlaceFor("ChIJEVArB1LGwogRM2k5RHvCuX4");
+assert.ok(tampaGuide, "Tampa Adventure Island guide excerpt still resolves");
+assert.equal(tampaGuide.guideSlug, "things-to-do-tampa-summer-2026");
+assert.match(tampaGuide.description, /ten water slides/);
+assert.match(tampaGuide.description, /closed for the 2026 season/);
+assert.doesNotMatch(tampaGuide.description, /nine slides|lazy rivers/i);
+
+const applied = read("scripts/migration-apply-log.jsonl").trim().split("\n").map((line) => JSON.parse(line));
+const factReceipt = applied.find((row) => row.file === "supabase/migrations/20261130140000_place_card_fact_corrections.sql" && row.status === "applied");
+assert.ok(factReceipt, "fact corrections receipt is recorded");
+assert.equal(factReceipt.version, "20261130182705");
+assert.equal(factReceipt.name, "place_card_fact_corrections");
+assert.equal(factReceipt.sha256, "17c71faeb8a3158e8c120ca77208ddb746a7f65dcf34471bfd3873b9cc4ba5fe");
+assert.equal(factReceipt.gitCommit, "721507f1");
+const pending = JSON.parse(read("scripts/migration-pending-apply.json"));
+assert.equal(pending.some((row) => row.file === "supabase/migrations/20261130140000_place_card_fact_corrections.sql"), false, "applied fact corrections migration is no longer pending");
 
 const fresh = [poly.blurb, poly.tip, orangeProse].join("\n");
 assert.equal(banned.test(fresh), false, fresh);
