@@ -337,7 +337,16 @@ const idxFlat = idxHtml.replace(/\s+/g, " ");
 ok(idxHtml.includes("Partners on Wayfind"), "the index renders its heading");
 ok(!/wayfind partner/i.test(idxHtml) && !/wayfind partner/i.test(pageHtml),
   "neither page uses the banned affiliation construction, in the RENDERED markup (the source scan cannot see JSX line breaks)");
-ok(idxHtml.includes("/partners/rio-body-wax-gastonia"), "…and links every partner page");
+// 2026-11-04 (owner): current advertisers are need to know only. The index
+// never names, pictures or links a live sponsor; each partner page stays
+// reachable from its own card and the sitemap.
+for (const s of SPONSORED_PLACES) {
+  ok(!idxHtml.includes(s.advertiser) && !idxHtml.includes(`/partners/${s.id}`), `the index does not name or link the current advertiser ${s.id}`);
+}
+const idxVisible = idxFlat.replace(/<(style|script)[^>]*>.*?<\/\1>/g, " ").replace(/<[^>]*>/g, " ").replace(/hello@gowayfind\.com/g, "");
+ok(!/[\u2010-\u2015]/.test(idxVisible) && !/\w-\w|\s-\s/.test(idxVisible),
+  "the index visible copy uses zero dashes");
+ok(/About 16,000/.test(idxFlat) && /About 3,900/.test(idxFlat), "the index leads with the owner supplied traffic numbers");
 ok(/does not buy a Wayfind Score|not buy a Wayfind Score/i.test(idxHtml), "…and states plainly what money does not buy");
 ok(idxFlat.includes("What You Get as a Wayfind Sponsored Partner"), "the index renders the Sponsored Partner package showcase");
 ok(idxFlat.includes("Featured Sponsored Card")

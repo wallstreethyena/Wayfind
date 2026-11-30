@@ -58,7 +58,7 @@ ok(!/(?<!not )sells? (a small number of )?(local )?placements?/i.test(partners),
 ok(!/want your business here/i.test(partners), "/partners carries no sales pitch to advertisers");
 ok(/does not sell placement in its lists, guides or rankings/i.test(idx), "/partners states placement in lists/guides/rankings is not for sale");
 ok(/not buy a place on any Wayfind list, guide or ranking/i.test(idx), "/partners states what a sponsorship never buys");
-ok(/Rio Body Wax in Gastonia/.test(idx) && /Rio Body Wax in Gastonia/.test(meta.description), "/partners names the live Rio Body Wax Gastonia sponsorship");
+ok(!/Rio Body Wax/.test(idx) && !/Rio Body Wax/.test(meta.description), "/partners never names a current advertiser (owner, 2026-11-04: need to know only)");
 ok(idx.includes('href="/editorial-policy"') && idx.includes('href="/how-wayfind-ranks"'), "/partners links the editorial policy and ranking method");
 ok(rio.includes('href="/editorial-policy"') && rio.includes('href="/how-wayfind-ranks"'), "the Rio page links the editorial policy and ranking method");
 ok(!/highest-rated/i.test(rio), "the Rio partner page does not claim to be the highest-rated waxing room");

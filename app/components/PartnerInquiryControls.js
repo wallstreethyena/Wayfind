@@ -81,7 +81,7 @@ export function PartnerEmailFallback({
           Email us directly at{" "}
           <code className="wfp-email-code">{email}</code>{" "}
           with your selected package (<strong>$99/week</strong>, <strong>$199/month</strong>, or{" "}
-          <strong>$299/quarter Holiday Promo</strong>), your business name, city/address, and booking link — or send a note right here on the page.
+          <strong>$299/quarter Holiday Promo</strong>), your business name, address and booking link. Or send a note right here on the page.
         </div>
         <button
           type="button"
