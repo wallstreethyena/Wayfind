@@ -27,6 +27,7 @@ import { MAP_DEFAULT_CATEGORY } from "../lib/mapExplorer";
 import { nextPageOffset } from "../lib/inventoryPaging";
 import { nearMeQuery, hasSearchCenter } from "../lib/nearMeQuery";
 import { COVERED_CITIES } from "../lib/landingCities.js";
+import { useLocalTrends } from "../lib/useLocalTrends.js";
 // v8.41 — the ONE landing. Every control that swaps the feed under the reader
 // takes them to the results through this, not through its own hand-rolled
 // scroll. See lib/landOnResults.js for the three things a landing has to get
@@ -5225,6 +5226,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [authMode, setAuthMode] = useState("signin"); // signin | signup
   userRef.current = user;
   logEventRef.current = logEvent;
+  // Local trends follow the city already on screen (current GPS versus a picked
+  // city or near= label). The result stays on a ref. Nothing renders it.
+  // Founder approval is required before any visible trend UI.
+  const localTrendsRef = useRef({ places: [] });
+  localTrendsRef.current = useLocalTrends({
+    signedIn: !!user,
+    manual: manualRef.current,
+    locName,
+    near: searchRecoveryNear,
+    center,
+    deviceLoc,
+    getAuthHeaders: () => likesAuthHeaders(supabase),
+  });
   // v4.57: Reservations folder. Outbound booking taps auto-log a stub the
   // user can complete with a confirmation number when they return. Affiliate
   // partners never send booking data back, so this is the honest capture.

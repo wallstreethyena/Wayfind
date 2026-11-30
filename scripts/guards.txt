@@ -2907,3 +2907,5 @@ node scripts/check-reengage-schema.mjs
 node scripts/test-place-name-ingest.mjs
 # November 30, 2026 place card facts: closed water park, ended park events, Christmas Lane hours.
 node scripts/test-place-card-fact-corrections.mjs
+# Location-aware OpenAI trends: area key only, cache before any model call, invented and wrong-city places dropped. Off until WAYFIND_LOCAL_TRENDS=on.
+node scripts/test-local-trends.mjs
