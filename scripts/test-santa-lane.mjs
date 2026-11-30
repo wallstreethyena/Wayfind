@@ -40,13 +40,13 @@ ok(hit && hit.reply === saved.reply && hit.recommendedIds[0] === "lights-1", "a 
 ok(store.has(SANTA_CHAT_CACHE + "|catalog:lights"), "the cache key is namespaced");
 ok(await readSantaReply(SANTA_CHAT_CACHE, "missing", { cget: async () => null }) === null, "a miss is a miss");
 
-function installFetch() {
+function installFetch(granted) {
   const calls = [];
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     calls.push({ target, body: init.body });
     if (target.includes("/rest/v1/rpc/wf_spend_take")) {
-      return new Response(process.env.LEDGER === "true" ? "true" : "false", { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(granted ? "true" : "false", { status: 200, headers: { "content-type": "application/json" } });
     }
     if (target.startsWith("https://api.anthropic.com/")) {
       return new Response('{"content":[{"type":"text","text":"ok"}]}', { status: 200, headers: { "content-type": "application/json" } });
@@ -56,20 +56,25 @@ function installFetch() {
   return calls;
 }
 
-const savedEnv = { ...process.env };
-function useEnv(env) {
-  for (const key of Object.keys(process.env)) delete process.env[key];
-  Object.assign(process.env, env);
+function setFixture(cap) {
+  process.env.WAYFIND_GATE = "open";
+  process.env.SUPABASE_URL = "https://ledger.test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+  process.env.ANTHROPIC_API_KEY = "sk-ant-test-not-real";
+  process.env.ANTHROPIC_MONTHLY_REQUEST_CAP = cap;
+  delete process.env.ANTHROPIC_SANTA_MONTHLY_CAP;
 }
-const baseEnv = {
-  WAYFIND_GATE: "open",
-  SUPABASE_URL: "https://ledger.test",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
-  ANTHROPIC_API_KEY: "sk-ant-test-not-real",
-};
+function clearFixture() {
+  delete process.env.WAYFIND_GATE;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.ANTHROPIC_MONTHLY_REQUEST_CAP;
+  delete process.env.ANTHROPIC_SANTA_MONTHLY_CAP;
+}
 
-useEnv({ ...baseEnv, ANTHROPIC_MONTHLY_REQUEST_CAP: "70000", LEDGER: "false" });
-let calls = installFetch();
+setFixture("70000");
+let calls = installFetch(false);
 const denied = await paidAnthropicRequest({
   method: "POST",
   headers: { "x-api-key": "sk-ant-test-not-real", "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -77,8 +82,8 @@ const denied = await paidAnthropicRequest({
 });
 ok(denied.status === 503 && calls.length === 1 && calls[0].target.includes("wf_spend_take") && JSON.parse(calls[0].body).p_sku === "anthropic_requests" && JSON.parse(calls[0].body).p_cap === 48000, "shared callers stop at the cap that remains after Santa's reserve");
 
-useEnv({ ...baseEnv, ANTHROPIC_MONTHLY_REQUEST_CAP: "70000", LEDGER: "true" });
-calls = installFetch();
+setFixture("70000");
+calls = installFetch(true);
 const santaCall = await paidAnthropicRequest({
   method: "POST",
   headers: { "x-api-key": "sk-ant-test-not-real", "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -88,8 +93,8 @@ const grant = calls.find((c) => c.target.includes("wf_spend_take"));
 ok(santaCall.status === 200 && grant && JSON.parse(grant.body).p_sku === SANTA_ANTHROPIC_SKU && JSON.parse(grant.body).p_cap === SANTA_ANTHROPIC_DEFAULT_CAP, "Santa spends its own row, not the shared one");
 ok(calls.some((c) => c.target.startsWith("https://api.anthropic.com/")), "a granted Santa call still reaches Claude");
 
-useEnv({ ...baseEnv, ANTHROPIC_MONTHLY_REQUEST_CAP: "2000", LEDGER: "true" });
-calls = installFetch();
+setFixture("2000");
+calls = installFetch(true);
 await paidAnthropicRequest({
   method: "POST",
   headers: { "x-api-key": "sk-ant-test-not-real", "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -102,8 +107,8 @@ const findSrc = readFileSync("app/api/santa/route.js", "utf8");
 ok(chatSrc.includes("santaAnthropicLane()") && findSrc.includes("santaAnthropicLane()"), "both Santa routes spend on the reserved lane");
 ok(chatSrc.includes("readSantaReply(") && chatSrc.includes("writeSantaReply(") && findSrc.includes("readSantaReply(") && findSrc.includes("writeSantaReply("), "both Santa routes read and write the durable cache");
 
-useEnv({ ...baseEnv, ANTHROPIC_MONTHLY_REQUEST_CAP: "70000", LEDGER: "false" });
-calls = installFetch();
+setFixture("70000");
+calls = installFetch(false);
 const route = await import("../app/api/santa-chat/route.js");
 const res = await route.POST(new Request("https://www.gowayfind.com/api/santa-chat", {
   method: "POST",
@@ -116,8 +121,7 @@ ok(body.source === "fallback" && Array.isArray(body.cards), "a used-up Santa cap
 ok(!/[-–—]/.test(String(body.reply || "")), "the cap fallback has no dash");
 ok(takes.length === 1 && takes[0].p_sku === SANTA_ANTHROPIC_SKU && !calls.some((c) => c.target.includes("api.anthropic.com")), "the cap stops before Claude and the grant asked for is Santa's");
 
-for (const key of Object.keys(process.env)) delete process.env[key];
-Object.assign(process.env, savedEnv);
+clearFixture();
 
 if (failed) { console.error(`test-santa-lane: ${failed} failed`); process.exit(1); }
 console.log(`test-santa-lane: OK — ${passed} assertions (reserved lane, durable cache, cap fallback)`);
