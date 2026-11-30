@@ -95,6 +95,9 @@ EXEMPT["app/components/SeasonalMoviesRail.js"] =
 EXEMPT["app/components/BuzzingNowRail.js"] =
   "Florida buzzing rail: it reuses RailCard and passes a photo URL the cron already stored. It never calls /api/photo, never passes photoFallback, and never spends a Google photo. The page stays hidden until WAYFIND_GROK_BUZZ_ENABLED is exactly 1, and a card without a stored photo is dropped before it can render.";
 
+EXEMPT["app/components/BuzzingNearYou.js"] =
+  "Town buzzing shelf: it reuses RailCard and passes a photo URL the buzz cache already stored. It never calls /api/photo, never passes photoFallback, and never spends a Google photo. The shelf stays hidden until WAYFIND_GROK_BUZZ_ENABLED is exactly 1 and at least 3 same town matches remain, and a card without a stored photo is dropped before it can render.";
+
 EXEMPT["app/reserve/test/TestCard.js"] =
   "preview-only test page (404 in production, noindex, not in the sitemap) for the Reserve a table booking flow. It renders the real IconicPlaceCard for ONE hardcoded fixture place (wf-test-kitchen) whose photo is a bundled repo image (/cards/where-to-eat.jpg) with photoNoSpend:true, so it never requests /api/photo, never spends a Google photo call and has no place photo that can be missing.";
 
@@ -119,6 +122,8 @@ EXEMPT["app/reserve/test/TestCard.js"] =
 {
   const buzz = readFileSync(path.join(REPO, "app/components/BuzzingNowRail.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
   ok(!/\/api\/photo|photoFallback|ownedPlacePhotoSrc|googleusercontent|places\.googleapis/.test(buzz), "app/components/BuzzingNowRail.js is EXEMPT because it only paints a stored photo URL, but it now requests a live place photo — register it in PHOTO_SURFACES instead");
+  const near = readFileSync(path.join(REPO, "app/components/BuzzingNearYou.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  ok(!/\/api\/photo|photoFallback|ownedPlacePhotoSrc|googleusercontent|places\.googleapis/.test(near), "app/components/BuzzingNearYou.js is EXEMPT because it only paints a stored photo URL, but it now requests a live place photo — register it in PHOTO_SURFACES instead");
 }
 
 const candidates = [];
