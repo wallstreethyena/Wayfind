@@ -13,7 +13,7 @@ const initialLocks = "# Fixture locks\nFormat: `path | lane | ISO date | reason`
 function probe({ branch = "lane/gwen/test", author = "Fixture", locks = initialLocks, mutate = "file", noBase = false } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "wayfind-lock-fixture-"));
   const env = { ...process.env, GITHUB_HEAD_REF: "", GITHUB_REF_NAME: "", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: author, GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: author, GIT_COMMITTER_EMAIL: "fixture@example.invalid" };
-  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" }).trim();
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
   try {
     git("init", "-q", "-b", "main");
     writeFileSync(path.join(dir, "LOCKS.md"), initialLocks);

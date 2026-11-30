@@ -105,6 +105,7 @@ function realGit(args, { cwd, binary } = {}) {
       cwd: cwd || REPO,
       stdio: ["ignore", "pipe", "pipe"],
       encoding: binary ? null : "utf8",
+      maxBuffer: 256 * 1024 * 1024,
     });
     return { ok: true, out: binary ? out : out.trim() };
   } catch (e) {
