@@ -129,6 +129,10 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
       ["Give me one restaurant after the parade", 1, "fixture-restaurant"],
       ["Suggest two bars before the show", 2, "fixture-bar-"],
       ["What coffee shops are open later?", 3, "fixture-coffee-"],
+      ["Find a restaurant after the parade", 1, "fixture-restaurant"],
+      ["Find me a restaurant after the parade", 1, "fixture-restaurant"],
+      ["One coffee shop before the parade", 1, "fixture-coffee-"],
+      ["Find a restaurant after the last stop", 1, "fixture-restaurant"],
     ]) {
       modelCalls = 0;
       const reply = await post({ ...plan, message, voice: "santa", homeCity: "Tampa, FL" });
@@ -138,7 +142,7 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
     }
   }
   const { asksToEditPlan } = await import("../lib/plannerAsk.js");
-  for (const message of ["Add a restaurant after the parade", "Swap the park for a beach", "Make dinner later"]) {
+  for (const message of ["Add a restaurant after the parade", "Swap the park for a beach", "Make dinner later", "Can we do the beach later?", "Find and add a coffee shop after the parade"]) {
     ok(asksToEditPlan(message), `"${message}" retains edit intent`);
   }
   modelCalls = 0;
