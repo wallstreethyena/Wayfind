@@ -39,8 +39,10 @@ export const XM_CARD_CSS = `
 .xm-body{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px}
 .xm-chip{align-self:flex-start;max-width:100%;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,#4A0610,#33040B);border:1px solid var(--xm-rose);color:#FFE9DC;font-size:12px;font-weight:700;line-height:1.4}
 .xm-card :is(h2,h3){margin:0;font-size:16px;line-height:1.3;min-height:calc(1.3em * 2);font-weight:700;color:var(--xm-cream);text-shadow:0 1px 3px rgba(40,0,6,.7);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.xm-credit{margin:0;font-size:11px;line-height:1.35;height:calc(1.35em);color:var(--xm-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xm-credit{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:12px 6px 3px;font-size:9px;line-height:1.3;color:rgba(255,246,240,.82);background:linear-gradient(180deg,rgba(20,0,4,0),rgba(20,0,4,.62));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .xm-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.xm-photo:has(.xm-credit) .xm-dots{bottom:20px}
+.xm-pitch{margin:0;font-size:13px;line-height:1.4;color:var(--xm-cream);text-shadow:0 1px 2px rgba(40,0,6,.65);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .xm-line{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:13px;line-height:1.4;color:var(--xm-warm);text-shadow:0 1px 2px rgba(40,0,6,.65);min-width:0;overflow-wrap:anywhere}
 .xm-line .xm-when{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(1.4em * 2)}
 .xm-line svg{flex:0 0 auto;width:15px;height:15px;margin-top:1px}
@@ -72,7 +74,7 @@ const ICON = { fill: "none", stroke: "#E9C3B0", strokeWidth: 1.5, strokeLinecap:
 // A photo that fails to load is dropped from the strip, and when every photo
 // fails the card shows its placeholder tile. `onPhotoState` reports each
 // photo's outcome so the credit line names only photos that really loaded.
-function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
+function PhotoStrip({ row, priority, failed = new Set(), onPhotoState, credit = null }) {
   const [active, setActive] = useState(0);
   const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
   const onScroll = (event) => {
@@ -116,6 +118,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
           {photos.map((photo, i) => <i key={photo.src} className={i === active ? "is-on" : ""} />)}
         </div>
       ) : null}
+      {credit}
     </div>
   );
 }
@@ -125,7 +128,7 @@ function PhotoCredit({ photos, failed }) {
   // The server HTML names every credit. A photo that fails to load leaves
   // the strip and drops its line; one that has not reported yet keeps it.
   const lines = (photos || []).filter((p) => p && p.credit && !(failed && failed.has(p.src)) && !seen.has(p.credit) && seen.add(p.credit));
-  if (!lines.length) return <p className="xm-credit" aria-hidden="true">&nbsp;</p>;
+  if (!lines.length) return null;
   return (
     <p className="xm-credit">
       {lines.map((photo, i) => (
@@ -160,11 +163,12 @@ export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", he
   });
   return (
     <article id={idPrefix + row.id} data-ticket-id={row.id} className="xm-card">
-      <PhotoStrip row={row} priority={priority} failed={photoState.bad} onPhotoState={onPhotoState} />
+      <PhotoStrip row={row} priority={priority} failed={photoState.bad} onPhotoState={onPhotoState}
+        credit={<PhotoCredit photos={row.photos} failed={photoState.bad} />} />
       <div className="xm-body" data-boo-clear="">
         <span className="xm-chip">{row.chip}</span>
         <Heading>{row.name}</Heading>
-        <PhotoCredit photos={row.photos} failed={photoState.bad} />
+        {row.pitch ? <p className="xm-pitch">{row.pitch}</p> : null}
         {row.when ? (
           <p className="xm-line">
             <svg viewBox="0 0 16 16" {...ICON}><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.3 1.5" /></svg>
