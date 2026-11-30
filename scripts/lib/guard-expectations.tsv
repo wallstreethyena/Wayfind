@@ -1247,7 +1247,7 @@ scripts/test-sync-reconcile.mjs	0	CALL	blocks-ci-and-deploy	1	-	39	0	0	35e0c1fe6
 scripts/test-tags.mjs	0	CALL	blocks-ci-and-deploy	1	-	80	0	0	aa2b7807203284b8279fd8ec8c58415a4fa5941824972ac29197aa23b27b32f6
 scripts/test-taste.mjs	0	CALL	blocks-ci-and-deploy	1	-	126	0	0	1c6e163694a085102698cdfd651e621768b25b7d41431dadf4abb3a7bf48c54b
 scripts/test-taxonomy-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	137	0	0	cb13c584eda7142470a8147ed03c2369827568cdf1602bc1e91dfba4936dde9c
-scripts/test-taxonomy-suggest.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	5629f19990f8ca23125e8f39e13e4451563943660f66e7e0b7db47544c5665ba
+scripts/test-taxonomy-suggest.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	d9a4ae01b52503bebf4c84581bb2362f3a088b07660c5875523379c58b477e9c
 scripts/test-taxonomy.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	436a1c75313e7ad7e7707408eb719a937cf1bfcf3f8d877a26499e93d3abff9d
 scripts/test-thanksgiving-client.mjs	0	RENDER	blocks-ci-and-deploy	1	-	136	0	0	653dee118d187f6d8f3dcafc06e8a412729c195e2131a4e7fb9708d15bc4e07f
 scripts/test-thanksgiving-dates.mjs	0	CALL	blocks-ci-and-deploy	1	-	40	0	0	ba0b7df22bb4605eda1f5ea2d5739be08871895e7f16a28b7f8f6c82db7353b2

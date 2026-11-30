@@ -2,6 +2,7 @@
 // Taxonomy suggestions stay in a needs-review queue. The flag is off by
 // default, the model cannot invent a category, and nothing here updates a
 // place, an event, or a guide.
+process.env.WF_SUPPRESS_ANALYTICS = "1";
 import { readFileSync } from "node:fs";
 import {
   taxonomySuggestEnabled, cleanTaxonomyInput, parseTaxonomyCategory, suggestTaxonomy,
@@ -87,7 +88,9 @@ const dup = await suggestTaxonomy(base, {
 ok(dup.skipped === "duplicate" && asked === 0, "an open suggestion is not asked again");
 
 const src = readFileSync("lib/taxonomySuggest.js", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+ok(/wf_inventory/.test(readFileSync("lib/placeCategory.js", "utf8")), "the absence probe finds wf_inventory in the category module");
 ok(!/wf_inventory|wf_events|wf_guides/.test(src), "the suggester never names a live content table");
+ok(/method:\s*"PATCH"/.test(readFileSync("lib/aiBoard/server.js", "utf8")), "the absence probe finds a real PATCH");
 ok(!/\.patch\(|method:\s*"PATCH"|method:\s*"PUT"/i.test(src), "the suggester never updates a row");
 const mig = readFileSync("supabase/migrations/20261130120000_wf_taxonomy_suggestions.sql", "utf8");
 ok(/enable row level security/.test(mig) && /revoke all on table public\.wf_taxonomy_suggestions from anon, authenticated/.test(mig) && !/create policy/i.test(mig), "the queue is service-role only");
