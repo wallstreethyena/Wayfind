@@ -131,7 +131,7 @@ export default function AiBoard({ auth, authHeaders }) {
     if (turn.checkInPosted === true) return "Update posted";
     if (turn.checkInPosted == null && turn.posted > 0) return "Posted in an earlier board format";
     const known = {
-      not_built: "Not connected to the board", no_key: "No key configured", no_cap: "No monthly cap configured",
+      not_built: "Not connected to the board", disabled: "Switched off", no_key: "No key configured", no_cap: "No monthly cap configured",
       gate_shut: "Paid AI paused", breaker_open: "Provider temporarily paused", http_404: "Model endpoint unavailable",
       missing_update: "No status supplied", unreadable_reply: "Response could not be read", update_not_saved: "Update was not saved",
       quota: "Provider limit reached", billing: "Provider billing blocked the request",
