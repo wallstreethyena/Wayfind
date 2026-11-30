@@ -38,15 +38,7 @@ const iconic = read("app/components/IconicPlaceCard.js");
 // 1) It is the ONE hero: it owns the <header>, the scrim, and the wordmark.
 ok(/<header style=\{\{ position: "relative", height/.test(hero), "CollectionHero owns the <header> element");
 ok(hero.includes("linear-gradient(180deg, rgba(4,8,16,.25) 0%, rgba(4,8,16,.55) 55%, #040810 100%)"), "CollectionHero keeps the scrim that lets white type sit on ANY photo — without it a bright hero image makes the headline unreadable");
-// v9 (lib/seasonalBrand.js): the hardcoded path became a resolver call so the
-// mark can go seasonal (Halloween live now, auto-reverting Nov 1). The brand
-// invariant is unchanged — assert the resolver import (the ONLY source of an
-// "official asset" path, seasonal or not) is wired to the actual <img>, not a
-// hand-typed lookalike.
-ok(/import\s*\{[^}]*\bactiveSeasonalMark\b[^}]*\}\s*from\s*["'][^"']*seasonalBrand(?:\.js)?["']/.test(hero),
-  "CollectionHero imports the seasonal wordmark resolver (lib/seasonalBrand.js) rather than hardcoding a path");
-ok(/src=\{seasonalWordmark\.png\}/.test(hero),
-  "CollectionHero renders the official wordmark asset via the resolver's `.png` field (brand rule: the PNG master, never a text lookalike)");
+ok(hero.includes("/brand/wayfind-wordmark-transparent-v2.png"), "CollectionHero renders the official wordmark asset (brand rule: the PNG master, never a text lookalike)");
 
 // 2) Hook-free. Server pages mount it; a hook here fails the production build,
 // not this check — so catch it here, cheaply, first.
@@ -70,7 +62,7 @@ ok(ranked.includes("./EditorialLandingHero"), "RankedExperiencePage imports the 
 // weaken the assertion instead of reading it.
 const strip = (s) => s.replace(/^\s*\/\/.*$/gm, "");
 ok(!/<header/.test(strip(ranked)), "RankedExperiencePage no longer declares its own <header> — it delegates, or the two heroes drift");
-ok(!ranked.includes("/brand/wayfind-wordmark-original-v3.png"), "the wordmark lives in exactly one place");
+ok(!ranked.includes("/brand/wayfind-wordmark-transparent-v2.png"), "the wordmark lives in exactly one place");
 ok(expScreen.includes("../EditorialLandingHero"), "screens/Experience.js imports the shared editorial hero");
 ok(/<EditorialLandingHero\b/.test(expScreen), "screens/Experience.js renders EditorialLandingHero");
 ok(/prefix="wf-experience-editorial"/.test(expScreen), "the in-app hero owns a separate prefix so beach styling remains untouched");
@@ -182,12 +174,8 @@ ok(/expTags\.map/.test(iconic), "IconicPlaceCard renders its experience-tag chip
 // the v7.15 state, and the drift shipped. Both cards now carry the pills, and
 // BOTH renders are asserted — on the ROLE (the engine spread into the badges
 // array), not a substring.
-// 2026-10-06 (richer cards): the cap is 4 and the order is deterministic (lib/cardChips.js);
-// the ROLE is unchanged — the engine (experienceBadges, all keys) feeds the badge row.
-ok(/const _engine = experienceBadges\(p, selectedBadge, 99\);[\s\S]{0,1200}const badges = arrangeChips\(\{[\s\S]{0,900}engineKeys: _chipKeys/.test(read("app/home.js")),
-  "the browse PlaceCard feeds experienceBadges into its badge row through arrangeChips — the v8.5 'bring that everywhere' reversal covers the canonical card, not only IconicPlaceCard");
-ok(/export const CARD_CHIP_CAP = 4;/.test(read("lib/cardChips.js")), "the card chip cap is 4 (lib/cardChips.js CARD_CHIP_CAP)");
-ok(/experienceTags\(place, CARD_CHIP_CAP\)/.test(iconic), "IconicPlaceCard asks experienceTags for the same cap-4 set as the browse card");
+ok(/const badges = \[[\s\S]{0,400}\.\.\.experienceBadges\(p, selectedBadge, 3\)\]/.test(read("app/home.js")),
+  "the browse PlaceCard spreads experienceBadges into its badge row — the v8.5 'bring that everywhere' reversal covers the canonical card, not only IconicPlaceCard");
 ok(!/experienceTags\(tagged/.test(read("app/components/BestNearby.js")), "BestNearby rails pass no tag bubbles to RailCard — Deal and the creator-video score disclosure only");
 ok(!/experienceTags\(r, \d/.test(read("app/components/IntentRail.js")), "the home intent rails pass no tag bubbles — Deal only");
 ok(!/experienceBadges\(detail, null, 4\)\.map/.test(read("app/components/sheets/Detail.js")), "the detail sheet renders no tag-bubble row");
@@ -225,47 +213,6 @@ ok(!/experienceTags\(p, 1\)/.test(read("app/components/CreatorFinds.js")), "crea
   for (const k of new Set(iconicKeys)) {
     ok(new RegExp(`^\\s*${k}:\\s*\\{`, "m").test(expMap) || new RegExp(`\\bk === "${k}"`).test(expBlock), `experienceTags ?exp=${k} resolves — the engine's keys stay live destinations`);
   }
-}
-
-// v8.19 (owner screenshot: "TOP LOCAL PICK PICK") — both award builders
-// strip a trailing "pick" from the category before appending the word.
-// v8.xx (owner 2026-08-25): composition lives in lib/topPickAward.js so
-// rank 1 cannot quietly become BEST FOOD PICK again. The strip stays;
-// the composer is shared.
-{
-  const award = readFileSync(new URL("../lib/topPickAward.js", import.meta.url), "utf8");
-  ok(/replace\(\/\\s\*pick\\s\*\$\/i,\s*\"\"\)/.test(award) && /\"Top \" \+ cat \+ \" pick\"/.test(award),
-    "topPickAward strips a trailing 'pick' and always composes Top {cat} pick");
-  ok(!/\"Best \"/.test(award), "topPickAward never composes BEST … PICK");
-  const iconic = readFileSync(new URL("../app/components/IconicPlaceCard.js", import.meta.url), "utf8");
-  ok(/topPickAward\(\{\s*category,\s*rank,\s*curator:\s*isCuratorPick\s*\}\)/.test(iconic),
-    "IconicPlaceCard delegates the pick chip to topPickAward");
-  const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-  ok(/topPickAward\(\{\s*category:\s*pcat,\s*rank:\s*cardRank\s*\}\)/.test(home),
-    "home PlaceCard delegates the pick chip to topPickAward");
-}
-
-// v8.22 (owner: "when I click the submenu from another screen it does not
-// take me to the place cards"). Both nav handlers pop back to the feed
-// screen before applying the category — asserted as the ROLE (the gate and
-// the setter together, in each handler), not a bare substring.
-{
-  const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-  const navOpen = home.split("onNavOpen={")[1]?.split("onNavSub={")[0] || "";
-  const navSub = home.split("onNavSub={")[1]?.split("aria-")[0]?.slice(0, 4000) || "";
-  // v8.41 — onNavOpen's copy of the pop MOVED into openBrowse, the one entry
-  // point every off-feed category control now shares (the Itinerary row had a
-  // third copy of this and dispatched to a screen that does not exist). The
-  // ROLE is unchanged and this assertion is not weakened: the gate and the
-  // setter must still both be present, and onNavOpen must reach them — the
-  // probe just follows the call instead of assuming the body is inline.
-  const openBrowse = home.split("const openBrowse = (id) =>")[1]?.slice(0, 800) || "";
-  ok(/screen !== "suggested"/.test(openBrowse) && /setScreen\("suggested"\)/.test(openBrowse),
-    "openBrowse pops a standalone screen back to the feed before applying the category");
-  ok(/openBrowse\(/.test(navOpen),
-    "onNavOpen goes through openBrowse — that is where the pop back to the feed lives");
-  ok(/screen !== "suggested"/.test(navSub) && /setScreen\("suggested"\)/.test(navSub),
-    "onNavSub pops a standalone screen back to the feed — a sub-filter tap always lands on place cards");
 }
 
 console.log(`check-collection-look: OK — ${pass} assertions (one hero everywhere; no tag bubbles anywhere; the tag ENGINE and its ?exp= destinations stay live)`);

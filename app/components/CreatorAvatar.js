@@ -44,7 +44,7 @@
 // own comment says "do not fabricate" one — so there is nothing real to
 // capture a photo FOR yet. Add an entry here the same way INSTAGRAM_AVATARS
 // entries were added, the moment a real Facebook creator handle exists.
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { mayHostPhoto } from "../../lib/creatorRights";
 
 // Real Instagram avatars, captured live (2026-08-02) from each creator's own
@@ -59,8 +59,6 @@ import { mayHostPhoto } from "../../lib/creatorRights";
 // so these are captured by hand and committed. That is the trade: a manual step
 // that is checked, rather than an automated one that silently 404s.
 const INSTAGRAM_AVATARS = {
-  // Wayfind's own account (owner, 2026-11-14): the app icon, our own brand asset.
-  "gowayfind.app": "/icon-192.png",
   katelynintampa: "/creators/katelynintampa.jpg",
   "fashion.eat.travel": "/creators/fashion.eat.travel.jpg",
   neverboredinorlando: "/creators/neverboredinorlando.jpg",
@@ -68,27 +66,7 @@ const INSTAGRAM_AVATARS = {
   secretsoftampabay: "/creators/secretsoftampabay.jpg",
   influencetampa: "/creators/influencetampa.jpg",
   tampaterrencee: "/creators/tampaterrencee.jpg",
-  // 2026-08-23 batch. THE CAPTURE IS NO LONGER A HAND STEP — and the v6.95 note
-  // above is now only half true, so read it with this.
-  //
-  // Instagram still serves a login wall to a datacenter request for the PROFILE
-  // PAGE with a browser UA, exactly as that note found. Two doors around it were
-  // measured this session, from the owner's own machine:
-  //   1. the page with a CRAWLER UA (facebookexternalhit) returns og:image — but
-  //      the URL literally carries dst-jpg_s100x100, so it is a 100px thumbnail
-  //      and committing it would mean upscaling 2.4x to meet the 240 convention;
-  //   2. /api/v1/users/web_profile_info/?username=<handle> with the public
-  //      x-ig-app-id returns profile_pic_url_hd — the 320px original, no login.
-  // Door 2 is what these three came through, downscaled 320 -> 240, never up.
-  // ~/Projects/wf-harvest/avatars-hd.sh does it; the script is the record.
-  //
-  // The staleness trade in the note above is UNCHANGED: a creator who changes
-  // their photo goes stale here until someone re-runs it. What changed is only
-  // that re-running it is now seconds rather than a browser session.
-  iviethefoodie: "/creators/iviethefoodie.jpg",
-  cailincoastal: "/creators/cailincoastal.jpg",
-  gabrielaromero11: "/creators/gabrielaromero11.jpg",
-  eatsbylaurr: "/creators/eatsbylaurr.jpg",
+  lifeinparrish: "/creators/lifeinparrish.jpg",
   // 2026-08-07 batch, captured the same way as every entry above.
   tampaiman: "/creators/tampaiman.jpg",
   _adatewithkait: "/creators/_adatewithkait.jpg",
@@ -124,32 +102,6 @@ function avatarSrc(handle, platform) {
 export default function CreatorAvatar({ handle, platform, size, color }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const imgRef = useRef(null);
-  // v8.33 — THE ONLOAD RACE, and it was hiding every real photo on any surface
-  // that server-renders. Measured on the deployed /creators index: thirteen
-  // avatars, thirteen sets of initials, and every image request a 200
-  // image/jpeg. The photos were fetched, decoded and sitting in the DOM at
-  // opacity 0.
-  //
-  // Why: this <img> starts at opacity 0 and is revealed by React's onLoad. When
-  // the markup is server-rendered, the browser starts (and for a committed
-  // /creators/<handle>.jpg finishes) the download during parse — so the DOM
-  // node's own `load` event has already fired by the time React hydrates and
-  // attaches the handler. React's onLoad then never fires, and `loaded` is
-  // false forever. It only LOOKED fine in the sheet and on a local dev run
-  // because /api/creator-avatar is a live scrape on a cold cache: slow enough
-  // to land after hydration. A cache hit is exactly what breaks it.
-  //
-  // The fix is the standard one: after mount, ASK the element whether it is
-  // already complete instead of waiting to be told. naturalWidth > 0 separates
-  // a finished decode from a broken one, and a complete-but-broken image is
-  // routed to the initials path rather than left as an empty circle.
-  useEffect(() => {
-    const el = imgRef.current;
-    if (!el || !el.complete) return;
-    if (el.naturalWidth > 0) setLoaded(true);
-    else setFailed(true);
-  }, [handle, platform]);
   // v6.98 — CONSENT GATE, and it lives HERE rather than at each call site so a
   // new surface cannot forget it. Without a written consent record in
   // lib/creatorRights.js this renders initials and never requests the photo.
@@ -168,7 +120,6 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
       {initials(handle)}
       {src && !failed && (
         <img
-          ref={imgRef}
           src={src}
           alt=""
           onLoad={() => setLoaded(true)}

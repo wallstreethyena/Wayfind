@@ -3,41 +3,30 @@
 // the trust-and-authority pages in the middleman structure: they earn links
 // and pass authority to the guides and the app through internal links.
 import { notFound } from "next/navigation";
-import { TOWN_PROFILES } from "../../../lib/cultureNotes";
-import { CULTURE } from "../../../lib/cultureCorpus";
-import { TOWN_HUBS } from "../../../lib/cultureHubs";
-import ExploreBridge from "../../components/ExploreBridgeGate";
+import { CULTURE, TOWN_PROFILES, TOWN_HUBS } from "../../../lib/culture";
+import ExploreBridge from "../../components/ExploreBridge";
 import { LANDING_CITIES, rankedFor, whyLine } from "../../../lib/landing";
 import { SITE_URL } from "../../../lib/site";
-import { pageShareUrl } from "../../../lib/pageShareUrl";
-import ShareButton from "../../components/ShareButton";
-import { viatorProductGoUrl, experienceGoUrl } from "../../../lib/affiliates";
-import { commerceHref } from "../../../lib/commerce";
-import { guidePickOffers } from "../../../lib/guidePickOffers";
+import { experienceSearchUrl, viatorProductGoUrl, experienceGoUrl } from "../../../lib/affiliates";
+import { resolveViatorProduct } from "../../../lib/viatorServer";
+import OpenAppCTA from "../../components/OpenAppCTA.js";
 import PremiumIntentHero from "../../components/PremiumIntentHero";
 import HubConversion from "../../components/HubConversion";
 import TrackedOfferLink from "../../components/TrackedOfferLink";
 
-// ISR refreshes the shared nearby picks and their hours.
+// v5.04: ISR so the render-time Viator product resolution below stays fresh.
 export const revalidate = 86400;
 
 export function generateStaticParams() {
   return Object.keys(CULTURE).map((metro) => ({ metro }));
 }
 
-// SEO recovery (2026-09-23) — low-CTR fix (/culture/miami: 323 impr / 0
-// clicks, query "what is miami known for" 248/0; /culture/boston: 358/0).
-// Old title led "What <City> Is Known For"; the query is phrased "What IS
-// <city> known for" — front-loading that exact word order is the whole fix.
-// Length-gated per metro (the longest title, "Florida Keys", would blow the
-// 60-char budget with the full descriptor) so every metro stays safe.
 export function generateMetadata({ params }) {
   const c = CULTURE[params.metro];
   if (!c) return { title: "Not found" };
   const url = `${SITE_URL}/culture/${params.metro}`;
-  const longTitle = `What Is ${c.title} Known For? Food, Sayings, Must Dos`;
-  const title = longTitle.length <= 50 ? longTitle : `What Is ${c.title} Known For?`;
-  const description = `What ${c.title} is actually known for: what to eat, how locals talk, and the one etiquette rule worth knowing before you visit.`;
+  const title = `What ${c.title} Is Known For: Food, Sayings & Must-Do Experiences`;
+  const description = `What to eat in ${c.title}, the experiences not to miss, how locals talk, and the one etiquette rule visitors should know.`;
   // THE SHARE-CARD RULE: a card unique to this page, never the homepage art.
   const ogImg = `${SITE_URL}/api/og?t=${encodeURIComponent("What " + c.title + " is known for")}&loc=${encodeURIComponent(c.title)}`;
   return { title: `${title} | Wayfind`, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: ogImg, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [ogImg] } };
@@ -76,8 +65,7 @@ export const NEUTRAL_HERO = "/brand/opt/hero-1600.webp";
 const CULTURE_HERO = {
   orlando: "/brand/orlando-night-wheel-portrait.jpg",
   sarasota: "/cards/beach-adobestock-216195684.jpeg",
-  // v8.24 (owner: "I never want to see this image ever again") — the AI neon-concert composite (night-out.jpg) is BANNED and deleted; real concert-crowd photo instead.
-  tampa: "/cards/tonight-alfonso-scarpa-unsplash.jpg",
+  tampa: "/cards/night-out.jpg",
 };
 
 export default async function CulturePage({ params }) {
@@ -102,35 +90,22 @@ export default async function CulturePage({ params }) {
     } catch (e) { bridgePicks = []; }
   }
   return (
-    <main style={S.page} className="wf-page-canvas">
+    <main style={S.page}>
       {/* v5.75: the Article + Breadcrumb JSON-LD used to sit ONLY in the
           not-found branch (which crashed), so the REAL culture pages shipped
           with no structured data. Moved here, onto the actual page Google reads. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: "What " + c.title + " Is Known For", description: "What to eat in " + c.title + ", must-do experiences, and how locals talk.", author: { "@type": "Organization", name: "Wayfind" }, publisher: { "@type": "Organization", name: "WAYFIND LLC", logo: { "@type": "ImageObject", url: SITE_URL + "/icon-512.png" } }, mainEntityOfPage: SITE_URL + "/culture/" + params.metro }) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: c.title, item: SITE_URL + "/culture/" + params.metro }] }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Cities", item: SITE_URL }, { "@type": "ListItem", position: 3, name: c.title, item: SITE_URL + "/culture/" + params.metro }] }) }} />
       <PremiumIntentHero
         eyebrow="Know before you go"
         location={c.title}
         title={`Know ${c.title} like someone sent you.`}
         description="The food locals defend, the experiences worth crossing town for, and the details that turn a visit into a story—not another generic city guide."
         image={CULTURE_HERO[params.metro] || NEUTRAL_HERO}
-        // v8.23 — the primary CTA is removed here with the guides' copy of it, and
-        // for the same reason: "/?intent=local favorites in Tampa" is not a place,
-        // so the search it triggers returns nothing and the reader lands on the
-        // bare homepage. "Globally" in the owner's instruction means here too.
+        primaryHref={"/?intent=" + encodeURIComponent("local favorites in " + c.title)}
+        primaryLabel="Build my local shortlist"
         secondaryHref="#local-edit"
         secondaryLabel="Read the local edit"
-        // 2026-09-23: the hero's actions slot now carries the page Share
-        // (destination audit). tone="hero": this panel is cream (#f6efe5), and
-        // the dark tone's light label is invisible on it.
-        actions={<ShareButton
-          url={pageShareUrl("/culture/" + params.metro)}
-          title={`What ${c.title} is known for`}
-          text={`What ${c.title} is known for: the food locals defend and what is worth crossing town for. On Wayfind.`}
-          tone="hero"
-          event="page_share"
-          meta={{ surface: "culture", metro: params.metro, placement: "hero" }}
-        />}
       />
       <article id="local-edit" style={{ maxWidth: 860, margin: "0 auto" }}>
       <div style={{ ...S.kicker, marginBottom: 8 }}>The local edit</div>
@@ -140,40 +115,38 @@ export default async function CulturePage({ params }) {
       <h2 style={S.h2}>Eat like a local</h2>
       {c.eat.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.name}</p><p style={S.story}>{x.story}</p></div>))}
       <h2 style={S.h2}>Don&apos;t leave without</h2>
-      {c.do.map((x, i) => {
-        // A city match says nothing about what the product includes. Only a
-        // reviewed destination gets a direct product link. Search stays search.
-        const offer = x.viatorPick && guidePickOffers(x.viatorPick.guideSlug, { id: x.viatorPick.pickId })
-          ?.offers.find((pick) => pick.role === "primary" && pick.provider === "viator");
-        const url = offer
-          ? commerceHref({ provider: offer.provider, offerId: offer.offerId, surface: "culture", contentId: params.metro, page: "culture-" + params.metro })
-          : (x.viatorUrl ? viatorProductGoUrl(x.viatorUrl, c.title, "culture", "culture")
-            : experienceGoUrl(x.query, c.title, "culture", null, { surface: "culture" }));
-        return (
-          <div key={x.name} style={S.item}>
-            <p style={S.name}>{x.name}</p>
-            <p style={S.story}>{x.story}</p>
-            {x.info ? <a href={x.info.href} style={S.book}>{x.info.label} ↗</a> : url ? (
-              <TrackedOfferLink
-                href={url}
-                label={x.viatorLabel || `Search Viator for ${x.query} ↗`}
-                surface="culture"
-                slugKey="culture_slug"
-                slug={params.metro}
-                city={c.title}
-                category="tours"
-                provider="viator"
-                offerId={offer?.offerId || (x.viatorUrl ? "product:" + x.name : "search:" + x.query)}
-                variant="culture_item_v1"
-                position={i + 1}
-                style={S.book}
-              />
-            ) : null}
-          </div>
-        );
-      })}
+      {/* v5.04: query-only items resolve their EXACT Viator product at render
+          time (region-validated, affiliate-attributed) so the baked link
+          lands on the product page. /go stays only as the last resort. */}
+      {(await Promise.all(c.do.map(async (x) => {
+        if (x.viatorUrl) return [x, viatorProductGoUrl(x.viatorUrl, c.title, "culture", "culture")];
+        if (!x.query) return [x, null];
+        const direct = await resolveViatorProduct(x.query + " " + c.title, c.title).catch(() => null);
+        // `direct` is a raw viator.com product URL. Route it through our own
+        // redirect rather than emitting it as an href, same as the curated case.
+        return [x, viatorProductGoUrl(direct, c.title, "culture", "culture") || experienceGoUrl(x.query, c.title, "culture")];
+      }))).map(([x, url], i) => (
+        <div key={i} style={S.item}><p style={S.name}>{x.name}</p><p style={S.story}>{x.story}</p>{url ? (
+          /* Was a bare <a> — a live affiliate CTA that emitted nothing. Same
+             href, same rel, same native navigation; the wrapper only measures. */
+          <TrackedOfferLink
+            href={url}
+            label="See related tours & tickets ↗"
+            surface="culture"
+            slugKey="culture_slug"
+            slug={params.metro}
+            city={c.title}
+            category="tours"
+            provider="viator"
+            offerId={x.viatorUrl ? "product:" + x.name : "search:" + (x.query || x.name)}
+            variant="culture_item_v1"
+            position={i + 1}
+            style={S.book}
+          />
+        ) : null}</div>
+      ))}
       <h2 style={S.h2}>Worth your eyes</h2>
-      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "inherit", textDecoration: "none" }}>{x.name}</a> : x.name}</p><p style={S.story}>{x.story}</p></div>))}
+      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.name}</p><p style={S.story}>{x.story}</p></div>))}
       <h2 style={S.h2}>Talk like a local</h2>
       {c.say.map((x, i) => (<p key={i} style={S.item}><span style={S.phrase}>{x.phrase}</span><span style={S.meaning}> — {x.meaning}</span></p>))}
       <h2 style={S.h2}>Good to know</h2>
@@ -206,9 +179,7 @@ export default async function CulturePage({ params }) {
                 {CATS.map(([ck, cl]) => t[ck] && t[ck].line ? (
                   <p key={ck} style={{ fontSize: 13.5, color: "#C9D1D9", margin: "0 0 7px" }}>
                     <b style={{ color: "#FFFFFF" }}>{cl}:</b> {t[ck].line}
-                    {Array.isArray(t[ck].items) && t[ck].items.length ? <span style={{ color: "#8B949E" }}> Don&apos;t miss: {t[ck].items.map((x, xi) => (
-                      <span key={xi}>{xi ? " · " : null}{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "#CBD5E1", fontWeight: 700, textDecoration: "none" }}>{x.name}</a> : x.name}</span>
-                    ))}.</span> : null}
+                    {Array.isArray(t[ck].items) && t[ck].items.length ? <span style={{ color: "#8B949E" }}> Don&apos;t miss: {t[ck].items.map((x) => x.name).join(" · ")}.</span> : null}
                   </p>
                 ) : null)}
               </div>
@@ -228,7 +199,7 @@ export default async function CulturePage({ params }) {
         category="tours"
         cta={{
           label: `See tours & tickets in ${c.title}`,
-          href: experienceGoUrl("things to do", c.title, "culture", null, { surface: "culture_hub", contentId: params.metro }),
+          href: experienceGoUrl("things to do", c.title, "culture"),
           provider: "viator",
           offerId: "culture:" + params.metro,
           monetized: true,
@@ -243,12 +214,14 @@ export default async function CulturePage({ params }) {
           ? { label: `Browse every ${c.title} pick in Wayfind`, href: "/things-to-do/" + params.metro }
           : { label: "Open Wayfind for live picks nearby", href: "/" }}
       />
+      <div style={S.disclosure}>Wayfind may earn a commission from partner links on this page.</div>
       <p style={{ fontSize: 14, color: "#C9D1D9", marginTop: 22 }}>
         More cities: {Object.keys(CULTURE).filter((k) => k !== params.metro).map((k, i, arr) => (<span key={k}><a href={"/culture/" + k} style={S.footerLink}>{CULTURE[k].title}</a>{i < arr.length - 1 ? " · " : ""}</span>))}
       </p>
       <p style={{ fontSize: 15, color: "#C9D1D9", marginTop: 26 }}>
         Visiting {c.title}? <a href="/" style={S.footerLink}>Wayfind</a> ranks every restaurant, attraction, and hotel near you with live hours and honest scores{params.metro === "orlando" ? <>, and our <a href="/guides/things-to-do-orlando-not-theme-parks" style={S.footerLink}>non-theme-park Orlando guide</a> covers the days between parks</> : null}.
       </p>
+      <OpenAppCTA to="/" label="Open Wayfind" />
       </article>
     </main>
   );

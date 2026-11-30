@@ -5,14 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "test": "node scripts/test-tags.mjs",
-    "check:anchors": "node scripts/check-anchor-events.mjs",
-    "check:jsx": "tsc --noEmit --allowJs --jsx preserve --target es2020 --module esnext --noResolve --skipLibCheck app/home.js app/components/kit.js app/components/PaidLanding.js app/components/ExploreBridge.js app/components/GoogleTags.js app/components/BookingCTA.js app/components/BookItLink.js app/components/screens/*.js app/components/sheets/*.js \"app/p/[id]/page.js\" app/components/MapView.js \"app/l/[key]/page.js\" app/command-center/page.js app/command-center/ui.js app/command-center/charts.js app/components/css.js app/components/curatedData.js app/components/CollectionHero.js app/components/RankedExperiencePage.js app/components/TrendingNowClient.js app/components/IntentPageClient.js app/components/NearbyAlerts.js app/components/ThingsToDoList.js app/components/TodaysBest.js app/components/DaypartRail.js app/components/SummerIntentRails.js app/components/SeasonalMoviesRail.js \"app/movies/[slug]/page.js\" \"app/movies/[slug]/MovieTicketButton.js\" app/components/PlaceCardSkeleton.js app/components/railMenuCss.js \"app/v8/page.js\" app/components/ShareButton.js app/components/PremiumIntentHero.js \"app/guides/[slug]/page.js\" \"app/r/[rail]/page.js\" app/api/og/card.jsx app/api/og/rail/route.jsx app/api/og/hero/route.js",
+    "check:jsx": "tsc --noEmit --allowJs --jsx preserve --target es2020 --module esnext --noResolve --skipLibCheck app/home.js app/components/kit.js app/components/PaidLanding.js app/components/ExploreBridge.js app/components/GoogleTags.js app/components/BookingCTA.js app/components/BookItLink.js app/components/screens/*.js app/components/sheets/*.js \"app/p/[id]/page.js\" app/components/MapView.js \"app/l/[key]/page.js\" app/command-center/page.js app/command-center/ui.js app/command-center/charts.js app/components/css.js app/components/curatedData.js app/components/CollectionHero.js app/components/RankedExperiencePage.js app/components/TrendingNowClient.js app/components/IntentPageClient.js app/components/ThingsToDoList.js app/components/TodaysBest.js app/components/DaypartRail.js app/components/railMenuCss.js \"app/v8/page.js\"",
     "trends:import": "node scripts/trends-import.mjs",
-    "check:dupes": "node scripts/check-dupes.mjs",
+  "check:dupes": "node scripts/check-dupes.mjs",
     "check:env": "node scripts/check-env.mjs",
     "sync:maplibre": "node scripts/sync-maplibre-worker.mjs",
     "prebuild": "node scripts/run-guards.mjs",
-    "report:xmas-coverage": "node scripts/report-christmas-photo-coverage.mjs",
     "build": "next build",
     "start": "next start",
     "check:version": "node scripts/check-version.mjs",
@@ -21,78 +19,37 @@
     "check:photos": "node scripts/check-photos.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "check:events": "node scripts/check-events.mjs",
-    "test:e2e": "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-https://e2eplaceholder.supabase.co} NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-e2e-placeholder-anon-key-not-real} next build && playwright test",
+    "test:e2e": "NEXT_PUBLIC_GOOGLE_MAPS_KEY=${NEXT_PUBLIC_GOOGLE_MAPS_KEY:-e2e-placeholder-not-a-real-key} NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-https://e2eplaceholder.supabase.co} NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-e2e-placeholder-anon-key-not-real} next build && NEXT_PUBLIC_GOOGLE_MAPS_KEY=${NEXT_PUBLIC_GOOGLE_MAPS_KEY:-e2e-placeholder-not-a-real-key} playwright test",
     "check:bundle": "node scripts/check-bundle.mjs",
     "audit:regression": "npm run prebuild && npm run test:e2e && npm run check:bundle && node scripts/check-headers.mjs",
     "events:verify": "node scripts/events-verify.mjs",
-    "postbuild": "node scripts/check-bundle.mjs",
-    "os:state": "node scripts/os-state.mjs --write --mirror",
-    "add-seasonal-venues": "node scripts/add-seasonal-venues-2026-10-19.mjs"
+    "postbuild": "node scripts/check-bundle.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
-    "@capacitor/cli": "^8.5.0",
-    "@capacitor/ios": "^8.5.0",
     "@playwright/test": "^1.61.1",
-    "@sparticuz/chromium": "149.0.0",
-    "typescript": "5.4.5",
-    "@electric-sql/pglite": "0.3.14",
-    "ical.js": "^2.2.1",
-    "jsdom": "^26.1.0"
+    "typescript": "5.4.5"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/browser": "^8.0.4",
     "@capacitor/camera": "^8.2.2",
+    "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
-    "@capacitor/geolocation": "^8.2.2",
+    "@capacitor/ios": "^8.5.0",
     "@capacitor/push-notifications": "^8.1.2",
     "@capacitor/share": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
-    "@sentry/nextjs": "10.75.2",
+    "@googlemaps/js-api-loader": "1.16.8",
+    "@sentry/nextjs": "^8.55.2",
     "@supabase/supabase-js": "^2.45.0",
-    "@vercel/functions": "3.10.3",
-    "maplibre-gl": "^6.8.0",
-    "next": "15.5.29",
+    "maplibre-gl": "^6.0.0",
+    "next": "14.2.5",
     "posthog-js": "^1.161.6",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "sharp": "^0.35.4",
-    "undici": "7.30.1",
-    "web-vitals": "^5.3.0",
-    "picomatch": "file:vendor/rollup-glob-filter"
-  },
-  "overrides": {
-    "dompurify": "3.4.17",
-    "glob": "14.0.3",
-    "postcss": "8.5.23",
-    "xcode": {
-      "uuid": "11.1.1"
-    },
-    "@vercel/cli-config": {
-      "zod": "4.6.7"
-    },
-    "@sentry/bundler-plugin-core": {
-      "glob": "14.0.3",
-      "minimatch": "11.0.3"
-    },
-    "@sentry/bundler-plugins": {
-      "glob": "14.0.3",
-      "minimatch": "11.0.3"
-    },
-    "rimraf": {
-      "glob": "14.0.3",
-      "minimatch": "11.0.3"
-    },
-    "@rollup/plugin-commonjs": {
-      "picomatch": "$picomatch",
-      "@rollup/pluginutils": {
-        "picomatch": "$picomatch"
-      },
-      "fdir": {
-        "picomatch": "$picomatch"
-      }
-    }
+    "web-vitals": "^5.3.0"
   }
 }

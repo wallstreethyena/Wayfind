@@ -27,7 +27,7 @@ if (!/function requireAuth\(/.test(shell)) fail("requireAuth() gate is missing f
   const body = shell.slice(start, start + 400);
   if (!/if \(user\) return true;/.test(body)) fail("requireAuth() no longer checks `user` first");
   if (!/authReady/.test(body)) fail("requireAuth() no longer waits on authReady — a returning signed-in user could be wrongly prompted to sign in before their session resolves");
-  if (!/setAuthOpen\(true(?:,\s*"[a-z_]+")?\)/.test(body)) fail("requireAuth() no longer opens the sign-in modal (setAuthOpen(true, src))");
+  if (!/setAuthOpen\(true\)/.test(body)) fail("requireAuth() no longer opens the sign-in modal (setAuthOpen(true))");
 }
 
 // 2a. These actions are deliberately local-first. They must never regress to
@@ -44,12 +44,11 @@ if (!/function requireAuth\(/.test(shell)) fail("requireAuth() gate is missing f
 // the value is really in the store. So the assertion accepts either writer and
 // still fails if a path stops persisting at all.
 const PERSIST = (key) => new RegExp('(?:localStorage\\.setItem|setLocal)\\("' + key + '"');
-// `extra` (2026-10-29) carries deep-link analytics labels (trigger/traffic_class); see lib/deepLinkAction.js.
 const LOCAL_FIRST = [
-  ["quickSaveFavorite(p, extra)", "function quickSaveFavorite(p, extra) {", "function saveHookList", new RegExp(PERSIST("wayfind_lists").source + '|setLists\\(')],
-  ["toggleLike(e, p, extra)", "function toggleLike(e, p, extra) {", "function toggleDislike", PERSIST("wf_liked")],
-  ["toggleDislike(e, p, extra)", "function toggleDislike(e, p, extra) {", "function toggleHookLike", PERSIST("wf_disliked")],
-  ["addShared(p)", "function addShared(p) {", "function refreshOwnerPick", PERSIST("wf_shared_items")],
+  ["quickSaveFavorite(p)", "function quickSaveFavorite(p) {", "function saveHookList", new RegExp(PERSIST("wayfind_lists").source + '|setLists\\(')],
+  ["toggleLike(e, p)", "function toggleLike(e, p) {", "function toggleDislike", PERSIST("wf_liked")],
+  ["toggleDislike(e, p)", "function toggleDislike(e, p) {", "function toggleHookLike", PERSIST("wf_disliked")],
+  ["addShared(p)", "function addShared(p) {", "async function refreshOwnerPick", PERSIST("wf_shared_items")],
   ["toggleSaveCoupon(c)", "function toggleSaveCoupon(c) {", "function copyCouponCode", PERSIST("wf_coupons")],
 ];
 for (const [label, sig, endSig, deviceWrite] of LOCAL_FIRST) {

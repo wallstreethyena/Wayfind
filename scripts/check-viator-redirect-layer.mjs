@@ -21,26 +21,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isValidViatorProduct, sanitizeClientClickId, GET } from "../app/api/viator/go/route.js";
-import { commerceHref, mintClickId } from "../lib/commerce.js";
-import { guidePickOffers } from "../lib/guidePickOffers.js";
-import { experienceGoUrl, viatorProductGoUrl } from "../lib/affiliates.js";
-import { CULTURE } from "../lib/cultureCorpus.js";
+import { mintClickId } from "../lib/commerce.js";
+import { viatorProductGoUrl } from "../lib/affiliates.js";
 import { withClickId } from "../lib/hubConversion.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
-
-// SET UNCONDITIONALLY, BEFORE ANY ROUTE INVOCATION (2026-08-26 audit). run-guards
-// sets this for every guard it spawns, but a DIRECT run (`node scripts/check-
-// viator-redirect-layer.mjs` in a shell with production env sourced) had no
-// protection until §5's fetch stub — §4b's good/bad/none GETs went out with the
-// real fetch, and PostHog shows the cost: ~70 provider_redirect_started events
-// on the d827-1234P5 FIXTURE (surface "culture") in the last 30 days, plus the
-// matching "orlando tour" rows — synthetic traffic polluting the money funnel,
-// the exact incident class lib/serverEvents.js documents from 2026-08-04.
-// Written unconditionally, never read back (check-guard-hermeticity's rule);
-// §5 deletes it inside its own stubbed-fetch window, so the join-key
-// assertions still capture events without anything leaving the process.
-process.env.WF_SUPPRESS_ANALYTICS = "1";
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 
@@ -131,35 +116,10 @@ ok(/viatorProductGoUrl\s*\(/.test(culture),
   "/culture/[metro] must build its offer links with viatorProductGoUrl");
 ok(!/<a\s[^>]*href=\{\s*url\s*\}/.test(culture),
   "the per-item link must stay wrapped in TrackedOfferLink, not a bare <a href={url}>");
-ok(!/\bresolveViatorProduct\b/.test(culture) && /experienceGoUrl\(x\.query/.test(culture)
-  && /Search Viator for/.test(culture),
-  "/culture/[metro] sends editorial queries to labelled search, never a city-matched product");
-for (const [metro, name, href] of [
-  ["orlando", "Theme park fireworks", "https://www.visitorlando.com/blog/post/fireworks-orlando/"],
-  ["tampa", "Gasparilla season", "https://gasparillapiratefest.com/pirate-fest-schedule-of-events/"],
-  ["sarasota", "Siesta Key drum circle", "/guides/siesta-key-drum-circle"],
-  ["keys", "Mallory Square sunset", "https://www.sunsetcelebration.org/visitor-info/"],
-]) {
-  const item = CULTURE[metro].do.find((row) => row.name === name);
-  ok(item?.info?.href === href && item.info.label && !item.query && !item.viatorUrl && !item.viatorPick,
-    `${name} offers exact visitor information, with no unrelated partner query or product`);
-}
-const reviewedProducts = Object.values(CULTURE).flatMap((entry) => entry.do).filter((item) => item.viatorUrl);
-ok(reviewedProducts.length > 0 && reviewedProducts.every((item) =>
-  isValidViatorProduct(item.viatorUrl) && item.viatorLabel && !item.info && !item.query && !item.viatorPick),
-  "reviewed Viator attractions keep their tracked destinations and their own attraction label");
-const airboat = CULTURE.orlando.do.find((item) => item.name === "Airboat ride on the headwaters of the Everglades");
-const boggy = airboat?.viatorPick && guidePickOffers(airboat.viatorPick.guideSlug, { id: airboat.viatorPick.pickId }, "2026-11-23")
-  ?.offers.find((offer) => offer.provider === "viator" && offer.role === "primary");
-ok(boggy?.offerId === "5039P5" && boggy.operator === "Boggy Creek Airboat Adventures"
-  && airboat.viatorLabel && !airboat.viatorUrl && !airboat.query,
-  "the Orlando culture item references the existing exact Boggy Creek offer");
-const boggyHref = withClickId(commerceHref({ provider: boggy?.provider, offerId: boggy?.offerId,
-  surface: "culture", contentId: "orlando", page: "culture-orlando" }), "wf-boggy-fixture");
-ok(boggyHref === "/api/commerce/go?provider=viator&offer=5039P5&surface=culture&content=orlando&page=culture-orlando&click_id=wf-boggy-fixture"
-  && /commerceHref\(\{ provider: offer\.provider, offerId: offer\.offerId/.test(culture)
-  && /offerId=\{offer\?\.offerId/.test(culture),
-  "the exact Boggy Creek SKU is the tracked commerce destination and click join key");
+// resolveViatorProduct also yields a raw partner URL; it must be wrapped too.
+const resolveLine = (culture.match(/const direct = await resolveViatorProduct[\s\S]{0,400}/) || [""])[0];
+ok(/viatorProductGoUrl\(\s*direct/.test(resolveLine),
+  "the resolveViatorProduct result is a raw viator.com URL and must also route through /api/viator/go");
 
 /* ── 4b. the REAL handler, INVOKED ────────────────────────────────────────── */
 // Reading the route's source proves it looks right. Calling it proves it
@@ -176,21 +136,7 @@ ok(loc.startsWith("https://www.viator.com/"), `Location must be the viator produ
 ok(loc.includes("/tours/Orlando/Airboat/d827-1234P5"),
   "the EXACT destination must be preserved, not replaced by a search fallback");
 ok(!/\bclick_id=/.test(loc) && !/\bcid=/.test(loc), "our internal click_id must not be forwarded to the partner");
-// CACHE POLICY (2026-10-29, was: must include s-maxage). The intent is
-// unchanged: the product redirect must carry an EXPLICIT cache policy. The
-// policy itself flipped to private, no-store: a CDN-cached partner 302 is
-// replayed by the edge without running lib/redirectTrafficClass.js, so later
-// bots / prefetches / HEADs skip classification and still reach Viator. The
-// s-maxage never saved Viator API spend on THIS branch (?product= makes no
-// Partner API call); the ?q= branch's spend protection moved to
-// resolveProduct()'s resolved-URL cache, asserted (cold and warm instance,
-// zero Partner API calls on a repeat) by check-redirect-suspect-gate.mjs §E.
-{
-  const cc = good.headers.get("Cache-Control") || "";
-  ok(/\bno-store\b/.test(cc) && /\bprivate\b/.test(cc), `the product redirect must be private, no-store (got ${JSON.stringify(cc)})`);
-  ok(!/s-maxage|\bpublic\b/.test(cc), `the product redirect must never be CDN-cacheable (got ${JSON.stringify(cc)})`);
-  ok(/no-store/.test(good.headers.get("CDN-Cache-Control") || "") && /no-store/.test(good.headers.get("Vercel-CDN-Cache-Control") || ""), "the product redirect must also forbid CDN copies (CDN-Cache-Control / Vercel-CDN-Cache-Control: no-store)");
-}
+ok((good.headers.get("Cache-Control") || "").includes("s-maxage"), "the product redirect must set a cache policy");
 
 // A refused product must NOT redirect to the attacker's URL.
 const EVIL = "https://www.viator.com@evil.tld/x";
@@ -199,25 +145,11 @@ const bad = await GET(new Request(
 const badLoc = bad.headers.get("Location") || "";
 ok(!badLoc.includes("evil.tld"), `a refused product must never reach Location (got ${badLoc.slice(0, 80)})`);
 ok(bad.status === 302, "a refused product still lands the user somewhere real");
-ok(/^https:\/\/x\.test\/?$/.test(badLoc.replace(/\/$/, "") + "") || badLoc === "https://x.test/" || badLoc === "https://x.test",
-  `a refused Book product fails closed to our origin, never search-as-Book (got ${badLoc.slice(0, 80)})`);
-ok(!/searchResults|viator\.com/i.test(badLoc),
-  "a refused Book product must not 302 to searchResults or viator.com");
+ok(/viator\.com/.test(badLoc), "the fallback must still be a viator destination, not an error page");
 
 // No product and no query: still must not emit a broken redirect.
 const none = await GET(new Request("https://x.test/api/viator/go"));
 ok(none.status === 302, "a query-less call must still redirect rather than throw");
-const noneLoc = none.headers.get("Location") || "";
-ok(/x\.test/.test(noneLoc) && !/viator\.com/i.test(noneLoc),
-  `a query-less Book click fails closed to our origin (got ${noneLoc.slice(0, 80)})`);
-
-const cultureSearch = await GET(new Request("https://x.test" + experienceGoUrl(
-  "Ybor City evening tours", "Tampa Bay", "culture", null, { surface: "culture" })));
-const cultureSearchDestination = new URL(cultureSearch.headers.get("Location") || "https://x.test");
-ok(cultureSearch.status === 302 && cultureSearchDestination.hostname === "www.viator.com"
-  && cultureSearchDestination.pathname === "/searchResults/all"
-  && cultureSearchDestination.searchParams.get("text") === "Ybor City evening tours Tampa Bay",
-  "a culture search goes to the requested search, not a random Tampa product");
 
 /* ── 4b. THE JOIN KEY, proven by capturing what the route emits ──────────────
  * The whole point of a client-minted click_id is that commerce_cta_clicked

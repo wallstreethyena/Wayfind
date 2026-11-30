@@ -22,18 +22,14 @@
  */
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import ts from "typescript";
+import { fileURLToPath } from "node:url";
 import {
   ACTIVITIES, activityFor, activityHref, activityLinkLabel, encodeInvite, decodeInvite,
   curiousLine, curiousFoot, MOOD_LADDER, moodAt, PLEAS, pleaAt, yesScale, noScale, SCALE,
   yesText, noText, invitePath, inviteSeed, CURIOUS_LINES, newInviteKey, askHeadline, needsName,
   activityForPlace, kindsForPlace, planFitsPlace, datedCardPath, inviteKinds,
   INVITE_TEXTS, smsHref, inviteShareText, geoPoint, placeKinds,
-  inviteDirectionsHref, inviteCalendarEvent, inviteItineraryStop,
-  eventDateMismatch, normalizeEventDateIso, eventVenueTimeZone, isEventDatePast,
 } from "../lib/dateInvite.js";
-import { addStopToStoredTrips } from "../lib/itineraryAdd.js";
 import { inviteModel, dateModel, footFits } from "../lib/shareCardCopy.js";
 import { textWidth, CARD } from "../lib/shareCard.js";
 // The audit is imported, not just shipped alongside — its verdict gates the build.
@@ -257,41 +253,11 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   // themselves, which is a stronger property than the element name.
   const px = readFileSync(path.join(REPO, "app/ask/pixel.js"), "utf8");
   ok(/<svg/.test(px) && /<rect/.test(px), "the cast must be drawn in the page, not fetched");
-  ok(/\buseId\b/.test(px), "Cat must use React.useId() so two identical Elf instances never collide on SVG <defs> gradient IDs");
   const grids = px.match(/"[.owsepEMmthd]{12,}"/g) || [];
   ok(grids.length >= 20,
      `the cast must be authored as readable pixel grids — found ${grids.length} rows. An asset nobody can edit one pixel at a time is the thing the owner rejected`);
   const widths = new Set(grids.map((g) => g.length));
   ok(widths.size <= 3, `the grids are ragged: ${[...widths].join(",")} — every row of a sprite must be the same width or the drawing shears`);
-  const actOnly = decodeInvite(encodeInvite({ kind: "dinner", from: "Gabe", when: "Friday" }));
-  ok(actOnly && actOnly.kind === "dinner" && inviteKinds(actOnly)[0] === "dinner" && planFitsPlace(actOnly, "dinner") === true,
-     "an activity-only invite must survive encode/decode and resolve its suggested activity");
-  const askClientRaw = readFileSync(path.join(REPO, "app/ask/AskClient.js"), "utf8");
-  const styleRaw = readFileSync(path.join(REPO, "app/ask/style.js"), "utf8");
-  ok(/inv\.place \|\| suggestedActivityLabel/.test(askClientRaw),
-     "AskClient must render the proposed plan preview for activity-only invitations too");
-  ok(/setNos\(\(n\)\s*=>\s*n\s*\+\s*1\)/.test(askClientRaw) && /yesScale\(nos\)/.test(askClientRaw) && /noScale\(nos\)/.test(askClientRaw),
-     "pressing No must grow the YES button via yesScale(nos) and shrink No via noScale(nos) while revealing playful Elf reactions");
-  ok(/Maybe another day/.test(askClientRaw) && /Suggest something else/.test(askClientRaw) && /No thanks/.test(askClientRaw) && /\.wfx-pivots/.test(styleRaw),
-     "pressing No must reveal respectful pivot choices (Maybe another day, Suggest something else, No thanks)");
-
-  // Plan Together completion helpers: Calendar (.ics + Google), Directions, and Itinerary persistence
-  const calInv = decodeInvite(encodeInvite({ place: "Ulele", city: "Tampa", id: "ulele-1", from: "Gabe", note: "Sunset table" }));
-  const calEvt = inviteCalendarEvent(calInv, "dinner", "2026-11-20", "Fri, November 20");
-  ok(calEvt && calEvt.startYmd === "20261120" && calEvt.endYmd === "20261121" && /dates=20261120\/20261121/.test(calEvt.googleHref) && /DTSTART;VALUE=DATE:20261120/.test(calEvt.icsText) && /SUMMARY:Dinner at Ulele/.test(calEvt.icsText),
-     "inviteCalendarEvent must produce an honest all-day VALUE=DATE .ics and Google Calendar URL without fabricating hours");
-  ok(inviteCalendarEvent(calInv, "dinner", "Friday", "Friday") === null,
-     "inviteCalendarEvent must return null when no concrete YYYY-MM-DD calendar date was selected");
-  const dirHref = inviteDirectionsHref(calInv, "dinner");
-  ok(/google\.com\/maps\/search\/\?api=1&query=Ulele%2C%20Tampa%2C%20FL/.test(dirHref),
-     "inviteDirectionsHref must build a direct Google Maps query for a compatible place");
-  const cafeInv = decodeInvite(encodeInvite({ place: "Keke's Breakfast Cafe", city: "Tampa" }));
-  ok(inviteDirectionsHref(cafeInv, "tonight") === "",
-     "inviteDirectionsHref must not point to an incompatible place after the recipient pivots to a conflicting activity");
-  const stop = inviteItineraryStop(calInv, "dinner", "Fri, November 20");
-  const savedRes = addStopToStoredTrips({}, stop, 1700000000000, { autoOrder: true, addedVia: "ask_invite" });
-  ok(savedRes && savedRes.trips && savedRes.trips.fl_tampa && savedRes.trips.fl_tampa.items.length === 1 && savedRes.trips.fl_tampa.items[0].place.name === "Ulele" && /wf_trips_v1/.test(askClientRaw),
-     "inviteItineraryStop + addStopToStoredTrips must file an agreed Tampa invite directly into the fl_tampa itinerary trip and persist to wf_trips_v1");
 }
 
 // ── 6c. ONE LINK PER PERSON, AND A LEGIBLE ANSWER ──────────────────────────
@@ -362,10 +328,14 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
      "the invited person must be able to send a message back — the owner asked for it by name");
   ok(/yesText\(inv, activity, dayLabel, \{ name: who, note \}\)/.test(client),
      "the reply must be built from what they actually typed");
-  // OS handoff never proves delivery. Latest owner direction unifies text-first
-  // shares, so the reply may acknowledge choices/copy, never claim SENT.
-  ok(!/setSent\("sent"\)|Sent — they know/.test(client), "the reply must not equate native resolution with delivery");
-  ok(/shareOut\(\{ title: "Your reply", text \}/.test(client) && /textOnly: true/.test(client), "the reply must use the shared text-first transport without inventing a URL");
+  // THE SEND STATE MUST BE EARNED. The first version flipped to SENT the instant
+  // the button was pressed and stayed there if the person cancelled the share
+  // sheet — telling them their yes had gone when it had not, on the one screen
+  // where they will never think to check.
+  ok(/setSent\("sent"\)/.test(client) && /AbortError/.test(client),
+     "the sent state must come from what the share actually did, not from the tap");
+  ok(!/setSent\("sent"\)[\s\S]{0,80}navigator\.share/.test(client),
+     "the sent state is set before the share is attempted");
   ok(/aria-live/.test(client), "the result of sending has to be announced, not just coloured");
   // The burst and the resume both have to respect the person on the other end.
   // THE CAT WATCHES THEM DECIDE. Owner: "make the little guy track the mouse,
@@ -403,8 +373,17 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
      "progress must survive them closing the page — the worst thing here is losing a yes halfway through");
   ok(/m\.step !== "yay"/.test(client),
      "coming back must not land on the 2.6s celebration frame, which auto-advances and reads as a glitch cold");
-  ok(!/window\.location.*sms:|clipboard\.writeText/.test(client), "the reply must not regain automatic SMS/copy side effects outside the shared transport");
-  ok(/navigator\.share\(\{ files:/.test(client), "the explicit image-card export keeps its distinct file-share behavior");
+  // REVERSED, one commit after it was written. It required an "Open Messages"
+  // sms: link; the owner killed that on sight and he was right. This page spends
+  // five frames building something and a raw sms: link throws the person out of
+  // it into a grey compose window mid-moment. The share sheet appears OVER the
+  // page rather than replacing it, and it also covers the half of the world that
+  // answers in WhatsApp. A guard that pins the wrong decision is worse than no
+  // guard, so it pins the right one instead of being deleted.
+  ok(!/sms:/.test(client),
+     "an sms: link throws the person out of the page mid-moment — the share sheet opens over it and covers more apps");
+  ok((client.match(/navigator\.share/g) || []).length >= 1,
+     "there must still be exactly one way to send the answer, and it must be the native sheet");
   ok(!/\brequired\b/.test(client),
      "nothing on this page may be required — a mandatory field between a yes and telling them is a place to lose the yes");
 }
@@ -625,7 +604,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   // wired button and six unwired ones is not a feature.
   const CALLERS = [
     ["app/components/sheets/Detail.js", "the place detail sheet"],
-    ["app/home.js", "the home shell's shared place card"],
+    ["app/home.js", "the home shell (place cards, rails, hero hook)"],
     ["app/components/IntentPageClient.js", "the intent pages"],
     ["app/components/TrendingNowClient.js", "trending now"],
   ];
@@ -634,50 +613,15 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     ok(/askShareIntent\(/.test(src), `${what} (${rel}) shares without asking who it is for`);
     ok(/onInvite\s*:/.test(src), `${what} passes no invite handler, so its question has only one real answer`);
   }
-  // A retired, unrendered shareHook inflated the old call-count floor. Prove
-  // the actual shared card's button opens both paths instead of counting it.
-  const homeTree = ts.createSourceFile("home.js", readFileSync(path.join(REPO, "app/home.js"), "utf8"), ts.ScriptTarget.ES2020, true, ts.ScriptKind.JSX);
-  const shareButtons = [];
-  (function walk(node) {
-    if (ts.isJsxOpeningElement(node) && node.tagName.getText(homeTree) === "button") {
-      const className = node.attributes.properties.find(a => a.name?.getText(homeTree) === "className");
-      if (className?.initializer && ts.isStringLiteral(className.initializer) && className.initializer.text === "wf-place-card-share") shareButtons.push(node);
-    }
-    ts.forEachChild(node, walk);
-  })(homeTree);
-  ok(shareButtons.length === 1, "one real shared-card share button must be inspected");
-  const click = shareButtons[0]?.attributes.properties.find(a => a.name?.getText(homeTree) === "onClick")?.initializer?.expression;
-  ok(!!click, "the real shared-card share button has a click handler");
-  if (click) {
-    const inspectShare = (handlerSource) => {
-      const asked = [], sent = [];
-      let stopped = 0;
-      const p = { id: "share-control", name: "Ulele", types: ["restaurant", "bar"] };
-      const scope = {
-        p, placeKinds, logEventAnon() {}, onShareCard: null,
-        askShareIntent: options => asked.push(options), ignoredShare() {},
-        shareLink: (...args) => { sent.push(args); return true; },
-        placeShareUrl: () => "https://www.gowayfind.com/p/share-control",
-        fallShareLine: line => line, siteTodayStr: () => "2026-11-08",
-      };
-      const code = ts.transpileModule(`const share = ${handlerSource};`, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
-      const handler = new Function("scope", `with (scope) { ${code}; return share; }`)(scope);
-      handler({ stopPropagation() { stopped++; } });
-      const options = asked[0];
-      const hasBoth = asked.length === 1 && typeof options?.onPlain === "function" && typeof options?.onInvite === "function";
-      if (!hasBoth) return { valid: false };
-      const returned = options.onInvite("https://www.gowayfind.com/ask?d=control", "Invite text");
-      options.onPlain();
-      return { valid: stopped === 1 && options.name === p.name && options.id === p.id
-        && JSON.stringify(options.kind) === JSON.stringify(placeKinds(p)) && returned === true
-        && sent.length === 2 && sent[0][1] === "https://www.gowayfind.com/ask?d=control"
-        && sent[1][1] === "https://www.gowayfind.com/p/share-control" };
-    };
-    const handlerSource = click.getText(homeTree);
-    ok(inspectShare(handlerSource).valid, "the executed shared-card button synchronously opens the invite and plain-share paths with the right place identity");
-    ok(!inspectShare(handlerSource.replace("askShareIntent(", "ignoredShare(")).valid,
-      "negative control: bypassing the invite prompt in the real button is detected");
-  }
+  const home = codeOf("app/home.js");
+  // RE-COUNTED v8.8: the BestNearby accordion left "/" (owner, 2026-08-18),
+  // taking its two onShare wirings with it. The invariant is unchanged —
+  // EVERY share button on the shell asks — and the two that remain (the hero
+  // hook's shareHook and the place card's Share) are asserted individually
+  // above/below. The floor tracks the real button count so a third share
+  // button added without asking still fails, which is what this was for.
+  ok((home.match(/askShareIntent\(/g) || []).length >= 2,
+     "the home shell has more than one share button — every one of them must ask");
 
   // A place share that cannot become an invite is a bug, not a preference.
   for (const [rel] of CALLERS) {
@@ -931,49 +875,49 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   const btn = ms2.slice(at, ms2.indexOf("</button>", at));
   ok(/M12 2\.6c-4\.1 0-7\.4 3\.3-7\.4 7\.4/.test(btn),
      "the recenter control is not wearing the Wayfind pin — it is the one button on the map that means 'me'");
-  // 2026-11-27: the share card no longer DRAWS this pin; it renders the
-  // owner's logo file from the brand vault (scripts/check-brand-assets.mjs
-  // locks it). The map button keeps the pin as its "you are here" icon.
   const card = readFileSync(path.join(REPO, "app/api/og/card.jsx"), "utf8");
-  ok(/<img src=\{LOGO_BYTES\}/.test(card),
-     "the share card's mark is no longer the owner's logo file");
+  ok(/M12 2\.6c-4\.1 0-7\.4 3\.3-7\.4 7\.4/.test(card),
+     "the share card's mark changed without the map's — one shape, two surfaces, or it is not a brand");
 }
 
-// ── 7i. THE MAP'S STORED GOWAYFIND IMAGERY (ZERO EXTERNAL API CALLS) ───────
-// Owner 2026-11-23: places that ALREADY have photos stored in GoWayfind
-// (wf_inventory signals.photo_gallery/photo_url, wf_place_photo, and
-// wf_google_photo_store) must wire directly into the map from /api/places/map
-// and /api/places/map/list with ZERO external /api/places/search calls
-// (useMissingPlacePhotos removed from Map.js) and ZERO client /api/photo
-// waterfall spend.
+// ── 7i. THE MAP'S MISSING IMAGERY ─────────────────────────────────────────
+// Owner, with a screenshot of a map card reading "RP" where a photo should be:
+// "some places with no images."
+//
+// Not a map-specific bug in the photo lookup — IconicPlaceCard resolves imagery
+// exactly the way the home cards do. The asymmetry was the HEALING: owned
+// inventory rows arrive with no photo when they carry no photo_ref, home's
+// rails repair that at runtime through useMissingPlacePhotos, and the map
+// screen was never a caller. It bit the map hardest because opening the Map tab
+// forces `attractions`, the most inventory-served category of them all.
 {
   const map = stripComments(readFileSync(path.join(REPO, "app/components/screens/Map.js"), "utf8"));
-  const mapRoute = stripComments(readFileSync(path.join(REPO, "app/api/places/map/route.js"), "utf8"));
-  const mapListRoute = stripComments(readFileSync(path.join(REPO, "app/api/places/map/list/route.js"), "utf8"));
-  ok(!/useMissingPlacePhotos/.test(map),
-     "Map.js must never import or call useMissingPlacePhotos (/api/places/search external waterfall)");
-  ok(/hydrateMapPlacesWithStoredPhotos/.test(mapRoute),
-     "app/api/places/map/route.js must hydrate GoWayfind stored photos server-side");
-  ok(/hydrateMapPlacesWithStoredPhotos/.test(mapListRoute),
-     "app/api/places/map/list/route.js must hydrate GoWayfind stored photos server-side");
-  ok(/seedPlacePhoto\(/.test(map),
-     "Map.js must seed photoAnswers synchronously so CardPhoto renders stored photos on frame 1");
+  ok(/useMissingPlacePhotos\(/.test(map),
+     "the map screen no longer heals missing imagery, so an inventory row with no photo_ref renders as a monogram");
+  // Gated, not sprayed: healing all sixty pins would undo the load-time work.
+  ok(/view\.slice\(0, 12\)/.test(map) && /mapDrawer &&/.test(map),
+     "the heal is not gated to what is on screen — sixty places would turn opening the map into a request burst");
+  ok(/mapMode === "places"/.test(map.slice(map.indexOf("useMissingPlacePhotos("), map.indexOf("useMissingPlacePhotos(") + 220)),
+     "the heal runs in events mode too, where there are no place cards to heal");
 
-  // Both cards on this screen (IconicPlaceCard preview + PlaceCard drawer) must
-  // go through withPhoto, which seeds wfPhoto, keeps existing GoWayfind photos,
-  // and forces nospend=1 / photoNoSpend on every fallback.
-  const helper = map.slice(map.indexOf("const withPhoto ="), map.indexOf("const withPhoto =") + 1200);
+  // THE TRAP. The two cards on this screen read DIFFERENT fields —
+  // IconicPlaceCard takes `photoRef` and builds the URL itself, PlaceCard takes
+  // `photo`, an already-built URL. Filling one heals one surface and looks
+  // finished. Both call sites must go through the same helper, and that helper
+  // must set both.
+  const helper = map.slice(map.indexOf("const withPhoto ="), map.indexOf("const withPhoto =") + 900);
   ok(helper.length > 80, "withPhoto moved or was renamed — this section asserts nothing");
-  ok(/p\.wfPhoto\?\.src/.test(helper) && /seedPlacePhoto\(/.test(helper),
-     "withPhoto must seed and wire server-hydrated wfPhoto onto both map card types");
-  ok(/photoNoSpend:\s*true/.test(helper) && /nospend=1/.test(helper),
-     "withPhoto must keep map fallback photo lookups strictly no-spend (nospend=1)");
+  ok(/photoRef: ref/.test(helper) && /photo: url/.test(helper),
+     "withPhoto fills only one of the two fields the map's two card types read, so one surface stays a monogram");
   ok(/hasPlacePhotoRef\(own\)/.test(helper),
-     "withPhoto must not treat a truthy-but-invalid photoRef as usable — that is the black 176px slot");
-  ok(/place=\{withPhoto\(mp\)\}/.test(map), "the pin-tap card does not go through withPhoto");
-  ok(/p=\{withPhoto\(p\)\}/.test(map), "the drawer rows do not go through withPhoto");
+     "withPhoto must not treat a truthy-but-invalid photoRef as already healed — that is the black 176px slot");
+  ok(/if \(mapPreview\) photoWants\.push\(mapPreview\)/.test(map),
+     "the focused/selected pin is not always on the heal list — drawer gating must not skip the open card");
+  ok(/place=\{withPhoto\(mp\)\}/.test(map), "the pin-tap card does not go through the heal");
+  ok(/p=\{withPhoto\(p\)\}/.test(map), "the drawer rows do not go through the heal");
 
-  // Keep shared photo ref & healPoint invariants intact for other surfaces (BestNearby/ExplodingNearby).
+  // A place that already has imagery must come back BY IDENTITY, or every row
+  // re-renders on every pass for nothing.
   const { tbPhotoUrl: tb } = await import("../lib/todaysBest.js");
   const { hasPlacePhotoRef: hasRef } = await import("../lib/placePhoto.js");
   const REF = "places/ChIJN1t_tDeuEmsRUsoyG83frY4/photos/AelY_Cs9Xq2b";
@@ -1037,19 +981,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   const btn = (body, txt) => body.walk((x) => x.tag === "button" && x.textContent.indexOf(txt) >= 0);
   const SHEET_ID = "wf-share-intent";
 
-  const originalNavigator = globalThis.navigator;
-  const copyRequests = [];
-  Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
-    clipboard: { writeText(value) { copyRequests.push(value); return Promise.resolve(); } },
-  } });
-  // The caller constructs a preview-origin invite, but the shared transport
-  // delivers its canonical production counterpart. Use the actual helper from
-  // this executed module graph, not a second handwritten URL transformation.
-  process.env.NEXT_PUBLIC_SITE_URL = "https://www.gowayfind.com";
-  let moduleGraph;
-  const { askShareIntent } = await loadComponent(path.join(REPO, "app/components/shareIntentSheet.js"), REPO, { onGraph(graph) { moduleGraph = graph; } });
-  const { canonicalShareUrl } = await import(pathToFileURL(moduleGraph.get(path.join(REPO, "lib/site.js"))).href);
-  ok(typeof canonicalShareUrl === "function", "control: the executed transport graph exposes its real canonical URL helper");
+  const { askShareIntent } = await loadComponent(path.join(REPO, "app/components/shareIntentSheet.js"), REPO);
   ok(typeof askShareIntent === "function", "the sheet did not load — everything below this line is vacuous");
 
   // (a) A LAPTOP. Nothing native opened, so the sheet owes the user a sentence.
@@ -1073,29 +1005,25 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
        "the link was built from a hard-coded origin, so a preview deploy shares production links");
     ok(handed && handed.m && handed.m.to === "Cindy", "the name did not travel with the invite");
 
-    ok(!!document.getElementById("wf-share-out-chooser"), "an invite handler opening nothing must leave visible text-first choices");
-    ok(!document.getElementById(SHEET_ID), "the intent menu must close when transport choices open");
-    const sms = body.walk((x) => x.tag === "a" && String(x.href || "").startsWith("sms:"));
-    ok(!!sms, "the fallback must expose an explicit text composer choice");
-    const composed = decodeURIComponent(String(sms?.href || "").split("body=")[1] || "");
-    const canonicalInvite = canonicalShareUrl(handed.u);
-    const canonicalParsed = new URL(canonicalInvite), originalParsed = new URL(handed.u);
-    ok(canonicalParsed.search === originalParsed.search && canonicalParsed.searchParams.get("d") === handed.m.key, "canonicalization must preserve the actual invitation capability query exactly");
-    const withFragment = new URL(canonicalShareUrl(handed.u + "#reply"));
-    ok(withFragment.search === originalParsed.search && withFragment.hash === "#reply", "the real canonical helper must preserve both the invite query and an explicit reply fragment");
-    ok(composed === handed.t + " " + canonicalInvite, "the text choice must contain the exact authored message and canonical invite link");
-    ok(composed.indexOf("Cindy") === 0, "the text choice must retain the recipient name");
-    ok(body.nav.length === 0, "opening choices must not automatically navigate to SMS");
-    ok(!!btn(body, "Copy link"), "the user must be able to choose Copy explicitly");
-    ok(!/copied/i.test(body.textContent), "opening choices must not claim a clipboard write succeeded");
-    ok(copyRequests.length === 0, "writing the invite/opening transport choices must not automatically touch the clipboard");
-    ok(String(sms.getAttribute("style") || "").includes("#F97316"), "the real text composer choice retains the orange primary treatment");
-    const email = body.walk((x) => x.tag === "a" && String(x.href || "").startsWith("mailto:"));
-    ok(email && new URL(email.href).searchParams.get("body") === handed.t + " " + canonicalInvite, "the alternate email composer must carry the exact same authored message and canonical invite link");
-    btn(body, "Copy link").fire("click");
-    await Promise.resolve(); await Promise.resolve();
-    ok(copyRequests.length === 1 && copyRequests[0] === canonicalInvite, "only an explicitly chosen Copy writes this invite's exact canonical URL");
-    ok(!document.getElementById("wf-share-out-chooser"), "successful explicit copy closes the transport chooser");
+    // THE BUG ITSELF: this is the assertion that was missing.
+    ok(!!document.getElementById(SHEET_ID),
+       "the sheet closed after a send that opened nothing — that is the owner's 'i hit send invite and nothing happens'");
+    const seen = body.textContent.replace(/\s+/g, " ");
+    ok(/Off to Cindy/.test(seen), `the confirmation does not name who it is for: ${seen.slice(0, 120)}`);
+    ok(/copied/i.test(seen), "the confirmation never says the link was copied, which is the one fact the user needs");
+
+    // THE SECOND HALF OF THE OWNER'S REPORT: "it still said invite copied
+    // instead of automatically sending the text." A copy is not a send.
+    ok(body.nav.length === 1, `the send made ${body.nav.length} navigations — it must compose exactly one text`);
+    const sms = body.nav[0] || "";
+    ok(sms.indexOf("sms:") === 0, `the send did not open a message composer: ${sms.slice(0, 40)}`);
+    const composed = decodeURIComponent(sms.slice(sms.indexOf("body=") + 5));
+    ok(composed.indexOf(handed.u) >= 0, "the composed text does not contain the invite link, so the message is useless");
+    ok(composed.indexOf("Cindy") === 0, `the composed text does not open with their name: ${composed.slice(0, 40)}`);
+    ok(composed.length > handed.u.length + 8, "the composed text is a bare link — the owner asked for witty, cute and charming");
+    ok(seen.indexOf(handed.u) >= 0, "the link is not on screen, so a failed clipboard write leaves nothing to grab");
+    ok(!!btn(body, "Copy the link again"), "no way to retry the copy — clipboard writes fail silently");
+    ok(!!btn(body, "Done"), "the confirmation has no way out");
   }
 
   // (b) A PHONE. The OS sheet took the screen, so ours must get out of the way.
@@ -1123,8 +1051,9 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     btn(body, "asking someone out").fire("click");
     btn(body, "Skip").fire("click");
     ok(handed && /\/ask\?d=/.test(handed.u), "skipping the name abandoned the share instead of sending a mystery invite");
-    ok(!!document.getElementById("wf-share-out-chooser"), "an unnamed invite must still open visible text choices");
-    ok(body.nav.length === 0, "an unnamed invite must wait for an explicit composer choice");
+    ok(/Your invite is written/.test(body.textContent.replace(/\s+/g, " ")),
+       "an unnamed invite gets no confirmation at all");
+    ok((body.nav[0] || "").indexOf("sms:") === 0, "an unnamed invite does not get its text written for it");
   }
 
   // (d) A CALLER THAT RETURNS NOTHING gets the confirmation. Being wrong in the
@@ -1136,8 +1065,8 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
       onPlain() {}, onInvite() { /* forgets to return */ } });
     btn(body, "asking someone out").fire("click");
     btn(body, "Skip").fire("click");
-    ok(!!document.getElementById("wf-share-out-chooser"),
-       "a caller that returns nothing must still leave visible text-first choices");
+    ok(!!document.getElementById(SHEET_ID),
+       "a caller that returns nothing must still leave the user with a confirmation, not silence");
   }
 
   // (e) NOTHING TO SHARE. An unencodable invite must fall back to the plain
@@ -1163,232 +1092,8 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     ok(!document.getElementById(SHEET_ID), "Cancel no longer closes the sheet");
   }
 
-  // (g) 1-TAP DIRECT INVITE: directInvite=true opens "Who are you asking?" immediately
-  // with prefilled place/event, date, city, surface, and eventDate carried into the URL.
-  {
-    const body = mount();
-    let handedUrl = "";
-    askShareIntent({
-      name: "Enchant Christmas",
-      city: "St. Petersburg",
-      id: "xmas-enchant",
-      kind: "hidden",
-      when: "2026-12-19",
-      eventDate: "2026-12-19",
-      surface: "christmas",
-      geo: "27.7676,-82.6403",
-      directInvite: true,
-      onPlain() {},
-      onInvite(u) { handedUrl = u; return true; },
-    });
-    ok(/Who are you asking\?/.test(body.textContent) && !/Just share it/.test(body.textContent),
-       "directInvite must open 'Who are you asking?' in one tap without the intermediate Share chooser");
-    ok(/Enchant Christmas/.test(body.textContent) && /2026-12-19/.test(body.textContent),
-       "directInvite must display the prefilled place/event and date context");
-    body.walk((x) => x.tag === "input").value = "Maya";
-    btn(body, "Send the invite").fire("click");
-    const code = handedUrl.split("/ask?d=")[1] || "";
-    const decoded = decodeInvite(decodeURIComponent(code));
-    ok(decoded && decoded.place === "Enchant Christmas" && decoded.city === "St. Petersburg"
-       && decoded.when === "2026-12-19" && decoded.eventDate === "2026-12-19"
-       && decoded.surface === "christmas" && decoded.to === "Maya",
-       "directInvite must carry prefilled place, city, when, eventDate, surface, and recipient name into the invite URL");
-  }
-
-  if (originalNavigator === undefined) delete globalThis.navigator;
-  else Object.defineProperty(globalThis, "navigator", { configurable: true, value: originalNavigator });
-  delete process.env.NEXT_PUBLIC_SITE_URL;
   delete globalThis.document;
   delete globalThis.window;
-}
-
-// ── 9. DISCOVERABLE ENTRYPOINTS, EVENT DATE SAFETY & RECIPIENT ATTRIBUTION ──
-{
-  ok(normalizeEventDateIso("2026-12-19T19:00:00Z") === "2026-12-19", "normalizeEventDateIso extracts YYYY-MM-DD");
-  ok(normalizeEventDateIso("2026-12-18..2026-12-20") === "2026-12-18..2026-12-20", "normalizeEventDateIso preserves date ranges");
-  // Timezone boundary: late-night UTC instant formats in the venue's Florida timezone, never rolling into tomorrow.
-  ok(normalizeEventDateIso("2026-12-20T01:30:00Z", { timeZone: "America/New_York" }) === "2026-12-19",
-     "normalizeEventDateIso maps 2026-12-20T01:30:00Z to 2026-12-19 in America/New_York");
-  ok(eventVenueTimeZone("30.4213,-87.2169") === "America/Chicago" && eventVenueTimeZone("27.9506,-82.4572") === "America/New_York",
-     "eventVenueTimeZone resolves Florida panhandle (lng < -85) to America/Chicago and peninsula to America/New_York");
-  ok(normalizeEventDateIso("2026-12-20T05:30:00Z", { geo: "30.4213,-87.2169" }) === "2026-12-19",
-     "normalizeEventDateIso maps 2026-12-20T05:30:00Z to 2026-12-19 in America/Chicago for panhandle geo");
-  // Missing / undated never invents today and never triggers a mismatch.
-  ok(normalizeEventDateIso("") === "" && normalizeEventDateIso(null) === "" && normalizeEventDateIso("Select dates in Dec") === "",
-     "normalizeEventDateIso returns empty string for missing or undated descriptive text without inventing today");
-
-  const singleDayEvent = decodeInvite(encodeInvite({
-    place: "Gasparilla Music Festival",
-    city: "Tampa",
-    eventDate: "2026-12-19",
-    surface: "event",
-  }));
-  ok(singleDayEvent && singleDayEvent.eventDate === "2026-12-19" && singleDayEvent.when === "2026-12-19" && singleDayEvent.surface === "event",
-     "encodeInvite/decodeInvite round-trips eventDate, when, and surface");
-  ok(eventDateMismatch(singleDayEvent, "2026-12-19") === false, "selecting the exact event date has no mismatch");
-  ok(eventDateMismatch(singleDayEvent, "2026-12-21") === true, "selecting a different date for a single-day event flags a mismatch");
-
-  const multiNightEvent = decodeInvite(encodeInvite({
-    place: "Holiday Lights at the Gardens",
-    city: "Sarasota",
-    eventDate: "2026-12-18,2026-12-20,2026-12-22",
-    surface: "christmas",
-  }));
-  ok(multiNightEvent && multiNightEvent.eventDate === "2026-12-18,2026-12-20,2026-12-22" && multiNightEvent.when === "2026-12-18",
-     "multi-night occurrence lists survive encodeInvite/decodeInvite without truncation and seed when with first occurrence");
-  ok(eventDateMismatch(multiNightEvent, "2026-12-18") === false && eventDateMismatch(multiNightEvent, "2026-12-20") === false,
-     "selecting any valid occurrence night in a multi-night event does not trigger a false mismatch");
-  ok(eventDateMismatch(multiNightEvent, "2026-12-19") === true,
-     "selecting an off-night between discrete occurrences flags a mismatch");
-
-  const rangeEvent = decodeInvite(encodeInvite({
-    place: "St. Pete Pier Holiday Market",
-    city: "St. Petersburg",
-    eventDate: "2026-12-18..2026-12-20",
-    surface: "christmas",
-  }));
-  ok(eventDateMismatch(rangeEvent, "2026-12-19") === false, "a date inside an event range has no mismatch");
-  ok(eventDateMismatch(rangeEvent, "2026-12-24") === true, "a date outside an event range flags a mismatch");
-
-  const undatedEvent = decodeInvite(encodeInvite({
-    place: "Winter Wonderland Watchlist",
-    city: "Orlando",
-    eventDate: "",
-    when: "",
-    surface: "christmas",
-  }));
-  ok(undatedEvent && undatedEvent.eventDate === "" && undatedEvent.when === "" && eventDateMismatch(undatedEvent, "2026-12-24") === false,
-     "an undated event never invents today and never triggers eventDateMismatch");
-
-  ok(isEventDatePast(singleDayEvent, new Date("2026-12-21T15:00:00Z")) === true,
-     "isEventDatePast returns true once all scheduled event occurrences are in the past");
-  ok(isEventDatePast(multiNightEvent, new Date("2026-12-19T15:00:00Z")) === false,
-     "isEventDatePast returns false while at least one scheduled occurrence is still upcoming");
-
-  // Runtime verification of sender self-open exclusion + recipient activation privacy:
-  {
-    const { loadComponent } = await import("./lib/jsxLoad.mjs");
-    const { recordInviteSent, recordInviteRecipient, readInviteRecipient, track } = await loadComponent(path.join(REPO, "lib/track.js"), REPO);
-    const store = new Map();
-    const capturedEvents = [];
-    globalThis.window = {
-      localStorage: {
-        getItem: (k) => (store.has(k) ? store.get(k) : null),
-        setItem: (k, v) => { store.set(k, String(v)); },
-        removeItem: (k) => { store.delete(k); },
-      },
-      navigator: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)", webdriver: false },
-      location: { search: "", pathname: "/ask" },
-      posthog: {
-        capture: (ev, props) => { capturedEvents.push({ ev, props }); },
-      },
-    };
-    const senderInv = decodeInvite(encodeInvite({
-      place: "Ulele",
-      city: "Tampa",
-      from: "Gabe",
-      to: "Maya",
-      note: "Meet at 7",
-      geo: "27.9506,-82.4572",
-      surface: "date_night",
-    }));
-    recordInviteSent(senderInv.key);
-    ok(recordInviteRecipient(senderInv) === null && store.get("wf_invite_recipient_v1") == null,
-       "sender self-opening their own invite in the same browser context must not set wf_invite_recipient_v1");
-    track("ask_invite_itinerary_saved", { city: "Tampa" });
-    ok(!capturedEvents.some((x) => x.ev === "ask_recipient_activated"),
-       "sender self-open must never emit ask_recipient_activated");
-
-    // Fresh recipient context:
-    store.clear();
-    capturedEvents.length = 0;
-    const recMarker = recordInviteRecipient(senderInv);
-    const rawStored = store.get("wf_invite_recipient_v1") || "";
-    ok(recMarker && recMarker.surface === "date_night" && recMarker.city === "Tampa" && recMarker.activated === false,
-       "fresh recipient visit records surface, city, and activated=false");
-    ok(!/Gabe|Maya|Meet at 7|27\.9506|-82\.4572/.test(rawStored) && !rawStored.includes(senderInv.key),
-       "wf_invite_recipient_v1 must never store names, notes, invite keys, or coordinates");
-    track("ask_invite_loaded", { surface: "date_night" });
-    ok(!capturedEvents.some((x) => x.ev === "ask_recipient_activated"),
-       "passive page load must not emit ask_recipient_activated");
-    track("ask_invite_itinerary_saved", { city: "Tampa" });
-    ok(capturedEvents.filter((x) => x.ev === "ask_recipient_activated").length === 1,
-       "first downstream activation action emits ask_recipient_activated once");
-    // Repeated visit to /ask and subsequent actions must preserve activated=true and not re-emit:
-    recordInviteRecipient(senderInv);
-    ok(readInviteRecipient()?.activated === true, "repeated visit to /ask preserves activated=true");
-    track("save", { city: "Tampa" });
-    ok(capturedEvents.filter((x) => x.ev === "ask_recipient_activated").length === 1,
-       "subsequent activation actions must not emit duplicate ask_recipient_activated events");
-    delete globalThis.window;
-  }
-
-  // Runtime verification of Planner handoff with empty and populated wf_trips_v1:
-  {
-    const planInv = decodeInvite(encodeInvite({
-      place: "Bern's Steak House",
-      city: "Tampa",
-      id: "berns-tampa",
-      from: "Gabe",
-      geo: "27.9317,-82.4829",
-    }));
-    const stopWithDay = inviteItineraryStop(planInv, "dinner", "Sat, December 19", "2026-12-19");
-    ok(stopWithDay && stopWithDay.day === "2026-12-19" && stopWithDay.city === "Tampa",
-       "inviteItineraryStop carries normalized YYYY-MM-DD day and city");
-    const emptySave = addStopToStoredTrips({}, stopWithDay, 1700000000000, { autoOrder: true, addedVia: "ask_invite" });
-    const tampaItems1 = emptySave?.trips?.fl_tampa?.items || [];
-    ok(tampaItems1.length === 1 && tampaItems1[0].id === "berns-tampa" && tampaItems1[0].day === "2026-12-19" && tampaItems1[0].place.name === "Bern's Steak House",
-       "saving to an empty wf_trips_v1 creates the city trip with venue and selected day");
-
-    const secondStop = { id: "armature-works", name: "Armature Works", address: "Armature Works, Tampa, FL", city: "Tampa", lat: 27.9619, lng: -82.4631 };
-    const populated = addStopToStoredTrips(emptySave.trips, secondStop, 1700000001000, { autoOrder: true, addedVia: "card" }).trips;
-    const dupSave = addStopToStoredTrips(populated, stopWithDay, 1700000002000, { autoOrder: true, addedVia: "ask_invite" });
-    const tampaItems2 = dupSave?.trips?.fl_tampa?.items || [];
-    ok(dupSave.already === true && tampaItems2.length === 2 && tampaItems2.some((i) => i.id === "armature-works") && tampaItems2.some((i) => i.id === "berns-tampa" && i.day === "2026-12-19"),
-       "saving to a populated wf_trips_v1 preserves existing stops and avoids duplicate additions");
-  }
-
-  const askClientSrc = readFileSync(path.join(REPO, "app/ask/AskClient.js"), "utf8");
-  ok(askClientSrc.includes('data-event-date-mismatch="1"') && askClientSrc.includes("eventDateMismatch(inv, dayIso)"),
-     "AskClient must warn when the selected date conflicts with a dated event");
-  ok(askClientSrc.includes('data-event-date-past="1"') && askClientSrc.includes("isEventDatePast(inv)"),
-     "AskClient must warn when a dated event's scheduled dates have already passed");
-  ok(askClientSrc.includes('data-wf-build-day="1"') && askClientSrc.includes("Build the rest of the day") && askClientSrc.includes("ask_invite_planner_opened"),
-     "AskClient must offer 'Build the rest of the day' planner handoff on the agreed plan screen");
-
-  const trackSrc = readFileSync(path.join(REPO, "lib/track.js"), "utf8");
-  ok(trackSrc.includes("wf_invite_recipient_v1") && trackSrc.includes("recordInviteRecipient") && trackSrc.includes("ask_recipient_activated") && trackSrc.includes("recordInviteSent"),
-     "lib/track.js must record privacy-safe invite recipient attribution, exclude sender self-opens, and emit ask_recipient_activated");
-
-  for (const [rel, marker] of [
-    ["app/components/DateNightIntentPage.js", 'data-wf-ask-someone="date_night"'],
-    ["app/components/DateNightRails.js", "directInvite: true"],
-    ["app/components/ChristmasTicketCard.js", 'data-wf-ask-someone="christmas"'],
-    ["app/events/[city]/[slug]/EventActions.js", 'data-wf-ask-someone="event"'],
-    ["app/florida-events/[slug]/page.js", 'label: "Ask someone"'],
-    ["app/components/PosterEventCard.js", "directInvite: true"],
-    ["app/components/sheets/Detail.js", "data-detail-ask-someone"],
-    ["lib/placePage.js", 'label: "Ask someone"'],
-    ["app/components/screens/Itinerary.js", 'data-wf-ask-someone="itinerary"'],
-  ]) {
-    const s = readFileSync(path.join(REPO, rel), "utf8");
-    ok(s.includes(marker), `${rel} must expose a direct 1-tap Plan Together entrypoint (${marker})`);
-  }
-
-  // Wayfind Santa AI Date Concierge, live "Santa calling" update card, and hidden vertical scrollbar:
-  const styleSrc9 = readFileSync(path.join(REPO, "app/ask/style.js"), "utf8");
-  ok(styleSrc9.includes("scrollbar-width:none") && styleSrc9.includes(".wfx-stage::-webkit-scrollbar{width:0;height:0;display:none}"),
-     "app/ask/style.js must hide the vertical scrollbar on .wfx-stage so no vertical bar splits the invite screen");
-  ok(askClientSrc.includes('data-wf-santa-date-concierge="1"') && askClientSrc.includes('data-wf-santa-call-card="1"') && askClientSrc.includes("Santa on speaker:"),
-     "AskClient must render Wayfind Santa AI Date Concierge and the live Santa calling update card when the recipient customizes the plan");
-  const santaUpdatedReply = yesText(
-    decodeInvite(encodeInvite({ place: "Bulla Gastrobar Tampa", city: "Tampa", from: "WAYFIND" })),
-    "dinner",
-    "Sat, November 28",
-    { name: "Maya", placeName: "Ulele", santaCall: true }
-  );
-  ok(santaUpdatedReply.includes("Dinner at Ulele on Sat, November 28") && santaUpdatedReply.includes("Wayfind Santa called in a quick plan update for us!"),
-     "yesText must include the recipient's updated spot and Santa's call update note when customized");
 }
 
 if (fails.length) {

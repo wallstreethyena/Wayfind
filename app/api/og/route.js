@@ -2,7 +2,7 @@ import { shareCardResponse, SHARE_CACHE } from "./card.jsx";
 import { shareCardFor, wcRotation } from "../../../lib/shareCards";
 import {
   placeModel, listModel, weatherModel, couponModel, experienceModel, defaultModel, inviteModel,
-  dateModel, groupVoteModel,
+  dateModel,
 } from "../../../lib/shareCardCopy.js";
 import { decodeInvite, curiousLine, curiousFoot } from "../../../lib/dateInvite.js";
 
@@ -20,7 +20,7 @@ export const runtime = "edge";
 // pasted into lib/ogbg.js, so it survived the file deletion untouched and kept
 // rendering. That file is deleted with this commit.
 //
-// Kinds: coupon | place | weather | group | list (default). ?card= names an experience
+// Kinds: coupon | place | weather | list (default). ?card= names an experience
 // card, ?v=2 is the old picks layout and now resolves to the same card, and
 // ?rot= still rotates the World Cup copy.
 export async function GET(req) {
@@ -37,15 +37,6 @@ export async function GET(req) {
         pay: get("pay", 8), get: get("get", 8), pct: get("pct", 5),
         biz: get("biz", 48), what: get("what", 36),
         exp: get("exp", 10).replace(/[^0-9-]/g, ""), area: get("loc", 30),
-      }));
-    }
-
-    if (kind === "group") {
-      return shareCardResponse(groupVoteModel({
-        title: get("t", 70),
-        loc: get("loc", 32),
-        n: get("n", 3).replace(/[^0-9]/g, ""),
-        purpose: get("purpose", 16) || "group",
       }));
     }
 
@@ -74,9 +65,6 @@ export async function GET(req) {
         name: get("t", 80), city: get("loc", 40), mi: get("mi", 6),
         sc: get("sc", 5), r: get("r", 4), rev: get("rev", 9).replace(/[^0-9]/g, ""),
         cat: get("cat", 30), hook: get("hk", 110),
-        // Decided by app/p/[id]/page.js from the place id + today's date, not
-        // by the sharer. buildCard ignores any tone that is not in TONES.
-        tone: get("tone", 8),
       }));
     }
 
@@ -106,7 +94,7 @@ export async function GET(req) {
     if (!title) return shareCardResponse(defaultModel());
     return shareCardResponse(listModel({
       title, loc: get("loc", 60), n: get("n", 3).replace(/[^0-9]/g, ""),
-      cta: get("cta", 22), foot: get("sub", 70), tone: get("tone", 8),
+      cta: get("cta", 22), foot: get("sub", 70),
     }));
   } catch (e) {
     // Never blank. A share that renders nothing is worse than a plain one, and

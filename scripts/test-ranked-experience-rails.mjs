@@ -26,13 +26,9 @@ ok(rows[0].title === "Low", "the helper does not mutate its input");
 const consumers = [
   ["app/components/ViatorRail.js", /rankExperiences\(items\)/],
   ["app/components/FoodTourRail.js", /rankExperiences\(offers\)/],
-  // TourStrip's filter+rank moved to lib/tourStripItems.js (2026-09-29) so the server
-  // seed and the client refresh share ONE ranker; the component must still call it
-  // (asserted just below the loop), and the ranker must still be the shared one.
-  ["lib/tourStripItems.js", /rankExperiences\(arr\.filter/],
+  ["app/components/TourStrip.js", /rankExperiences\(arr\.filter/],
   ["app/components/BookingCTA.js", /rankExperiences\(viaTours\[placeId\]\.items\)/],
   ["app/components/screens/Events.js", /rankExperiences\(eventsTours\)/],
-  ["app/components/UnifiedBrowseCommerceRail.js", /rankExperiences\(rows\)/],
   ["lib/experiencesServe.js", /rankExperiences\(view\.map\(rowToCard\)\)/],
 ];
 for (const [file, pattern] of consumers) {
@@ -40,16 +36,9 @@ for (const [file, pattern] of consumers) {
   ok(/rankExperiences/.test(src) && pattern.test(src), file + " delegates its displayed collection to the shared ranker");
 }
 
-ok(/const items = prepareTourStripItems\(res, \{ waterOnly,/.test(read("app/components/TourStrip.js").replace(/^\s*\/\/.*$/gm, "")), "app/components/TourStrip.js displays the collection prepared by the shared ranker (prepareTourStripItems)");
-
 const home = read("app/home.js");
-const browseRail = read("app/components/UnifiedBrowseCommerceRail.js");
-ok(/nextDynamic\(\(\) => import\("\.\/components\/UnifiedBrowseCommerceRail"\)/.test(home) && /<UnifiedBrowseCommerceRail\b/.test(home),
-  "home lazily imports and mounts the extracted ranked Bookable rail");
-ok(/rankExperiences\(rows\)/.test(browseRail) && /experienceWayfindScore\(t\)/.test(browseRail),
-  "the extracted Bookable rail ranks merged inventory with the shared score before rendering");
+ok((home.match(/rankExperiences\(/g) || []).length >= 5, "home bookable rails and their API fallbacks all use the shared ranker");
 const bookableWindow = home.slice(home.indexOf("v4.84 Viator as a real activity source"), home.indexOf("// v4.62: real nearby teasers"));
 ok(!/\.sort\([^\n]*(sellingFast|sellingOut|reviews|rating)/.test(bookableWindow), "home has no competing inline bookable-rail sort");
-ok(!/\.sort\([^\n]*(sellingFast|sellingOut|reviews|rating)/.test(browseRail), "the extracted Bookable rail has no competing rating- or urgency-first sort");
 
 console.log(`test-ranked-experience-rails: OK — ${pass} assertions (all score-bearing bookable collections share visible-score order)`);

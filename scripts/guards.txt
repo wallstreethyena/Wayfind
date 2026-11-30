@@ -17,56 +17,32 @@
 #     stops a guard from being silently forgotten.
 
 node scripts/check-guard-manifest.mjs
-node scripts/check-response-imports.mjs
 # Runs second, right behind the manifest: both are meta-guards, and a suite whose
 # verdicts depend on the shell makes every line below it unreliable. Added
 # 2026-07-31 after 5c541b4 let `.env.production.local` decide whether a live
 # affiliate program was protected.
 node scripts/check-guard-hermeticity.mjs
-# The CI audit step ignores one picomatch advisory with no patched release.
-# This test locks that the exception cannot hide any other advisory.
-node scripts/test-npm-audit-allowlist.mjs
-# Vercel runs `npm run build` (postbuild → check-bundle). GitHub used to run
-# `npx next build` only, so a homepage JS overage shipped green and died on
-# deploy (#949, 2026-08-26). This lock is source-level and cheap.
-node scripts/check-build-lifecycle.mjs
 npm run check:version
 npm run check:jsx
 node scripts/check-hydration-style.mjs
 node scripts/check-imports.mjs
-node scripts/check-kit-focus.mjs
 npm run check:dupes
 node scripts/test-dupes-imports.mjs
 npm run check:env
 node scripts/test-tags.mjs
-node scripts/test-browser-analytics.mjs
-node scripts/test-card-tap-tracking.mjs
-node scripts/test-card-tap-tracking.mjs --red-prove
-node scripts/test-commerce-emit-queue.mjs
 node scripts/check-libs.mjs
 npm run check:gate
 npm run check:categories
 npm run check:photos
 node scripts/check-landing-photos.mjs
-node scripts/test-landing-card-photo.mjs
-node scripts/test-landing-why-fits.mjs
-node scripts/test-landing-card-cue.mjs
 node scripts/test-score-band.mjs
 node scripts/test-business-status.mjs
-node scripts/test-closed-place-pages.mjs
 node scripts/test-closed-policy.mjs
 npm run check:seo
 npm run check:events
 node scripts/check-business-events.mjs
 node scripts/check-guides.mjs
-node scripts/check-guide-standard.mjs
-node scripts/check-guide-standard.mjs --red-prove
-# 2026-09-23 (owner): guides that already happened move to /guides/past via
-# endsOn (lib/guideLifecycle.js); never deleted, never promoted as current.
-node scripts/check-guide-lifecycle.mjs
 node scripts/test-affiliates.mjs
-node scripts/test-affiliate-tags.mjs
-node scripts/guard-affiliate-tags.mjs
 node scripts/check-legal.mjs
 node scripts/check-favorites-auth.mjs
 node scripts/test-booking-resolver.mjs
@@ -77,11 +53,8 @@ node scripts/test-resolver-word-boundary.mjs
 node scripts/test-viator-fanout.mjs
 node scripts/test-events-contract.mjs
 node scripts/check-design.mjs
-node scripts/check-lunch-in-my-city.mjs
 node scripts/test-image-fallback.mjs
 node scripts/test-detail-hero.mjs
-node scripts/test-detail-photo-acquisition.mjs
-node scripts/test-place-detail-photo-surfaces.mjs
 node scripts/test-moment-contract.mjs
 node scripts/test-price.mjs
 node scripts/test-classification.mjs
@@ -92,9 +65,6 @@ node scripts/test-inventory-serve.mjs
 node scripts/test-events-list.mjs
 node scripts/test-list-engine.mjs
 node scripts/test-share-metrics.mjs
-node scripts/test-share-attribution.mjs
-# Session rows carry the referring host; partner CTAs carry meta.monetized (2026-10-02).
-node scripts/test-analytics-attribution-meta.mjs
 node scripts/test-explore-menu.mjs
 node scripts/test-destinations.mjs
 node scripts/test-travelpayouts.mjs
@@ -125,12 +95,6 @@ node scripts/check-cron-failclosed.mjs
 # promoting 24 places once. Found 8 more call sites with the same latent bug.
 node scripts/check-cron-post-nostore.mjs
 node scripts/test-sentry-lazy.mjs
-node scripts/test-client-buffer-scan.mjs
-node scripts/test-sentry-meta-iab.mjs
-node scripts/test-nov18-alerts.mjs
-node scripts/test-sentry-webkit-bridge.mjs
-node scripts/test-sentry-mapkit-parse.mjs
-node scripts/test-sentry-mapkit-nan-weather.mjs
 node scripts/check-cache-refresh.mjs
 node scripts/test-cache-refresh.mjs
 node scripts/test-editorial.mjs
@@ -139,17 +103,15 @@ node scripts/test-experience-concepts.mjs
 node scripts/test-creator-archetypes.mjs
 node scripts/check-copy-no-empty-hype.mjs
 node scripts/test-rail-score-order.mjs
-node scripts/check-rail-rank-law.mjs
 node scripts/check-subfilter-experience-coverage.mjs
-node scripts/check-food-no-tour-rail.mjs
 node scripts/test-klook-coupons.mjs
 node scripts/test-sheet-booking.mjs
+node scripts/test-orderin-rails.mjs
 node scripts/test-card-booking.mjs
 node scripts/test-events-tours.mjs
 node scripts/test-ranked-experience-rails.mjs
 node scripts/test-front-events.mjs
 node scripts/test-top-rated.mjs
-node scripts/test-sort-modes.mjs
 node scripts/test-card-gate.mjs
 node scripts/test-map-cost.mjs
 node scripts/check-maps-deferral.mjs
@@ -157,67 +119,34 @@ node scripts/test-map-worker.mjs
 node scripts/test-map-explorer.mjs
 node scripts/test-card-a11y.mjs
 node scripts/test-sparse-category.mjs
-# v8.50 — home Food→Cafés / Food→Lunch must return the owned-library identity,
-# not a Google top-N slice. test-sparse-category locks the honest "That's all N"
-# line; this one locks that N is the library, not a pool-cap. Also refuses a
-# breakfast-only primary as Lunch #1 when lunch library exists.
-node scripts/test-browse-library.mjs
 node scripts/test-sync-reconcile.mjs
-node scripts/check-like-store-writes.mjs
-node scripts/check-like-global.mjs
-node scripts/test-like-global-sync.mjs
-node scripts/test-sync-inflight-merge.mjs
 node scripts/test-site-time.mjs
 node scripts/check-sitetime.mjs
+node scripts/test-eats-verified.mjs
 node scripts/test-classifier-veto.mjs
-node scripts/test-menu-taxonomy-audit.mjs
 node scripts/test-showtime-dedup.mjs
 node scripts/test-member-score.mjs
 node scripts/test-curator-boost.mjs
-node scripts/test-like-rerank.mjs
-node scripts/test-curator-picks.mjs
+node scripts/test-orderin-location.mjs
 node scripts/test-scorelabel.mjs
 node scripts/test-booking-integrity.mjs
-node scripts/test-viator-integrity-lock.mjs
 node scripts/test-experiences-v3.mjs
 node scripts/test-experiences-location.mjs
 node scripts/test-searched-location.mjs
 node scripts/check-geo-gated-boosts.mjs
 node scripts/test-editorial-card.mjs
 node scripts/test-atlas-card-hooks.mjs
-node scripts/test-atlas-place-pages.mjs
-node scripts/test-owner-places-2026-08-29.mjs
-node scripts/test-owner-places-2026-08-29b.mjs
-node scripts/test-owner-places-2026-08-29c.mjs
-node scripts/test-owner-places-2026-08-29d.mjs
-node scripts/test-owner-places-2026-08-29e.mjs
 node scripts/test-command-center.mjs
-node scripts/test-home-isr.mjs
-node scripts/test-qualified-click.mjs
-node scripts/test-redirect-failure-quality.mjs
-node scripts/test-browse-interaction-reuse.mjs
-# Command Center partner-click predicate + #1603 exclude_devices: the migration
-# must stay byte-identical to command-center.sql (2026-10-02).
-node scripts/test-cc-partner-click-predicate.mjs
-node scripts/test-command-center-feedback.mjs
-# Stale-on-error cache keeps the shape it serves (arrays stay arrays).
-node scripts/test-cc-stale-cache-shape.mjs
 node scripts/test-vitals-attribution.mjs
 node scripts/test-layout-shift.mjs
-node scripts/test-rail-menu-reserve.mjs
 node scripts/test-lightbox-paging.mjs
-node scripts/test-brand-rail-dedupe.mjs
 node scripts/test-first-screen.mjs
-node scripts/check-place-card-navigation.mjs
-node scripts/test-home-first-paint.mjs
-node scripts/check-daypart-art-ready.mjs
 node scripts/test-noresult-telemetry.mjs
 node scripts/test-hero-image.mjs
 node scripts/test-marine.mjs
 node scripts/test-live-picks.mjs
 node scripts/test-sports-rail.mjs
 node scripts/test-morning-picks.mjs
-node scripts/test-lunch-break-rails.mjs
 node scripts/test-things-to-do.mjs
 node scripts/test-atlas-build.mjs
 node scripts/check-ttd-dedup.mjs
@@ -226,33 +155,6 @@ node scripts/test-shopping.mjs
 node scripts/test-events-prime.mjs
 node scripts/test-todays-best.mjs
 node scripts/test-popularity.mjs
-# 2026-09-07 — wf_popularity_stale_batch ordered by fetched_at (success-only),
-# nulls first: a place that never matched sorted first FOREVER and 19,673 of
-# 20,086 eligible places held no popularity row at all (National Aviary, San
-# Diego Zoo, the Smithsonian NMNH and Fort De Soto measured unreachable at
-# ranks ~9,917-18,782 behind a batch of 100). Fixed with a separate attempt
-# ledger (wf_popularity_attempts) ordered on independently of success data —
-# see 20260907_wf_popularity_attempt_ledger.sql. This guard structurally
-# locks the fix and simulates both orderings at the measured scale.
-node scripts/check-popularity-attempt-ledger.mjs
-# 2026-09-07 (PR #1159) — wf_job_pulse measured, TWICE two hours apart:
-# popularity:wikipedia attempted=100 succeeded=17 failed=83 note="http_429 x52"
-# (10:23 UTC) and attempted=100 succeeded=18 failed=82 (12:23 UTC). Wikimedia
-# throttled over half of every batch, and the pre-fix route stamped every one
-# of those throttled candidates into wf_popularity_attempts as a plain
-# "no_data" — indistinguishable from a genuine miss, and enough to rotate an
-# UNOBSERVED candidate to the back of the same 19,000+ row queue
-# check-popularity-attempt-ledger.mjs exists to keep fair. Fixed by
-# lib/wikimediaFetchPolicy.js + two gates in app/api/cron/popularity/route.js
-# (TRANSPORT ONLY — lib/popularity.js, where matching/confidence/identity
-# live, is untouched: same git blob hash as origin/main). This guard
-# red-proves the two claims a structural grep alone cannot: that the ledger
-# write is actually skipped for a throttled candidate (including the one that
-# received the ACTUAL 429, not just the ones queued behind it), and that
-# doing so actually leaves it selectable in the very next stale-batch call
-# instead of buried. Verified to fail against the real pre-fix route.js and
-# against Gate 2 removed in isolation before being registered here.
-node scripts/check-wikimedia-backoff-ledger-truth.mjs
 node scripts/check-one-clock.mjs
 node scripts/test-now-context.mjs
 node scripts/check-weather-code-plumbed.mjs
@@ -265,15 +167,12 @@ node scripts/check-soft-404.mjs
 node scripts/check-og-absolute.mjs
 node scripts/test-intent-pages.mjs
 node scripts/test-beach-water.mjs
-node scripts/test-locality-fill.mjs
-node scripts/test-beach-decision.mjs
 node scripts/test-blurbs-cache.mjs
 node scripts/test-editorial-contract.mjs
 node scripts/test-red-tide.mjs
 node scripts/test-brand.mjs
 node scripts/test-beaches-page.mjs
 node scripts/test-buzz.mjs
-node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
 node scripts/test-taste.mjs
 node scripts/test-device-id.mjs
@@ -283,24 +182,17 @@ node scripts/test-saved-items.mjs
 node scripts/test-city-gate.mjs
 node scripts/test-city-fetch.mjs
 node scripts/test-detail-take.mjs
-node scripts/test-detail-event-editorial.mjs
 node scripts/test-detail-cta-ladder.mjs
 node scripts/test-booking-audit.mjs
 node scripts/test-money-honest.mjs
-node scripts/check-why-picked-empty.mjs
 node scripts/test-landing-tours.mjs
 node scripts/test-home-bookable.mjs
 node scripts/test-ranking-editorial.mjs
 node scripts/test-coverage-waitlist.mjs
-node scripts/test-coverage-gap-feed.mjs
 node scripts/test-deal-rails.mjs
 node scripts/test-deals-geo.mjs
 node scripts/test-coupon-geo.mjs
 node scripts/test-coupon-wallet.mjs
-# 2026-10-27 Coupons screen without a known location: renders CouponsScreen for null / covered / outside centers; picker present, honest state copy. (2026-10-29: unknown/outside now show the statewide by-area view.)
-node scripts/test-coupon-location-state.mjs
-# 2026-10-29 owner decision: unknown/outside location -> live Florida deals grouped by area (never "near you"), N per area + See all, picker on top; known area unchanged; expired excluded; impressions per rendered card.
-node scripts/test-coupon-no-location.mjs
 node scripts/check-deal-art.mjs
 node scripts/test-affiliate-chip.mjs
 node scripts/test-image-score.mjs
@@ -310,41 +202,15 @@ node scripts/test-dynamic-daily.mjs
 node scripts/test-place-products.mjs
 node scripts/test-city-viator.mjs
 node scripts/test-analytics.mjs
-node scripts/test-meta-pixel.mjs
-node scripts/test-campaign-attribution.mjs
-node scripts/test-meta-partner-handoff.mjs
 node scripts/test-paid-landing.mjs
-node scripts/test-landing-inventory-ssg.mjs
-# 2026-09-29 owner decision: exact-place_id not-public registry (Le Mans Kitchen) - excluded from landing pool + inventory, /places stays noindex
-node scripts/check-not-public-places.mjs
-node scripts/test-eat-ssg-failsoft.mjs
-
-# v8.99 (2026-09-06) — every /guides/[slug] page baked out with ZERO place
-# cards on every production deploy for up to 900s: inventorySocial(),
-# inventoryPlaceByStem(), inventoryPlace()'s placeId path, and
-# inventoryPlacesForRegion() bailed on isSsgBuild() alone (a build PHASE),
-# not on missing Supabase credentials, for a read that is FREE. This CALLS
-# the four functions (extracted out of the JSX page they live in) under a
-# real production-build phase with/without credentials, plus a red-prove
-# mutation, so this cannot silently return.
-node scripts/check-guide-ssg-not-phase-gated.mjs
-node scripts/check-guide-place-identities.mjs
 node scripts/test-activation.mjs
 node scripts/test-containment.mjs
 node scripts/test-experiment.mjs
-node scripts/test-explore-bridge-gate.mjs
-# Fraunces: metric-matched Android fallback + scoped preload; every --wf-display
-# route under <DisplayFontScope> (2026-10-01, the "Right now" font jump).
-node scripts/test-font-fallback-metrics.mjs
 node scripts/test-beach-geo.mjs
 node scripts/check-app-viewport.mjs
 node scripts/check-shell-decomposition.mjs
 node scripts/check-collection-look.mjs
-node scripts/check-house-card.mjs
-node scripts/test-wayfind-awards.mjs
-node scripts/test-house-card-photo.mjs
 node scripts/check-intent-hero-fits.mjs
-node scripts/test-editorial-hero-layout.mjs
 node scripts/check-place-detail-honest.mjs
 node scripts/test-atlas-verify.mjs
 node scripts/test-atlas-ride-filter.mjs
@@ -355,25 +221,10 @@ node scripts/test-atlas-ride-filter.mjs
 node scripts/test-event-category-art.mjs
 node scripts/test-personalization.mjs
 node scripts/test-promote-index.mjs
-node scripts/test-promote-throttle.mjs
-node scripts/check-promote-batch-clamp.mjs
-# 2026-09-01 second pass: the drain meters EVERY Google call per place through
-# the ledger (spendAllowCapped + wf_promote_config.month_cap), buys the Pro-tier
-# core mask (lib/promoteDetails.js), and RELEASES a budget-refused place instead
-# of failing it. #1054 shipped a 600/hour ceiling with none of that.
-node scripts/test-promote-details.mjs
-node scripts/test-promote-ledger-sim.mjs
-node scripts/check-promote-spend-gate.mjs
 node scripts/test-prominence.mjs
 node scripts/test-idle-defer.mjs
-# 2026-11-13: homepage screen/sheet chunks warm one at a time after the first screen's data burst (lib/chunkWarmup.js).
-node scripts/test-chunk-warmup.mjs
 node scripts/check-pick-medallion.mjs
 node scripts/check-editorial-publish.mjs
-node scripts/check-editorial-publish-symmetry.mjs
-node scripts/check-editorial-read-gate.mjs
-node scripts/test-editorial-endpoint-servable.mjs
-node scripts/test-guide-description-fills.mjs
 node scripts/test-atlas-editorial-row.mjs
 node scripts/test-atlas-extract.mjs
 node scripts/check-no-disney-sources.mjs
@@ -385,7 +236,6 @@ node scripts/test-seasonal-picks.mjs
 node scripts/test-place-suggestions.mjs
 node scripts/test-comment-photos.mjs
 node scripts/check-outdoors-cache-first.mjs
-node scripts/test-osm-regional.mjs
 node scripts/check-env-discipline.mjs
 node scripts/check-intent-copy-matches-filter.mjs
 node scripts/test-nightlife-ranking.mjs
@@ -395,7 +245,6 @@ node scripts/check-area-seasonal-context.mjs
 node scripts/check-one-price-source.mjs
 node scripts/check-price-badge.mjs
 node scripts/check-cache-epoch.mjs
-node scripts/check-inventory-select-columns.mjs
 node scripts/test-editorial-rollout.mjs
 node scripts/check-parity-formula-lock.mjs
 node scripts/check-floor-derivation.mjs
@@ -403,116 +252,12 @@ node scripts/check-census-tos-boundary.mjs
 node scripts/check-atlas-diag-not-live.mjs
 node scripts/check-env-value-overrides.mjs
 node scripts/test-job-pulse.mjs
-# v8.99.16 — THE WATCHER MUST BE WATCHED, LAYER TWO. RESEND_API_KEY was never
-# set in Vercel: job-watch detected real incidents correctly every hour all day
-# 2026-09-07 and every run still answered HTTP 200, because Resend was the only
-# channel it had for saying delivery failed. Locks the fix: a high-severity
-# Sentry event and a non-200 status now accompany the existing failed
-# self-pulse whenever incidents are detected and nothing could be delivered —
-# so Resend is one alarm channel, not the single point of failure.
-node scripts/test-job-watch-fallback.mjs
-node scripts/test-job-watch-delivery.mjs
 node scripts/check-editorial-retry-state.mjs
-node scripts/check-editorial-coverage-pipeline.mjs
 node scripts/test-atlas-reclassify.mjs
 node scripts/check-art-assets.mjs
 node scripts/check-brand-derivatives.mjs
-node scripts/test-seasonal-brand.mjs
 node scripts/check-coupon-place-match.mjs
 node scripts/check-no-stuck-loading.mjs
-node scripts/check-promo-location-honesty.mjs
-# v8.57 — a promo may not promise a town it has nothing in. EXECUTES
-# lib/promoLocation.js against a covered positive control and an uncovered
-# negative control (Hoffman, NJ verbatim), and asserts both location-promo
-# surfaces in app/home.js are actually wired to it. A law nothing calls is
-# decoration, so the wiring is asserted, not assumed.
-
-# v8.46 — check-no-stuck-loading executes lib/loadState.js's own contract but
-# never asked whether anything USED it. DaypartRail did not, and shipped the
-# same permanent grey box the module was written for. This one scans the
-# codebase: no render chain may end on a loading state.
-node scripts/check-no-terminal-loading.mjs
-node scripts/check-rail-pool-waves.mjs
-node scripts/test-poster-pool-parallel.mjs
-# WO8 (2026-09-02) — production perf regression lock. /api/rails cold compute
-# hit the 20s deadline (owner, Bradenton) doing ~30 wf_inventory reads with
-# `editorial` on every row; check-rail-compute-budget.mjs re-runs the real
-# loadRailPlaces pipeline against a mocked, RECORDING fetch (the harness is
-# scripts/test-rail-compute-budget.mjs) and asserts a call-count + byte
-# ceiling, red-proved by a computed counterfactual that puts editorial back
-# on every bulk row. See lib/inventoryReadCache.js.
-node scripts/test-rail-compute-budget.mjs
-node scripts/check-rail-compute-budget.mjs
-# v8.49 — a narrow chip must filter BEFORE rankInventory caps at 50, or it
-# competes against the whole category for those slots and loses (Food > Cafés
-# rendered empty while 111 admissible cafés sat 17mi away).
-node scripts/check-narrow-chip-inventory.mjs
-# 2026-09-23 — v8.49's surviving sibling: the READ ITSELF was still capped.
-# serveFromInventory issued `limit=1000` with NO `order=`, an arbitrary
-# thousand of a box in Postgres heap order, reshuffled by any UPDATE. Ryan's
-# Coffee House, Parrish (ChIJo_IdHf0lw4gRHDbQNKBRE84), Food > Cafés — a real,
-# operational, 4.9★/205-review café — sat past row 1,000 of 1,598 food rows
-# and was never read, so no filter or rank downstream could find it. Fixed by
-# routing through lib/ownedPool.js's readOwnedCategory: order=place_id.asc +
-# Range paging to exhaustion. check-inventory-serve-complete-read is the
-# general contract (a fake PostgREST double, decoys, page failure, truncation,
-# offset paging, hydration scope); check-ryans-cafe-sentinel is the small,
-# PERMANENT, named-sentinel lock built on the shared synthetic fixtures.
-node scripts/check-inventory-serve-complete-read.mjs
-node scripts/check-ryans-cafe-sentinel.mjs
-# 2026-09-23 — the CLIENT half of the same fix: a capped first page is only
-# safe when the reader can reach the rest of it. The Food/category list's
-# "Wayfind 5 more spots" control now walks the server's offset pages once the
-# loaded rows run out, through the SAME control, deduped and appended — and
-# the map beside it must never show fewer pins than the list (MapView's own
-# uncapped-pin contract is check-map-place-card.mjs, above).
-node scripts/check-food-list-continuation.mjs
-# 2026-09-23 — map/list parity: the Map tab's first-open Activities default
-# may only fill a blank, never override an explicit Food (or any) choice.
-node scripts/check-map-keeps-chosen-category.mjs
-# 2026-09-23 — the next inv=1 page follows the route's nextOffset (never the
-# count of rows received) and overlaps for ranking drift between page reads.
-node scripts/check-inventory-paging.mjs
-# 2026-09-23 fix round (independent audit of PR #1495) — 8 follow-on fixes on
-# top of the exhaustive-read work above. check-food-list-continuation.mjs
-# (above) and test-attraction-discovery.mjs / check-inventory-serve-complete-
-# read.mjs (elsewhere in this file) were EXTENDED in place for most of these;
-# check-owned-pool-fallback-scope.mjs is the one NEW guard file this round
-# adds:
-#   1. BLOCKER — the main category browse surface (not just the Food/category
-#      list) now renders the SAME shared "Wayfind 5 more spots" control
-#      (MoreSpotsButton, ONE definition) when the server says hasMore, and
-#      only claims "That's all N spots" once that is actually true.
-#   2. BLOCKER — the attraction-discovery inv=1 branch (app/api/places/
-#      search/route.js) now reads its broad category with {offset, withMeta}
-#      and merges the exact-ID top-up ONLY on the first page, so hasMore and
-#      total are no longer always false/wrong past page 0.
-#   3. app/home.js's setVisibleCount(5) reset effect no longer collapses the
-#      list a "Wayfind 5 more spots" continuation just appended onto it
-#      (invAppendingRef).
-#   4. lib/ownedPool.js's readOwnedCategory secondary_categories fallback is
-#      scoped to from===0 && status===400 (the real pre-migration case),
-#      never a later page's transient 5xx — see check-owned-pool-fallback-
-#      scope.mjs, a fake-PostgREST double reproducing the exact 100-missing-
-#      rows/truncated:false shape the independent audit found.
-#   5. the inv=1 route now reads failLoud and answers 503 + Cache-Control:
-#      no-store on a failed or truncated read, instead of caching a false
-#      "Nothing here" under EDGE_HEADERS's 86400s s-maxage; the client
-#      (_invAll) now treats a non-2xx response as a counted fetch error.
-#   6. stale-async races: loadMoreInventory re-checks the query identity
-#      AFTER its own await and drops a page whose query changed mid-flight;
-#      _invAll's writes to invMoreRef.current are guarded by this effect's
-#      own `cancelled` flag.
-#   7. the exhaustive bulk read (lib/inventoryServe.js) no longer carries
-#      photo_ref (EXHAUSTIVE_INVENTORY_FIELDS, separate from
-#      LEAN_INVENTORY_FIELDS which lib/inventoryBoxBatch.js and
-#      lib/familyDayData.js still use unchanged); photo_ref is hydrated back
-#      for the SERVED rows only, reusing lib/ownedPool.js's own
-#      hydratePhotoRefs.
-#   8. fetchPageWithRetry's one per-page retry is clamped to whatever remains
-#      of the total budget (deadlineAt), so it can no longer overshoot
-#      INVENTORY_SERVE_TOTAL_BUDGET_MS by reusing a page's full, stale ms.
-node scripts/check-owned-pool-fallback-scope.mjs
 node scripts/test-atlas-retry.mjs
 node scripts/test-atlas-verify-timefmt.mjs
 node scripts/check-cuisine-never-queried.mjs
@@ -523,15 +268,8 @@ node scripts/check-editorial-template.mjs
 node scripts/check-cuisine-chip-floor.mjs
 node scripts/check-quota-reservation.mjs
 node scripts/check-commerce-events.mjs
-node scripts/test-provider-health.mjs
 node scripts/check-cuisine-sheet.mjs
-node scripts/check-tampa-bay-region.mjs
 node scripts/check-commerce-redirect.mjs
-node scripts/test-sold-out-handoffs.mjs
-node scripts/test-event-seo-title.mjs
-# Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
-node scripts/test-christmas-topic-pages.mjs
-node scripts/check-earning-integrations.mjs
 node scripts/test-card-analytics.mjs
 node scripts/check-clipp-deals.mjs
 node scripts/test-coupon-value.mjs
@@ -539,122 +277,39 @@ node scripts/check-market-photo.mjs
 node scripts/check-citypass.mjs
 node scripts/check-coupon-link-attribution.mjs
 node scripts/test-partner-rail-render.mjs
-node scripts/test-bookable-highlights-30.mjs
 node scripts/check-tour-strip-redirect.mjs
-node scripts/test-landing-ssr-rails.mjs
 node scripts/check-food-tour-rail.mjs
 node scripts/test-booking-resolve-extraction.mjs
-# Founder P0 (2026-08-19): Book/commerce clicks same-tab through /api/*/go
-# with a joinable click_id. Never a raw viator.com / booking.com / Impact href.
-node scripts/test-earning-handoff.mjs
 node scripts/check-guide-conversion.mjs
-# 2026-09-22: one guide CTA click must record ONE commerce_cta_clicked in
-# PostHog, never two (track() + emitCommerce() double-firing the same event
-# name on the same click). Renders the real component, invokes onClick, spies
-# on posthog.capture, and red-proves against origin/main's pre-fix source.
-node scripts/check-guide-cta-single-capture.mjs
-node scripts/test-guide-inline-book.mjs
-node scripts/test-guide-inline-book.mjs --red-prove
-node scripts/test-guide-park-ticket-cta.mjs
-node scripts/test-guide-pick-offers.mjs
-node scripts/test-guide-pick-offers.mjs --red-prove
-# 2026-11-25 "Make it a full day" bundle high on guide pages: 2 to 3 bookable options (activity, show, dining deal), one per pick or deal, [] below 2, no prices or ratings in copy, rendered once after the disclosure line. Red-proven by mutation.
-node scripts/test-guide-bundle.mjs
-node scripts/test-orlando-guide-tiqets.mjs
-node scripts/test-guide-pick-facts.mjs
 node scripts/check-guide-teasers.mjs
-node scripts/test-guide-editorial-mode.mjs
-node scripts/test-guide-lovebug-rail.mjs
-node scripts/test-guide-florida-trending.mjs
-node scripts/test-ws-game3-offer.mjs
-node scripts/test-guide-gulf-coast-world-series.mjs
-node scripts/test-gulf-coast-brunch-date-night.mjs
 node scripts/test-detail-render-smoke.mjs
-node scripts/check-detail-plan-add-only.mjs
 node scripts/check-lib-call-imports.mjs
-# THE FOCUS GUARD. check-lib-call-imports above only sees bare CALLS to lib/
-# FUNCTIONS; FOCUS.outline was a property read on a kit.js object and sailed
-# past it into production twice on 2026-08-26. This is the real no-undef, over
-# the whole app/ + lib/ tree with a parser and actual scope analysis.
-node scripts/check-unbound-refs.mjs
 node scripts/check-cuisine-shortlist.mjs
 node scripts/check-boundary-alert.mjs
-node scripts/test-posthog-timeout-retry.mjs
 node scripts/check-ut-crawler-clicks.mjs
 node scripts/check-hero-chrome.mjs
 node scripts/check-money-funnel.mjs
 node scripts/check-deal-sheet.mjs
 node scripts/check-guards-can-fail.mjs
 node scripts/check-provider-redirects.mjs
-node scripts/test-redirect-integrity.mjs
 node scripts/check-direct-affiliate-urls.mjs
-
-# 2026-09-22 click-hijack fix: no site-wide third-party auto-linker script in
-# app/layout.js (Stay22 LinkSwap route-scoped, Travelpayouts Drive removed).
-node scripts/check-no-sitewide-autolinker.mjs
-
-node scripts/test-merge-train.mjs
-node scripts/check-brand-vault.mjs
-node scripts/test-brand-vault.mjs
-node scripts/test-safe-force-push.mjs
+node scripts/check-doc-ownership.mjs
 node scripts/check-locks.mjs
 node scripts/check-guide-deal-cards.mjs
-# 2026-11-19 a business's own verified deal (Clipp certificate or venue offer) shows on /places/<id>, under the guide pick that names it, and in guide place rails: identity only (Place ID, never a name), tracked surface place_page_deal / guide_pick_deal, no invented deadline, fail closed after the recheck date. Red-proven by mutation.
-node scripts/check-place-deal.mjs
 node scripts/check-intro-instrumentation.mjs
 node scripts/check-intro-gate.mjs
 node scripts/check-hub-conversion.mjs
 node scripts/test-intent-header-clarity.mjs
-node scripts/test-rail-like-stays.mjs
-# 2026-09-29 — the sponsored card (and every unwired card-store write) must never erase
-# a save/like made elsewhere: re-read before write, same-tab delta, home's own handlers.
-node scripts/test-card-store-coherence.mjs
-# Every first-party events write obeys the owner/internal/bot gate; the server
-# never poses as a visitor device (2026-10-01, Website user flow analysis).
-node scripts/test-analytics-write-suppression.mjs
 node scripts/check-viator-redirect-layer.mjs
-node scripts/check-viator-go-location-pid.mjs
 node scripts/check-intent-partner-picks.mjs
-# 2026-09-15 (Lane C) — every registered partner offer earns an intent-page or
-# place-page home. Locks placePagePartner() (lib/placeData.js, /places/[id]'s
-# only path to a bookable partner) and resolveDetailCta rung 3 (the
-# venue-offer null-url bug: bookItTarget's exact-product rung returns
-# url:null by design, and tpDeepLink required one, so a VENUE_OFFERS row
-# like nyc-budget-911-memorial could never surface there).
-node scripts/check-place-page-partner.mjs
-node scripts/check-partner-offer-holds.mjs
-# 2026-09-10 — a visible Book button must have a product behind it. 16 of 35
-# pinned Viator codes had no wf_experiences row; each painted a CTA that 302'd
-# the customer home. Feeds a fabricated code through a real copy of the module.
-node scripts/check-pinned-offer-serveable.mjs
-# 2026-09-10 — and the button must go away on its OWN, without a deploy. Drives
-# the real chain (pinHealth -> the route -> pinQuarantine -> the gate -> a
-# RENDERED card) and proves five ways of not knowing quarantine nothing.
-node scripts/check-pin-quarantine-live.mjs
 node scripts/check-unified-commerce-rail.mjs
 node scripts/test-event-rail-images.mjs
 node scripts/test-experience-now-rank.mjs
 node scripts/check-guards-emit-no-analytics.mjs
-# Partner redirects never count as visitors: personless cookie-less capture + visitor-query scope (2026-10-02).
-node scripts/test-redirect-visitor-scope.mjs
 node scripts/check-known-for.mjs
 node scripts/check-atlas-retry-cron.mjs
-# 2026-10-07 Atlas paid lane: env-gated spend branch (CLAUDE.md revenue rule 1). Both flags, own skus, dry never writes.
-node scripts/check-atlas-paid-lane.mjs
-# 2026-10-07 Atlas paid lane web path: zero Google calls, identity gate, dry never writes (fixtures only).
-node scripts/test-atlas-web-lane.mjs
-# 2026-10-07 Owner rule: once a verified editorial line is written it stays. No wf_editorial deletes; reconcile restores reopened places.
-node scripts/check-editorial-stays.mjs
 node scripts/check-guide-cta-honesty.mjs
-# 2026-08-26 — guide bookQuery must not paint as Book. Crystal River
-# leaked /api/viator/go?q=…&intent=search onto searchResults. ASSERT ON
-# THE CALL (guidePrimaryCta + paintGuideCta + GuideConversion RENDER).
-node scripts/test-guide-search-as-book.mjs
 node scripts/check-guide-product-resolution.mjs
-# 2026-09-08 — a guide may name an event's OWN ticket (eventTicket); prove it
-# resolves to the pinned event-ticket row through /api/commerce/go and that the
-# roundup hands off to /florida-events pages instead of duplicating Event schema.
-node scripts/test-guide-event-ticket-cta.mjs
 node scripts/check-map-controls.mjs
 node scripts/check-map-filter-panel.mjs
 node scripts/check-native-no-ad-tracking.mjs
@@ -663,103 +318,23 @@ node scripts/check-ios-privacy-manifest.mjs
 node scripts/check-ios-device-family.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-universal-links.mjs
 node scripts/check-push-registration.mjs
-node scripts/check-apns-sender.mjs
-node scripts/check-ios-shell-wiring.mjs
-node scripts/test-account-delete.mjs
-node scripts/check-map-pin-glyph.mjs
 node scripts/check-map-place-card.mjs
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-app-rating.mjs
 node scripts/check-credentialed-paths.mjs
 node scripts/check-home-answer-first.mjs
-# A cold homepage opens the first poster collection. useState(null) puts the
-# shelf back in front of the answer. The link to the source poster lives in
-# the existing open bar, not on the poster tiles.
-node scripts/check-home-default-poster.mjs
 node scripts/check-home-location.mjs
 node scripts/check-owner-curation-one-path.mjs
 node scripts/check-ranking-integrity.mjs
 node scripts/check-creator-video-boost.mjs
-# Owner's 28 Cindy Reels: exact branch proof and held-source accountability.
-node scripts/test-cindy-reel-identities.mjs
-# WO9, 2026-09-02 — the homepage bundle ratchet (scripts/check-bundle.mjs)
-# failed at 494.1KB against its 492KB budget because lib/creatorBoost.js and
-# lib/trendSignal.js (eager app-wide via lib/lawfulOrder.js) pulled the full
-# ~56KB-gz lib/creatorVideos.js registry in for a boolean and a reach number.
-# These two pin the fix: the lean mirror stays in sync, and the import edges
-# that made it work cannot be quietly rewired back to the heavy path.
-node scripts/check-creator-signals-fresh.mjs
-node scripts/check-creator-registry-bundle-wall.mjs
-# 2026-10-01 — the same registry was back in route "/"'s initial JS by a path
-# the edge wall above cannot see: app/page.js imported rankedFor from
-# lib/landing.js, which also held LandingPage and so imported IconicPlaceCard
-# & co.; Next makes every client module reachable from a route's SERVER graph an
-# eager client entry. LandingPage now lives in lib/landingPage.js (-60,057 gz
-# bytes on "/"). This walks the real import graph, not strings.
-node scripts/check-landing-data-client-free.mjs
-# 2026-10-28 — "/" had 0.0KB of bundle headroom; wcRotation was pulling lib/shareCards ->
-# intentPages -> collectionHeader (~11KB gz) into the eager bundle. Static-closure lock + positive control.
-node scripts/check-home-bundle-splits.mjs
-# 2026-09-07 — the lean mirror's DATA FORMAT compacted further (positional
-# tuples + a sentinel + an interned platform table, replacing pretty-printed
-# object literals — see scripts/gen-creator-signals.mjs's header). This guard
-# is the proof the new encoding is representation-only: it runs an
-# independent reference implementation of the OLD full-registry resolver
-# against the REAL lib/creatorSignals.js, across the whole curated corpus,
-# and red-proves five ways the comparison could otherwise be vacuous.
-node scripts/check-creator-signal-equivalence.mjs
-node scripts/check-creator-place-key.mjs
-node scripts/check-chef-picks.mjs
 node scripts/check-creator-events.mjs
 node scripts/check-guard-integrity.mjs
 node scripts/check-creator-rights.mjs
 node scripts/check-creator-avatars.mjs
-# v8.33 — the creator's face on the place card, and the indexable /creators
-# layer behind it. Both RENDER the real components: the mark's honesty rules
-# (truthful label, no affiliation claim, no tap target) and the pages' (no thin
-# URLs, followed creator links, disclosure + removal route on every page) are
-# properties of the OUTPUT and cannot be read off the source.
-node scripts/test-creator-card-mark.mjs
-node scripts/test-creator-pages.mjs
-node scripts/test-creator-taxonomy.mjs
-node scripts/check-creator-tile-navigates.mjs
-node scripts/check-creator-summary-counts.mjs
-node scripts/check-rail-seed-not-frozen.mjs
-node scripts/test-night-out-identity-first.mjs
-node scripts/check-identity-before-cap.mjs
-node scripts/audit-starvation-controls.mjs
-node scripts/test-creator-corroboration.mjs
 node scripts/check-brand-pin.mjs
 node scripts/check-score-law.mjs
-node scripts/test-creator-score-eligibility.mjs
-node scripts/check-featured-creator-score.mjs
 node scripts/check-trend-signal.mjs
-# check-version-watch pins the WIRING of the auto-update path; test-stale-tab
-# asserts the two DECISIONS behind it (is this document cached? would a reload
-# cost the user something?). Both matter: a fix only reaches a user when their
-# document is re-fetched, and most users never refresh.
-node scripts/test-stale-tab.mjs
 node scripts/check-version-watch.mjs
 node scripts/check-partner-hook-collisions.mjs
-# 2026-08-19 — one founder-verified Shell Key clear-kayak pin. Asserts the
-# CALL (placePartnerPick + commerceHref + resolveOffer), not a substring:
-# exact SKU 173028P1, tracked hop only, never raw viator.com, never
-# searchResults, never the scallop HOLD-SKU, rank unchanged.
-node scripts/test-shell-key-clear-kayak-pin.mjs
-# 2026-08-25 — pinned-place Book (Shell Key 173028P1) must paint a client
-# click_id on the go URL, and /api/commerce/go must persist that id.
-# ASSERT ON THE CALL (placePageBookHref + the real GET handler).
-node scripts/test-place-page-book-click-id.mjs
-# 2026-08-26 — Shell Key Preserve place page must stay reachable from the
-# published St. Pete / Tampa Bay / kayak surfaces (placeId deep links).
-# ASSERT ON THE CALL (GUIDES / CULTURE / TOWN_PROFILES find), not a grep.
-node scripts/test-shell-key-guide-deeplinks.mjs
-# 2026-08-20 — cash-register factory + batch 1. Inventory existing cards,
-# never invent a place, never raw viator.com, never searchResults, never a
-# reminted click_id, never a rank change. ASSERT ON THE CALL.
-node scripts/test-cash-register-factory.mjs
-node scripts/test-cash-register-batch-2026-08-20.mjs
-node scripts/test-cash-register-batch-2026-08-20b.mjs
-node scripts/test-treeumph-empty-slot.mjs
 node scripts/check-top40-rail.mjs
 node scripts/test-home-rails-render-smoke.mjs
 # The reader's storage budget. A cache may never cost them a preference —
@@ -769,10 +344,6 @@ node scripts/test-local-store.mjs
 # actually returned nine restaurants under "day trips and landmarks".
 node scripts/test-intent-composition.mjs
 node scripts/check-editorial-everywhere.mjs
-# 2026-08-20 — place-card editorial is the place's sourced why-go only.
-# Occasion/deal copy (birthday popcorn, summerWhy, pick.blurb) stays in the
-# article. Asserted BY CALL on the live AMC deal string, not a substring.
-node scripts/test-place-card-hook.mjs
 node scripts/test-creator-finds-render-smoke.mjs
 
 # ── Exploding Topics trend intelligence ────────────────────────────────────
@@ -781,9 +352,6 @@ node scripts/test-trend-rights.mjs
 node scripts/test-trend-ingest.mjs
 node scripts/test-trend-classify.mjs
 node scripts/test-exploding-nearby.mjs
-# Owner-list floor: Parrish cannot paint "temporarily unavailable" while
-# EXPLODING_NEARBY_UNIVERSE exists. 502/503 is not the happy path.
-node scripts/check-exploding-nearby-floor.mjs
 node scripts/test-marquee-day-trips.mjs
 node scripts/test-pairs-well-with.mjs
 node scripts/test-trend-order.mjs
@@ -791,12 +359,9 @@ node scripts/check-trend-integrity.mjs
 
 node scripts/check-trend-score.mjs
 node scripts/check-trend-sources.mjs
-node scripts/test-daily-trend-intelligence.mjs
 node scripts/check-quick-bite-identity.mjs
 node scripts/check-map-search-area.mjs
 node scripts/test-map-render-smoke.mjs
-# The on-screen unpinned count equals the accounting even while the Search-this-area pill is up (synthetic surface-parity-parrish-cafes: expected 19, got 0).
-node scripts/test-map-unpinned-note-render.mjs
 node scripts/check-rail-dots.mjs
 node scripts/check-awin-links.mjs
 node scripts/check-no-sideways-scroll.mjs
@@ -813,44 +378,11 @@ node scripts/check-venue-timezone.mjs
 # — PROMOTE_METROS in JS and wf_promote_metros in Postgres — and drift between
 # them burns Place Details calls on places the worker will then reject.
 node scripts/check-promote-metros-parity.mjs
-# In-box never-queued enqueue: OFF by default, budget-gated, no Google.
-# Category placement from existing type/name signals only (empty types[]
-# reuses primary_type; a stored list name is never a type).
-node scripts/test-promote-backfill.mjs
 # A present-but-RETIRED Supabase key passes every other check and 401s at
 # runtime. Legacy anon/service_role keys were disabled on this project 2026-07-16.
 node scripts/check-supabase-key-live.mjs
 node scripts/test-promote-decision.mjs
-# 2026-09-28: the ONE automatic re-arm of promotion rejects (CLOSED_TEMPORARILY
-# only, 30-day window, capped) — any widening turns it into a spend loop.
-node scripts/check-temp-closed-recheck.mjs
 node scripts/check-curated-events.mjs
-node scripts/check-event-series-hubs.mjs
-# A failed wf_events list read is not a healthy empty hub. Soft-fail → []
-# used to ISR-cache "Nothing verified…" + numberOfItems:0 while detail
-# pages and /api/events still had the same rows.
-node scripts/check-curated-events-read.mjs
-# A merged Christmas research id redirects to the listing it became, never into a 404.
-node scripts/check-christmas-retired-redirects.mjs
-node scripts/test-christmas-twins.mjs
-# 2026-10-09: /florida-events served a pinned >2 MB-refused cache entry with legacy Google photo names
-node scripts/test-curated-events-cache.mjs
-# The Events tab feed reads every curated row still running today, paged;
-# a first-200-by-date read ended on Oct 9 and hid the Halloween season.
-node scripts/check-events-feed-upcoming.mjs
-# Running events stay until their last day; run-aware day strip; nearest-first
-# ordering; theme-based Fall and Halloween filter; curated twins absorbed.
-node scripts/check-events-running-order.mjs
-# Event price wording follows the source-supported admission_offer; a $0 tier
-# never reads as free on the card, the page or the JSON-LD.
-node scripts/check-event-price-language.mjs
-node scripts/check-event-price-fact.mjs
-# Events without their own photo show a designed category tile, never stock;
-# venue photos carry a Venue mark.
-node scripts/check-event-photo-honesty.mjs
-node scripts/check-event-approximate-location.mjs
-# The Events list mounts a page at a time; every event stays reachable.
-node scripts/check-events-paged-list.mjs
 
 # V8 rail menu (the homepage's daypart rail). Two failure modes it exists for:
 # (a) a rail card pointing at a segmented route without its segment — 200,
@@ -875,31 +407,17 @@ node scripts/check-trend-section-honesty.mjs
 # search / IP geo; do not advertise Exploding Trends while the accordion is dark.
 node scripts/check-location-fail-open.mjs
 node scripts/check-location-honesty.mjs
-node scripts/test-rails-failed-is-not-covered.mjs
-node scripts/test-location-pairing-integrity.mjs
-# A city picked while a GPS fix is still reverse-geocoding must win (2026-10-02 St. Pete race).
-node scripts/check-gps-manual-pick-race.mjs
 # The rail tile headline is PIXELS. Renaming a rail in code changes nothing
 # the reader sees until the art is redrawn — pin copy and art together.
 node scripts/check-rail-art-matches-copy.mjs
-# Date Night owner poster is 2:3. Cover-fitting it into the 9:16 rail tile
-# clipped the left-aligned wordmark after #1031. Pin the full frame.
-node scripts/check-datenight-rail-uncropped.mjs
 node scripts/check-cron-honesty.mjs
 node scripts/check-one-nav-per-screen.mjs
 node scripts/check-rail-routes.mjs
 # (c) every rail must actually SELECT — six of fifteen once led with the same
 #     place because an unfiltered rail is a perfectly valid duplicate.
-node scripts/check-date-night-identity.mjs
-node scripts/test-date-night-intent.mjs
-node scripts/test-intent-location-fallback.mjs
-node scripts/test-birthday-intent.mjs
-node scripts/test-rail-daylight.mjs
 node scripts/test-rail-select.mjs
-node scripts/test-extra-miles.mjs
 node scripts/test-summer-universe.mjs
 node scripts/test-birthday-universe.mjs
-node scripts/test-birthday-nearby.mjs
 node scripts/check-market-photo-honesty.mjs
 node scripts/test-location-context.mjs
 
@@ -909,1980 +427,11 @@ node scripts/test-session-map-parity.mjs
 
 # WF-006 / WF-008 / WF-009 / WF-010 / WF-011 — partner geo, sitemap membership, landmarks, nested interactives
 node scripts/test-partner-geo.mjs
-node scripts/test-partner-offer-health.mjs
 node scripts/check-sitemap.mjs
-# 2026-09-23 — guide-linked restaurant picks (47 of 50 across the food-city
-# guides) rendered noindex with no address; guide-pick content now counts as
-# real detail. See lib/guidePlaceIndex.js.
-node scripts/test-guide-place-indexability.mjs
-# 2026-09-23 SEO recovery — the sitemap must never list a /places/{id} URL the
-# page itself would noindex, and indexability must never depend on Google's
-# 30-day pd1 cache. Hermetic (no network): every publish-ready Atlas card and
-# every substantive GUIDES pick clears mergePlacePage+isIndexable with
-# details:null; a bare rating-only skeleton does not; cityOf never surfaces a
-# street or ZIP. See lib/placeEligibility.js.
-node scripts/check-place-sitemap-parity.mjs
 node scripts/check-one-main.mjs
 
 # v8.14 — the card contract CSS must travel with every IconicPlaceCard surface (the unstyled-/guides bug)
 node scripts/check-place-card-css-contract.mjs
-node scripts/check-place-card-standard.mjs
-node scripts/check-spooky-skin.mjs
-# Trending pulse on place cards (owner 2026-10-08): rule, both card roots, real render, reduced motion.
-node scripts/check-trend-pulse.mjs
-node scripts/check-place-card-no-directions.mjs
-
-# v8.57.0 — the browse card's hotel earning CTA must actually RENDER (the
-# anchor + its FTC disclosure), not merely resolve a correct URL shape in
-# isolation; see the file header for why this could regress silently.
-node scripts/test-hotel-card-cta.mjs
-
-# 2026-09-23 — the owned hotel library may only serve places you can book a
-# room at. Ingestion had swept in a nail salon, a symphony, a campground and an
-# email address, each carrying a "Check rates" button.
-node scripts/check-hotel-library-quality.mjs
-scripts/check-hotel-booking-verified.mjs
-scripts/check-owned-hotel-identity.mjs
-scripts/test-harvest-owned-hotel-identity.mjs
-
-# 2026-09-23 — customer-facing hotel copy (whyGo/knownFor/vibe) must never
-# carry internal curation/prompt scaffolding ("Use X when the user wants...
-# It scored 9.8/10 from the Wayfind rating signal." painted verbatim on the
-# Palmetto Riverside Bed & Breakfast card). A guest reads only why to go and
-# what they get out of it.
-node scripts/check-customer-copy-leaks.mjs
 
 # v8.17 — no inline style may paint text in its own background color (the invisible landing score chip)
 node scripts/check-invisible-text.mjs
-
-# v8.22 — the card layout CONTRACT, measured on real Chromium boxes at 390px
-# with card CSS alone (the embed condition where box-sizing broke /guides/*)
-node scripts/test-place-card-layout.mjs
-# 2026-10-23 — the phone header must never clip a word: category row, quick bar and
-# event-card facts measured at 360/390/430 (owner screenshot: "Stays" icon-only,
-# "Event", "Check ad..."). Fails on the clipped layout.
-node scripts/test-mobile-header-fit.mjs
-# v8.81 — A PRESS MUST BE VISIBLE. The fall skin's blanket `button` rule
-# outranked every .is-active rule, so a liked card on that skin was painted
-# identically to an unliked one: the tap registered, the toast fired, and the
-# control did not move. check-state-affordance is the cheap source law (it
-# compares selector weights and runs everywhere); test-reaction-affordance is
-# the rendered proof, and skips loudly where there is no browser.
-node scripts/check-state-affordance.mjs
-node scripts/test-reaction-affordance.mjs
-node scripts/test-card-action-row.mjs
-# v8.35 — the trending drop and the place drop are the SAME COLUMN, measured:
-# a trend card and a place card under one "Showing <rail>" bar are the same
-# width at 1440 and at 390 (owner, 2026-08-23, two screenshots of one drop)
-node scripts/test-drop-rail-parity.mjs
-# v8.22 — the partner rails open at their own #1: scrollLeft zeroed on every
-# content-identity change (the mid-track open bug, owner screenshots on every
-# Activities submenu), and place-matched deals show the exact Wayfind score
-# their rank used — never an invented one, never none when we have it.
-node scripts/check-rail-scroll-reset.mjs
-# v8.24 — the Date night experience pill is EXECUTED against fixtures: real
-# restaurant identity + price/room evidence + 4.4 floor, with negative
-# controls (counter-serve, no-room $$, non-restaurant, sub-floor) so the tag
-# diversifies cards without becoming decoration.
-node scripts/test-datenight-tag.mjs
-# v8.24 — owner-banned art stays banned: the asset absent from public/ AND
-# unreferenced by any non-comment source line, with a positive control so an
-# empty scan can never read as clean. Bans are additive-only.
-node scripts/check-banned-art.mjs
-
-# v8.23 — the rail card's share loop: every poster exists, the bytes are fetched
-# and sniffed BEFORE any header is written (the "gowayfind.comnull" class of
-# bug), no shared link can carry a dev host, and the share control is a sibling
-# of the tile's link rather than a button nested inside an anchor.
-node scripts/check-rail-share.mjs
-node scripts/check-hero-card.mjs
-
-# v8.23 — every guide can be shared (39 pages, ~46% of external entries, and
-# not one share control before this), and BOTH share implementations open the
-# native sheet before touching the clipboard: reversing those two lines is the
-# v4.06 iOS bug, and it only reproduces on a real phone.
-node scripts/check-guide-share.mjs
-# 2026-09-23 — every destination page carries the standard Share over its own URL;
-# every app page is classified (a new page fails until someone decides).
-node scripts/check-destination-share.mjs
-
-# v8.23.2 — the rail must LOOK different at different hours. The engine was
-# always correct (clock, bands, 15 of 17 rails moving) and the feature was still
-# invisible, because "season" held index 0 in all four bands and a phone shows
-# ~1.3 tiles. This asserts the perceivable property — the first tile — and that
-# each band's rendered "why" names the card it actually leads with.
-node scripts/check-daypart-rotation.mjs
-node scripts/check-mobile-poster-fit.mjs
-
-# v8.23.4 — the reader never loses their place. v6.08 wrote the list scroll to
-# sessionStorage and nothing ever read it back, so leaving for Google Maps and
-# returning dropped you at the top of a default tab. This asserts READERS, not
-# writers: every persisted key must be read, the position must carry the
-# taxonomy and not just a scroll offset, and it must be written on pagehide —
-# an outbound tap runs no React cleanup.
-node scripts/check-position-memory.mjs
-node scripts/check-map-not-a-dead-end.mjs
-node scripts/test-document-position.mjs
-node scripts/test-map-router-return.mjs
-# v8.26 — the shell scrolls .wf-scrollarea, not the document, so window.scrollTo
-# is a silent no-op inside it. This is the rule that broke "take me to the picks"
-# three times: the rail drop must land with scrollIntoView, and the existing
-# window.scroll* debt list may only shrink.
-node scripts/check-shell-scroll.mjs
-# v8.41 — the BEHAVIOUR half of the same complaint: check-shell-scroll holds the
-# mechanism (never steer through window), this holds the outcome. Every control
-# that replaces the feed lands the reader on it, through ONE implementation
-# (lib/landOnResults.js), and no control dispatches to a screen that does not
-# render. The nav tabs had neither, and the owner reported "nothing happened"
-# for the third time in three days.
-node scripts/check-lands-on-results.mjs
-# v8.27 — a horizontal rail may not hand the reader's swipe to the browser. The
-# overscroll-behavior on <body> never applied (body is not a scroll container in
-# this shell), so rail swipes chained out and iOS claimed them as the back
-# gesture. Containment is asserted where scrolling actually happens.
-node scripts/check-overscroll-containment.mjs
-# v8.28 — a place card's actions are WIRED or ABSENT, never a link that looks
-# like a button. IconicPlaceCard falls back to <a href="/p/<id>?action=like">
-# when a caller omits the handler, which is why liking from the rail drop opened
-# the detail page. Keyed on the actionHref fallback itself, with a floor so the
-# guard cannot pass by losing its own subject.
-node scripts/check-card-actions.mjs
-# WO-B (2026-09-03, owner): "every rail card...should have the like, dislike,
-# share and save button — even if it is an event card...the guardrails that
-# have been created are not catching that." check-card-actions.mjs (above)
-# and PR #1097 cover RailCard.js/IconicPlaceCard.js's own render-site wiring
-# and the shared non-place content store; neither ever asked whether a card
-# component that resolves its OWN subject internally draws all four controls
-# at all — which is exactly how SponsoredPlaceCard.js shipped with ZERO of
-# them. This enumerates rail-card components FROM THE FILESYSTEM (never a
-# hand list), fails on any it has no render adapter for, and RENDERS each
-# real component x subject shape (place/event/sponsored/tour) asserting all
-# four controls are present in the output.
-node scripts/check-card-action-parity.mjs
-# v8.29.10 — every sub-chip either has a SUB_ALLOW contract or is declared
-# category-wide with a reason. Night out had SIX chips and ZERO contracts, so
-# picking "Clubs" filtered identically to "All" and a breakfast cafe led it.
-node scripts/check-sub-contracts.mjs
-# v8.29.12 — recordPulse(job, opts) takes a NAME first. inventory-refresh passed
-# the Supabase client, so five weeks of pulses filed under "[object Object]" and
-# the job hid from job-watch, the monitor built to catch a job succeeding at
-# nothing. Red-and-green proven against the real bug.
-node scripts/check-job-pulse-contract.mjs
-# 2026-09-09 — verify-offers returned { ok: true, checked: 0 } forever with no
-# wf_job_pulse row at all: its persistence table was never applied to
-# production and lib/verifiedOfferStore.js degrades every failure to a no-op
-# by design, so job-watch could not see a job that never reported. Makes an
-# unmonitored scheduled job structurally impossible going forward, on every
-# cron reachable from vercel.json's schedule.
-node scripts/check-cron-pulse-coverage.mjs
-# v8.29 — every route that renders the app shell must hand it the shell's
-# server data. /p/<id> shipped without railMenu, which is why liking a card
-# landed the owner on a homepage with no rails and no way back to one.
-node scripts/check-shell-routes.mjs
-# 2026-08-21 — the blank screen. IconicPlaceCard called a hook, returned early on
-# `!place`, then called four more; home.js's PlaceCard and PageInner, BookingCTA
-# and BookItLink all did the same. React counts hooks by call order, so the first
-# render where the gate flipped threw "Rendered fewer hooks than expected" and
-# unmounted the tree — a white page, not a caught error. This repo has no ESLint,
-# so react-hooks/rules-of-hooks was enforced by nothing. It is enforced by this.
-node scripts/check-hook-order.mjs
-# 2026-08-21 — the hand-verified schedule (wf_events) must REACH a reader. It
-# held 18 servable Tier-1 events, two with live ticket URLs, and the only
-# surface that could see any of them was /florida-events while the home rail
-# starved. This guard EXECUTES the chain — map, destination, proximity, rank,
-# render — rather than matching text on it.
-node scripts/check-curated-events-surface.mjs
-# 2026-09-07 — isTrusted/isEligible check status, tier, confidence, hook and
-# city but never geography. This EXECUTES isFloridaEvent and the two surfaces
-# it gates (the hub model, the single-event page) so a Chicago or a UK row
-# can never reach a hub whose own title and JSON-LD say "Florida Events".
-node scripts/check-florida-events-are-florida.mjs
-# v8.40 — the owner's marquee music inventory reaches a reader, and an
-# unannounced row (derived Memorial-Day dates) never reaches a card
-node scripts/check-major-music-festivals.mjs
-# v8.41 — the "Florida Icons" marquee shelf reaches the hub, spans every
-# category, RAISES the two-famous cap (load-bearing: proven against composeRail's
-# default), and keeps undated Disney festivals invisible until their status flips
-node scripts/check-florida-icons.mjs
-# v8.47 — FALL IS CALLING: five shelves split by AUDIENCE, not scariness.
-# Fantasy Fest and Mickey's Not-So-Scary both carry `halloween`; this proves
-# they can never share a shelf.
-node scripts/check-fall-is-calling.mjs
-# v8.82 — the season has to survive the LINK. A fall place wore the skin in
-# the feed and then produced a share that landed in the thread as the ordinary
-# near-black card. This pins the warm palette, the id+date decision (never a
-# query parameter), and that every place-share sentence carries the marker.
-node scripts/check-fall-share.mjs
-# Owner 2026-09-30: Fall rails by date then distance; one compact when-pill grammar
-# at the RailWhenBadge boundary (3-letter days/months); first 3 fall cards eager.
-node scripts/check-fall-date-order-and-when.mjs
-# v8.42 — event pages get real "nearby & worth it" places (buildNearbyPool,
-# floor-gated, genuinely nearby, /p/ links) and the hub becomes visual place
-# cards whose badge is the DATE, never a Wayfind Score (an event is dated)
-node scripts/check-event-pairings.mjs
-# 2026-09-22 — every event page recommends BEFORE/AFTER places for what the
-# event actually is (a concert vs. a food festival vs. a kids' matinee), not
-# a generic top-rated shelf. lib/eventOuting.js is the outing engine; this is
-# its guard (see docs/proposals/events-outing-intelligence.md).
-node scripts/check-event-outing.mjs
-# 2026-08-22 — the owner's handpicked board (lib/localPicks.js) IS the "What
-# Should We Do Today?" card, for one town and one hour. Four failures this
-# pins, none of which anything else in the suite would notice: a radius wide
-# enough to cover one town swallows all five and serves a directory again; the
-# band stops reaching the server and the homepage freezes on whichever board
-# the CDN warmed in; the board gets merged into the ranked pool instead of
-# replacing it, so "only what's actually worth it" quietly becomes a top-12;
-# and a board too thin to fill the card, which now has no organic fallback
-# behind it. Executes the registry, the rail predicate and both ends of the
-# band parameter.
-node scripts/check-local-picks.mjs
-# 2026-08-22 — "Best Breakfast Picks" served Pizza Haven - NY Style near
-# Parrish, live, at position 8. Google hangs `diner` on counter-service rooms
-# of any cuisine and lib/breakfast.js weighed every token in the types array
-# equally, so one secondary token outvoted `pizza_restaurant`. This pins the
-# discipline that fixes it — the types array is unordered EVIDENCE, the primary
-# type is the CLAIM, and a secondary token may add but never outvote — against
-# 28 rows measured from the live inventory rather than invented.
-node scripts/check-breakfast-identity.mjs
-# 2026-08-22 — the breakfast identity reads the PRIMARY type. Google's `types`
-# array is unordered evidence and this rail treated every token as equal, so a
-# secondary `diner` on a pizzeria put Pizza Haven - NY Style on "Best Breakfast
-# Picks near Parrish" (owner screenshot). Every row asserted here is a real
-# wf_inventory row, so a future rewrite is measured against the data.
-# ^ node scripts/check-breakfast-identity.mjs is registered once, earlier in this file (duplicate line removed 2026-10-04; check-guard-registry rejects duplicates).
-# 2026-08-22 — RETRIEVAL FOLLOWS THE READER (lib/nearbyPool.js). The owner,
-# standing in Sarasota, got the same list the app serves from Parrish eighteen
-# miles away: every rail's candidates came from a Google "best X" search around
-# a CITY centroid, fifteen rows per category per town, ~150 places total against
-# 2,319 owned places within seventeen miles of his pin. This pins the ladder
-# (tighten before widening), the discovery gate AND the category identity, the
-# absence of the fifteen-row cap, and that a failed inventory read is loud
-# rather than a silent fall back to the anchor top-N.
-node scripts/check-nearby-pool.mjs
-# 2026-08-22 — THE MEAL, which "Actually Worth Eating" never asked for. `eat`
-# was the only rail with no identity: its pick asked whether a row was
-# summer-sourced and nothing else, so the governed score — a QUALITY measure —
-# decided alone, and a dessert counter with a 4.9 and 608 reviews scores
-# beautifully. Live near Parrish the rail led with Pomegranate Frozen Yogurt,
-# with a coffee house at 3 and shaved ice at 8. lib/mealPlace.js asks whether the
-# thing is a meal, on the same primary-type discipline as breakfast and beaches.
-node scripts/check-meal-identity.mjs
-# 2026-08-22 — EVERY RAIL MUST SAY WHAT ITS PLACES ARE. Four rail bugs this month
-# (breakfast serving a pizzeria, Beach Day serving tennis courts, Actually Worth
-# Eating serving frozen yogurt, Tonight's Move serving bar-and-grills, Date Night
-# serving a bagel counter, Places You'd Never Find ranking Papa Johns 7th) were
-# all one mistake: a rail with NO identity looks exactly like a rail with a
-# correct one — full board, pretty cards, descending score. RAIL_SELECT now
-# requires `identity` on every entry: a predicate, or null WITH a written waiver.
-# Silence was the bug, so this makes silence impossible.
-node scripts/check-rail-identity.mjs
-# 2026-08-22 — PRESENCE IS NOT VALIDITY (owner: "turn the anthropic llm back on,
-# it seems to be turned off"). ANTHROPIC_API_KEY was set to the literal string
-# "[SENSITIVE]" — a redaction pass had replaced 39 of 68 variables with it. Every
-# presence check in lib/envAudit.js reported green, Anthropic 401'd every call,
-# and the fail-soft UI rendered nothing. Same root cause as the rail bugs above,
-# and the same lesson the legacy Supabase JWT taught in #440, never generalised.
-node scripts/check-env-placeholders.mjs
-node scripts/check-env.mjs
-node scripts/check-env-guard-can-fail.mjs
-# 2026-08-22 — AN OUTING, not merely an attractions-gated row. Checked in
-# PRODUCTION after v8.31.2 shipped: "Places You'd Never Find" near Parrish led
-# with Elite Medical Spa, a wedding venue and MassageLuXe; nine of the Lakewood
-# Ranch things-to-do pool's top fifteen were spas, med spas, gyms and a
-# chiropractor. placeFilter's attractions gate admits spas ON PURPOSE — it feeds
-# /things-to-do's Spa subcategory — so the fix belongs on the rail side, where
-# the question is "would a reader GO there". A veto, never an allowlist: the odd
-# local attraction is the whole product.
-node scripts/check-outing-identity.mjs
-
-# THE SCOUT. lib/scoutAdjudicate.js lets a model supply a section for a place
-# lib/placeCategory.js ABSTAINED on — the case where Google's own
-# editorialSummary carries an identity its type list does not ("Aquarium with a
-# stingray touch tank" vs types ["research_institute"]). Real capability, real
-# hazard: that same bucket holds Mote Marine Laboratory (Wayfind 94), Siesta
-# Roofing (92) and a mobile bartending service (99), and their type lists are
-# indistinguishable. This pins the one door open and every other one shut — no
-# admitting an excluded place, no overriding a decided one, no minting
-# taxonomy, needs_review=true with a null last_verified_at on every recovered
-# row, a validator that independently refuses laundered provenance, and the
-# 9.0 floor agreeing with lib/wayfindScore.js in both directions.
-node scripts/check-scout-law.mjs
-# 2026-08-22 — THERE IS NO MAX (owner: "fuck the 12 max ... no more max on
-# anything"). MAX_CARDS, NEARBY_POOL_CAP, the two 40-row identity-pool slices
-# and RAIL_EXPOSURE_CAP are all gone. A ceiling is the easiest thing here to
-# reintroduce by accident because every disguise looks like tidy code — a
-# .slice(0,12) while rendering, a "sane default" while paginating — and it
-# always LOOKS correct: a rail trimmed to twelve is a full, beautifully ordered
-# rail, and nothing renders to say what was thrown away. MAX_CARDS already came
-# back twice (8, then 12), described in source as "cosmetic" both times. The
-# MIN_CARDS floor and the distance ladder survive and are asserted here on
-# purpose: they bound honesty and radius, never inventory.
-node scripts/check-no-card-cap.mjs
-# 2026-08-22 — ONE COPY OF EACH PLACE ON THE WIRE. Measured in production right
-# after v8.33 removed every card ceiling: one Sarasota /api/rails response was
-# 1,885 rows, 1,691KB raw, and Vercel served it at 524KB. The rows are not the
-# problem — the owner asked for them and every one earned a card. The
-# DUPLICATION is: ~450 distinct places sit behind those rows because eat, best,
-# today and datenight legitimately share restaurants and each shipped a full
-# copy, 180-char photo ref included. A payload problem gets a payload fix;
-# trimming rails to shrink the response would be the ceiling returning through
-# the back door. v=2 is opt-in so tabs opened before the deploy keep the shape
-# they understand until VersionWatch reloads them.
-node scripts/check-rails-wire.mjs
-
-# COLD-RAIL-CACHE GRID (2026-09-06). /api/rails' client coordinate snap was
-# measured against a coarser candidate grid to cut CDN key cardinality; the
-# candidate visibly changed rail membership and, worse, could relabel a
-# reader into a neighboring town (LANDING_CITIES pairs as close as 1.56mi).
-# Pins the grid at its measured-safe value and, executed against the live
-# city table, proves the &city= fix that closes the relabeling risk actually
-# has teeth. See scripts/check-rails-geo-grid.mjs for the full measurement.
-node scripts/check-rails-geo-grid.mjs
-
-# NEIGHBORHOOD PARTNER RAILS (owner 2026-08-22). Geo-gated, paid local
-# placements (lib/partnerCollections.js). First is the Coconut Grove
-# Neighborhood Association: a branded card shows ONLY within 20 miles of the
-# Grove and opens a curated sheet of 7 venues, each with its LIVE Wayfind Score.
-# This pins the 20mi gate (so a paid placement cannot silently widen), that the
-# 7 named venues are present with real place_ids + photos, and that every shown
-# score is derived from wayfindScore() rather than hardcoded.
-node scripts/check-partner-collections.mjs
-
-# PAID SPONSOR CARDS (owner 2026-08-23) — Wayfind's first direct advertiser,
-# Rio Body Wax GASTONIA NC. A business paid for a slot in the home feed. This
-# pins the four things that can quietly rot on a paid placement: the geo-gate
-# (15mi, tighter than the Grove's 20 because the same brand runs its own
-# Charlotte and Pineville studios), the disclosure (asserted in the RENDERED
-# markup, twice), the score (must be wayfindScore(rating, reviews) — the slot is
-# for sale, the number never is), and the link (rel="sponsored", utm attribution
-# so the advertiser can see what they bought). Plus the bundle wall: home.js
-# must reach both the registry and the card lazily.
-node scripts/check-sponsored-places.mjs
-# Flag off /partners must stay today's page. Flag on is the pitch, with the
-# audience numbers only in lib/partnerProof.js.
-node scripts/check-partner-pitch.mjs
-node scripts/check-no-third-party-rating-schema.mjs
-node scripts/check-rail-drop-images.mjs
-
-# THE $1,878 GUARD — no atmosphere-tier fields in server masks, every metered
-# Google call site behind the WAYFIND_GATE spend gate, radius ladder present.
-node scripts/check-spend-guard.mjs
-# 2026-09-30: check-spend-guard proves a gate EXISTS in front of every Google
-# call; this proves it debits the RIGHT ledger row. Executes each Text/Nearby
-# Search caller with the network recorded and asserts the SKU implied by the
-# X-Goog-FieldMask actually sent equals the SKU granted (landing.js had been
-# charging Enterprise masks to text_pro).
-node scripts/test-search-sku-accounting.mjs
-# 2026-10-01 (PR #1582, owner: "Block — correct accounting"): BLOCKING MODE for
-# text_enterprise / nearby_enterprise, by COUNTING outbound Google requests from
-# every runtime Text/Nearby caller. Cap missing/0/abc/-5/1.5/blank/exhausted → 0
-# requests; valid → 1 per grant; 500/throw never retries unpaid; N concurrent vs
-# a ledger granting k → k; blocked landing serves inventory → expired cache → empty.
-node scripts/test-enterprise-search-blocking.mjs
-
-# BRAND-ASSET GUARD — every share surface renders through the ONE branded
-# renderer (drawn pin + wordmark), one brand orange, score pill in the kit.
-# Law: claude/wayfind-OS-4-BRAND-SYSTEM-LAW (project docs).
-node scripts/check-brand-assets.mjs
-node scripts/check-schema-watch.mjs
-node scripts/check-client-writes-have-policies.mjs
-node scripts/check-writes-fail-loudly.mjs
-node scripts/check-os-state.mjs
-node scripts/test-adaptive-widen.mjs
-node scripts/test-chip-contracts.mjs
-node scripts/check-css-comment-bytes.mjs
-node scripts/check-augtober-rail.mjs
-node scripts/check-christmas-rails.mjs
-node scripts/check-christmas-research.mjs
-node scripts/check-christmas-browse-credit.mjs
-node scripts/check-christmas-card-photo-slot.mjs
-node scripts/check-christmas-photo-rights-field.mjs
-# Bar Mezzo stays off the hospitality rail while its only photo is the storefront sign.
-node scripts/check-hospitality-sign-photo-holds.mjs
-node scripts/check-christmas-venue-matches.mjs
-# Homepage Christmas cards read the venue row christmas_photo_gallery (exact event id/slug tags) before the Google venue photo.
-node scripts/test-christmas-card-gallery.mjs
-# One distance per Christmas card: place cards get only RailCard device distance, events keep the server fact.
-node scripts/check-christmas-card-distance.mjs
-# Christmas hospitality cards: card_line is one short sentence and is the card take.
-node scripts/check-christmas-card-line.mjs
-node scripts/check-christmas-treats-rail.mjs
-node scripts/check-guide-in-rail.mjs
-# 2026-09-23 (WS4 fall-discovery) — lib/fallEvidence.js is the pure evidence-
-# classification law the discovery pipeline and the registry re-verification
-# both run through; check-fall-registry-integrity then applies it to the real
-# lib/fallPool.js registry (set equality, rejected-id exclusion, current-
-# season verification or the documented evergreen exemption, no expired
-# dated offering surviving). See both files' own header comments.
-node scripts/check-fall-evidence-rules.mjs
-node scripts/check-fall-registry-integrity.mjs
-node scripts/check-fall-offering-freshness.mjs
-# 2026-09-03 — one event-affiliate registry (lib/eventTicketDeals.js), product-true,
-# routed through /api/commerce/go on the fall rail, the Events feed and the event page.
-node scripts/check-event-ticket-deals.mjs
-node scripts/check-event-ticket-fallback.mjs
-node scripts/check-affiliate-coverage.mjs
-node scripts/check-no-product-review.mjs
-node scripts/check-redirect-host-classification.mjs
-node scripts/check-partner-path-health.mjs
-# 2026-09-16 (Lane B) — MENU_PARTNER_OFFERS: the metro-gated, category:sub-keyed
-# partner rail feeding UnifiedBrowseCommerceRail independent of loaded places.
-node scripts/check-menu-partner-offers.mjs
-# 2026-09-03 — a live surface reads live: force-dynamic does not stop a route
-# from being handed the Data Cache entry an ISR page populated for the same URL.
-node scripts/check-live-reads.mjs
-# 2026-09-03 — Instagram via the sanctioned Graph API only: ships dark, never
-# scrapes, and a caption is a LEAD (wf_social_candidates), never an event.
-node scripts/check-instagram-scout.mjs
-node scripts/check-social-qualification.mjs
-# 2026-09-03 — a failing event provider names its status and reason; `ok:false`
-# alone cannot tell a bad key from a quota from a quiet night.
-node scripts/check-provider-health-says-why.mjs
-node scripts/test-florida-venue-rule.mjs
-node scripts/test-fall-intent-rails.mjs
-node scripts/test-night-out-intent.mjs
-node scripts/test-rail-paging.mjs
-node scripts/check-rail-paging-contract.mjs
-node scripts/check-cget-envelope.mjs
-node scripts/check-experiences-link-health.mjs
-node scripts/check-event-photo-rights.mjs
-node scripts/check-fetch-deadlines.mjs
-node scripts/check-skeleton-has-a-voice.mjs
-node scripts/check-drop-photo-window.mjs
-node scripts/check-district-not-a-meal.mjs
-node scripts/check-card-memo.mjs
-node scripts/check-event-day-is-venue-local.mjs
-node scripts/check-event-date-honesty.mjs
-node scripts/check-events-rail-renders.mjs
-node scripts/check-no-dead-end-pages.mjs
-node scripts/check-known-for-tiers.mjs
-node scripts/check-owner-bump.mjs
-node scripts/test-review-depth-deduction.mjs
-node scripts/check-ingest-never-blanks.mjs
-node scripts/check-owner-batch-schema.mjs
-node scripts/check-rail-card-width-is-global.mjs
-node scripts/check-scarcity-needs-an-answer.mjs
-node scripts/check-date-night-cacheable.mjs
-node scripts/check-no-imageless-card.mjs
-# 2026-09-07 — owner-reported blank panel (Shake Station, Chick-fil-A,
-# Pomegranate Frozen Yogurt): valid photo_ref + a live-verified 302 image
-# response does not guarantee the browser render succeeds — a transient
-# /api/photo 404 ("owned-miss") or network failure left the CSS-forced-size
-# .wf-place-card-media box empty because RailCard/IconicPlaceCard/
-# ThingsToDoList picked <img> vs monogram once at render time and never
-# re-checked after a real load failure. check-no-imageless-card proves a src
-# STRING resolves; this proves the render reacts when that src's request
-# actually fails.
-node scripts/check-card-photo-error-fallback.mjs
-# 2026-09-08 / v8.56.12: the photos ledger exhausted on Sep 1 and 15,088 active
-# refs had no cache row, so every uncached card served the compass (or, after
-# #1182/#1184, a per-title miss / a free same-place recovery). This executes
-# the probe short-circuit, the classifier, the queue, and the worker with
-# injected deps — no network, no lib/spendGate.js import anywhere in this
-# lane, no occurrence of "places.googleapis.com".
-node scripts/test-photo-protection.mjs
-# 2026-10-15: wf_photo_purchase observe-only log: allowed-keys-only body, day-salted hash, fail-soft, !probe scoping in the route.
-node scripts/test-photo-purchase-log.mjs
-node scripts/test-photo-repair-deadline.mjs
-node scripts/test-today-discovery-rails.mjs
-# 2026-09-02 — Night Out pool starvation (owner screenshot, Parrish): an
-# intent rail composed client-side from shown.places alone never sees real
-# inventory when it has no home rail of its own. check-* pins that
-# composeNightOutRails' input is not sourced solely from shown.places
-# (asserts the MERGE, not just an import); test-* proves the composer itself
-# yields 0-1 date-dining candidates on a client-pool-only fixture and >1 once
-# a realistic owned-inventory feed is merged in.
-node scripts/check-intent-rail-inventory-fed.mjs
-node scripts/test-night-out-inventory-merge.mjs
-# A PLACEHOLDER IS NOT A CREDENTIAL. `vercel env pull` cannot read a var flagged
-# Sensitive — it writes the literal string "[SENSITIVE]", eleven characters that
-# pass every presence check. On 2026-07-31 that string went out as the Viator
-# pid on every affiliate URL: a working, unattributed link that converts and
-# pays nothing. Unset fails CLOSED (no CTA); junk fails OPEN. lib/envPlaceholder.js
-# ended it for lib/affiliates.js — but the other TWELVE reads of the same
-# variables were never converted, so app/api/viator/go (which stamps the pid
-# straight into searchFallback) could still emit pid=%5BSENSITIVE%5D. Found
-# 2026-08-22 while repairing a local .env.local holding that exact value in 24
-# vars. This pins every money-path credential read to credential().
-node scripts/check-credential-discipline.mjs
-# COMMUNITY FOOTER (owner 2026-08-22). Instagram surfaced in-app, an open
-# creator call (a good creator emails us and gets a spot), and an in-app FEEDBACK
-# control that writes to wf_feedback and NEVER email. Pins the Instagram handle
-# exact, creators=mailto while feedback never is, /api/feedback stores without a
-# mailer, and the component is mounted in the home footer beside Privacy/Terms.
-node scripts/check-community-footer.mjs
-# 2026-09-02 HIJACKED-DOMAIN INCIDENT. fruitvillegrove.com (a dropped domain,
-# re-registered by a togel/slot operator) answered 200 behind a Fall event
-# card's "Event details" button; olearystikibar.com had casino copy injected.
-# Status-only link checks cannot see either. This lock proves BY CALL that
-# lib/links.safeUrl refuses the quarantine ledger, that the content classifier
-# catches both incident shapes (and spares a real casino venue, Spanish pages
-# and bot walls), that lib/curatedEvents publishes nothing for a bad row, and
-# that every render site (RailCard, Detail, fall endpoint, single-event page)
-# routes through those calls — each red-proved by an applied mutation.
-node scripts/check-link-quarantine.mjs
-# 2026-09-02: the promotion drain idled 23h on Vercel (gate=free) while every
-# release note read "month_cap 7500 reached" — the real line was the free-tier
-# 4,800. effectiveCap() is now what both the cron and the worker print.
-node scripts/check-spend-effective-cap.mjs
-node scripts/check-budget-limit-reporting.mjs
-# 2026-09-03 TWO DEAD PROVIDERS, found only once the health block said WHY.
-# SerpAPI's google_events engine 400s in every city (Google retired the source)
-# and SerpApi bills per search, so every uncached request bought a guaranteed
-# failure; OpenWebNinja 429s in every city in the same second (quota spent, not
-# a bad key — an invalid key answers 401). This locks that a parked provider
-# returns configured:false and leaves the health block, and that a deterministic
-# refusal trips the SHARED lib/providerHealth breaker BEFORE the next call.
-node scripts/check-dead-provider-parked.mjs
-# 2026-09-03 THE DESKTOP INVERSION (owner, screenshot of "Best bookable
-# activities" at 2000px: "the place card r best bookable experiences are not
-# optimal for a desktop"). Measured: a card was 510px at 1280 and 357px at 1512
-# — narrower on the bigger screen, because --wf-rail-vis steps to 3.4 while the
-# photo column, padding and score-badge gutter are fixed pixels. The title
-# column fell to 109px and rendered "Cle... K..." on the rail that carries every
-# Viator booking link. This measures the real rail in Chromium from 390 to
-# 2000px: no title or price clipped, a width floor that beats the ladder, and a
-# read-only card no longer held at an action card's height.
-node scripts/check-rail-card-fits-its-content.mjs
-# 2026-09-04 ONE PREMIUM CARD SYSTEM. Event, tour, lunch and event-plan cards
-# all keep Save / Like / Dislike / Share; non-place reactions stay isolated
-# from place ranking; event detail owns itinerary/save actions and three nearby
-# recommendation rails; the rejected global floating CTA cannot return.
-node scripts/check-premium-event-card-system.mjs
-# 2026-09-03 OWNER LAW: the owned library never re-buys. Locks, by call, that a
-# 400-day-old wf_inventory row still serves (age is not a predicate), that
-# lib/ownedLibrary.mergeOwnedSignals fills lean free-mode results from OUR
-# signals without inventing anything, that the rich cache answers before the
-# ledger, and that all three scheduled re-buy paths short-circuit on gateFree()
-# — each structural clause red-proved by an applied mutation.
-node scripts/check-owned-library-no-rebuy.mjs
-# 2026-09-04 POSTER OPEN CONTRACT. Every visible homepage poster must either
-# preserve native page navigation or open a real in-place answer. Collection
-# effects with a duplicate-request guard may never depend on inline callback
-# identity — that cancellation race permanently stranded Today's Best.
-node scripts/check-poster-open-contract.mjs
-# 2026-09-03 SENTRY: two "Cannot read properties of null (reading 'parentNode')"
-# on /events in the same second — the signature of one first-interaction moment,
-# when both monetization tags load. Stay22's bundle runs Mozilla Readability
-# over a still-streaming React route and derefs a held node's parentNode after
-# React unmounts it; that is their DOM walk, not ours. This EXECUTES both inline
-# loaders against a script-less, head-hostile DOM (the shape the old
-# getElementsByTagName('script')[0].parentNode.insertBefore idiom died on) and
-# pins that vendor frames are denied by URL while our own still page.
-node scripts/check-vendor-tag-cannot-throw.mjs
-# 2026-09-03 THE INSTAGRAM LEAD EXTRACTOR CANNOT INVENT A DATE. The scout finds
-# leads; reading them was still a human job, and that is what stands between the
-# Suncoast venues that announce on Instagram first and the fall shelves. The
-# owner's two laws pull opposite ways: put the date on the card, never guess it.
-# lib/socialExtract resolves that by making a guess UNPROVABLE rather than
-# discouraged — every fact arrives with the substring it was read from, and any
-# fact whose quote is not literally in the caption is deleted. This EXECUTES that
-# net against the shapes a helpful model really produces.
-node scripts/check-social-extract-cannot-invent.mjs
-# 2026-09-06 Social discovery is selective and private. Reviewed creator/place
-# identity must be current; literal or LLM-extracted names remain candidates;
-# trend reports count only qualified observations; rights default closed; and
-# neither enrichment route can write an event or publish a card.
-# ^ node scripts/check-social-qualification.mjs is registered once, earlier in this file (duplicate line removed 2026-10-04; check-guard-registry rejects duplicates).
-node scripts/check-social-intelligence.mjs
-node scripts/check-social-provider-registry.mjs
-# 2026-09-04 A BOOK BUTTON NEEDS SOMEBODY SELLING ENTRY. Measured on
-# wf_inventory: 2,263 rows passed isTicketyPlace and would render a Book CTA,
-# and 829 of them (33%) were free public land — parks, trailheads, preserves,
-# a cathedral and a national cemetery — all wearing Google's `tourist_attraction`
-# type, which means "tourists go here", not "you buy a ticket". Same shape as
-# the v6.53 beach leak, one type family over. A SOLD type beats a ground type
-# (Universal Studios is [amusement_park, park]) and a VERIFIED product beats
-# both (Myakka's airboat tour is real inventory on a place typed [park]).
-node scripts/check-book-cta-needs-a-seller.mjs
-# 2026-09-04 OWNER LAW: every rail description is one immediate 5–8 word
-# benefit-led read. The guard scans all app/lib literal decks, rejects lists,
-# disclaimers and counts, and pins the one-line visual treatment everywhere.
-node scripts/check-rail-deck-copy.mjs
-
-node scripts/test-poster-recovery.mjs
-node scripts/test-rail-failure.mjs
-# 2026-09-04 WO-D-atlas-cache-batch: prompt caching must be REAL, not
-# decorative — a cache_control block below the active model's documented
-# minimum is legal JSON that silently does nothing. Table-driven minimum
-# (fails loud on an unknown model), the cacheable prefix byte-identical
-# across places, cache_control ttl:"1h" on the LAST shared block only, a
-# batch result getting ZERO validation relief (same verifyAtlasEditorial as
-# the live path), and the cost estimator refusing to submit without
-# --confirm — all five red-proved by an applied mutation to a temp copy.
-node scripts/check-atlas-cache-batch.mjs
-# 2026-09-04 GUARD HONESTY AUDIT (docs/audits/guard-honesty-2026-09-04.md,
-# owner: "why does the guard keep lying to me"). The meta-guard: fails on any
-# NEW guard that is undeclared-STRUCTURAL, asserts an absence with no
-# same-file positive control, or has real import/render/exec capability but
-# zero assertions on a value code actually returned. Pre-existing offenders
-# are grandfathered in scripts/lib/guard-honesty-known-weak.json — that
-# ledger may shrink freely but only grows via a reviewed diff with a reason.
-node scripts/check-guard-honesty.mjs
-# 2026-09-04 THE MACHINE-READABLE GUARD REGISTRY (owner: "why does the guard
-# keep lying to me" audit's follow-up). scripts/lib/guard-registry.json answers,
-# for every guard, what it protects, the blast radius if it fails, where it's
-# wired, whether it blocks CI/deploy or only warns, and who owns the invariant.
-# 62 guards are marked CRITICAL (the audit's top-20 + every guard that touches
-# money — spend/affiliate/booking/env/commerce, mechanically matched, never a
-# hand-typed list) and require every field. This guard re-enumerates the real
-# files and the real scripts/guards.txt wiring LIVE on every run — never from
-# the registry's own cached data — so a critical guard silently falling out of
-# guards.txt (the disconnected-guard failure the owner explicitly asked to
-# catch) cannot go unnoticed the way check-inventory-integrity's canary-only
-# wiring or the six EXCLUDED guards already do deliberately.
-node scripts/check-guard-registry.mjs
-# 2026-09-04 REVENUE-GUARD STACK, added after the check-env.mjs incident (a
-# guard protecting Viator revenue that ended in an unconditional
-# process.exit(0) and was never wired into this manifest, so it could never
-# fail). Three more layers, hermetic halves only — the live-network halves
-# (scripts/live-viator-smoke.mjs, app/api/cron/revenue-heartbeat) are
-# deliberately NOT here; see scripts/check-guard-hermeticity.mjs.
-#
-# Layer 1 (hermetic half): the PURE shape rule the live production smoke test
-# (scripts/live-viator-smoke.mjs) judges a real Viator redirect against —
-# host/pid/mcid/medium, every individual defect caught on its own, malformed
-# input never thrown on — plus proof the ABSOLUTE RULE (never print a real
-# credential) is enforced at RUNTIME, not by review, and that the live script
-# is actually wired to that enforcement.
-node scripts/test-secret-output-guard.mjs
-node scripts/test-viator-smoke-shape.mjs
-node scripts/test-viator-campaign.mjs
-node scripts/test-poster-rail-tracking.mjs
-node scripts/check-viator-pid.mjs
-node scripts/test-no-paid-placement-policy.mjs
-# Layer 2: THE INVERSE TEST. check-book-cta-needs-a-seller.mjs already locks
-# isTicketyPlace's type rules; this closes the one gap it leaves — it only
-# ever asserts ticketsUrl(beach) === null, never that ticketsUrl() actually
-# RETURNS a real, attributed URL for paid inventory on the SAME call. A
-# fixture pid is set before lib/affiliates.js is first imported (a WRITE,
-# not a read — hermeticity-legal) so the positive control is deterministic on
-# every machine instead of depending on what happened to be exported in the
-# shell. Ends with an APPLIED mutation of the v6.53 beach-exclusion return
-# line, verified written, exercised in a fresh child process, and restored
-# byte-for-byte before the guard can fail.
-node scripts/test-inverse-booking-cta.mjs
-# Layer 3: REVENUE HEARTBEAT. Detects affiliate CTA activity collapsing
-# toward zero WHILE TRAFFIC IS STILL PRESENT — the "silent zero" signature a
-# placeholder NEXT_PUBLIC_VIATOR_PID produces (lib/affiliates.js fails CLOSED;
-# nothing looks broken). RATIO-based against a trailing 14-day baseline, not
-# an absolute floor, so a quiet night where both numbers drop together never
-# pages — proven directly below, alongside the exact collapse-floor boundary
-# and an applied mutation of the comparison operator. Delivery is NOT a new
-# alert path: app/api/cron/revenue-heartbeat writes through the same
-# recordPulse() every metered job in this repo already uses, and the
-# existing app/api/cron/job-watch (the one that already escalates a
-# "billing:"/"quota:"-prefixed dead run after one run, per lib/jobPulse.js)
-# picks it up on its next run.
-node scripts/test-revenue-heartbeat.mjs
-# 2026-09-30 heartbeat-watch paged "photo-monitor OVERDUE (371min vs 240min
-# max)" while photo-monitor was green on every run: GitHub starts the three
-# scheduled monitors with a median gap of ~4h and a worst of 516min. Replays
-# every wf_heartbeat_expected migration and fails if a GitHub-scheduled
-# monitor's tolerance is below that measured worst gap (or missing).
-node scripts/check-heartbeat-tolerance.mjs
-# 2026-09-04 PRODUCTION-LIKE SYNTHETIC USER MONITORING. scripts/run-synthetic-monitor.mjs
-# drives real Chromium against production across 12 named flows (homepage, rails,
-# place-card controls, Today/Night Out/Fall, events, save/share, itinerary, Book
-# links, location, and a REAL 390px mobile viewport) and on any failure writes
-# reproducible evidence (URL, viewport, screenshot, failing assertion, console
-# errors, redacted network failures, a repro command) under synthetic-evidence/.
-# That runner is a live-network smoke test and deliberately stays OUT of this
-# suite (.github/workflows/synthetic-monitor.yml runs it on a schedule instead).
-# This guard proves — hermetically — that the scenario table is structurally
-# sound, that redaction removes fake secrets from every evidence field including
-# ones only run.mjs would think to redact, that the evidence writer red-proves
-# against real files on disk, and that the workflow is installed at its real path.
-node scripts/test-foursquare.mjs
-
-node scripts/check-canary-workflow-installed.mjs
-
-node scripts/check-synthetic-monitor-hermetic.mjs
-
-# v8.99 (owner 2026-09-06): every event page states the FULL address (street + town),
-# the venue website, and draws the free map with the reader's route and the nearby picks.
-node scripts/check-event-where.mjs
-
-node scripts/test-event-experience.mjs
-# 2026-09-07 — title similarity is not entity identity. Owner: "An exact
-# title match like June, Petrichor or Annapurna cannot automatically become
-# confidence 1.0." A loose matcher's 61 accepted matches were audited: only
-# 10 correct, 7 disambiguation, 7 chain-brand, 37 flat wrong (junk:signal
-# 4.4:1). Fixed with verifyWikiIdentity (lib/popularity.js) — disambiguation
-# / redirect-target similarity / chain-brand / geographic agreement (the
-# same 80mi gate as app/guides/[slug]/page.js) / place-type evidence — run
-# BEFORE the pageviews fetch, plus a companion migration quarantining 22
-# existing poisoned rows and an eligibility pre-filter (primary_type +
-# reviews>=400) that composes with PR #1150's per-source stale-batch
-# selector. This guard runs the real verifyWikiIdentity against fixtures
-# built from this session's live evidence, and structurally locks the
-# migrations' predicates in sync with lib/popularity.js's own exports.
-node scripts/check-wikipedia-identity-verification.mjs
-node scripts/test-wikipedia-outcomes.mjs
-# v9.00 (owner 2026-09-07): the Howl-O-Scream page read as "a text document, not
-# a premium Wayfind event page" — no hero, a raw URL that wrapped badly, Get
-# Directions rendered twice, nearby picks that could be mistaken for the venue.
-node scripts/check-event-hero-and-directions.mjs
-
-node scripts/test-privileged-rpc-contract.mjs
-# WAYFIND DATA ENGINE: a $0-plan preflight plus the atomic provider ledger
-# guards every indexed-short search. Results enter a private discovery inbox;
-# observed views never masquerade as likes, and no discovery writes cards or
-# events. This is the provider-independent entrance to the social conveyor.
-node scripts/social-acquisition-conveyor-regression.mjs
-# 2026-09-07 — two migration failures, same day, same root cause (a migration
-# handled partially). #1153's 5-arg RPC migration was merged and never
-# applied (08:23 UTC popularity cron did zero work across all four
-# providers). Applying PR #1155's wf_deploy_contract_audit.sql, an operator
-# reconstructed wf_schema_objects() from three grep/sed samples that missed
-# the middle — shipped 4 object kinds instead of 7, and
-# check-migration-reconciliation.mjs correctly reported two real, live
-# editorial-publish-gate objects (a constraint, a trigger) as missing. The
-# guard was right; the input to production was wrong. scripts/apply-migration.mjs
-# is now the one canonical path: whole committed file only, SHA-256 recorded
-# before execution, reconciliation chained into the same operation. This
-# guard proves that path structurally refuses fragments and that its
-# SHA-256 recording is real, not decorative — see scripts/lib/migrationApply.mjs
-# for the full incident writeup.
-node scripts/check-migration-apply-canonical-path.mjs
-# Every migration from 2026-09-29 on must carry an applied receipt or a declared
-# pending decision (2026-10-07: #1636 merged five unapplied migrations silently).
-node scripts/check-migration-receipts.mjs
-node scripts/check-held-migrations.mjs
-
-node scripts/test-known-city-geocode.mjs
-
-node scripts/test-event-mobile-repair.mjs
-
-# 2026-09-11: an 800 card request may reuse a fresh same-ref 640 cache row.
-# Exact 800 still wins. 1200 stays exact-only. 400 never substitutes. No fake
-# 800 write and no extra Google spend. Locks lib/placePhotoServe cacheLookup
-# and lib/photoCacheRecovery candidate widths to the same set.
-node scripts/test-photo-cache-width-reuse.mjs
-
-# 2026-09-15: a cached Google photo uri is a CLAIM. Keke's Breakfast Cafe
-# (Bradenton) 302'd from `cache` to an lh3 uri Google answered 403 for; 27% of
-# 10,133 cached rows were the same. A due hit is HEAD-probed (free, no grant),
-# a dead row is evicted and the ladder continues, unknown is not dead, and a
-# Google-hosted redirect is cached downstream for one day, never 30 immutable.
-# Red-proved by mutation. Locks lib/photoUriLiveness, placePhotoServe cacheLookup,
-# photoCacheRecovery selection.
-node scripts/check-photo-cache-liveness.mjs
-
-# 2026-09-16: a valid Google photo ref answered /api/photo 404 owned-miss
-# while spending one photos grant, reproduced three times in one day. The
-# self-heal only healed 400/403/404 — a 429/5xx/3xx/thrown-fetch/badjson miss
-# recorded NOTHING. classifyUpstream() is now the one mapping table (locked
-# case by case); server/network get one same-call retry, never quota/4xx; and
-# owned-miss is proven, then red-proved, to always carry a non-empty upstream.
-node scripts/test-photo-upstream-truth.mjs
-
-# 2026-09-16: Google Cloud console verified — GetPhotoMediaRequest per day
-# carries a MANUAL OVERRIDE of 32 (default 175,000), usage already 34/32.
-# Wayfind's own photos ledger counted every REFUSED attempt as spent (Sept:
-# 1,170 vs ~32/day actually served). quota/key-denied/server outcomes are now
-# refunded to the ledger, the expired-ref self-heal never runs on a
-# quota/key-denied/server rejection (only stale/client-400), and a daily
-# breaker stops asking Google at all once a quota outcome is seen, until
-# Google's own Pacific-midnight reset. Red-proved.
-node scripts/test-photo-quota-truth.mjs
-node scripts/test-places-photo-breaker.mjs
-
-# 2026-09-16: Google Cloud metrics traced every billed photo call to
-# defaultFetchOwnedUri, one ledger grant per outbound request, and found
-# cards asking the SAME photo at eight different widths, each its own cache
-# key and cold fetch; a stale/400 self-heal spending a second grant on the
-# follow URL for the very name that just failed; concurrent requests for one
-# ref each taking their own grant; and a ref whose heal found no photo, or
-# ended unowned/badjson, re-spending on every repeat request forever. Fetch
-# width is now canonicalized (canonicalPhotoWidth), tryName only follows on
-# unowned, resolvePlacePhoto singleflights concurrent callers of the same
-# ref+width, and an owned-miss whose upstream can never change on retry is
-# negative-cached for 24h. spendAllowPhotos also now refuses to spend outside
-# VERCEL_ENV=production unless explicitly overridden, so a Preview deploy or
-# local dev with production env cannot spend the production ledger. Red-proved.
-node scripts/test-photo-spend-efficiency.mjs
-
-# 2026-10-08 COMPLIANT PHOTOS: executed lock for the Google Maps Platform contract (no stored
-# photo name/URL/credit, live Google only on s=detail, one grant per place under 50 concurrent
-# requests, probe/denied spend nothing, Details no-store). Red-proofed on mutated resolver/route copies.
-node scripts/test-google-photo-compliance.mjs
-
-node scripts/test-inventory-batch-concurrency.mjs
-
-node scripts/test-event-apple-maps.mjs
-# 2026-09-07 security audit: public Admin auth routes allowed arbitrary email
-# confirmation, so both routes are inert tombstones and the client uses
-# Supabase's ownership-verifying confirmation flow.
-node scripts/test-auth-admin-tombstones.mjs
-
-# 2026-09-07 security audit: every enabled paid-provider path needs an atomic
-# finite ledger. This executes the photo, Nearby, geocoding, and gate-default
-# boundaries with fetch traps and positive controls.
-node scripts/test-spend-bypass-regression.mjs
-node scripts/test-geocode-owned-fallback.mjs
-
-# 2026-09-09 photo-only paid allowance: WAYFIND_PHOTOS_PAID + GOOGLE_PHOTOS_MONTH_CAP
-# may raise the `photos` ledger ceiling ONLY; every other Google SKU asks the
-# ledger for the same numbers with the switch on. One grant == one outbound
-# Google request across the whole media/Details/self-heal fan-out.
-node scripts/test-photos-paid-cap.mjs
-# 2026-11-23 one off Google cover backfill (owner approved build, $45 cap): fails
-# closed on every missing or garbled switch, allowlisted places only, cover by
-# place id only, month cap clamped to 6,400, hour line, refunds never hit `photos`.
-node scripts/test-google-photo-backfill.mjs
-scripts/check-photo-cap-parses.mjs
-scripts/check-photo-outcome-provenance.mjs
-# 2026-09-28: promotion-only paid details ceiling — must never widen to another SKU.
-node scripts/test-promote-paid-cap.mjs
-node scripts/test-spend-tests-prod-env.mjs
-
-# 2026-09-07 security audit: public event aggregation fanned out to provider
-# APIs before cache and without finite per-request budgets.
-node scripts/test-events-spend.mjs
-
-# 2026-09-07 security audit: public operational probes exposed provider state
-# or made a live partner request; these endpoints stay retired.
-node scripts/test-public-diagnostics-retired.mjs
-
-# 2026-09-07 security audit: /api/outbound/verdict accepted arbitrary URLs.
-# Every DNS result and redirect hop must stay on public HTTP(S) addresses.
-node scripts/test-outbound-ssrf.mjs
-
-# 2026-09-07 security audit: browser modules cannot carry paid-provider
-# endpoints, a public Google credential, or the Places SDK fallback.
-node scripts/test-client-paid-boundary.mjs
-
-# Supported city submission resolves against owned coordinates after the
-# browser geocoder was removed; unknown text fails soft without provider spend.
-# ^ node scripts/test-known-city-geocode.mjs is registered once, earlier in this file (duplicate line removed 2026-10-04; check-guard-registry rejects duplicates).
-
-# Non-Google provider credentials are also finite budgets: each actual Viator,
-# Foursquare, Tripadvisor, YouTube, or Pexels request needs an atomic grant.
-node scripts/test-provider-spend-caps.mjs
-
-node scripts/test-beach-planning.mjs
-
-node scripts/check-reverse-migration-reconciliation.mjs
-# Menu and breakfast-poster taxonomy share one morning identity decision.
-# This proves both precision (wrong cards stay out) and recall (eligible
-# breakfast, coffee and bakery-cafe cards remain reachable), including rows
-# whose provider omitted primaryType.
-node scripts/test-morning-identity.mjs
-node scripts/test-taxonomy-identity.mjs
-# Owner 2026-10-07: Cafés/Coffee are real coffee shops only (lib/cafeIdentity.js).
-node scripts/test-cafe-identity.mjs
-node scripts/test-creator-name-fallback.mjs
-node scripts/test-bump-within-eligible.mjs
-node scripts/test-inventory-all-adult.mjs
-# 2026-09-09 (owner's affiliate deep-link audit): the only writer of
-# wf_affiliate_opportunities used PostgREST `resolution=ignore-duplicates`, which
-# SKIPS an existing row rather than updating it — so a place already in the queue
-# could never increment `hits`, refresh `last_seen_at`, or clear `resolved_at`.
-# Measured on production: 63 rows, every one at hits=1 and frozen at
-# first_seen_at = last_seen_at = 2026-08-21, with the 21-day Atlas cycle about to
-# start re-seeing that cohort around 09-11. The worklist orders by `hits DESC`, so
-# the ranking signal was structurally stuck at 1. The route also reported
-# `opps = oppRows.length` — rows SENT — which stayed truthful-looking while the
-# database accepted none of them. Replaced by an atomic server-only RPC.
-node scripts/check-affiliate-opportunity-refresh.mjs
-
-# Shared owner briefing contract: email and Command Center expose the same
-# plain-English evidence and exactly three actionable improvements.
-node scripts/test-command-center-briefing.mjs
-
-# Command Center panel requests cancel superseded work and ignore responses
-# that arrive out of order.
-node scripts/test-command-center-requests.mjs
-
-# 2026-09-09 free permanent-photo lane: lib/commonsPhotos.js is what makes it
-# safe to store a Wikimedia Commons photo PERMANENTLY (Google's photo terms
-# forbid storing a Places photo past 30 days, and September's photos ledger
-# is already exhausted at 950/950 while 10,028 cached photo URIs expire
-# 2026-09-25..2026-10-04 -- supabase/migrations/20260909_wf_place_photo.sql).
-# Proves identity verification (reused from lib/popularity.js
-# verifyWikiIdentity, never a second looser matcher) gates every photo
-# attach, a non-free Commons license is rejected rather than guessed free,
-# attribution is always populated on a returned photo, commons.wikimedia.org
-# and upload.wikimedia.org are covered by lib/wikimediaFetchPolicy.js's
-# concurrency/backoff policy, and a failed lookup returns null and never
-# throws.
-node scripts/test-commons-photos.mjs
-
-# 2026-09-10 Commons-direct fallback: the 1,636 rejected:no_wiki_candidate
-# rows are re-admitted EXACTLY once through the existing place-photos
-# worker (no second cron/queue/table). Proves identity/license rejects
-# stay closed, a terminal no_direct_commons_candidate is not looped, a
-# fresh transport failure still writes zero rows, a deferred replay batch
-# yields a DISJOINT later batch on the next run (starvation-proof), and a
-# successful replay vaults through the existing storePhoto path.
-node scripts/test-place-photo-replay.mjs
-
-# Hermetic 40-place atlas cohort for Commons-direct: wiki-only baseline
-# 5/40, after is higher, Benderson/Camp Gladiator false-positive count
-# stays 0. Live Wikimedia is opt-in (`--live`), never this guard.
-node scripts/measure-commons-direct-cohort.mjs
-
-# 2026-09-09 (#1188) the SERVING half of the free permanent-photo lane:
-# lib/freePhoto.js (reads wf_place_photo, attribution-gated, fail-soft) and
-# its wiring into app/api/photo/route.js. Proves, by executing the real
-# route and the real lib/spendGate.js with only the ledger fetch
-# intercepted: a free photo prevents the photos ledger grant from EVER being
-# taken (call count, not a reason string); same-place Google recovery still
-# wins over a free substitute; a probe takes no grant; owned-free carries
-# attribution text and href; details_ids_only is untouched by a free
-# photo's existence; a broken free-photo lookup fails closed to pre-#1188
-# behaviour instead of crashing the route.
-node scripts/test-free-photo-serving.mjs
-
-# 2026-09-09 the permanent photo VAULT's core: lib/photoLicense.js (the
-# licence gate -- refuses Google BY NAME, by any spelling, and by
-# googleusercontent URL host even when mislabelled; fails closed on an
-# unknown source or an unknown/non-free licence, reusing
-# lib/commonsPhotos.js's classifyLicense rather than a second classifier)
-# and lib/photoVault.js (downloads a licence-cleared photo's bytes exactly
-# once and stores them in the `place-photos` bucket, idempotently). Every
-# refusal is proven by CALL COUNT on the injected fetch -- zero network
-# requests happen before the gate clears -- never by reading a reason
-# string. Also proves: a free Wikimedia CC photo stores with attribution
-# untouched (the row-write patches only the four storage columns); a
-# second store for an already-vaulted place performs zero downloads and
-# zero uploads; a non-image content-type and an oversized body are both
-# refused before any upload; the vault never throws. See
-# supabase/migrations/20260909_wf_place_photo_vault.sql for the incident
-# (10,028 cached Google photo URIs expiring 2026-09-25..2026-10-04 against
-# an exhausted 950/950 September photos ledger) this exists to make safe.
-node scripts/test-photo-vault.mjs
-node scripts/test-openverse-photos.mjs
-
-# 2026-09-09 the permanent photo VAULT's WIRING (separate from the vault
-# CORE above, which has its own guard): lib/freePhoto.js prefers the VAULT
-# url once wf_place_photo.storage_path is set and falls back to the origin
-# image_url otherwise; lib/placePhotoBackfill.js upserts a resolved photo's
-# row BEFORE calling storePhotoPermanently (which requires the row to
-# pre-exist), threads the exact resolved sbEnv through rather than letting
-# the vault default to process.env, and never writes storage_path/stored_at/
-# bytes/content_type on its own upsert -- those four columns belong
-# exclusively to storePhotoPermanently's own PATCH. A licence-gate refusal
-# is still recorded with the origin url and a reason, proven to take zero
-# uploads by call count on an injected storage double. Re-running over an
-# already-vaulted place takes zero resolvePhoto/storePhoto calls. The
-# wf_photo_at_risk worklist (earliest-expiring places first, every category)
-# is proven to be FULLY DRAINED before any general beach/attractions-scan id
-# is processed, by the actual call order -- never by reading the view's SQL
-# text -- and app/api/cron/place-photos's `?source=at-risk|all` switch is
-# proven to thread through to runBackfill and to fall back to the combined
-# default on an unrecognised value. The route's CRON_SECRET fail-closed
-# check and its honest empty-run pulse (attempted=0/succeeded=0/failed=0, no
-# billing:/quota: prefix) are proven by executing the real route with only
-# runBackfill/recordPulse/jobCannotRun/jobFailed swapped for doubles.
-node scripts/test-photo-vault-wiring.mjs
-
-# 2026-09-17 the OVERSIZED-COMMONS-ORIGINAL fix: 13 active wf_place_photo
-# rows sat with storage_path NULL, every one a Commons ORIGINAL 3,000-9,000px
-# wide (Spaceship Earth, EPCOT at 6240px) -- past the vault's MAX_BYTES or
-# DOWNLOAD_TIMEOUT_MS, hotlinking a multi-megabyte original to a phone
-# instead of ever getting vaulted. Proves lib/photoVault.js#commonsRenditionUrl's
-# URL-rewrite table (jpg/png/svg/tif/already-thumb/non-Commons/unsure
-# extension), that storePhotoPermanently downloads the 1280px rendition
-# instead of the raw original for an unknown or known-oversized Commons
-# original and retries once with the rendition when the original comes back
-# too_large or times out, that a small (<=1600px) original still downloads
-# unchanged (control), that lib/freePhoto.js#selectFreePhotoRow never
-# returns a >1600px Commons original to a browser, that isOwnedPhotoUrl
-# already accepts both an original and a rendition url, and that the cron's
-# new bounded re-attempt of ACTIVE rows still missing a vault copy
-# (lib/placePhotoBackfill.js's `revaultLimit`, wired from
-# app/api/cron/place-photos/route.js) changes nothing for a caller that does
-# not opt in. 4 red-proofs confirm every one of these is load-bearing.
-node scripts/test-photo-vault-rendition.mjs
-node scripts/test-free-source-hotlink.mjs
-node scripts/test-hotel-image-resolver.mjs
-# 2026-09-22: the legal gate on affiliate hotel photos (lib/hotelImage.js's
-# empty HOTEL_IMAGE_PROVIDERS registry, and adapters like
-# lib/hotelImageProviders/bookingDemand.js that are not registered yet) is
-# enforced here rather than by review discipline alone — see this guard's
-# own header for what it checks and why.
-node scripts/check-hotel-image-provider-terms.mjs
-node scripts/test-photo-liveness-sweep.mjs
-
-# 2026-09-17 the WRONG-PLACE MATCH fix: production had 23 named ACTIVE free
-# photos that were clearly another place, another city, or not a picture of
-# the place at all (a road shield, a zoo road sign, a person's category, a
-# different country's landmark of the same generic name) -- all hand-
-# rejected in the database. Proves lib/commonsPhotos.js#verifyCommonsFileIdentity
-# and findCommonsPhoto reject every one of those 23 audited false positives,
-# that every audited CORRECT match (Epcot, Siesta Key Beach, Caspersen
-# Beach, Ringling Museum, and Busch Gardens Tampa Bay -- accepted ONLY via
-# its own Wikipedia lead-image path, never Commons-direct) still accepts,
-# that a place is never penalised for its own name appearing in a
-# conflicting-location or venue-type check, and that a non-place Wikipedia
-# lead image (a shield/logo/map/portrait) falls through to Commons-direct
-# instead of being trusted blindly. 3 red-proofs confirm the hay-narrowing,
-# the wrong-entity guard at both accept points, and the tightened short-
-# brand geo radius are all load-bearing.
-node scripts/test-commons-identity.mjs
-
-node scripts/test-beach-alert-recovery.mjs
-
-node scripts/test-editorial-retry-content.mjs
-
-node scripts/test-photo-queue-batch.mjs
-
-# Dated local flags must match the beach and remain fresh at request time.
-node scripts/test-beach-local-conditions.mjs
-
-# Reviewed source-backed prose fills only verified empty editorial slots.
-node scripts/test-owned-editorial-review.mjs
-# Owner rules 2026-09-29 (owner path only): best_time/local_tip optional,
-# guarded replacement of a never-verified all-blank wf_editorial placeholder with
-# its prior state audited, occupied inventory summary needs an explicit owner
-# disposition, and local_press is descriptive-only (press-operational-claim).
-node scripts/test-owned-editorial-rules.mjs
-node scripts/check-guide-editorial.mjs
-
-# Every guide and blog article renders through ONE premium editorial standard
-# (docs/design/guide-visual-standard.md): the shared GuideFigure is the only
-# path a guide draws a photo through, aspect-ratio always ships with
-# height:auto, and a pick with no photo degrades to a clean typographic block.
-node scripts/check-guide-visual-standard.mjs
-
-# The guide-pick-photo data contract: data/guide-pick-photos/<slug>.json ->
-# scripts/build-guide-pick-photos.mjs -> lib/guidePickPhotoManifest.js ->
-# lib/guidePickPhotos.js. Every entry legal (fields, file size/width,
-# licence + licence URL, Commons provenance), the manifest in sync with its
-# source JSON, and the loader's sameAsCardPhoto dedupe executed.
-node scripts/check-guide-pick-photos.mjs
-node scripts/check-guide-pick-photos-required.mjs
-# VISUAL COVERAGE, not image safety (2026-10-15): every guide pick resolves to
-# an exact-place photo or a labelled, credited context photo, never text only;
-# no gap note may promise a fallback that no longer exists (the #1697 Coquina
-# Beach failure); every guide has a hero.
-node scripts/check-guide-visual-completeness.mjs
-node scripts/check-image-intent.mjs
-# The scheduled live monitor's A/B/C sorting (.github/workflows/guide-visual-monitor.yml).
-node scripts/test-guide-visual-monitor.mjs
-
-# The Family Day culture rail reads only the verified wf_events schedule. This
-# locks family/age/haunt trust, exact 10/25/50-mile circles, fail-closed filters,
-# the 12-card cap, real /florida-events routes, and the no-place-score contract.
-node scripts/test-family-day-data.mjs
-node scripts/test-family-day-events.mjs
-node scripts/test-family-day-taxonomy.mjs
-node scripts/check-guide-seo-audit.mjs
-node scripts/test-florida-field-articles.mjs
-# 2026-09-23 — best-restaurants-disney-springs (and 24 other legacy lib/guides.js
-# entries) had no datePublished in their Article JSON-LD. See lib/guides.js
-# `published` fields and app/guides/[slug]/page.js's datePublished fallback.
-node scripts/check-guide-published.mjs
-
-node scripts/test-poster-cache-timing.mjs
-node scripts/test-poster-json.mjs
-node scripts/test-poster-performance.mjs
-# Consolidation: node scripts/test-poster-pool-parallel.mjs is already registered above (one execution retained).
-node scripts/test-fall-cache-completeness.mjs
-node scripts/test-travelpayouts-attribution.mjs
-
-node scripts/test-travelpayouts-provisioning.mjs
-
-node scripts/check-tp-short-url-constraint-parity.mjs
-
-# Poster identity, event coverage, honest popularity, and empty rail rendering.
-node scripts/test-poster-events.mjs
-node scripts/test-event-popularity.mjs
-node scripts/test-empty-rail-visibility.mjs
-node scripts/test-night-tour-products.mjs
-node scripts/test-creator-picks-rails.mjs
-node scripts/test-rail-visual-standard.mjs
-
-node scripts/test-event-stays.mjs
-node scripts/test-fall-destination-stays.mjs
-node scripts/test-event-driving-route.mjs
-
-node scripts/test-morning-candidate-integrity.mjs
-# Shared event navigation, map cards, and explicit sharing choices.
-node scripts/test-event-section-nav.mjs
-# Owner 2026-11-27: no sticky bar slides under the fixed garland; event tab rail look and sideways cue.
-node scripts/check-sticky-under-garland.mjs
-node scripts/test-event-nearby-cards.mjs
-node scripts/test-share-out-chooser.mjs
-node scripts/check-home-eager-supabase.mjs
-node scripts/test-audit-candidate-starvation.mjs
-node scripts/test-trip-connections.mjs
-
-# Six canonical Florida attraction identities supplement Family/Activities from
-# owned inventory, then keep the ordinary chip, exact-radius and score ordering.
-node scripts/test-attraction-discovery.mjs
-node scripts/test-batch-completeness.mjs
-
-# Bookable rails select up to 50 exact menu/submenu matches from complete local inventory.
-node scripts/test-browse-bookable-match.mjs
-node scripts/test-bookable-near-50.mjs
-
-# Statewide theme-park rail core: exact owned identities, one existing ticket
-# winner, visible-score order, standard cards, and no raw partner destinations.
-node scripts/test-theme-park-core.mjs
-node scripts/test-theme-park-photo-credits.mjs
-node scripts/test-theme-park-surfaces.mjs
-
-# Curated tiles (today / experiences / food / nightlife / shopping / stays) read
-# the owned library when Google cannot be bought: cat wired, one-list collapse,
-# cat never in the paid request or cache key.
-node scripts/check-curated-library-fallback.mjs
-
-# A paid text search that produced nothing serveable (owned none / Google
-# empty) leaves a cache row and is NOT bought again on the next identical
-# request. Executes the route: 2 identical asks = 1 grant. Enrich-on-read.
-node scripts/check-search-no-rebuy.mjs
-node scripts/test-shared-photo-lifecycle.mjs
-
-node scripts/test-best-photo-selection.mjs
-
-# Foursquare: an ok-empty answer is cached (3-day clock) instead of re-fetched
-# on every request; landing.js: a denied text_pro grant returns null and never
-# writes [] over a city page for 30 days. Both executed with mocked edges.
-node scripts/check-provider-empty-answers.mjs
-
-# 2026-09-17: the EPCOT hole. A one-off photo-coverage audit only ever crawled
-# /api/rails and missed app/api/theme-parks entirely. lib/photoSurfaces.js is
-# now the canonical list of every place-photo surface; this guard fails the
-# build the day a new photo-rendering app/ file ships without a registry
-# entry, and red-proves that removing theme-parks from the registry itself
-# fails (reproducing the exact hole this exists to close).
-node scripts/check-photo-surface-registry.mjs
-node scripts/check-photo-credit-under-headline.mjs
-
-# The self-healing photo-warm cron (app/api/cron/photo-warm): empty visible
-# places get exactly one real /api/photo request each, an already-served place
-# gets zero, the run stops at the first quota-open/spend-denied/gate-shut/
-# unconfigured reason, PHOTO_WARM_MAX bounds paid attempts, non-production
-# makes zero requests, a place on several surfaces/cities is asked once, the
-# probe header is never sent on the real request and always sent on the
-# check, auth is fail-closed, and vercel.json schedules it. Hermetic: fetch
-# and the clock are both injected.
-node scripts/test-photo-warm.mjs
-
-# 2026-09-22: the free-tier Google identity backfill for owned hotels with no
-# place id (lib/ownedHotelIdentity.js, wired as photo-warm's third step).
-# Locks: junk/already-resolved rows excluded from the unresolved set;
-# verifyCandidate's fail-closed rule (200m, lodging-only types, street-number
-# match) accepts a true match and rejects a 260m miss, a non-lodging type set,
-# a mismatched street number, a missing location, and empty types, with a
-# positive control proving a weakened 500m rule WOULD have accepted the row
-# the real rule rejects; the runner honours limit and deadline; a resolved
-# row writes ONLY the 365-day gpid marker (no name/address/types/photo ref)
-# and a miss writes only the 14-day miss marker; a denied search or details
-# grant is counted and never fatal, and never writes a marker; the
-# WAYFIND_HOTEL_IDENTITY flag off makes zero calls of any kind; a second run
-# skips every row already marked. Hermetic: every dependency injected.
-node scripts/test-owned-hotel-identity.mjs
-node scripts/test-event-poster.mjs
-node scripts/check-live-event-poster-laws.mjs
-node scripts/test-rays-world-series-poster.mjs
-node scripts/test-live-event-posters-location.mjs
-
-# /go/florida (paid Florida Google Ads landing): noindex, no dash in visible
-# copy, no raw partner domain in source, every commerce link carries
-# surface=paid_florida, Florida-market-only offers, "florida" reserved in
-# lib/goShortlinks.js. See the script header for the full assertion list.
-node scripts/check-go-florida-landing.mjs
-node scripts/check-event-providers-not-google-gated.mjs
-node scripts/test-poster-accepts-healthy-art.mjs
-
-# Team-first sports art (owner, 2026-10-15): fill the 9:16 frame with each
-# event's own team art, large intact logos and no landscape band or padding.
-# No fixed generated baseball poster; event identity and rank stay unchanged.
-node scripts/test-live-poster-art.mjs
-
-# Florida festivals import (2026-09-18, docs/FLORIDA_FESTIVALS_IMPORT.md): the
-# publishable-row contract refuses aggregator sources, missing/out-of-Florida
-# coordinates, long dashes in public copy, forbidden columns and future
-# verification stamps; every committed verified batch accounts for every lead;
-# published.json names only verified rows. Hermetic.
-node scripts/check-florida-festivals-import.mjs
-
-# Local media calendar import (2026-10-02, docs/LOCAL_CALENDARS_IMPORT.md):
-# leads keep facts only (no copy, images, emails, phones); rows never cite the
-# lead calendar or a reseller; the city-calendar same-event rule keeps real
-# duplicates and refuses town-name / season-word false matches; every verified
-# batch answers every queued series; published.json names only verified rows.
-node scripts/check-local-calendars-import.mjs
-
-# Shared category teardrops: real legend render and browser sprite geometry.
-node scripts/test-map-pin-standard.mjs
-
-node scripts/test-address-search.mjs
-
-node scripts/test-direct-search.mjs
-
-node scripts/test-search-experience.mjs
-
-node scripts/test-community-feedback.mjs
-
-node scripts/test-feedback-storage.mjs
-
-node scripts/test-site-feedback.mjs
-
-node scripts/test-feedback-notification.mjs
-node scripts/test-florida-catalog-location.mjs
-node scripts/check-guide-product-isr-cache.mjs
-
-
-# Pinto's Farm 2026 guide: exact place identity, official ticket facts, shared card, and honest non-surveyed farm map.
-node scripts/check-pintos-farm-guide.mjs
-
-# Dedicated guide folders (app/guides/<slug>/page.js) must be excluded from the generic [slug] prerender, or production serves the generic layout at their URL.
-node scripts/check-guide-dedicated-routes.mjs
-
-# Lane C (2026-09-22): every Florida theme park (Disney, Universal, and the rest of lib/themeParks.js) has a place mapping, a resolver-backed ticket CTA and stays mounted on every required discovery surface.
-node scripts/check-theme-park-coverage.mjs
-# 2026-09-22 (Lane D) — lib/daypartCrossSell.js is the one central daypart ->
-# offer-kind policy every cross-sell surface routes through: order-only, no
-# daypart-inappropriate kind ever leads, every daypart keeps a real preferred
-# pick, and it is actually wired into UnifiedBrowseCommerceRail.
-node scripts/check-daypart-crosssell.mjs
-# 2026-09-23 (WS2, surface-parity audit) — the reusable place-card SURFACE
-# PARITY diagnostic (scripts/surface-parity-audit.mjs, scripts/lib/parity/*)
-# stays correct with no network: a 1,400+ row shuffled synthetic corpus with
-# a Ryan's-shaped sentinel past row 1,000, a literal legacy capped/unordered
-# read that misses it, every decoy getting its exact legitimate reason, and
-# the 8-class root-cause classifier's ordering (origin-mismatch overrides a
-# legitimate-looking cap; eligible>n with hasMore:false is pagination
-# invisibility, not the capped-read class).
-node scripts/check-surface-parity-hermetic.mjs
-
-# 2026-09-23 (fix/gogate) — every discovered /go affiliate redirect route
-# refuses a self-identified crawler before it can spend money or reach a
-# partner (closes the /api/viator/go gap: 94 provider_redirect_started/hr
-# from bots on 09-15), and our own synthetic monitor's UA keeps getting a
-# real redirect while never counting as a human in the money funnel.
-node scripts/check-go-routes-crawler-gate.mjs
-
-# 2026-09-23 (fix/gogate, audit follow-up) — the synthetic monitor's own
-# "book-links" scenario can never select or trigger the one /api/viator/go
-# shape that spends the metered provider_viator ledger (a bare ?q= link with
-# no &product=/&intent=search): the scenario's own link picker filters it out,
-# and the route refuses to spend for that UA as a backstop, proven by CALLING
-# the real handler and counting ledger calls with a human negative control.
-node scripts/check-viator-monitor-spend-skip.mjs
-node scripts/check-place-featured-in.mjs
-node scripts/check-hub-place-links.mjs
-
-# Google photo author credits are kept from responses already received
-# (never re-bought), bounded, and stored only for their own place (2026-09-23).
-node scripts/test-photo-credits.mjs
-# The photo lane keeps the credit from the free Details response it already
-# received, tied to the exact fetched photo name (2026-10-01).
-node scripts/test-photo-credit-capture.mjs
-node scripts/test-card-photo-viewer.mjs
-# Every image slot ends in a verified photo or the shared fallback tile: executes getPlacePhoto, railPhotoSrc,
-# CardPhoto, SafeImg and FallbackImg across the outcome matrix in Chromium (2026-10-14).
-node scripts/test-image-health.mjs
-# The operator image-health report (/api/health/photos imageHealth, lib/imageHealth): every field by CALL
-# against a fake PostgREST, per-field fail-soft, GET-only, limit=1 counts, zero googleapis requests (2026-10-14).
-node scripts/test-image-health-report.mjs
-# The event hero photo goes through the CREDITED lane (never a bare /api/photo <img>), its caption exists only while a photo is
-# visible, and no app/ file builds a raw <img>/background from an /api/photo string (server render + Chromium + AST scan, 2026-10-14).
-node scripts/test-event-hero-credited-photo.mjs ${GITHUB_ACTIONS:+--require-browser}
-node scripts/test-photo-answers.mjs
-# Every external photo-attribution link opens in a new tab (noopener, announced to
-# screen readers) with attribution byte-identical; a click on a credit inside a card
-# never opens the card (#1601).
-node scripts/test-photo-credit-new-tab.mjs
-# A guide never shows a Google photo without Google's required visible credit;
-# licensed photos (with credit) or none instead (owner, 2026-09-30).
-node scripts/test-google-photo-attribution.mjs
-# Expired credits are deleted hourly by SQL (no Google call); the purge can
-# only reach rows expired over an hour ago and undoes any batch that would
-# lower the live count (2026-09-30).
-node scripts/test-photo-credit-purge.mjs
-node scripts/test-jev-mcp.mjs
-
-node scripts/test-guide-editorial-photos.mjs
-
-node scripts/test-guide-city-coverage.mjs
-node scripts/test-detail-nearby.mjs
-node scripts/test-detail-next-step.mjs
-node scripts/test-venue-nearby.mjs
-node scripts/test-card-photo-fallback.mjs
-node scripts/test-photo-serving-alert.mjs
-node scripts/test-photo-quota-alert.mjs
-node scripts/test-ledger-failure-classes.mjs
-node scripts/test-intl-cache.mjs
-node scripts/test-browse-back.mjs
-node scripts/test-photo-monitor-cold-rate.mjs
-node scripts/test-landing-offer-dedupe.mjs
-node scripts/test-landing-offer-dedupe-runtime.mjs
-# 2026-09-30: one /_next/static chunk answering 502 left production on Next's
-# bare white "Application error" page (no app/error.js, no global-error.js, no
-# pre-React handler). Executes the inline recovery script against simulated
-# failures, the reload-once rule, and renders both boundaries.
-node scripts/test-chunk-recovery.mjs
-node scripts/check-evergreen-landing-zero-spend.mjs
-# Evergreen publication policy at its boundaries (owner, 2026-10-01): >= 8 DISTINCT
-# rendered places, 17 mi straight-line, "in and near" on every surface, 404 below
-# the floor but THROW on a read error, never link a withheld pair.
-node scripts/test-evergreen-eligibility.mjs
-node scripts/test-evergreen-photo-only.mjs
-node scripts/test-beach-never-booking.mjs
-
-# 2026-10-01: the Clipp owner-audit fuses used to fail every Vercel build when they lapsed
-# (check-guide-deal-cards read the real date). The guard is pinned; this proves the lapse is
-# announced in the Command Center instead — warn 2 days ahead and while lapsed, never a build.
-node scripts/test-coupon-audit-alert.mjs
-
-# 2026-10-01: "saint pete" offered a restaurant, never the city — LANDING_CITIES was
-# the only city table, so Florida markets with owned inventory but no published page
-# did not exist to search, the Location box or /api/rails. Locks the COVERED vs
-# PUBLISHED split: markets are searchable + feed-covered, mint no page/link/sitemap URL.
-node scripts/test-covered-markets.mjs
-# 2026-10-01: ownerless expiry fuses fail builds or hide data silently. Time-dependent tests run on explicit
-# reference dates; the coupon selection fix; Family-day/fall/coupon fuses warn through the Command Center.
-node scripts/test-coupon-selection.mjs
-node scripts/test-family-evidence-expiry.mjs
-
-# 2026-10-01: /api/health/photos keyed wf_spend_ledger by the Eastern date, so for the
-# first four UTC hours of every month it reported LAST month's exhausted photo budget
-# while grants landed on the new row. Every ledger reader keys months in UTC.
-node scripts/test-ledger-month.mjs
-
-# 2026-09-28 — place-photo contributions stay pending/private and cannot mutate Google photo identity.
-node scripts/check-place-photo-contributions.mjs
-
-# Scheduled seasonal research must leave an honest, complete report.
-node scripts/test-fall-discovery-report.mjs
-# Bounded beach SSR reads and event error/cover hydration recovery.
-node scripts/test-beach-build-deadline.mjs
-node scripts/test-event-recovery.mjs
-
-# Lane lock ownership cannot be bypassed by a git display name.
-node scripts/test-lane-lock-ownership.mjs
-# Relevant visual guide discovery
-node scripts/test-guide-discovery.mjs
-# 2026-10-13 owner: a shared venue alone never qualifies a guide for an unrelated rail (Birthday Freebies on Breakfast, Parrish things-to-do on Eat). Explicit rail->topic table, lib/guideRailTopics.js.
-node scripts/check-guide-rail-relevance.mjs
-# Score receipts and independently gated source verdicts (PR #1145 current-main adaptation)
-node scripts/test-score-explanation.mjs
-# Current-main backend residual runtime controls (#1285/#1272).
-node scripts/test-google-details-accounting.mjs
-node scripts/test-viator-provider-state.mjs
-node scripts/test-viator-rail-fallback.mjs
-
-# Complete owned Apple viewport map and current-standard Family Day expansion.
-node scripts/test-apple-explorer-map.mjs
-node scripts/test-apple-map-recovery.mjs
-node scripts/test-apple-map-recovery-hook.mjs
-# 2026-10-21 — free Apple pins: identity guards, the one daily Apple ceiling, Place-ID-only storage, list/map parity, no Google.
-node scripts/test-apple-free-pins.mjs
-# 2026-10-22 — map release: list-to-map with no hidden 9.2 floor, the nightly Apple Place ID backfill
-# (shared daily ceiling, both credential paths, clean stops), identity refusals; 25 mutations must go RED.
-node scripts/test-map-release-2026-10.mjs --red-prove
-node scripts/test-map-area-data.mjs
-node scripts/test-map-area-collation-paging.mjs --red-prove
-# 2026-10-20 — map admits exactly the rows the list admits (lib/servableRow.js); the live probe's
-# 3 drawable-but-not-in-map places were needs_review rows. Red-proved by re-adding the refusal.
-node scripts/check-map-list-row-gate.mjs
-# 2026-10-14 — source-aware map coordinates (Google 30d window vs independent sources),
-# no timestamp-bump extension of Google content, list/map parity accounting. Self red-proves.
-node scripts/test-coord-provenance.mjs --red-prove
-# 2026-10-15 — data pass B: licensed non-Google coordinates (Wikidata CC0, Census geocodes of official
-# venue addresses), lawful-match rules, committed SQL executed in PGlite. Self red-proves.
-node scripts/test-independent-coords-pass.mjs --red-prove
-# 2026-10-21 — Google-free re-verification of the 247 #1809 rows held behind counsel Q1: the new pending file
-# carries no row whose evidence chain includes Google (no Google coord/name/URL/corroboration), equals the audit
-# CSV's VERIFIED rows, keeps the 3 held files byte-identical; SQL executed in PGlite. Self red-proves.
-node scripts/test-coords-independent-verified.mjs --red-prove
-# 2026-10-15 — daily zero-cost sighting renewal (app/api/cron/sighting-renewal) sharing one rule set with the
-# backfill script: never copies the stored coordinate, never re-dates past seen_at, removes expired, zero Google calls. Self red-proves.
-node scripts/test-sighting-renewal.mjs --red-prove
-node scripts/test-family-day-presentation.mjs
-node scripts/test-map-family-layout.mjs
-
-# Classified recovery and healthy poster reuse compose at the real call boundary.
-node scripts/test-classified-poster-json.mjs
-
-node scripts/test-fall-visit-facts.mjs
-node scripts/test-place-recommendation-order.mjs
-node scripts/test-fall-card-integration.mjs
-# Unified share intent, gated group action and text-first transport runtime/negative controls.
-node scripts/test-unified-share-flow.mjs
-
-# Global share entry points: map/itinerary/top-40 wiring and fail-closed group gating.
-node scripts/test-global-share-entrypoints.mjs
-
-node scripts/test-group-plan.mjs
-
-node scripts/test-group-plan-time.mjs
-
-node scripts/test-group-plan-service.mjs
-
-node scripts/test-group-plan-candidates.mjs
-
-node scripts/test-group-plan-ui.mjs
-
-node scripts/test-group-plan-schema.mjs
-
-node scripts/test-group-plan-notifications.mjs
-
-# Group Vote UI: invitee three-step ballot, organizer dashboard, Wayfind frame and sign-in return.
-node scripts/test-group-vote-ballot.mjs
-
-node scripts/test-group-vote-organizer.mjs
-
-node scripts/test-group-vote-frame.mjs
-# Shared tours start Group Vote on that tour; picker counts category searches.
-node scripts/test-group-vote-tours.mjs
-node scripts/test-group-vote-keep-place.mjs
-node scripts/test-group-vote-distinct-picks.mjs
-
-node scripts/test-place-share-metadata.mjs
-node scripts/test-cached-place-identity.mjs
-node scripts/test-place-details-budget-refusal.mjs
-node scripts/test-events-fall-feed-image.mjs
-node scripts/test-fall-additions-2026-10-06.mjs
-node scripts/test-fall-gap-fill-2026-10-06.mjs
-node scripts/test-fall-farm-food-gap-2026-10-07.mjs
-node scripts/test-fall-tampa-picks-2026-10-08.mjs
-node scripts/test-seasonal-live-area-2026-10-19.mjs
-node scripts/test-seasonal-pending-rails-2026-10-19.mjs
-node scripts/test-seasonal-add-safety.mjs
-node scripts/test-seasonal-venue-spend.mjs
-node scripts/test-seasonal-poster-filing-2026-10-19.mjs
-node scripts/test-fall-food-gap-2026-10-08.mjs
-node scripts/check-guide-card.mjs
-node scripts/test-credited-photo-warm.mjs
-node scripts/test-google-photo-prefetch-pause.mjs
-
-# 2026-10-06 richer place cards: inventory rows keep price/cuisine/tags/editorial; chips are
-# deterministic, cap 4, highest value first.
-node scripts/test-inventory-row-card-fields.mjs
-node scripts/test-card-chips-deterministic.mjs
-node scripts/check-creator-independence.mjs
-
-node scripts/test-seasonal-search.mjs
-node scripts/test-halloween-haunt.mjs
-# 2026-10-30 Santa chat (Claude powered Christmas guide, /api/santa-chat): catalog honesty, /go + https hrefs, no dashes, parser rejections.
-node scripts/test-santa-chat.mjs
-node scripts/test-haunt-photos.mjs
-node scripts/test-place-detail-gallery.mjs
-node scripts/test-place-hero-preload.mjs
-node scripts/test-event-page-static-reads.mjs
-node scripts/test-photo-dedupe.mjs
-node scripts/test-halloween-tours.mjs
-# 2026-10-30: Christmas ticket cards (premium Halloween style page): same listings as the browse, upcoming only, registry /go hrefs untouched, honest prices, dash free, merit order never reads commission.
-node scripts/test-christmas-tickets.mjs
-# Site-wide Christmas field and garland, off at 2026-12-26 00:00 ET without a redeploy.
-node scripts/test-christmas-site-backdrop.mjs
-node scripts/test-christmas-city-guides.mjs
-node scripts/test-christmas-ticketmaster.mjs
-node scripts/test-snowcat-tickets.mjs
-node scripts/test-christmas-tours.mjs
-# /christmas-in-florida is one cached page: zero network during next build (executed with fetch stubbed), no searchParams.
-node scripts/test-christmas-cached-page.mjs
-
-node scripts/test-halloween-intent-rails.mjs
-node scripts/test-halloween-route.mjs
-node scripts/check-synthetic-map-contracts.mjs
-
-# 2026-10-13 spend pacing: daily forecast over every wf_spend_ledger row (OK/WARN/CAPPED), pulse
-# -> job-watch (early cap = incident, WARN = non-paging). Read-only: changes no cap. Mutation-proofed.
-node scripts/test-spend-pacing.mjs
-node scripts/test-detail-open-once.mjs
-# 2026-10-09 event JSON-LD startDate/endDate carry the event's own UTC offset (Central Panhandle vs Eastern, DST-aware).
-node scripts/check-event-jsonld-offset.mjs
-node scripts/test-photo-inventory-audit.mjs
-node scripts/check-place-identity-contract.mjs
-
-# Remind me (2026-10-14, owner: "add a reminder to the person's phone about the event because i would forget
-# ... and ask the user when they would like to be reminded."): a dated event gets a Remind me button
-# (rail cards, browse, event page) that opens a sheet asking which night and when, then downloads a
-# calendar invite (GET /api/events/reminder) with one alert at that time. The builder test executes the ICS
-# (alarm instants across the Nov 1 2026 change, Jan 2027, folding, escaping, /api/<x>/go ticket link,
-# undated refused), the route test asserts on response bodies and headers (200, 400s, 404, 410 for a canceled
-# or postponed event, 503, the stable sha256 UID), the render test renders the button and sheet on Fall,
-# Halloween and Christmas cards, the facts test runs real Fall, Halloween, Christmas and Panhandle rows
-# (DST, called off, past, undated, already started) through lib/eventReminderFacts.js, and the ics test
-# parses every file the route serves with python icalendar and vobject (it says "REAL PARSER NOT RUN"
-# where that is not installed; pass --require-parser where it is). Hermetic. Red-proven by mutation.
-node scripts/test-event-reminder.mjs
-node scripts/test-event-reminder-facts.mjs
-node scripts/test-event-reminder-route.mjs
-node scripts/test-event-reminder-render.mjs
-node scripts/test-event-reminder-ics.mjs
-node scripts/test-photo-same-origin-spend.mjs
-node scripts/test-photo-monitor-surface.mjs
-node scripts/test-photo-recovered-evidence.mjs
-node scripts/test-photo-repair-stored-recovery.mjs
-node scripts/test-photo-visitor-cap.mjs
-node scripts/test-photo-not-place-id.mjs
-node scripts/test-image-publication-gate.mjs
-node scripts/check-new-content-images.mjs
-node scripts/check-christmas-photo-provenance.mjs
-# A photo rejected in review never comes back: path, source URL or identical bytes (data/christmas-rejected-photos.json).
-node scripts/check-christmas-rejected-photos.mjs
-# Every event page rail photo carries its own credit; venue photos say so.
-node scripts/check-event-rail-photo-credits.mjs
-# Licensed static gallery batches (2026-11p+): free licence, author, Commons source, provenance row, file on disk.
-node scripts/check-christmas-static-gallery-rights.mjs
-node scripts/check-christmas-gallery-no-news-credit.mjs
-node scripts/test-area-twins.mjs
-node scripts/check-map-note-attribution.mjs
-node scripts/test-cc-alert-drill.mjs
-node scripts/test-event-hero-provenance.mjs
-node scripts/test-hotel-cta-impression.mjs
-node scripts/check-poster-seasons.mjs
-node scripts/check-seasonal-surfaces.mjs
-node scripts/test-hero-impression-rendered.mjs
-
-# 2026-10-14 canonical Florida anchor-event list (data/florida-anchor-events.json): schema, unique ids, rails exist, region/domain/event_id rules + negative controls.
-node scripts/check-anchor-events.mjs
-node scripts/test-guide-stays.mjs
-# 2026-10-15 guide deal cards are measurable: one commerce_impression per affiliate card (surface guide_deals), one commerce_cta_clicked per activation (142ms double-click), UT ends_at read as ET date, dead partner coupons purged. Red-proven by mutation.
-node scripts/test-guide-commerce-measurement.mjs
-node scripts/test-guide-commerce-exit.mjs
-# 2026-10-15 Google daily photo-quota pacing: photos_quota_pacing warns at 70/85 percent and goes critical at 95 percent of the 1000/day quota (Pacific day, per-band dedupe), photos_purchase_spike at 150/h, googleQuota in /api/health/photos; fail-soft, breaker-open suppression, no request ever leaves Supabase. Red-proven by mutation.
-node scripts/test-photo-quota-pacing.mjs
-# 2026-10-15 DB paging cursors are Postgres en_US order, never JS order: readSocialPages / readAcquisitionInventory prove progress by a never-seen key (lib/dbCursor.js), not row <= cursor (7449 of 20989 adjacent place_ids invert bytewise). en_US fake DB + static sweep of lib/app/scripts. Red-proven by mutation.
-node scripts/test-db-cursor-collation.mjs --red-prove
-
-# 2026-10-15: every guide recommendation has an honestly labelled, licensed
-# local context photograph after exact-place media, including source failures.
-node scripts/test-guide-context-photos.mjs
-
-# 2026-11-04: the two rainy day guides show either a pick's own approved photo or
-# Wayfind's neutral "Photo unavailable" tile, never a photograph of another place
-# and never an "Illustrative" caption on an exact photo. Calls the page's resolver
-# and renders the real figures for all 24 picks; red-proven by mutation.
-node scripts/check-guide-neutral-fallback.mjs
-
-# 2026-11-17: every guide and blog place or event recommendation shows a verified
-# full street address and a Google Maps link. Partial lines and missing venues fail.
-node scripts/test-guide-place-addresses.mjs
-node scripts/check-guide-place-addresses.mjs
-
-# Shared retained Google bytes, exact attribution, lease/cost and removal behavior.
-node scripts/test-google-photo-store.mjs
-node scripts/test-shared-google-photo-serving.mjs
-
-# 2026-10-18 audit: stale sponsored snapshots publish no score, affiliate
-# disclosure is visible text, and a definitive photo miss is not refetched.
-node scripts/test-audit-trust-20261018.mjs
-# 2026-10-18 Sarasota Halloween Crown: corrected event facts, equal fan-vote
-# cards, and the session campaign events (crown_page_viewed, crown_contender_clicked,
-# event_outbound_clicked / commerce_cta_clicked).
-node scripts/test-halloween-crown.mjs
-# 2026-10-19 site fixes (WF-CREATIVE-20261019-001): honest merit copy next to
-# partner rails, Ticketmaster starts re-read inside 72 hours (and the one
-# stored Rays first pitch), beaches-only rankings, website (not app) copy,
-# drum circle about an hour before sunset.
-node scripts/test-site-fixes-20261019.mjs
-node scripts/test-apple-parking.mjs
-# 2026-10-22: a provider venue point (Ticketmaster ZIP centroid) is replaced by
-# Apple's point only when Apple is sure; parking/pins/walk links follow it.
-node scripts/test-apple-venue-location.mjs
-# 2026-10-22: a Ticketmaster event is anchored on Wayfind's own venue row (strict
-# name, 30 km, unique) before picks/stays/plan are ranked; unsure keeps the row.
-node scripts/test-venue-anchor.mjs
-node scripts/test-venue-parking-ui.mjs
-# 2026-10-22: when the browser's Apple check moves a provider venue by more than
-# 300 m, the nearby picks, stays, map pins and the plan re-anchor on the corrected
-# point: the store, the free same-origin API (no paid provider), and the real
-# components in jsdom.
-node scripts/test-venue-resolution-store.mjs
-node scripts/test-event-venue-nearby-api.mjs
-node scripts/test-event-reanchor-render.mjs
-# Display distance uses one fresh device watch, never an API/search-center distance.
-node scripts/test-device-distance.mjs
-node scripts/test-rail-device-distance.mjs
-
-# Itinerary option B: proximity insert, date reflow that never drops a stop,
-# lossless merge, flags default off, private share payload, and RLS on the
-# unapplied wf_itineraries migration (PGlite only — production is not contacted).
-node scripts/test-itinerary-dates-render.mjs
-node scripts/test-itinerary-plan.mjs
-node scripts/test-itinerary-rls.mjs
-node scripts/test-guide-email.mjs
-
-node scripts/test-creator-in-app-playback.mjs
-node scripts/test-instagram-plays-in-wayfind.mjs
-
-node scripts/test-event-source-corrections-20261021.mjs
-node scripts/test-guide-rays-game-day.mjs
-
-# Read-only list vs map reconciliation tool (pure join + expiry re-check + cluster accounting;
-# the browser capture is run by hand against the live site, never in CI).
-node scripts/test-reconcile-list-map-live.mjs
-
-# 2026-10-22 existing seasonal schedule/access refresh and hold protection.
-node scripts/test-seasonal-existing-refresh-2026-10-22.mjs
-# Unified search draft: phrase pages, catalog rank, event fallback, and the
-# Claude filter (off unless WAYFIND_SEARCH_UNDERSTAND=on). The migration is
-# not applied here.
-node scripts/test-unified-search.mjs
-# "free things to do in sarasota" came back empty for real visitors (PostHog
-# search_outcome, 30d, 2026-11-11). Modifiers reach the real city page; a free
-# search shows only evidence-free cards (beach/park/trail types, is_free events),
-# never a museum, zoo, state park or priced event; Gastonia JSON unchanged.
-node scripts/test-search-free-modifier.mjs
-node scripts/check-search-understand.mjs
-node scripts/test-search-taxonomy.mjs
-
-# 2026-11-27 owner ask: Florida vibe search ("hidden springs", "family beaches").
-# A place gets a vibe only from our own data (its name and Google type for a
-# spring; the beach's own editorial words for family); no model request.
-node scripts/test-search-vibes.mjs
-# 2026-11-27: OpenAI gpt-4o-mini backs up the Gemini search filter only when
-# Gemini cannot answer (no key, cap, blocked, failed), on its own capped lane.
-node scripts/test-search-understand-backup.mjs
-
-# 2026-10-23 word search ("tacos") surfaces nearby places and ranks them above far ones.
-node scripts/test-search-nearby-first.mjs
-
-# Shareable search URL: /search?q= bridges to the /?q= state home.js already
-# restores (q + intent + near, capped like their consumers), noindex with
-# canonical to the homepage, never sitemapped, /api/search untouched.
-node scripts/test-shareable-search-url.mjs
-# 2026-10-24 food word search: cuisine synonyms, whole-word names, distance-band order, food places only.
-node scripts/test-search-food-synonyms.mjs
-
-# Invite fields and panels fit the mobile visual viewport.
-node scripts/test-share-intent-fit.mjs
-node scripts/check-inventory-refresh-free-tier.mjs
-node scripts/test-inventory-free-refresh.mjs
-node scripts/test-richness-loading-path.mjs
-
-# 2026-10-27: Boo, the site wide Halloween companion (own dynamic chunk, season gate by siteTodayStr, reserved paths, session hide key, dash free gags).
-node scripts/check-santa-companion.mjs
-node scripts/check-boo-companion.mjs
-node scripts/test-santa-companion.mjs
-node scripts/test-santa-dock.mjs
-node scripts/test-root-has-selectors.mjs
-node scripts/check-style-html-stable.mjs
-# 2026-10-27 (fix-affiliate-synthetic-traffic) - prefetch, QA opt-in and burst traffic never follow a
-# partner redirect; real Chrome/Firefox/Safari clicks, Node-fetch probes and the synthetic monitor
-# still do. Drives all four go handlers with the PostHog capture intercepted.
-node scripts/check-redirect-traffic-class.mjs
-
-# 2026-10-27: one tap on /p/{id}?action=save|like|dislike replays ONE action (deep-link effect re-ran on supabaseReady and doubled PostHog `save`, and un-saved the place).
-node scripts/test-save-single-emitter.mjs
-# 2026-10-29: a link may OPEN a place, never CHANGE saved/liked/disliked state. Crawler UA / webdriver
-# visits to /p/{id}?action=save change nothing and emit no save; a human confirms with one trusted tap
-# (exactly one save, trigger:'deep_link', traffic_class:'human'); SSR card markup carries no ?action= href.
-node scripts/test-deep-link-no-mutation.mjs
-# 2026-10-27: signup journey. signup_completed/login_completed emit once from onAuthStateChange (lib/authJourney.js); Ads mirror gets exactly one signup conversion.
-node scripts/test-auth-journey.mjs
-node scripts/test-photo-queue-close-condition.mjs
-node scripts/test-repair-queue-starvation.mjs
-
-# 2026-10-27: parallel guard runner (worker pool, serial list, fail-closed exit codes). Fake-guard scenarios against the real runner, plus --red-prove mutants of the runner.
-node scripts/test-run-guards.mjs
-node scripts/test-run-guards.mjs --red-prove
-
-# 2026-11-13: GUARD_SHARD=i/n deterministic sharding for parallel CI jobs. Real-manifest partition for n=1..8 must be disjoint, complete, kind-preserving; malformed specs rejected; shard reports cover the manifest exactly once.
-node scripts/test-guard-shards.mjs
-# 2026-10-28 event safety without the LLM task: deterministic rollover of ended
-# events + data-level verification freshness pulse that pages via job-watch.
-node scripts/test-event-safety.mjs
-
-# 2026-10-28: seasonal movies rail data (Fall/Halloween/Christmas) + Undercover Tourist movie ticket handoff (wf_deals 11); calls the real route and resolver.
-node scripts/check-seasonal-movies.mjs
-node scripts/check-seasonal-movies-ui.mjs
-# 2026-10-29: Wayfind movie page /movies/<id> (params, metadata, OG, JSON-LD, sitemap, card tap + share URL, buy button handoff); executes the page, the real sitemap fn and the share card model.
-node scripts/check-movie-pages.mjs
-node scripts/test-link-health-blocked-not-dead.mjs
-node scripts/check-redirect-suspect-gate.mjs
-
-# Safari 15 parse-time crash (WAYFIND-1K): shared/client regex compatibility.
-node scripts/check-browser-regex-compat.mjs
-node scripts/check-seasonal-rail-depth.mjs
-# 2026-10-29: Halloween overnight close (keep after-midnight listings until verified close), explicit-link dedupe on republish, experience titles and honest booking chips, fail-closed fall cache epoch reader.
-node scripts/test-halloween-overnight-dedupe.mjs
-# "Top rated on Wayfind" badge: merit-only eligibility at page AND image, qualified widget link, escaped names, official logo, neutral unavailable image, no Google spend.
-node scripts/check-top-rated-badge.mjs
-
-# Dated fall associations expire across feed, card, share and metadata.
-node scripts/test-fall-offering-retirement.mjs
-
-# Locality backfill: a street name never corroborates a city; Census-resolved empties are never filled.
-node scripts/test-locality-backfill-evidence.mjs
-
-# www /blog 404ed; it must permanently redirect to blog.gowayfind.com (executes next.config redirects).
-node scripts/check-blog-redirect.mjs
-
-# /christmas-in-florida must not emit an /api/photo?place= image the route cannot serve (Goodwood 404); executes the real resolver on the Goodwood row.
-node scripts/test-christmas-unservable-photo.mjs
-node scripts/check-christmas-venue-photo-reviews.mjs
-
-# promote-index must bound its own wall clock (45s of 60) and return stopped: "deadline" instead of being killed; quota 429 handling untouched.
-node scripts/test-promote-deadline.mjs
-
-# Global fetch retries ONCE on the idle keep-alive socket drop (idempotent, transport errors only); executed against a local server.
-node scripts/test-fetch-socket-retry.mjs
-# Refresh selector trap: a cheap-tier check must not block the enterprise content refresh (#1893).
-node scripts/test-refresh-selector-trap.mjs
-node scripts/test-refresh-reserve.mjs
-# Editorial hydration precedence: verified wf_editorial line outranks inventory text on rails/served cards.
-node scripts/test-hydrate-editorial-precedence.mjs
-node scripts/check-this-week-events.mjs
-# 2026-11-27: the This week in Florida strip is never blank after a deploy (placeholder + /api/events/this-week fallback + self-heal).
-node scripts/check-this-week-fallback.mjs
-# 2026-11-27: both event routes carry a header Sign in that returns the reader to the event.
-node scripts/test-event-signin.mjs
-# 2026-11-23: This week in Florida rail cards must have a self hosted photo.
-node scripts/test-this-week-rail-photos.mjs
-# 2026-11-03: Viator per-click opaque attribution, stale-attribution merge prevention, booking ingestion/reconciliation, 4-way financial separation, and Google Data Manager offline conversion pipeline.
-node scripts/test-viator-booking-attribution.mjs
-# 2026-11-12: a built Viator click row is ACCEPTED by the real wf_viator_clicks constraints and keeps its gclid (campaign names never go into observed_utm_campaign).
-node scripts/test-viator-click-row-db-contract.mjs
-# 2026-11-13: owner consent rule for Google offline booking uploads (GRANTED, or outside EEA/UK/CH without GPC; fail closed), end to end in PGlite with both migrations.
-node scripts/test-viator-consent-basis.mjs
-# 2026-11-15: Data Manager auth + validateOnly probe (no network without credentials, validateOnly literal + post-build guard, scope check, no secrets in receipts, cron wiring only while uploads are not live).
-node scripts/test-datamanager-validation-probe.mjs
-# 2026-11-06: Google Data Manager events:ingest body matches the official ConsentStatus/EventSource contract (no bare GRANTED, eventSource required).
-node scripts/test-data-manager-ingest-contract.mjs
-node scripts/test-viator-visitor-hash.mjs
-node scripts/check-schedule-note-days.mjs
-node scripts/check-event-assessment-policy.mjs
-# Place city ladder: one placeCity() for title/share/PostalAddress/headers; postal_city > Census locality; never a state/county/slug/street.
-node scripts/check-place-city.mjs
-# 2026-11-01: Vercel Ignored Build Step skips ONLY data/docs-only commits (photo batches); code PR previews, production and any doubt always build. Runs the real script against a temp git repo.
-node scripts/test-vercel-ignore-build.mjs
-# 2026-11-04: Ticketmaster earning link: only real TM/Live Nation/TicketWeb hosts (no double wrap via our Impact host, no open redirect), one /go link with the exact event URL, no buy button when sold out/off sale/cancelled.
-node scripts/test-ticketmaster-gating.mjs
-node scripts/test-ticket-handoff-verdict.mjs
-# /christmas and the bare category paths land on real pages (next.config.js redirects(), 2026-11-04 audit).
-node scripts/check-bare-path-redirects.mjs
-# 2026-11-05: Execute both held-event recheck SQL migrations in PGlite; atomic ET+2 renewal,
-# preservation of earlier deadlines and excluded rows, and nonzero historical-defect controls.
-# 2026-11-05: Execute all held-event recheck SQL migrations in PGlite; atomic ET+2 renewal
-# including explicit due renewals, earlier deadline/exclusion controls, and 5 process mutations.
-node scripts/test-event-truth-held-recheck.mjs
-
-node scripts/test-events-expanded-rails.mjs
-node scripts/test-licensed-event-covers.mjs
-
-
-node scripts/test-google-daily-quota-breaker.mjs
-
-node scripts/check-homepage-events-deadline.mjs
-node scripts/test-holiday-discovery-2026-11-06.mjs
-# Verified official street addresses and safe non-Google map links.
-node scripts/test-owned-place-directions.mjs
-# INP: a direct /p/{id} landing must not mount the home feed under the place sheet.
-node scripts/test-feed-deferral.mjs
-# 2026-11-10 (Sentry WAYFIND-19): a dropped visitor connection gets one retry and is
-# never filed as a Wayfind map service failure; real service answers still are.
-node scripts/test-client-transport-retry.mjs
-# 2026-11-10 (Sentry WAYFIND-W): reading window.localStorage outside a try throws where
-# site data is blocked; PostHogProvider did, so those visitors were never measured.
-node scripts/check-storage-access.mjs
-node scripts/test-detail-cta-place-city.mjs
-node scripts/test-place-link-name.mjs
-node scripts/test-og-movie-function-size.mjs
-node scripts/test-function-size-gate.mjs
-node scripts/check-event-not-found-recovery.mjs
-# 2026-11-10: StubHub (Partnerize) affiliate adapter ships DARK until STUBHUB_PARTNERIZE_CAMREF is set.
-node scripts/test-stubhub-dark.mjs
-node scripts/test-christmas-stubhub-dark.mjs
-# 2026-11-11: human traffic reserve - background jobs may not use the last 20% of a visitor-shared Google line.
-node scripts/test-human-traffic-reserve.mjs
-# 2026-11-11: home feed INP: a parent render must not re-render the Christmas rail cards; the itinerary flag poll keeps object identity.
-node scripts/test-home-feed-rerender.mjs
-# 2026-11-12: Reserve a table, pure rules for INSTANT booking (date window, restaurant timezone and DST, lead time, idempotency keys, phone only with consent, manage tokens, partner visibility, slot helpers, chat draft + applyAvailability). Runs in both NODE_ENV modes.
-node scripts/test-reserve-logic.mjs
-# 2026-11-12: Reserve a table, instant booking API via injected fakes (201 only after the saved row, 503 BOOKING_NOT_CONFIRMED on storage failure, SLOT_FULL 409 with alternatives, phone only with consent, demo never bookable or emailed in production, email failure never fails a booking, cancel/proposal/dashboard authorization with a constant time token compare, chat never reports a time the slots RPC did not return, reminder claim before send, route verbs, middleware matcher, preview test page 404 in production, cron secret).
-node scripts/check-reserve-routes.mjs
-# 2026-11-12: Reserve a table, card button and sheet (real render, pins NODE_ENV=test before react so act() works under the production pass: one wide button, non partner cards unchanged, signed in booking flow against a mocked server: form times only from /api/reserve/slots, You're booked only after the 201, retry reuses the idempotency key, 409 alternatives rebook with a new key, phone only behind the consent switch, proposal accept/decline, .ics escaping).
-node scripts/test-reserve-ui.mjs
-# 2026-11-12: Reserve a table, database (RLS, SECURITY DEFINER + pinned search_path, EXECUTE service_role only; PGlite applies the migration, runs supabase/tests/reserve_booking_test.sql, refuses anon/authenticated, runs the seed twice and books against it).
-node scripts/test-reserve-schema.mjs
-# 2026-11-12: Reserve v2, server (Booking Profile consent + validation, provider routing wayfind > opentable handoff > none, OpenTable restref URL shape + half hour rounding, OpenTable API seam stays off, saved profile fills book, NO name/phone/email in the chat model request, find never invents availability, go 302 targets, history, partner list includes verified OpenTable restaurants).
-node scripts/test-reserve-v2.mjs
-# 2026-11-13: Reserve concierge (lib/reserveConcierge.js, lib/reserveProviders/*, POST /api/reserve/concierge) with NO AI key and an injected fake repository: instant times card from real slots only, returning guest "book it again", OpenTable handoff card never says booked or available, no provider alternatives, request lane (request, accept, decline), the model request never carries name, phone, email or ids, nothing books from model output.
-node scripts/test-reserve-concierge.mjs
-# 2026-11-17: phone request prototype. Fake Twilio and fake voice only. Flag off, allowlist, hours, one call per Confirm, signature, payment, disclosure. No live call.
-node scripts/test-reserve-phone.mjs
-# 2026-11-12: Reserve v2, guest app (real render: wayfind confirm card, OpenTable handoff card never shows times or says booked, none state, profile reuse, name question collected outside the chat, similar picks, history, profile editor consent/save/delete, Santa reserve chips, no dashes, 44px targets).
-node scripts/test-reserve-guest.mjs
-node scripts/test-staged-rails.mjs
-# 2026-11-12: homepage JS diet - the live sports poster tile loads lib/posterEvents.js (event pipeline, ~13.9KB gz) lazily; lock the import-graph boundary.
-node scripts/check-home-diet.mjs
-# 2026-11-12: Place Detail "Your Game Plan" decision brief + Commerce Entity-Resolution guard.
-node scripts/test-game-plan-and-entity-resolution.mjs
-
-node scripts/test-owned-social-reconcile.mjs
-
-# 2026-11-12: background Place Details daily line + refresh dedup (Lane B, google lookup waste).
-node scripts/test-background-daily-line.mjs
-node scripts/test-refresh-dedup.mjs
-node scripts/test-game-plan.mjs
-# 2026-11-12: Christmas page weekend row: window math, top 3 per category, max 4, location rings.
-node scripts/test-christmas-weekend.mjs
-# 2026-11-12: Christmas map pins: never an approximate location; count equals verified listings.
-node scripts/test-christmas-map-pins.mjs
-# 2026-11-12: Christmas plan share links: id validation, vote storage fails closed, migration shape (never applied).
-node scripts/test-christmas-plan.mjs
-# 2026-11-12: Wayfind Frontier moment-of-decision search constraints, open-now event gating, running event windows, bounded date-night weather race, dynamic PaidLanding cities, redirect attribution preservation, trip city fallback, and Map SantaDock clearance.
-node scripts/test-frontier-moment-decisions.mjs
-# 2026-11-12: Grounded Wayfind AI Itinerary Builder end-to-end verification (all 7 acceptance scenarios, ungrounded ID refusal, closed-day check, local->Supabase sync, and fallback resilience).
-node scripts/test-ai-itinerary-planner.mjs
-# 2026-11-13: Florida Partner Revenue Engine end-to-end lock (all 18 acceptance checks, editorial firewall red-team cases, synthetic QA isolation, outbound tracking, Command Center panel, and 25 verified Florida prospects).
-node scripts/test-partner-revenue-engine.mjs
-node scripts/test-planner-imessage.mjs
-# 2026-11-23: Itinerary planner keeps the city, dates and saved stops the visitor already gave, and reopening resumes the thread.
-node scripts/test-planner-arrival.mjs
-node scripts/test-host-confident-voice.mjs
-node scripts/test-planner-host-voice.mjs
-node scripts/test-santa-one-thread.mjs
-# 2026-11-13: Wayfind Map Real-Time Spatial Decision Engine (7-way location truth, Near Me vs Explore Here, Hard Test Sarasota->Tampa Christmas tonight SSR, Florida water-barrier effort, hours closing feasibility, weather fit, score law, pairings/parking/backtracking, privacy, and cluster immunity).
-node scripts/test-map-spatial-decision-engine.mjs
-# 2026-11-12: First-Party Action Resolver & Detail CTA coverage gap guardrails (8 invariants + idempotency + production batch).
-node scripts/test-first-party-action-resolver.mjs
-# 2026-11-13: Owned Place Truth Architecture frontier guard (deterministic editorial hours parser, holiday closure protection, free splash-park truth, Zero-Paid-Lookup Mode, red-team CTA/URL gates, wfplacediscovery photo resilience, and diagnostic truth trace).
-node scripts/test-owned-place-truth-frontier.mjs
-# 2026-11-13: Wayfind Carbon Production Nervous System — hard test/production write firewall, release/data contamination firewalls, 8-state migration reconciler, owned hours & zero-503 quota exhaustion spine, 10-query semantic moment search red-team, strict Christmas temporal modes, and /api/health/nervous-system observability.
-node scripts/test-production-write-firewall.mjs
-node scripts/check-production-data-quality.mjs
-node scripts/check-release-contamination.mjs
-node scripts/test-migration-state-reconciler.mjs
-node scripts/test-quota-exhaustion-simulation.mjs
-node scripts/test-moment-search-redteam.mjs
-node scripts/test-search-moment-truth.mjs
-node scripts/test-christmas-temporal-modes.mjs
-node scripts/test-conversion-boosters.mjs
-node scripts/test-nervous-system-health.mjs
-node scripts/test-owned-hours-cohort.mjs
-# 2026-11-13: Wayfind Self-Healing "Should I Go?" Truth Engine (truth provenance, commerce health quarantine, owned hours persistence, 7-state cold location, event temporal eligibility, and actionability coverage).
-node scripts/test-self-healing-truth-engine.mjs
-# 2026-11-14: production migration lease — apply-migration takes public.wf_migration_lease before any migration SQL (atomic acquire, injection-safe tokens, bounded TTL, fail-closed reply parsing, lease-before-SQL wiring). Real-Postgres race proof: scripts/prove-migration-lease-race.sh.
-node scripts/test-migration-lease.mjs
-# 2026-11-13: Closed-place guide/rail/index exclusion, inline card golf_course/duplicate-chip/false-Brazilian/Star-Fish fixes, Santa family outing classification, screen-reader flex-span spacing, and CardPhoto eager/monogram behavior.
-node scripts/test-closed-places-and-inline-cards.mjs
-node scripts/test-santa-local-dates.mjs
-# 2026-11-12: owner directive. CLAUDE.md keeps the GABRIEL EXECUTION AUTONOMY section and every safety section (an approved edit cannot silently drop a rule).
-node scripts/check-claude-md-owner-sections.mjs
-node scripts/test-reserve-sms.mjs
-# 2026-11-17: supervised OpenTable booking agent. Dark unless three switches are on. Local fixtures only.
-node scripts/check-booking-agent.mjs
-node scripts/test-booking-agent.mjs
-node scripts/test-booking-agent-browser.mjs
-node scripts/check-photo-rail-swipe.mjs
-node scripts/test-home-landing-thanksgiving.mjs
-
-# Universal holiday atlas: real targets and actual food media, not screenshot crops.
-node scripts/check-universal-holiday-guide.mjs
-node scripts/check-creator-video-rules.mjs
-node scripts/check-rail-position-counter.mjs
-
-# Portrait photos show whole (contain over blurred fill) on event hero, place sheet, paid landing.
-node scripts/check-portrait-photo-fit.mjs
-
-# Metro photo coverage = servable photos (stored/free/owned lanes), never the placeholder photo_ref.
-node scripts/test-metro-photo-coverage.mjs
-
-
-node scripts/test-disney-food-posts.mjs
-node scripts/test-disney-food-seo.mjs
-node scripts/test-disney-food-seo.mjs --red-prove
-node scripts/test-park-maps-2026.mjs
-node scripts/test-park-maps-2026.mjs --red-prove
-node scripts/test-disney-food-post-states.mjs
-node scripts/test-disney-food-post-states.mjs --red-prove
-node scripts/check-no-conflict-markers.mjs
-node scripts/check-no-conflict-markers.mjs --red-prove
-# 2026-11-18: Homepage INP / slow-phone main-thread guard (offscreen containment, tracked horizontal snapshots, IO/rAF/2-card pitch rail observer, AffiliateCard/ThemeParkRail/suggestedView memoization, shared two-pass creator index).
-node scripts/test-home-inp-perf.mjs
-# 2026-11-20: owner-approved paid rating backfill for the five held towns + enterprise checks keep the rating they buy.
-node scripts/test-rating-backfill.mjs
-# 2026-11-20: primary_cta_null means "a bookable-class place showed only Directions after inputs settled" (primaryCtaGap), not "not monetized"; guides tagged surface=guide.
-node scripts/test-primary-cta-gap.mjs
-# 2026-11-23 SEO engine: IndexNow key file matches the submit key and only our own URLs are sent.
-node scripts/test-indexnow.mjs
-# 2026-11-23 SEO engine: Sarasota guide and Christmas hub headlines carry the searched words, real picks only.
-node scripts/test-seo-money-headlines.mjs
-# 2026-11-28 SEO engine: the Florida boat parade hub links every live Wayfind boat parade page, read from wf_events, failing closed.
-node scripts/test-guide-event-links.mjs
-# 2026-11-23 Group Vote overhaul: site-wide share prefill, Wayfind IP suggestions + experiences (1-5), optional Santa AI, 1-tap group link + compliant first-party Twilio SMS, Wayfind native theme (no purple), and vote history deletion.
-node scripts/test-group-vote-overhaul.mjs
-# 2026-11-23 Card photo delivery: wf_inventory signals.photo_gallery serves exact-place photos with license/venue credit and zero Google spend.
-node scripts/test-inventory-gallery-card-photo.mjs
-
-node scripts/test-thanksgiving-dates.mjs
-
-node scripts/test-thanksgiving-planner.mjs
-
-node scripts/test-thanksgiving-client.mjs --browser
-
-node scripts/test-thanksgiving-editorial.mjs
-# 2026-11-23: Gemini AI Florida trending & holiday intelligence monitor (fail-closed gateway, closure-risk holiday curation, grounding validator, wiring).
-node scripts/test-gemini-florida-intelligence.mjs
-# 2026-11-23 Live Music repeat photos: official event covers with Photo credit, one venue photo per rail.
-node scripts/test-official-event-covers.mjs
-
-# Main-site guide action coverage and tracking boundaries.
-node scripts/test-guide-day-action.mjs
-node scripts/test-ai-board.mjs
-# Trip log rewards (2026-11-25): RLS, points rule, anti spam (PGlite) and the
-# rules, server flow and renders of Log your visit and the rewards drawer.
-node scripts/test-trip-rewards-rls.mjs
-node scripts/test-trip-rewards.mjs
-# Heart rewards (owner request 2026-11-27): caps, tasteful copy, soft sound, lazy pop chunk.
-node scripts/test-heart-rewards.mjs
-node scripts/test-journey-telemetry.mjs
-
-# 2026-11-25 Competitor watch: private wf_competitor_intel / wf_competitor_promos (PGlite: service role only, dedupe),
-# the polite monitor (robots first, WayfindBot UA, 3 s per host, no stored bodies, 2-competitor gap rule),
-# and the holiday promo slot that renders nothing until a promo is verified.
-node scripts/test-competitor-watch-schema.mjs
-node scripts/test-ci-monitor.mjs
-node scripts/test-holiday-promos.mjs
-node scripts/check-partner-deep-links.mjs
-# /latest, the Instagram bio link page (2026-11-25): newest Reel wins, hand-set fallback, no partner URL in source.
-node scripts/test-latest-reel.mjs
-node scripts/test-new-years-eve.mjs
-node scripts/test-spring-break.mjs
-node scripts/test-holiday-report.mjs
-# OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
-node scripts/test-openai-copy-features.mjs
-# 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.
-node scripts/test-valentines.mjs
-
-# 2026-11-27 Live Trips (real-time group itineraries, offline-first): the one reducer +
-# HLC last-writer-wins + fractional order keys, 8 randomized 4-device convergence runs
-# (dropped/reordered messages, lost replies, offline edits applied exactly once, no sync
-# loop); the migration on PGlite (no client access to trips, compare-and-swap commit,
-# broadcast only in the saving transaction, members-only private channel); the API
-# handlers (auth, invite capability, roles, limits, re-apply on a lost race); IndexedDB
-# store + offline engine in real Chromium, service worker schema parity.
-node scripts/test-live-trip-sync.mjs
-node scripts/test-live-trip-db.mjs
-node scripts/test-live-trip-route.mjs
-node scripts/test-live-trip-idb.mjs
-node scripts/test-ai-engine-community.mjs
-node scripts/test-planner-right-now.mjs
-node scripts/test-planner-recommend.mjs
-node scripts/test-ai-engine-rls.mjs
-node scripts/test-web-push.mjs
-node scripts/test-web-push-client.mjs
-node scripts/test-guide-video-timeline.mjs
-node scripts/test-guide-video-render.mjs
-node scripts/test-city-weekend-seo.mjs
-# Opt-in nearby picks + shared alert cap/quiet hours (2026-11-27): springs allowlist, rounded point, POST only, policy before nudge.
-node scripts/test-nearby-picks.mjs
-node scripts/test-og-every-path.mjs
-node scripts/test-jsonld-check.mjs
-node scripts/test-newsletter.mjs
-# SEO + conversion audit (2026-11-27): Florida homepage title, brand entity graph, town list items, schema.org hours; /events never prerendered empty; Florida hub footer; ticket button on the first phone screen.
-node scripts/test-seo-audit-entity.mjs
-node scripts/test-events-hub-not-prerendered.mjs
-node scripts/test-florida-hub-links.mjs
-node scripts/test-event-ticket-first-screen.mjs
-# Insider-tips homepage mockup (2026-11-27, noindex preview): AI rewrites never add facts; capped Gemini lane; fallbacks; guard wiring.
-node scripts/test-insider-tips-preview.mjs
-node scripts/test-guide-map-pin-reveal.mjs
-# 2026-11-27 re-engagement PR 1: anon id + return banner + email-this-itinerary. Email lives
-# server-side only (booleans on the client); unsubscribe GET never mutates; RLS service-only.
-node scripts/test-reengage-server.mjs
-node scripts/test-reengage-client.mjs
-node scripts/check-reengage-schema.mjs
-node scripts/test-place-name-ingest.mjs

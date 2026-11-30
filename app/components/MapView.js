@@ -1,26 +1,29 @@
 "use client";
-import { paintMapPin, mapPinSvg, pinCategory, createLocationDotElement } from "../../lib/mapPinStandard.js";
-import MapCategoryPin from "./MapCategoryPin.js";
-import { eventMapFamily } from "../../lib/eventMapPlaces.js";
-import { eventMapPoint } from "../../lib/eventLocation.js";
 
 import { useEffect, useRef, useState } from "react";
-import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
-import { pinImageKey } from "../../lib/mapPinGlyph.js";
-import { createFitSettleTracker, distanceRingData, MAP_RING_MILES } from "../../lib/mapExplorer";
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { areaMoved, distanceRingData, MAP_RING_MILES, MAP_RING_MILES_ZOOMED_OUT } from "../../lib/mapExplorer";
 import { safeRemoveMap } from "../../lib/mapTeardown";
 
-// v8.23.3 — RING_EXPAND_ZOOM_THRESHOLD is GONE with the second ring set. See
-// lib/mapExplorer.js: there is one scale now (5/10/15/20) and it does not
-// change under the reader.
-//
-// Owner ask (2026-08-03): the map OPENS already framing its full radius rather
-// than a tight ~10mi crop. Solved empirically then and unchanged now — at zoom
-// 11.55 a 10mi ring spans roughly 40% of a phone viewport, so the full ring set
-// needs about 2.3 levels further out to sit comfortably on screen. 9.15 still
-// frames all four rings with room around the outermost; it was chosen for a
-// 30mi outer ring, so a 20mi outer ring simply sits further inside the frame,
-// which is the safe direction to be wrong in.
+// Below this zoom level the map is showing enough area that the 15mi ring
+// is basically hugging the edge of the viewport, so the outer ring expands
+// to 30mi (matching the remembered "zoom of 30 miles out... expanded to the
+// last line 30"). 9.5 sits below both fixed init zooms (11 / 11.55) so
+// normal framing never triggers it; it only kicks in once the user
+// deliberately zooms out.
+const RING_EXPAND_ZOOM_THRESHOLD = 9.5;
+
+// Owner ask (2026-08-03): the map should OPEN already framing the full
+// 30-mile radius (5/10/30mi rings), not a tight ~10mi crop that only shows
+// the 5/10/15mi rings -- the tight rings are for once the user zooms in on
+// their immediate area, but the DEFAULT view on opening the Map tab is the
+// zoomed-out tier. Solved empirically: at the old default zoom (11.55) a
+// 10mi ring already spans roughly 40% of a typical phone viewport, so a
+// 30mi RADIUS (60mi across) needs to sit about 2.3 zoom levels further out
+// to fit comfortably on screen -- which lands just below
+// RING_EXPAND_ZOOM_THRESHOLD, so the existing zoom-driven ring-swap logic
+// naturally starts in its "zoomed out" state instead of needing a separate
+// code path.
 const MAP_DEFAULT_ZOOM = 9.15;
 
 // v6.99 (owner: live Tripsy/Apple-Maps reference screenshots, "it needs to
@@ -80,6 +83,32 @@ function MapFallback({ count, onRetry }) {
   </div>;
 }
 
+// v6.94 (owner: "we do not have the pin we used to") — the MapLibre rewrite
+// ("design release 01") dropped the actual pin SHAPES this app used with
+// real Google Maps and replaced both with plain flat circles. Recovered
+// verbatim from git history (commit 989e2d6, the original MapView.js) rather
+// than redrawn from memory — same teardrop paths, same face detail on the
+// origin pin, same purple event pin. Ranked PLACE pins are deliberately left
+// as the existing native MapLibre circle+label layers below (not converted
+// to teardrop DOM markers) — those were ALSO plain circles in the original
+// Google Maps version (see medalColor()), so there is no regression there,
+// and keeping them as one cheap vector layer instead of N DOM markers is
+// what keeps the map fast to load with many places on screen.
+// Color-parameterized (unlike the original, which only ever rendered orange
+// for a real device GPS fix): current MapView also falls back to this same
+// pin for the SEARCH CENTER when no device location is known, and that is a
+// meaningfully different claim ("this is roughly where we're searching", not
+// "this is you") — worth keeping visually distinct rather than collapsing
+// both into one hardcoded color.
+const WF_EVENT_PIN_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='34' viewBox='0 0 26 34'>" +
+  "<path d='M13 1 C7 1 2.3 5.5 2.3 11.5 C2.3 19 13 32 13 32 C13 32 23.7 19 23.7 11.5 C23.7 5.5 19 1 13 1 Z' fill='#A78BFA' stroke='#0D1117' stroke-width='1.3'/>" +
+  "<circle cx='13' cy='11.5' r='4.4' fill='#0D1117'/>" +
+  "</svg>";
+
+// The pulse lives on the GLOW, not the pin: scaling the mark itself would move
+// its tip off the coordinate every frame. Injected once, and disabled entirely
+// under prefers-reduced-motion.
 function ensureOriginPinCss() {
   if (typeof document === "undefined" || document.getElementById("wf-origin-pin-css")) return;
   const st = document.createElement("style");
@@ -115,31 +144,30 @@ function ensureOriginPinCss() {
 // source — a bilinear upscale, which is the blur and the doubled-looking edge
 // the owner photographed (the 2.4px white stroke smeared over the offset drop
 // shadow). Author at the real device ratio instead of assuming 2.
-// v8.89 — 28x38 -> 34x46 (owner, 2026-08-29: "you cannot see the icon in
-// these"). The head is what had to grow: at 28px the white disc was 14.4px
-// across and the emoji inside it was drawn at 10px, then scaled to 0.9 by the
-// layer — about nine device-independent pixels of picture. Nothing is legible
-// at nine pixels.
-//
-// At 34 the head disc is 19px and the glyph 14px: roughly DOUBLE the drawn
-// area. The pin is still smaller than a fingertip and the layer still collides
-// and clusters exactly as before, so density is unchanged — this trades white
-// space inside the pin for a picture, not screen space for pins.
-const PIN_W = 34, PIN_H = 46;
+const PIN_W = 28, PIN_H = 38;
 const PIN_DPR = (() => {
   try {
     const d = typeof window !== "undefined" ? window.devicePixelRatio : 2;
     return Math.max(2, Math.min(3, Math.ceil(d || 2)));
   } catch (e) { return 2; }
 })();
-// Shared geometry and white category symbols also power Apple maps and legends.
-function drawPinImageData(color, { selected = false, glyph = null, kind = "glyph" } = {}) {
+function drawPinImageData(color, { selected = false } = {}) {
   const W = PIN_W * PIN_DPR, H = PIN_H * PIN_DPR;
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext("2d");
   g.scale(PIN_DPR, PIN_DPR);
-  paintMapPin(g, glyph || "other", selected);
+  // Teardrop: head circle r≈10 centred at (14,12), tip at (14,36).
+  const path = new Path2D("M14 36 C 9.2 27.5 4 21.5 4 12.6 A 10 10 0 1 1 24 12.6 C 24 21.5 18.8 27.5 14 36 Z");
+  g.shadowColor = "rgba(15,23,35,.38)"; g.shadowBlur = 3.5; g.shadowOffsetY = 1.5;
+  g.fillStyle = selected ? "#F97316" : color;
+  g.fill(path);
+  g.shadowColor = "transparent";
+  g.lineWidth = selected ? 2.4 : 2;
+  g.strokeStyle = "#FFFFFF";
+  g.stroke(path);
+  g.beginPath(); g.arc(14, 12.6, selected ? 4.6 : 3.9, 0, Math.PI * 2);
+  g.fillStyle = "#FFFFFF"; g.fill();
   return g.getImageData(0, 0, W, H);
 }
 function ensurePinImage(map, key, color, opts) {
@@ -151,30 +179,48 @@ function ensurePinImage(map, key, color, opts) {
 function markerNode({ label, color, kind, selected }) {
   ensureOriginPinCss();
   const el = document.createElement("div");
-  el.setAttribute("aria-label", label);
-  if (kind === "origin") {
-    if (label === "Your location") return createLocationDotElement({ label });
-    el.setAttribute("role", "img");
-    el.style.cssText = "width:34px;height:46px;pointer-events:none;position:relative;";
-    el.className = "wf-origin-pin";
-    el.innerHTML = mapPinSvg("other");
-    return el;
-  }
   el.setAttribute("role", "button");
   el.tabIndex = 0;
-  if (kind === "event") {
-    el.style.cssText = "width:34px;height:46px;cursor:pointer;position:relative;";
-    el.className = "wf-event-pin";
-    el.innerHTML = mapPinSvg("shows");
+  el.setAttribute("aria-label", label);
+  if (kind === "origin" || kind === "event") {
+    // TICKET 4b — THE USER IS THE WAYFIND PIN.
+    //
+    // It was drawn as a generic pin in the same visual language as places, so
+    // the user's own position read as a search result. Now it is the brand mark
+    // itself (public/brand/wayfind-pin.svg — 32x36, gradient, transparent
+    // centre, no glow halo baked in).
+    //
+    // OUTLINE PIN = YOU. FILLED CIRCLE WITH A RANK = SOMEWHERE WE RECOMMEND.
+    // The two vocabularies must never converge; that is the whole point.
+    //
+    // anchor:"bottom" on the Marker puts the element's BOTTOM EDGE on the
+    // coordinate, so the pin's tip lands on the true position rather than its
+    // centre — verified against a known lat/lng, not by eye.
+    if (kind === "origin") {
+      el.style.cssText = "width:30px;height:34px;cursor:pointer;position:relative;";
+      el.innerHTML =
+        // Ground shadow, so it sits ON the map instead of floating above it.
+        '<span aria-hidden="true" style="position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:15px;height:5px;border-radius:50%;background:rgba(15,23,35,.34);filter:blur(1.5px)"></span>' +
+        '<img src="/brand/wayfind-pin-neon.svg" alt="" width="30" height="36" class="wf-origin-pin" style="display:block;width:30px;height:36px;position:relative;filter:drop-shadow(0 0 6px rgba(252,95,6,.8)) drop-shadow(0 2px 3px rgba(15,23,35,.3))" />';
+      return el;
+    }
+    const w = 26, h = 34;
+    el.style.cssText = "width:" + w + "px;height:" + h + "px;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4));" + (selected ? "filter:drop-shadow(0 4px 8px rgba(0,0,0,.4)) drop-shadow(0 0 0 3px rgba(255,255,255,.35));" : "");
+    el.innerHTML = WF_EVENT_PIN_SVG;   // origin returned above; only events reach here
     return el;
   }
-
-  el.style.cssText = "width:34px;height:46px;cursor:pointer;";
-  el.innerHTML = mapPinSvg("other", { selected: !!selected });
+  el.style.cssText = [
+    "width:34px", "height:34px", "border-radius:50%", "border:2px solid rgba(255,255,255,.96)",
+    "background:" + color,
+    "box-shadow:0 5px 14px rgba(0,0,0,.34),0 0 " + (selected ? "4px" : "2px") + " rgba(255,255,255,.2)",
+    "color:#fff;font:800 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
+    "display:grid;place-items:center;padding:0;cursor:pointer",
+  ].join(";");
+  el.textContent = label.replace(/^\D*(\d+).*$/, "$1");
   return el;
 }
 
-export default function MapView({ places, center, category, deviceLoc, onSelect, onSelectCluster = null, events, onSelectEvent, focus, fit, rings, compact = false, styleMode = "bright", onRetry, selectedId = null, onAreaChange = null, onViewportChange = null, showOrigin = true }) {
+export default function MapView({ places, center, category, deviceLoc, onSelect, events, onSelectEvent, focus, fit, rings, compact = false, styleMode = "bright", onRetry, selectedId = null, onAreaChange = null }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -182,13 +228,12 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
   // v7.17 — "Search this area": the moveend listener is registered once, so
   // the live origin and callback ride refs rather than stale closures.
   const searchOriginRef = useRef(null);
-  const fitSettleRef = useRef(null); // lib/mapExplorer.js createFitSettleTracker — a list fit is not a pan
-  if (!fitSettleRef.current) fitSettleRef.current = createFitSettleTracker();
   const onAreaChangeRef = useRef(null);
-  const onViewportChangeRef = useRef(null);
-  const onSelectClusterRef = useRef(null);
-  onSelectClusterRef.current = onSelectCluster;
   const placesByIdRef = useRef(new Map());
+  // Owner ask: the map should default to the zoomed-out 5/10/30mi ring set
+  // (see MAP_DEFAULT_ZOOM above) rather than starting on 5/10/15mi and
+  // waiting for a zoom event to correct it.
+  const ringZoomedOutRef = useRef(!!rings);
   const [failed, setFailed] = useState(false);
 
   const clearMarkers = () => {
@@ -196,9 +241,8 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
     markersRef.current = [];
   };
 
-  searchOriginRef.current = center || deviceLoc || null;
+  searchOriginRef.current = deviceLoc || center || null;
   onAreaChangeRef.current = onAreaChange;
-  onViewportChangeRef.current = onViewportChange;
 
   const redraw = () => {
     const map = mapRef.current;
@@ -207,70 +251,26 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
     const bounds = new LngLatBounds();
     // v7.16 — the owner called the old top-10/24 cap "thin… a lazy get
     // strategy". The pool is ALREADY fetched and ranked (no new API cost);
-    // small pins can carry real density, so the map used to show up to 60.
-    //
-    // 2026-09-23 — THAT CAP IS GONE. The pin layer is a clustered GeoJSON
-    // source (wf-places / wf-place-clusters below), not one DOM marker per
-    // place, so hundreds of pins cost one setData call and cluster natively
-    // at zoomed-out levels — there was never a rendering reason for 60. The
-    // real reason to keep it was PARITY: the list this map sits beside can
-    // now page past 400 rows (server offset paging, lib/inventoryServe.js),
-    // and a map capped below the list's length would show fewer places than
-    // the cards under it claim exist — the same "confident partial" failure
-    // shape the read-side fix (Ryan's Coffee House, Parrish) exists to close,
-    // just on the map instead of the shelf. The map now draws every place the
-    // caller loaded; it is the caller's job to decide how many that is.
-    const ranked = (places || []).filter((p) => p && p.lat != null && p.lng != null);
-    const eventList = (events || []).filter((e) => e && eventMapPoint(e));
+    // small pins can carry real density, so the map now shows up to 60.
+    const ranked = (places || []).filter((p) => p && p.lat != null && p.lng != null).slice(0, 60);
+    const eventList = (events || []).filter((e) => e && e.lat != null && e.lng != null);
 
     const placeFeatures = [];
     placesByIdRef.current = new Map();
     ranked.forEach((place, index) => {
-      const family = eventMapFamily(place, category);
-      const color = pinCategory(family).color;
+      const categoryColor = { food: "#F97316", nightlife: "#A855F7", attractions: "#0EA5E9", family: "#14B8A6", hotels: "#6366F1", shopping: "#EC4899" }[category] || "#F97316";
+      const color = place.openNow === false ? "#64748B" : index === 0 ? "#FBBF24" : categoryColor;
       const id = String(place.id || `map-place-${index}`);
       placesByIdRef.current.set(id, place);
-      const rank = index + 1;
-      const sel = selectedId != null && String(id) === String(selectedId) ? 1 : 0;
-      // Every rank retains its category. Selection changes size, never category color.
-      const mark = { text: family, kind: "category" };
-      const img = pinImageKey(color, mark.text, !!sel);
-      placeFeatures.push({ type: "Feature", properties: {
-        id, rank, color, img, name: place.name || "Place",
-        // Carried so the pin can be described to a screen reader and so a
-        // future surface can read the same decision rather than re-deriving it.
-        mark: mark.text, markKind: mark.kind,
-        sel, anySel: selectedId != null ? 1 : 0,
-      }, geometry: { type: "Point", coordinates: [place.lng, place.lat] } });
+      placeFeatures.push({ type: "Feature", properties: { id, rank: index + 1, color, name: place.name || "Place", sel: selectedId != null && String(id) === String(selectedId) ? 1 : 0, anySel: selectedId != null ? 1 : 0 }, geometry: { type: "Point", coordinates: [place.lng, place.lat] } });
       bounds.extend([place.lng, place.lat]);
     });
-    // Register a sprite for every (colour x mark x selected) this frame uses,
-    // idempotently, BEFORE the data lands so no icon is ever missing. A
-    // screenful is typically 8-12 distinct images — still ONE symbol layer,
-    // which is the perf rule this file has kept for places since it was
-    // written (never N DOM markers).
-    for (const f of placeFeatures) {
-      const p = f.properties;
-      ensurePinImage(map, p.img, p.color, { selected: !!p.sel, glyph: p.mark, kind: p.markKind });
-    }
+    // Register a pin sprite for every color this frame uses (idempotent),
+    // plus the selected sprite, BEFORE the data lands so no icon is missing.
+    for (const f of placeFeatures) ensurePinImage(map, "wf-pin-" + f.properties.color, f.properties.color);
+    ensurePinImage(map, "wf-pin-sel", "#F97316", { selected: true });
     const placeSource = map.getSource("wf-places");
     if (placeSource) placeSource.setData({ type: "FeatureCollection", features: placeFeatures });
-    const selectedSource = map.getSource("wf-selected-pin");
-    if (selectedSource) {
-      const selFeatures = placeFeatures.filter((f) => f.properties.sel === 1);
-      selectedSource.setData({ type: "FeatureCollection", features: selFeatures });
-    }
-    // Diagnostic only, never a UI change — 2026-09-23. Lets a live check (or a
-    // person with devtools open) confirm the map's pin membership matches the
-    // list it sits beside for the same query/origin, without adding anything
-    // a reader can see. Best-effort: a page without `window` (SSR) or a
-    // hardened environment that blocks property writes must never break the
-    // render over this.
-    try {
-      if (typeof window !== "undefined") {
-        window.__wfMapPins = { ids: placeFeatures.map((f) => f.properties.id), at: Date.now() };
-      }
-    } catch (e) {}
     if (map.getLayer("wf-place-clusters")) {
       const clusterColor = { food: "#F97316", nightlife: "#A855F7", attractions: "#0EA5E9", family: "#14B8A6", hotels: "#6366F1", shopping: "#EC4899" }[category] || "#F97316";
       map.setPaintProperty("wf-place-clusters", "circle-stroke-color", clusterColor);
@@ -278,36 +278,23 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
     eventList.forEach((event) => {
       const node = markerNode({ label: event.venue || event.name || "Event", color: "#8B5CF6", kind: "event" });
       node.addEventListener("click", (e) => { e.stopPropagation(); onSelectEvent && onSelectEvent(event); });
-      node.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          onSelectEvent && onSelectEvent(event);
-        }
-      });
       markersRef.current.push(new Marker({ element: node, anchor: "bottom" }).setLngLat([event.lng, event.lat]).addTo(map));
       bounds.extend([event.lng, event.lat]);
     });
 
     const origin = deviceLoc || center;
-    // showOrigin=false — v8.94, the creator map. That surface has no search
-    // centre and no device fix: its `center` is a CENTROID computed from the
-    // creator's own pins purely so this map can be created at all (the init
-    // effect below is keyed on having one). Dropping an "origin" pin there
-    // would label a derived average as a place, which is the one thing a map
-    // must never do. The pin is a claim; only draw it when it is true.
-    if (showOrigin && origin && origin.lat != null && origin.lng != null) {
-      const node = markerNode({ label: deviceLoc ? "Your location" : "Search center", color: "#F97316", kind: "origin" });
-      markersRef.current.push(new Marker({ element: node, anchor: deviceLoc ? "center" : "bottom" }).setLngLat([origin.lng, origin.lat]).addTo(map));
+    if (origin && origin.lat != null && origin.lng != null) {
+      const node = markerNode({ label: deviceLoc ? "Your location" : "Search center", color: deviceLoc ? "#3B82F6" : "#F97316", kind: "origin" });
+      markersRef.current.push(new Marker({ element: node, anchor: "bottom" }).setLngLat([origin.lng, origin.lat]).addTo(map));
       if (fit) bounds.extend([origin.lng, origin.lat]);
     }
 
     const ringSource = map.getSource("wf-rings");
-    const ringData = origin && rings ? distanceRingData(origin, MAP_RING_MILES) : { type: "FeatureCollection", features: [] };
+    const ringMiles = ringZoomedOutRef.current ? MAP_RING_MILES_ZOOMED_OUT : MAP_RING_MILES;
+    const ringData = origin && rings ? distanceRingData(origin, ringMiles) : { type: "FeatureCollection", features: [] };
     if (ringSource) ringSource.setData(ringData);
 
-    if (!fit) fitSettleRef.current.endFit();
-    if (fit && !bounds.isEmpty()) { fitSettleRef.current.beginFit(); map.fitBounds(bounds, { padding: { top: 64, right: 36, bottom: 92, left: 36 }, maxZoom: ranked.length <= 1 ? 14 : 12, duration: 550 }); }
+    if (fit && !bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: 64, right: 36, bottom: 92, left: 36 }, maxZoom: ranked.length <= 1 ? 14 : 12, duration: 550 });
     else if (origin) {
       const originKey = `${Number(origin.lat).toFixed(5)}|${Number(origin.lng).toFixed(5)}`;
       if (originKey !== lastOriginRef.current) {
@@ -358,6 +345,7 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
       return undefined;
     }
     mapRef.current = map;
+    if (!compact) map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     // Watchdog: the blank-map bug above produced NO error event, so `failed`
     // never flipped and users saw an empty panel with no explanation. If the
     // style has not loaded well after any plausible slow-network load, show
@@ -434,8 +422,8 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
         });
       } catch (e) {}
       map.addSource("wf-places", { type: "geojson", cluster: true, clusterMaxZoom: 14, clusterRadius: 30, data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "wf-place-clusters", type: "circle", source: "wf-places", filter: ["has", "point_count"], paint: { "circle-color": "#0F172A", "circle-radius": ["step", ["get", "point_count"], 21, 10, 25, 20, 29], "circle-stroke-width": 2.5, "circle-stroke-color": "#F97316", "circle-opacity": .96 } });
-      map.addLayer({ id: "wf-place-cluster-count", type: "symbol", source: "wf-places", filter: ["has", "point_count"], layout: { "text-field": ["concat", ["get", "point_count_abbreviated"], " spots"], "text-size": 10.5, "text-allow-overlap": true }, paint: { "text-color": "#FFFFFF" } });
+      map.addLayer({ id: "wf-place-clusters", type: "circle", source: "wf-places", filter: ["has", "point_count"], paint: { "circle-color": "rgba(255,255,255,.97)", "circle-radius": ["step", ["get", "point_count"], 19, 10, 23, 20, 27], "circle-stroke-width": 3, "circle-stroke-color": "#F97316", "circle-opacity": .97 } });
+      map.addLayer({ id: "wf-place-cluster-count", type: "symbol", source: "wf-places", filter: ["has", "point_count"], layout: { "text-field": ["concat", ["get", "point_count_abbreviated"], " spots"], "text-size": 10.5, "text-allow-overlap": true }, paint: { "text-color": "#0B0F14" } });
       // v7.16 — GOOGLE-STYLE PIN SPRITES (see drawPinImageData above).
       // One symbol layer, tip-on-coordinate, small footprint, native
       // clustering. Score text/halo/pointer layers are gone: the score
@@ -444,97 +432,40 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
       // rest drop back so the card reads as anchored to ONE place.
       const OPACITY = ["case", ["==", ["get", "sel"], 1], 1, ["==", ["get", "anySel"], 1], .5, .97];
       map.addLayer({ id: "wf-place-pins", type: "symbol", source: "wf-places", filter: ["!", ["has", "point_count"]], layout: {
-        // v8.85 — the sprite key is resolved per feature (colour x mark x
-        // selected) rather than rebuilt in an expression, because the mark is
-        // now part of the identity of the image and a `concat` of an emoji
-        // into an image id is not something to rely on.
-        "icon-image": ["get", "img"],
+        "icon-image": ["case", ["==", ["get", "sel"], 1], "wf-pin-sel", ["concat", "wf-pin-", ["get", "color"]]],
         "icon-anchor": "bottom",
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
-        // The top five carry a numeral, so they need the room to read it; the
-        // rest sit back. 0.86 was tuned for a pin with a 4px dot in it.
-        "icon-size": ["case", ["==", ["get", "sel"], 1], 1.1, ["<=", ["get", "rank"], 5], 1.0, 0.88],
+        "icon-size": ["case", ["==", ["get", "sel"], 1], 1.18, ["==", ["get", "rank"], 1], 1, 0.86],
       }, paint: { "icon-opacity": OPACITY } });
-      map.addSource("wf-selected-pin", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "wf-selected-pin-layer", type: "symbol", source: "wf-selected-pin", maxzoom: 14.01, layout: {
-        "icon-image": ["get", "img"],
-        "icon-anchor": "bottom",
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-        "icon-size": 1.1,
-      }, paint: { "icon-opacity": 1 } });
       map.addSource("wf-rings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "wf-rings-glow", type: "line", source: "wf-rings", filter: ["==", ["get", "kind"], "ring"], paint: { "line-color": "#F97316", "line-width": 6, "line-opacity": .18 } });
       map.addLayer({ id: "wf-rings-line", type: "line", source: "wf-rings", filter: ["==", ["get", "kind"], "ring"], paint: { "line-color": "#FDBA74", "line-width": 1.6, "line-opacity": .82 } });
       map.addLayer({ id: "wf-rings-label", type: "symbol", source: "wf-rings", filter: ["==", ["get", "kind"], "label"], layout: { "text-field": ["get", "label"], "text-size": 12, "text-offset": [0, -.7], "text-allow-overlap": true }, paint: { "text-color": "#FFF7ED", "text-halo-color": "#111827", "text-halo-width": 2 } });
       redraw();
-      emitViewport();
     });
-    const emitViewport = () => {
-      const cb = onViewportChangeRef.current;
-      if (!cb) return;
-      try {
-        const b = map.getBounds();
-        cb({ north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() });
-      } catch (e) {}
-    };
-    map.on("moveend", (e) => {
-      emitViewport();
+    map.on("moveend", () => {
       const cb = onAreaChangeRef.current;
       if (!cb) return;
       try {
         const c = map.getCenter();
         const here = { lat: c.lat, lng: c.lng };
-        // MapLibre sets originalEvent only on a user gesture; a fitBounds settle has none.
-        cb(fitSettleRef.current.afterMove(here, searchOriginRef.current, !!(e && e.originalEvent)));
-      } catch (err) {}
+        cb(areaMoved(searchOriginRef.current, here) ? here : null);
+      } catch (e) {}
     });
     map.on("click", "wf-place-clusters", (event) => {
       const feature = event.features && event.features[0];
       const clusterId = feature && feature.properties && feature.properties.cluster_id;
       const source = map.getSource("wf-places");
       if (clusterId == null || !source || typeof source.getClusterExpansionZoom !== "function") return;
-      const expandCluster = () => source.getClusterExpansionZoom(clusterId).then((zoom) => map.easeTo({ center: feature.geometry.coordinates, zoom, duration: 420 })).catch(() => {});
-      if (typeof source.getClusterLeaves === "function") {
-        source.getClusterLeaves(clusterId, 40, 0).then((leaves) => {
-          if (Array.isArray(leaves) && leaves.length > 0) {
-            let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
-            const leafPlaces = [];
-            for (const lf of leaves) {
-              const c = lf && lf.geometry && lf.geometry.coordinates;
-              if (Array.isArray(c) && Number.isFinite(Number(c[1])) && Number.isFinite(Number(c[0]))) {
-                const lat = Number(c[1]), lng = Number(c[0]);
-                if (lat < minLat) minLat = lat;
-                if (lat > maxLat) maxLat = lat;
-                if (lng < minLng) minLng = lng;
-                if (lng > maxLng) maxLng = lng;
-              }
-              const id = lf?.properties?.id;
-              const p = id != null ? placesByIdRef.current.get(String(id)) : null;
-              if (p) leafPlaces.push(p);
-            }
-            const span = Number.isFinite(minLat) ? Math.max(maxLat - minLat, maxLng - minLng) : 0;
-            if (span <= 0.006 && leafPlaces.length > 1 && typeof onSelectClusterRef.current === "function") {
-              onSelectClusterRef.current(leafPlaces);
-              return;
-            }
-            if (span <= 1e-6 && leafPlaces[0] && onSelect) { onSelect(leafPlaces[0]); return; }
-          }
-          expandCluster();
-        }).catch(expandCluster);
-      } else {
-        expandCluster();
-      }
+      source.getClusterExpansionZoom(clusterId).then((zoom) => map.easeTo({ center: feature.geometry.coordinates, zoom, duration: 420 })).catch(() => {});
     });
-    for (const pinLayer of ["wf-place-pins", "wf-selected-pin-layer"]) {
-      map.on("click", pinLayer, (event) => {
-        const feature = event.features && event.features[0];
-        const place = feature && placesByIdRef.current.get(String(feature.properties && feature.properties.id));
-        if (place && onSelect) onSelect(place);
-      });
-    }
-    for (const layer of ["wf-place-clusters", "wf-place-pins", "wf-selected-pin-layer"]) {
+    map.on("click", "wf-place-pins", (event) => {
+      const feature = event.features && event.features[0];
+      const place = feature && placesByIdRef.current.get(String(feature.properties && feature.properties.id));
+      if (place && onSelect) onSelect(place);
+    });
+    for (const layer of ["wf-place-clusters", "wf-place-pins"]) {
       map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
     }
@@ -551,19 +482,43 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!(center && Number.isFinite(Number(center.lat)) && Number.isFinite(Number(center.lng)))]);
 
-  useEffect(() => { redraw(); }, [places, center, category, deviceLoc, events, fit, rings, selectedId, showOrigin]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { redraw(); }, [places, center, category, deviceLoc, events, fit, rings, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // v8.23.3 — the zoom-responsive ring-expansion effect was REMOVED here. It
-  // listened to every "zoom" event, debounced 120ms, and recomputed all the
-  // ring polygons whenever the reader crossed 9.5 — work that existed only to
-  // swap a 15mi ring for a 30mi one. With one fixed scale the rings are set
-  // once alongside the markers and never recomputed on zoom at all.
-
+  // Zoom-responsive ring expansion: when the user zooms out past
+  // RING_EXPAND_ZOOM_THRESHOLD, swap the 5/10/15mi rings for 5/10/30mi;
+  // swap back once they zoom back in. `zoom` fires continuously during a
+  // drag-zoom, so the handler itself is cheap (just reads map.getZoom())
+  // and only touches the source — recomputing the ring polygons — via a
+  // trailing debounce, and only when the threshold is actually crossed.
+  useEffect(() => {
+    const map = mapRef.current;
+    const origin = deviceLoc || center;
+    if (!map || !rings || !origin || origin.lat == null || origin.lng == null) return undefined;
+    let debounceId = null;
+    const applyRingsForZoom = () => {
+      const source = map.getSource("wf-rings");
+      if (!source) return;
+      const zoomedOut = map.getZoom() < RING_EXPAND_ZOOM_THRESHOLD;
+      if (zoomedOut === ringZoomedOutRef.current) return;
+      ringZoomedOutRef.current = zoomedOut;
+      source.setData(distanceRingData(origin, zoomedOut ? MAP_RING_MILES_ZOOMED_OUT : MAP_RING_MILES));
+    };
+    const onZoom = () => {
+      if (debounceId) clearTimeout(debounceId);
+      debounceId = setTimeout(applyRingsForZoom, 120);
+    };
+    map.on("zoom", onZoom);
+    if (map.isStyleLoaded()) applyRingsForZoom();
+    return () => {
+      if (debounceId) clearTimeout(debounceId);
+      map.off("zoom", onZoom);
+    };
+  }, [deviceLoc, center, rings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focus || focus.lat == null || focus.lng == null) return;
-    map.flyTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom(), 15), duration: 650, essential: true });
+    map.flyTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom(), 14), duration: 650, essential: true });
   }, [focus && focus.ts]);
 
   // v6.99 — 3D toggle: live-swap the style instead of remounting the whole
@@ -602,11 +557,7 @@ export default function MapView({ places, center, category, deviceLoc, onSelect,
         filter pass EVERY FRAME, and iOS commonly rasterizes filtered layers
         below device pixel ratio — which softened every pin as well as costing
         the frame budget. The 4% contrast lift is not worth either. */}
-    {((places || []).length > 0 || (events || []).length > 0) && <div aria-label="Map category legend" style={{ position: "absolute", top: 10, left: 10, right: 54, zIndex: 2, display: "flex", gap: 12, overflowX: "auto", overscrollBehaviorX: "contain", padding: "6px 10px", borderRadius: 12, background: "rgba(10,15,23,.88)", color: "#fff", fontSize: 12 }}>
-      {[...new Set((places || []).filter(p => p && p.lat != null && p.lng != null).slice(0, 60).map(p => eventMapFamily(p, category)))].map(family => <span key={family} style={{ display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}><MapCategoryPin family={family} height={28} />{pinCategory(family).label}</span>)}
-      {(events || []).length > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}><MapCategoryPin family="shows" height={28} />Events</span>}
-    </div>}
-    <div ref={containerRef} role="region" aria-label="Interactive 3D map" style={{ position: "absolute", inset: 0 }} />
+    <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", border: "1px solid rgba(15,23,42,.08)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.4)" }} />
   </div>;
 }

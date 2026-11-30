@@ -6,7 +6,7 @@
 // runtime (proven by the homepage card), so we fetch there.
 //
 // 2026-08-04 — THE HREF NO LONGER CARRIES THE PARTNER URL. This rendered
-// `href={t.url}`: the raw viator.com product link with `pid=P00320881` readable
+// `href={t.url}`: the raw viator.com product link with `pid=P00308545` readable
 // in view-source, on three live surfaces — /things-to-do/[city] and
 // /beaches/[city] (both via lib/landing.js) and /best-beaches/[metro]. Four
 // were sitting in the DOM of /things-to-do/parrish when this was found.
@@ -26,12 +26,13 @@
 // server-side (PROVIDERS.viator), so attribution is identical and the handoff
 // is ours.
 import { useEffect, useState } from "react";
-import SafeImg from "./SafeImg";
 import { wayfindScore } from "../../lib/google";
 import { toDisplayScore } from "../../lib/score";
 import { isPerfectScore } from "../../lib/lawfulOrder";
-import { prepareTourStripItems } from "../../lib/tourStripItems";
+import { rankExperiences } from "../../lib/experiencesData";
 import { commerceHref } from "../../lib/commerce";
+
+const WATER = /beach|dolphin|kayak|snorkel|boat|sail|paddle|jet ski|parasail|cruise|water|manatee|sunset/i;
 
 /**
  * THE href for a strip card. Exported so a guard can CALL it.
@@ -53,58 +54,28 @@ export function tourHref(t) {
   return commerceHref({ provider: "viator", offerId: code, surface: "tour_strip", contentId: code });
 }
 
-// SSR SEED (2026-09-29). `initialItems` is the server-prepared list
-// (lib/landingRails.js -> prepareTourStripItems over the same owned
-// wf_experiences read /api/experiences serves), so the "Book" links exist in the
-// crawlable HTML instead of appearing only after a client fetch. It is ONLY a
-// first-paint seed: the mount fetch below still runs and its answer wins, exactly
-// as before. A failed refresh keeps the seed rather than blanking the strip;
-// with no seed (server read failed / dark) behaviour is byte-for-byte the old
-// client-only path. Links are unchanged: tourHref -> /api/commerce/go.
-//
-// ONE OFFER, ONE SLOT (2026-10-01). The strip leaves out the viator products the
-// IntentPartnerPick rail on the same page ACTUALLY shows — never ones it was merely
-// expected to show ("an experience must not disappear from both locations").
-//   first render (server + hydration): `excludeCodes`, the server's prediction
-//     (lib/landingRails.js railViatorCodes), so the HTML is deduped and hydrates.
-//   after mount: the rail's visible go-links in the DOM, re-read by a
-//     MutationObserver whenever the page changes — rail empty, crashed, hidden,
-//     refreshed, reordered or navigated away -> the strip follows.
-// `initialItems` is the server's UN-excluded pool (up to 12) so a product the rail
-// does not show can come back even when the refresh fails; prepareTourStripItems
-// excludes, then caps at 4 (backfill). All excluded -> fewer than 2 -> strip hides.
-// Read from the DOM, not a pub/sub module: the latter cost the home route its
-// 498KB gz budget. Locked by scripts/test-landing-offer-dedupe-runtime.mjs.
-const RAIL_LINKS = '[data-commerce-owner="IntentPartnerPick"][href*="provider=viator&"]';
-export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initialItems, excludeCodes }) {
-  const seeded = Array.isArray(initialItems) && initialItems.length >= 2;
-  // { items }: the server pool until the refresh lands, then the raw /api/experiences body.
-  const [res, setRes] = useState(seeded ? { items: initialItems } : null);
-  const [shown, setShown] = useState(null); // offer ids the rail renders visibly; null until mounted
+export default function TourStrip({ lat, lng, title, subtitle, waterOnly }) {
+  const [items, setItems] = useState(null);
   useEffect(() => {
-    // A string, so an unchanged set is a no-op setState (no render loop).
-    const read = () => setShown([...document.querySelectorAll(RAIL_LINKS)].filter((a) => a.offsetParent !== null).map((a) => a.dataset.offerId).join());
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true }); // attributes: hidden/style/href changes
-    return () => mo.disconnect();
-  }, []);
-  const items = prepareTourStripItems(res, { waterOnly, excludeCodes: shown === null ? excludeCodes : shown.split(",") });
-  useEffect(() => {
-    if (!isFinite(lat)) { setRes({}); return; }
+    if (!isFinite(lat)) { setItems([]); return; }
     let dead = false;
     const q = new URLSearchParams({ lat: String(lat), lng: String(lng), mi: "60", cat: "all", limit: "12", page: "0" });
     fetch("/api/experiences?" + q.toString()).then((r) => (r.ok ? r.json() : null), () => null).then((res) => {
       if (dead) return;
-      if (!res && seeded) return; // failed refresh: keep the server-rendered seed
-      // Filter/dedupe/rank lives in lib/tourStripItems.js so the server seed and
-      // this refresh cannot diverge (t.code required; never the raw partner URL).
-      // The raw body is kept so a later rail change re-runs it with backfill.
-      setRes(res || {});
+      // `t.code` is now REQUIRED, because it is what the redirect resolves —
+      // a row without one cannot be linked at all, and the honest answer is to
+      // drop it rather than fall back to the raw partner URL. The pid check on
+      // the stored URL is kept as a completeness signal on the row itself, not
+      // because that URL is ever rendered.
+      let arr = (res && Array.isArray(res.items) ? res.items : []).filter((t) => t && t.url && /pid=/.test(t.url) && t.image && t.code);
+      if (waterOnly) arr = arr.filter((t) => WATER.test(t.title || ""));
+      const seen = new Set();
+      arr = rankExperiences(arr.filter((t) => { const k = (t.title || "").toLowerCase().slice(0, 40); if (seen.has(k)) return false; seen.add(k); return true; })).slice(0, 4);
+      setItems(arr);
     });
     return () => { dead = true; };
   }, [lat, lng, waterOnly]);
-  if (items.length < 2) return null;
+  if (items === null || items.length < 2) return null;
   return (
     <section style={{ background: "#0B0E15", border: "1px solid #1F2937", borderRadius: 16, padding: "16px 18px", margin: "24px 0 8px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 4 }}>
@@ -118,7 +89,7 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
           if (!href) return null; // no offer id, no link — never the raw partner URL
           return (
           <a key={t.code} href={href} target="_blank" rel="noopener sponsored nofollow" style={{ background: "#10141d", border: "1px solid #1F2937", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}>
-            <SafeImg src={t.image} alt="" loading="lazy" icon="🎟️" style={{ width: "100%", height: 92, objectFit: "cover", display: "block" }} />
+            <img src={t.image} alt="" loading="lazy" style={{ width: "100%", height: 92, objectFit: "cover", display: "block" }} />
             <div style={{ padding: "9px 11px 11px" }}>
               <div style={{ fontSize: 12.5, fontWeight: 750, color: "#F1F5F9", lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.title}</div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
@@ -131,6 +102,7 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
           );
         })}
       </div>
+      <p style={{ fontSize: 10, color: "#8B93A1", marginTop: 8 }}>Wayfind may earn a commission when you book through these links, at no extra cost to you. It never changes our rankings.</p>
     </section>
   );
 }

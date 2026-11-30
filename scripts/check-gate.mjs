@@ -13,14 +13,6 @@ const fail = (m) => { console.error("check-gate: FAIL — " + m); process.exit(1
 // same way check-libs.mjs runs the culture/guide libs).
 const tmp = mkdtempSync(join(tmpdir(), "wf-gate-"));
 copyFileSync(new URL("../lib/placeCategory.js", import.meta.url), join(tmp, "placeCategory.js"));
-// v8.18 — placeFilter now imports NATIONAL_QUICK_RX from lib/breakfast.js
-// (ONE national-chain veto for the browse Breakfast tab AND the rail).
-// breakfast.js is itself import-free, so the standalone property holds.
-copyFileSync(new URL("../lib/breakfast.js", import.meta.url), join(tmp, "breakfast.js"));
-// Morning menu identity is shared with the Breakfast poster.  Copy its real
-// module with the standalone gate rather than testing a stripped import graph.
-copyFileSync(new URL("../lib/morningIdentity.js", import.meta.url), join(tmp, "morningIdentity.js"));
-copyFileSync(new URL("../lib/cafeIdentity.js", import.meta.url), join(tmp, "cafeIdentity.js")); // placeFilter imports it (owner 2026-10-07 coffee-only cafés)
 copyFileSync(new URL("../lib/placeFilter.js", import.meta.url), join(tmp, "placeFilter.mjs"));
 const { placeAllowed } = await import(join(tmp, "placeFilter.mjs"));
 if (typeof placeAllowed !== "function") fail("placeAllowed not exported from lib/placeFilter.js");
@@ -45,11 +37,6 @@ const MUST_BLOCK = [
   ["food", "cafes", "Adobe Kava", ["tea_house", "coffee_shop", "cafe", "food_store", "store", "food"]],
   ["food", "breakfast", "Mad Hatter Kava", ["coffee_shop", "cafe", "food_store", "store"]],
   ["food", "cafes", "Cloud 9 Hookah Lounge", ["cafe", "lounge"]],
-  // v8.50 — Lunch is a midday meal. A breakfast-only cafe and a coffee shop
-  // are not the answer, even when they score well enough to lead unfiltered food.
-  ["food", "lunch", "Keke's Breakfast Cafe", ["breakfast_restaurant", "cafe"]],
-  ["food", "lunch", "Ryan's Coffee House", ["coffee_shop"]],
-  ["food", "lunch", "Pomegranate Frozen Yogurt", ["dessert_shop"]],
   ["attractions", "museums", "La Nails & Spa", ["nail_salon"]],
   ["attractions", "museums", "La Nails & Spa", []],           // even with no types, the name is enough
   ["attractions", "tours", "La Nails & Spa", []],
@@ -109,11 +96,6 @@ const MUST_BLOCK = [
   ["shopping", "all", "Orange Blossom Coffee", ["coffee_shop", "tea_house", "cafe", "food_store", "food"]],
   ["shopping", "all", "The Shop", ["auto_parts_store", "car_repair", "service", "store"]],
   ["nightlife", "all", "Habitat House Concerts", ["live_music_venue", "nature_preserve", "event_venue", "park"]],
-  // These fail SUB_ALLOW itself (no rainy/beach token). chipIdentity covers
-  // the museum-shaped leaks below — those regexes must not ride the homepage JS.
-  ["family", "rainy", "River Walk", ["park", "tourist_attraction"]],
-  ["family", "rainy", "Siesta Key Beach", ["beach"]],
-  ["attractions", "beaches", "Ca' d'Zan", ["museum", "tourist_attraction"]],
 ];
 for (const [cat, sub, name, types] of MUST_BLOCK) {
   if (placeAllowed(cat, sub, { name, types })) fail(`junk passed the gate: [${cat}:${sub}] ${name}`);
@@ -152,19 +134,6 @@ const MUST_PASS = [
   ["hotels", "all", "Southern Comfort Bed and Breakfast", ["lodging", "bed_and_breakfast"]],
   ["food", "breakfast", "The Breakfast House", ["restaurant", "breakfast_restaurant"]],
   ["food", "all", "First Watch", ["restaurant", "breakfast_restaurant"]],
-  ["food", "lunch", "S.O.B. Burgers", ["hamburger_restaurant"]],
-  ["food", "lunch", "Burger Culture Lutz", ["hamburger_restaurant"]],
-  // Morning identity is exclusive. With no primary type, a dual-service
-  // bakery/café resolves Café-first, so it cannot be a duplicate Breakfast
-  // assertion whose only difference is provider type order.
-  ["food", "dessert", "Peachey's Baking Co — Landings", ["donut_shop", "bakery", "coffee_shop"]],
-  ["food", "breakfast", "The Frog Pond SPB", ["breakfast_restaurant", "brunch_restaurant", "restaurant"]],
-  ["food", "breakfast", "The Frog Pond Downtown St. Petersburg", ["breakfast_restaurant", "brunch_restaurant"]],
-  ["food", "breakfast", "The Frog Pond North Redington Beach", ["breakfast_restaurant", "brunch_restaurant", "restaurant"]],
-  ["nightlife", "all", "Dive Cocktail Den", ["cocktail_bar", "bar"]],
-  ["nightlife", "speakeasy", "Dive Cocktail Den", ["cocktail_bar", "bar"]],
-  ["food", "lunch", "P J's Sandwich Shop", ["sandwich_shop"]],
-  ["food", "cafes", "Toasted Mango Cafe", ["cafe", "coffee_shop"]],
   ["nightlife", "all", "The Office Pub", ["bar", "pub"]],
   ["food", "all", "Buttermilk Handcrafted Food", ["restaurant"]],
   ["attractions", "outdoors", "Emerson Point Preserve", ["park", "tourist_attraction"]],
@@ -175,77 +144,8 @@ const MUST_PASS = [
   ["beach", "all", "Coquina Beach", ["beach"]],
   ["attractions", "outdoors", "Nathan Benderson Park", ["park"]],
   ["beach", "all", "Fort De Soto Park", ["park", "beach"]],
-  ["attractions", "museums", "Bishop Museum of Science and Nature", ["museum", "science_museum"]],
-  ["family", "rainy", "Bishop Museum of Science and Nature", ["museum", "science_museum"]],
-  ["family", "kids", "Kids Empire", ["amusement_center", "entertainment"]],
-  ["family", "toddlers", "Toddler Playground", ["playground", "park"]],
-  ["attractions", "beaches", "Siesta Key Beach", ["beach"]],
-  ["attractions", "beaches", "Fort De Soto Park", ["park", "beach"]],
 ];
 for (const [cat, sub, name, types] of MUST_PASS) {
   if (!placeAllowed(cat, sub, { name, types })) fail(`legit place wrongly killed: [${cat}:${sub}] ${name}`);
 }
-
-// 2026-10-07 OWNER ASK (lib/cafeIdentity.js): Cafés/Coffee are real coffee shops only. These three
-// used to be MUST_PASS under the broad morning identity; the intent "café rows are reachable"
-// is kept by Toasted Mango above, and these bakery / donut / no-coffee-evidence rows are now OUT.
-for (const [cat, sub, name, types] of [
-  ["food", "cafes", "Farmer's Milk Cafe & Bakery", ["cafe", "bakery", "coffee_shop"]],
-  ["food", "coffee", "Farmer's Milk Cafe & Bakery", ["cafe", "bakery", "coffee_shop"]],
-  ["food", "cafes", "Peachey's Baking Co — Landings", ["donut_shop", "bakery", "coffee_shop"]],
-  ["food", "cafes", "Campfired", ["cafe", "brunch_restaurant", "breakfast_restaurant"]],
-]) {
-  if (placeAllowed(cat, sub, { name, types })) fail(`strict café menu wrongly admitted: [${cat}:${sub}] ${name}`);
-}
-
-// Named CHIP_IDENTITY — server-side. These rows pass a loose SUB_ALLOW
-// (museum → rainy, nature → toddlers, escape → kids, key → beaches) and
-// must still fail the tapped chip. Do not copy these regexes into
-// placeFilter; that is homepage JS and the 496KB ratchet.
-const { chipIdentity } = await import(new URL("../lib/chipIdentity.js", import.meta.url));
-const CHIP_BLOCK = [
-  ["family", "rainy", "Ca' d'Zan", ["museum", "tourist_attraction"], "museum"],
-  ["family", "rainy", "Tibbals Learning Center & Circus Museum at The Ringling", ["museum"], "museum"],
-  ["attractions", "beaches", "Siesta Key Tennis Club", ["tennis_court"], "tennis_court"],
-  // Live Parrish screenshot, 2026-08-26. Both are filed category=beach in
-  // wf_inventory and BOTH reached the chip on the word "Beach" in their NAME:
-  // the pavilion carries no primary and no types beyond point_of_interest, the
-  // preserve is typed nature_preserve + park. A coarse inventory bucket is not
-  // identity. Real rows, verbatim from wf_inventory.
-  ["attractions", "beaches", "E.G. Simmons Beach Pavilion 12", ["point_of_interest", "establishment"], null],
-  ["attractions", "beaches", "Apollo Beach Preserve", ["nature_preserve", "tourist_attraction", "park"], "nature_preserve"],
-  ["attractions", "beaches", "Apollo Beach Marina", ["marina", "point_of_interest"], "marina"],
-  ["attractions", "beaches", "Apollo Beach Dog Park", ["dog_park", "park"], "dog_park"],
-  // 2026-08-29 owner pins: a Gulf Blvd breakfast room is not sit-on-sand,
-  // and a cocktail den is not a liquor store on Shopping.
-  ["attractions", "beaches", "The Frog Pond SPB", ["breakfast_restaurant", "brunch_restaurant", "restaurant"], "breakfast_restaurant"],
-  ["attractions", "beaches", "The Frog Pond North Redington Beach", ["breakfast_restaurant", "brunch_restaurant", "restaurant"], "breakfast_restaurant"],
-  ["shopping", "all", "Dive Cocktail Den", ["cocktail_bar", "bar"], "cocktail_bar"],
-  ["family", "kids", "Intense Escape", ["amusement_center"], "amusement_center"],
-  ["family", "toddlers", "Bishop Museum of Science and Nature", ["museum", "science_museum"], "museum"],
-];
-for (const [cat, sub, name, types, primaryType] of CHIP_BLOCK) {
-  if (chipIdentity(cat, sub, { name, types, primaryType, primary_type: primaryType })) {
-    fail(`chipIdentity leaked [${cat}:${sub}] ${name}`);
-  }
-}
-const CHIP_KEEP = [
-  ["family", "rainy", "Bishop Museum of Science and Nature", ["museum", "science_museum"], "museum"],
-  ["attractions", "museums", "Bishop Museum of Science and Nature", ["museum", "science_museum"], "museum"],
-  ["attractions", "beaches", "Siesta Key Beach", ["beach"], "beach"],
-  ["attractions", "beaches", "Fort De Soto Park", ["park", "beach"], "park"],
-  // The tightening above must not clip a real beach whose Google types are
-  // thin. Real row: primary_type beach, google_types [park, point_of_interest].
-  ["attractions", "beaches", "Fort De Soto Beach", ["park", "point_of_interest"], "beach"],
-  ["family", "kids", "Kids Empire", ["amusement_center", "entertainment"], "amusement_center"],
-  ["food", "breakfast", "The Frog Pond SPB", ["breakfast_restaurant", "brunch_restaurant", "restaurant"], "breakfast_restaurant"],
-  ["food", "breakfast", "The Frog Pond North Redington Beach", ["breakfast_restaurant", "brunch_restaurant", "restaurant"], "breakfast_restaurant"],
-  ["nightlife", "all", "Dive Cocktail Den", ["cocktail_bar", "bar"], "cocktail_bar"],
-];
-for (const [cat, sub, name, types, primaryType] of CHIP_KEEP) {
-  if (!chipIdentity(cat, sub, { name, types, primaryType, primary_type: primaryType })) {
-    fail(`chipIdentity wrongly killed [${cat}:${sub}] ${name}`);
-  }
-}
-
-console.log(`check-gate: OK — real module executed; ${MUST_BLOCK.length} junk fixtures blocked (incl. nail salon under Museums), ${MUST_PASS.length} legit fixtures pass, ${CHIP_BLOCK.length} chip-identity leaks blocked`);
+console.log(`check-gate: OK — real module executed; ${MUST_BLOCK.length} junk fixtures blocked (incl. nail salon under Museums), ${MUST_PASS.length} legit fixtures pass, all paths wired`);

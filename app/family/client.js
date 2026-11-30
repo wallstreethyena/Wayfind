@@ -1,6 +1,3 @@
 "use client";
-import FamilyDayPage from "../components/FamilyDayPage";
-
-export default function FamilyClient() {
-  return <FamilyDayPage />;
-}
+import IntentPageClient from "../components/IntentPageClient";
+export default function C() { return <IntentPageClient intent="family" />; }

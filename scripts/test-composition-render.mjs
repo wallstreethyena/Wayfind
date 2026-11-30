@@ -94,18 +94,8 @@ ok(!/Bradenton|Sarasota|Lakewood Ranch/.test(orl),
     .map((c) => String(c.business));
   ok(sarNames.length > 0,
     "GEO positive control has sarasota-metro nightout inventory to look for — an empty list would make the next assertion vacuous");
-  // Compare HTML with HTML: React escapes apostrophes and ampersands in a
-  // business name. The old raw-name probe failed on correctly rendered
-  // Gecko's Grill & Pub after the other regional offers expired.
-  const htmlName = (name) => render(createElement("span", null, name)).slice(6, -7);
-  ok(htmlName("Gecko's Grill & Pub") === "Gecko&#x27;s Grill &amp; Pub",
-    "name probe uses the same HTML escaping as the real component");
-  ok(sarNames.some((n) => n && sar.includes(htmlName(n))),
+  ok(sarNames.some((n) => n && sar.includes(n)),
     "GEO: the Sarasota strip MUST still show its own regional deals — the gate must not be a mute (positive control)");
-  // …and the escaping must not have turned the check into a tautology: a name
-  // that is NOT in the registry must still be absent from the strip.
-  ok(!sar.includes(htmlName("Bananas' Axe Cabana")) && !sar.includes("Bananas"),
-    "negative control: an Orlando business appears in the Sarasota strip — the escaped comparison matches too much");
 }
 // NO LOCATION: main's rule is that an unknown viewer does NOT filter — every
 // live deal for the intent shows. This test locks THAT, not a preference.
@@ -134,7 +124,7 @@ const places = [
 const pr = render(createElement(Blocks.PerfectRightNow, { picks, places, durablePlaces: [places[1], places[0]] }));
 ok(pr.includes("Right now"), "PerfectRightNow renders its heading when it has data");
 ok(pr.includes("Ortygia"), "PerfectRightNow renders the place NAME");
-ok(pr.includes("Open now") && !pr.includes("2.1 miles away"), "PerfectRightNow shows open status and never a search-origin distance without a device fix");
+ok(pr.includes("2.1 miles away"), "PerfectRightNow derives a current distance reason instead of trusting generic API copy");
 ok(/>1</.test(pr), "PerfectRightNow renders the rank number");
 ok(render(createElement(Blocks.PerfectRightNow, { picks: picks.slice(0, 1), places, durablePlaces: [places[1]] })) === "",
   "PerfectRightNow suppresses a single result because one card is not a shortlist");
@@ -147,7 +137,7 @@ ok(rail.includes("Top-rated experiences"), "ViatorRail renders its title");
 // t.url while its sibling wrapped the identical payload, so every booking from
 // that surface earned nothing.
 ok(/rel="noopener sponsored nofollow"/.test(rail), "ViatorRail keeps sponsored/nofollow affiliate rel metadata");
-ok(!/earn a commission/i.test(rail), "ViatorRail renders no inline commission disclosure (one footer disclosure plus one on true detail pages is the law now)");
+ok(/may earn a commission/.test(rail), "ViatorRail keeps the commission disclosure");
 // THE REVENUE HOLE. The UI must link to Wayfind's own redirect, not a partner
 // domain. That redirect records the click, validates the destination and keeps
 // click_id joinable through to provider_redirect_started.

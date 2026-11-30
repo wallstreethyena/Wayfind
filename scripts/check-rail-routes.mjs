@@ -15,7 +15,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RAILS, railArt, railArtSrcSet, railArtFallback, RAIL_TINT } from "../lib/rails.js";
 import { DAYPARTS, DAYPART_IDS, railHref, orderFor } from "../lib/dayparts.js";
-import { railSharePath } from "../lib/railShare.js";
 import { RAIL_SELECT } from "../lib/railSelect.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,17 +37,12 @@ function keysOf(file, constName) {
   const body = src.slice(open + 1, end);
   return new Set([...body.matchAll(/^\s*["']?([a-z0-9-]+)["']?\s*:/gim)].map((m) => m[1]));
 }
-// v8.99 (2026-09-06) — LANDING_CITIES's own literal moved to
-// lib/landingCities.js (a zero-import file DaypartRail.js, "use client", can
-// also read); lib/landing.js now only re-exports the name. Read the literal
-// from its new home.
-const CITIES = keysOf("lib/landingCities.js", "export const LANDING_CITIES");
+const CITIES = keysOf("lib/landing.js", "export const LANDING_CITIES");
 const METROS = keysOf("lib/beaches.js", "export const BEACH_METROS");
 
 /** Resolve a URL path to a page file, honouring [param] segments. */
 function routeExists(urlPath) {
-  const pathname = new URL(urlPath, "https://www.gowayfind.com").pathname;
-  const segs = pathname.split("/").filter(Boolean);
+  const segs = urlPath.split("/").filter(Boolean);
   let dir = APP;
   for (const seg of segs) {
     const literal = path.join(dir, seg);
@@ -64,7 +58,6 @@ function routeExists(urlPath) {
 }
 
 const REGIONS = ["orlando", "fl", "other"];
-const INTENT_DOORWAY_RAILS = ["breakfast", "break", "birthday", "locals"];
 
 // 0. RAILS crosses the server/client boundary as a prop. A function anywhere in
 //    it throws at render — "Functions cannot be passed directly to Client
@@ -93,10 +86,7 @@ for (const r of RAILS) {
   axes.set(r.axis, r.id);
   if (!RAIL_TINT[r.id]) bad(`${r.id}: no tile tint`);
   if (!r.short || !r.sub || !r.cta || !r.title) bad(`${r.id}: missing card copy`);
-  // v8.66 — `drop: true` is the third rail kind: a curated in-component drop
-  // (chef testimony, the augtober fall pool). Its tile is a BUTTON — no href,
-  // no destination to check — and its list never comes from railSelect pools.
-  if (!r.guides && !r.list && !r.drop && !r.opensPage) bad(`${r.id}: neither a ranked list, the guides rail, a curated drop, nor an explicit page launch`);
+  if (!r.guides && !r.list) bad(`${r.id}: neither a ranked list nor the guides rail`);
   if (r.list && !RAIL_SELECT[r.id]) bad(`${r.id}: shows a list but lib/railSelect.js has no selector for it`);
   if (r.list && RAIL_SELECT[r.id] && !RAIL_SELECT[r.id].pools.length) bad(`${r.id}: selector reads no pools`);
 }
@@ -123,25 +113,17 @@ for (const r of RAILS) {
 }
 
 // 3. Destinations: the route exists AND the segment is a value it accepts.
-// Qualified poster anchors use the share doorway so alternate activation keeps
-// the poster intent instead of widening to all restaurants / things to do.
-for (const id of INTENT_DOORWAY_RAILS) {
-  const href = railSharePath(id);
-  if (href !== `/r/${id}`) bad(`${id}: poster doorway drifted to ${href}`);
-  if (!routeExists(href)) bad(`${id} -> ${href}: exact poster doorway has no route`);
-}
 for (const r of RAILS) {
   for (const region of REGIONS) {
     for (const city of [undefined, "parrish", "orlando", "tampa"]) {
       const href = railHref(r, region, city);
       if (!href) {
-        if (r.drop && !r.href) continue; // a drop rail's tile is a button — no destination exists to be wrong
         if (!city && r.href && ["/best-beaches", "/things-to-do", "/restaurants", "/nightlife"].includes(r.href)) continue;
         bad(`${r.id}: railHref returned nothing`);
         continue;
       }
       if (!routeExists(href)) { bad(`${r.id} -> ${href}: no such route`); continue; }
-      const segs = new URL(href, "https://www.gowayfind.com").pathname.split("/").filter(Boolean);
+      const segs = href.split("/").filter(Boolean);
       if (segs[0] === "best-beaches" && !METROS.has(segs[1])) bad(`${r.id} -> ${href}: "${segs[1]}" is not a BEACH_METROS key (200-indexable soft-404)`);
       // v8.3: /nightlife joined SEGMENTED when the homepage category tabs
       // became real links. Same closed key set, same failure mode, so it joins

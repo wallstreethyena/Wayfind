@@ -1,46 +1,29 @@
 // v4.23 — Viator exact-product redirect. Every "Book" click routes through
 // here; we resolve the query against the Viator Partner API and 302 the user
-// to the exact product page with affiliate attribution.
+// to the exact product page with affiliate attribution. If the API key is
+// missing or the lookup fails for any reason, we fall back to the tracked
+// search URL, so this can never be worse than the old behavior.
 //
 // v5.52 (BOOKING_INTEGRITY_DIAGNOSIS.md, Phase 1-3): "first region-token
 // match" is replaced with the same scored resolver used by
 // /api/viator/tours -- a candidate only redirects to a real product page if
-// it clears the hard invariant in lib/verifiedOffers.js.
-//
-// 2026-08-25 integrity lock: a failed Book resolve NEVER becomes
-// searchResults or the Viator homepage. Those pages are not Book. Honest
-// Search Viator is an explicit intent=search from experienceGoUrl. Book
-// fails closed to our own site.
+// it clears the hard invariant in lib/verifiedOffers.js. Anything that
+// doesn't falls back to the tracked search page (unchanged, and still
+// honest about not knowing rather than teleporting to a wrong product).
 export const runtime = "nodejs";
 
-import { countryFromHeaders, gpcFromHeaders } from "../../../../lib/adConsentRegion.js";
-import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js";
 import { randomUUID } from "node:crypto";
 import { resolveVerified } from "../../../../lib/bookingResolver.js";
 import { getFanoutCount, persistOffer } from "../../../../lib/verifiedOfferStore.js";
-import { captureServerInBackground, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
-import { commercePayload, sanitizeClientClickId } from "../../../../lib/commerce.js";
-import { withViatorTracking, viatorCampaign, viatorPageHint } from "../../../../lib/affiliates.js";
-import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
-import { FALLBACK } from "../../../../lib/commerceProviders.js";
-import { isCrawler, isInternalVerifier, isSyntheticMonitor } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, noStoreRedirect, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
-import {
-  chooseViatorGoLocation,
-  isDeniedViatorSku,
-  isViatorSearchOrHomeUrl,
-} from "../../../../lib/viatorIntegrity.js";
-
-export { sanitizeClientClickId };
-import { credential } from "../../../../lib/envPlaceholder.js";
-import { providerSpendAllow } from "../../../../lib/providerSpend.js";
-import { cget, cset } from "../../../../lib/serverCache.js";
-import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
+import { captureServer, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
+import { commercePayload } from "../../../../lib/commerce.js";
+import { withViatorTracking } from "../../../../lib/affiliates.js";
 
 // v4.29: bracket-notation env reads inside call time. Next inlines dot-access
 // process.env.NEXT_PUBLIC_* at build; bracket access forces a true runtime
 // lookup, so a value present in the runtime can never be baked out as "".
-const getKey = () => credential(process.env["VIATOR_API_KEY"]);
+const getKey = () => ((process.env["VIATOR_API_KEY"] || "").trim());
+const getPid = () => ((process.env["NEXT_PUBLIC_VIATOR_PID"] || "").trim());
 
 // Warm-instance memory cache: query -> { url, exp }. v2: the key is prefixed with
 // RESOLVER_VERSION so a resolver change (like this geo-whitelist) invalidates every
@@ -48,66 +31,13 @@ const getKey = () => credential(process.env["VIATOR_API_KEY"]);
 const mem = new Map();
 const RESOLVER_VERSION = "v2-geo-whitelist";
 const TTL = 3600 * 1000;
-// VIATOR SPEND PROTECTION (2026-10-29). Until today the ?q= Book 302 carried
-// public, s-maxage=3600 (60 on a fail): one Partner API search per unique
-// query per hour across ALL instances, enforced by the CDN (#196). The redirect
-// is now private, no-store so the classifier sees every request, and the same
-// protection moves to the RESOLVED URL: warm memory (above) plus the shared
-// wf_places_cache row (lib/serverCache.js) so a cold lambda reuses another's
-// answer. Same TTLs as the old edge cache: a product 1h, a miss 60s. The
-// monthly ledger (providerSpendAllow) is still the hard cap behind both.
-const NEG_TTL = 60 * 1000;
-const SHARED_PREFIX = "viator-go-resolve|";
-const SHARED_READ_TIMEOUT_MS = 400;
-async function sharedResolved(ck) {
-  try {
-    const hit = await Promise.race([
-      cget(SHARED_PREFIX + ck),
-      new Promise((r) => setTimeout(() => r(null), SHARED_READ_TIMEOUT_MS)),
-    ]);
-    if (!hit || hit.stale || !hit.v || typeof hit.v !== "object") return undefined;
-    return typeof hit.v.url === "string" && hit.v.url ? hit.v.url : null;
-  } catch { return undefined; }
-}
-async function remember(ck, url) {
-  const ttl = url ? TTL : NEG_TTL;
-  mem.set(ck, { url: url || null, exp: Date.now() + ttl });
-  try { await cset(SHARED_PREFIX + ck, { url: url || null }, ttl); } catch { /* best effort */ }
-}
 
 function searchFallback(q) {
-  const u = new URL("https://www.viator.com/searchResults/all");
-  u.searchParams.set("text", String(q || ""));
-  // Shared builder, not a hand-built query string. pid, mcid, and medium
-  // live in withViatorTracking (lib/affiliates.js / lib/viatorPid.js).
-  return withViatorTracking(u.toString());
-}
-
-// Every viator.com Location this route returns — exact product, honest
-// search, and a resolved Partner API productUrl — goes through the shared
-// builder. Fail-closed Locations stay on our origin: the builder would tag
-// any valid URL, including the homepage.
-function partnerLocation(location) {
-  const loc = String(location || "");
-  try {
-    const u = new URL(loc);
-    const host = u.hostname.toLowerCase();
-    if (host === "viator.com" || host.endsWith(".viator.com")) {
-      return withViatorTracking(u.toString()) || u.toString();
-    }
-  } catch { /* relative or unparseable: caller uses siteLocation */ }
-  return loc;
-}
-
-// Response.redirect requires an absolute URL. Book fail-closed is our own
-// origin, never a partner guess.
-function siteLocation(req, location) {
-  const loc = String(location || FALLBACK || "/");
-  try {
-    return new URL(loc, req.url).toString();
-  } catch {
-    return new URL("/", req.url).toString();
-  }
+  const t = encodeURIComponent(q);
+  const PID = getPid();
+  return PID
+    ? `https://www.viator.com/searchResults/all?text=${t}&pid=${encodeURIComponent(PID)}&mcid=42383&medium=link`
+    : `https://www.viator.com/searchResults/all?text=${t}`;
 }
 
 // EXACT-PRODUCT PASSTHROUGH (2026-07-31).
@@ -145,6 +75,14 @@ export function isValidViatorProduct(url) {
   } catch (e) { return false; }
 }
 
+// The client mints a click_id so its commerce_cta_clicked can be joined to this
+// redirect's provider_redirect_started. Accepted only in an opaque-id shape, so
+// a caller cannot inject punctuation into an analytics field.
+export function sanitizeClientClickId(v) {
+  const s = String(v || "").trim();
+  return /^[A-Za-z0-9_-]{8,64}$/.test(s) ? s : null;
+}
+
 function regionTokens(region) {
   return String(region || "").toLowerCase().split(/[,\s]+/).map((x) => x.trim()).filter((x) => x.length >= 4);
 }
@@ -160,15 +98,9 @@ async function resolveProduct(searchTerm, name, region, kind, placeId) {
   if (hit && hit.exp > Date.now()) return hit.url;
   const KEY = getKey();
   if (!KEY) return null;
-  const shared = await sharedResolved(ck);
-  if (shared !== undefined) {
-    mem.set(ck, { url: shared, exp: Date.now() + (shared ? TTL : NEG_TTL) });
-    return shared;
-  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
-    if (!(await providerSpendAllow("viator"))) return null;
     const res = await fetch("https://api.viator.com/partner/search/freetext", {
       method: "POST",
       signal: ctrl.signal,
@@ -192,14 +124,11 @@ async function resolveProduct(searchTerm, name, region, kind, placeId) {
     });
     if (!res.ok) {
       try { console.log(JSON.stringify({ tag: "booking_integrity_diag", route: "go", q: searchTerm, tokens, upstreamStatus: res.status, decision: "upstream_error" })); } catch (e) {}
-      await remember(ck, null);
       return null;
     }
     const data = await res.json();
     const results = data && data.products && Array.isArray(data.products.results) ? data.products.results : [];
-    const candidates = results.filter((r) => r && r.productUrl && r.title
-      && !isDeniedViatorSku(r.productCode || r.productUrl)
-      && !isViatorSearchOrHomeUrl(r.productUrl));
+    const candidates = results.filter((r) => r && r.productUrl && r.title);
     const fanoutByCode = {};
     await Promise.all(candidates.map(async (r) => {
       const key = r.productCode || r.productUrl;
@@ -221,14 +150,10 @@ async function resolveProduct(searchTerm, name, region, kind, placeId) {
         decision: offer ? "redirect_to_product" : "search_fallback",
       }));
     } catch (e) {}
-    if (!offer || isDeniedViatorSku(offer.productCode || offer.productUrl) || isViatorSearchOrHomeUrl(offer.productUrl)) {
-      await remember(ck, null);
-      return null;
-    }
+    if (!offer) return null;
     await persistOffer(offer);
-    // The Partner API productUrl is not trusted to carry our pid. GET stamps
-    // every viator.com Location through partnerLocation → withViatorTracking.
-    await remember(ck, offer.productUrl);
+    // productUrl from the affiliate API carries partner attribution already.
+    mem.set(ck, { url: offer.productUrl, exp: Date.now() + TTL });
     return offer.productUrl;
   } catch (e) {
     try { console.log(JSON.stringify({ tag: "booking_integrity_diag", route: "go", q: searchTerm, tokens, decision: "exception", error: String((e && e.message) || e).slice(0, 200) })); } catch (e2) {}
@@ -238,15 +163,7 @@ async function resolveProduct(searchTerm, name, region, kind, placeId) {
   }
 }
 
-// The product code at the end of a viator.com product path
-// (".../d663-5467OHEP" -> "5467OHEP"); null when the shape is unfamiliar.
-function viatorProductCode(raw) {
-  try {
-    const last = new URL(raw).pathname.split("/").filter(Boolean).pop() || "";
-    const m = last.match(/^d\d+-([A-Za-z0-9]+)$/);
-    return m ? m[1] : null;
-  } catch { return null; }
-}
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -279,10 +196,7 @@ export async function GET(req) {
   const rawProduct = (searchParams.get("product") || "").trim();
   const clientClickId = sanitizeClientClickId(searchParams.get("click_id"));
   const clickId = clientClickId || randomUUID();
-  // The visitor's PostHog id when the cookie is present; otherwise the click id,
-  // sent personless so a cookie-less click never becomes a new "visitor".
-  const cookieDistinctId = distinctIdFromCookies(req.headers.get("cookie"));
-  const distinctId = cookieDistinctId || clickId;
+  const distinctId = distinctIdFromCookies(req.headers.get("cookie")) || clickId;
 
   const baseProps = {
     provider: "viator",
@@ -296,211 +210,65 @@ export async function GET(req) {
     click_id: clickId,
   };
 
-  // Our own verifier scripts (WayfindVerify UA, bare node fetch) and synthetic
-  // monitors still get the real redirect; only the class changes so zero click rows write.
-  const synthTraffic = classifySyntheticTraffic(req);
-  let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
-  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const emit = (event, extra) => {
     try {
-      const props = commercePayload(event, { ...baseProps, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
-      captureServerInBackground(event, { distinctId, properties: props, headers: req.headers, personless: !cookieDistinctId });
+      const props = commercePayload(event, { ...baseProps, ...(extra || {}) });
+      captureServer(event, { distinctId, properties: props });
     } catch {}
   };
 
   const failAndRedirect = (reason, url) => {
     emit("provider_redirect_failed", { failure_reason: reason });
-    return noStoreRedirect(url, 302);
+    return Response.redirect(url, 302);
   };
 
-  // Refuse crawlers BEFORE resolving anything, matching /api/commerce/go,
-  // /api/hotels/go and /api/ticketmaster/go: no freetext search is even
-  // attempted, so a bot can never spend the Viator search-API ledger or mint
-  // an exact-product handoff. (2026-09-15 07:00Z: 94 provider_redirect_started
-  // in one hour, 106 IPs, desktop Chrome/Mac UAs, `q:`-prefixed offer ids —
-  // this route was the only /go route with no isCrawler gate.)
-  if (isCrawler(req.headers.get("user-agent"))) {
-    trafficClass = "crawler";
-    const chosen = chooseViatorGoLocation({ siteFallback: FALLBACK });
-    emit("provider_redirect_failed", { failure_reason: "crawler-refused", resolver_path: chosen.resolver_path });
-    return noStoreRedirect(siteLocation(req, chosen.location), 302);
-  }
-
-  // Prefetch / QA opt-in / burst: refused before any search or product handoff.
-  const traffic = await gateRedirectTraffic(req, {
-    offerKey: "viator:" + (rawProduct || placeId || q || "unknown"),
-    siteLocation: siteLocation(req, FALLBACK),
-    emitRefused: (extra) => emit("provider_redirect_refused", extra),
-  });
-  if (traffic.response) return traffic.response;
-
-  // The provider-health probe used to be public and made a real metered
-  // Partner API request. Operator health checks belong in authenticated
-  // command-center/cron surfaces, never in a customer redirect route.
+  // Diagnostic probe: booleans + upstream status only. Never echoes values.
   if (searchParams.get("probe") === "1") {
-    return Response.json({ error: "retired" }, { status: 410, headers: { "Cache-Control": "no-store" } });
+    const KEY = getKey();
+    let upstream = null;
+    if (KEY) {
+      try {
+        const r = await fetch("https://api.viator.com/partner/search/freetext", { method: "POST", headers: { "exp-api-key": KEY, "Accept": "application/json;version=2.0", "Accept-Language": "en-US", "Content-Type": "application/json" }, body: JSON.stringify({ searchTerm: "orlando tour", currency: "USD", searchTypes: [{ searchType: "PRODUCTS", pagination: { start: 1, count: 1 } }] }) });
+        upstream = r.status;
+      } catch (e) { upstream = "network_error"; }
+    }
+    return Response.json({ hasKey: !!KEY, keyLooksValid: KEY.length >= 20, hasPid: !!getPid(), upstreamStatus: upstream });
   }
-
-  const intent = (searchParams.get("intent") || "").trim();
 
   // EXACT PRODUCT. A curated pick already knows its destination, so there is
-  // nothing to resolve: re-apply attribution and hand off — unless the SKU
-  // is denylisted or the URL is a search/homepage pretending to be Book.
+  // nothing to resolve: re-apply attribution and hand off. This is the path that
+  // takes the bare viator.com href out of /culture/[metro]'s DOM.
   if (rawProduct) {
     if (isValidViatorProduct(rawProduct)) {
-      const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
-      const offerCode = viatorProductCode(rawProduct);
-      const chosen = chooseViatorGoLocation({
-        // Campaign from QUERY params only (surface + page + product code),
-        // never the Referer. (This 302 was CDN-cached per URL until
-        // 2026-10-29; it is no-store now, but the campaign stays a pure
-        // function of the URL so links stay reproducible and joinable.)
-        rawProduct: withViatorTracking(rawProduct, undefined, {
-          campaign: viatorCampaign({
-            page: pageHintVal,
-            surface,
-            offerId: offerCode,
-          }),
-        }) || rawProduct,
-        siteFallback: FALLBACK,
+      const dest = withViatorTracking(rawProduct) || rawProduct;
+      emit("provider_redirect_started", { offer_id: "product:" + rawProduct.slice(0, 120) });
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: dest,
+          // A curated product URL is stable, so it caches like a resolved one.
+          "Cache-Control": "public, s-maxage=3600, max-age=0",
+          "Referrer-Policy": "no-referrer",
+        },
       });
-      if (chosen.ok) {
-        let finalLocation = chosen.location;
-        if (trafficClass === "human") {
-          try {
-            const attributed = await attributedViatorDestination({
-              offerId: offerCode || placeId || "product",
-              destinationUrl: chosen.location,
-              pageHint: pageHintVal,
-              surface,
-              contentId: contentId || placeId,
-              clientClickId: clickId,
-              cookieHeader: req.headers.get("cookie") || "",
-              visitorCountry: countryFromHeaders(req.headers),
-              gpc: gpcFromHeaders(req.headers),
-              distinctId: cookieDistinctId || null,
-              trafficClass,
-            }, { headers: req.headers });
-            if (attributed && attributed.url) finalLocation = attributed.url;
-          } catch {}
-        }
-        emit("provider_redirect_started", { offer_id: "product:" + rawProduct.slice(0, 120), resolver_path: chosen.resolver_path });
-        return new Response(null, {
-          status: 302,
-          // private, no-store (2026-10-29): this used to be public,
-          // s-maxage=3600. That bought no Viator API spend (this branch makes
-          // no Partner API call) and let the edge replay the partner 302 to
-          // the next requester without running gateRedirectTraffic.
-          headers: noStoreHeaders({
-            Location: partnerLocation(finalLocation),
-            "Referrer-Policy": "no-referrer",
-          }),
-        });
-      }
-      emit("provider_redirect_failed", { failure_reason: chosen.reason, resolver_path: chosen.resolver_path });
-      return noStoreRedirect(siteLocation(req, chosen.location), 302);
     }
-    emit("provider_redirect_failed", { failure_reason: "invalid-product-url", resolver_path: "fail-closed" });
-    return noStoreRedirect(siteLocation(req, FALLBACK), 302);
+    // REFUSED. Never redirect to an unvalidated destination — that is the open
+    // redirect this route exists to not be. Report it, then fall through to the
+    // normal query flow so a user who clicked "book" still lands somewhere real.
+    emit("provider_redirect_failed", { failure_reason: "invalid-product-url" });
   }
 
-  // Honest Search Viator (intent=search). Book never uses this rung.
-  if (intent === "search") {
-    const term = q
-      ? (city && !q.toLowerCase().includes(city.toLowerCase()) ? `${q} ${city}` : q)
-      : (city ? "things to do in " + city : "");
-    const chosen = chooseViatorGoLocation({
-      intent: "search",
-      searchUrl: () => (term ? searchFallback(term) : null),
-      siteFallback: FALLBACK,
-    });
-    emit(chosen.ok ? "provider_redirect_started" : "provider_redirect_failed", {
-      failure_reason: chosen.ok ? undefined : chosen.reason,
-      resolver_path: chosen.resolver_path,
-    });
-    return noStoreRedirect(chosen.ok ? partnerLocation(chosen.location) : siteLocation(req, chosen.location), 302);
-  }
-
-  // BOOK. Missing query or a failed resolve used to 302 to searchResults /
-  // the Viator homepage and look like a product handoff. That is forbidden.
-  if (!q) {
-    const chosen = chooseViatorGoLocation({ siteFallback: FALLBACK });
-    emit("provider_redirect_failed", { failure_reason: "missing-query", resolver_path: chosen.resolver_path });
-    return noStoreRedirect(siteLocation(req, chosen.location), 302);
-  }
-
-  // OUR OWN SYNTHETIC MONITOR MUST NEVER SPEND THE METERED VIATOR LEDGER.
-  // This is the only remaining branch that reaches resolveProduct() ->
-  // providerSpendAllow("viator") + a real Partner API fetch — every other
-  // branch above (rawProduct, intent=search, missing-q) is free. Every
-  // rendered link the app actually builds for a Book CTA either carries
-  // ?product= (an exact-product passthrough, no spend) or ?intent=search
-  // (lib/affiliates.experienceGoUrl always appends it — the honest,
-  // non-spend search rung), so a bare ?q= WITHOUT either of those is not a
-  // shape any real page renders today. But scripts/lib/synthetic/scenarios.mjs's
-  // "book-links" scenario scrapes whatever /api/viator/go link it finds on a
-  // live page and fetches it directly from CI every 30 minutes
-  // (.github/workflows/synthetic-monitor.yml) — a future rail that ever
-  // rendered this exact shape would otherwise let a scheduled job silently
-  // spend 48 Partner API calls/day against a 1,000/month cap. This is a
-  // defense-in-depth backstop, not the primary fix — the scenario itself is
-  // ALSO changed to never pick this shape (see scenarios.mjs's book-links
-  // comment) — so this branch is not expected to fire from that scenario,
-  // only from a direct hit or a future regression.
-  //
-  // Failing closed here is the SAME outcome a genuine "no candidates found"
-  // resolve failure already produces for a human (chooseViatorGoLocation
-  // with a null resolvedProductUrl) — never searchResults, never the Viator
-  // homepage, per this file's own 2026-08-25 integrity lock above. Never
-  // checked for any other UA: a human's ?q= Book attempt always reaches
-  // resolveProduct(), same as before this change.
-  if (isSyntheticMonitor(req.headers.get("user-agent"))) {
-    const chosen = chooseViatorGoLocation({ siteFallback: FALLBACK });
-    emit("provider_redirect_failed", { failure_reason: "synthetic-monitor-search-skipped", resolver_path: chosen.resolver_path });
-    return noStoreRedirect(siteLocation(req, chosen.location), 302);
-  }
+  if (!q) return failAndRedirect("missing-query", "https://www.viator.com");
 
   const term = city && !q.toLowerCase().includes(city.toLowerCase()) ? `${q} ${city}` : q;
   const resolved = await resolveProduct(term, q, region, kind, placeId);
-  const chosen = chooseViatorGoLocation({
-    resolvedProductUrl: resolved,
-    siteFallback: FALLBACK,
-  });
+  const url = resolved || searchFallback(term);
 
-  let finalResolvedLocation = chosen.location;
-  if (chosen.ok && trafficClass === "human") {
-    try {
-      const attributed = await attributedViatorDestination({
-        offerId: viatorProductCode(chosen.location) || placeId || "resolved",
-        destinationUrl: chosen.location,
-        pageHint: viatorPageHint({ page: searchParams.get("page"), surface }),
-        surface,
-        contentId: contentId || placeId,
-        clientClickId: clickId,
-        cookieHeader: req.headers.get("cookie") || "",
-        visitorCountry: countryFromHeaders(req.headers),
-        gpc: gpcFromHeaders(req.headers),
-        distinctId: cookieDistinctId || null,
-        trafficClass,
-      });
-      if (attributed && attributed.url) finalResolvedLocation = attributed.url;
-    } catch {}
-  }
+  emit("provider_redirect_started");
 
-  emit(chosen.ok ? "provider_redirect_started" : "provider_redirect_failed", {
-    failure_reason: chosen.ok ? undefined : chosen.reason,
-    resolver_path: chosen.resolver_path,
-  });
-
-  // private, no-store (2026-10-29). The old edge cache (s-maxage 3600 on a
-  // product, 60 on a fail) existed to save Partner API spend (#196). That
-  // protection now lives in resolveProduct()'s cache of the RESOLVED URL
-  // (warm memory + the shared wf_places_cache row, same TTLs), never in a
-  // cached HTTP redirect the classifier cannot see.
-  return noStoreRedirect(chosen.ok ? partnerLocation(finalResolvedLocation) : siteLocation(req, chosen.location), 302, { "Referrer-Policy": "no-referrer" });
-}
-
-// HEAD is never a click (link checkers, unfurlers): 204, no event, no partner.
-export async function HEAD() {
-  return headResponse();
+  // v2: split the edge cache by outcome. A confirmed product is stable (1h); a search
+  // fallback caches only briefly (60s) so a wrong fallback never sticks and a fix (or
+  // a newly-eligible product) propagates fast. Browsers don't cache the 302.
+  const cache = resolved ? "public, s-maxage=3600, max-age=0" : "public, s-maxage=60, max-age=0";
+  return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": cache, "Referrer-Policy": "no-referrer" } });
 }

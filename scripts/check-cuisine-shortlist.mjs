@@ -13,9 +13,6 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { loadComponent } from "./lib/jsxLoad.mjs";
 
 let pass = 0;
 const fail = [];
@@ -26,17 +23,12 @@ const { resolveRowCta, secondaryCta, showsDisclosure, CTA_LABELS, directionsUrl 
 
 // ── 1. the ladder, every rung, in order ──────────────────────────────────
 const MAPS = "https://maps.example/x";
-// 2026-08-26 — the delivery rung is GONE with Uber Eats (owner directive:
-// permanently deleted). The ladder is deal > bookable > directions, and a
-// stray deliveryUrl argument from an un-migrated caller must be IGNORED, not
-// resurrected into a rung.
-const all = resolveRowCta({ deal: { url: "https://d" }, bookingUrl: "https://b", mapsUrl: MAPS });
+const all = resolveRowCta({ deal: { url: "https://d" }, bookingUrl: "https://b", deliveryUrl: "https://v", deliveryEarns: true, mapsUrl: MAPS });
 ok(all.type === "deal", `a deal outranks every other rung (got ${all.type})`);
-const noDeal = resolveRowCta({ bookingUrl: "https://b", mapsUrl: MAPS });
-ok(noDeal.type === "bookable", `bookable outranks directions (got ${noDeal.type})`);
-const stray = resolveRowCta({ deliveryUrl: "https://v", deliveryEarns: true, mapsUrl: MAPS });
-ok(stray.type === "directions", `a stray deliveryUrl from an un-migrated caller is ignored — the delivery rung stays deleted (got ${stray.type})`);
-ok(CTA_LABELS.delivery === undefined, "no delivery label survives the removal");
+const noDeal = resolveRowCta({ bookingUrl: "https://b", deliveryUrl: "https://v", deliveryEarns: true, mapsUrl: MAPS });
+ok(noDeal.type === "bookable", `bookable outranks delivery (got ${noDeal.type})`);
+const noBook = resolveRowCta({ deliveryUrl: "https://v", deliveryEarns: true, mapsUrl: MAPS });
+ok(noBook.type === "delivery", `delivery outranks directions (got ${noBook.type})`);
 const bare = resolveRowCta({ mapsUrl: MAPS });
 ok(bare.type === "directions" && bare.href === MAPS, "with every monetized rung dark, the row still offers directions — never a dead end");
 ok(resolveRowCta({}).type === "directions", "an empty row resolves rather than throwing");
@@ -47,15 +39,21 @@ for (const [k, label] of Object.entries(CTA_LABELS)) {
   ok(!/viator|uber|clipp|opentable|google/i.test(label), `${k} label names the action, not the partner ("${label}")`);
 }
 ok(CTA_LABELS.deal === "Claim the deal" && CTA_LABELS.bookable === "Reserve a table" &&
-   CTA_LABELS.directions === "Directions",
-   "the three labels match the signed spec exactly (delivery removed 2026-08-26)");
+   CTA_LABELS.delivery === "Order pickup" && CTA_LABELS.directions === "Directions",
+   "the four labels match the signed spec exactly");
 
 // ── 2. THE DISCLOSURE FOLLOWS THE MONEY ──────────────────────────────────
-const unpaid = resolveRowCta({ bookingUrl: null, mapsUrl: MAPS });
+// The subtlest failure on this page: "Order pickup" resolves to a real Uber Eats
+// destination but earns NOTHING while NEXT_PUBLIC_UBEREATS_TEMPLATE is unset.
+// Printing an FTC line under it would be a false statement to the user, and would
+// teach them the line is boilerplate rather than information.
+const unpaid = resolveRowCta({ deliveryUrl: "https://v", deliveryEarns: false, mapsUrl: MAPS });
+ok(unpaid.type === "delivery" && unpaid.monetized === false,
+  "an untracked delivery link is delivery-but-NOT-monetized");
 ok(showsDisclosure(unpaid) === false,
-  "a directions row shows NO disclosure — 'we may earn a commission' under a link that cannot earn is false");
-const paid = resolveRowCta({ bookingUrl: "https://b", mapsUrl: MAPS });
-ok(showsDisclosure(paid) === true, "a tracked bookable link does show the disclosure");
+  "…and shows NO disclosure — 'we may earn a commission' under a link that cannot earn is false");
+const paid = resolveRowCta({ deliveryUrl: "https://v", deliveryEarns: true, mapsUrl: MAPS });
+ok(showsDisclosure(paid) === true, "a TRACKED delivery link does show the disclosure");
 ok(showsDisclosure(resolveRowCta({ deal: { url: "https://d" }, mapsUrl: MAPS })) === true, "a deal shows the disclosure");
 ok(showsDisclosure(bare) === false, "a directions-only row shows no disclosure");
 // Red-prove the probe: if showsDisclosure returned a constant, the pair above
@@ -64,7 +62,7 @@ ok(showsDisclosure(paid) !== showsDisclosure(unpaid),
   "showsDisclosure DISCRIMINATES between a paid and an unpaid link — not a constant");
 
 // ── 3. the quiet secondary ───────────────────────────────────────────────
-ok(secondaryCta(noDeal, MAPS)?.type === "directions", "a monetized row still offers directions as the quiet secondary");
+ok(secondaryCta(noBook, MAPS)?.type === "directions", "a monetized row still offers directions as the quiet secondary");
 ok(secondaryCta(bare, MAPS) === null,
   "a directions-PRIMARY row does not repeat directions as its secondary — two identical buttons read as a bug");
 ok(typeof directionsUrl({ id: "p1", name: "X" }) === "string", "directions resolves to a URL");
@@ -80,26 +78,9 @@ const rows = rowsRaw.replace(/\/\*[\s\S]*?\*\//g, " ").split("\n").filter((l) =>
   .replace(/\{\/\*[\s\S]*?\*\/\}/g, " ");
 
 ok(/resolveRowCta\(/.test(page), "the page resolves each row's CTA through the ONE ladder");
-// The per-row "we may earn a commission" line was removed (owner,
-// 2026-09-23: no repeated inline commission lines under lists) — this is a
-// hub/list surface, not a true detail page, so the site's ONE footer
-// disclosure plus one line per detail page covers it now. showsDisclosure()
-// itself is still exercised and still discriminates paid vs. unpaid above;
-// only its render call site on this list is gone.
-ok(!/earn a commission/i.test(rows), "the rows render no inline commission disclosure (one footer disclosure plus one on true detail pages is the law now)");
-const CuisineListClient = (await loadComponent(path.resolve(R), path.resolve("."))).default;
-const fixtureCta = { type: "directions", label: "Directions", href: "https://maps.example/place", monetized: false, provider: null, offerId: null };
-const editorialHook = "Hand-folded soup dumplings and a glass-walled kitchen make the craft visible from every table.";
-const editorialMarkup = renderToStaticMarkup(React.createElement(CuisineListClient, {
-  metro: "sarasota",
-  cuisine: "dumplings",
-  places: [
-    { id: "with-editorial", name: "Dumpling House", rating: 4.8, reviews: 320, wfScore: 91, hook: editorialHook, cta: fixtureCta, secondary: null, deal: null },
-    { id: "without-editorial", name: "Second Restaurant", rating: 4.7, reviews: 210, wfScore: 89, hook: null, cta: fixtureCta, secondary: null, deal: null },
-  ],
-}));
-ok((editorialMarkup.match(/wf-place-card-take is-known-for/g) || []).length === 1 && editorialMarkup.includes(editorialHook.replace(/[.!?]+$/, "")),
-  "real editorial is delegated to IconicPlaceCard's known-for tier, while a row without editorial renders no take");
+ok(/showsDisclosure\(/.test(rows), "the rows gate the FTC line on showsDisclosure(), not on 'a CTA exists'");
+ok(/\{p\.hook \?/.test(rows),
+  "the 'Known for' line is CONDITIONAL on real editorial — measured coverage is ~22% of rows, and a placeholder would be invented prose");
 ok(!/Known for <b>\{?["'`]/.test(rows), "no hardcoded 'Known for' text");
 ok(/couponEndsLabel/.test(page), "the deal chip's expiry comes from couponEndsLabel — the REAL date");
 ok(!/Ends Aug 31|Ends Jul|Ends Sep/.test(page + rows), "no hardcoded expiry date anywhere (the mock's 'Ends Aug 31' is illustrative)");

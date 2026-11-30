@@ -1,32 +1,16 @@
 "use client";
-import CreatorVideoAction from "../CreatorVideoAction";
-import { creatorPostActionLabel } from "../../../lib/videoEmbed";
-import PlaceDistance, { usePlaceDistance } from "../PlaceDistance.js";
 // Extracted from app/home.js (G3, July 2026 decomposition). Render-only.
 // The place-detail bottom sheet — Wayfind's core, most-used UI surface.
 // Five helpers used exclusively here move in too (galleryBtn, InfoChip,
-// WorthTheDriveWidget, compass); why-picked body is lib/insightWhy.js.
-// everything else (including
+// WorthTheDriveWidget, compass, insightSane); everything else (including
 // betterAlternatives/similarPlaces/relatedPicks, which close over the
 // module-scope EXPERIENCES table) stays in home.js and flows through ctx,
 // same as every other extraction phase.
-import { pilotForPlace } from "../../../lib/beachPlanning";
-import { AFFILIATE_DISCLOSURE_TEXT, detailCreditCommissionLine } from "../../../lib/affiliateDisclosure.js";
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import { safeUrl } from "../../../lib/links.js";
-import AwardsRail from "../AwardsRail";
-import PlaceParkingMap from "../PlaceParkingMap.js";
-import useVenueNearby from "../useVenueNearby.js";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, directionsUrl, offerLabel, scoreLabel, stars, PlaceScoreChip, PriceBadge, TRENDING_POPULARITY_THRESHOLD } from "../kit";
 import { priceLevelOf } from "../../../lib/price";
-// v8.82 — the season travels with the share (see lib/fallSkin.fallShareLine).
-import { fallShareLine } from "../../../lib/fallSkin.js";
-import { siteTodayStr } from "../../../lib/siteTime";
 import { couponForPlace, couponIsLive, couponEndsLabel } from "../../../lib/coupons";
 import { eventWhenLabel } from "../../../lib/eventTime";
-import { detailLocationLine, localityFromFormattedAddress, placeHeaderLabel } from "../../../lib/locationHonesty.js";
-import { placeCity } from "../../../lib/placeCity.js";
 import * as Dining from "../../../lib/dining";
 import * as Ranking from "../../../lib/ranking";
 import * as Tags from "../../../lib/tags";
@@ -36,52 +20,15 @@ import { isNative, nativePickPhoto } from "../../../lib/native";
 import BookingCTA, { hasBookingCTA } from "../BookingCTA";
 import BookItLink from "../BookItLink";
 import { creatorVideosFor, PLATFORM, PLATFORM_RGB } from "../../../lib/creatorVideos";
-import { captionFor } from "../../../lib/creatorCaptions";
-import { resolveDetailCta, primaryCtaGap, CTA_GAP_REASONS, detailVerdict, detailCtaLabel, DETAIL_CTA_TYPES } from "../../../lib/detailCta";
-import { placeEvidence } from "../../../lib/bookingResolve";
+import { resolveDetailCta, detailVerdict, detailCtaLabel, DETAIL_CTA_TYPES } from "../../../lib/detailCta";
 import { emitCommerce, commerceHref, mintClickId } from "../../../lib/commerce";
-import { withClickId, isEarningGoHref } from "../../../lib/hubConversion";
 import { funnelProps } from "../../../lib/funnel";
 import { useCommerceImpression } from "../useCommerceImpression";
-import { nearbyTourListAllowed, placePartnerPick } from "../../../lib/placePartnerPicks";
-import { usePinQuarantine } from "../../../lib/pinQuarantine";
-import { useReserveEntry } from "../../../lib/reserveClient.js";
-import { openReserveSheet } from "../../../lib/reserveOpen.js";
+import { placePartnerPick } from "../../../lib/placePartnerPicks";
 import { pairsWellWith } from "../../../lib/pairsWellWith";
-import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
-import { detailNearbyPool, detailDistanceMi, DETAIL_NEARBY_RADIUS_MI } from "../../../lib/detailNearby.js";
 import { askShareIntent } from "../shareIntentSheet";
 import { placeKinds } from "../../../lib/dateInvite";
-import { hasRealPlacePhoto, detailHeroLayout } from "../../../lib/detailHero";
-import { PLACE_DETAIL_PHOTO_STANDARD } from "../../../lib/placeDetailPhotoStandard.js";
-import { railPhotoSrc } from "../../../lib/cardPhotoRequest.js";
-import CreatorPlaceCover from "../CreatorPlaceCover.js";
-import { acquireDetailPhoto, isLivePlaceId, detailGalleryPhotos, liveCreditFor } from "../../../lib/livePhoto";
-import PhotoCredit from "../PhotoCredit";
-import { editorialRequestQuery, carriedEditorial, hasSourcedEditorialFields } from "../../../lib/editorialLookup";
-import { whyWayfindPickedBody } from "../../../lib/insightWhy";
-import { isOwnerPick } from "../../../lib/ownerBump";
-import { ATTRACTION_DISCOVERY_IDS } from "../../../lib/tripAttractions.js";
-import CommunityFooter from "../CommunityFooter";
-import PlacePhotoContribution from "../PlacePhotoContribution";
-import { buildGamePlan, hydrateDetailHours, isVerifiedFreePlace } from "../../../lib/gamePlan.js";
-import { isMunicipalSplashOrPublicPark } from "../../../lib/ownedPlaceTruth.js";
-
-// An internal redirect can still be an affiliate handoff; origin is not the
-// sponsorship signal. Free operator offers retain ordinary link semantics.
-export function offerLinkRel(offer, href) {
-  return offer?.commerce || offer?.affiliate_url || isEarningGoHref(href)
-    ? "noreferrer sponsored nofollow" : "noreferrer";
-}
-
-// This rail brings the full shared place card with it. Keep that code outside
-// the homepage's eager detail bundle and request it only for plausible hotel
-// or flagship-attraction details; the server still verifies the exact ID.
-const TripConnections = dynamic(() => import("../TripConnections"), { ssr: false, loading: () => null });
-// Review quick take (2026-11-27): its own chunk, fetched only when the reviews panel opens.
-const ReviewSummary = dynamic(() => import("../ReviewSummary.js"), { ssr: false, loading: () => null });
-// Log your visit (2026-11-25). Lazy; the placeholder reserves the collapsed card's height so nothing below it moves when the chunk lands.
-const LogVisitCard = dynamic(() => import("../LogVisitCard"), { ssr: false, loading: () => <div aria-hidden="true" style={{ minHeight: 92, marginBottom: 14 }} /> });
+import { hasRealPlacePhoto, realPlacePhotoSrc } from "../../../lib/detailHero";
 
 // Community takes (v6.54, owner: "the review is capped on characters we
 // should be able to allow the user to have more characters and write it
@@ -129,7 +76,10 @@ function fmtBeachDay(d) {
 // food establishment...") instead of a real verdict. That must never reach a
 // user. Applied at render time so poisoned cache entries are neutralized too.
 function insightSane(t) {
-  return whyWayfindPickedBody({ why_wayfind_picked_this: t });
+  const x = String(t || "").trim();
+  if (!x) return "";
+  if (/not a (food|restaurant|dining)|food establishment|does not belong|browsing category|miscategor|wrong category|as an ai|i cannot|i can't|unable to (assess|evaluate)/i.test(x)) return "";
+  return x;
 }
 
 function WorthTheDriveWidget({ place, myVote, votes, onVote }) {
@@ -142,7 +92,7 @@ function WorthTheDriveWidget({ place, myVote, votes, onVote }) {
         <span style={{ fontSize: 22 }}>🚗</span>
         <div>
           <div style={{ fontSize: 15, fontWeight: 800, color: "#E2E8F0" }}>Worth the drive?</div>
-          <PlaceDistance place={place} suffix=" miles from you — weigh in" style={{ display: "block", fontSize: 12, color: "#64748B" }} />
+          {place.distMi != null && <div style={{ fontSize: 12, color: "#64748B" }}>{place.distMi.toFixed(1)} miles from you — weigh in</div>}
         </div>
       </div>
       {!hasVoted ? (
@@ -197,9 +147,9 @@ function WorthTheDriveWidget({ place, myVote, votes, onVote }) {
 // One aspect per card; the next peeks in and the dots track the swipe, so the
 // reader always sees there is more and what it is. Body is near-white and
 // regular-weight for readability.
-export function WayfindTakeRail({ editorial, alreadyShown = null }) {
+function WayfindTakeRail({ editorial }) {
   const railRef = useRef(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [active, setActive] = useState(0);
   const SPEC = [
     ["why", "Why go", "🧭", C.accent], ["knownFor", "Known for", "⭐", C.gold],
     ["insiderMove", "Insider move", "🔑", C.gold], ["proMove", "Pro move", "⚡", C.green],
@@ -210,35 +160,18 @@ export function WayfindTakeRail({ editorial, alreadyShown = null }) {
     ["story", "The story", "📖", "#7DD3FC"], ["vibe", "Vibe check", "🎭", C.accent],
     ["funFact", "Fun fact", "💡", C.gold],
   ];
-  // Owner (2026-10-04): "don't waste the reader's time by saying the same
-  // thing over and over". A card whose text is already on the page (the "Why
-  // Wayfind picked this" block above renders editorial.why) or already in an
-  // earlier card is dropped, so each sentence shows once.
-  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const seen = new Set([norm(alreadyShown)].filter(Boolean));
-  const items = SPEC.map(([k, label, icon, color]) => ({ label, icon, color, body: editorial[k] }))
-    .filter((x) => { const n = norm(x.body); if (!n || seen.has(n)) return false; seen.add(n); return true; });
+  const items = SPEC.map(([k, label, icon, color]) => ({ label, icon, color, body: editorial[k] })).filter((x) => x.body);
   if (!items.length) return null;
-  const active = Math.min(activeIndex, items.length - 1);
   const multi = items.length > 1;
   const onScroll = () => {
     const el = railRef.current;
     const firstCard = el?.firstElementChild;
     if (!el || !firstCard) return;
     const w = firstCard.getBoundingClientRect().width + 12;
-    setActiveIndex(Math.max(0, Math.min(items.length - 1, Math.round(el.scrollLeft / w))));
-  };
-  const showCard = (index) => {
-    const el = railRef.current;
-    const card = el?.children[index];
-    if (!card) return;
-    el.scrollTo({
-      left: card.offsetLeft - el.firstElementChild.offsetLeft,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
+    setActive(Math.max(0, Math.min(items.length - 1, Math.round(el.scrollLeft / w))));
   };
   return (
-    <section aria-label="Wayfind editorial" style={{ marginBottom: 18, padding: "16px 0 14px", borderTop: "1px solid rgba(255,122,24,.22)", borderBottom: "1px solid rgba(255,255,255,.08)", background: "linear-gradient(180deg, rgba(255,122,24,.035), rgba(255,255,255,.012))" }}>
+    <section style={{ marginBottom: 18, padding: "16px 0 14px", borderTop: "1px solid rgba(255,122,24,.22)", borderBottom: "1px solid rgba(255,255,255,.08)", background: "linear-gradient(180deg, rgba(255,122,24,.035), rgba(255,255,255,.012))" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 12, padding: "0 2px" }}>
         <div>
           <div style={{ fontSize: 9.5, fontWeight: 900, color: C.accent, letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: 4 }}>Wayfind editorial</div>
@@ -246,7 +179,7 @@ export function WayfindTakeRail({ editorial, alreadyShown = null }) {
         </div>
           {multi ? <div style={{ flexShrink: 0, padding: "6px 9px", borderRadius: 999, border: "1px solid rgba(255,255,255,.12)", background: "rgba(8,12,18,.72)", fontSize: 10.5, fontWeight: 800, color: C.muted }}>{active + 1} / {items.length} · <span style={{ color: C.accent }}>Swipe →</span></div> : null}
       </div>
-      <div ref={railRef} onScroll={onScroll} style={{ display: "flex", gap: 12, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "0 2px 3px" }}>
+      <div ref={railRef} onScroll={onScroll} style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "0 2px 3px" }}>
         {items.map((it) => (
           <article key={it.label} style={{ position: "relative", overflow: "hidden", flex: multi ? "0 0 86%" : "0 0 100%", scrollSnapAlign: "start", background: "linear-gradient(145deg, rgba(28,34,44,.98), rgba(10,14,21,.96))", border: "1px solid rgba(255,255,255,.12)", borderRadius: 18, padding: "17px 18px 18px", minHeight: 126, boxSizing: "border-box", boxShadow: "0 14px 28px rgba(0,0,0,.22)" }}>
             <span aria-hidden="true" style={{ position: "absolute", inset: "0 auto 0 0", width: 3, background: `linear-gradient(180deg, ${it.color}, transparent 84%)` }} />
@@ -259,12 +192,8 @@ export function WayfindTakeRail({ editorial, alreadyShown = null }) {
         ))}
       </div>
       {multi ? (
-        <div role="group" aria-label="Editorial cards" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
-          {items.map((it, i) => (
-            <button key={it.label} type="button" aria-label={`Show ${it.label}`} aria-current={i === active ? "true" : undefined} title={it.label} onClick={() => showCard(i)} style={{ display: "grid", placeItems: "center", width: 24, height: 24, padding: 0, border: 0, borderRadius: 4, background: "transparent", cursor: "pointer" }}>
-              <span aria-hidden="true" style={{ width: i === active ? 20 : 5, height: 5, borderRadius: 999, background: i === active ? C.accent : "rgba(255,255,255,.35)", transition: "width .2s ease, background .2s ease" }} />
-            </button>
-          ))}
+        <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 11 }}>
+          {items.map((it, i) => (<span key={i} title={it.label} style={{ width: i === active ? 20 : 5, height: 5, borderRadius: 999, background: i === active ? C.accent : "rgba(255,255,255,.2)", transition: "width .2s ease, background .2s ease" }} />))}
         </div>
       ) : null}
     </section>
@@ -275,8 +204,8 @@ export function WayfindTakeRail({ editorial, alreadyShown = null }) {
 // any monetized action (tickets, rates, deals, tracked delivery).
 function FTCDisclosure() {
   return (
-    <div style={{ fontSize: 13, color: "#E6EDF3", margin: "7px 2px 0", textAlign: "center", lineHeight: 1.45 }}>
-      {AFFILIATE_DISCLOSURE_TEXT} It never changes our rankings.
+    <div style={{ fontSize: 10.5, color: C.muted, margin: "7px 2px 0", textAlign: "center" }}>
+      Wayfind may earn a commission when you book through this link, at no extra cost to you. It never changes our scores or rankings.
     </div>
   );
 }
@@ -291,110 +220,22 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
     fontSize: 14.5, fontWeight: 800, textDecoration: "none", display: "inline-flex", alignItems: "center",
     justifyContent: "center", gap: 8, whiteSpace: "nowrap", cursor: "pointer", border: "none", flex: 1,
   };
-  const earnClickId = useRef(null);
-  if (earnClickId.current === null) earnClickId.current = mintClickId();
-  const [earnHydrated, setEarnHydrated] = useState(false);
-  useEffect(() => { setEarnHydrated(true); }, []);
 
-  // v8.29.3 — AN EXACT, VERIFIED PRODUCT LINKS TO ITSELF (owner: "where is the
-  // viator link"). <BookingCTA> re-resolves the place from scratch, which is
-  // right when all we have is a category probe and wrong when lib/detailCta.js
-  // already matched this venue to one hand-verified product code — that match
-  // is what the place card promised, and it must be what the sheet delivers.
-  // Same commerceHref / mintClickId / emitCommerce shape and the same
-  // rel="sponsored noopener" as the card's ticket chip.
-  if (primaryCta.exact && primaryCta.href) {
-    // Stamp the client click_id onto the painted href after hydration.
-    // Trust 2026-08-25: the exact-pin Book on Shell Key had target=_blank
-    // and no click_id in the href — a same-tab hop through /api/commerce/go
-    // reminted and could not join provider_redirect_started. Same-tab native
-    // leave (founder P0); reuse the painted id, never remint on click.
-    const exactHref = earnHydrated ? withClickId(primaryCta.href, earnClickId.current) : primaryCta.href;
+  if (primaryCta.type === DETAIL_CTA_TYPES.tickets || primaryCta.type === DETAIL_CTA_TYPES.rates) {
     return (
-      <a
-        ref={ctaRef}
-        href={exactHref}
-        rel="sponsored noreferrer"
-        data-commerce-owner="PrimaryActionButton"
-        aria-label={`${primaryCta.product === "tour" ? "Tours" : primaryCta.product === "storage" ? "Luggage storage" : primaryCta.product === "transfer" ? "Transfers" : "Tickets"} for ${detail.name} via ${primaryCta.merchant}`}
-        title="Partner link. Wayfind may earn a commission; rankings never change."
-        style={style}
-        onClick={() => {
-          const clickId = earnClickId.current;
-          try { emitCommerce("commerce_cta_clicked", { surface: "detail_primary", provider: primaryCta.provider, merchant: primaryCta.merchant, offer_id: primaryCta.offerId, content_id: detail.id, click_id: clickId, disclosure_version: "partner-place-v1" }); } catch (err) {}
-          onClick();
-        }}
-      >
-        <span>{primaryCta.label}</span><span aria-hidden="true">↗</span>
-      </a>
-    );
-  }
-
-  // Wayfind table request: opens the lazy sheet when href is "#reserve"; verified external https:// reservation URLs fall through to the outbound <a> below.
-  if (primaryCta.type === DETAIL_CTA_TYPES.reserve && primaryCta.href === "#reserve") {
-    return (
-      <button ref={ctaRef} type="button" data-reserve-cta="1" data-reserve-lane={primaryCta.reserveLane || ""} aria-label={`${primaryCta.label} at ${detail.name}`} onClick={() => { onClick(); openReserveSheet(detail, { surface: "detail", lane: primaryCta.reserveLane }); }} style={style}>
-        <span>{primaryCta.label}</span>
-      </button>
-    );
-  }
-
-  if (primaryCta.monetized && (primaryCta.type === DETAIL_CTA_TYPES.tickets || primaryCta.type === DETAIL_CTA_TYPES.rates)) {
-    if (hasBookingCTA(detail, kind, viaTours, locName)) {
-      return (
-        <BookingCTA
-          variant="primary"
-          detail={detail}
-          kind={kind}
-          viaTours={viaTours}
-          logEvent={logEvent}
-          addReservation={addReservation}
-          openExternal={openExternal}
-          locName={locName}
-          label={primaryCta.label}
-          placeId={detail.id}
-          city={locName ? locName.split(",")[0] : ""}
-          onPrimaryClick={onClick}
-        />
-      );
-    }
-    const fallbackHref = primaryCta.mapsUrl || directionsUrl(detail) || detail.mapsUrl || "#";
-    const openFallback = (url) => { try { (openExternal || window.open)(url, "_blank", "noopener"); } catch (e) {} };
-    return (
-      <a ref={ctaRef} href={fallbackHref} target="_blank" rel="noreferrer" data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); onClick(); openFallback(fallbackHref); }} style={style}>
-        <span>{detailCtaLabel(DETAIL_CTA_TYPES.directions)}</span><span aria-hidden="true">↗</span>
-      </a>
-    );
-  }
-
-  // Founder P0: earning go-route hrefs (deals, etc.) are native same-tab.
-  // Directions / plan / menu / conditions are not Book — they keep the
-  // existing openExternal path and must not look like a commerce click.
-  const earningHref = (primaryCta.monetized && isEarningGoHref(primaryCta.href)) ? primaryCta.href : null;
-  if (earningHref) {
-    const href = earnHydrated ? withClickId(earningHref, earnClickId.current) : earningHref;
-    return (
-      <a
-        ref={ctaRef}
-        href={href}
-        rel="sponsored noreferrer"
-        data-commerce-owner="PrimaryActionButton"
-        onClick={() => {
-          try {
-            emitCommerce("commerce_cta_clicked", {
-              surface: "detail_primary",
-              provider: primaryCta.provider || null,
-              offer_id: primaryCta.offerId || detail.id || "unknown",
-              canonical_place_id: detail.id || null,
-              click_id: earnClickId.current,
-            });
-          } catch (e) {}
-          onClick();
-        }}
-        style={style}
-      >
-        <span>{primaryCta.label}</span><span aria-hidden="true">↗</span>
-      </a>
+      <BookingCTA
+        variant="primary"
+        detail={detail}
+        kind={kind}
+        viaTours={viaTours}
+        logEvent={logEvent}
+        addReservation={addReservation}
+        openExternal={openExternal}
+        locName={locName}
+        label={primaryCta.label}
+        placeId={detail.id}
+        city={locName ? locName.split(",")[0] : ""}
+      />
     );
   }
 
@@ -417,25 +258,10 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
   }
 
   return (
-    <a ref={ctaRef} href={primaryCta.href || primaryCta.mapsUrl || "#"} target="_blank" rel={primaryCta.monetized ? "sponsored noopener" : "noreferrer"} data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || primaryCta.href || primaryCta.mapsUrl; onClick(); open(live); }} style={style}>
+    <a ref={ctaRef} href={primaryCta.href || primaryCta.mapsUrl || "#"} target="_blank" rel={primaryCta.monetized ? "sponsored noopener" : "noreferrer"} onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || primaryCta.href || primaryCta.mapsUrl; onClick(); open(live); }} style={style}>
       <span>{primaryCta.label}</span><span aria-hidden="true">↗</span>
     </a>
   );
-}
-
-// Same first-party earning handoff and measurement used by other detail CTAs.
-function VacationRentalLink({ href, contentId, city }) {
-  const offerId = new URLSearchParams(href.split("?")[1]).get("offer");
-  const context = { surface: "detail_vacation_rentals", provider: "vrbo", merchant: "Vrbo", offer_id: offerId, content_id: contentId, city_id: city || null };
-  const impressionRef = useCommerceImpression(context);
-  return <div>
-    <a ref={impressionRef} href={href} rel="noreferrer sponsored" data-commerce-owner="VacationRentalLink" title="Partner link. Wayfind may earn a commission." onClick={(e) => {
-      const clickId = mintClickId();
-      e.currentTarget.href = withClickId(href, clickId);
-      try { emitCommerce("commerce_cta_clicked", { ...context, click_id: clickId }); } catch (err) {}
-    }} style={{ display: "block", textAlign: "center", fontSize: 12, fontWeight: 800, color: C.light, textDecoration: "none", margin: "8px 2px 0" }}>Prefer a whole place? Vacation rentals on Vrbo ↗</a>
-    <p style={{ margin: "6px 2px 0", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3", textAlign: "center" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
-  </div>;
 }
 
 // v6.72 — "Go now / wait" verdict pill rendered above the primary CTA.
@@ -446,168 +272,6 @@ function VerdictPill({ verdict }) {
       <span>{isGo ? "●" : "◐"}</span>
       <span>{verdict.text}</span>
     </div>
-  );
-}
-
-// Compact, truth-gated decision brief rendered directly below the action dock.
-// Shows up to 3 high-value rows immediately, tucks rows 4+ behind one tap, and
-// disappears completely when no verified decision rows exist.
-export function YourGamePlan({ plan, expanded, onToggleExpand, onOpenPlace, openExternal, isEvent, onTrip, onAddToItinerary, onAskSomeone, suppressVerdict = false }) {
-  if (!plan || !Array.isArray(plan.rows) || plan.rows.length === 0) return null;
-  const visibleRows = expanded ? plan.rows : plan.rows.slice(0, plan.visibleCount);
-  const vTone = plan.verdict ? plan.verdict.tone : null;
-  const runRowAction = (action) => {
-    if (!action) return;
-    if (action.type === "place" && action.place && typeof onOpenPlace === "function") {
-      onOpenPlace(action.place);
-      return;
-    }
-    if (action.type === "scroll_parking") {
-      try { document.getElementById("wf-place-parking-map")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" }); } catch (e) {}
-      return;
-    }
-    if (action.type === "url" && action.href) {
-      if (action.sameOrigin && typeof window !== "undefined") {
-        window.location.href = action.href;
-        return;
-      }
-      try { (openExternal || window.open)(action.href, "_blank", "noopener"); } catch (e) {}
-    }
-  };
-  return (
-    <section
-      data-game-plan
-      aria-label="Your Game Plan"
-      style={{
-        marginBottom: 16,
-        padding: "12px 14px 13px",
-        borderRadius: 15,
-        background: "linear-gradient(155deg, rgba(22,30,42,.96), rgba(11,16,24,.98))",
-        border: "1px solid rgba(255,255,255,.1)",
-        boxShadow: "0 10px 24px rgba(0,0,0,.18)",
-        minWidth: 0,
-        overflowWrap: "anywhere",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 9 }}>
-        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: "1.25px", textTransform: "uppercase", color: C.accent }}>Your Game Plan</span>
-        {plan.verdict && !suppressVerdict ? (
-          <span data-game-plan-verdict style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 750, color: vTone === "go" ? "#4ADE80" : "#FBBF24", lineHeight: 1.2 }}>
-            <span aria-hidden="true">{vTone === "go" ? "●" : "◐"}</span>
-            <span>{plan.verdict.text}</span>
-          </span>
-        ) : null}
-      </div>
-      <div>
-        {visibleRows.map((row, idx) => (
-          <div
-            key={row.key}
-            data-game-plan-row={row.key}
-            style={{
-              paddingTop: idx === 0 ? 0 : 8,
-              marginTop: idx === 0 ? 0 : 8,
-              borderTop: idx === 0 ? "none" : "1px solid rgba(255,255,255,.07)",
-              minWidth: 0,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 2 }}>
-              <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.7px", textTransform: "uppercase", color: C.muted }}>{row.label}</span>
-              {row.action ? (
-                <button
-                  type="button"
-                  data-game-plan-row-action={row.key}
-                  onClick={() => runRowAction(row.action)}
-                  style={{ background: "transparent", border: "none", padding: 0, color: C.accent, fontSize: 11.5, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}
-                >
-                  {row.action.label}
-                </button>
-              ) : null}
-            </div>
-            <div style={{ fontSize: 13.5, fontWeight: 550, color: "#E6EDF3", lineHeight: 1.42 }}>{row.text || row.value}</div>
-          </div>
-        ))}
-      </div>
-      {plan.hasMore ? (
-        <button
-          type="button"
-          data-game-plan-toggle
-          aria-expanded={expanded}
-          onClick={onToggleExpand}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-            marginTop: 9,
-            padding: "4px 0",
-            background: "transparent",
-            border: "none",
-            color: C.light,
-            fontSize: 12,
-            fontWeight: 750,
-            cursor: "pointer",
-          }}
-        >
-          <span>{expanded ? "Fewer details ▴" : `More before you go (${plan.hiddenCount}) ▾`}</span>
-        </button>
-      ) : null}
-      {!isEvent ? (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 11, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,.07)" }}>
-          <button
-            type="button"
-            data-game-plan-itinerary
-            onClick={onAddToItinerary}
-            aria-label={onTrip ? "On your itinerary" : "Add to itinerary"}
-            style={{
-              flex: "1 1 148px",
-              minWidth: 0,
-              minHeight: 38,
-              padding: "0 11px",
-              borderRadius: 10,
-              background: onTrip ? C.adim : "rgba(255,255,255,.04)",
-              border: `1px solid ${onTrip ? C.light : C.border}`,
-              color: onTrip ? C.light : C.text,
-              fontSize: 12,
-              fontWeight: 800,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 5,
-              whiteSpace: "nowrap",
-            }}
-          >
-            <span>{onTrip ? "✓ On itinerary" : "+ Add to itinerary"}</span>
-          </button>
-          <button
-            type="button"
-            data-game-plan-ask
-            onClick={onAskSomeone}
-            aria-label="Ask someone to go"
-            style={{
-              flex: "1 1 132px",
-              minWidth: 0,
-              minHeight: 38,
-              padding: "0 11px",
-              borderRadius: 10,
-              background: "rgba(255,255,255,.04)",
-              border: `1px solid ${C.border}`,
-              color: C.text,
-              fontSize: 12,
-              fontWeight: 750,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 5,
-              whiteSpace: "nowrap",
-            }}
-          >
-            <span aria-hidden="true">✉</span>
-            <span>Ask someone</span>
-          </button>
-        </div>
-      ) : null}
-    </section>
   );
 }
 
@@ -622,21 +286,20 @@ export function YourGamePlan({ plan, expanded, onToggleExpand, onOpenPlace, open
 // one invented for this rail. Tapping the row opens OUR detail page for that
 // place (consistent with every other nearby rail on this sheet); the pill is
 // the one monetized affordance, exactly like IconicPlaceCard's card.
-function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen, FallbackImg, ctaCity }) {
-  const commerceCtx = partner ? { surface: "detail_where_next", provider: partner.provider, merchant: partner.merchant, offer_id: partner.offerId, canonical_place_id: p.id, city_id: ctaCity || null } : null;
+function WhereToGoNextRow({ p, partner, openDetail, liveOpen, FallbackImg, ctaCity }) {
+  const commerceCtx = { surface: "detail_where_next", provider: partner.provider, merchant: partner.merchant, offer_id: partner.offerId, canonical_place_id: p.id, city_id: ctaCity || null };
   const impressionRef = useCommerceImpression(commerceCtx);
-  const baseHref = partner ? commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "detail_where_next", contentId: p.id }) : null;
+  const baseHref = commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "detail_where_next", contentId: p.id });
   return (
-    <div ref={impressionRef} style={{ display: "flex", gap: 12, alignItems: "center", background: "linear-gradient(145deg,rgba(25,31,41,.98),rgba(11,15,22,.98))", border: `1px solid ${C.border}`, borderRadius: 16, padding: 11, marginBottom: 9, boxShadow: "0 10px 24px rgba(0,0,0,.2)" }}>
-      <div onClick={() => openDetail(p)} style={{ display: "flex", gap: 12, alignItems: "center", flex: 1, minWidth: 0, cursor: "pointer" }}>
-        <FallbackImg src={railPhotoSrc(p)} icon="📍" style={{ width: 74, height: 74, borderRadius: 12, objectFit: "cover", flexShrink: 0 }} />
+    <div ref={impressionRef} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8 }}>
+      <div onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", flex: 1, minWidth: 0, cursor: "pointer" }}>
+        <FallbackImg src={p.photo} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
-          {reason ? <div style={{ fontSize: 12, color: C.light, fontWeight: 650, lineHeight: 1.35, marginTop: 3 }}>{reason}</div> : null}
           <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 2 }}>
             <PlaceScoreChip p={p} size={12} />
             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
-            <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
+            {p.distMi != null && <span style={{ fontSize: 11.5, color: C.muted }}>· {p.distMi.toFixed(1)} mi</span>}
           </div>
         </div>
       </div>
@@ -645,8 +308,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
           href={baseHref}
           target="_blank"
           rel="sponsored noopener"
-          data-commerce-owner="WhereToGoNextRow"
-          aria-label={`${partner.product === "tour" ? "Tours" : partner.product === "storage" ? "Luggage storage" : partner.product === "transfer" ? "Transfers" : "Tickets"} for ${p.name} via ${partner.merchant}`}
+          aria-label={`Tickets for ${p.name} via ${partner.merchant}`}
           title="Partner link. Wayfind may earn a commission; rankings never change."
           onClick={(e) => {
             e.stopPropagation();
@@ -656,7 +318,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
             try { emitCommerce("commerce_cta_clicked", { ...commerceCtx, click_id: clickId }); } catch (er) {}
           }}
           style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5, padding: "8px 12px", borderRadius: 10, background: C.adim, border: `1px solid ${C.border}`, color: "#FDBA74", textDecoration: "none", fontSize: 11.5, fontWeight: 800, whiteSpace: "nowrap" }}
-        >{partner.product === "tour" ? "🛶 Tours ↗" : partner.product === "storage" ? "🧳 Storage ↗" : partner.product === "transfer" ? "🚐 Transfers ↗" : "🎟️ Tickets ↗"}</a>
+        >🎟️ Tickets ↗</a>
       ) : (
         <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
       )}
@@ -664,196 +326,35 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
   );
 }
 
-export function detailFeedbackPath(detail) {
-  const id = String(detail && detail.id || "").trim();
-  return id ? "/p/" + encodeURIComponent(id) : "/p";
-}
-
 export default function DetailSheet({ ctx }) {
-  const { detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides, placeKind, isBeach, suggested, places, offers, locName, blurbs, blurbLine, liked, disliked, user, authReady, sheetDragStart, sheetDragMove, sheetDragEnd, quickSaveFavorite, isSaved, toggleLike, toggleDislike, addShared, giveawayMark, logEvent, openExternal, openCuisine, openExperience, openDetail, setAuthOpen, ticketUrl, formatEventDate, shareLink, showToast, dedupePlaces, primaryCategory, experienceBadges, Critter, FallbackImg, liveOpen, weather, isSharedPlaceArrival, isOnTrip, addToItinerary, BUILD_ID } = ctx;
-  const userDistance = usePlaceDistance(detail);
-  const venueNearby = useVenueNearby(detail, [...(suggested || []), ...(places || [])], !detail?._event);
-  const [lunchChallengeView, setLunchChallengeView] = useState(false);
-  useEffect(() => {
-    try {
-      const url = new URL(window.location.href);
-      const fromLunch = url.searchParams.get("challenge") === "lunch";
-      const openReview = fromLunch && url.searchParams.get("review") === "1";
-      setLunchChallengeView(fromLunch);
-      if (!openReview) return;
-      setCommentType("Review");
-      window.setTimeout(() => {
-        try { document.getElementById("wf-community-takes")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" }); } catch {}
-        try { noteRef.current?.focus({ preventScroll: true }); } catch {}
-      }, 450);
-      url.searchParams.delete("review");
-      window.history.replaceState({}, "", url.pathname + (url.search ? url.search : "") + url.hash);
-    } catch {}
-  }, [detail && detail.id, noteRef, setCommentType]);
+  const { detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, placeKind, isBeach, suggested, places, offers, locName, blurbs, blurbLine, liked, disliked, user, authReady, sheetDragStart, sheetDragMove, sheetDragEnd, quickSaveFavorite, isSaved, toggleLike, toggleDislike, addShared, giveawayMark, logEvent, openExternal, openCuisine, openExperience, openDetail, setAuthOpen, ticketUrl, formatEventDate, shareLink, showToast, dedupePlaces, primaryCategory, experienceBadges, Critter, FallbackImg, liveOpen, weather } = ctx;
 
   // v6.37 — the owner's editorial voice (Vibe Check / Why Go / Best Move),
   // fetched per opened place from /api/editorial so the 288-place data module
   // stays server-side (zero client-bundle bytes; same pattern as insider).
-  //
-  // Owner lock 2026-08-20: DETAIL is the exception to the list-surface events
-  // exclusion. Event-shaped cards (detail._event from Events Near You /
-  // openVenue) still fetch and still paint when the response has a sourced
-  // field. Unsourced stays empty-slot. No filler, no LLM-on-render.
-  const [editorial, setEditorial] = useState(() => (ctx.initialEditorial && hasSourcedEditorialFields(ctx.initialEditorial)) ? ctx.initialEditorial : carriedEditorial(detail));
-  const [curatedEvents, setCuratedEvents] = useState(() => Array.isArray(ctx.initialCuratedEvents) ? ctx.initialCuratedEvents : []);
-  const [firstPartyActions, setFirstPartyActions] = useState(() => ctx.initialFirstPartyActions || null);
-  const [ownedTruthMeta, setOwnedTruthMeta] = useState(() => ctx.initialOwnedTruthMeta || null);
-  const [editorialLoaded, setEditorialLoaded] = useState(false);
-  const [gamePlanExpanded, setGamePlanExpanded] = useState(false);
+  const [editorial, setEditorial] = useState(null);
   useEffect(() => {
     let dead = false;
-    setEditorial(carriedEditorial(detail));
-    setCuratedEvents([]);
-    setFirstPartyActions(null);
-    setOwnedTruthMeta(null);
-    setEditorialLoaded(false);
-    setGamePlanExpanded(false);
-    if (!detail) return;
-    const q = editorialRequestQuery(detail);
-    const apply = (ed, evs, fpa = null, truthMeta = null) => {
-      if (dead) return;
-      if (ed && hasSourcedEditorialFields(ed)) setEditorial(ed);
-      else setEditorial(carriedEditorial(detail));
-      setCuratedEvents(Array.isArray(evs) ? evs : []);
-      setFirstPartyActions(fpa && typeof fpa === "object" ? fpa : null);
-      setOwnedTruthMeta(truthMeta && (truthMeta.ownedHours || truthMeta.admissionTruth) ? truthMeta : null);
-      setEditorialLoaded(true);
-    };
-    if (!q) { apply(null, [], null, null); return; }
-    fetch("/api/editorial?" + q) // v6.42: place_id so a richer Atlas card wins; event/venue aliases ride in `also`
+    setEditorial(null);
+    const nm = detail && !detail._event ? detail.name : null;
+    if (!nm) return;
+    fetch("/api/editorial?name=" + encodeURIComponent(nm) + (detail.id ? "&id=" + encodeURIComponent(detail.id) : "")) // v6.42: pass place_id so a richer Atlas card (when one exists) wins over the name-keyed note
       .then((r) => r.json())
-      .then((j) => apply(
-        j && j.editorial,
-        j && j.curatedEvents,
-        j && j.firstPartyActions,
-        j ? { ownedHours: j.ownedHours || null, admissionTruth: j.admissionTruth || null } : null
-      ))
-      .catch(() => apply(null, [], null, null));
+      .then((j) => { if (!dead && j && j.editorial) setEditorial(j.editorial); })
+      .catch(() => {});
     return () => { dead = true; };
-  }, [detail && detail.id, detail && detail.name, detail && detail._event && detail._event.name]);
-
-  // 2026-09-02 (hijacked-domain incident): the venue website Google hands us
-  // is a third-party destination we have never read. It renders ONLY after
-  // /api/outbound/verdict has fetched and classified the page (cached 14d in
-  // wf_link_verdicts) and answered "alive". Quarantined / hijacked / parked /
-  // dead / unknown -> no button. safeUrl still runs first (the quarantine
-  // ledger short-circuits without a network call).
-  const effectiveEditorial = editorial || (detail && detail.editorial && hasSourcedEditorialFields(detail.editorial) ? detail.editorial : (detail ? carriedEditorial(detail) : null));
-  const effectiveEditorialForTruth = effectiveEditorial
-    ? (ownedTruthMeta ? { ...ownedTruthMeta, ...effectiveEditorial } : effectiveEditorial)
-    : (ownedTruthMeta && (ownedTruthMeta.ownedHours || ownedTruthMeta.admissionTruth) ? ownedTruthMeta : null);
-  const websiteCandidate = detailExtra ? safeUrl(detailExtra.website) : null;
-  const fpaSiteCandidate = firstPartyActions && firstPartyActions.officialWebsite ? safeUrl(firstPartyActions.officialWebsite.url) : null;
-  const fpaPrimaryCandidate = firstPartyActions ? safeUrl(
-    (firstPartyActions.ticket_url && firstPartyActions.ticket_url.url)
-    || (firstPartyActions.admission_url && firstPartyActions.admission_url.url)
-    || (firstPartyActions.reservation_url && firstPartyActions.reservation_url.url)
-    || (firstPartyActions.menu_url && firstPartyActions.menu_url.url)
-    || fpaSiteCandidate
-  ) : null;
-  const verdictTargetUrl = websiteCandidate || fpaPrimaryCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null);
-  const [websiteOk, setWebsiteOk] = useState(null); // null = pending / none
-  useEffect(() => {
-    setWebsiteOk(null);
-    if (!verdictTargetUrl) return undefined;
-    let dead = false;
-    const ctrl = new AbortController();
-    fetch("/api/outbound/verdict", {
-      method: "POST", signal: ctrl.signal,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: verdictTargetUrl, names: [detail && detail.name].filter(Boolean) }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v) => { if (!dead) setWebsiteOk(!!(v && v.ok)); })
-      .catch(() => { if (!dead) setWebsiteOk(false); });
-    return () => { dead = true; ctrl.abort(); };
-  }, [verdictTargetUrl, detail && detail.id]);
-  const websiteHref = websiteOk === true ? websiteCandidate : null;
-  const verifiedOfficialUrl = websiteOk === true
-    ? (websiteCandidate || fpaSiteCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null))
-    : (websiteOk !== false ? fpaSiteCandidate : null);
-  const verifiedFirstPartyActions = websiteOk !== false ? firstPartyActions : null;
-
-  // v6.31: open/closed must match the list card — compute live from the
-  // hours periods (hydrated with detailExtra.oh or owned editorial hours when
-  // the place arrived from wf_inventory without cached periods), never a stale cached openNow.
-  const hydratedDetail = hydrateDetailHours(detail, detailExtra, Date.now(), effectiveEditorialForTruth);
-  const rawOpenState = (typeof liveOpen === "function" ? (liveOpen(hydratedDetail) ?? liveOpen(detail)) : (detail && detail.openNow != null ? detail.openNow : null));
-  const curatedNotesList = detail && !detail._event && typeof wayfindNotes === "function" ? wayfindNotes(detail.name) : null;
-  const curatedObj = detail && typeof curatedNote === "function" ? curatedNote(detail) : null;
-  const curatedNoteText = curatedObj && Array.isArray(curatedObj.items)
-    ? curatedObj.items.map((it) => [it && it.head, it && it.body].filter(Boolean).join(": ")).filter(Boolean).join(" ")
-    : null;
+  }, [detail && detail.id]);
+  // v6.31: open/closed must match the list card exactly — compute live from the
+  // hours periods (never the stale cached openNow), so "Open" in the list can't
+  // become "Closed" in the sheet.
+  const openState = (typeof liveOpen === "function" ? liveOpen(detail) : (detail && detail.openNow != null ? detail.openNow : null));
 
   // v6.72 — detail-sheet CTA ladder (Kimi revenue lane). One primary action,
   // place-type-aware, with a live "go now / wait" verdict above it.
-  // LIVE QUARANTINE (2026-09-10). A pinned product that dies in the
-  // catalogue must stop painting a Book button without waiting for a
-  // deploy. The snapshot is always a usable catalog and quarantines
-  // nothing until the server has named a specific code dead, so passing
-  // it is unconditionally safe. Declared with the other top-level hooks,
-  // above every early return. See lib/pinQuarantine.js.
-  const pinQ = usePinQuarantine();
-  // "Reserve a table" parity with the place card: the same partner list decides both.
-  const reserveEntry = useReserveEntry(hydratedDetail);
-  const primaryCta = resolveDetailCta({
-    detail: hydratedDetail,
-    kind: placeKind(detail),
-    viaTours,
-    locName,
-    offers,
-    openState: rawOpenState,
-    catalog: pinQ,
-    websiteHref: verifiedOfficialUrl,
-    editorial: effectiveEditorialForTruth,
-    curatedNotes: curatedNotesList,
-    reserveLane: reserveEntry ? reserveEntry.lane : null,
-    firstPartyActions: verifiedFirstPartyActions,
-  });
-  const gamePlan = detail ? buildGamePlan({
-    detail: hydratedDetail,
-    detailExtra,
-    editorial: effectiveEditorialForTruth,
-    curatedEvents,
-    weather,
-    openState: rawOpenState,
-    insider,
-    primaryCta,
-    websiteHref: verifiedOfficialUrl,
-    curatedNotes: curatedNotesList,
-    curatedNoteText,
-    nearbyPlaces: venueNearby.places || [],
-    nearbyParking: venueNearby.parking || [],
-    viaTours,
-    offers,
-  }) : null;
-  const openState = (gamePlan && gamePlan.openState != null) ? gamePlan.openState : rawOpenState;
-  // The one disclosure line under the primary action. When it renders, the
-  // BookingCTA disclosure lower in the sheet stays off (one line per sheet).
-  const ftcNearPrimary = !!(detail && !detail._event && primaryCta && primaryCta.monetized && (primaryCta.exact || (primaryCta.type !== DETAIL_CTA_TYPES.tickets && primaryCta.type !== DETAIL_CTA_TYPES.rates)));
-  // Owner (2026-11-10): the commission line joins the photo credit directly
-  // under the detail photos, so it is read before the booking button. Same
-  // predicate as the near-button line; it names this sheet's own partner.
-  const creditCommission = ftcNearPrimary ? detailCreditCommissionLine(primaryCta.provider) : null;
-  const verdict = (gamePlan && gamePlan.verdict) || detailVerdict({
-    detail: hydratedDetail,
-    weather,
-    openState,
-    business: gamePlan && gamePlan.business,
-    hasIndoorBackup: Boolean(gamePlan && gamePlan.indoorBackup),
-  });
+  const primaryCta = resolveDetailCta({ detail, kind: placeKind(detail), viaTours, locName, offers, openState });
+  const verdict = detailVerdict({ detail, weather, openState });
   const ctaCategory = Dining.cuisineLabel(detail) || primaryCategory(detail) || placeKind(detail) || "";
-  // The place's own city first. The Viator search term, the list lookup and
-  // the commerce city are about THIS place, not about where the visitor is: a
-  // Parrish visitor opening an Orlando museum sent Viator "The Charles Hosmer
-  // Morse Museum of American Art Parrish" (live, 2026-11-11). The visitor's
-  // city stays the fallback for a place with no trustworthy city.
-  const ctaCity = placeCity(detail) || (locName ? locName.split(",")[0] : "");
+  const ctaCity = locName ? locName.split(",")[0] : "";
   const commerceCtx = primaryCta.monetized ? {
     ...funnelProps("commerce_impression", { metro: ctaCity, cuisine: ctaCategory, placeId: detail.id }),
     surface: "detail",
@@ -865,131 +366,26 @@ export default function DetailSheet({ ctx }) {
   // Guard event: if the ladder ever fails to produce a primary CTA, record it.
   useEffect(() => {
     if (!primaryCta || !primaryCta.type) {
-      try { logEvent("primary_cta_null", detail, { surface: "detail", gap_reason: "no_primary_cta", city: ctaCity, category: ctaCategory }); } catch (e) {}
+      try { logEvent("primary_cta_null", detail, { city: ctaCity, category: ctaCategory }); } catch (e) {}
     }
   }, [detail && detail.id, primaryCta, ctaCity, ctaCategory, logEvent]);
 
-  const primaryActionShownRef = useRef({ id: null, type: null });
-  useEffect(() => {
-    if (!detail || !detail.id || !primaryCta || !primaryCta.type) return;
-    const prev = primaryActionShownRef.current;
-    if (prev.id === detail.id && !(prev.type === "directions" && primaryCta.type !== "directions")) return;
-    const upgraded = prev.id === detail.id;
-    primaryActionShownRef.current = { id: detail.id, type: primaryCta.type };
-    try {
-      logEvent("primary_action_shown", detail, {
-        cta_type: primaryCta.type,
-        label: primaryCta.label || "",
-        monetized: !!primaryCta.monetized,
-        exact: !!primaryCta.exact,
-        action_source: primaryCta.actionSource || null,
-        open_state: openState,
-        upgraded,
-      });
-    } catch (e) {}
-  }, [detail && detail.id, primaryCta && primaryCta.type, primaryCta && primaryCta.label, primaryCta && primaryCta.monetized, primaryCta && primaryCta.exact, primaryCta && primaryCta.actionSource, openState, logEvent]);
-
-  const gamePlanShownFor = useRef(null);
-  useEffect(() => {
-    if (!detail || !detail.id || !gamePlan || !Array.isArray(gamePlan.rows) || gamePlan.rows.length === 0) return undefined;
-    if (gamePlanShownFor.current === detail.id) return undefined;
-    const emit = () => {
-      if (gamePlanShownFor.current === detail.id) return;
-      gamePlanShownFor.current = detail.id;
-      try {
-        logEvent("game_plan_shown", detail, {
-          row_count: gamePlan.rows.length,
-          visible_count: gamePlan.visibleCount,
-          keys: gamePlan.rows.map((r) => r.key).join(","),
-          verdict_code: (gamePlan.verdict && gamePlan.verdict.code) || null,
-        });
-      } catch (e) {}
-    };
-    if (editorialLoaded) { emit(); return undefined; }
-    const timer = setTimeout(emit, 500);
-    return () => clearTimeout(timer);
-  }, [detail && detail.id, editorialLoaded, gamePlan, logEvent]);
-
   function handlePrimaryCtaClick() {
-    // monetized/exact (2026-10-02): the Command Center partner-click count needs
-    // to tell a partner CTA (an exact pin, a deal, a tracked delivery) from a
-    // plan/directions/menu tap; both arrive here as primary_cta_clicked.
-    try { logEvent("primary_cta_clicked", detail, { cta_type: primaryCta.type, provider: primaryCta.provider, monetized: !!primaryCta.monetized, exact: !!primaryCta.exact, action_source: primaryCta.actionSource || null }); } catch (e) {}
-    if (primaryCta.type === "directions") {
-      try { logEvent("directions", detail, { src: "primary" }); } catch (e) {}
-    }
-    // One intentional click, one commerce_cta_clicked. The exact-pin button,
-    // BookingCTA primary, and earning-go links already emit that event with a
-    // click_id, then call this handler.
-    const buttonOwnsClick = !!((primaryCta.exact && primaryCta.href) || (primaryCta.monetized && (primaryCta.type === "tickets" || primaryCta.type === "rates" || (typeof isEarningGoHref === "function" && isEarningGoHref(primaryCta.href)))));
-    if (primaryCta.monetized && commerceCtx && !buttonOwnsClick) {
+    try { logEvent("primary_cta_clicked", detail, { cta_type: primaryCta.type, provider: primaryCta.provider }); } catch (e) {}
+    if (primaryCta.monetized && commerceCtx) {
       try { emitCommerce("commerce_cta_clicked", commerceCtx); } catch (e) {}
     }
     if (primaryCta.type === DETAIL_CTA_TYPES.plan) {
-      addToTripOnly();
+      quickSaveFavorite(detail);
     }
-  }
-
-  // "Add to my trip" is ADD-ONLY. quickSaveFavorite is a toggle (it is the
-  // Favorites heart's handler), so calling it on an already-saved place
-  // deleted the favorite and its server row. Never route a plan CTA through
-  // the toggle when the place is saved already.
-  function addToTripOnly() {
-    if (isSaved(detail.id)) { try { showToast("Already in your trip"); } catch (e) {} return; }
-    quickSaveFavorite(detail);
   }
 
   // v7.08: wired into the dock below (it had NO caller since the v6.72 dock
   // rework — the #486 defined-but-uncalled class). One handler for the trip
   // CTA whether it renders as the primary (closed place) or the dock row.
   function addToPlan() {
-    try { logEvent("primary_cta_clicked", detail, { cta_type: "add_to_plan", monetized: false }); } catch (e) {}
-    addToTripOnly();
-  }
-
-  function handleGamePlanToggle() {
-    setGamePlanExpanded((prev) => {
-      const next = !prev;
-      if (next && gamePlan) {
-        try { logEvent("game_plan_expanded", detail, { row_count: gamePlan.rows.length, hidden_count: gamePlan.hiddenCount }); } catch (e) {}
-      }
-      return next;
-    });
-  }
-
-  function handleGamePlanItinerary() {
-    if (typeof addToItinerary === "function") {
-      addToItinerary(detail, "game_plan");
-      return;
-    }
-    addToPlan();
-  }
-
-  function openDetailShare(startInInvite = false) {
-    if (!startInInvite && lunchChallengeView) {
-      const url = typeof window !== "undefined" ? window.location.origin + "/lunch-challenge" : "https://www.gowayfind.com/lunch-challenge";
-      shareLink("You’ve been challenged: Lunch in My City", url, () => showToast("Challenge link copied"), `Hey! I challenge you to Lunch in My City. I got ${detail.name}. Tap the question block and let Wayfind choose one standout lunch near you.`, () => { try { logEvent("lunch_challenge_share", detail, { kind: "place" }); } catch (e) {} });
-      return;
-    }
-    try { logEvent("share_intent_open", detail, { kind: "place", src: startInInvite ? "game_plan_ask" : "detail_dock" }); } catch (e) {}
-    const placeGeo = detail && Number.isFinite(Number(detail.lat)) && Number.isFinite(Number(detail.lng))
-      ? [Number(detail.lat), Number(detail.lng)]
-      : null;
-    const detailEventDate = (detail._event && detail._event.date) || "";
-    askShareIntent({
-      name: detail.name,
-      city: ctaCity || locName,
-      id: detail.id,
-      kind: placeKinds(detail),
-      when: detailEventDate,
-      eventDate: detailEventDate,
-      surface: "place_detail",
-      geo: placeGeo,
-      startInInvite: !!startInInvite,
-      directInvite: !!startInInvite,
-      onPlain: () => shareLink(detail.name, placeShareUrl(detail, locName, blurbLine(blurbs[detail.id])), () => showToast("Link copied"), fallShareLine(`Want to go to ${detail.name} together? Found it on Wayfind`, detail.id, siteTodayStr()), () => { try { logEvent("share", detail, { kind: "place" }); } catch (e) {} giveawayMark(detail.id); addShared(detail); }),
-      onInvite: (u, t) => shareLink("A question for you", u, null, t, () => { try { logEvent("share", detail, { kind: "invite", from: startInInvite ? "game_plan" : "place" }); } catch (e) {} giveawayMark(detail.id); addShared(detail); }),
-    });
+    try { logEvent("primary_cta_clicked", detail, { cta_type: "add_to_plan" }); } catch (e) {}
+    quickSaveFavorite(detail);
   }
 
   // v6.44 (owner-reported, with a photo): the hero showed TWO identical
@@ -1187,10 +583,10 @@ export default function DetailSheet({ ctx }) {
   //
   // ONE PROVIDER PER CARD (owner's hard rule): exactly one rung wins, so exactly
   // one monetized href can occupy the primary slot.
-  // commerce_impression below fires for every sheet with its cta_type, so the
-  // "sheets with no monetized CTA" denominator is commerce_impression where
-  // cta_type is not a partner type. primary_cta_null is NOT that count any more;
-  // see the primaryCtaGap block after this effect.
+  // primary_cta_null: fires when no MONETIZABLE CTA resolved. Directions is the
+  // acknowledged non-monetized terminal and does NOT suppress the event — the
+  // point is to count the sheets where we had nothing to sell, which is the
+  // denominator for the attraction-ticket gap.
   const ctaFiredFor = useRef(null);
   useEffect(() => {
     if (!detail || !detail.id) return;
@@ -1198,163 +594,71 @@ export default function DetailSheet({ ctx }) {
     ctaFiredFor.current = detail.id;
     try {
       logEvent("commerce_impression", detail, { place_type: placeKind(detail), cta_type: primaryCta.type });
+      if (!primaryCta.monetized) logEvent("primary_cta_null", detail, { place_type: placeKind(detail), terminal: primaryCta.type });
     } catch (e) {}
   }, [detail && detail.id, primaryCta.type, primaryCta.monetized]);
 
-  // primary_cta_null (redefined 2026-11-20, lib/detailCta.js primaryCtaGap): a place
-  // that SHOULD have a partner action showed only the Directions fallback, judged
-  // AFTER the inputs that can upgrade it have resolved (editorial / first-party
-  // actions, the website verdict, the Viator evidence for attractions). It used to
-  // fire on mount for every non-monetized sheet, before those landed, and so counted
-  // Official site, See admission and Ask about a table as "nothing". Dining waits
-  // for the timeout because its upgrade (the reserve list) has no separate done flag.
-  const ctaGap = primaryCtaGap({ detail: hydratedDetail, primaryCta, editorial: effectiveEditorialForTruth });
-  const [ctaSettleLate, setCtaSettleLate] = useState(false);
-  useEffect(() => {
-    setCtaSettleLate(false);
-    if (!detail || !detail.id) return undefined;
-    const t = setTimeout(() => setCtaSettleLate(true), 6000);
-    return () => clearTimeout(t);
-  }, [detail && detail.id]);
-  const ctaInputsSettled = ctaSettleLate || (
-    editorialLoaded
-    && (!verdictTargetUrl || websiteOk !== null)
-    && (ctaGap !== CTA_GAP_REASONS.attraction || placeEvidence(viaTours, detail && detail.id).resolved)
-    && ctaGap !== CTA_GAP_REASONS.dining
-  );
-  const ctaGapFiredFor = useRef(null);
-  useEffect(() => {
-    if (!detail || !detail.id || !ctaGap || !ctaInputsSettled) return;
-    if (ctaGapFiredFor.current === detail.id) return;
-    ctaGapFiredFor.current = detail.id;
-    try { logEvent("primary_cta_null", detail, { surface: "detail", place_type: placeKind(detail), terminal: primaryCta.type, gap_reason: ctaGap }); } catch (e) {}
-  }, [detail && detail.id, ctaGap, ctaInputsSettled]);
 
-
-  // Shared credited answer, with bounded free-only recovery for a transient
-  // acquisition failure before an image has mounted.
-  const liveId = detail && !detail._event ? (detail.placeId || detail.id) : null;
-  useEffect(() => {
-    if (!detail || !isLivePlaceId(liveId)) return undefined;
-    if (detail._live || detail._liveDone) return undefined;
-    const id = detail.id;
-    return acquireDetailPhoto(liveId, (live) => {
-      setDetail((d) => (d && d.id === id && (d.placeId || d.id) === liveId ? (live ? { ...d, _live: live, _liveDone: true } : { ...d, _liveDone: true }) : d));
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail && detail.id, liveId]);
-  const galleryPhotos = detailGalleryPhotos(detail);
-  const showHero = galleryPhotos.length > 0 && (hasRealPlacePhoto(detail) || !!(detail && detail._live));
-  const photoPending = !showHero && isLivePlaceId(liveId) && !detail._liveDone;
-  const heroLayoutRef = useRef(null);
-  heroLayoutRef.current = detailHeroLayout(heroLayoutRef.current, detail.id, showHero, photoPending);
-  const expandedHero = heroLayoutRef.current.expanded;
-  const heroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
-
-  // One closer after the rails that are already on the sheet. A guide that
-  // names this place shows immediately. Anything else waits until the venue
-  // pool has places, or the nearby read has finished, so the index link does
-  // not flash and then get replaced.
-  let nextStep = null;
-  if (detail && !detail._event) {
-    try {
-      const pool = venueNearby.places || [];
-      const badgesOf = (x) => { try { return new Set(experienceBadges(x, null, 99).map((b) => b.key)); } catch (er) { return new Set(); } };
-      const excludeIds = [];
-      for (const pick of pairsWellWith(detail, pool, { max: 3, radiusMi: DETAIL_NEARBY_RADIUS_MI })) if (pick && pick.p && pick.p.id) excludeIds.push(pick.p.id);
-      const shownSimilar = typeof similarPlaces === "function" ? similarPlaces(pool, detail, 4, badgesOf) : [];
-      for (const row of shownSimilar || []) if (row && row.id) excludeIds.push(row.id);
-      const alts = typeof betterAlternatives === "function" ? betterAlternatives(detail, pool, 3) : [];
-      if (alts && alts.length) {
-        for (const alt of alts) if (alt && alt.p && alt.p.id) excludeIds.push(alt.p.id);
-      } else if (typeof relatedPicks === "function") {
-        for (const row of relatedPicks(pool, detail, 4).filter((row) => row && row.id !== detail.id).slice(0, 3)) excludeIds.push(row.id);
-      }
-      const ranked = typeof similarPlaces === "function" ? similarPlaces(pool, detail, 12, badgesOf) : [];
-      const nearbyStatus = venueNearby.status;
-      nextStep = chooseDetailNextStep({
-        place: detail,
-        guides: detailGuides,
-        similar: ranked,
-        excludeIds,
-        similarReady: nearbyStatus === "ready" || nearbyStatus === "error" || nearbyStatus === "unavailable" || pool.length > 0,
-        cityNames: [detail.postalCity, detail.locality, detail.city, localityFromFormattedAddress(detail.address), placeHeaderLabel(detail)].filter(Boolean),
-      });
-    } catch (e) {
-      // Literal on purpose. test-detail-photo-acquisition evals this slice
-      // without the module scope, so this catch cannot call an import.
-      nextStep = { kind: "guides", match: "next_step_failed", target: "guides", href: "/guides", title: "Wayfind guides", teaser: "", mins: null, region: "", kicker: "See the guides" };
-    }
-  }
-  const nextStepKey = nextStep && detail ? detail.id + "|" + nextStep.match + "|" + nextStep.target : "";
-  const nextStepShown = useRef("");
-  useEffect(() => {
-    if (!nextStepKey || !nextStep) return;
-    if (nextStepShown.current === nextStepKey) return;
-    nextStepShown.current = nextStepKey;
-    if (nextStep.match === "guides_unconfigured" || nextStep.match === "next_step_failed") {
-      try { console.error("[wf] detail next step used the guides index", nextStep.match); } catch (e) {}
-    }
-    try { logEvent(DETAIL_NEXT_STEP_SHOWN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {}
-  }, [nextStepKey]);
+  const showHero = hasRealPlacePhoto(detail);
+  const heroSrc = realPlacePhotoSrc(detail);
 
   return (
-        <div style={isSharedPlaceArrival ? { ...sheetBg, background: "#050608" } : sheetBg} onClick={() => window.history.back()}>
+        <div style={sheetBg} onClick={() => window.history.back()}>
           <div style={{ ...sheet, overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => window.history.back())} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
             <Grabber />
-            <div data-detail-hero style={{ position: "relative" }}>
+            <div style={{ position: "relative" }}>
               <button onClick={() => window.history.back()} aria-label="Back" style={{ position: "absolute", top: "max(8px, env(safe-area-inset-top))", left: 12, zIndex: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: showHero ? "1px solid rgba(255,255,255,.28)" : `1px solid ${C.border}`, background: showHero ? "rgba(13,17,23,.55)" : C.card, backdropFilter: showHero ? "blur(6px)" : "none", color: showHero ? "#fff" : C.text, cursor: "pointer" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg></button>
-              {expandedHero ? (
-                <div data-detail-photo-gallery style={{ position: "relative", paddingTop: "calc(52px + env(safe-area-inset-top))" }}>
-                  <div data-detail-photo-media style={{ ...PLACE_DETAIL_PHOTO_STANDARD.frame, position: "relative", overflow: "hidden", background: C.bg }}>
-                    {showHero ? <div ref={galleryRef} onScroll={onGalleryScroll} style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
-                    {galleryPhotos.map((src, i) => (
-                      <FallbackImg portraitFit defer={i >= 2} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
+              {showHero ? (
+                <>
+              {detail.photos && detail.photos.length > 0 ? (
+                <div style={{ position: "relative" }}>
+                  <div ref={galleryRef} onScroll={onGalleryScroll} style={{ display: "flex", gap: 6, overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" }}>
+                    {detail.photos.map((src, i) => (
+                      <FallbackImg key={i} src={src} icon={detail._event ? "🎟️" : "🍽️"} onClick={() => setLightbox(src)} style={{ width: "100%", flexShrink: 0, height: 250, objectFit: "cover", scrollSnapAlign: "start", cursor: "zoom-in" }} />
                     ))}
-                    </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
                   </div>
-                  {(heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ padding: "7px 18px 0", fontSize: 12, lineHeight: 1.45, color: "#C9D1D9", overflowWrap: "anywhere" }}>
-                    {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
-                  </div> : null}
-                  {galleryPhotos.length > 1 && (
+                  {detail.photos.length > 1 && (
                     <>
                       {galleryIdx > 0 && (
-                        <button onClick={() => scrollGallery(-1)} aria-label="Previous photo" style={{ ...galleryBtn("left"), top: 26, left: 68 }}>‹</button>
+                        <button onClick={() => scrollGallery(-1)} aria-label="Previous photo" style={galleryBtn("left")}>‹</button>
                       )}
-                      {galleryIdx < galleryPhotos.length - 1 && (
-                        <button onClick={() => scrollGallery(1)} aria-label="Next photo" style={{ ...galleryBtn("right"), top: 26, right: "auto", left: 110 }}>›</button>
+                      {galleryIdx < detail.photos.length - 1 && (
+                        <button onClick={() => scrollGallery(1)} aria-label="Next photo" style={galleryBtn("right")}>›</button>
                       )}
-                      <div aria-hidden="true" style={{ position: "absolute", top: "max(12px, calc(env(safe-area-inset-top) + 4px))", right: 12, zIndex: 6, padding: "3px 9px", borderRadius: 999, background: "rgba(13,17,23,.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,.16)", color: "#fff", fontSize: 11, fontWeight: 700, letterSpacing: ".02em", lineHeight: 1.5, pointerEvents: "none" }}>{galleryIdx + 1} / {galleryPhotos.length}</div>
+                      <div aria-hidden="true" style={{ position: "absolute", top: "max(12px, calc(env(safe-area-inset-top) + 4px))", right: 12, zIndex: 6, padding: "3px 9px", borderRadius: 999, background: "rgba(13,17,23,.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,.16)", color: "#fff", fontSize: 11, fontWeight: 700, letterSpacing: ".02em", lineHeight: 1.5, pointerEvents: "none" }}>{galleryIdx + 1} / {detail.photos.length}</div>
                     </>
                   )}
                 </div>
-              ) : null}
-              <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
+              ) : (
+                <FallbackImg src={heroSrc} icon={detail._event ? "🎟️" : "🍽️"} onClick={() => heroSrc && setLightbox(heroSrc)} style={{ width: "100%", height: 250, objectFit: "cover", cursor: heroSrc ? "zoom-in" : "default" }} />
+              )}
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "48px 18px 15px", background: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,.45) 45%, rgba(0,0,0,.88) 100%)", pointerEvents: "none" }}>
+                {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5, textShadow: "0 1px 5px rgba(0,0,0,.9)" }}>{pc}</div> : null; })()}
+                <div style={{ fontSize: 27, fontWeight: 800, color: "#fff", lineHeight: 1.13, letterSpacing: "-0.5px", textShadow: "0 2px 12px rgba(0,0,0,.8)" }}>{detail.name}</div>
+              </div>
+                </>
+              ) : (
+                <div style={{ padding: "52px 18px 0 18px" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-              </div>
+                </div>
+              )}
             </div>
-            <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))" }}>
+            <div style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))" }}>
               {/* 1. Basics */}
 
-              {(() => {
-                // Events keep the venue address. A place shows its street, or
-                // its stored city. The nearest covered market is only the
-                // fallback when no city is stored (#1690).
-                const where = detail._event ? (detail.address || "") : detailLocationLine(detail);
-                return where ? (
-                <a href={detail.mapsUrl} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12.5, color: C.muted, textDecoration: "none", marginBottom: 14, lineHeight: 1.4 }}>{where}</a>
-              ) : null; })()}
+              {detail.address && (
+                <a href={detail.mapsUrl} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12.5, color: C.muted, textDecoration: "none", marginBottom: 14, lineHeight: 1.4 }}>{detail.address}</a>
+              )}
               {/* Verdict: one consistent row of the things that decide whether to go */}
               <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", marginBottom: 14, fontSize: 13, fontWeight: 700 }}>
-                <PlaceScoreChip p={detail} size={13} />
-                {isOwnerPick(detail) ? <span style={{ color: C.gold, fontWeight: 800, fontSize: 11 }}>✦ Curator's pick</span> : null}
+                {(() => { const sl = scoreLabel(detail.wfScore); return sl ? <span style={{ color: C.light, fontWeight: 800 }}>{sl.s}<span style={{ color: C.muted, fontWeight: 700, fontSize: 11.5 }}> / 10</span></span> : null; })()}
                 {(() => { const a = new Set((placePosts || []).map((x) => x.user_id)).size; if (!a) return null; return (<><span style={{ color: C.border }}>·</span><span style={{ color: C.muted, fontWeight: 700, fontSize: 11 }}>{a} member take{a === 1 ? "" : "s"}{a >= 3 ? " · in score" : ""}</span></>); })()}
                 {detail.reviews > 0 && (<>
                   <span style={{ color: C.border }}>·</span>
                   <span onClick={() => { const n = !reviewsOpen; setReviewsOpen(n); if (n) loadFullInsight(detail, detailExtra); }} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: C.muted, fontWeight: 700, fontSize: 11.5, cursor: "pointer" }}>{detail.reviews.toLocaleString()} review{detail.reviews === 1 ? "" : "s"}</span>
                 </>)}
-                {(() => { const _ta = taInfo[detail.id]; if (!_ta || _ta.none || _ta.rating == null) return null; return (<><span style={{ color: C.border }}>·</span><span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: C.muted, fontSize: 12.5, fontWeight: 600 }}><span style={{ color: "#34E0A1", fontWeight: 800 }}>●</span>{_ta.rating}{_ta.reviews ? ` (${_ta.reviews.toLocaleString()})` : ""} on Tripadvisor</span></>); })()}
+                {(() => { const _ta = taInfo[detail.id]; if (!_ta || _ta.none || _ta.rating == null) return null; return (<><span style={{ color: C.border }}>·</span><a href={_ta.url || "https://www.tripadvisor.com"} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href); try { logEvent("ta_out", detail); } catch (er) {} openExternal(_live); }} style={{ display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none", color: C.muted, fontSize: 12.5, fontWeight: 600 }}><span style={{ color: "#34E0A1", fontWeight: 800 }}>●</span>{_ta.rating}{_ta.reviews ? ` (${_ta.reviews.toLocaleString()})` : ""} on Tripadvisor ↗</a></>); })()}
                 {detail._event ? (() => {
                   const ef = formatEventDate(detail._event.date, detail._event.time);
                   const d = detail._event.date ? new Date(detail._event.date + "T00:00:00") : null;
@@ -1370,40 +674,32 @@ export default function DetailSheet({ ctx }) {
                 })() : (<>
                   <span style={{ color: C.border }}>·</span>
                   {openState == null ? (
-                    <span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 700, fontSize: 12, color: C.muted }}>{(detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0) || (hydratedDetail && hydratedDetail.oh && Array.isArray(hydratedDetail.oh.weekdayDescriptions) && hydratedDetail.oh.weekdayDescriptions.length > 0) || (effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()) ? "See hours" : "Hours unavailable"}<span style={{ fontSize: 8.5, marginLeft: 3, display: "inline-block", transform: hoursOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▼</span></span>
+                    <span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 700, fontSize: 12, color: C.muted }}>Hours unavailable<span style={{ fontSize: 8.5, marginLeft: 3, display: "inline-block", transform: hoursOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▼</span></span>
                   ) : (
                     <span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 800, color: openState ? C.green : C.red }}>{openState ? "Open now" : "Closed"}<span style={{ fontSize: 8.5, marginLeft: 3, display: "inline-block", transform: hoursOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▼</span></span>
                   )}
                 </>)}
-                {userDistance != null && (<><span style={{ color: C.border }}>·</span><a href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail, { src: "meta" }); } catch (e) {} }} style={{ color: C.light, fontWeight: 700, textDecoration: "none" }}>{userDistance.toFixed(1)} mi ▸</a></>)}
+                {detail.distMi != null && (<><span style={{ color: C.border }}>·</span><a href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail, { src: "meta" }); } catch (e) {} }} style={{ color: C.light, fontWeight: 700, textDecoration: "none" }}>{detail.distMi.toFixed(1)} mi ▸</a></>)}
                 {(() => { const cz = Dining.cuisineLabel(detail) || primaryCategory(detail); return cz ? (<><span style={{ color: C.border }}>·</span><button onClick={() => { try { logEvent("cuisine_link", detail, { cz }); } catch (e) {} openCuisine(cz, detail); }} style={{ background: "transparent", border: "none", padding: 0, color: C.light, fontWeight: 700, fontSize: "inherit", cursor: "pointer" }}>{cz} ›</button></>) : null; })()}
                 {(() => { if (detail._event) return null; const isD = ["Food", "Nightlife"].includes(Ranking.coarseCat(detail) || ""); const cost = isD ? Dining.costForTwo(detail) : null; /* PriceBadge reads the NUMBER, not the glyph string: detail.price was pre-rendered "$$" with no word, and a glyph without its label is exactly the half-signal that let "$$$$" and "Moderate" disagree. costForTwo stays ahead of it — a real dollar range for two is more specific than a band. */ const lvl = priceLevelOf(detail.priceNum != null ? detail.priceNum : (detail.price_level != null ? detail.price_level : detail.priceLevel)); if (cost && cost.listed) return (<><span style={{ color: C.border }}>·</span><span style={{ color: C.green, fontWeight: 800 }}>{cost.text}</span></>); if (lvl) return (<><span style={{ color: C.border }}>·</span><PriceBadge level={lvl} /></>); return null; })()}
               </div>
-              <AwardsRail place={detail} colors={C} />
-              {!detail._event && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
+              {!detail._event && Tags.requiresParkAdmission(detail.types) && (
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, marginTop: -4, marginBottom: 12 }}>May require park admission.</div>
               )}
               {hoursOpen && (
                 <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
                   {(() => {
                     // v6.31: hours come from whichever source we already have — the
-                    // detail fetch (detailExtra.hours), the weekday text captured
-                    // at search time (detail.oh.weekdayDescriptions), or Wayfind's
-                    // owned editorial hours (hydratedDetail.oh.weekdayDescriptions).
-                    const isOwnedHours = !(detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0 && detailExtra.source !== "owned_snapshot")
-                      && (Boolean(detail && detail.oh && (detail.oh._source === "atlas_editorial" || detail.oh.source === "wayfind_editorial_hours" || detail.oh.source === "wayfind_owned_truth"))
-                        || (!(detail.oh && Array.isArray(detail.oh.weekdayDescriptions) && detail.oh.weekdayDescriptions.length > 0)
-                          && (Boolean(hydratedDetail && hydratedDetail.oh && (hydratedDetail.oh.source === "wayfind_editorial_hours" || hydratedDetail.oh.source === "wayfind_owned_truth" || hydratedDetail.oh._source === "atlas_editorial"))
-                            || Boolean(effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()))));
+                    // detail fetch (detailExtra.hours) or the weekday text captured
+                    // at search time (detail.oh.weekdayDescriptions). We only sit on
+                    // "Loading…" while the detail fetch is genuinely in flight AND we
+                    // have no cached weekday text; otherwise the sheet never gets
+                    // stuck spinning when that fetch fails or returns nothing.
                     const lines = (detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0)
                       ? detailExtra.hours
                       : (detail.oh && Array.isArray(detail.oh.weekdayDescriptions) && detail.oh.weekdayDescriptions.length > 0
                           ? detail.oh.weekdayDescriptions
-                          : (hydratedDetail && hydratedDetail.oh && Array.isArray(hydratedDetail.oh.weekdayDescriptions) && hydratedDetail.oh.weekdayDescriptions.length > 0
-                              ? hydratedDetail.oh.weekdayDescriptions
-                              : (effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()
-                                  ? [effectiveEditorial.hoursText.trim()]
-                                  : null)));
+                          : null);
                     if (lines) {
                       return (<>
                         {lines.map((line, i) => {
@@ -1418,33 +714,7 @@ export default function DetailSheet({ ctx }) {
                         {/* v6.34: attribution renders only under real hours — it used
                             to sit beneath "Hours not listed" too, crediting Google
                             for hours we don't have. */}
-                        {(() => {
-                          const asOfMs = typeof hydratedDetail?.hoursAsOf === "number"
-                            ? hydratedDetail.hoursAsOf
-                            : typeof hydratedDetail?.hoursAsOf === "string"
-                              ? Date.parse(hydratedDetail.hoursAsOf)
-                              : (typeof detail?.hoursAsOf === "number"
-                                  ? detail.hoursAsOf
-                                  : typeof detail?.hoursAsOf === "string"
-                                    ? Date.parse(detail.hoursAsOf)
-                                    : null);
-                          const isHoursStale = Boolean(isOwnedHours && asOfMs && Number.isFinite(asOfMs) && (Date.now() - asOfMs > 90 * 86400000));
-                          return (
-                            <>
-                              <div
-                                {...(isHoursStale ? { "data-hours-stale": "true" } : {})}
-                                style={{ fontSize: 10.5, color: C.muted, opacity: 0.7, marginTop: 8 }}
-                              >
-                                {isOwnedHours ? "Verified hours from Wayfind." : "Hours from Google."}
-                              </div>
-                              {isHoursStale && (
-                                <div style={{ fontSize: 10, color: C.muted, opacity: 0.6, marginTop: 2 }}>
-                                  Hours confirmed over 90 days ago · seasonal hours may vary.
-                                </div>
-                              )}
-                            </>
-                          );
-                        })()}
+                        <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.7, marginTop: 8 }}>Hours from Google.</div>
                       </>);
                     }
                     return <div style={{ fontSize: 12.5, color: C.muted }}>{detailExtra === null ? "Loading hours…" : "Hours not listed for this place."}</div>;
@@ -1452,14 +722,10 @@ export default function DetailSheet({ ctx }) {
                 </div>
               )}
 
-              <div data-detail-feedback style={{ margin: "0 2px 10px" }}>
-                <CommunityFooter key={detailFeedbackPath(detail)} compact path={detailFeedbackPath(detail)} loc={locName || ""} build={BUILD_ID || ""} userId={user?.id || null} />
-              </div>
-
               {/* Premium action dock (v6.72): verdict pill + Add to plan + primary CTA ladder. */}
               <div style={{ marginBottom: 16, padding: 10, background: "linear-gradient(145deg, rgba(25,34,47,.98), rgba(12,18,27,.98))", border: `1px solid ${C.border}`, borderRadius: 16, boxShadow: "0 16px 34px rgba(0,0,0,.24)" }}>
 
-                {!detail._event && verdict && <VerdictPill verdict={verdict} />}
+                {!detail._event && <VerdictPill verdict={verdict} />}
                 {/* v6.44: the second column exists only if BookingCTA will actually
                     render into it. Previously this was always 2 columns, so a place
                     with no booking target left "Directions" at half width beside an
@@ -1485,7 +751,7 @@ export default function DetailSheet({ ctx }) {
                     onClick={handlePrimaryCtaClick}
                   />
                 </div>
-                {ftcNearPrimary && !(expandedHero && creditCommission) && <FTCDisclosure />}
+                {!detail._event && primaryCta.monetized && primaryCta.type !== DETAIL_CTA_TYPES.tickets && primaryCta.type !== DETAIL_CTA_TYPES.rates && <FTCDisclosure />}
                 {/* One balanced secondary bar. Directions used to occupy a row
                     by itself above reactions, which made the dock look like two
                     unrelated button systems. Keep every secondary action on the
@@ -1513,41 +779,22 @@ export default function DetailSheet({ ctx }) {
                     </a>
                   )}
                   {!detail._event && (<>
-                    <button onClick={(e) => toggleLike(e, detail)} aria-label={liked[detail.id] ? "Remove like" : "Like"} aria-pressed={!!liked[detail.id]} style={{ flexShrink: 0, width: 44, height: 44, background: liked[detail.id] ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${liked[detail.id] ? C.light : C.border}`, borderRadius: 12, color: liked[detail.id] ? C.light : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill={liked[detail.id] ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
+                    <button onClick={(e) => toggleLike(e, detail)} aria-label="Like" style={{ flexShrink: 0, width: 44, height: 44, background: liked[detail.id] ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${liked[detail.id] ? C.light : C.border}`, borderRadius: 12, color: liked[detail.id] ? C.light : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
                     <button onClick={(e) => toggleDislike(e, detail)} aria-label="Not for me" style={{ flexShrink: 0, width: 44, height: 44, background: "rgba(255,255,255,.035)", border: `1px solid ${disliked[detail.id] ? C.red : C.border}`, borderRadius: 12, color: disliked[detail.id] ? C.red : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: "rotate(180deg)" }}><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
                   </>)}
                   <button data-add-to-trip onClick={addToPlan} aria-label={isSaved(detail.id) ? "In your trip" : "Add to my trip"} style={{ flex: "1 1 46%", minWidth: 104, height: 44, padding: "0 10px", background: isSaved(detail.id) ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${isSaved(detail.id) ? C.light : C.border}`, borderRadius: 12, color: isSaved(detail.id) ? C.light : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}>{isSaved(detail.id) ? "\u2713 In my trip" : "\u2661 Add to my trip"}</button>
-                  <button onClick={() => openDetailShare(false)} aria-label={lunchChallengeView ? "Challenge someone for Lunch in My City" : "Share"} style={{ flex: "1 1 46%", minWidth: 88, height: 44, padding: "0 10px", background: lunchChallengeView ? "linear-gradient(135deg,#F97316,#FBBF24)" : "rgba(255,255,255,.035)", border: `1px solid ${lunchChallengeView ? "#F8D447" : C.border}`, borderRadius: 12, color: lunchChallengeView ? "#10151B" : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: lunchChallengeView ? 900 : 750, whiteSpace: "nowrap" }}><span aria-hidden="true">{lunchChallengeView ? "⚡" : "↗"}</span><span>{lunchChallengeView ? "Challenge" : "Share"}</span></button>
-                  {!lunchChallengeView && (
-                    <button data-detail-ask-someone onClick={() => openDetailShare(true)} aria-label={`Ask someone to ${detail.name}`} style={{ flex: "1 1 100%", minWidth: 120, height: 44, padding: "0 12px", background: "rgba(249,115,22,.1)", border: `1px solid rgba(249,115,22,.38)`, borderRadius: 12, color: C.light, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}><span aria-hidden="true">♡</span><span>{detail._event ? "Ask someone to go" : "Ask someone"}</span></button>
-                  )}
+                  <button onClick={() => { try { logEvent("share_intent_open", detail, { kind: "place" }); } catch (e) {} askShareIntent({ name: detail.name, city: locName, id: detail.id, kind: placeKinds(detail), onPlain: () => shareLink(detail.name, placeShareUrl(detail, locName, blurbLine(blurbs[detail.id])), () => showToast("Link copied"), `Want to go to ${detail.name} together? Found it on Wayfind`, () => { try { logEvent("share", detail, { kind: "place" }); } catch (e) {} giveawayMark(detail.id); addShared(detail); }), onInvite: (u, t) => shareLink("A question for you", u, null, t, () => { try { logEvent("share", detail, { kind: "invite", from: "place" }); } catch (e) {} giveawayMark(detail.id); addShared(detail); }) }); }} aria-label="Share" style={{ flex: "1 1 46%", minWidth: 88, height: 44, padding: "0 10px", background: "rgba(255,255,255,.035)", border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 750, whiteSpace: "nowrap" }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7" /></svg><span>Share</span></button>
                 </div>
               </div>
-              {(() => { /* Verified Florida vacation-rental browsing, through the tracked commerce route only. */
+              {(() => { /* v6.37 — VRBO whole-home alternative for lodging places (Expedia affiliate; template in lib/affiliates, plain link until set). */
                 const _ty = ((detail.types || []).join(" ")).toLowerCase();
                 if (!/lodging|hotel|resort|motel|bed_and_breakfast|guest_house/.test(_ty)) return null;
                 const _vu = Aff.vrboUrl(locName);
-                if (!_vu || !isEarningGoHref(_vu)) return null;
-                return <VacationRentalLink href={_vu} contentId={detail.id} city={locName} />;
+                if (!_vu) return null;
+                return <a href={_vu} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("vrbo_out", detail); } catch (e) {} }} style={{ display: "block", textAlign: "center", fontSize: 12, fontWeight: 800, color: C.light, textDecoration: "none", margin: "8px 2px 0" }}>Prefer a whole place? Vacation rentals on VRBO ↗</a>;
               })()}
 
-              {/* 2026-09-23 (owner): ONE disclosure line per detail sheet. When the
-                  line already rendered under the primary action, this one stays off. */}
-              {!ftcNearPrimary && <BookingCTA variant="disclosure" detail={detail} kind={placeKind(detail)} viaTours={viaTours} />}
-
-              <YourGamePlan
-                plan={gamePlan}
-                expanded={gamePlanExpanded}
-                onToggleExpand={handleGamePlanToggle}
-                onOpenPlace={openDetail}
-                openExternal={openExternal}
-                isEvent={!!detail._event}
-                onTrip={typeof isOnTrip === "function" ? isOnTrip(detail) : isSaved(detail.id)}
-                onAddToItinerary={handleGamePlanItinerary}
-                onAskSomeone={() => openDetailShare(true)}
-                suppressVerdict={!detail._event && Boolean(verdict)}
-              />
-
+              <BookingCTA variant="disclosure" detail={detail} kind={placeKind(detail)} viaTours={viaTours} />
               {Array.isArray(detail._children) && detail._children.length ? (
                 <section data-contained-venues style={{ margin: "10px 0 16px", padding: "13px 14px", background: "rgba(255,255,255,.025)", border: `1px solid ${C.border}`, borderRadius: 14 }}>
                   <div style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: ".6px", textTransform: "uppercase" }}>Inside {detail.name}</div>
@@ -1562,7 +809,57 @@ export default function DetailSheet({ ctx }) {
                   </div>
                 </section>
               ) : null}
-
+              {/* Featured creator video (Phase 1): curated UGC social proof, credited to the creator and linked out to their real video. Placed UNGATED here (below the action row, above "Why Wayfind picked this") on purpose so it's prominent — the auto-YouTube strip stays inside "show more" below. This sheet is noindex, so the creator's benefit here is traffic: we keep the referrer (rel="noopener", deliberately NOT "noreferrer") so the visit attributes to Wayfind in their analytics. No JSON-LD here; VideoObject lives only on /trending/[city]. */}
+              {!detail._event && (() => {
+                const cvs = creatorVideosFor(detail, locName);
+                if (!cvs.length) return null;
+                return (
+                  <div style={{ marginBottom: 16 }}>
+                    {cvs.map((v, i) => {
+                      const p = PLATFORM[v.platform] || PLATFORM.tiktok;
+                      const handle = v.creator ? "@" + v.creator : null;
+                      const headline = handle ? `Watch ${handle}'s visit to ${detail.name}` : `See ${detail.name} on ${p.label}`;
+                      // v6.91 (owner): "add a glowing light to the back of those
+                      // that matched the color of the box, make it a global
+                      // rule so we don't have to keep adjusting manually." The
+                      // glow reads p.color/PLATFORM_RGB[v.platform] — the SAME
+                      // PLATFORM source already driving the border/badge/CTA
+                      // above — so every platform (today: tiktok/instagram/
+                      // youtube/facebook) gets a correctly-matched glow
+                      // automatically; adding a 5th platform to
+                      // lib/creatorVideos.js lights it up here with zero
+                      // changes to this file. v6.93 (owner: "there is no
+                      // pulsing glow behind it"): upgraded from the v6.91
+                      // static glow to the real pulsing .wf-social-glow
+                      // treatment (css.js) — the owner has now explicitly
+                      // asked for the pulse kit.js's MOTION token otherwise
+                      // bans in chrome, same approved-exception category as
+                      // .wf-deal-glow.
+                      return (
+                        <a key={"cvid" + i} href={v.url} target="_blank" rel="noopener"
+                           onClick={() => { try { logEvent("creator_video", detail, { platform: v.platform, creator: v.creator || "" }); } catch (e) {} }}
+                           aria-label={`${headline} (opens in a new tab)`}
+                           className="wf-social-glow"
+                           style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", background: `linear-gradient(160deg, ${p.color}1f 0%, ${C.card} 60%)`, border: `1.5px solid ${p.color}`, borderRadius: 14, padding: 12, marginBottom: i < cvs.length - 1 ? 10 : 0, minHeight: 44, "--glow-rgb": PLATFORM_RGB[v.platform] || PLATFORM_RGB.tiktok }}>
+                          <div style={{ position: "relative", flexShrink: 0, width: 88, height: 88, borderRadius: 11, overflow: "hidden", background: `linear-gradient(135deg, ${p.color} 0%, #0D1117 130%)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            {v.thumbnail && <FallbackImg src={v.thumbnail} icon="▶️" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+                            <span aria-hidden="true" style={{ position: "relative", width: 36, height: 36, borderRadius: "50%", background: "rgba(13,17,23,.66)", border: "1.5px solid rgba(255,255,255,.92)", color: "#fff", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", paddingLeft: 3 }}>▶</span>
+                          </div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.6px", textTransform: "uppercase", color: p.color, marginBottom: 3 }}>Featured on {p.label}</div>
+                            <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>{headline}</div>
+                            {v.caption && <div style={{ fontSize: 12, color: C.muted, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.35 }}>{v.caption}</div>}
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 7 }}>
+                              <span style={{ fontSize: 12.5, fontWeight: 800, color: p.color }}>Watch Video ↗</span>
+                              {handle && <span style={{ fontSize: 11.5, color: C.muted }}>· by {handle}</span>}
+                            </div>
+                          </div>
+                        </a>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
               {/* Why Wayfind picked this: the soul of the page. One grounded paragraph, written and validated as a single unit — never stitched together from separate loose fields. */}
               {/* v6.60 (owner, brand integrity — the Ryan's Coffee House bug):
                   "Why Wayfind picked this" is a Wayfind OPINION. It renders ONLY
@@ -1572,17 +869,32 @@ export default function DetailSheet({ ctx }) {
                   real opinion the block is omitted; the neutral Google summary
                   still renders below, clearly sourced. */}
               {(() => {
-                // v8.91 (owner): never paint the
-                // heading, an LLM loading shell, or an empty paragraph.
-                // insightLoading used to flash "Why Wayfind picked this" +
-                // "Reading the reviews", then write nothing when the model
-                // returned blank. Empty is a valid answer — hide the chrome.
-                // v6.9x: /api/insight compact returns one field, already
-                // through validateWhyParagraph. This gate is the render
-                // contract: whitespace / filler / error / still-loading
-                // all become "" and the block is omitted.
-                  const body = whyWayfindPickedBody(insight) || whyWayfindPickedBody({ why_wayfind_picked_this: editorial?.why });
-                  if (!body) return null;
+                if (insightLoading) return (
+                  <div style={{ marginBottom: 16, background: `linear-gradient(160deg, ${C.adim} 0%, ${C.card} 62%)`, border: `1px solid ${C.border}55`, borderRadius: 14, padding: "13px 14px" }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>{detail._event ? "Why this venue" : "Why Wayfind picked this"}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.muted, marginTop: 8 }}>
+                      <div style={{ animation: "wfbob 1.1s ease-in-out infinite", display: "flex" }}><Critter size={22} /></div>
+                      Reading the reviews
+                    </div>
+                  </div>
+                );
+                // v6.9x (owner, editorial-quality audit 2026-08-01): the
+                // stitch-from-parts fallback (verdict + whyPicked + tip +
+                // goWhen + skipIf — none of which had been validated on its
+                // own) is gone. /api/insight's compact mode now returns
+                // exactly one field, why_wayfind_picked_this, and it always
+                // comes through validateWhyParagraph before it ever reaches
+                // here — so if it's present, it's already good. Nothing to
+                // compose.
+                const ins = insight && !insight.error && !insight.unavailable ? insight : null;
+                const S = (v) => insightSane(v);
+                const why = ins ? S(ins.why_wayfind_picked_this) : "";
+                // A REAL, review-grounded opinion only — no filler, ever. The
+                // curated editorial has its own surface (the Wayfind-take rail);
+                // the Google summary renders neutrally below. So this block is
+                // strictly the insight, shown only when it actually grounded.
+                const body = why;
+                if (!body) return null;
                 return (
                   <div style={{ marginBottom: 16, background: `linear-gradient(160deg, ${C.adim} 0%, ${C.card} 62%)`, border: `1px solid ${C.border}55`, borderRadius: 14, padding: "13px 14px" }}>
                     <div style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>{detail._event ? "Why this venue" : "Why Wayfind picked this"}</div>
@@ -1611,145 +923,35 @@ export default function DetailSheet({ ctx }) {
                   <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.7, marginTop: 7 }}>The signature picks, not just what gets mentioned most.</div>
                 </div>
               )}
-
-              {/* 3. Insider tip */}
-              {/* v6.60 (owner) — the Wayfind take as a PEEK-CAROUSEL of labeled
-                  cards: the swipe-one-at-a-time feel, but the next card peeks in
-                  and every card wears its label, so nothing is hidden. Order:
-                  Why go -> Known for -> Insider move -> Why it stands out ->
-                  Good to know -> Heads up (remaining aspects appended so nothing
-                  is dropped). Body is near-white, 14px, REGULAR weight — larger
-                  and lighter than the label, the readability fix the owner asked
-                  for. */}
-              {editorial ? <WayfindTakeRail editorial={editorial} alreadyShown={whyWayfindPickedBody(insight) || whyWayfindPickedBody({ why_wayfind_picked_this: editorial?.why })} /> : null}
-
-              {(() => { const _wn = !detail._event ? wayfindNotes(detail.name) : null; if (!_wn) return null; return (
-                <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
-                    <span style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>Insider notes</span>
-                    <span style={{ fontSize: 9.5, color: C.muted }}>Curated by Wayfind</span>
-                  </div>
-                  {_wn.map((n, i) => { const o = typeof n === "string" ? { text: n } : n; return (
-                    <div key={i} style={{ marginTop: i ? 8 : 0 }}>
-                      <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>{o.text}</div>
-                      {o.url && (
-                        <a href={o.url} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("note_link", detail, { label: o.label || "" }); } catch (e) {} }} style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 7, padding: "9px 15px", borderRadius: 999, background: C.adim, border: `1.5px solid ${C.border}`, color: C.light, fontSize: 12.5, fontWeight: 800, textDecoration: "none" }}>🎟 {o.label || "Open link"} ↗</a>
-                      )}
-                    </div>
-                  ); })}
-                </div>
-              ); })()}
-
-              {(() => { const _ins = insider[detail.id]; if (!_ins || _ins.none) return null; const _cf = curatedFor && curatedFor(detail); const rows = [["🗝️", "Insider tip", _ins.tip], ["🕐", "Best time", _ins.bestTime], ["⭐", "Don't miss", _ins.dontMiss], ["💡", "Fun fact", (_cf && _cf.funFact) || _ins.funFact]].filter((r) => r[2]); if (!rows.length) return null; return (
-                <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, color: C.gold, letterSpacing: "0.6px", textTransform: "uppercase", marginBottom: 8 }}>🔑 Insider intel</div>
-                  {_ins.special ? <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text, marginBottom: 8, lineHeight: 1.4 }}>{_ins.special}</div> : null}
-                  {rows.map(([ic, lb, tx], i) => (
-                    <div key={lb} style={{ display: "flex", gap: 9, padding: "6px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
-                      <span style={{ flexShrink: 0, fontSize: 14 }}>{ic}</span>
-                      <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45 }}><b style={{ color: C.text }}>{lb}:</b> {tx}</div>
-                    </div>
-                  ))}
-                </div>
-              ); })()}
-
-              {/* Place-specific discovery loop. Distance is measured from the
-                  current venue, not from the reader, and role-fit changes with
-                  the current place. Partner inventory decorates a good match;
-                  it never decides which match earns a slot. */}
+              {/* "Where to go next" (2026-08-01, owner). Real nearby places —
+                  same suggested/places pool "More like this" reads below —
+                  that ALSO clear lib/placePartnerPicks.js's exact-name
+                  registry, so every row here is a place we already have a
+                  verified partner ticket for, not a guess at what might be
+                  nearby. Deliberately placed up here beside "what to order"
+                  rather than buried with the non-monetized nearby rails at
+                  the bottom of the sheet. */}
               {!detail._event && (() => {
-                const nextPool = venueNearby.places;
-                const picks = pairsWellWith(detail, nextPool, { max: 3, radiusMi: DETAIL_NEARBY_RADIUS_MI })
-                  .map((pick) => ({ ...pick, partner: placePartnerPick(pick.p, pinQ) }));
+                const nextPool = dedupePlaces([...(suggested || []), ...places]).filter((p) => p && p.id !== detail.id);
+                const seenOffers = new Set();
+                const picks = nextPool
+                  .map((p) => ({ p, partner: placePartnerPick(p) }))
+                  .filter((x) => x.partner)
+                  .filter((x) => { if (seenOffers.has(x.partner.offerId)) return false; seenOffers.add(x.partner.offerId); return true; })
+                  .sort((a, b) => (a.p.distMi ?? 1e9) - (b.p.distMi ?? 1e9))
+                  .slice(0, 3);
                 if (!picks.length) return null;
                 return (
-                  <div style={{ marginBottom: 16 }} data-where-to-go-next>
-                    <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: "1.25px", textTransform: "uppercase", color: C.accent, marginBottom: 4 }}>Keep the day going</div>
-                    <div style={{ fontSize: 17, fontWeight: 850, color: C.text, marginBottom: 3 }}>Where to go next</div>
-                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Matched to this stop. Distances are from your current location.</div>
-                    {picks.map(({ p, partner, reason, pairDistMi }) => (
-                      <WhereToGoNextRow key={"next-" + p.id} p={p} partner={partner} reason={reason} pairDistMi={pairDistMi} openDetail={openDetail} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} />
-                    ))}
-                    {picks.some((pick) => pick.partner) ? <FTCDisclosure /> : null}
-                  </div>
-                );
-              })()}
-
-              <div id="wf-place-parking-map">
-                <PlaceParkingMap place={detail} nearby={venueNearby} deviceLoc={!ctx.locApprox ? (ctx.deviceLoc || null) : null} />
-              </div>
-
-              <div style={{ marginBottom: 16 }}>
-              {!detail._event && nearbyTourListAllowed(detail, pinQ) && ["museum", "wildlife", "entertainment", "scenic", "beach", "nature", "landmark", "waterfront"].includes(placeKind(detail)) && (() => {
-                const _hasNoteUrl = (() => { const _n = wayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
-                // Affiliate leak closure (2026-10-22, The Ringling): a tickety
-                // place (museum/attraction) whose primary honestly cannot be
-                // a Book button — no verified product sells its admission —
-                // keeps its official-site/Directions links, but the tracked
-                // tickets CTA (BookingCTA's Search Viator fallback through
-                // /api/viator/go) must still render. The editorial-note
-                // suppression may not remove the only tracked outbound on a
-                // tickety sheet, so it applies only to non-tickety places.
-                return <BookingCTA variant="list" detail={detail} kind={placeKind(detail)} viaTours={viaTours} logEvent={logEvent} addReservation={addReservation} openExternal={openExternal} locName={locName} suppressFallback={_hasNoteUrl && !Aff.isTicketyPlace(detail)} placeId={detail.id} city={ctaCity} />;
-              })()}
-              {/* Travelpayouts "Book it" complement (ships dark; renders nothing until an owner sets program ids + NEXT_PUBLIC_BOOK_IT=on). Never duplicates the Viator CTA above. Scoped to non-events, which have their own ticket flow. */}
-              {!detail._event && <BookItLink detail={detail} city={locName ? locName.split(",")[0] : ""} logEvent={logEvent} addReservation={addReservation} />}
-
-              {/* Creator credit and official embeds follow the place logistics. */}
-              {!detail._event && (() => {
-                const posts = creatorVideosFor(detail, locName).map((post) => ({ post, actionLabel: creatorPostActionLabel(post.platform, post.url) }));
-                const cvs = posts.filter(({ actionLabel }) => actionLabel);
-                const unavailable = posts.find(({ post, actionLabel }) => post.creator && !actionLabel);
-                if (!cvs.length && !unavailable) return null;
-                return (
                   <div style={{ marginBottom: 16 }}>
-                    {cvs.map(({ post: v, actionLabel }, i) => {
-                      const p = PLATFORM[v.platform] || PLATFORM.tiktok;
-                      const handle = v.creator ? "@" + v.creator : null;
-                      const instagramPost = actionLabel === "View post";
-                      const headline = instagramPost
-                        ? (handle ? `View ${handle}'s post about ${detail.name}` : `View ${detail.name} on Instagram`)
-                        : (handle ? `Watch ${handle}'s video about ${detail.name}` : `See ${detail.name} on ${p.label}`);
-                      return (
-                        <CreatorVideoAction key={"cvid" + i} platform={v.platform} url={v.url} label={`${headline} in Wayfind`}
-                           onClick={() => { try { logEvent("creator_video", detail, { platform: v.platform, creator: v.creator || "" }); } catch (e) {} }}
-                           className="wf-social-glow"
-                           style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, textDecoration: "none", background: `linear-gradient(160deg, ${p.color}1f 0%, ${C.card} 60%)`, border: `1.5px solid ${p.color}`, borderRadius: 14, padding: 12, marginBottom: i < cvs.length - 1 ? 10 : 0, minHeight: 44, "--glow-rgb": PLATFORM_RGB[v.platform] || PLATFORM_RGB.tiktok }}>
-                          <div style={{ position: "relative", flexShrink: 0, width: 88, height: 88, borderRadius: 11, overflow: "hidden", background: `linear-gradient(135deg, ${p.color} 0%, #0D1117 130%)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {v.thumbnail ? <FallbackImg src={v.thumbnail} icon={instagramPost ? "▧" : "▶️"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                              : <CreatorPlaceCover placeId={detail.id} alt={detail.name || ""} compact />}
-                            {!instagramPost ? <span aria-hidden="true" style={{ position: "relative", width: 36, height: 36, borderRadius: "50%", background: "rgba(13,17,23,.66)", border: "1.5px solid rgba(255,255,255,.92)", color: "#fff", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", paddingLeft: 3 }}>▶</span> : null}
-                          </div>
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.6px", textTransform: "uppercase", color: p.color, marginBottom: 3 }}>Featured on {p.label}</div>
-                            <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>{headline}</div>
-                            {captionFor(v) && <div style={{ fontSize: 12, color: C.muted, marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.35 }}>{captionFor(v)}</div>}
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 7 }}>
-                              <span style={{ fontSize: 12.5, fontWeight: 800, color: p.color }}>{actionLabel}</span>
-                              {handle && <span style={{ fontSize: 11.5, color: C.muted }}>· by {handle}</span>}
-                            </div>
-                          </div>
-                        </CreatorVideoAction>
-                      );
-                    })}
-                    {unavailable ? <p data-creator-post-unavailable="" style={{ color: C.muted, fontSize: 12.5, margin: cvs.length ? "10px 0 0" : 0 }}>
-                      @{unavailable.post.creator}&apos;s {PLATFORM[unavailable.post.platform]?.label || unavailable.post.platform} post is unavailable in Wayfind.
-                    </p> : null}
+                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>Where to go next</div>
+                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Major attractions nearby with tickets we can book you into.</div>
+                    {picks.map(({ p, partner }) => (
+                      <WhereToGoNextRow key={"next-" + p.id} p={p} partner={partner} openDetail={openDetail} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} />
+                    ))}
+                    <FTCDisclosure />
                   </div>
                 );
               })()}
-
-              {!detail._event && (
-                <PlacePhotoContribution
-                  place={detail}
-                  user={user}
-                  authReady={authReady}
-                  setAuthOpen={setAuthOpen}
-                  showToast={showToast}
-                  logEvent={logEvent}
-                />
-              )}
-
               {/* Review/photo nudge (2026-08-01, owner: "recommend the user to
                   post a review and share photos"). The Community takes box
                   below already accepts both — a review-typed note plus up to
@@ -1777,9 +979,55 @@ export default function DetailSheet({ ctx }) {
                   <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                 </button>
               )}
+              {(() => { const _wn = !detail._event ? wayfindNotes(detail.name) : null; if (!_wn) return null; return (
+                <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
+                    <span style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>Insider notes</span>
+                    <span style={{ fontSize: 9.5, color: C.muted }}>Curated by Wayfind</span>
+                  </div>
+                  {_wn.map((n, i) => { const o = typeof n === "string" ? { text: n } : n; return (
+                    <div key={i} style={{ marginTop: i ? 8 : 0 }}>
+                      <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>{o.text}</div>
+                      {o.url && (
+                        <a href={o.url} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("note_link", detail, { label: o.label || "" }); } catch (e) {} }} style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 7, padding: "9px 15px", borderRadius: 999, background: C.adim, border: `1.5px solid ${C.border}`, color: C.light, fontSize: 12.5, fontWeight: 800, textDecoration: "none" }}>🎟 {o.label || "Open link"} ↗</a>
+                      )}
+                    </div>
+                  ); })}
+                </div>
+              ); })()}
+              {/* 3. Insider tip */}
+              {/* v6.60 (owner) — the Wayfind take as a PEEK-CAROUSEL of labeled
+                  cards: the swipe-one-at-a-time feel, but the next card peeks in
+                  and every card wears its label, so nothing is hidden. Order:
+                  Why go -> Known for -> Insider move -> Why it stands out ->
+                  Good to know -> Heads up (remaining aspects appended so nothing
+                  is dropped). Body is near-white, 14px, REGULAR weight — larger
+                  and lighter than the label, the readability fix the owner asked
+                  for. */}
+              {!detail._event && editorial ? <WayfindTakeRail editorial={editorial} /> : null}
+
+              {(() => { const _ins = insider[detail.id]; if (!_ins || _ins.none) return null; const _cf = curatedFor && curatedFor(detail); const rows = [["🗝️", "Insider tip", _ins.tip], ["🕐", "Best time", _ins.bestTime], ["⭐", "Don't miss", _ins.dontMiss], ["💡", "Fun fact", (_cf && _cf.funFact) || _ins.funFact]].filter((r) => r[2]); if (!rows.length) return null; return (
+                <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: C.gold, letterSpacing: "0.6px", textTransform: "uppercase", marginBottom: 8 }}>🔑 Insider intel</div>
+                  {_ins.special ? <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text, marginBottom: 8, lineHeight: 1.4 }}>{_ins.special}</div> : null}
+                  {rows.map(([ic, lb, tx], i) => (
+                    <div key={lb} style={{ display: "flex", gap: 9, padding: "6px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
+                      <span style={{ flexShrink: 0, fontSize: 14 }}>{ic}</span>
+                      <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45 }}><b style={{ color: C.text }}>{lb}:</b> {tx}</div>
+                    </div>
+                  ))}
+                </div>
+              ); })()}
+              <div style={{ marginBottom: 16 }}>
+              {!detail._event && ["museum", "wildlife", "entertainment", "scenic", "beach", "nature", "landmark", "waterfront"].includes(placeKind(detail)) && (() => {
+                const _hasNoteUrl = (() => { const _n = wayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
+                return <BookingCTA variant="list" detail={detail} kind={placeKind(detail)} viaTours={viaTours} logEvent={logEvent} addReservation={addReservation} openExternal={openExternal} locName={locName} suppressFallback={_hasNoteUrl} placeId={detail.id} city={ctaCity} />;
+              })()}
+              {/* Travelpayouts "Book it" complement (ships dark; renders nothing until an owner sets program ids + NEXT_PUBLIC_BOOK_IT=on). Never duplicates the Viator CTA above. Scoped to non-events, which have their own ticket flow. */}
+              {!detail._event && <BookItLink detail={detail} city={locName ? locName.split(",")[0] : ""} logEvent={logEvent} openExternal={openExternal} addReservation={addReservation} />}
 
               {!detail._event && (
-                <div id="wf-community-takes" style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
+                <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 9 }}>
                     <span style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>Community takes</span>
                     {placePosts.length > 0 && <span style={{ fontSize: 10, color: C.muted }}>{placePosts.length}</span>}
@@ -1897,9 +1145,10 @@ export default function DetailSheet({ ctx }) {
                 const human = ef.wd ? (ef.wd + ", " + ef.mo + " " + ef.day + (ef.time ? " · " + ef.time : "")) : (ef.time || [detail._event.date, detail._event.time].filter(Boolean).join(" · "));
                 const url = detail._event.url || "";
                 const hasTickets = /ticket|seatgeek|stubhub|axs|livenation|eventbrite/i.test(url);
+                const place = locName ? locName.split(",")[0] : "you";
                 const why = [];
                 const _sl = scoreLabel(detail.wfScore); why.push(_sl ? _sl.s + "/10 venue" : "at " + detail.name);
-                if (userDistance != null) why.push(userDistance.toFixed(1) + " mi from you");
+                if (detail.distMi != null) why.push(detail.distMi.toFixed(1) + " mi from " + place);
                 return (
                   <div style={{ border: `1.5px solid ${C.border}`, borderRadius: 16, overflow: "hidden", marginBottom: 14, background: `linear-gradient(160deg, ${C.adim} 0%, ${C.card} 70%)` }}>
                     <div style={{ padding: "14px 15px" }}>
@@ -1908,7 +1157,7 @@ export default function DetailSheet({ ctx }) {
                       <div style={{ fontSize: 10.5, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.7px", marginBottom: 6 }}>🎟️ Upcoming event</div>
                       <div style={{ fontSize: 19, fontWeight: 800, color: C.text, lineHeight: 1.25 }}>{detail._event.name}</div>
                       {human && <div style={{ fontSize: 14, fontWeight: 800, color: C.light, marginTop: 7 }}>{human}</div>}
-                      <div style={{ fontSize: 13, color: C.light, marginTop: 5 }}>📍 {detail.name}{userDistance != null ? " · " + userDistance.toFixed(1) + " mi" : ""}</div>
+                      <div style={{ fontSize: 13, color: C.light, marginTop: 5 }}>📍 {detail.name}{detail.distMi != null ? " · " + detail.distMi.toFixed(1) + " mi" : ""}</div>
                       {why.length > 0 && <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45, marginTop: 7 }}>{why.join(", ") + "."}</div>}
                       {url && <a href={url} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", marginTop: 12, padding: 12, background: C.accent, borderRadius: 12, color: "#0D1117", fontSize: 14.5, fontWeight: 800, textDecoration: "none" }}>{hasTickets ? "Get tickets ↗" : "View event ↗"}</a>}
                     </div>
@@ -1924,7 +1173,6 @@ export default function DetailSheet({ ctx }) {
                       those fields (they were unvalidated and redundant with
                       the "why" paragraph and what-to-order block above). Raw
                       Google reviews below are the real "what people say". */}
-                  {detailExtra && Array.isArray(detailExtra.reviews) && detailExtra.reviews.length >= 3 ? <ReviewSummary placeId={detail.id} name={detail.name} reviews={detailExtra.reviews} /> : null}
                   <div style={{ fontSize: 11, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>Reviews</div>
                   {detailExtra && detailExtra.reviews && detailExtra.reviews.length > 0 ? (
                     detailExtra.reviews.map((r, i) => (
@@ -1947,18 +1195,6 @@ export default function DetailSheet({ ctx }) {
 
               {detailExtra && detailExtra.editorial && (
                 <div style={{ fontSize: 13.5, color: C.light, lineHeight: 1.5, marginBottom: 14, paddingLeft: 10, borderLeft: `3px solid ${C.border}` }}>{detailExtra.editorial}</div>
-              )}
-
-              {/* Log your visit: real Google places only (never an event card or a synthetic id). */}
-              {detail && !detail._event && isLivePlaceId(detail.id) && (
-                <LogVisitCard
-                  refKind="place"
-                  refId={detail.id}
-                  placeName={detail.name || ""}
-                  user={user}
-                  onSignIn={() => setAuthOpen(true)}
-                  logEvent={(action, extra) => logEvent(action, detail, extra)}
-                />
               )}
 
               {/* Worth the Drive? widget — shows for far-away places or when opened from the drive hook */}
@@ -2011,13 +1247,13 @@ export default function DetailSheet({ ctx }) {
                           <div style={{ fontSize: 13, color: C.muted }}>Finding videos…</div>
                         ) : (
                           videos.map((v) => (
-                            <CreatorVideoAction key={v.id} platform="youtube" url={v.url} label={`Watch ${v.title} in Wayfind`} style={{ width: "100%", display: "flex", gap: 10, marginBottom: 10, textDecoration: "none", background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
+                            <a key={v.id} href={v.url} target="_blank" rel="noreferrer" style={{ display: "flex", gap: 10, marginBottom: 10, textDecoration: "none", background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
                               {v.thumb && <FallbackImg src={v.thumb} icon="▶️" style={{ width: 120, height: 68, objectFit: "cover", flexShrink: 0 }} />}
                               <div style={{ padding: "7px 8px 7px 0", minWidth: 0 }}>
                                 <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{v.title}</div>
                                 <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{v.channel}</div>
                               </div>
-                            </CreatorVideoAction>
+                            </a>
                           ))
                         )}
                       </div>
@@ -2066,10 +1302,10 @@ export default function DetailSheet({ ctx }) {
               </div>
               </div>
 
-              {detailExtra && (detailExtra.phone || websiteHref) && (
+              {detailExtra && (detailExtra.phone || detailExtra.website) && (
                 <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
                   {detailExtra.phone && <a href={"tel:" + detailExtra.phone} style={{ flex: 1, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 600, textDecoration: "none", textAlign: "center" }}>📞 Call</a>}
-                  {websiteHref && <a href={websiteHref} target="_blank" rel="noreferrer" style={{ flex: 1, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 600, textDecoration: "none", textAlign: "center" }}>🌐 Website ↗</a>}
+                  {detailExtra.website && <a href={detailExtra.website} target="_blank" rel="noreferrer" style={{ flex: 1, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 600, textDecoration: "none", textAlign: "center" }}>🌐 Website ↗</a>}
                 </div>
               )}
 
@@ -2089,7 +1325,7 @@ export default function DetailSheet({ ctx }) {
                     </div>
                     <div style={{ fontSize: 15.5, fontWeight: 800, color: C.text }}>{cpn.title}</div>
                     {cpn.details && <div style={{ fontSize: 13, color: C.light, lineHeight: 1.5, marginTop: 5 }}>{cpn.details}</div>}
-                    {cpn.url && <a href={cpn.url} target="_blank" rel={offerLinkRel(cpn, cpn.url)} onClick={() => { try { logEvent("offer_redeem", detail, { offer_id: cpn.id, source: "curated" }); } catch (e) {} }} style={{ display: "block", textAlign: "center", marginTop: 10, padding: 12, background: C.accent, borderRadius: 12, color: "#0D1117", fontSize: 14.5, fontWeight: 800, textDecoration: "none" }}>{cpn.code ? "Show code" : "View deal ↗"}</a>}
+                    {cpn.url && <a href={cpn.url} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("offer_redeem", detail, { offer_id: cpn.id, source: "curated" }); } catch (e) {} }} style={{ display: "block", textAlign: "center", marginTop: 10, padding: 12, background: C.accent, borderRadius: 12, color: "#0D1117", fontSize: 14.5, fontWeight: 800, textDecoration: "none" }}>{cpn.code ? "Show code" : "View deal ↗"}</a>}
                     {cpn.code && <div style={{ textAlign: "center", fontSize: 13, fontWeight: 800, color: C.light, marginTop: 8, letterSpacing: "0.5px" }}>Code: {cpn.code}</div>}
                   </div>
                 );
@@ -2108,7 +1344,7 @@ export default function DetailSheet({ ctx }) {
                     {o.offer_description && <div style={{ fontSize: 13, color: C.light, lineHeight: 1.5, marginTop: 5 }}>{o.offer_description}</div>}
                     {o.terms && <div style={{ fontSize: 11.5, color: C.muted, marginTop: 6, lineHeight: 1.4 }}>{o.terms}</div>}
                     {o.expiration_date && <div style={{ fontSize: 11.5, color: C.muted, marginTop: 4 }}>Through {o.expiration_date}</div>}
-                    {(o.affiliate_url || o.direct_url) && <a href={o.affiliate_url || o.direct_url} target="_blank" rel={offerLinkRel(o0, o.affiliate_url || o.direct_url)} onClick={() => logEvent("offer_redeem", detail, { offer_id: o.id, source: o.source })} style={{ display: "block", textAlign: "center", marginTop: 10, padding: 12, background: C.accent, borderRadius: 12, color: "#0D1117", fontSize: 14.5, fontWeight: 800, textDecoration: "none" }}>{o.coupon_code ? "Show code" : "View offer ↗"}</a>}
+                    {(o.affiliate_url || o.direct_url) && <a href={o.affiliate_url || o.direct_url} target="_blank" rel="noreferrer" onClick={() => logEvent("offer_redeem", detail, { offer_id: o.id, source: o.source })} style={{ display: "block", textAlign: "center", marginTop: 10, padding: 12, background: C.accent, borderRadius: 12, color: "#0D1117", fontSize: 14.5, fontWeight: 800, textDecoration: "none" }}>{o.coupon_code ? "Show code" : "View offer ↗"}</a>}
                     {o.coupon_code && <div style={{ textAlign: "center", fontSize: 13, fontWeight: 800, color: C.light, marginTop: 8, letterSpacing: "0.5px" }}>Code: {o.coupon_code}</div>}
                     <div onClick={() => { logEvent("offer_report", detail, { offer_id: o.id }); showToast("Thanks, we will take a look"); }} style={{ textAlign: "center", fontSize: 11, color: C.muted, marginTop: 10, cursor: "pointer", textDecoration: "underline" }}>Report an issue</div>
                   </div>
@@ -2133,7 +1369,6 @@ export default function DetailSheet({ ctx }) {
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 800, color: "#FB923C", background: "rgba(251,146,60,.12)", border: "1px solid rgba(251,146,60,.4)", borderRadius: 999, padding: "3px 9px" }}>🔥 Trending</span>
                     )}
                   </div>
-                  {pilotForPlace(detail) ? <a href={"/beach-conditions?beach=" + pilotForPlace(detail).slug} style={{ display: "block", color: "#2DD4BF", padding: "10px 0", fontSize: 14 }}>View official reports, weather alerts and sample dates ↗</a> : null}
                   {beachCondLoading && <div style={{ fontSize: 13, color: C.muted }}>Checking wind, water and water quality…</div>}
                   {/* v6.57: water quality (wf_beach_water) + red tide (FWC) now ride
                       along with wind/wave/water-temp — previously this panel was
@@ -2190,11 +1425,8 @@ export default function DetailSheet({ ctx }) {
                 );
               })()}
               {/* v6.25: "More like this" — similar experience among loaded places, matched on shared traits. */}
-              {!detail._event && (ATTRACTION_DISCOVERY_IDS.includes(detail.id) || ["hotel", "entertainment", "wildlife", "museum"].includes(placeKind(detail))) ? (
-                <TripConnections place={detail} onOpenPlace={(place) => openDetail(place, "trip_connections")} />
-              ) : null}
               {!detail._event && (() => {
-                const simPool = venueNearby.places;
+                const simPool = dedupePlaces([...(suggested || []), ...places]);
                 const badgesOf = (x) => { try { return new Set(experienceBadges(x, null, 99).map((b) => b.key)); } catch (er) { return new Set(); } };
                 const sim = similarPlaces(simPool, detail, 4, badgesOf);
                 if (sim.length === 0) return null;
@@ -2204,14 +1436,51 @@ export default function DetailSheet({ ctx }) {
                     <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Spots nearby with a similar vibe and crowd, matched on what this place is known for.</div>
                     {sim.map((p) => (
                       <div key={"sim-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
-                        <FallbackImg src={railPhotoSrc(p)} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                        <FallbackImg src={p.photo} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
                           <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 2 }}>
                             {(() => { const cz = Dining.cuisineLabel(p); return cz ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.light }}>{cz}</span> : null; })()}
                             <PlaceScoreChip p={p} size={12} />
                             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
-                            <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
+                            {p.distMi != null && <span style={{ fontSize: 11.5, color: C.muted }}>· {p.distMi.toFixed(1)} mi</span>}
+                          </div>
+                        </div>
+                        <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+
+              {/* "Pairs well with" (owner voice note, 2026-08-11) — the
+                  DISCOVERY LOOP. Complements, never the same kind: dinner
+                  leads to dessert leads to a nightcap; a museum leads to a
+                  cafe. Distance is from THIS place (the next stop on the same
+                  outing), the daypart comes from the one clock, the pool is
+                  the already-loaded places (zero fetches), and tapping a
+                  pairing opens ITS detail sheet — where its own pairings
+                  continue the loop. lib/pairsWellWith.js owns the law:
+                  role fit, then distance, then score. Commission is never
+                  an input. */}
+              {!detail._event && (() => {
+                const pairPool = dedupePlaces([...(suggested || []), ...places]);
+                const pairs = pairsWellWith(detail, pairPool, {});
+                if (!pairs.length) return null;
+                return (
+                  <div style={{ marginBottom: 16 }} data-pairs-well-with>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>Pairs well with {detail.name}</div>
+                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Make it a plan: the stops nearby that go with this one at this hour.</div>
+                    {pairs.map(({ p, reason, pairDistMi }) => (
+                      <div key={"pair-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
+                        <FallbackImg src={p.photo} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
+                          <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 2 }}>{reason}</div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 2 }}>
+                            <PlaceScoreChip p={p} size={12} />
+                            {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
+                            <span style={{ fontSize: 11.5, color: C.muted }}>· {pairDistMi} mi from here</span>
                           </div>
                         </div>
                         <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
@@ -2222,19 +1491,19 @@ export default function DetailSheet({ ctx }) {
               })()}
 
               {(() => {
-                const altPool = venueNearby.places;
+                const altPool = dedupePlaces([...(suggested || []), ...places]);
                 const alts = betterAlternatives(detail, altPool, 3);
                 const Row = (p, reasons, knownFor) => (
                   <div key={"alt-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
-                    <FallbackImg src={railPhotoSrc(p)} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                    <FallbackImg src={p.photo} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
                       <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 2 }}>
                         <PlaceScoreChip p={p} size={12} />
                         {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
-                        <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
+                        {p.distMi != null && <span style={{ fontSize: 11.5, color: C.muted }}>· {p.distMi.toFixed(1)} mi</span>}
                       </div>
-                      {reasons && reasons.length > 0 && <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 3 }}>{reasons.map((reason) => reason.replace(/^closer, .*$/, "closer to the search area")).join(" · ")}</div>}
+                      {reasons && reasons.length > 0 && <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 3 }}>{reasons.join(" · ")}</div>}
                       {knownFor ? <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.4, marginTop: 2 }}>{knownFor.charAt(0).toUpperCase() + knownFor.slice(1)}</div> : null}
                     </div>
                     <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
@@ -2259,24 +1528,6 @@ export default function DetailSheet({ ctx }) {
                   </div>
                 );
               })()}
-              {nextStep ? (
-                <div data-detail-next-step={nextStep.match} style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, marginBottom: 8 }}>{nextStep.kicker}</div>
-                  {nextStep.kind === "place" ? (
-                    <WhereToGoNextRow p={nextStep.place} partner={null} reason={nextStep.reason} pairDistMi={null} openDetail={(p) => { try { logEvent(DETAIL_NEXT_STEP_OPEN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {} openDetail(p); }} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} />
-                  ) : (
-                    <div style={{ border: "1px solid " + C.border, borderRadius: 14, background: "#0B0E15", overflow: "hidden" }}>
-                      <a href={nextStep.href} onClick={() => { try { logEvent(DETAIL_NEXT_STEP_OPEN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {} }} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 13px", textDecoration: "none" }}>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.text, lineHeight: 1.3 }}>{nextStep.title}</span>
-                          {nextStep.teaser ? <span style={{ display: "block", fontSize: 12, color: "#8D9AAB", lineHeight: 1.4, marginTop: 3 }}>{nextStep.teaser}</span> : null}
-                        </span>
-                        {nextStep.mins ? <span style={{ flexShrink: 0, fontSize: 11, color: C.muted, whiteSpace: "nowrap", paddingTop: 2 }}>{nextStep.mins} min</span> : null}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              ) : null}
             </div>
           </div>
         </div>

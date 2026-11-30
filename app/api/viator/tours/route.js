@@ -18,22 +18,12 @@ export const runtime = "nodejs";
 import { resolveVerifiedMany } from "../../../../lib/bookingResolver.js";
 import { getFanoutCount, persistOffer } from "../../../../lib/verifiedOfferStore.js";
 import { offerBelongsToRequestedCity } from "../../../../lib/partnerGeo.js";
-import { isDeniedViatorSku, isViatorSearchOrHomeUrl } from "../../../../lib/viatorIntegrity.js";
-import { credential } from "../../../../lib/envPlaceholder.js";
-import { providerSpendDecision } from "../../../../lib/providerSpend.js";
-import { viatorSearchOutcomeState, viatorProviderLog } from "../../../../lib/viatorProviderState.js";
 
-const getKey = () => credential(process.env["VIATOR_API_KEY"]);
+const getKey = () => ((process.env["VIATOR_API_KEY"] || "").trim());
 
-// Warm-instance memory cache: query -> { items, provider_state, exp }
+// Warm-instance memory cache: query -> { items, exp }
 const mem = new Map();
 const TTL = 6 * 3600 * 1000;
-
-function toursJson(items, provider_state, init) {
-  const body = { items: Array.isArray(items) ? items : [], provider_state };
-  try { console.log(JSON.stringify(viatorProviderLog(provider_state, body.items.length))); } catch (e) {}
-  return init ? Response.json(body, init) : Response.json(body);
-}
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -76,22 +66,20 @@ export async function GET(req) {
     lat: Number.isFinite(destLat) ? destLat : null,
     lng: Number.isFinite(destLng) ? destLng : null,
   };
-  if (!q) return toursJson([], "zero_candidates");
+  if (!q) return Response.json({ items: [] });
 
-  const ck = q.toLowerCase() + "|" + name.toLowerCase() + "|" + (kind || "") + "|" + count + "|" + regionTokens.join("+") + "|" + (mode === "city" ? "" : placeId) + "|" + mode + "|" + destId + "|" + (Number.isFinite(destLat) ? destLat : "") + "|" + (Number.isFinite(destLng) ? destLng : "");
+  const ck = q.toLowerCase() + "|" + name.toLowerCase() + "|" + (kind || "") + "|" + count + "|" + regionTokens.join("+") + "|" + mode + "|" + destId + "|" + (Number.isFinite(destLat) ? destLat : "") + "|" + (Number.isFinite(destLng) ? destLng : "");
   const hit = mem.get(ck);
   if (hit && hit.exp > Date.now()) {
-    return toursJson(hit.items, hit.provider_state || (hit.items.length ? "success" : "zero_candidates"), { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+    return Response.json({ items: hit.items }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
   }
 
   const KEY = getKey();
-  if (!KEY) return toursJson([], "no_key");
+  if (!KEY) return Response.json({ items: [] });
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const spend = await providerSpendDecision("viator");
-    if (!spend.allow) return toursJson([], spend.reason);
     const res = await fetch("https://api.viator.com/partner/search/freetext", {
       method: "POST",
       signal: ctrl.signal,
@@ -113,7 +101,7 @@ export async function GET(req) {
     });
     if (!res.ok) {
       try { console.log(JSON.stringify({ tag: "booking_integrity_diag", q, name, regionTokens, upstreamStatus: res.status, decision: "upstream_error" })); } catch (e) {}
-      return toursJson([], "upstream_error");
+      return Response.json({ items: [] });
     }
     const data = await res.json();
     let results = data && data.products && Array.isArray(data.products.results) ? data.products.results : [];
@@ -122,34 +110,28 @@ export async function GET(req) {
     // fewer items, never an error.
     if (count > 50 && results.length === 50) {
       try {
-        // The first page remains a useful result if the second request cannot
-        // obtain a new grant; do not discard it just because pagination stops.
-        if ((await providerSpendDecision("viator")).allow) {
-          const res2 = await fetch("https://api.viator.com/partner/search/freetext", {
-            method: "POST",
-            signal: ctrl.signal,
-            headers: { "exp-api-key": KEY, "Accept": "application/json;version=2.0", "Accept-Language": "en-US", "Content-Type": "application/json" },
-            body: JSON.stringify({ searchTerm: q, currency: "USD", searchTypes: [{ searchType: "PRODUCTS", pagination: { start: 51, count: 50 } }] }),
-          });
-          if (res2.ok) {
-            const d2 = await res2.json();
-            const more = d2 && d2.products && Array.isArray(d2.products.results) ? d2.products.results : [];
-            const seen = new Set(results.map((r) => r && (r.productCode || r.productUrl)));
-            results = results.concat(more.filter((r) => r && !seen.has(r.productCode || r.productUrl)));
-          }
+        const res2 = await fetch("https://api.viator.com/partner/search/freetext", {
+          method: "POST",
+          signal: ctrl.signal,
+          headers: { "exp-api-key": KEY, "Accept": "application/json;version=2.0", "Accept-Language": "en-US", "Content-Type": "application/json" },
+          body: JSON.stringify({ searchTerm: q, currency: "USD", searchTypes: [{ searchType: "PRODUCTS", pagination: { start: 51, count: 50 } }] }),
+        });
+        if (res2.ok) {
+          const d2 = await res2.json();
+          const more = d2 && d2.products && Array.isArray(d2.products.results) ? d2.products.results : [];
+          const seen = new Set(results.map((r) => r && (r.productCode || r.productUrl)));
+          results = results.concat(more.filter((r) => r && !seen.has(r.productCode || r.productUrl)));
         }
       } catch (e) {}
     }
-    const candidates = results.filter((r) => r && r.productUrl && r.title
-      && !isDeniedViatorSku(r.productCode || r.productUrl)
-      && !isViatorSearchOrHomeUrl(r.productUrl));
+    const candidates = results.filter((r) => r && r.productUrl && r.title);
 
     // Per-candidate fan-out: how many OTHER distinct places has each product
     // already matched? A generic bundled tour that wins for many queries
     // must not borrow eligibility from a place-specific product sitting
     // next to it in the same result set (see lib/bookingResolver.js).
     const fanoutByCode = {};
-    if (mode !== "city") await Promise.all(candidates.map(async (r) => {
+    await Promise.all(candidates.map(async (r) => {
       const key = r.productCode || r.productUrl;
       fanoutByCode[key] = await getFanoutCount("viator", r.productCode || r.productUrl);
     }));
@@ -196,19 +178,13 @@ export async function GET(req) {
     // Persist every verified (live) offer -- feeds fan-out scoring for
     // future queries and gives Phase 5 a durable record of what actually
     // rendered. Best-effort: persistOffer no-ops without a service key.
-    // A destination proves city membership, never a canonical venue. City
-    // listings remain bookable without creating a false place association.
-    if (mode !== "city") {
-      const placeLookups = new Map();
-      await Promise.all(verified.map((offer) => persistOffer(offer, placeLookups)));
-    }
+    await Promise.all(verified.map((offer) => persistOffer(offer)));
 
     try {
       console.log(JSON.stringify({
         tag: "booking_integrity_diag",
         q, name, regionTokens,
         rawCount: results.length,
-        skippedCityOffersWithoutVenue: mode === "city" ? verified.length : 0,
         candidateTitles: candidates.map((x) => x.title),
         keptTitles: items.map((x) => x.title),
         keptCodes: items.map((x) => x.code),
@@ -216,12 +192,11 @@ export async function GET(req) {
         decision: items.length > 0 ? "cta_would_render" : "no_cta",
       }));
     } catch (e) {}
-    const provider_state = viatorSearchOutcomeState({ candidateCount: candidates.length, verifiedCount: verified.length });
-    mem.set(ck, { items, provider_state, exp: Date.now() + TTL });
-    return toursJson(items, provider_state, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+    mem.set(ck, { items, exp: Date.now() + TTL });
+    return Response.json({ items }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
   } catch (e) {
     try { console.log(JSON.stringify({ tag: "booking_integrity_diag", q, name, regionTokens, decision: "exception", error: String((e && e.message) || e).slice(0, 200) })); } catch (e2) {}
-    return toursJson([], "upstream_error");
+    return Response.json({ items: [] });
   } finally {
     clearTimeout(timer);
   }

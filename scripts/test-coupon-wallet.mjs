@@ -32,8 +32,7 @@ ok(/overflowX: "clip"/.test(src) && /maxWidth: "100%"/.test(src), "the screen ex
 //   inferred, so a mismatched photo requires a wrong registry row, which is
 //   what the registry evidence rules govern.
 {
-  // The thumb is a CardPhoto (the credited lane: a bare /api/photo <img> 404s for a Google-only photo, 2026-10-14); it is still ONE slot.
-  const imgs = src.match(/<img\b|<CardPhoto\b/g) || [];
+  const imgs = src.match(/<img\b/g) || [];
   ok(imgs.length === 1, `exactly ONE image slot — the venue thumb (got ${imgs.length}); a second is the poster-rail creep the old ban existed for`);
   ok(!/next\/image|<Image\b|dealArtwork\(/.test(src), "no next/image pipeline and no dealArtwork call — the poster-band system stays out of the wallet");
   ok(/\/api\/photo\?ref=.*encodeURIComponent\(c\.venuePhotoRef\)/.test(src),
@@ -59,12 +58,7 @@ ok(readCouponWallet(storage).deal_test?.ts === 1234, "the pre-navigation clip pr
 const strip = readFileSync(path.resolve("app/components/ExperienceBlocks.js"), "utf8");
 const intent = readFileSync(path.resolve("app/components/IntentPageClient.js"), "utf8");
 const home = readFileSync(path.resolve("app/home.js"), "utf8");
-// The storage argument is the browser's localStorage obtained through
-// lib/safeStorage.js: reading window.localStorage directly throws where site
-// data is blocked (scripts/check-storage-access.mjs), which would break the tap.
-ok(/clipCouponToWallet\(coupon, safeLocalStorage\(\)\)/.test(strip)
-  && /import \{[^}]*\bsafeLocalStorage\b[^}]*\} from "\.\.\/\.\.\/lib\/safeStorage\.js"/.test(strip)
-  && !/clipCouponToWallet\(coupon, window\.localStorage\)/.test(strip), "intent deal rows clip the exact coupon before navigation");
+ok(/clipCouponToWallet\(coupon, window\.localStorage\)/.test(strip), "intent deal rows clip the exact coupon before navigation");
 ok(/\/coupons\?view=clipped/.test(intent), "intent deal rows navigate directly to the clipped wallet");
 ok(/&saved=1/.test(intent), "the intent handoff carries an explicit saved confirmation");
 ok(/!coupon \|\| !coupon\.id\).*window\.location\.href = "\/coupons"/.test(intent), "See all opens the full inventory without pretending it clipped a deal");

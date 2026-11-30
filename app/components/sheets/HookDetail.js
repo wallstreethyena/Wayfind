@@ -1,29 +1,13 @@
 "use client";
-import PlaceDistance from "../PlaceDistance.js";
-import PhotoCreditLink from "../PhotoCreditLink.js";
 // Extracted from app/home.js (G2, July 2026 decomposition). Render-only.
 import { Fragment } from "react";
 import { C, sheetBg, sheet, SHEET_EASE, PlaceScoreChip } from "../kit";
 import { byTopRated } from "../../../lib/ranking";
 import * as Fam from "../../../lib/family";
 import * as WCC from "../../../lib/wc";
-import CommunityFooter from "../CommunityFooter";
-import ThanksgivingDetail from "./ThanksgivingDetail.js";
-
-export function discoverFeedbackPath(theme) {
-  const slug = String(theme || "")
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-  return slug ? "/discover/" + slug : "/discover";
-}
 
 export default function HookDetailSheet({ ctx }) {
-  if (ctx.hookDetail?.hol === "thanksgiving") return <ThanksgivingDetail ctx={ctx} />;
-  const { hookDetail, setHookDetail, hookLikes, suggested, places, offers, isDesktop, hkSort, setHkSort, hkMi, setHkMi, hkDeals, setHkDeals, weather, locName, cityNow, dedupePlaces, placesForHook, pickReason, isNightNow, isSaved, quickSaveFavorite, toggleHookLike, saveHookList, openDetail, setMapListOverride, setScreen, logEvent, listShareUrl, shareLink, showToast, giveawayMark, buildListShareUrl, liveOpen, iconForPlace, cityFixM, experienceBadges, whyFirst, Loader, Critter, FallbackImg, SortControl, openCurated, sugOpen, setSugOpen, sugQuery, setSugQuery, onSugQueryChange, sugSuggestions, setSugSuggestions, sugPicked, setSugPicked, sugNote, setSugNote, sugBusy, sugDone, pickSugSuggestion, submitPlaceSuggestion, BUILD_ID, user } = ctx;
+  const { hookDetail, setHookDetail, hookLikes, suggested, places, offers, isDesktop, hkSort, setHkSort, hkMi, setHkMi, hkDeals, setHkDeals, weather, locName, cityNow, dedupePlaces, placesForHook, pickReason, isNightNow, isSaved, quickSaveFavorite, toggleHookLike, saveHookList, openDetail, setMapListOverride, setScreen, logEvent, listShareUrl, shareLink, showToast, giveawayMark, buildListShareUrl, liveOpen, iconForPlace, cityFixM, experienceBadges, whyFirst, Loader, Critter, FallbackImg, SortControl, openCurated, sugOpen, setSugOpen, sugQuery, setSugQuery, onSugQueryChange, sugSuggestions, setSugSuggestions, sugPicked, setSugPicked, sugNote, setSugNote, sugBusy, sugDone, pickSugSuggestion, submitPlaceSuggestion } = ctx;
         // Merge the two source lists, but de-dupe by id — a place that appears
         // in both the suggested feed and the nearby search would otherwise show
         // up twice in a themed list.
@@ -32,12 +16,6 @@ export default function HookDetailSheet({ ctx }) {
         const theme = hookDetail.theme || "best";
         const heroImage = hookDetail.heroImage || null;
         const premiumImagePage = !!heroImage;
-        // A partner splash is a tall, text-bearing graphic (its title + co-brand
-        // lockup live near the top), so we anchor the crop to the top instead of
-        // the centre and give it more height — otherwise center/cover would slice
-        // out the middle band and drop the partner's badge.
-        const heroPos = hookDetail.partnerSplash ? "center top" : "center";
-        const heroMinH = hookDetail.partnerSplash ? (isDesktop ? 460 : 430) : (isDesktop ? 390 : 350);
         const premiumCardBg = "linear-gradient(145deg, rgba(27,36,51,.98) 0%, rgba(14,21,32,.99) 100%)";
         const premiumCardBorder = "rgba(148,163,184,.22)";
         const isLiked = hookLikes.has(hookDetail.id);
@@ -71,12 +49,12 @@ export default function HookDetailSheet({ ctx }) {
         return (
           <div style={{ position: "fixed", inset: 0, zIndex: 950, background: premiumImagePage ? `radial-gradient(circle at 50% 18%, ${acc}12 0%, transparent 34%), ${C.bg}` : C.bg, display: "flex", flexDirection: "column", overflowY: "auto", overscrollBehavior: "contain", alignItems: isDesktop ? "center" : "stretch" }}>
             {/* Gradient hero header */}
-            <div style={{ background: heroImage ? `linear-gradient(90deg, rgba(3,7,14,.82) 0%, rgba(3,7,14,.50) 48%, rgba(3,7,14,.18) 100%), linear-gradient(180deg, rgba(4,8,16,.16) 0%, rgba(4,8,16,.38) 48%, ${C.bg} 100%), url("${heroImage}") ${heroPos} / cover no-repeat` : `linear-gradient(155deg, ${acc}2A 0%, ${C.bg} 72%)`, borderBottom: premiumImagePage ? "none" : `1px solid ${acc}35`, padding: premiumImagePage ? "max(18px, calc(env(safe-area-inset-top) + 14px)) 18px 82px" : "max(16px, calc(env(safe-area-inset-top) + 12px)) 16px 18px", minHeight: heroImage ? heroMinH : undefined, flexShrink: 0, width: "100%", maxWidth: isDesktop ? 920 : "none", boxSizing: "border-box", position: "relative" }}>
+            <div style={{ background: heroImage ? `linear-gradient(90deg, rgba(3,7,14,.82) 0%, rgba(3,7,14,.50) 48%, rgba(3,7,14,.18) 100%), linear-gradient(180deg, rgba(4,8,16,.16) 0%, rgba(4,8,16,.38) 48%, ${C.bg} 100%), url("${heroImage}") center / cover no-repeat` : `linear-gradient(155deg, ${acc}2A 0%, ${C.bg} 72%)`, borderBottom: premiumImagePage ? "none" : `1px solid ${acc}35`, padding: premiumImagePage ? "max(18px, calc(env(safe-area-inset-top) + 14px)) 18px 82px" : "max(16px, calc(env(safe-area-inset-top) + 12px)) 16px 18px", minHeight: heroImage ? (isDesktop ? 390 : 350) : undefined, flexShrink: 0, width: "100%", maxWidth: isDesktop ? 920 : "none", boxSizing: "border-box", position: "relative" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                 <button onClick={() => setHookDetail(null)} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: premiumImagePage ? "rgba(8,14,24,.58)" : C.card, border: `1px solid ${premiumImagePage ? "rgba(255,255,255,.20)" : C.border}`, borderRadius: 999, color: acc, fontSize: 14, fontWeight: 800, cursor: "pointer", padding: "8px 15px", backdropFilter: premiumImagePage ? "blur(14px)" : undefined, boxShadow: premiumImagePage ? "0 8px 24px rgba(0,0,0,.22)" : undefined }}>‹ Back</button>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  {themePlaces.some((pp) => pp && pp.id) ? (
-                    <button aria-label="See this list on the map" title="See on map" onClick={() => { setMapListOverride(themePlaces.filter((pp) => pp && pp.id)); setHookDetail(null); setScreen("map"); try { logEvent("maps_list", null, { theme, n: themePlaces.length, inapp: 1 }); } catch (e) {} }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: `1.5px solid ${premiumImagePage ? "rgba(255,255,255,.22)" : C.border}`, background: premiumImagePage ? "rgba(8,14,24,.42)" : "transparent", color: premiumImagePage ? "#E8EEF7" : C.muted, cursor: "pointer", backdropFilter: premiumImagePage ? "blur(14px)" : undefined }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3 3.6 5.4A1 1 0 0 0 3 6.3V20l6-2.5 6 2.5 5.4-2.4a1 1 0 0 0 .6-.9V3l-6 2.5Z" /><path d="M9 3v14.5" /><path d="M15 5.5V20" /></svg></button>
+                  {themePlaces.some((pp) => pp && pp.lat != null) ? (
+                    <button aria-label="See this list on the map" title="See on map" onClick={() => { setMapListOverride(themePlaces.filter((pp) => pp && pp.lat != null).slice(0, 20)); setHookDetail(null); setScreen("map"); try { logEvent("maps_list", null, { theme, n: Math.min(themePlaces.length, 20), inapp: 1 }); } catch (e) {} }} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: `1.5px solid ${premiumImagePage ? "rgba(255,255,255,.22)" : C.border}`, background: premiumImagePage ? "rgba(8,14,24,.42)" : "transparent", color: premiumImagePage ? "#E8EEF7" : C.muted, cursor: "pointer", backdropFilter: premiumImagePage ? "blur(14px)" : undefined }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3 3.6 5.4A1 1 0 0 0 3 6.3V20l6-2.5 6 2.5 5.4-2.4a1 1 0 0 0 .6-.9V3l-6 2.5Z" /><path d="M9 3v14.5" /><path d="M15 5.5V20" /></svg></button>
                   ) : null}
                   <button onClick={() => { const _k = (hookDetail && (hookDetail.key || hookDetail.id)) || theme; const _t = (hookDetail && (hookDetail.title || hookDetail.label)) || "Top picks"; shareLink(_t, listShareUrl(_k, _t, themePlaces.length, locName, hookDetail.hol || ""), () => showToast("Link copied"), "Check this Wayfind list: " + _t, () => { try { logEvent("share", null, { kind: "list", theme: _k }); } catch (e) {} giveawayMark("list:" + _k); }); }} aria-label="Share list" title="Share list" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: `1.5px solid ${premiumImagePage ? "rgba(255,255,255,.22)" : C.border}`, background: premiumImagePage ? "rgba(8,14,24,.42)" : "transparent", color: premiumImagePage ? "#E8EEF7" : C.muted, cursor: "pointer", backdropFilter: premiumImagePage ? "blur(14px)" : undefined }}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7" /></svg></button>
                   <button onClick={() => { toggleHookLike(hookDetail.id); saveHookList(hookDetail, themePlaces); }} aria-label={isLiked ? "Saved to lists" : "Save to lists"} title={isLiked ? "Saved to lists" : "Save to lists"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", background: isLiked ? acc + "30" : (premiumImagePage ? "rgba(8,14,24,.42)" : "transparent"), border: `1.5px solid ${isLiked ? acc : (premiumImagePage ? "rgba(255,255,255,.22)" : C.border)}`, color: isLiked ? acc : (premiumImagePage ? "#E8EEF7" : C.muted), cursor: "pointer", backdropFilter: premiumImagePage ? "blur(14px)" : undefined }}>
@@ -85,26 +63,12 @@ export default function HookDetailSheet({ ctx }) {
                 </div>
               </div>
               <div style={{ maxWidth: premiumImagePage ? 620 : undefined, textShadow: premiumImagePage ? "0 2px 16px rgba(0,0,0,.72)" : undefined }}>
-              {/* A partner splash (lib/partnerCollections.js) carries its OWN
-                  title art baked into heroImage, so the sheet suppresses its
-                  eyebrow/title/body here to avoid printing the name twice, and
-                  shows the partnership credit instead. */}
-              {!hookDetail.partnerSplash && (
-                <>
-                  <div style={{ fontSize: 10, fontWeight: 900, color: acc, textTransform: "uppercase", letterSpacing: "1.5px", marginBottom: 8 }}>{hookDetail.emoji} {hookDetail.label}</div>
-                  <div style={{ fontSize: premiumImagePage ? (isDesktop ? 34 : 29) : 24, fontWeight: 850, color: C.text, lineHeight: 1.12, letterSpacing: premiumImagePage ? "-0.7px" : undefined, marginBottom: hookDetail.themeBody ? 10 : 4 }}>
-                    {hookDetail.themeTitle || hookDetail.hook}
-                  </div>
-                  {hookDetail.themeBody && (
-                    <div style={{ fontSize: premiumImagePage ? 15 : 13.5, color: premiumImagePage ? "#E4EAF2" : C.light, lineHeight: 1.55, marginBottom: 10 }}>{hookDetail.themeBody}</div>
-                  )}
-                </>
-              )}
-              {hookDetail.partnerSplash && hookDetail.guide && (
-                <div style={{ fontSize: isDesktop ? 16 : 14.5, fontWeight: 800, color: "#FFFFFF", lineHeight: 1.4, letterSpacing: "-0.2px", marginBottom: 8 }}>{hookDetail.guide}</div>
-              )}
-              {hookDetail.partnerSplash && hookDetail.creditLine && (
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#E4EAF2", lineHeight: 1.5, marginBottom: 6 }}>{hookDetail.creditLine}</div>
+              <div style={{ fontSize: 10, fontWeight: 900, color: acc, textTransform: "uppercase", letterSpacing: "1.5px", marginBottom: 8 }}>{hookDetail.emoji} {hookDetail.label}</div>
+              <div style={{ fontSize: premiumImagePage ? (isDesktop ? 34 : 29) : 24, fontWeight: 850, color: C.text, lineHeight: 1.12, letterSpacing: premiumImagePage ? "-0.7px" : undefined, marginBottom: hookDetail.themeBody ? 10 : 4 }}>
+                {hookDetail.themeTitle || hookDetail.hook}
+              </div>
+              {hookDetail.themeBody && (
+                <div style={{ fontSize: premiumImagePage ? 15 : 13.5, color: premiumImagePage ? "#E4EAF2" : C.light, lineHeight: 1.55, marginBottom: 10 }}>{hookDetail.themeBody}</div>
               )}
               <div style={{ fontSize: 11.5, color: C.muted, fontWeight: 600 }}>
                 {sheetLoading ? "Finding the best picks near you…" : (themePlaces.length + " " + (theme === "skip" ? "to avoid" : theme === "drive" ? "worth the trip" : "curated picks") + " · Tap any to see full details")}
@@ -128,42 +92,7 @@ export default function HookDetailSheet({ ctx }) {
 
             {/* Scrollable editorial list */}
             <div style={{ flexShrink: 0, padding: premiumImagePage ? "0 16px calc(30px + env(safe-area-inset-bottom))" : "14px 16px calc(24px + env(safe-area-inset-bottom))", marginTop: premiumImagePage ? -54 : 0, width: "100%", maxWidth: isDesktop ? 920 : "none", boxSizing: "border-box", position: "relative", zIndex: 2 }}>
-              <div data-hook-feedback style={{ margin: premiumImagePage ? "0 2px 12px" : "0 2px 10px" }}>
-                <CommunityFooter key={discoverFeedbackPath(theme)} compact path={discoverFeedbackPath(theme)} loc={locName || ""} build={BUILD_ID || ""} userId={user?.id || null} />
-              </div>
               {sheetLoading && <Loader label="Finding the best picks" pad="28px 0" />}
-              {/* GROVE 33 (2026-08-25): the partner's own program, labeled as
-                  such — not a ranked place, so it sits above the ranked list
-                  without touching it. Outbound is tracked (partner_program_out)
-                  so referred memberships are measurable — the revenue evidence
-                  for the CGNA conversation. */}
-              {!sheetLoading && hookDetail.program && (
-                <a
-                  href={hookDetail.program.joinUrl}
-                  target="_blank" rel="noopener"
-                  onClick={() => { try { logEvent && logEvent("partner_program_out", { program: hookDetail.program.name, surface: "partner_sheet" }); } catch (e) {} }}
-                  style={{ display: "block", textDecoration: "none", background: `linear-gradient(135deg, ${acc}1c 0%, ${C.card} 62%)`, border: `1.5px solid ${acc}70`, borderRadius: 18, padding: "14px 16px", marginBottom: 14, cursor: "pointer" }}
-                >
-                  <div style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "1px", textTransform: "uppercase", color: acc, marginBottom: 5 }}>{hookDetail.program.tag}</div>
-                  <div style={{ fontSize: 16.5, fontWeight: 800, color: "#FFFFFF", letterSpacing: "-0.2px", marginBottom: 5 }}>{hookDetail.program.name}</div>
-                  <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.5, marginBottom: 4 }}>{hookDetail.program.line}</div>
-                  <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>{hookDetail.program.detail}</div>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, color: acc }}>{hookDetail.program.joinLabel} <span aria-hidden="true">→</span></span>
-                </a>
-              )}
-              {!sheetLoading && hookDetail.hol && Array.isArray(hookDetail.holidayGuides) && hookDetail.holidayGuides.length > 0 && (
-                <div data-holiday-guides style={{ marginBottom: 12, padding: "11px 13px", borderRadius: 14, background: `${acc}12`, border: `1px solid ${acc}3D` }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.9px", textTransform: "uppercase", color: acc, marginBottom: 6 }}>Verified Florida holiday guides</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {hookDetail.holidayGuides.slice(0, 3).map((g) => (
-                      <a key={g.slug} href={g.href} style={{ fontSize: 12.5, fontWeight: 700, color: C.text, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.title}</span>
-                        <span style={{ color: acc, flexShrink: 0 }}>Read →</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
               {!sheetLoading && themePlaces.length === 0 && (
                 <div style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
                   <div style={{ display: "inline-flex", animation: "wfbob 1.4s ease-in-out infinite", marginBottom: 12 }}><Critter size={48} /></div>
@@ -238,22 +167,13 @@ export default function HookDetailSheet({ ctx }) {
                           {p.reviews > 0 && <span style={{ fontSize: 12, color: C.muted }}>{p.reviews.toLocaleString()} reviews</span>}
                           {liveOpen(p) === true && <span style={{ fontSize: 11, fontWeight: 700, color: C.green }}>Open now</span>}
                           {liveOpen(p) === false && <span style={{ fontSize: 11, fontWeight: 700, color: C.red }}>Closed</span>}
-                          <PlaceDistance place={p} prefix="· " style={{ fontSize: 12, color: C.muted }} />
+                          {p.distMi != null && <span style={{ fontSize: 12, color: C.muted }}>· {p.distMi.toFixed(1)} mi</span>}
                           {p.price
                             ? <span style={{ fontSize: 12, color: C.green, fontWeight: 700 }}>{p.price}</span>
                             : (p.price_level ?? p.priceLevel) != null
                               ? <span style={{ fontSize: 12, color: C.green, fontWeight: 700 }}>{"$".repeat(Math.max(1, Math.min(4, Number(p.price_level ?? p.priceLevel) || 1)))}</span>
                               : null}
                         </div>
-                        {/* A licensed photo (CC BY / BY-SA) carries its credit wherever it is shown. */}
-                        {p.photo && p.photoAttr ? (
-                          <div className="wf-hook-photo-credit" style={{ fontSize: 10.5, color: C.muted, lineHeight: 1.3, marginBottom: 5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {"Photo: "}
-                            {p.photoAttrHref
-                              ? <PhotoCreditLink href={p.photoAttrHref} rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: C.muted, textDecoration: "underline" }}>{p.photoAttr}</PhotoCreditLink>
-                              : p.photoAttr}
-                          </div>
-                        ) : null}
                         {badges.length > 0 && (
                           <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 6 }}>
                             {/* v6.47 (owner: "the little experience chip are also
@@ -273,35 +193,8 @@ export default function HookDetailSheet({ ctx }) {
                             )))}
                           </div>
                         )}
-                        {/* Partner editorial (the CGNA's curated take, from
-                            lib/partnerCollectionsData.js `ed`). Present ONLY on
-                            partner cards; every other sheet has no p.editorial,
-                            so this renders nothing and the generic why below runs
-                            unchanged. This is the "why it was picked / where to
-                            go / what not to miss" the owner asked for. */}
-                        {p.editorial && (() => { const ed = p.editorial; return (
-                          <div style={{ marginTop: 2, marginBottom: isFeatured ? 8 : 2 }}>
-                            {(ed.role || ed.goodFor) && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-                                {ed.role && <span style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: "0.6px", textTransform: "uppercase", color: acc, background: acc + "1E", border: `1px solid ${acc}55`, borderRadius: 999, padding: "3px 9px" }}>{ed.role}</span>}
-                                {ed.goodFor && <span style={{ fontSize: 11, fontWeight: 700, color: C.muted }}>{ed.goodFor}</span>}
-                              </div>
-                            )}
-                            {ed.why && <div style={{ fontSize: 13, color: premiumImagePage ? "#E9EEF6" : C.light, lineHeight: 1.5, fontWeight: 500, marginBottom: (ed.order || ed.tip) ? 8 : 0 }}>{ed.why}</div>}
-                            {ed.order && (<div style={{ fontSize: 12.5, color: premiumImagePage ? "#EAF2FF" : C.text, lineHeight: 1.45, marginBottom: ed.tip ? 5 : 0 }}><span style={{ fontWeight: 800, color: acc }}>Don't miss </span>{ed.order}</div>)}
-                            {ed.tip && (<div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}><span style={{ fontWeight: 800, color: premiumImagePage ? "#CBD5E1" : C.light }}>Insider tip </span>{ed.tip}</div>)}
-                          </div>
-                        ); })()}
-                        {isFeatured && !(hookDetail && hookDetail.hol && hookDetail.hol !== "worldcup") && !p.editorial && (() => { const _w1 = whyFirst(p, themePlaces); return _w1 ? <div style={{ fontSize: 12, fontWeight: 700, color: "#FFFFFF", background: acc + "14", border: "1px solid " + acc + "3D", borderRadius: 9, padding: "7px 10px", marginBottom: 9, lineHeight: 1.4 }}>{_w1}</div> : null; })()}
-                        {(() => {
-                          if (p.editorial) return null;
-                          const _isFam = !!(hookDetail && (hookDetail.fetchKey === "family" || hookDetail.theme === "family"));
-                          const _fam = _isFam ? Fam.familyWhy(p, { temp: weather ? weather.temp : null, rainy: !!(weather && /rain|storm|shower/i.test(weather.label || "")), openNow: liveOpen(p) }) : null;
-                          const _holKey = hookDetail && hookDetail.hol && hookDetail.hol !== "worldcup" ? hookDetail.hol : null;
-                          const _holCopy = _holKey && hookDetail.holidayCopyById ? (hookDetail.holidayCopyById[p.id] || "") : "";
-                          const why = _isWC ? WCC.wcCopy(p, themePlaces, i) : (_holCopy || (_fam ? _fam.line : pickReason(p, { rank: i + 1, total: themePlaces.length, next: themePlaces[i + 1], weather, night: isNightNow(weather), foodContext: (theme === "best" || theme === "top5" || theme === "food" || /food|eat|breakfast|lunch|dinner/i.test(hookDetail.themeTitle || "")) })));
-                          return why ? <div style={{ fontSize: 12.5, color: C.light, fontWeight: _fam ? 700 : 400, lineHeight: 1.4, marginBottom: isFeatured ? 8 : 2 }}>{why}</div> : null;
-                        })()}
+                        {isFeatured && (() => { const _w1 = whyFirst(p, themePlaces); return _w1 ? <div style={{ fontSize: 12, fontWeight: 700, color: "#FFFFFF", background: acc + "14", border: "1px solid " + acc + "3D", borderRadius: 9, padding: "7px 10px", marginBottom: 9, lineHeight: 1.4 }}>{_w1}</div> : null; })()}
+                        {(() => { const _isFam = !!(hookDetail && (hookDetail.fetchKey === "family" || hookDetail.theme === "family")); const _fam = _isFam ? Fam.familyWhy(p, { temp: weather ? weather.temp : null, rainy: !!(weather && /rain|storm|shower/i.test(weather.label || "")), distMi: p.distMi, openNow: liveOpen(p) }) : null; const why = _isWC ? WCC.wcCopy(p, themePlaces, i) : (_fam ? _fam.line : pickReason(p, { rank: i + 1, total: themePlaces.length, next: themePlaces[i + 1], weather, night: isNightNow(weather), foodContext: (theme === "best" || theme === "top5" || theme === "food" || /food|eat|breakfast|lunch|dinner/i.test(hookDetail.themeTitle || "")) })); return why ? <div style={{ fontSize: 12.5, color: _fam ? C.light : C.light, fontWeight: _fam ? 700 : 400, lineHeight: 1.4, marginBottom: isFeatured ? 8 : 2 }}>{why}</div> : null; })()}
                         {isFeatured && (
                           <div style={{ fontSize: 12.5, color: acc, fontWeight: 700 }}>See full details →</div>
                         )}
@@ -311,40 +204,6 @@ export default function HookDetailSheet({ ctx }) {
                   </Fragment>
                 );
               })}
-
-              {/* More of the neighborhood worth your time — real nearby places
-                  from the reader's own nearby pool, BEYOND the partner picks, so
-                  a partner sheet also answers "what else is around here" (owner
-                  2026-08-23: pairs-well nearby, on both surfaces). Gated to the
-                  partner splash, excludes the featured venues, ranked by Wayfind,
-                  and hides below a three-card floor so it is never a thin shelf.
-                  The partner's own picks stay featured above; this only adds. */}
-              {hookDetail.partnerSplash && (() => {
-                const shown = new Set(themePlaces.map((p) => p && p.id));
-                const near = (allSrc || [])
-                  .filter((p) => p && p.id && !shown.has(p.id) && p.wfScore != null && (p.distMi == null || p.distMi <= 10))
-                  .sort((a, b) => (b.wfScore || 0) - (a.wfScore || 0))
-                  .slice(0, 4);
-                if (near.length < 3) return null;
-                return (
-                  <div style={{ marginTop: 18, marginBottom: 6 }}>
-                    <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: "0.6px", textTransform: "uppercase", color: acc, marginBottom: 3 }}>More of the Grove worth your time</div>
-                    <div style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>Nearby, beyond the picks above — ranked by Wayfind.</div>
-                    {near.map((p) => (
-                      <div key={p.id} onClick={() => { setHookDetail(null); openDetail(p, hookDetail.theme); }} style={{ display: "flex", gap: 10, alignItems: "center", background: premiumImagePage ? "rgba(22,29,42,.92)" : C.card, border: `1px solid ${premiumImagePage ? "rgba(148,163,184,.18)" : C.border}`, borderRadius: 12, overflow: "hidden", marginBottom: 8, cursor: "pointer" }}>
-                        <FallbackImg src={p.photo} icon={iconForPlace(p)} style={{ width: 62, height: 62, objectFit: "cover", display: "block", flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
-                            <PlaceScoreChip p={p} size={12} />
-                            <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
 
               {/* Bottom save + share actions */}
               {themePlaces.length > 0 && (

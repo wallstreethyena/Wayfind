@@ -1,53 +1,16 @@
 import Script from "next/script";
-import { Suspense } from "react";
-import { TRANSLATE_DOM_GUARD_SCRIPT } from "../lib/translateDomGuard.js";
-import SiteFeedback from "./components/SiteFeedbackEntry";
-import DocumentPosition from "./components/DocumentPosition";
 import "maplibre-gl/dist/maplibre-gl.css";
-import "./links.css";
-import "./placeCardPhoto.css";
-import "./siteFooter.css";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
-import SeasonalSearchNav from "./components/SeasonalSearchNav";
-import { cardActionBridgeScript } from "../lib/cardActionAttrs";
-import { chunkRecoveryScript } from "../lib/chunkRecovery";
-import { earlyPageviewScript } from "../lib/browserAnalytics";
 import { GUIDES } from "../lib/guides";
-import { currentGuides } from "../lib/guideLifecycle";
 import { RAILS_COLLAPSED_KEY, RAILS_COLLAPSED_ATTR, DEFAULT_COLLAPSED_RAILS, DEFAULT_COLLAPSED_RAILS_DESKTOP, RAILS_DESKTOP_MQ } from "../lib/railCollapse";
-import { homeShelfScript, HOME_SHELF_CSS } from "../lib/homeLanding.js";
-// v8.46.1 — the pairing law, interpolated into the pre-hydration events primer
-// below (it runs before React, so it cannot import the module at runtime).
-import { cityOriginsWire, PAIRING_MAX_MI } from "../lib/locationHonesty";
-import { EVENT_IMAGE_PRIME_SOURCE } from "../lib/eventPrimeImage";
-import { CULTURE } from "../lib/cultureCorpus";
+import { CULTURE } from "../lib/culture";
 import PostHogProvider from "./components/PostHogProvider";
 import SentryClient from "./components/SentryClient";
 import VersionWatch from "./components/VersionWatch";
 import GoogleTags from "./components/GoogleTags";
-import MetaPixel from "./components/MetaPixel";
 import FooterVeil from "./components/FooterVeil";
-import PoweredByStrip from "./components/PoweredByStrip";
 import NativeShellInit from "./components/NativeShellInit";
-import NativeOfflineOverlay from "./components/NativeOfflineOverlay";
-import ReengageMount from "./components/ReengageMount";
-// Boo, the Halloween companion (Oct 1 to Nov 1). The loader is a client component
-// holding the next/dynamic ssr:false boundary (scripts/check-boo-companion.mjs).
-import BooCompanionLoader from "./components/BooCompanionLoader";
-import { SANTA_DOCK_ROOT_CSS } from "./components/santaDockMetrics.js";
-import { styleHtml } from "../lib/styleHtml.js";
-import WayfindPlannerLoader from "./components/WayfindPlannerLoader";
-import ChristmasSiteBackdrop from "./components/ChristmasSiteBackdrop";
-import { christmasBackdropActive, christmasBackdropBootScript } from "../lib/christmasBackdrop.js";
-import { siteGraph } from "../lib/brandEntity.js";
-import { FLORIDA_HUB_LINKS, footerCultureKeys } from "../lib/floridaHubLinks.js";
-
-// Origin of the Supabase photo vault, for the preconnect hint below. Server-only
-// read (never a NEXT_PUBLIC_* template href); an invalid/missing URL renders no hint.
-const PHOTO_VAULT_ORIGIN = (() => {
-  try { return new URL(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").origin; } catch { return null; }
-})();
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -55,8 +18,8 @@ export const metadata = {
   // GSC (owner-approved #4): paste the Search Console token into the
   // GOOGLE_SITE_VERIFICATION env var on Vercel — no code change needed.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
-  title: "Wayfind | One place worth leaving home for",
-  description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+  title: "Wayfind — Find the Best Things to Do Near You, Right Now",
+  description: "Wayfind decides what's actually worth your time — based on who you're with, when you're going, your budget, and how far you'll drive. Real reviews, no ads, no paid placement.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -73,8 +36,8 @@ export const metadata = {
     title: "Wayfind",
   },
   openGraph: {
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind — Find the Best Things to Do Near You, Right Now",
+    description: "Wayfind decides what's actually worth your time — based on who you're with, when you're going, your budget, and how far you'll drive. Real reviews, no ads, no paid placement.",
     url: SITE_URL,
     siteName: "Wayfind",
     type: "website",
@@ -83,14 +46,14 @@ export const metadata = {
         url: "/api/og",
         width: 1200,
         height: 630,
-        alt: "Wayfind. One place worth leaving home for.",
+        alt: "Wayfind — local recommendations for things to do, places to eat, and travel planning",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind — Find the Best Things to Do Near You, Right Now",
+    description: "Wayfind decides what's actually worth your time — based on who you're with, when you're going, your budget, and how far you'll drive. Real reviews, no ads, no paid placement.",
     images: ["/api/og"],
   },
 };
@@ -113,11 +76,10 @@ export default function RootLayout({ children }) {
     // the entire app up under Safari's translucent chrome. min-height:100dvh
     // keeps short document routes (/terms, a thin guide) filling the screen
     // while letting long ones scroll normally.
-    // v6.67: fontVariables puts --wf-sans in scope at the root, so every route
-    // inherits it — including the ones rendered outside the home shell
-    // (/guides, /events, /best-of). --wf-display (Fraunces) is scoped and
-    // preloaded per route tree instead (app/fontsDisplay.js, 2026-10-01). The
-    // body then names --wf-sans ONCE here; because font-family inherits and almost nothing in this tree sets it, that single
+    // v6.67: fontVariables puts --wf-display and --wf-sans in scope at the root, so
+    // every route inherits them — including the ones rendered outside the home shell
+    // (/guides, /events, /best-of). The body then names --wf-sans ONCE here; because
+    // font-family inherits and almost nothing in this tree sets it, that single
     // declaration is what carries the brand face across the entire app. See app/fonts.js.
     // ── THE SIDEWAYS-SHIFT FIX (2026-08-12, owner: "I never want to see that on
     // the site again"). ──────────────────────────────────────────────────────
@@ -146,31 +108,8 @@ export default function RootLayout({ children }) {
     // Asserted by scripts/check-no-sideways-scroll.mjs, which ALSO sweeps the
     // live routes in headless Chromium and fails if documentElement.scrollWidth
     // ever exceeds clientWidth. A CSS rule nobody measures is a rule that rots.
-    <html lang="en" data-wf-xmas={christmasBackdropActive() ? "on" : "off"} suppressHydrationWarning className={fontVariables} style={{ overflowX: "clip", maxWidth: "100%" }}>
-      <head>
-        {/* CHUNK-LOAD RECOVERY (2026-09-30) — in <head>, AHEAD of Next's own
-            <script async src="/_next/static/..."> tags. Measured: from <body>
-            it registered too late — a chunk that answered 502 fast (the
-            @capacitor/core chunk every page loads) failed before the listener
-            existed, and the page stayed server-rendered and dead (never
-            hydrated, no reload). One /_next/static script that answers 502
-            used to leave either that or a white "Application error" page; this
-            reloads once (sessionStorage-stamped, never a loop). Built from
-            lib/chunkRecovery.js; app/error.js and app/global-error.js use the
-            window.__wfChunkRecover hook it exposes. */}
-        <script dangerouslySetInnerHTML={{ __html: chunkRecoveryScript() }} />
-        {/* Landing $pageview, before hydration. PostHog's dated default does
-            not record the document that just loaded, and the SDK itself waits
-            for idle. A paid visit that leaves in the first seconds would
-            otherwise never count. */}
-        <script dangerouslySetInnerHTML={{ __html: earlyPageviewScript(process.env.NEXT_PUBLIC_POSTHOG_KEY) }} />
-        {/* Christmas backdrop clock. Blocking, in head, so a cached page compares
-            the end instant before first paint and cannot keep the red up past
-            2026-12-26 00:00 ET. The server attribute above is the no-JS fallback. */}
-        <script dangerouslySetInnerHTML={{ __html: christmasBackdropBootScript() }} />
-      </head>
+    <html lang="en" className={fontVariables} style={{ overflowX: "clip", maxWidth: "100%" }}>
       <body style={{ margin: 0, background: "#040810", minHeight: "100dvh", overflowX: "clip", overscrollBehaviorX: "none", maxWidth: "100vw", fontFamily: "var(--wf-sans)" }}>
-        <ChristmasSiteBackdrop />
         {/* Stale-tab watch: a long-lived tab silently runs yesterday's bundle
             forever, so shipped fixes never reach it (see the component's
             header for the 2026-08-07 incident). Renders nothing. */}
@@ -189,10 +128,6 @@ export default function RootLayout({ children }) {
             received v6.44, so its height:100% is the pre-fix form and this
             branch's minHeight:100dvh is kept. */}
         <GoogleTags />
-        {/* Meta pixel (dataset "Wayfind Website", 1424559705968711) for the
-            Facebook / Instagram campaigns. Same shape as GoogleTags: native
-            shell and group-plan pages render nothing. See lib/metaPixel.js. */}
-        <MetaPixel />
         {/* #219 events primer: start the home events fetch BEFORE hydration.
             Reads the SAME wf_center the app uses (fallback = DEFAULT_CENTER in
             app/home.js — the lock test pins the coords in sync). Coords ride on
@@ -217,47 +152,7 @@ export default function RootLayout({ children }) {
             the true width — never by JS state after mount, which is the
             0.4938-CLS pattern app/components/css.js opens with. */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var r=localStorage.getItem('${RAILS_COLLAPSED_KEY}');var d=${JSON.stringify(DEFAULT_COLLAPSED_RAILS)};var w=${JSON.stringify(DEFAULT_COLLAPSED_RAILS_DESKTOP)};var v=r?JSON.parse(r):((window.matchMedia&&window.matchMedia('${RAILS_DESKTOP_MQ}').matches)?w:d);if(!Array.isArray(v))v=d;var out=[];for(var i=0;i<v.length;i++){var s=typeof v[i]==='string'?v[i].trim():'';if(s&&s.length<=40&&out.indexOf(s)===-1)out.push(s)}document.documentElement.setAttribute('${RAILS_COLLAPSED_ATTR}',out.join(' '))}catch(e){}})();` }} />
-        {/* 2026-11-16 — the seasonal poster opens itself only on a first visit. A returning visit lands on the
-            poster shelf; decided here, before paint, because the home page is statically rendered open
-            (lib/homeLanding.js). */}
-        <script dangerouslySetInnerHTML={{ __html: homeShelfScript() }} />
-        <style dangerouslySetInnerHTML={styleHtml(HOME_SHELF_CSS)} />
-        {/* v8.46.1 — THE PAIRING LAW REACHES THE PRIMER. This was the last
-            reader of wf_center that could not import lib/locationHonesty.js,
-            because it runs before React exists. It matters more than it looks:
-            `city` here is part of the server's events cache key AND the literal
-            text query two providers run ("events in " + city), so the owner's
-            corrupt pair (a North Carolina pin labelled "Parrish, FL") asked
-            Google for Florida events while the geo providers searched North
-            Carolina, then cached the blend for that cell. The pins are
-            INTERPOLATED via cityOriginsWire(), never retyped — the same rule as
-            the rail-collapse script above, so the inline copy cannot drift from
-            the law. An incoherent record is ignored whole; the seed answers.
-            The fetch itself is home-only. It runs in the document of every
-            route, and on /things-to-do/orlando a cold load (no wf_center) was
-            downloading the Parrish events feed (~1MB JSON) and then assigning
-            the first image — an uncredited place-photo URL the photo route refuses —
-            to a high-priority Image, ahead of that page's own hero. Home still
-            primes; the image warm still skips any URL the inlined predicate
-            rejects (EVENT_IMAGE_PRIME_SOURCE, the same function the lock
-            test calls). */}
-        <script dangerouslySetInnerHTML={{ __html: "(function(){try{var primeable=" + EVENT_IMAGE_PRIME_SOURCE + ";var O=" + JSON.stringify(cityOriginsWire()) + ";var M=" + PAIRING_MAX_MI + ";function agrees(o){try{var h=String(o.loc||'').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!h)return true;var p=O[h];if(!p)return true;var a=(p[0]-o.lat)*69,b=(p[1]-o.lng)*69*Math.cos(o.lat*Math.PI/180);return Math.sqrt(a*a+b*b)<=M}catch(e){return true}}var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);if(o&&isFinite(o.lat)&&isFinite(o.lng)&&agrees(o))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};if(location.pathname==='/')window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(primeable(im)){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
-        {/* THE PRE-HYDRATION TAP BRIDGE (2026-08-21). A prerendered guide page
-            paints its place-card Like / Not-for-me / Save controls ~6s before
-            React can hear them on a 1.5 Mbps phone (measured, production).
-            Every tap in that window used to be discarded in silence. This
-            script is parsed with the document, takes those taps in the capture
-            phase, paints the pressed state so the reader sees it land, and
-            queues the intent; lib/cardActions.js's useActionBridge replays it
-            into the real handler in the same commit React attaches onClick.
-            Built from lib/cardActionAttrs.js — the card renders the same
-            constants, so the selector and the markup cannot drift apart. */}
-        <script dangerouslySetInnerHTML={{ __html: cardActionBridgeScript() }} />
-        {/* Browser translation guard (WAYFIND-1X): Chrome's page translator
-            swaps React's text nodes for <font> wrappers, so React's later
-            removeChild/insertBefore throws and unmounts the route. Steps in
-            only where the DOM would throw. See lib/translateDomGuard.js. */}
-        <script dangerouslySetInnerHTML={{ __html: TRANSLATE_DOM_GUARD_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);if(o&&isFinite(o.lat)&&isFinite(o.lng))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(im){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
         {/* Sentry early-error buffer (<1KB, first-party inline — CSP script-src
             'self' 'unsafe-inline'). Captures errors that fire BEFORE the lazy
             client SDK finishes loading; SentryClient replays this queue on load,
@@ -267,11 +162,6 @@ export default function RootLayout({ children }) {
         {/* No-op on the website; wires push/camera/share/deep-links only
             inside the Capacitor iOS wrapper — see lib/native.js. */}
         <NativeShellInit />
-        {/* No-op on the website; full screen offline state for a mid-session
-            connection drop inside the Capacitor iOS wrapper — see
-            app/components/NativeOfflineOverlay.js and its lazy
-            app/components/native/OfflineOverlay.js. */}
-        <NativeOfflineOverlay />
         <PostHogProvider>
         {/* v5.38 a11y: keyboard users can jump past the app chrome. The link
             is visually hidden until focused, then appears top-left. */}
@@ -282,10 +172,7 @@ export default function RootLayout({ children }) {
         >
           Skip to main content
         </a>
-        <style dangerouslySetInnerHTML={styleHtml(".wf-skip-link:focus{left:0 !important}"
-          // Santa's dock height, on html with the document (santaDockMetrics.js): a root
-          // custom property that first appears when the dock mounts re-styles the whole page.
-          + SANTA_DOCK_ROOT_CSS
+        <style dangerouslySetInnerHTML={{ __html: ".wf-skip-link:focus{left:0 !important}"
           // Premium redesign (v5.55): global accessibility floor for motion +
           // focus. prefers-reduced-motion collapses every animation/transition
           // to near-instant (the spec requires it "everywhere"); a consistent
@@ -310,20 +197,18 @@ export default function RootLayout({ children }) {
           // global 16px floor is the fix that KEEPS pinch-zoom working (we do NOT
           // re-add user-scalable=no). Inline field styles below 16 are bumped too,
           // since an inline font-size overrides this rule.
-          + "input,select,textarea{font-size:16px}")} />
+          + "input,select,textarea{font-size:16px}"
+        }} />
+        <link rel="preconnect" href="https://maps.googleapis.com" />
         <link rel="preconnect" href="https://lh3.googleusercontent.com" />
-        {/* The photo vault. Most rail images 302 from /api/photo to the Supabase
-            Storage render endpoint; without this the handshake to that host
-            starts only after the redirect lands (owner 2026-09-30: "the images
-            are taking a real long time to load"). No crossOrigin: <img> fetches
-            are no-cors and use the anonymous connection pool. */}
-        {PHOTO_VAULT_ORIGIN ? <link rel="preconnect" href={PHOTO_VAULT_ORIGIN} /> : null}
+        <link rel="preconnect" href="https://places.googleapis.com" />
         <link rel="preconnect" href="https://api.open-meteo.com" />
         {/* The map tiles. Without this the DNS + TLS handshake for the tile host
             starts cold, AFTER ~1MB of maplibre has downloaded and mounted —
             five serial hops before a single tile is requested. Owner: "to open
             up the maps it takes a long time to load." */}
         <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="" />
+        <link rel="preconnect" href="https://scripts.stay22.com" />
         {/* v5.79: Impact.com publisher site-ownership verification for the
             Ticketmaster affiliate program. Impact crawls the homepage <head> for
             this exact tag when "Add Website" is clicked. NOTE: Impact reads the
@@ -341,55 +226,47 @@ export default function RootLayout({ children }) {
         <script id="impact-verify-mirror" dangerouslySetInnerHTML={{ __html: "// <meta name='impact-site-verification' value='b9afb8d7-5514-4a1c-871b-dbac1a41e2a8'>" }} />
         {/* impact content-edit verification segment (their checker substring-matches the raw HTML) */}
         <span aria-hidden="true" style={{ display: "none" }}>Impact-Site-Verification: 3e7546fd-175c-41ae-86c1-5e5cf141df51</span>
-        {/* Stay22 LinkSwap moved OFF the global layout 2026-09-22 (click-hijack
-            fix — owner report: guide pages "popped up to Expedia" on their
-            own. See app/components/Stay22LinkSwap.js and
-            scripts/check-no-sitewide-autolinker.mjs). LinkSwap bundles a
-            pop-under product ("nova") that fires on ANY click anywhere on the
-            page, not just links — a window-level 'whitespace'/'touchstart'
-            listener feeding overPop()/underPop()/window.open(...). Loading it
-            site-wide is what made a plain background div on
-            /guides/pintos-farm-miami-2026 (no href) try to open stay22.com —
-            one of Stay22's partners is Expedia, matching the report exactly.
-            It now renders only from the specific route(s) that have a raw,
-            unwrapped OTA link for it to actually rewrite — today, just
-            app/best-beaches/[metro]/page.js's "Stay near <beach>" Booking.com
-            search link (the "house hotel pattern"), and always with
-            disablepop:true set so even there a non-link click cannot pop.
-            Every other hotel/booking surface (BookingCTA, the detail sheet)
-            already earns through the server-side, integrity-gated path in
-            lib/affiliates.js + lib/hotelRedirect.js and never needed this
-            client script.
-
-            Travelpayouts Drive (tp-em.com/NTUwMTYw.js, v6.19) was REMOVED
-            outright the same day, not scoped: it existed only for
-            Travelpayouts' site-ownership verification crawler, which passed
-            back in 2026-07 (lib/travelpayouts.js's own note: "DO NOT 'FIX'
-            app/layout.js:191 ... it is PROJECT-scoped site verification, not
-            a click wrapper"). Every live Travelpayouts dollar is earned
-            through lib/travelpayouts.js's tpDeepLink(), a server-buildable
-            tp.media/r link that never depended on this browser script running
-            anywhere — so removing it costs nothing and closes the other half
-            of the "two auto-linkers fighting" conflict this file used to warn
-            about right here. */}
+        {/* Stay22 LinkSwap: auto-optimizes hotel/activity booking links into
+            commission-earning links (Booking, Expedia, Hotels.com, KAYAK, Vrbo,
+            GetYourGuide, TripAdvisor). lmaID is the account's live script id.
+            v5.39 (July 2026 audit, Phase 7): Lighthouse attributed ~3.0s of
+            mobile main-thread work to this script — the single largest TBT
+            contributor on the page. It now loads on the FIRST user
+            interaction (pointer/key/scroll), — a visitor who never
+            interacts can never click a booking link, and any real click is
+            preceded by a pointerdown that starts this load. Until it
+            loads, booking links are plain (functional, just untracked). */}
+        <Script id="stay22-linkswap" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: `(function(){var loaded=false;function load(){if(loaded)return;loaded=true;window.Stay22=window.Stay22||{};window.Stay22.params={lmaID:'6a4ea3011b2dc5741859a3fc'};var s=document.createElement('script');s.async=1;s.src='https://scripts.stay22.com/letmeallez.js';var f=document.getElementsByTagName('script')[0];f.parentNode.insertBefore(s,f);['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.removeEventListener(ev,load,{passive:true})});}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,load,{passive:true,once:true})});})();` }} />
+        {/* v6.19: Travelpayouts Drive — site-ownership VERIFICATION + affiliate
+            tracking for the Travelpayouts network (marker 550160, project
+            "Gowayfind", account 750791). Travelpayouts' "manual install" method
+            is this script (tp-em.com/NTUwMTYw.js, NTUwMTYw = base64 "550160"),
+            NOT a passive meta tag — it both verifies the site AND enables
+            Travelpayouts' auto-link/tracking. Loaded afterInteractive (NOT
+            interaction-gated like Stay22 above) so Travelpayouts' verification
+            crawler detects it on page load; once verification passes it can be
+            moved behind the same first-interaction gate for perf.
+            ⚠ CONFLICT: Stay22 (above) ALSO auto-rewrites booking links. Leaving
+            both auto-linkers on can double-wrap/fight. After verifying, scope
+            Travelpayouts Drive to tracking-only (disable its auto-linking) in
+            the TP dashboard, OR pick one rewriter — keep our controlled,
+            integrity-gated affiliate wrapper (lib/affiliates.js + lib/monetize.js)
+            as the source of truth.
+            ⚠ PRIVACY: third-party tracker — must be covered by the privacy
+            policy + cookie consent (see the monetization/legal package). */}
+        {/* v6.99 (P1 speed): verification passed weeks ago, so per the note
+            above this script now waits for FIRST INTERACTION, same gate as
+            Stay22 — a visitor who never interacts never downloads it. */}
+        <Script id="travelpayouts-drive" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: `(function(){var l=false;function go(){if(l)return;l=true;var s=document.createElement('script');s.async=1;s.src='https://tp-em.com/NTUwMTYw.js?t=550160';var f=document.getElementsByTagName('script')[0];f.parentNode.insertBefore(s,f);['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.removeEventListener(ev,go,{passive:true})});}['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,go,{passive:true,once:true})});})();` }} />
         {/* v5.38 a11y: one main landmark for every route; the skip link targets it.
             v6.44: 100dvh, not 100vh — see the note on <body> above. On "/" this
             wrapper holds the 100dvh app shell, so any extra height here is pure
             document scroll that drags the app under the browser chrome. */}
-        <DocumentPosition />
-        {/* #wf-scroll is layout-neutral until the phone feedback bar opts the
-            body into a column (app/components/SiteFeedback.js). Document routes
-            then scroll inside this node and the Feedback control sits under it,
-            so the control cannot cover copy. The app shell ("/" and /p) never
-            takes that opt-in. */}
-        <div id="wf-scroll">
         <main id="wf-main" style={{ minHeight: "100dvh" }}>{children}</main>
-        <BooCompanionLoader />
-        <WayfindPlannerLoader />
         {/* v4.55 PROTECTED (check-seo.mjs): server-rendered SEO layer. A real
             H1, description, and crawlable links to guides, cities, and legal
             pages, rendered below the app so the visual design is untouched. */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph()) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite", name: "Wayfind", url: SITE_URL, description: "Find great things to do near you, right now.", potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: SITE_URL + "/?q={search_term_string}" }, "query-input": "required name=search_term_string" } }, { "@type": "Organization", name: "WAYFIND LLC", url: SITE_URL, email: "hello@gowayfind.com", logo: SITE_URL + "/icon-512.png", sameAs: ["https://www.instagram.com/gowayfind.app/"] }] }) }} />
         {/* v6.44: on "/" this footer is the last thing standing between the app
             and a document that is exactly as tall as the screen. FooterVeil
             keeps every link in the rendered DOM for crawlers and removes it
@@ -397,60 +274,50 @@ export default function RootLayout({ children }) {
             treatment ProofVeil already gives the SSR proof block above.
             Article routes are unaffected and render it normally. */}
         <FooterVeil>
-        <footer className="wf-site-footer">
-          <div className="wf-footer-inner">
-            <SeasonalSearchNav />
-            <nav className="wf-footer-grid" aria-label="Explore Wayfind">
-              <div className="wf-footer-guides">
-                <h2>Local guides</h2>
-                {Object.entries(currentGuides(GUIDES)).slice(0, 8).map(([k, guide]) => (
-                  <a key={k} href={"/guides/" + k}>{guide.title}</a>
+        <footer style={{ background: "#040810", borderTop: "1px solid #1F2937", padding: "28px 20px 40px", fontFamily: "var(--wf-sans)" }}>
+          <div style={{ maxWidth: 880, margin: "0 auto" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: "#94A3B8", margin: "0 0 6px" }}>Wayfind — find great things to do near you, right now</div>
+            <p style={{ fontSize: 12.5, color: "#94A3B8", lineHeight: 1.6, margin: "0 0 18px" }}>Wayfind decides what's actually worth your time — restaurants, beaches, attractions, events and hidden gems ranked by who you're with, when you're going, your budget, and how far you'll drive. Real reviews, no ads, no paid placement. Built in Florida, works anywhere.</p>
+            <nav aria-label="Guides and cities" style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Local guides</div>
+                {Object.keys(GUIDES).slice(0, 8).map((k) => (
+                  <a key={k} href={"/guides/" + k} style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>{GUIDES[k].title}</a>
                 ))}
-                <a className="wf-footer-all-guides" href="/guides">All guides <span aria-hidden="true">→</span></a>
+                <a href="/guides" style={{ display: "block", fontSize: 12.5, color: "#CBD5E1", textDecoration: "none", padding: "3px 0", fontWeight: 700 }}>All guides</a>
               </div>
               <div>
-                <h2>Cities</h2>
-                {footerCultureKeys(CULTURE).map((m) => (
-                  <a key={m} href={"/culture/" + m}>{(CULTURE[m].title || m).replace(/ in \d+ seconds/i, "")}</a>
-                ))}
-              </div>
-              <div>
-                <h2>Things to do in Florida</h2>
-                {FLORIDA_HUB_LINKS.map((l) => (
-                  <a key={l.href} href={l.href}>{l.label}</a>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Cities</div>
+                {Object.keys(CULTURE).map((m) => (
+                  <a key={m} href={"/culture/" + m} style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0", textTransform: "capitalize" }}>{(CULTURE[m].title || m).replace(/ in \d+ seconds/i, "")}</a>
                 ))}
               </div>
               <div>
-                <h2>Quick plans</h2>
-                <a href="/?go=events">Find something to do tonight</a>
-                <a href="/guides/things-to-do-orlando-not-theme-parks">Plan a family day out</a>
-                <a href="/?go=map">See the best places on a map</a>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>People use Wayfind to</div>
+                <a href="/?go=events" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Find something to do tonight</a>
+                <a href="/guides/things-to-do-orlando-not-theme-parks" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Plan a family day out</a>
+                <a href="/?go=map" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>See the best places on a map</a>
+                <a href="/guides" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Skip the tourist traps</a>
               </div>
               <div>
-                <h2>Explore</h2>
-                <a href="/events">Events near you</a>
-                <a href="/map">Map view</a>
-                <a href="/creators">Local creators</a>
-                <a href="/trending">Trending places</a>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Explore</div>
+                <a href="/events" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Events near you</a>
+                <a href="/map" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Map view</a>
+                <a href="/terms" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Terms</a>
+                <a href="/privacy" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Privacy</a>
+                <a href="/about" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>About</a>
+                <a href="/editorial-policy" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Editorial policy</a>
+                <a href="/how-wayfind-ranks" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>How we rank</a>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Follow</div>
+                <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener" style={{ display: "block", fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "3px 0" }}>Instagram</a>
               </div>
             </nav>
-            <nav className="wf-footer-company" aria-label="About Wayfind">
-              <a href="/about">About</a>
-              <a href="/how-wayfind-ranks">How we rank</a>
-              <a href="/editorial-policy">Editorial policy</a>
-              <a href="/partners">Partners</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
-              <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>
-            </nav>
-            <p className="wf-footer-disclosure">Some links on this page are affiliate links. We may earn a commission if you book through them. It never changes our rankings. Operated by WAYFIND LLC.</p>
-            <PoweredByStrip compact />
+            <p style={{ fontSize: 11, color: "#8B98A9", lineHeight: 1.55, margin: "20px 0 0" }}>Some links on Wayfind are affiliate links to partners like Viator, GetYourGuide, and hotel booking sites. Booking through them may earn Wayfind a commission at no extra cost to you. It never changes our rankings. Wayfind is operated by WAYFIND LLC.</p>
           </div>
         </footer>
         </FooterVeil>
-        </div>
-        <Suspense fallback={null}><SiteFeedback /></Suspense>
-        <ReengageMount />
         </PostHogProvider>
       </body>
     </html>

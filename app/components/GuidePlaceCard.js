@@ -22,11 +22,7 @@
 // the same way an offline save always has.
 import { useCallback, useEffect, useState } from "react";
 import IconicPlaceCard from "./IconicPlaceCard";
-import { placeCardDetailHref } from "../../lib/placeCardRoute.js";
-import { tripMetaForPlace } from "../../lib/trips";
-import { addStopToStoredTrips } from "../../lib/itineraryAdd";
-import { readItineraryFlags } from "../../lib/itineraryFlags";
-import { track } from "../../lib/track";
+import { addPlaceToTrips, tripMetaForPlace } from "../../lib/trips";
 
 const LISTS_KEY = "wayfind_lists";
 const TRIPS_KEY = "wayfind_trips";
@@ -67,14 +63,6 @@ export default function GuidePlaceCard({ place, rank, editorial }) {
     setSaved(!has);
   }, []);
 
-  // GLOBAL LIKE RULE (docs/proposals/global-like-rule.md): no like/dislike
-  // handlers are wired here on purpose. This wrapper used to keep its own
-  // useState + a local-only persist (no Supabase) — guide likes never reached the
-  // database, never synced with a second card for the same place, and fired
-  // no analytics. Leaving the props off makes IconicPlaceCard use the one
-  // shared store (lib/cardActions.js): server-synced state, instant fill,
-  // rollback + toast on failure, PostHog like/dislike events.
-
   const onItinerary = useCallback((e, p) => {
     const trips = read(TRIPS_KEY, {});
     let already = false;
@@ -84,44 +72,21 @@ export default function GuidePlaceCard({ place, rank, editorial }) {
       already = !!(t && t.items && t.items.some((it) => it.id === p.id));
     } catch (er) {}
     if (already) { setInTrip(true); return; }
-    const flags = readItineraryFlags(typeof window !== "undefined" ? window.posthog : null);
-    const result = addStopToStoredTrips(trips, p, Date.now(), { autoOrder: flags.autoOrder, addedVia: "guide" });
-    if (!result.already) write(TRIPS_KEY, result.trips);
-    for (const ev of result.events) { try { track(ev.name, ev.props); } catch (er) {} }
+    write(TRIPS_KEY, addPlaceToTrips(trips, p, Date.now()));
     setInTrip(true);
   }, []);
 
   if (!place) return null;
-  // v8.28 shipped cardActionsReadOnly here: a guide page had no likes pipeline,
-  // so rather than render an <a href="/p/<id>?action=like"> dressed as a button
-  // it rendered nothing. v8.29 removes the reason. lib/cardActions.js is that
-  // pipeline — the same four localStorage maps and the same Supabase `likes`
-  // upsert app/home.js's toggleLike owns, reachable from a prerendered page —
-  // so a guide reader can now like a place where they are reading about it,
-  // which is the whole point of putting the card there. Nothing is forked: the
-  // store IS lib/likeSignal.js, which home.js's behaviour was extracted into.
   return (
     <IconicPlaceCard
       place={place}
       rank={rank}
-      href={placeCardDetailHref(place.id)}
+      href={`/p/${encodeURIComponent(place.id)}`}
       editorial={editorial || null}
       saved={saved}
       inTrip={inTrip}
       onSave={onSave}
       onItinerary={onItinerary}
-      surface="guide"
-      // The free, permanent-vault Commons photo lane's CC credit (#1188 —
-      // wf_place_photo via lib/freePhoto.js), attached server-side in
-      // app/guides/[slug]/page.js onto `place.photoAttr`/`photoAttrHref`
-      // BEFORE this client component ever mounts (a free, no-Google-call,
-      // no-spend-gate read — see that file for the call site). IconicPlaceCard
-      // already renders this exact prop pair in its credit badge slot for
-      // every other surface (RailCard's home rails, the Fall intent rails);
-      // this card simply forgot to forward it. Omitted entirely when the
-      // place carries no free photo — the badge itself renders nothing then.
-      photoAttr={place.photoAttr || null}
-      photoAttrHref={place.photoAttrHref || null}
     />
   );
 }

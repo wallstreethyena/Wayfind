@@ -4,13 +4,11 @@ export const runtime = "nodejs";
 // (which sources moved, percentile, freshness) plus the place's identity.
 // It explains what the DATA says — it never invents crowds, waits, lines,
 // or "busiest right now" claims (we have popularity signals, not door
-// counts). Shared 1-day pool per place (lib/serverCache). METERED OpenAI
+// counts). Shared 1-day pool per place (lib/serverCache). METERED Anthropic
 // proxy — this path MUST stay in middleware.js's matcher (the
 // /api/bestmove/why lesson).
-import { openaiKey } from "../../../../lib/openaiKey";
-import { paidOpenAiRequest, extractOpenAiText, OPENAI_DEFAULT_MODEL } from "../../../../lib/paidOpenAi";
+import { aiKey } from "../../../../lib/aiKey";
 import { cget, cset, DAY } from "../../../../lib/serverCache";
-import { METRO_GROUP } from "../../../../lib/creatorTaxonomy";
 
 // The Atlas-590 voice, distilled for a single trending line (docs/
 // editorial-standard.md): translate numbers, never recite them; the swap
@@ -20,7 +18,6 @@ const SYSTEM =
   "VOICE (the Wayfind editorial standard): confident, concrete, plain words. Translate data into meaning — NEVER recite raw numbers, percentiles, source names, or dates. No hedging. " +
   "BANNED, no exceptions: hidden gem, nestled, boasts, stunning, must-see, must-try, iconic, vibrant, bustling, elevate, unforgettable, world-class; exclamation points; dashes; the words 'trending', 'buzz' or 'popular' (the card header already says it). " +
   "NEVER INVENT: no crowd sizes, no wait times, no 'packed', no 'busiest', no events, no dishes, no history — nothing the input does not contain. You may characterize momentum (picking up, drawing more people lately, getting attention across several channels) because the signals show it. " +
-  "`area` is the wider region the place sits in, not its town: never name a town or city the input does not contain. " +
   "THE SWAP TEST: if your line could sit under a different business of the same type, rewrite it around the concrete identity you were given (category, name, place) or OMIT. " +
   "If the evidence is too thin for an honest line, return exactly: SKIP. " +
   "Return ONLY the line itself, no quotes, no preamble.";
@@ -29,21 +26,16 @@ export async function POST(req) {
   try {
     const p = await req.json();
     if (!p || !p.place_id || !p.name) return Response.json({ line: null }, { status: 200 });
-    // buzz2 (2026-11-25): buzz1 lines were written with the VISITOR's city as the
-    // place's city ("The Dalí Museum in Parrish"). New key so none are reused.
-    const ckey = "buzz2|" + String(p.place_id).slice(0, 64);
+    const ckey = "buzz1|" + String(p.place_id).slice(0, 64);
     const hit = await cget(ckey);
     if (hit && typeof hit.v === "string") return Response.json({ line: hit.v || null, cached: true }, { status: 200 });
-    const key = openaiKey();
+    const key = aiKey();
     if (!key) return Response.json({ line: null, unavailable: true }, { status: 200 });
 
     const evidence = {
       name: String(p.name).slice(0, 80),
       category: String(p.category || "").slice(0, 30),
-      // The place's own region from its inventory metro. Never the visitor's
-      // city: the client used to send that, and the model wrote it in as the
-      // place's town. A request that sends only `city` gets no area at all.
-      area: (METRO_GROUP[String(p.metro || "")] || {}).label || "",
+      city: String(p.city || "").slice(0, 40),
       rating: Number(p.rating) || null,
       reviews: Number(p.reviews) || null,
       popularity_percentile: Number(p.popularity) || null, // 0..1 across the metro
@@ -51,21 +43,14 @@ export async function POST(req) {
       by_source: p.by_source && typeof p.by_source === "object" ? p.by_source : null,
       signals_updated: String(p.freshest || "").slice(0, 24),
     };
-    const r = await paidOpenAiRequest({
-      model: OPENAI_DEFAULT_MODEL,
-      apiKey: key,
-      body: {
-        max_tokens: 120,
-        temperature: 0.3,
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: JSON.stringify(evidence) },
-        ],
-      },
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 120, temperature: 0.4, system: SYSTEM, messages: [{ role: "user", content: JSON.stringify(evidence) }] }),
     });
     if (!r.ok) return Response.json({ line: null, error: true }, { status: 200 });
     const data = await r.json();
-    let line = extractOpenAiText(data).replace(/^["']|["']$/g, "");
+    let line = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim().replace(/^["']|["']$/g, "");
     if (!line || /^skip$/i.test(line) || line.length > 220 || /[!—–]|hidden gem|nestled|boasts|stunning|must-see|busiest|packed|wait time/i.test(line)) line = "";
     await cset(ckey, line, 1 * DAY); // honest blanks cached too — no re-billing
     return Response.json({ line: line || null }, { status: 200 });

@@ -9,248 +9,34 @@
 // connect-src, worker-src all set) and needed no change.
 //
 // `defaults: "2026-05-30"` opts into PostHog's current dated default
-// bundle. That default's capture_pageview is the string "history_change".
-// The string is truthy, so the SDK still records the landing pageview and
-// then records history changes. The head script already sends the landing
-// pageview, so init sets capture_pageview to false. A later in-site
-// navigation is counted once by captureSpaPageview. If the head beacon
-// never left, init sends the one landing pageview itself.
+// bundle, which handles SPA pageview capture on history change — no manual
+// usePathname/useSearchParams $pageview component, that's the older
+// pattern and undercounts/miscounts App Router navigations.
 // `person_profiles: "identified_only"` is deliberate: Wayfind traffic is
 // mostly anonymous, and we don't want to pay for a person profile per
 // drive-by visitor — only identify() calls (real sign-ins) create one.
-import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
-// The Supabase client (~53KB gz with auth-js) loads behind a dynamic import
-// AFTER the page opens. A static import here put it in the root layout's
-// first-load JS on every route (2026-11-28, homepage size gate).
-import { getSupabase } from "../../lib/lazySupabase";
-import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
-import {
-  EARLY_DISTINCT_KEY,
-  EARLY_PAGEVIEW_FLAG,
-  EARLY_SESSION_KEY,
-  PRE_READY_QUEUE_KEY,
-  analyticsSuppressionReason,
-  captureOrQueue,
-  captureSpaPageview,
-  clearPreReadyQueue,
-  createPageVisitTracker,
-  dispatchEarlyPageview,
-  drainPreReadyQueue,
-  isAnalyticsUuidV7,
-  isOwnerUser,
-  markInternalBrowser,
-  sanitizeAnalyticsProperties,
-} from "../../lib/browserAnalytics";
-import { readCrownCampaign } from "../../lib/crownCampaign.js";
-import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
-import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
-import { isNative } from "../../lib/native";
-import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
-import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/shareAttribution.js";
+import { useEffect } from "react";
 
 export default function PostHogProvider({ children }) {
-  const pathname = usePathname();
-
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-    if (typeof window === "undefined" || window._phInit) return;
-    if (isGroupPlanPath(window.location.pathname)) { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan"; clearPreReadyQueue(window); return; }
-    // SHARE ATTRIBUTION v2 (2026-11-13, lib/shareAttribution.js). First, so
-    // wf_st leaves the address bar before landing capture or any app effect
-    // reads the URL, and so refresh/back cannot recount the visit. Fail-open.
-    try { installSharedConversionHook(window); captureSharedLinkVisit(window); } catch (e) {}
-    // CAMPAIGN LANDING CAPTURE (2026-10-29). Synchronous, on the first client
-    // effect, BEFORE the 4 s idle PostHog boot and before any client navigation
-    // can rewrite the URL. Stores first touch (90 d, localStorage) + session
-    // attribution + the wf_test / wf_meta_test markers; installs the bridge that
-    // lib/commerce.js uses to enrich and mirror commerce_cta_clicked. Not in the
-    // native shell (same rule as lib/attribution.js).
-    try {
-      if (!isNative()) {
-        const landed = captureLanding({ search: window.location.search, pathname: window.location.pathname, referrer: document.referrer, local: safeLocalStorage(), session: safeSessionStorage() });
-        writeLandingCookie(document, landed, window.location.protocol === "https:");
-        syncAdClickCookieFromWindow(window);
-        installBridge(window, { relayEnabled: process.env.NEXT_PUBLIC_META_CAPI_RELAY === "1" });
-      }
-    } catch (e) {}
-    window._phInit = "starting";
-    let cancelled = false;
-    // A leave before the idle SDK boot still needs a landing pageview when the
-    // head beacon did not succeed (no sendBeacon, or it returned false).
-    const onEarlyLeave = () => {
-      try { dispatchEarlyPageview(window, key); } catch (e) {}
-    };
-    window.addEventListener("pagehide", onEarlyLeave);
-    let tracker = null;
-    let idleHandle = null;
-    let timerHandle = null;
-    let authSubscription = null;
-    let bootUser = null;
-    let phClient = null;
-    const pendingEvents = [];
-
-    const suppress = (reason) => {
-      window.__wfTakeChunkIncident?.();
-      window.__WF_ANALYTICS_SUPPRESSED = reason;
-      try { if (window.posthog) window.posthog.opt_out_capturing(); } catch (e) {}
-      phClient = null;
-      pendingEvents.length = 0;
-      // Events app code queued before init (lib/browserAnalytics captureOrQueue)
-      // die with the session: a suppressed session emits nothing, ever.
-      clearPreReadyQueue(window);
-      if (tracker) tracker.stop({ emitExit: false });
-      tracker = null;
-      try { delete window.posthog; } catch (e) { window.posthog = undefined; }
-    };
-    const noteAuthUser = (user) => {
-      if (!isOwnerUser(user)) return false;
-      markInternalBrowser(safeLocalStorage());
-      suppress("internal");
-      return true;
-    };
-    // home.js calls this before its auth_event capture. That closes the one
-    // callback-order gap when the owner signs in after PostHog has initialized.
-    window.__WF_NOTE_AUTH_USER = noteAuthUser;
-
-    const reason = (user) => analyticsSuppressionReason({
-      storage: safeLocalStorage(),
-      user,
-      userAgent: window.navigator && window.navigator.userAgent,
-      webdriver: !!(window.navigator && window.navigator.webdriver),
-    });
-
-    // Init at IDLE (4s ceiling), off the discovery images' critical path. Our
-    // explicit tracker begins immediately after init and owns page lifecycle.
+    if (!key || typeof window === "undefined" || window._phInit) return;
+    window._phInit = true;
+    // v6.99 (P1 speed): init at IDLE (4s ceiling), off the discovery images'
+    // critical path. PostHog's dated-defaults bundle replays history-change
+    // pageviews from init, so nothing is lost by waiting a beat.
     const boot = () => import("posthog-js").then(({ default: ph }) => {
       try {
-        if (cancelled) return;
-        const blocked = reason(bootUser);
-        if (blocked) { suppress(blocked); return; }
-        let bootstrap = null;
-        try {
-          const ss = safeSessionStorage();
-          const distinct = ss && ss.getItem(EARLY_DISTINCT_KEY);
-          const sessionId = ss && ss.getItem(EARLY_SESSION_KEY);
-          const next = {};
-          if (typeof distinct === "string" && distinct && distinct.length <= 200 && distinct.indexOf("@") < 0) next.distinctID = distinct;
-          if (isAnalyticsUuidV7(sessionId)) next.sessionID = sessionId;
-          if (Object.keys(next).length) bootstrap = next;
-        } catch (e) {}
         ph.init(key, {
           api_host: "https://us.i.posthog.com",
           defaults: "2026-05-30",
-          // false, not "history_change". That string is truthy, so the SDK
-          // would capture the landing again on top of the head beacon.
-          capture_pageview: false,
-          ...(bootstrap ? { bootstrap } : {}),
           person_profiles: "identified_only",
-          // Preserve the existing automatic signals, but prevent their DOM
-          // payload from carrying text, input content, attributes or raw URLs.
-          mask_all_text: true,
-          mask_all_element_attributes: true,
-          disable_capture_url_hashes: true,
-          sanitize_properties: sanitizeAnalyticsProperties,
         });
-        ph.register({ $internal_or_test_user: false });
-        try {
-          const st = readState({ local: safeLocalStorage(), session: safeSessionStorage() });
-          const ft = attributionProps(st, "ft");
-          const sess = attributionProps(st, "sess");
-          if (Object.keys(ft).length) ph.register(ft);
-          if (Object.keys(sess).length && typeof ph.register_for_session === "function") ph.register_for_session(sess);
-          // First visit or a return (a device count, no identity): lets every event split new from returning visitors.
-          const visit = visitorProps(safeLocalStorage());
-          if (Object.keys(visit).length && typeof ph.register_for_session === "function") ph.register_for_session(visit);
-          // The landing's own utm_* and click ids, so the session keeps its
-          // source even when the page rewrote the address before this boot.
-          const landing = sessionCampaignProps(st);
-          if (Object.keys(landing).length && typeof ph.register_for_session === "function") ph.register_for_session(landing);
-        } catch (e) {}
-        try {
-          const crown = readCrownCampaign(safeSessionStorage());
-          if (crown && typeof ph.register_for_session === "function") ph.register_for_session(crown);
-        } catch (e) {}
-        phClient = ph;
         window.posthog = ph;
-        window._phInit = "ready";
-        const incident = window.__wfTakeChunkIncident?.();
-        if (incident) captureOrQueue(window, "chunk_recovery", incident);
-        while (pendingEvents.length) {
-          const [event, properties, timestamp] = pendingEvents.shift();
-          ph.capture(event, properties, { timestamp });
-        }
-        // App captures (emitCommerce, logEvent, track) that fired before init.
-        const queued = window[PRE_READY_QUEUE_KEY];
-        const queuedPageview = Array.isArray(queued) && queued.some((row) => row && row[0] === "$pageview");
-        drainPreReadyQueue(window, ph);
-        // One landing pageview. The head beacon already set the flag when it
-        // was accepted. A navigation that happened first is the queued
-        // pageview and must not be captured again here.
-        if (!window[EARLY_PAGEVIEW_FLAG] && !queuedPageview) {
-          try { ph.capture("$pageview"); } catch (e) {}
-          window[EARLY_PAGEVIEW_FLAG] = 1;
-          try { window.__WF_LAST_PAGEVIEW_PATH = window.location.pathname; } catch (e) {}
-        }
       } catch (e) {}
     }).catch(() => {});
-
-    const schedule = (user) => {
-      if (cancelled) return;
-      const blocked = reason(user);
-      if (blocked) { suppress(blocked); return; }
-      if (!key) { window.__wfTakeChunkIncident?.(); return; }
-      bootUser = user;
-      // Start measuring before the idle-loaded SDK is ready. Events stay only
-      // in memory, and are discarded if auth later proves this is the owner.
-      tracker = createPageVisitTracker({
-        win: window,
-        doc: document,
-        capture: (event, properties) => {
-          if (window.__WF_ANALYTICS_SUPPRESSED) return;
-          if (phClient) phClient.capture(event, properties);
-          else pendingEvents.push([event, properties, new Date()]);
-        },
-      });
-      window.__WF_PAGE_TRACKER = tracker;
-      if (typeof window.requestIdleCallback === "function") idleHandle = window.requestIdleCallback(boot, { timeout: 4000 });
-      else timerHandle = setTimeout(boot, 1500);
-    };
-
-    getSupabase().then((supabase) => {
-      if (cancelled) return;
-      if (!supabase) { schedule(null); return; }
-      try {
-        const result = supabase.auth.onAuthStateChange((_event, session) => noteAuthUser(session && session.user));
-        authSubscription = result && result.data && result.data.subscription;
-      } catch (e) {}
-      supabase.auth.getSession().then(({ data }) => schedule(data && data.session && data.session.user)).catch(() => schedule(null));
-    }, () => schedule(null));
-
-    return () => {
-      cancelled = true;
-      try { window.removeEventListener("pagehide", onEarlyLeave); } catch (e) {}
-      if (idleHandle != null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleHandle);
-      if (timerHandle != null) clearTimeout(timerHandle);
-      if (tracker) tracker.stop();
-      try { if (authSubscription) authSubscription.unsubscribe(); } catch (e) {}
-      try { delete window.__WF_NOTE_AUTH_USER; delete window.__WF_PAGE_TRACKER; } catch (e) {}
-      if (window._phInit === "starting") delete window._phInit;
-    };
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(boot, { timeout: 4000 });
+    else setTimeout(boot, 1500);
   }, []);
-
-  const landingPageview = useRef(false);
-  useEffect(() => {
-    if (isGroupPlanPath(pathname)) {
-      try { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan";window.posthog?.opt_out_capturing();window.__WF_PAGE_TRACKER?.stop({emitExit:false});clearPreReadyQueue(window); } catch (e) {}
-      return;
-    }
-    try { if (window.__WF_PAGE_TRACKER) window.__WF_PAGE_TRACKER.navigate(pathname); } catch (e) {}
-    // The document that just loaded is the head beacon (or the one capture
-    // in boot). Only a later pathname is another pageview.
-    if (!landingPageview.current) { landingPageview.current = true; return; }
-    try { captureSpaPageview(window); } catch (e) {}
-  }, [pathname]);
-
   return children;
 }

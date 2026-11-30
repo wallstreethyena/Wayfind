@@ -97,7 +97,7 @@ ok(governedWayfindScore(90, { hasCreatorVideo: true, trending: true, distanceMi:
 // SAME bump, and the SAME disclosure.
 {
   const ipc = readFileSync(path.resolve("app/components/IconicPlaceCard.js"), "utf8");
-  ok(/const scoredPlace = useCuratedPlace\(!cardActionsReadOnly \? place : null\) \|\| place/.test(ipc) && /Number\.isFinite\(scoredPlace\.governed_score\) \? scoredPlace\.governed_score/.test(ipc),
+  ok(/Number\.isFinite\(place\.governed_score\) \? place\.governed_score/.test(ipc),
     "IconicPlaceCard badge prefers governed_score — the number that ranked the row");
   ok(/place\.trending && place\.trend_reason \?/.test(ipc),
     "IconicPlaceCard renders the 🔥 trend reason in its facts row (the disclosure)");
@@ -146,22 +146,8 @@ ok(governedWayfindScore(90, { hasCreatorVideo: true, trending: true, distanceMi:
     { id: "honey", name: "American Honey Creamery", rating: 4.7, reviews: 739, lat: 27.4, lng: -82.6 },
     { id: "ryans", name: "Ryan's Coffee House", rating: 4.9, reviews: 191, lat: 27.4, lng: -82.6, creator_video: true },
   ], floor);
-  // Since the review-depth deduction (2026-09-28) Ryan's 191 reviews cost it
-  // −0.3 and Honey's 739 cost −0.1, so this pair now TIES on the chip — which
-  // is lawful, and is why the assertion is on the law (monotonic in the chip,
-  // creator term inside the key) rather than on who happens to lead.
-  const ryans = shot.find((r) => r.id === "ryans");
-  const ryansNoVideo = rankRows([
-    { id: "honey", name: "American Honey Creamery", rating: 4.7, reviews: 739, lat: 27.4, lng: -82.6 },
-    { id: "ryans", name: "Ryan's Coffee House", rating: 4.9, reviews: 191, lat: 27.4, lng: -82.6 },
-  ], floor).find((r) => r.id === "ryans");
-  ok(shot.length === 2 && ryans && ryansNoVideo && ryans.governed_score === ryansNoVideo.governed_score + 2,
-    `THE 2026-08-08 SCREENSHOT: the creator video is INSIDE the sort key — Ryan's scores exactly +2 over its no-video self (${ryans && ryans.governed_score} vs ${ryansNoVideo && ryansNoVideo.governed_score})`);
-  ok(shot.length === 2 && shot[0].governed_score >= shot[1].governed_score,
-    `…and the pair is non-increasing in the chip it paints (${shot.map((r) => `${r.id}=${r.governed_score}`).join(", ")}) — a higher number may never render beneath a lower one`);
-  const vid = rankRows([twin("novid"), twin("vid", { creator_video: true })], floor);
-  ok(vid.length === 2 && vid[0].id === "vid",
-    "…and between otherwise identical twins, the one with the creator video leads");
+  ok(shot[0].id === "ryans",
+    "THE 2026-08-08 SCREENSHOT: the row with the creator video (chip 10.0) leads the row without it (chip 9.3) — a 10.0 may never render beneath a 9.3");
 
   // Monotonicity in the stamped number, over a set that exercises all three
   // terms at once. This is the assertion that generalises past the fixture.
@@ -313,7 +299,7 @@ ok(governedWayfindScore(90, { hasCreatorVideo: true, trending: true, distanceMi:
 // flag into the SAME governed call the parity lock reads, and disclosure
 // rides whyLine + the landing template's unified flame.
 {
-  const land = readFileSync(path.resolve("lib/landing.js"), "utf8") + "\n" + readFileSync(path.resolve("lib/landingPage.js"), "utf8"); // LandingPage lives in landingPage.js
+  const land = readFileSync(path.resolve("lib/landing.js"), "utf8");
   ok(/await attachTrendSignals\(pool, \{\}\);/.test(land), "rankedFor attaches the unified signal BEFORE scoring");
   // RE-POINTED 2026-08-16: the pattern hard-coded the BARE `hasCreatorVideoAt(p)`
   // while asserting something else entirely (that the trending flag reaches the
@@ -321,46 +307,35 @@ ok(governedWayfindScore(90, { hasCreatorVideo: true, trending: true, distanceMi:
   // keys on city — so this assertion was quietly holding the creator term dead
   // as a precondition of checking the trending term. The city argument is now
   // required; the trending-flag assertion itself is unchanged and still binds.
-  ok(/governedWayfindScore\(q, \{ hasCreatorVideo: hasScoringCreatorVideoAt\(p, [A-Za-z_$][\w$.]*\), hasFeaturedCreatorVideo: hasFeaturedCreatorVideoAt\(p, [A-Za-z_$][\w$.]*\), distanceMi: [^}]*trending: !!p\.trending \}\)/.test(land),
-    "rankedFor's governed call carries the trending flag AND passes the city to hasScoringCreatorVideoAt (score-eligible creators only, 2026-11-12)");
-  const rankingWhy = readFileSync(path.resolve("lib/rankingWhy.js"), "utf8");
-  ok(/export function whyLine\s*\(/.test(land) && /rankingWhyLine\(p\)/.test(land),
-    "landing whyLine is the ranking-surface export and delegates to rankingWhyLine");
-  ok(/if \(p\.trending && p\.trend_reason\) bits\.push\("🔥 " \+ p\.trend_reason\);/.test(rankingWhy),
-    "rankingWhyLine leads with the 🔥 reason — the disclosure that rides every consumer of these rows");
+  ok(/governedWayfindScore\(q, \{ hasCreatorVideo: hasCreatorVideoAt\(p, [A-Za-z_$][\w$.]*\), distanceMi: [^}]*trending: !!p\.trending \}\)/.test(land),
+    "rankedFor's governed call carries the trending flag AND passes the city to hasCreatorVideoAt");
+  ok(/if \(p\.trending && p\.trend_reason\) bits\.push\("🔥 " \+ p\.trend_reason\);/.test(land),
+    "whyLine leads with the 🔥 reason — the disclosure that rides every consumer of these rows");
   ok(/const trending = !!\(p\.trending && p\.trend_reason\);/.test(land),
     "the landing template's flame renders off the row's own unified flag (beach-only popularity flame folded in)");
 }
-// whyLine EXECUTED via rankingWhyLine (the function landing.js exports).
-// landing.js carries JSX; the renderer lives in a pure module so this
-// assertion does not depend on a JSX transpile.
+// whyLine EXECUTED (via jsxLoad — landing.js carries JSX): a trending row's
+// line leads with the reason; a plain row's doesn't.
 {
-  const { rankingWhyLine } = await import("../lib/rankingWhy.js");
-  const hot = rankingWhyLine({ rating: 4.8, reviews: 900, distMi: 3.2, trending: true, trend_reason: "Popular with locals" });
+  const { loadComponent } = await import("./lib/jsxLoad.mjs");
+  const { whyLine } = await loadComponent(path.resolve("lib/landing.js"), REPO);
+  const hot = whyLine({ rating: 4.8, reviews: 900, distMi: 3.2, trending: true, trend_reason: "Popular with locals" }, "spot");
   ok(hot.startsWith("🔥 Popular with locals"), "whyLine on a trending row starts with the disclosed reason");
-  const plain = rankingWhyLine({ rating: 4.8, reviews: 900, distMi: 3.2 });
+  const plain = whyLine({ rating: 4.8, reviews: 900, distMi: 3.2 }, "spot");
   ok(!plain.includes("🔥"), "whyLine on a plain row carries no flame");
-  ok(!plain.includes("★") && !/proven local favorite/i.test(plain),
-    "whyLine on a stats-only row does not sell stars as the reason");
 }
 
 // ── 2g. MAP + EXPERIENCE POOLS (2026-08-08, patch 5) ────────────────────────
 {
   const mapSrc = readFileSync(path.resolve("app/components/screens/Map.js"), "utf8");
-  const mapArea = readFileSync(path.resolve("lib/mapAreaData.js"), "utf8");
-  ok(/p\.governed_score = governedScoreOf\(p, row\.metro\)/.test(mapArea) && /byGovernedScore\(a, b\)/.test(mapArea)
-    && /selectMapPlaces(?:WithSparseTopUp)?\(applyCuratorPicks\(liveAreaPlaces, curatorSnap\)/.test(mapSrc),
-    "the full map pool uses the same governed score (including recorded trend and creator inputs) that the shared card displays");
-  // Owner 2026-11-23: the map preview renders the iconic homepage IconicPlaceCard
-  // (which owns the 🔥 trend_reason disclosure and WayfindScoreBadge) instead of MapCompactPreviewCard.
-  const iconicSrc = readFileSync(path.resolve("app/components/IconicPlaceCard.js"), "utf8");
-  ok(!/<MapCompactPreviewCard/.test(mapSrc)
-    && /data-wf-map-preview-card=\{mp\.id\}/.test(mapSrc)
-    && /<IconicPlaceCard[\s\S]{0,2000}?onOpen=[\s\S]{0,1500}?eagerMedia/.test(mapSrc),
-    "Owner 2026-11-23: the map preview renders <IconicPlaceCard> with data-wf-map-preview-card, onOpen, and eagerMedia");
-  ok(/place\.trending && place\.trend_reason \? "\u{1F525} " \+ place\.trend_reason/u.test(iconicSrc)
-    && /<WayfindScoreBadge/.test(iconicSrc),
-    "IconicPlaceCard's facts row discloses the \u{1F525} reason and renders WayfindScoreBadge");
+  ok(/\+ \(q\.trending \? TRENDING_BONUS : 0\)/.test(mapSrc),
+    "the map's pin-selection score carries the disclosed trend term");
+  // v7.16: the map's bottom slot renders IconicPlaceCard, whose facts row
+  // carries the mandatory 🔥 trend_reason disclosure — assert the card is
+  // there and that the shared card still discloses.
+  ok(/<IconicPlaceCard/.test(mapSrc), "the map preview renders the shared IconicPlaceCard (which owns the \u{1F525} disclosure)");
+  ok(/place\.trending && place\.trend_reason \? "\u{1F525} " \+ place\.trend_reason/u.test(readFileSync(path.resolve("app/components/IconicPlaceCard.js"), "utf8")),
+    "IconicPlaceCard's facts row discloses the \u{1F525} reason — the map card inherits it");
   ok(/p && p\.trending && p\.trend_reason/.test(mapSrc), "the map card chips render the unified flame (beach-only flame folded in)");
   const HOME_SRC2 = readFileSync(path.resolve("app/home.js"), "utf8");
   ok((HOME_SRC2.match(/await attachTrendSignals\(/g) || []).length >= 3,
@@ -393,12 +368,9 @@ ok(!/PROXIMITY_PER_MI/.test(TB), "the per-mile decay is gone from todaysBest —
 ok(!/capCreatorHead\(/.test(TB), "no head cap reorders the answer-first list against the governed score");
 const HOME = readFileSync(path.join(REPO, "app/home.js"), "utf8");
 ok(!/\(_d - 4\) \* 1\.3/.test(HOME), "the v4.24 hidden 1.3/mi model is gone from the personalised feed");
-// 2026-10-29: the flat term became creatorEvidenceTerm(p) — the SAME
-// creatorVideoTerm() the displayed score uses, which adds the featured
-// creator tier. Still one helper, still at every ranking site.
-ok((HOME.match(/\bcreatorEvidenceTerm\(p\)/g) || []).length >= 5 && !/\? CREATOR_VIDEO_BONUS : 0/.test(HOME),
+ok((HOME.match(/hasCreatorVideoAt\(p\) \? CREATOR_VIDEO_BONUS : 0/g) || []).length >= 5,
   "every home.js ranking site applies the flat law term");
-const LANDING = readFileSync(path.join(REPO, "lib/landing.js"), "utf8") + "\n" + readFileSync(path.join(REPO, "lib/landingPage.js"), "utf8"); // LandingPage lives in landingPage.js
+const LANDING = readFileSync(path.join(REPO, "lib/landing.js"), "utf8");
 ok(!/Math\.min\(30, \(mi - 4\) \* 1\.3\)/.test(LANDING), "the landing pages' 1.3/mi model is gone");
 ok(/governedWayfindScore\(/.test(LANDING), "…and the landing rank runs through the governed score");
 
