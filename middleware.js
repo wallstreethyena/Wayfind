@@ -277,6 +277,7 @@ export const config = {
     "/api/command-center/ai-board",
     // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
     "/api/buzzing",
+    "/api/buzzing/near",
   ],
 };
 
