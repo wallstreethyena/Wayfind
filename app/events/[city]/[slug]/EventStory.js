@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { providerEventStoryCopy } from "../../../../lib/eventOverviewCopy.js";
+import { shouldRequestEventStory } from "../../../../lib/eventStory.js";
 
 export default function EventStory({ eventId, initialStory, organizerNotes }) {
   const [story, setStory] = useState(initialStory);
   useEffect(() => {
+    if (!shouldRequestEventStory(initialStory)) return undefined;
     let alive = true;
     fetch("/api/events/story", {
       method: "POST",
@@ -15,7 +17,7 @@ export default function EventStory({ eventId, initialStory, organizerNotes }) {
       if (alive && data && data.story) setStory(data.story);
     }).catch(() => {});
     return () => { alive = false; };
-  }, [eventId]);
+  }, [eventId, initialStory]);
   const { whyGo, bestFor, expect } = providerEventStoryCopy(story, organizerNotes);
   if (!whyGo && !bestFor && !expect) return null;
   return (
