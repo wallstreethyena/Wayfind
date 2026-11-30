@@ -401,6 +401,7 @@ export default function DaypartRail({
   //
   // Nullable for /v8, which has no live event feed.
   eventsSlot = null,
+  trendingContext = null,
   // v8.4 — SAVE AND ITINERARY. This surface had NEITHER, and it is the one the
   // owner looks at most: the homepage rail drop. All four come from app/home.js
   // so the state is the SAME store every other surface reads — a place saved
@@ -1472,10 +1473,12 @@ export default function DaypartRail({
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     if (!isNowRail(selected)) return undefined;
-    // Ten minutes: fine enough that a phone left open through sunset corrects
-    // itself, coarse enough to cost nothing. Sunset is the only boundary this
-    // has to catch and it does not move while you are looking at it.
-    const t = setInterval(() => setNowTick(Date.now()), 600000);
+    const tick = () => setNowTick(Date.now());
+    const trending = selected === "trending";
+    if (trending) tick();
+    // Trending uses this clock for local hours and weather freshness. Other
+    // now rails only need to catch daylight boundaries.
+    const t = setInterval(tick, trending ? 60_000 : 600_000);
     return () => clearInterval(t);
   }, [selected]);
   const _selRaw = useMemo(() => {
@@ -2239,7 +2242,11 @@ export default function DaypartRail({
               loadingMore={railPageState[selectedPageScope] === "loading"}
               onLoadMore={loadSelectedRailPage}
               eventsSlot={eventsSlot}
-              city={resolvedCityLabel}
+              city={dropCity}
+              localTrends={trendingContext?.localTrends}
+              weather={trendingContext?.weather}
+              refreshWeather={trendingContext?.refreshWeather}
+              now={Math.max(nowTick, trendingContext?.weather?.observedAt ?? 0)}
               onOpenPlace={(p) => { if (!p || !p.id) return; if (onOpenPlace) { onOpenPlace(p); return; } if (typeof window !== "undefined") window.location.assign("/p/" + encodeURIComponent(p.id)); }}
               isSaved={isSaved || undefined}
               liked={liked || undefined}
