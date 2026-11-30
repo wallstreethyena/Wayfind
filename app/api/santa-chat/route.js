@@ -5,6 +5,7 @@
 import { aiKey } from "../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../lib/paidAi.js";
 import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../lib/providerHealth.js";
+import { readSantaReply, writeSantaReply, santaAnthropicLane, SANTA_CHAT_CACHE, SANTA_REPLY_TTL_MS } from "../../../lib/santaLane.js";
 import {
   SANTA_MAX_INPUT_CHARS,
   SANTA_WRAP_TURN,
@@ -92,8 +93,11 @@ async function gagResponse(page, req) {
   const model = await santaModel();
   const localGag = () => answer({ ...santaGagFallback(page, gagSeed++), source: "fallback" });
   const cacheKey = "gag:" + (model.catalogVersion || "v1") + ":" + kind;
-  const cached = readCachedReply(cacheKey);
-  if (cached) return answer({ ...cached, source: "claude", cached: true });
+  const cached = readCachedReply(cacheKey) || await readSantaReply(SANTA_CHAT_CACHE, cacheKey);
+  if (cached) {
+    writeCachedReply(cacheKey, cached);
+    return answer({ ...cached, source: "claude", cached: true });
+  }
   const key = aiKey();
   if (!key) return localGag();
   if (isRateLimited(clientIp(req))) return localGag();
@@ -112,7 +116,7 @@ async function gagResponse(page, req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    }, { feature: "anthropic_santa" });
+    }, santaAnthropicLane() || { feature: "anthropic_santa" });
   } catch { return localGag(); }
   if (!res || !res.ok) {
     let errText = "";
@@ -126,6 +130,7 @@ async function gagResponse(page, req) {
   const parsed = parseSantaGag((data.content || [])[0]?.text || "");
   if (!parsed) return localGag();
   writeCachedReply(cacheKey, parsed);
+  await writeSantaReply(SANTA_CHAT_CACHE, cacheKey, parsed, SANTA_REPLY_TTL_MS);
   return answer({ ...parsed, source: "claude" });
 }
 
@@ -174,8 +179,9 @@ export async function POST(req) {
   if (!norm) return fallback();
   // Coarse page kind only (christmas page vs other), never the full path.
   const cacheKey = (model.catalogVersion || "v1") + ":" + santaPageKind(page) + ":" + norm;
-  const cached = readCachedReply(cacheKey);
+  const cached = readCachedReply(cacheKey) || await readSantaReply(SANTA_CHAT_CACHE, cacheKey);
   if (cached) {
+    writeCachedReply(cacheKey, cached);
     return answer({ ...cached, source: "claude", cached: true });
   }
 
@@ -205,7 +211,7 @@ export async function POST(req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    }, { feature: "anthropic_santa" });
+    }, santaAnthropicLane() || { feature: "anthropic_santa" });
   } catch { return fallback(); }
 
   if (!res || !res.ok) {
@@ -224,5 +230,6 @@ export async function POST(req) {
 
   const out = { ...parsed, antic: sanitizeAntic(parsed.antic), cards: santaCards(parsed.recommendedIds, model), wrap: false };
   writeCachedReply(cacheKey, out);
+  await writeSantaReply(SANTA_CHAT_CACHE, cacheKey, out, SANTA_REPLY_TTL_MS);
   return answer({ ...out, source: "claude" });
 }
