@@ -110,7 +110,7 @@ async function gagResponse(page, req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    });
+    }, { feature: "anthropic_haunt" });
   } catch { return localGag(); }
   if (!res || !res.ok) {
     let errText = "";
@@ -199,7 +199,7 @@ export async function POST(req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    });
+    }, { feature: "anthropic_haunt" });
   } catch { return fallback(); }
 
   if (!res || !res.ok) {

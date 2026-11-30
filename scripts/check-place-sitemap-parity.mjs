@@ -65,7 +65,7 @@ const atlasIdentity = (id) => {
 };
 const guideIdentity = (id) => {
   const guide = guidePlaceFor(id);
-  return { guide, name: guide && guide.name, lat: guide && guide.lat, lng: guide && guide.lng, address: null };
+  return { guide, name: guide && guide.name, lat: guide && guide.lat, lng: guide && guide.lng, address: guide && guide.address };
 };
 
 // ── 1. Every publish-ready Atlas card renders through the REAL merge with
@@ -93,8 +93,8 @@ console.log(`check-place-sitemap-parity: ${atlasEligible}/${atlasIds.length} pub
 
 // ── 2. Every GUIDES pick whose OWN blurb clears the substantive-detail bar
 // renders through the real merge (guide-only, no skel/atlas/details), and is
-// durably eligible UNLESS its guide record carries no coordinates (or is
-// explicitly suppressed in lib/notPublicPlaces.js). ───────────────────────
+// durably eligible UNLESS its guide record carries neither coordinates nor a
+// street (or is explicitly suppressed in lib/notPublicPlaces.js). ──────────
 const guideIds = listGuidePlaceIds();
 ok(guideIds.length > 0, "POSITIVE CONTROL: the real GUIDES place index is non-empty");
 const substantiveGuideIds = guideIds.filter((id) => guidePlaceHasSubstantiveDetail(guidePlaceFor(id)));
@@ -109,12 +109,12 @@ for (const id of substantiveGuideIds) {
     guideEligible++;
   } else {
     guideHeldBackByCoords++;
-    ok(lat == null || lng == null || isNotPublicPlace(id), `${id}: not durably eligible for a reason OTHER than missing coordinates or notPublicPlaces (lat=${lat}, lng=${lng}) — its blurb already cleared the substantive-detail bar, so missing lat/lng or explicit suppression is the only legitimate reason left`);
+    ok(((lat == null || lng == null) && !guide.address) || isNotPublicPlace(id), `${id}: not durably eligible for a reason OTHER than missing coordinates, a missing street, or notPublicPlaces (lat=${lat}, lng=${lng}, address=${JSON.stringify(guide.address)}) — its blurb already cleared the substantive-detail bar`);
   }
 }
 ok(guideEligible + guideHeldBackByCoords === substantiveGuideIds.length, "sanity: every substantive GUIDES id was classified one way or the other");
 ok(guideEligible > 0, `at least one substantive GUIDES pick must be durably eligible (got ${guideEligible}/${substantiveGuideIds.length}) — zero would mean the guide rung of the eligibility gate is broken, not just a data gap`);
-console.log(`check-place-sitemap-parity: ${guideEligible}/${substantiveGuideIds.length} substantive GUIDES-linked ids eligible via mergePlacePage(details:null); ${guideHeldBackByCoords} held back only by missing coordinates/suppression (real GUIDES data gap, not a code defect)`);
+console.log(`check-place-sitemap-parity: ${guideEligible}/${substantiveGuideIds.length} substantive GUIDES-linked ids eligible via mergePlacePage(details:null); ${guideHeldBackByCoords} held back only by missing coordinates, a missing street, or suppression (real GUIDES data gap, not a code defect)`);
 
 // Negative control on the SAME shape: a GUIDES pick whose blurb does NOT
 // clear the bar must not be eligible on guide content alone, even WITH
@@ -202,7 +202,7 @@ if (heldBackGuideId) {
   // Positive control for the absence below: the held-back id IS a real,
   // substantive GUIDES pick, so its absence is the coordinate gate at work.
   ok(substantiveGuideIds.includes(heldBackGuideId), `${heldBackGuideId} must be a real substantive GUIDES pick`);
-  ok(!indexedIds.includes(heldBackGuideId), `${heldBackGuideId} has substantive content but no coordinates and must be EXCLUDED from listIndexedIds() — it would render noindex`);
+  ok(!indexedIds.includes(heldBackGuideId), `${heldBackGuideId} has substantive content but neither coordinates nor a street and must be EXCLUDED from listIndexedIds() — it would render noindex`);
 }
 
 // ── 5b. The identity-resolution rung: a held-back curated id becomes

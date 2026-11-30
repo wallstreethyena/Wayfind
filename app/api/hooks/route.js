@@ -5,6 +5,11 @@ import { aiKey } from "../../../lib/aiKey";
 import { paidAnthropicRequest } from "../../../lib/paidAi";
 import { cget, cset } from "../../../lib/serverCache";
 import { siteHourFloat, bucketForHour } from "../../../lib/nowContext.js";
+import { shareFlight, readNegative, readPending, markNegative, markPending } from "../../../lib/aiFlight.js";
+
+export function hooksCacheKey({ city, timeLabel, wet, ids }) {
+  return "hooks1|" + String(city || "").toLowerCase() + "|" + timeLabel + "|" + (wet ? "wet" : "dry") + "|" + (Array.isArray(ids) ? ids : []).slice(0, 6).map((id) => String(id)).sort().join(",").slice(0, 180);
+}
 
 export async function POST(req) {
   try {
@@ -21,9 +26,11 @@ export async function POST(req) {
     // v6.55 shared pool: same area + same daypart + same top places = same
     // hooks for every visitor, 4h TTL (a daypart). Weather wetness is in the
     // key because the prompt pivots on it; temperature alone is not.
-    const ckey = "hooks1|" + city.toLowerCase() + "|" + timeLabel + "|" + (weather && weather.wet ? "wet" : "dry") + "|" + places.slice(0, 6).map((p) => p.id || p.name).sort().join(",").slice(0, 180);
+    const ckey = hooksCacheKey({ city, timeLabel, wet: !!(weather && weather.wet), ids: places.slice(0, 6).map((p) => p.id || p.name) });
     const hit = await cget(ckey);
     if (hit && hit.v && Array.isArray(hit.v)) return Response.json({ hooks: hit.v, cached: true });
+    if (await readNegative(cget, ckey)) return Response.json({ hooks: [], cached: true });
+    if (await readPending(cget, ckey)) return Response.json({ hooks: [], pending: true });
     const weatherLine = weather ? `${weather.temp}°F, ${weather.label}` : "";
 
     // Separate local (≤15 miles) and far places.
@@ -96,40 +103,49 @@ Return a JSON array of exactly 8 objects:
   }
 ]`;
 
-    const res = await paidAnthropicRequest({
-      method: "POST",
-      headers: {
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-haiku-5-5",
-        max_tokens: 2500,
-        system: systemPrompt,
-        messages: [{ role: "user", content: userPrompt }],
-      }),
+    const shared = await shareFlight(ckey, async () => {
+      if (await readNegative(cget, ckey)) return Response.json({ hooks: [], cached: true });
+      if (await readPending(cget, ckey)) return Response.json({ hooks: [], pending: true });
+      await markPending(cset, ckey);
+      const res = await paidAnthropicRequest({
+        method: "POST",
+        headers: {
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "claude-haiku-5-5",
+          max_tokens: 2500,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+      }, { feature: "anthropic_hooks" });
+
+      let hooks = [];
+      if (res.ok) {
+        const data = await res.json();
+        const raw = (data.content || [])[0]?.text || "";
+        // Strip any accidental markdown fences
+        const clean = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        try { hooks = JSON.parse(clean); } catch {
+          // Try extracting just the array
+          const m = clean.match(/\[[\s\S]*\]/);
+          if (m) try { hooks = JSON.parse(m[0]); } catch {}
+        }
+      }
+
+      if (!Array.isArray(hooks)) hooks = [];
+      // Validate: keep only hooks with required fields and a real place ID
+      const validIds = new Set(places.map((p) => p.id));
+      hooks = hooks.filter((h) => h.id && h.hook && h.placeId && validIds.has(h.placeId));
+
+      console.log(`[wayfind hooks] Generated ${hooks.length} for ${city}`);
+      try { if (hooks.length) await cset(ckey, hooks, 4 * 3600000); } catch (e) {}
+      if (!hooks.length) await markNegative(cset, ckey);
+      return Response.json({ hooks });
     });
-
-    const data = await res.json();
-    const raw = (data.content || [])[0]?.text || "";
-    // Strip any accidental markdown fences
-    const clean = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-    let hooks = [];
-    try { hooks = JSON.parse(clean); } catch {
-      // Try extracting just the array
-      const m = clean.match(/\[[\s\S]*\]/);
-      if (m) try { hooks = JSON.parse(m[0]); } catch {}
-    }
-
-    if (!Array.isArray(hooks)) hooks = [];
-    // Validate: keep only hooks with required fields and a real place ID
-    const validIds = new Set(places.map((p) => p.id));
-    hooks = hooks.filter((h) => h.id && h.hook && h.placeId && validIds.has(h.placeId));
-
-    console.log(`[wayfind hooks] Generated ${hooks.length} for ${city}`);
-    try { if (hooks && hooks.length) await cset(ckey, hooks, 4 * 3600000); } catch (e) {}
-    return Response.json({ hooks });
+    return shared.clone();
   } catch (e) {
     console.error("[wayfind hooks error]", e?.message);
     return Response.json({ hooks: [] });

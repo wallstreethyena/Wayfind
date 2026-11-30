@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getPlacePhoto } from "../../lib/photoAnswers.js";
 import { isGooglePlaceId, isPlaceOwnedPhotoUrl } from "../../lib/placePhoto.js";
+import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../../lib/placeDetailPhotoStandard.js";
 import PhotoCredit from "./PhotoCredit.js";
 import PortraitAwareImg from "./PortraitAwareImg.js";
@@ -39,10 +40,16 @@ const STORED_PHOTO_RX = /^\/api\/photo\/stored\/[A-Za-z0-9_-]+\?v=[a-f0-9]{64}$/
 function railPhotos(photos) {
   if (!Array.isArray(photos) || photos.length < 2) return [];
   const out = [];
+  const seen = new Set();
   for (const item of photos) {
     const raw = typeof item === "string" ? item : (item && (item._directUri || item.url || item.src || item.photo_url || item.photoUrl));
     const src = typeof raw === "string" ? raw.trim() : "";
-    if (src && (isPlaceOwnedPhotoUrl(src) || STORED_PHOTO_RX.test(src)) && out.indexOf(src) === -1) out.push(src);
+    if (!src || seen.has(src) || isRepresentativePlacePhotoUrl(src)) continue;
+    if (!(isPlaceOwnedPhotoUrl(src) || STORED_PHOTO_RX.test(src))) continue;
+    seen.add(src);
+    const credit = item && typeof item === "object" && typeof item.credit === "string" ? item.credit.trim() : "";
+    const creditHref = item && typeof item === "object" && typeof item.creditHref === "string" ? item.creditHref.trim() : "";
+    out.push({ src, credit, creditHref });
   }
   return out.length > 1 ? out : [];
 }
@@ -116,9 +123,9 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
     <header className={className} data-place-detail-photo-header style={{ minWidth: 0 }}>
       {(multi || pending || photo) ? <div data-place-detail-photo-media style={{ ...PLACE_DETAIL_PHOTO_STANDARD.frame, position: "relative", overflow: "hidden", background: "#101820" }}>
         {multi ? <div ref={setRail} data-place-detail-photo-rail style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
-          {gallery.map((src, i) => (
-            <button key={src} type="button" onClick={() => { setViewer({ src, source: "wayfind", credit: null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
-              <PortraitAwareImg src={src} alt={name} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
+          {gallery.map((photo, i) => (
+            <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
+              <PortraitAwareImg src={photo.src} alt={name} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
             </button>
           ))}
         </div> : photo ? <button type="button" onClick={() => visible && setViewer(photo)} aria-label={"View full photo of " + name} disabled={!visible} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: 0, background: "transparent", cursor: visible ? "zoom-in" : "default" }}>
@@ -127,6 +134,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
         {multi && rail ? <>
           <RailCount index={railAt} count={railCount} onOpen={() => setViewer({ start: railAt })} style={{ position: "absolute", zIndex: 2, top: 10, right: 10 }} />
           <RailDots index={railAt} count={railCount} onPick={(i) => scrollRailTo(rail, i)} style={{ position: "absolute", zIndex: 2, left: 0, right: 0, bottom: 8, width: "fit-content", margin: "0 auto", padding: "0 4px", borderRadius: 12, background: "rgba(8,11,16,.55)" }} />
+          {gallery[railAt] && gallery[railAt].credit ? <PhotoCredit onPhoto credit={{ name: gallery[railAt].credit, uri: gallery[railAt].creditHref || undefined, source: "licensed" }} /> : null}
         </> : null}
         {visible && photo.credit ? <PhotoCredit onPhoto credit={{ ...photo.credit, source: photo.source }} /> : null}
       </div> : null}
@@ -135,7 +143,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
         <Title id={titleId} style={titleStyle}>{name}</Title>
       </div>
       {!multi && viewer && viewer === photo && visible ? <FullPhoto photo={viewer} name={name} close={() => setViewer(null)} fail={fail} /> : null}
-      {multi && viewer ? <PhotoLightbox photos={gallery.map((src) => ({ src, alt: name }))} start={viewer.start || 0} title={name + " photos"} onClose={() => setViewer(null)} /> : null}
+      {multi && viewer ? <PhotoLightbox photos={gallery.map((photo) => ({ src: photo.src, alt: name, credit: photo.credit || "" }))} start={viewer.start || 0} title={name + " photos"} onClose={() => setViewer(null)} /> : null}
     </header>
   );
 }
