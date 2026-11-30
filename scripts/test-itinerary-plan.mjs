@@ -46,6 +46,7 @@ import {
 } from "../lib/itineraryMigrate.js";
 import { readItineraryFlags, EMPTY_ITINERARY_FLAGS } from "../lib/itineraryFlags.js";
 import { addStopToStoredTrips } from "../lib/itineraryAdd.js";
+import { saveDayPlan } from "../lib/saveDayPlan.js";
 import {
   encodeItineraryShare,
   decodeItineraryShare,
@@ -1358,6 +1359,43 @@ function northOf(origin, km) {
   ok(sharedItinUi.includes("Anyone with this link can view a copy"), "SharedItinerary.js explains link-access model honestly");
   ok(sharedItinUi.includes('openDetail(it.place, "shared_itinerary")'), "SharedItinerary.js opens place details via the existing public place-detail flow");
   ok(sharedItinUi.includes("resolveOpenableSavedTripKey("), "SharedItinerary.js resolves the exact saved trip key without a compulsory sign-in prompt");
+}
+
+{
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const session = id => async () => ({ auth: { getSession: async () => ({ data: { session: id ? { user: { id } } : null } }) } });
+  const guest = { storage, client: session(null) };
+  const museum = { id: "tampa-museum", name: "Museum", city: "Tampa", kind: "place", href: "/p/tampa-museum" };
+  const show = { id: "stage-show", name: "Show", kind: "event", fixedTime: "7:00 PM", href: "/events/tampa/show", ticket: { href: "/api/commerce/go?p=show", label: "Tickets" } };
+  const plan = { title: "Tampa weekend", city: "Tampa", state: "FL", startDate: "2026-12-05", endDate: "2026-12-06", days: [
+    { date: "2026-12-05", stops: [museum, show] }, { date: "2026-12-06", stops: [museum] },
+  ] };
+  const read = () => JSON.parse(storage.getItem("wayfind_trips") || "{}");
+  const first = await saveDayPlan(plan, guest);
+  const [saved] = Object.values(read());
+  ok(first.created && saved.title === plan.title && saved.items.length === 3, "a completed planner snapshot appears in the canonical Trips store");
+  ok(saved.items[0].place.detailHref === museum.href && saved.items[1].place.ticketUrl === show.ticket.href && saved.items[1].place.time === show.fixedTime, "saved planner stops retain their actual detail, ticket, and event time");
+  ok(saved.items[2].id !== saved.items[0].id && saved.items[2].place.id === museum.id && saved.items[2].day === plan.endDate, "a repeat visit on another day retains its place and a unique trip item identity");
+  const manualEdit = { ...saved, title: "My title" };
+  storage.setItem("wayfind_trips", JSON.stringify({ [saved.key]: manualEdit }));
+  ok(!(await saveDayPlan(plan, guest)).created && read()[saved.key].title === "My title", "reopening and saving a planner draft preserves previous trip edits");
+  const reordered = { ...plan, days: [{ ...plan.days[0], stops: [show, museum] }, plan.days[1]] };
+  ok((await saveDayPlan(reordered, guest)).created && Object.keys(read()).length === 2 && read()[saved.key].title === "My title", "saving a changed stop order keeps the original trip");
+  storage.setItem("wayfind_trips_owner", "account-a");
+  storage.setItem("wayfind_trips", JSON.stringify({ privateTrip: manualEdit }));
+  await saveDayPlan(plan, { storage, client: session("account-b") });
+  ok(!read().privateTrip && JSON.parse(storage.getItem("wayfind_trips_user:account-a")).privateTrip && storage.getItem("wayfind_trips_owner") === "account-b", "a signed-in planner save isolates other accounts on a shared browser");
+  await saveDayPlan(plan, guest);
+  ok(!storage.getItem("wayfind_trips_owner") && Object.keys(read()).length === 1 && storage.getItem("wayfind_trips_user:account-b"), "signed-out planner saves park the account copy before writing the guest plan");
+  const deniedStorage = { ...storage, setItem: () => { throw new Error("storage denied"); } };
+  let failedWrite = false;
+  try { await saveDayPlan(reordered, { ...guest, storage: deniedStorage }); } catch { failedWrite = true; }
+  ok(failedWrite && Object.keys(read()).length === 1, "a storage error cannot report a completed save");
 }
 
 if (failures) {

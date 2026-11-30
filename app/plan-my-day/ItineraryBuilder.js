@@ -169,18 +169,40 @@ function Day({ day, dayIdx, pool, onChange, onAdd }) {
   );
 }
 
+function CityPicker({ areas, value, onChange, clarify = false }) {
+  return (
+    <label style={{ display: "grid", gap: 6, color: T.muted, fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>
+      City
+      <select value={value} onChange={(e) => onChange(e.target.value)} autoFocus={clarify && value === ""}
+        style={{ minHeight: 44, borderRadius: 12, border: `1px solid ${T.border}`, background: T.card2, color: T.text, fontSize: 16, padding: "0 12px" }}>
+        {clarify && <option value="" disabled>Choose a city</option>}
+        {areas.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [mode, setMode] = useState("notes");
   const [area, setArea] = useState("sarasota");
   const [when, setWhen] = useState("today");
   const [vibe, setVibe] = useState("easy");
   const [notes, setNotes] = useState("");
+  const [notesArea, setNotesArea] = useState(null); // null until the planner asks for a city
   const [state, setState] = useState(null); // { itinerary, pool, unmatched }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const resultRef = useRef(null);
   const [EmailDrawer, setEmailDrawer] = useState(null); // lazy: EmailItineraryDrawer, loaded on first tap
   const [emailOpen, setEmailOpen] = useState(false);
+  const [saveResult, setSaveResult] = useState(null);
+
+  const entrySource = useRef(null);
+  useEffect(() => {
+    if (entrySource.current) return;
+    entrySource.current = new URLSearchParams(window.location.search).get("from") === "trips" ? "your_trips" : "other";
+    track("itinerary_builder_opened", { entry_source: entrySource.current });
+  }, []);
 
   useEffect(() => { const saved = readStore(); if (saved) setState(saved); }, []);
   useEffect(() => {
@@ -191,31 +213,36 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
     if (typeof p.when === "string" && whens.some((w) => w.id === p.when)) setWhen(p.when);
     if (typeof p.vibe === "string" && vibes.some((v) => v.id === p.vibe)) setVibe(p.vibe);
     if (typeof p.notes === "string") setNotes(p.notes.slice(0, 1200));
+    if (p.mode === "notes" && areas.some((a) => a.slug === p.notesArea)) setNotesArea(p.notesArea);
   }, [areas, whens, vibes]);
   useEffect(() => { writeStore(state); }, [state]);
 
   const build = useCallback(async () => {
     setBusy(true); setError("");
     try {
-      const payload = mode === "notes" ? { notes } : { area, when, vibe };
-      writePrefs({ mode, area, when, vibe, notes: notes.slice(0, 1200) });
+      const payload = mode === "notes" ? { notes, notesArea: notesArea || undefined } : { area, when, vibe };
+      writePrefs({ mode, area, when, vibe, notes: notes.slice(0, 1200), notesArea });
       const r = await fetch("/api/plan-my-day", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
       const d = await r.json().catch(() => null);
-      if (!d || !d.ok) { setError((d && d.message) || "Something went wrong. Try again."); return; }
+      if (!d || !d.ok) {
+        if (mode === "notes" && d?.code === "NEED_CITY") setNotesArea("");
+        setError(d?.message || "Something went wrong. Try again.");
+        return;
+      }
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
-      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName });
+      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
       try {
         const days = d.itinerary && Array.isArray(d.itinerary.days) ? d.itinerary.days : [];
-        track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0) });
+        track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0), entry_source: entrySource.current });
         if (planRef) noteDraft(planRef, areaSlug, areaName);
       } catch { /* analytics and the return banner never break a build */ }
       setTimeout(() => { try { resultRef.current && resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ } }, 50);
     } catch {
       setError("You look offline. Check your connection and try again.");
     } finally { setBusy(false); }
-  }, [mode, notes, area, when, vibe, areas]);
+  }, [mode, notes, notesArea, area, when, vibe, areas]);
 
   const changeDay = (dayIdx, nextDay, removed, takenFromPoolId) => {
     setState((cur) => {
@@ -234,6 +261,24 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
     });
   };
   const it = state && state.itinerary;
+  const saveStatus = saveResult?.plan === it ? saveResult.status : null;
+  const saveToTrips = async () => {
+    setSaveResult({ plan: it, status: "saving" });
+    let result;
+    try {
+      const { saveDayPlan } = await import("../../lib/saveDayPlan.js");
+      result = await saveDayPlan(it);
+    } catch {
+      setSaveResult({ plan: it, status: "error" });
+      return;
+    }
+    setSaveResult({ plan: it, status: "saved" });
+    setState(cur => cur?.itinerary === it ? { ...cur, savedOnce: true } : cur);
+    if (result.created && !state.savedOnce) {
+      const entrySource = ["your_trips", "other"].includes(state.entrySource) ? state.entrySource : "unknown";
+      track("itinerary_saved_to_trips", { entry_source: entrySource });
+    }
+  };
   return (
     <div>
       <div role="tablist" aria-label="How to start" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -243,12 +288,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 14 }}>
         {mode === "picks" ? (
           <div style={{ display: "grid", gap: 14 }}>
-            <label style={{ display: "grid", gap: 6, color: T.muted, fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>
-              City
-              <select value={area} onChange={(e) => setArea(e.target.value)} style={{ minHeight: 44, borderRadius: 12, border: `1px solid ${T.border}`, background: T.card2, color: T.text, fontSize: 16, padding: "0 12px" }}>
-                {areas.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}
-              </select>
-            </label>
+            <CityPicker areas={areas} value={area} onChange={setArea} />
             <div>
               <div style={{ color: T.muted, fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 6 }}>Day</div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{whens.map((w) => <button key={w.id} type="button" aria-pressed={when === w.id} onClick={() => setWhen(w.id)} style={btn(when === w.id)}>{w.label}</button>)}</div>
@@ -261,13 +301,22 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
         ) : (
           <label style={{ display: "grid", gap: 6, color: T.muted, fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".08em" }}>
             Who's going, where, budget and mood
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 1200))} rows={4}
+            <textarea value={notes} disabled={busy} onChange={(e) => {
+              setNotes(e.target.value.slice(0, 1200));
+              setNotesArea(null);
+              setError("");
+            }} rows={4}
               placeholder="Rainy Saturday with two kids near Tampa, under $100. Or: Orlando Dec 12 to 14, Christmas lights and cheap dinners, no theme parks."
               style={{ width: "100%", boxSizing: "border-box", borderRadius: 12, border: `1px solid ${T.border}`, background: T.card2, color: T.text, fontSize: 16, padding: 12, lineHeight: 1.45, resize: "vertical", fontFamily: "inherit", textTransform: "none", letterSpacing: "normal", fontWeight: 500 }} />
             <span style={{ textTransform: "none", letterSpacing: "normal", fontWeight: 600, color: T.muted }}>{notes.length}/1200 · One day or up to 4. We check the forecast and lean indoors when it calls for rain or heat. Name places you want and we add them when Wayfind has them.</span>
           </label>
         )}
-        <button type="button" onClick={build} disabled={busy || (mode === "notes" && notes.trim().length < 8)}
+        {mode === "notes" && notesArea !== null && (
+          <div style={{ marginTop: 12 }}>
+            <CityPicker areas={areas} value={notesArea} clarify onChange={(slug) => { setNotesArea(slug); setError(""); }} />
+          </div>
+        )}
+        <button type="button" onClick={build} disabled={busy || (mode === "notes" && (notes.trim().length < 8 || notesArea === ""))}
           style={{ marginTop: 16, width: "100%", minHeight: 48, borderRadius: 14, border: "none", background: busy ? "#7C2D12" : T.accent, color: "#fff", fontSize: 16, fontWeight: 900, cursor: busy ? "wait" : "pointer" }}>
           {busy ? "Building your plan…" : it ? "Build a new plan" : "Build my plan"}
         </button>
@@ -281,10 +330,18 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
               <h2 style={{ fontSize: 24, margin: 0, color: "#F8FAFC", fontWeight: 900 }}>{it.title}</h2>
               {it.intro ? <p style={{ color: T.light, margin: "6px 0 0", fontSize: 14.5 }}>{it.intro}</p> : null}
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              {saveStatus === "saved" ? (
+                <a href="/itinerary" style={{ ...btn(true), display: "inline-flex", alignItems: "center", minHeight: 44 }}>View in Your trips</a>
+              ) : it.days.some(day => day.stops.length > 0) ? (
+                <button type="button" onClick={saveToTrips} disabled={saveStatus === "saving"} style={{ ...btn(true), minHeight: 44 }}>
+                  {saveStatus === "saving" ? "Saving…" : "Save to Your trips"}
+                </button>
+              ) : null}
               <button type="button" onClick={() => setState(null)} style={btn(false)}>Clear</button>
             </div>
           </div>
+          {saveStatus === "error" ? <p role="alert" style={{ color: "#FCA5A5" }}>Couldn’t save this plan on this device. Try again.</p> : null}
           {state.weather && state.weather.note ? (
             <p role="note" style={{ color: "#BAE6FD", background: "rgba(14,165,233,.10)", border: "1px solid rgba(56,189,248,.35)", borderRadius: 12, padding: "8px 12px", fontSize: 13.5, margin: "12px 0 0" }}>{state.weather.note}</p>
           ) : null}
