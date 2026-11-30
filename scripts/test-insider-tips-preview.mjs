@@ -13,6 +13,7 @@ import {
   __resetInsiderPreviewMemo, INSIDER_PREVIEW_SKU, INSIDER_PREVIEW_MONTHLY_CAP,
 } from "../lib/insiderTipsPreview.js";
 import { sellModel, sellTile, loadSellModel, __resetSellMemo } from "../lib/insiderSellPreview.js";
+import { GEMINI_DEFAULT_MODEL } from "../lib/paidGemini.js";
 
 let n = 0;
 const ok = (cond, msg) => { if (!cond) { console.error("test-insider-tips-preview: FAIL — " + msg); process.exit(1); } n++; };
@@ -48,7 +49,7 @@ __resetInsiderPreviewMemo();
 m = await chooseGeminiModel({ apiKey: "k", env: { INSIDER_GEMINI_MODEL: "gemini-9-pro" }, listImpl: async () => listing });
 ok(m === "gemini-3-pro-preview", "an unreachable owner pick is ignored, got " + m);
 __resetInsiderPreviewMemo();
-ok((await chooseGeminiModel({ apiKey: "k", env: {}, listImpl: async () => [] })) === "gemini-2.5-flash", "empty listing falls back to the default model");
+ok((await chooseGeminiModel({ apiKey: "k", env: {}, listImpl: async () => [] })) === GEMINI_DEFAULT_MODEL, "empty listing falls back to the default model");
 ok(thinkingFor("gemini-3-pro-preview", "high").config.thinkingLevel === "high" && thinkingFor("gemini-2.5-pro", "low").config.thinkingBudget === 512 && thinkingFor("gemini-2.0-flash", "high") === null, "thinking settings by model family");
 
 // 4 — answers. Fake data via the memo: load once through a fake Supabase.
