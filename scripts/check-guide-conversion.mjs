@@ -9,8 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { GUIDES } from "../lib/guides.js";
-import { guidePrimaryCta, guideIntent, guideContinue, guideVacationRentalCta, GUIDE_VRBO_LABEL, GUIDE_VRBO_SURFACE, GUIDE_VRBO_SLUG } from "../lib/guideCta.js";
-import { planPartnerClick } from "../lib/partnerClick.js";
+import { guidePrimaryCta, guideIntent, guideContinue } from "../lib/guideCta.js";
 
 let pass = 0;
 const fail = [];
@@ -31,14 +30,9 @@ ok(!/Check tours &amp; tickets|Check rates ↗/.test(page), "the per-pick link w
 // link disabled to `{false ? ...}`, because the string stayed in the file. That is
 // the same mistake that shipped the dead cuisine chips.
 ok(/\{\(pick\.appQuery !== null\) \? <a href=\{appUrl\(/.test(page),
-  "'Explore this place' survives per pick, gated on pick.appQuery and not on a constant");
-ok(/Explore this place/.test(page), "...and carries the neutral experience-first label");
-ok(!/Open in Wayfind/.test(page), "guide conversion copy must not pitch Wayfind inside the article");
-// 2026-09-23: a past guide resolves its CTA without its own event ticket
-// (lib/guideLifecycle.js), still through the ONE guidePrimaryCta call. The
-// count makes "exactly one" literal; the old substring only proved "at least one".
-ok(/guidePrimaryCta\((?:g|past \|\| guideEventOfferEnded\(params\.slug, g\.eventTicket\) \|\| unavailableFor\(g\.eventTicket\) \? \{ \.\.\.g, eventTicket: undefined \} : g)\)/.test(page)
-  && (page.match(/guidePrimaryCta\(/g) || []).length === 1, "exactly one CTA is resolved per guide");
+  "'Open in Wayfind' SURVIVES per pick, gated on pick.appQuery and not on a constant (owner condition 3a)");
+ok(/Open in Wayfind/.test(page), "...and still carries its label");
+ok(/guidePrimaryCta\(g\)/.test(page), "exactly one CTA is resolved per guide");
 ok(/guideContinue\(/.test(page), "one continue card, not a four-link 'More guides' wall");
 ok(!/More Wayfind guides/.test(page), "the old four-link list is removed");
 
@@ -67,12 +61,8 @@ ok(/socialStatus/.test(page), "the page tracks a social-proof STATUS, not just a
 for (const st of ['"ok"', '"no-match"', '"unavailable"'])
   ok(page.includes(st), `social status ${st} is a distinct outcome`);
 ok(/console\.error\(`\[guide\] social proof/.test(page), "a FAILED social lookup logs loudly — it must not look like a sparse page");
-ok(/hit === false[\s\S]{0,160}?socialStatus = "unavailable"/.test(page),
-  "a failed inventory request is UNAVAILABLE, never disguised as a no-match");
-ok(/hit === "unconfigured"[\s\S]{0,160}?socialStatus = "unavailable"/.test(page),
-  "an unconfigured inventory source is UNAVAILABLE, never disguised as a no-match");
-ok(!/rankedFor\("things-to-do"/.test(page),
-  "guide rendering never falls through to rankedFor's no-store path");
+ok(/rows\.length[\s\S]{0,200}?unavailable/.test(page),
+  "ZERO rows counts as UNAVAILABLE, not empty — these metros have hundreds of attractions, so 0 means a degraded lookup");
 ok(/social_status: socialStatus/.test(conv), "the status rides the impression event so a degraded lookup is countable");
 ok(/social \?/.test(conv) && !/reviews: 0|rating: 0/.test(conv), "absent social proof renders NOTHING — no placeholder, no fake zero");
 
@@ -94,40 +84,9 @@ ok(/!cta \|\| !cta\.monetized/.test(conv),
   "primary_cta_null keys off MONETIZABLE, so Directions correctly still fires it (directive redefinition)");
 ok(/guide_saved/.test(conv) && /Save this guide/.test(conv), "§5 exit-on-peak save prompt exists");
 
-// Magic Kingdom hotels: the existing Vrbo Orlando handoff sits in the guide
-// CTA block. The hotel primary CTA and resort booking slots stay as they were.
-{
-  const hotel = guidePrimaryCta(GUIDES[GUIDE_VRBO_SLUG], "2026-07-30");
-  ok(guideIntent(GUIDES[GUIDE_VRBO_SLUG]) === "hotel", "Magic Kingdom hotels stays a hotel guide");
-  ok((GUIDES[GUIDE_VRBO_SLUG].picks || []).filter((p) => p && p.hotel).length === 6, "all six resort picks keep hotel:true — booking slots untouched");
-  ok(!String(hotel && hotel.href || "").includes("provider=vrbo"), "the primary CTA is not replaced by the Vrbo link");
-  const vrbo = guideVacationRentalCta(GUIDE_VRBO_SLUG);
-  ok(vrbo && vrbo.label === GUIDE_VRBO_LABEL, "Vrbo link label names vacation rentals near Disney on Vrbo");
-  ok(vrbo && vrbo.sponsored === true, "Vrbo guide link is sponsored");
-  const u = new URL(vrbo.href, "https://www.gowayfind.com");
-  ok(u.pathname === "/api/commerce/go" && u.searchParams.get("provider") === "vrbo" && u.searchParams.get("offer") === "vrbo-orlando", "href is vrboUrl('orlando') through /api/commerce/go");
-  ok(u.searchParams.get("surface") === GUIDE_VRBO_SURFACE, "surface is guide-specific so the CJ sid is not the detail sheet");
-  ok(u.searchParams.get("content") === GUIDE_VRBO_SLUG, "content names the guide");
-  let others = 0;
-  for (const slug of Object.keys(GUIDES)) {
-    if (slug === GUIDE_VRBO_SLUG) continue;
-    if (guideVacationRentalCta(slug)) others++;
-  }
-  ok(others === 0, "no other guide grows a Vrbo link");
-  const plan = planPartnerClick({
-    href: vrbo.href, owned: false, locationHost: "www.gowayfind.com", fallbackSurface: "guide", mint: () => "wf-guidvrbo1",
-  });
-  ok(plan && plan.emitPostHog === true && plan.ctx.provider === "vrbo" && plan.ctx.offer_id === "vrbo-orlando" && plan.ctx.surface === GUIDE_VRBO_SURFACE && plan.ctx.content_id === GUIDE_VRBO_SLUG,
-    "CommerceClickBeacon's planner emits one commerce click for this unowned guide link");
-  ok(/data-guide-vrbo="orlando"/.test(conv) && /rel="noreferrer sponsored"/.test(conv) && /GuideCommissionLine/.test(conv),
-    "the guide CTA component renders the Vrbo anchor as rel=sponsored under the commission line");
-  ok(!/data-commerce-owner="GuideConversion"[\s\S]*data-guide-vrbo/.test(conv) || (conv.match(/data-commerce-owner="GuideConversion"/g) || []).length === 1,
-    "the Vrbo anchor does not add a second GuideConversion owner (beacon records the click once)");
-}
-
 if (fail.length) {
   console.error("check-guide-conversion: FAIL");
   for (const f of fail) console.error("  - " + f);
   process.exit(1);
 }
-console.log(`check-guide-conversion: OK — ${pass} assertions (one CTA through THE predicate, link wall gone, experience-first navigation kept, social status distinct, real deadlines only, bet falsifiable)`);
+console.log(`check-guide-conversion: OK — ${pass} assertions (one CTA through THE predicate, link wall gone, Open-in-Wayfind kept, social status distinct, real deadlines only, bet falsifiable)`);

@@ -1,5 +1,4 @@
 "use client";
-import PlaceDistance from "./PlaceDistance.js";
 // ExperienceBlocks — THE list-surface composition, in one place.
 //
 // OWNER DIRECTIVE (2026-07-31): "I want this template, this design, this
@@ -58,7 +57,6 @@ import { couponsForIntent, couponEndsLabel } from "../../lib/coupons";
 // is the exact duplication ("three art maps, two area_known_for definitions")
 // this extraction exists to prevent. Deleted in favour of these.
 import { dealScope } from "../../lib/dealSheet";
-import { safeLocalStorage } from "../../lib/safeStorage.js";
 import { nearestMetro } from "../../lib/orderInFeatured";
 import { businessStatus } from "../../lib/businessStatus";
 import { venueLean } from "../../lib/ranking";
@@ -100,7 +98,7 @@ export function CouponStrip({ intentId, lat, lng, onOpenCoupons, onLog, max = 3 
   const dl = deals.slice(0, max);
   const go = (coupon) => {
     if (!coupon || !coupon.id) return;
-    const saved = typeof window !== "undefined" ? clipCouponToWallet(coupon, safeLocalStorage()) : { clipped: false };
+    const saved = typeof window !== "undefined" ? clipCouponToWallet(coupon, window.localStorage) : { clipped: false };
     try { onLog && onLog("coupon_strip_tap", null, { id: coupon.id, theme: intentId, clipped: saved.clipped }); } catch (e) {}
     onOpenCoupons && onOpenCoupons(coupon, { wallet: true, clipped: saved.clipped });
   };
@@ -154,7 +152,8 @@ export function rightNowReason(p, context, nowMs) {
   if (status.nextTransition && status.nextTransition.type === "close") {
     return status.nextTransition.label.replace(/^Closes\s+/, "Open until ");
   }
-  return "Open now";
+  const miles = Number(p.distMi);
+  return (miles < 1 ? "Less than a mile away" : (miles < 10 ? miles.toFixed(1) : Math.round(miles)) + " miles away");
 }
 
 export function rightNowContextLabel(context) {
@@ -202,7 +201,7 @@ export function PerfectRightNow({ picks, places, durablePlaces, context, nowMs, 
           <span style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", background: C.adim, color: C.light, fontSize: 12, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{x.p.name}<span style={{ marginLeft: 6, display: "inline-flex", verticalAlign: "middle" }}><PlaceScoreChip p={x.p} size={12} /></span>{x.p.trending && x.p.trend_reason ? <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#FB923C" }}>🔥 {x.p.trend_reason}</span> : null}</div>
-            {x.why ? <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.4, marginTop: 2 }}>{x.why}<PlaceDistance place={x.p} prefix=" · " /></div> : null}
+            {x.why ? <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.4, marginTop: 2 }}>{x.why}</div> : null}
           </div>
         </div>
       ))}
@@ -219,13 +218,26 @@ export function Methodology() {
   return <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.45, marginBottom: 6 }}>{METHODOLOGY_LINE}</div>;
 }
 
+// One glass-box disclosure for ranked collection sheets. This replaces the
+// three competing versions that used to appear in the hero, above the list,
+// and again in the footer. It describes the Score as editorial opinion and
+// links to the published model instead of asking a slogan to carry the policy.
+export function ScoreDisclosure() {
+  return (
+    <aside aria-label="How Wayfind ranks" style={{ marginTop: 24, padding: "14px 16px", border: `1px solid ${C.border}`, borderRadius: 14, background: "rgba(255,255,255,.025)", color: C.muted, fontSize: 11.5, lineHeight: 1.5 }}>
+      <strong style={{ display: "block", color: C.light, marginBottom: 4 }}>The glass-box score</strong>
+      The Wayfind Score is our published editorial opinion: rating strength weighted by review depth, with distance and availability shaping the order. Businesses cannot buy a higher score or placement. <a href="/how-wayfind-ranks" style={{ color: C.light, fontWeight: 800 }}>See exactly how it works →</a>
+    </aside>
+  );
+}
+
 // ── THE COMPOSITION ─────────────────────────────────────────────────────────
 // One component, five blocks, one order. Hosts supply data and a row renderer;
 // they do not get to reorder.
 export default function ExperienceBlocks({
   intentId, lat, lng,
   onOpenCoupons, onLog,
-  tours, toursTitle, ViatorRail, showTours, query,
+  tours, toursTitle, ViatorRail, showTours,
   momentPicks, places, durablePlaces, context, nowMs,
   onOpenPlace,
   rows, renderRow, loading,
@@ -240,7 +252,7 @@ export default function ExperienceBlocks({
       <CouponStrip intentId={intentId} lat={lat} lng={lng} onOpenCoupons={onOpenCoupons} onLog={onLog} />
       {/* 2 — the rail renders only when the surface HAS bookable inventory and
           the host passed the component. No tours, no rail. */}
-      {showTours && ViatorRail && Array.isArray(tours) ? <ViatorRail title={toursTitle || "Top-rated experiences"} items={tours} query={query} theme={intentId} /> : null}
+      {showTours && ViatorRail && tours && tours.length ? <ViatorRail title={toursTitle || "Top-rated experiences"} items={tours} theme={intentId} /> : null}
       {/* 3 */}
       {!loading ? <PerfectRightNow picks={momentPicks} places={places || list} durablePlaces={durablePlaces || list} context={context} nowMs={nowMs} onOpenPlace={onOpenPlace} /> : null}
       {/* 5, in the reference's position — see the header note on the one-line

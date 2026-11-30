@@ -7,21 +7,13 @@ export const dynamic = "force-dynamic";
 // wf_hero_images. Surfaces read the row first and fall back to their
 // current logic — no row, no behavior change. CRON_SECRET-gated.
 import { createClient } from "@supabase/supabase-js";
-import { placeDiscoveryRef } from "../../../../lib/discoveryRef.js";
 import { pickBestPhoto } from "../../../../lib/heroImage";
-import { gateImageForWrite } from "../../../../lib/imageWriteGate.js";
 import { jobCannotRun } from "../../../../lib/jobFail";
-import { gateShut, spendAllow, runWithTraffic, TRAFFIC } from "../../../../lib/spendGate";
 
 const CENTROIDS = { "manatee-sarasota": { lat: 27.4, lng: -82.55 }, tampa: { lat: 27.85, lng: -82.6 }, orlando: { lat: 28.54, lng: -81.38 } };
 
-// `fields=photos` alone is the Essentials IDs-Only SKU (no charge), six calls a
-// day. It still goes through the ledger (2026-09-01, check-promote-spend-gate):
-// no cron reaches places.googleapis.com without a per-call grant, so the day
-// someone widens this mask the counter is already in front of it.
 async function photosOf(placeId, key) {
   try {
-    if (gateShut() || !(await spendAllow("details_ids_only"))) return [];
     const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?fields=photos`, {
       headers: { "X-Goog-Api-Key": key },
     });
@@ -31,20 +23,7 @@ async function photosOf(placeId, key) {
   } catch (e) { return []; }
 }
 
-// PUBLICATION GATE (lib/imageWriteGate): the row's image is the place's own /api/photo
-// reference. A refused one is skipped (the surface keeps its current logic); never throws.
-function imageRefused(placeId, out) {
-  const g = gateImageForWrite({ type: "place", id: placeId, place_id: placeId, image: "/api/photo?place=" + encodeURIComponent(placeId) }, { type: "place" });
-  if (g.refused) out.skipped_image_gate = (out.skipped_image_gate || 0) + 1;
-  return g.refused;
-}
-
-// Traffic class (lib/spendGate.js human traffic reserve): a batch job, no visitor waiting; refused inside the last 20% of a visitor-shared SKU.
 export async function GET(req) {
-  return runWithTraffic(TRAFFIC.BACKGROUND, () => runHeroImages(req));
-}
-
-async function runHeroImages(req) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";
   if (!secret || auth !== "Bearer " + secret) return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -63,7 +42,7 @@ async function runHeroImages(req) {
     if (pick) {
       out.surfaces++;
       const best = pickBestPhoto(await photosOf(pick.place_id, gkey));
-      if (best && !imageRefused(pick.place_id, out)) rows.push({ surface: "buzz", key: metro, place_id: pick.place_id, photo_ref: placeDiscoveryRef(pick.place_id), chosen_at: new Date().toISOString(), reason: best.reason });
+      if (best) rows.push({ surface: "buzz", key: metro, place_id: pick.place_id, photo_ref: best.ref, chosen_at: new Date().toISOString(), reason: best.reason });
       else out.skipped_no_better++;
     }
     // family surface (v6.57, owner: the daily image run feeds the SHARE cards
@@ -74,7 +53,7 @@ async function runHeroImages(req) {
     if (fpick) {
       out.surfaces++;
       const best = pickBestPhoto(await photosOf(fpick.place_id, gkey));
-      if (best && !imageRefused(fpick.place_id, out)) rows.push({ surface: "family", key: metro, place_id: fpick.place_id, photo_ref: placeDiscoveryRef(fpick.place_id), chosen_at: new Date().toISOString(), reason: best.reason });
+      if (best) rows.push({ surface: "family", key: metro, place_id: fpick.place_id, photo_ref: best.ref, chosen_at: new Date().toISOString(), reason: best.reason });
       else out.skipped_no_better++;
     }
   }

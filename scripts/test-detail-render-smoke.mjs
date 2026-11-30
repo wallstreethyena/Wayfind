@@ -57,41 +57,6 @@ const BookingCTA = mod.default;
 ok(typeof BookingCTA === "function", "BookingCTA has a default export");
 ok(typeof mod.hasBookingCTA === "function", "hasBookingCTA is exported for Detail.js");
 
-// Feedback on a decision sheet must render before a visitor takes an outbound
-// action. Exercise the real compact component and the two sheet path builders:
-// place IDs are encoded, while list context is a bounded public discovery slug
-// with no query string or raw punctuation.
-const feedbackMod = await loadComponent(fileURLToPath(new URL("../app/components/CommunityFooter.js", import.meta.url)), REPO);
-const detailSheetMod = await loadComponent(fileURLToPath(new URL("../app/components/sheets/Detail.js", import.meta.url)), REPO);
-// Execute the same rel selector used by both curated coupons and DB offers.
-for (const [offer, href] of [
-  [{ commerce: { provider: "clipp" } }, "/api/commerce/go?provider=clipp&offer=clipp-m-chez-leon"],
-  [{}, "/api/commerce/go?provider=clipp&offer=clipp-fl-tampa"],
-  [{ affiliate_url: "https://www.dpbolvw.net/click-test" }, "https://www.dpbolvw.net/click-test"],
-]) {
-  const rel = detailSheetMod.offerLinkRel(offer, href);
-  ok(/\bsponsored\b/.test(rel) && /\bnofollow\b/.test(rel), "detail coupon/offer affiliate handoffs carry sponsored + nofollow");
-}
-ok(detailSheetMod.offerLinkRel({}, "https://restaurant.example/menu") === "noreferrer", "a free operator offer is not labeled sponsored");
-const hookSheetMod = await loadComponent(fileURLToPath(new URL("../app/components/sheets/HookDetail.js", import.meta.url)), REPO);
-const feedbackHtml = renderToStaticMarkup(createElement(feedbackMod.default, {
-  compact: true, path: detailSheetMod.detailFeedbackPath({ id: "ChIJ/id?secret=1" }), loc: "Orlando, FL", build: "smoke",
-}));
-ok(feedbackHtml.includes("Feedback"), "compact feedback renders a visible in-flow trigger");
-// 2026-11-03: the place page showed "Feedback" twice (in-sheet trigger + floating
-// site pill). The in-sheet control renders the word once, and the floating dock
-// steps aside whenever the sheet's own [data-detail-feedback] block is mounted.
-ok((feedbackHtml.replace(/<[^>]+>/g, " ").match(/Feedback/g) || []).length === 1, "in-sheet feedback shows the word Feedback exactly once");
-const siteFbSrc = readFileSync(new URL("../app/components/SiteFeedback.js", import.meta.url), "utf8");
-ok(/body:has\(\[data-detail-feedback\]\)\s*\.wf-site-feedback-dock\{display:none\}/.test(siteFbSrc), "floating Feedback pill hides when the place sheet mounts its own trigger");
-ok(detailSheetMod.detailFeedbackPath({ id: "ChIJ/id?secret=1" }) === "/p/ChIJ%2Fid%3Fsecret%3D1", "detail feedback path encodes the stable place ID as one path segment");
-ok(hookSheetMod.discoverFeedbackPath("Best of Orlando? q=private") === "/discover/best-of-orlando-q-private", "list feedback path is a bounded public discovery slug without a query string");
-ok(hookSheetMod.discoverFeedbackPath("") === "/discover", "list feedback has a stable generic fallback");
-const detailSheetSource = readFileSync(new URL("../app/components/sheets/Detail.js", import.meta.url), "utf8");
-const hookSheetSource = readFileSync(new URL("../app/components/sheets/HookDetail.js", import.meta.url), "utf8");
-ok(detailSheetSource.indexOf("data-detail-feedback") < detailSheetSource.indexOf("Premium action dock"), "place feedback is mounted before outbound detail actions");
-ok(hookSheetSource.indexOf("data-hook-feedback") < hookSheetSource.indexOf("sheetLoading && <Loader"), "list feedback is mounted before list results");
-
 // EVERY variant the Detail sheet mounts. The bug lived in the shared prologue, so
 // it fired regardless of variant — but rendering each is what makes this a smoke
 // test rather than a single lucky path.

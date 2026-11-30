@@ -3,8 +3,7 @@
 import { readFileSync } from "fs";
 let n = 0, failn = 0;
 const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
-// LandingPage moved to lib/landingPage.js (2026-10-01, check-landing-data-client-free); read both halves.
-const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../lib/landingPage.js", import.meta.url), "utf8");
+const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8");
 ok(s.includes("import TourStrip from"), "the ranking page mounts the client TourStrip");
 // Tours mount ONLY where Viator inventory actually matches the page. Widening
 // this to every category would put day tours on a bar page — the entity
@@ -12,19 +11,16 @@ ok(s.includes("import TourStrip from"), "the ranking page mounts the client Tour
 ok(s.includes('catSlug === "things-to-do" ? <TourStrip'), "tours mount on high-intent things-to-do pages");
 ok(/catSlug === "beaches" \? <TourStrip[^>]*waterOnly/.test(s), "beaches mount the WATER-ONLY strip (same contract as /best-beaches/[metro])");
 ok(!/catSlug === "nightlife" \? <TourStrip/.test(s), "nightlife never mounts a tours strip — no honest matching inventory");
-ok(!/catSlug === "restaurants" \? <TourStrip/.test(s), "restaurants never mount a tours strip");
-// 2026-08-26 — the restaurant rows' "Order on Uber Eats" link is GONE with
-// Uber Eats (owner directive; it 302'd to an untracked ubereats.com search).
-ok(!/\/api\/eats\//.test(s), "landing carries no /api/eats route reference (deleted 2026-08-26)");
-ok(!/Order on Uber Eats/.test(s), "landing renders no Uber Eats CTA");
+ok(!/catSlug === "restaurants" \? <TourStrip/.test(s), "restaurants never mount a tours strip — they get Order In instead");
+// Restaurants: the exact-store Order In path, never a rebuilt or guessed link.
+ok(s.includes('catSlug === "restaurants"') && s.includes('"/api/eats/go?"'), "restaurant rows link out through /api/eats/go (exact-store 302, honest search fallback)");
+ok(/rel="noreferrer nofollow sponsored"/.test(s), "the Order In link carries the sponsored/nofollow rel");
 const ts = readFileSync(new URL("../app/components/TourStrip.js", import.meta.url), "utf8");
 ok(ts.startsWith('"use client"'), "TourStrip is a client island — it fetches /api/experiences at RUNTIME (the build-time read returned empty)");
 ok(ts.includes('fetch("/api/experiences?"'), "TourStrip reads the runtime experiences endpoint");
 ok(/href=\{t\.url\}/.test(ts) && !/viatorApiProductUrl|product_code/.test(ts), "product_url rendered VERBATIM (mcid+pid) — never rebuilt");
-// pid= filter lives in lib/tourStripItems.js now (shared by server seed + client refresh); TourStrip must still route its rows through it.
-const tsItems = readFileSync(new URL("../lib/tourStripItems.js", import.meta.url), "utf8");
-ok(/\/pid=\/\.test\(t\.url\)/.test(tsItems) && /prepareTourStripItems\(/.test(ts), "a tour without pid= does not ship");
-ok(ts.includes('rel="noopener sponsored nofollow"') && !ts.includes("earn a commission"), "affiliate rel present; no inline commission disclosure (one footer disclosure plus one on true detail pages is the law now)");
+ok(/\/pid=\/\.test\(t\.url\)/.test(ts), "a tour without pid= does not ship");
+ok(ts.includes('rel="noopener sponsored nofollow"') && ts.includes("never changes our rankings"), "affiliate rel + disclosure present");
 ok(ts.includes("items.length < 2") , "the strip hides below 2 tours — never a lonely ad");
 console.log(`test-landing-tours: ${n - failn}/${n} passed`);
 if (failn) process.exit(1);

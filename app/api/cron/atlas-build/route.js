@@ -1,6 +1,3 @@
-import { gateFree, gateShut, spendAllow, takeFromLedger, runWithTraffic, TRAFFIC } from "../../../../lib/spendGate";
-import { atlasPaidLane, readPriorityIds, ATLAS_LANE_MODEL } from "../../../../lib/atlasPaidLane";
-import { laneRequestBody, extractLaneResult, identityProblems, dashProblems, deniedFetched, geocodeCensus, haversineKm, metroCity } from "../../../../lib/atlasWebLane";
 // app/api/cron/atlas-build/route.js — bulk-builds the Wayfind "Atlas" editorial
 // (atlas-590-v1) for places that don't have one yet. Sources facts from the
 // Google Places Details API, writes each entry with Claude, and upserts to
@@ -82,7 +79,7 @@ import { laneRequestBody, extractLaneResult, identityProblems, dashProblems, den
 // safe to loop. Never fabricates: every facts[].claim cites a real source; if a
 // place can't be sourced it's stored issues=['PENDING SOURCE'] with empty facts.
 // Ride-level rows (individual rides inside a park) are stored as RIDE-LEVEL, not
-// written. NOTE: model is claude-haiku-5-5 by default (cheap/fast over ~2k rows);
+// written. NOTE: model is claude-haiku-4-5 by default (cheap/fast over ~2k rows);
 // set ATLAS_MODEL=claude-sonnet-5 in the env for higher editorial quality.
 //
 // v2 — sourced + verified. Two changes, both measured on an 8-place Orlando batch:
@@ -94,12 +91,9 @@ import { laneRequestBody, extractLaneResult, identityProblems, dashProblems, den
 //      issues=['FAILED VERIFICATION'] instead of published. This is what stops the
 //      invented founding date (three seen across two runs) reaching a row.
 import { aiKey } from "../../../../lib/aiKey";
-import { paidAnthropicRequest } from "../../../../lib/paidAi";
 import { sbEnv } from "../../../../lib/serverCache";
-import { recordAffiliateOpportunities, toOpportunityRow } from "../../../../lib/affiliateOpportunity";
 import { resolveOverride } from "../../../../lib/envAudit";
-import { recordPulse, budgetLimitNote, budgetGateNote, readLedgerUsage } from "../../../../lib/jobPulse";
-import { classifyProviderFailure, breakerOpen, tripBreaker } from "../../../../lib/providerHealth.js";
+import { recordPulse } from "../../../../lib/jobPulse";
 // Two halves of ONE pipeline, not alternatives:
 //   atlasVerify   — fetches the venue's own page and returns the issue list
 //                   (this is what catches invented founding dates).
@@ -108,21 +102,12 @@ import { classifyProviderFailure, breakerOpen, tripBreaker } from "../../../../l
 //                   disagree. Replaces this file's old local editorialRow(),
 //                   which hardcoded verified:false and left 169 clean rows
 //                   invisible to users.
-import { pageText, verifyAtlasEditorial, corpusOf } from "../../../../lib/atlasVerify";
-import { persistEditorialRetry } from "../../../../lib/editorialRetry";
+import { pageText, verifyAtlasEditorial } from "../../../../lib/atlasVerify";
 import { editorialRow } from "../../../../lib/atlasEditorial";
 import { extractModelJson } from "../../../../lib/atlasExtract";
 import { hostOfUrl, isDeniedHost } from "../../../../lib/nightlifeRail";
 import { isInsidePark } from "../../../../lib/parkZones";
 import { jobCannotRun } from "../../../../lib/jobFail";
-// WO-D-atlas-cache-batch (2026-09-04): the cacheable system block (the
-// atlas-590-v1 standard, inlined verbatim, + the JSON-shape/voice rules) and
-// the ride-level skip list now live in lib/atlasCache.js — the ONE place
-// scripts/atlas-batch.mjs shares with this route, so the two paths can never
-// send the model two different versions of "the standard". See that file's
-// header for why caching is honest here (cacheMinimumFor / assessCacheEligibility)
-// rather than a decorative cache_control that would be a no-op on Haiku.
-import { buildAtlasSystemBlocks, RIDE_RX } from "../../../../lib/atlasCache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -147,7 +132,7 @@ const CATS = ["food", "attractions", "beach", "nightlife", "hotels", "shopping"]
 const METROS = ["tampa", "orlando", "manatee-sarasota"];
 // ATLAS_MODEL is a VALUE override, not a presence flag — absent is correct and
 // means "use the default". The old form was
-//   const MODEL = () => (process.env.ATLAS_MODEL || "claude-haiku-5-5").trim();
+//   const MODEL = () => (process.env.ATLAS_MODEL || "claude-haiku-4-5").trim();
 // which appeared in NO env audit list at all. Set it to a retired or mistyped
 // model and this route hands that string to Anthropic, takes a 404, returns null
 // from writeEditorial, and stores the row as PENDING SOURCE — identical in the
@@ -167,18 +152,49 @@ function MODEL() {
   return o.value;
 }
 const GKEY = () => (process.env.GOOGLE_MAPS_SERVER_KEY || "").trim();
-// COST GUARD (2026-08-25): editorialSummary removed — atmosphere-tier field,
-// bills the call at the top Details SKU. Blurbs generate from the remaining
-// fields; re-adding it is an explicit owner spend decision (check-spend-guard).
-const PLACE_FIELDS = "id,displayName,formattedAddress,rating,userRatingCount,websiteUri,regularOpeningHours,types,priceLevel,googleMapsUri";
+const PLACE_FIELDS = "id,displayName,formattedAddress,rating,userRatingCount,websiteUri,regularOpeningHours,editorialSummary,types,priceLevel,googleMapsUri";
 
-// RIDE_RX (individual rides inside a park skip their own editorial and merge
-// into the parent) and the atlas-590-v1 SYSTEM prompt now live in
-// lib/atlasCache.js (imported above) — moved there, verbatim, so
-// scripts/atlas-batch.mjs shares the exact same rules and skip list rather
-// than re-deriving a second copy that could drift. scripts/test-atlas-ride-filter.mjs
-// still locks the sample; scripts/test-atlas-build.mjs reads lib/atlasCache.js
-// as part of its source union for the prompt-content assertions.
+// Individual rides inside a park — the spec says skip these (merge into parent).
+// This is a denylist and needs upkeep: the original missed 9 of 11 sampled
+// headline rides, including Cosmic Rewind, which ranks as one of Orlando's
+// highest-reviewed "places". `coaster` is deliberately un-anchored so
+// VelociCoaster and Rip Ride Rockit match. scripts/test-atlas-ride-filter.mjs
+// locks the sample.
+const RIDE_RX = new RegExp([
+  // generic ride-shaped names
+  "coaster", "log flume", "water ?slide", "drop tower", "\\bthe ride\\b", "mine train",
+  "\\bsafaris?\\b", "river adventure", "motorbike adventure",
+  // Disney
+  "soarin", "flight of passage", "expedition everest", "space mountain", "tower of terror",
+  "rock ?n ?roller", "cosmic rewind", "guardians of the galaxy", "rise of the resistance",
+  "ratatouille", "\\bremy'?s\\b", "slinky dog", "tron lightcycle", "seven dwarfs",
+  "haunted mansion", "big thunder", "splash mountain", "thunder mountain", "test track",
+  "mission: ?space", "spaceship earth", "pirates of the caribbean", "jungle cruise",
+  "small world", "frozen ever after", "toy story mania", "star tours", "millennium falcon",
+  "smugglers run", "kilimanjaro",
+  // Universal / SeaWorld
+  "hagrid", "gringotts", "men in black", "revenge of the mummy", "incredible hulk",
+  "spider-?man", "rip ride rockit", "velocicoaster", "mako", "kraken", "montu",
+  "cheetah hunt", "cobra'?s curse", "sheikra", "manta", "ice breaker", "pipeline",
+].join("|"), "i");
+
+const SYSTEM =
+  "You write the Wayfind \"Atlas\" editorial for ONE place, to the atlas-590-v1 standard. " +
+  "Voice: specific, honest, a little wry, second person, no marketing fluff — give an OPINION, not a description. " +
+  "Return ONLY compact JSON, no prose, no code fence: " +
+  '{"hook":"one punchy concrete sentence — the single most distinctive thing",' +
+  '"why_here":"2-4 sentences on what actually makes it worth it, honest about who it is for",' +
+  '"know_before":"logistics: location, hours/closures, tickets/requirements",' +
+  '"best_time":"a specific, reasoned time to go",' +
+  '"local_tip":"one insider move",' +
+  '"facts":[{"claim":"...","source":"https://..."}]}. ' +
+  "Every facts[].claim MUST cite a REAL source URL — the official website you are given, or the place’s Google Maps URL. " +
+  "NEVER invent a fact, a source, a price, or hours you were not given. " +
+  "When official_page_text is present, prefer it: it is the venue's own words. " +
+  "Every number (price, year, time, count) and every proper name you write MUST appear literally in the context you were given — " +
+  "if a founding date is not there, do not state one. Omit rather than guess; an omitted detail is correct, an invented one is not. " +
+  "Ignore hygiene, cookie, privacy and accessibility boilerplate — it is not editorial. " +
+  'If you cannot source anything concrete about THIS specific place, return exactly {"pending":true}.';
 
 async function placeDetails(placeId, key, timeoutMs = 8000) {
   const ctrl = new AbortController();
@@ -248,7 +264,18 @@ async function officialPage(url, timeoutMs = 5000) {
   }
 }
 
-async function writeEditorial(place, d, key, sources, stats, systemBlocks, timeoutMs = 20000) {
+// Everything the model was shown, as one string — the corpus the verifier checks
+// each number and proper noun against. Google's own fields count as sources.
+function corpusOf(ctx, sources) {
+  return [
+    ctx.name, ctx.address, ctx.google_summary,
+    Array.isArray(ctx.hours) ? ctx.hours.join(" ") : "",
+    ctx.rating != null ? `rated ${ctx.rating} from ${ctx.reviews} reviews` : "",
+    ...(sources || []).map((s) => s.text),
+  ].filter(Boolean).join(" ");
+}
+
+async function writeEditorial(place, d, key, sources, stats, timeoutMs = 20000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   const ctx = {
@@ -266,13 +293,13 @@ async function writeEditorial(place, d, key, sources, stats, systemBlocks, timeo
     official_page_text: (sources || []).map((s) => `--- ${s.url}\n${s.text}`).join("\n\n") || null,
   };
   try {
-    const r = await paidAnthropicRequest({
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       cache: "no-store",
       signal: ctrl.signal,
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: MODEL(), max_tokens: 700, temperature: 0.4, system: systemBlocks,
+        model: MODEL(), max_tokens: 700, temperature: 0.4, system: SYSTEM,
         messages: [{ role: "user", content: "Write the atlas-590-v1 editorial for this place. Source every claim from the website or Google Maps URL provided; invent nothing.\n\n" + JSON.stringify(ctx) }],
       }),
     });
@@ -283,15 +310,6 @@ async function writeEditorial(place, d, key, sources, stats, systemBlocks, timeo
       let msg = "";
       try { msg = String(((await r.json()) || {}).error?.message || "").slice(0, 200); } catch (e) { msg = "(unparseable body)"; }
       console.error(`ATLAS-DIAG anthropic status=${r.status} model=${MODEL()} msg=${msg}`);
-      // BILLING/QUOTA IS DETERMINISTIC (2026-08-25, the 579-call incident):
-      // the next call in this batch cannot succeed either. Halt the run and
-      // trip the cross-run breaker so subsequent invocations skip the batch
-      // entirely until the cooldown passes or a human adds credits.
-      const kind = classifyProviderFailure(r.status, msg);
-      if (kind && stats) {
-        stats.providerHalt = { kind, msg: `anthropic ${r.status}: ${msg}`.slice(0, 180) };
-        tripBreaker("anthropic", kind, stats.providerHalt.msg).catch(() => {});
-      }
       return null;
     }
     const j = await r.json();
@@ -321,38 +339,6 @@ async function writeEditorial(place, d, key, sources, stats, systemBlocks, timeo
   }
 }
 
-// ATLAS PAID LANE writer: ONE Anthropic Messages call with server-side web_search +
-// web_fetch. No Google call of any kind. Returns { text, fetched, searches } or null.
-// Same provider-halt handling as writeEditorial; the lane sku/cap/timeout ride on `lane`.
-async function writeLaneEditorial(place, key, stats, systemBlocks, lane, model) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 48000);
-  try {
-    const r = await paidAnthropicRequest({
-      method: "POST", cache: "no-store", signal: ctrl.signal,
-      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify(laneRequestBody(place, model, systemBlocks, metroCity(place.metro))),
-    }, { sku: lane.anthropicSku, cap: lane.cap, timeoutMs: 48000 });
-    if (!r.ok) {
-      let msg = "";
-      try { msg = String(((await r.json()) || {}).error?.message || "").slice(0, 200); } catch (e) { msg = "(unparseable body)"; }
-      console.error(`ATLAS-DIAG anthropic lane status=${r.status} model=${model} msg=${msg}`);
-      const kind = classifyProviderFailure(r.status, msg);
-      if (kind && stats) {
-        stats.providerHalt = { kind, msg: `anthropic ${r.status}: ${msg}`.slice(0, 180) };
-        tripBreaker("anthropic", kind, stats.providerHalt.msg).catch(() => {});
-      }
-      return null;
-    }
-    return extractLaneResult(await r.json());
-  } catch (e) {
-    console.error(`ATLAS-DIAG anthropic lane threw name=${e && e.name} msg=${String(e && e.message).slice(0, 160)}`);
-    return null;
-  } finally {
-    clearTimeout(t);
-  }
-}
-
 async function pool(items, limit, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length || 1) }, async () => {
@@ -366,127 +352,21 @@ async function pool(items, limit, fn) {
 // route decides WHEN to give up on a place; that module decides whether what came
 // back is publishable.
 
-// Traffic class (lib/spendGate.js human traffic reserve): a batch job, no visitor waiting; refused inside the last 20% of a visitor-shared SKU.
 export async function GET(req) {
-  return runWithTraffic(TRAFFIC.BACKGROUND, () => runAtlasBuild(req));
-}
-
-async function runAtlasBuild(req) {
-  // ORDER IS THE POINT OF THIS BLOCK. It used to be: cost gate, then mode, then
-  // auth. Two defects fell out of that, and both were measured on production
-  // 2026-09-09.
-  //
-  // 1. AN INTENTIONALLY PARKED JOB WAS INDISTINGUISHABLE FROM A DEAD ONE.
-  //    The gate returned at the first line — before `pulse` was even DEFINED —
-  //    so with WAYFIND_GATE=free all three Atlas crons answered HTTP 200 and
-  //    wrote nothing. No pulse row, no failure, no trace. Measured: atlas-build,
-  //    atlas-retry and atlas-refresh last pulsed 2026-09-04, six runs in
-  //    fourteen days against ~336 scheduled, while promote-index (2,824 runs),
-  //    cuisine-classify and scout ran normally minutes earlier. The Vercel env
-  //    entry had last changed 2026-08-25 — the exact day the pulses stopped.
-  //    /api/cron/job-watch cannot report a dormant job that leaves nothing to
-  //    read, so a whole pipeline was switched off and no monitor could say so.
-  //    This is the same shape as the five-day atlas-build outage and the
-  //    three-day dead-key silence: a job answering 200 while doing nothing.
-  //    Both of those were fixed INSIDE code that pulses; this path skipped
-  //    before the pulse existed, so neither fix reached it.
-  //
-  // 2. THE COST GATE ANSWERED AN UNAUTHENTICATED CALLER. The gate returned
-  //    before CRON_SECRET was checked, so anyone could GET this route and be
-  //    told, 200, which spend mode production is in — in a file whose own
-  //    comments call the route fail-closed. Authentication now comes first and
-  //    an unauthenticated request learns nothing but 401.
-  //
-  // So: mode selection, then AUTH, then the cost gate — which now reports
-  // itself. WAYFIND_GATE is untouched by this change; parking Atlas is a spend
-  // decision and it stays exactly as the owner set it.
-  const url = new URL(req.url);
-  const retryMode = url.searchParams.get("retry") === "1";
-  const refreshMode = !retryMode && url.searchParams.get("refresh") === "1";
-  const pulse = (opts) => {
-    if (refreshMode) return recordPulse("atlas-refresh", opts);
-    if (retryMode) return recordPulse("atlas-retry", opts);
-    return recordPulse("atlas-build", opts);
-  };
   const secret = process.env.CRON_SECRET;
+  const url = new URL(req.url);
   const auth = req.headers.get("authorization") || "";
   if (!secret || (auth !== "Bearer " + secret && url.searchParams.get("key") !== secret)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-
-  // The owned Atlas is permanent. Free mode serves that library and must not
-  // schedule paid Details + model calls to buy the same records again. Nothing
-  // below this point spends: the return happens before Google or Anthropic is
-  // touched, exactly as before. The only change is that the skip now SAYS SO.
-  //
-  // attempted:0 / succeeded:0 / failed:0 is deliberate and is what keeps this
-  // honest in both directions. lib/jobPulse's classifyHealth treats a
-  // zero-attempt run as IDLE, not as dead work, so a parked Atlas records its
-  // parking without paging anyone — while job-watch, the Command Center and the
-  // daily briefing can finally say "Atlas is safely parked because free mode is
-  // on" instead of showing a job that has not been heard from in two weeks.
-  //
-  // The note must NOT begin with "billing:" or "quota:" — classifyHealth
-  // anchors its escalation match to the START of the note, and this is a
-  // deliberate configuration, not a provider failure.
-  // ATLAS PAID LANE: the one narrow exception. Only plain build mode, only while the
-  // gate is "free" (shut still blocks everything), only with BOTH owner flags valid.
-  // The global gate and spendGate semantics are untouched for every other caller.
-  const lane = !retryMode && !refreshMode && gateFree() ? atlasPaidLane() : null;
-  const dry = url.searchParams.get("dry") === "1";
-  if (gateShut() || gateFree()) {
-    // The paid lane bypasses ONLY the free-mode skip; shut always skips.
-    if (gateShut() || !lane) {
-      const mode = gateShut() ? "shut" : "free";
-      await pulse({ attempted: 0, succeeded: 0, failed: 0, note: budgetGateNote(mode, "intentional skip; paid Atlas re-buy disabled") });
-      return Response.json({ ok: true, skipped: `gate ${mode}: atlas re-buy is disabled`, gate: mode, ranWork: false });
-    }
   }
   const s = sbEnv();
   const gkey = GKEY();
   const akey = aiKey();
   if (!s) return jobCannotRun("atlas-build", "SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL is missing");
-  if (!akey || (!lane && !gkey)) return jobCannotRun("atlas-build", "GOOGLE_MAPS_SERVER_KEY or ANTHROPIC_API_KEY is missing");
+  if (!gkey || !akey) return jobCannotRun("atlas-build", "GOOGLE_MAPS_SERVER_KEY or ANTHROPIC_API_KEY is missing");
   const svcH = { apikey: s.key, Authorization: `Bearer ${s.key}`, "Content-Type": "application/json" };
 
-  // THE CACHE HONESTY GATE, computed ONCE per invocation (both blocks are
-  // place-independent — see lib/atlasCache.js). MODEL() here is the trickle
-  // path's own model (ATLAS_MODEL, default claude-haiku-5-5) — deliberately
-  // untouched by WO-D-atlas-cache-batch item 2: the batch path gets its own
-  // ATLAS_BATCH_MODEL default (claude-sonnet-5) precisely so it can clear the
-  // cache minimum without changing what runs here. sysInfo.eligible is
-  // usually FALSE on this path today (the inlined-standard prefix is ~2,650
-  // tokens against Haiku's documented 4,096-token minimum) — that is the
-  // honest answer, not a bug, and it is why cacheEligible is stamped into
-  // EVERY pulse note below (cachePulseFragment) rather than silently assumed
-  // either way. Computed before the circuit breaker so even an early-exit
-  // pulse states it.
-  // Lane default model: a current model for the web tools, unless the owner pinned ATLAS_MODEL.
-  const laneModel = () => (resolveOverride("ATLAS_MODEL").status === "default" ? ATLAS_LANE_MODEL : MODEL());
-  const sysInfo = buildAtlasSystemBlocks(lane ? laneModel() : MODEL());
-  const cachePulseFragment = `cacheEligible=${sysInfo.eligible} tokens=${sysInfo.tokens} min=${sysInfo.min ?? "unknown"} model=${sysInfo.model}`;
-
-  // CIRCUIT BREAKER (2026-08-25, after the 579-call billing incident). If a
-  // previous run proved the provider is refusing for a deterministic reason
-  // (billing/quota), skip the whole batch — no Places spend, no model calls —
-  // until the cooldown passes. attempted:1/succeeded:0 keeps the dead-run
-  // streak accumulating so job-watch pages instead of reading this as idle.
-  {
-    const down = await breakerOpen("anthropic");
-    if (down) {
-      await pulse({
-        attempted: 1, succeeded: 0,
-        // "billing:"/"quota:" MUST stay the first four-plus chars — classifyHealth
-        // pattern-matches the START of the note, so cachePulseFragment goes after.
-        note: ((down.kind === "billing" ? "billing: " : "quota: ") + "anthropic circuit open — " + (down.reason || "") + " | " + cachePulseFragment).slice(0, 200),
-      });
-      return Response.json({ ok: false, skipped: "anthropic-circuit-open", kind: down.kind, reason: down.reason, since: down.at });
-    }
-  }
-
-  const limit0 = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "10", 10) || 10, 25));
-  const limit1 = dry ? Math.min(limit0, 10) : limit0; // dry review runs are capped at 10
-  const limit = lane ? Math.min(limit1, 5) : limit1; // web-search calls are slow and metered: 5 places per run
+  const limit = Math.max(1, Math.min(parseInt(url.searchParams.get("limit") || "10", 10) || 10, 25));
   const reqCat = (url.searchParams.get("category") || "").trim();
   // RETRY MODE. Same generation machinery, different selector and different
   // write. wf_atlas_missing returns places with NO row; wf_atlas_retryable
@@ -495,8 +375,7 @@ async function runAtlasBuild(req) {
   // cooldown, operational, ordered by reviews desc). Reusing this route rather
   // than forking one means the §7 gate, the verifier and the deadline guard
   // cannot drift between the two paths.
-  // REFRESH MODE rewrites only verified rows older than 21 days. Failed
-  // refreshes never write, so the last good editorial remains publishable.
+  const retryMode = url.searchParams.get("retry") === "1";
 
   // Pick the category to work: the requested one, else the first (in owner order)
   // that still has missing rows.
@@ -509,8 +388,7 @@ async function runAtlasBuild(req) {
   let selectorError = null;
   async function missing(cat) {
     try {
-      const selector = refreshMode ? "wf_atlas_stale" : retryMode ? "wf_atlas_retryable" : "wf_atlas_missing";
-      const r = await fetch(`${s.url}/rest/v1/rpc/${selector}`, {
+      const r = await fetch(`${s.url}/rest/v1/rpc/${retryMode ? "wf_atlas_retryable" : "wf_atlas_missing"}`, {
         method: "POST", headers: svcH, cache: "no-store",
         body: JSON.stringify({ p_category: cat, p_metros: METROS, p_limit: limit }),
       });
@@ -520,44 +398,7 @@ async function runAtlasBuild(req) {
   }
 
   let category = reqCat, places = [];
-  const placeById = new Map();
-  if (lane && !reqCat) {
-    // Owner priority list FIRST (places people actually open), then the normal
-    // selection order. Same "needs a row" predicate as wf_atlas_missing: OPERATIONAL,
-    // target metros, no wf_editorial row. Fail-soft: any error -> normal selection.
-    try {
-      const ids = readPriorityIds();
-      if (ids.length) {
-        const have = new Set();
-        const cands = new Map();
-        for (let i = 0; i < ids.length; i += 100) {
-          const chunk = ids.slice(i, i + 100).join(",");
-          const [er, ir] = await Promise.all([
-            fetch(`${s.url}/rest/v1/wf_editorial?place_id=in.(${chunk})&select=place_id`, { headers: svcH, cache: "no-store" }),
-            fetch(`${s.url}/rest/v1/wf_inventory?place_id=in.(${chunk})&status=eq.OPERATIONAL&metro=in.(${METROS.join(",")})&select=place_id,name,metro,category,primary_type,lat,lng`, { headers: svcH, cache: "no-store" }),
-          ]);
-          if (!er.ok || !ir.ok) { selectorError = `priority ${er.status}/${ir.status}`; throw new Error("priority lookup"); }
-          for (const r of await er.json()) have.add(r.place_id);
-          for (const r of await ir.json()) cands.set(r.place_id, r);
-        }
-        for (const id of ids) {
-          if (places.length >= limit) break;
-          if (!have.has(id) && cands.has(id)) places.push(cands.get(id));
-        }
-        if (places.length) { selectorError = null; category = "(priority)"; }
-      }
-    } catch (e) { places = []; }
-  }
-  if (lane && places.length && places.length < limit) {
-    const taken = new Set(places.map((p) => p.place_id));
-    for (const c of CATS) {
-      const rows = await missing(c);
-      if (Array.isArray(rows) && rows.length) { for (const r of rows) if (!taken.has(r.place_id) && places.length < limit) { taken.add(r.place_id); places.push(r); } break; }
-    }
-  }
-  if (places.length && lane) {
-    // priority path already filled places/category; skip the normal selection below
-  } else if (retryMode && !category) {
+  if (retryMode && !category) {
     // The backlog is worked by VALUE, not category by category: these rows
     // failed for a reason that had nothing to do with what they are.
     category = "(retry)";
@@ -574,13 +415,10 @@ async function runAtlasBuild(req) {
     // a selector that could not be reached is an error with a non-200, so
     // job-watch pages instead of recording a healthy no-op.
     if (selectorError) {
-      await pulse({ attempted: 0, succeeded: 0, note: ("SELECTOR UNREACHABLE: " + selectorError + " | " + cachePulseFragment).slice(0, 200) });
+      await recordPulse(retryMode ? "atlas-retry" : "atlas-build", { attempted: 0, succeeded: 0, note: "SELECTOR UNREACHABLE: " + selectorError });
       return Response.json({ ok: false, done: false, error: "selector-unreachable", detail: selectorError }, { status: 503 });
     }
-    await pulse({
-      attempted: 0, succeeded: 0,
-      note: ((refreshMode ? "no verified editorial older than 21 days" : "no missing rows in target categories/metros") + " | " + cachePulseFragment).slice(0, 200),
-    });
+    await recordPulse(retryMode ? "atlas-retry" : "atlas-build", { attempted: 0, succeeded: 0, note: "no missing rows in target categories/metros" });
     return Response.json({ ok: true, done: true, note: "no missing rows in target categories/metros" });
   }
 
@@ -599,8 +437,6 @@ async function runAtlasBuild(req) {
   // Salvage visibility: how many replies needed truncation salvage this run.
   // Persistently non-zero means max_tokens is too tight for the page corpus.
   const stats = { salvaged: 0 };
-  let laneSearches = 0, laneFetched = 0;
-  const laneMeta = new Map();
 
   // v6.49 DEADLINE GUARD. The upsert happens once, after every place resolves,
   // so a run that overruns maxDuration loses the WHOLE batch — every Places
@@ -622,57 +458,22 @@ async function runAtlasBuild(req) {
 
   await pool(places, 6, async (place) => {
     if (Date.now() - startedAt > DISPATCH_DEADLINE_MS) { deferred++; return; } // stays in wf_atlas_missing, picked up next run
-    // In-run circuit: after one billing/quota refusal, every further place this
-    // run would spend a Places call + page fetch feeding a provider that cannot
-    // answer. Defer instead — wf_atlas_missing hands them back once it recovers.
-    if (stats.providerHalt) { deferred++; return; }
     // ride-level → store as RIDE-LEVEL, never written/sourced
     const parkZone = isInsidePark(place.lat, place.lng, place.name);
     if (RIDE_RX.test(String(place.name || "")) || parkZone) {
       rides++;
-      if (!refreshMode) rows.push(editorialRow(place, null, nowIso, ["RIDE-LEVEL — merge into parent park"]));
+      rows.push(editorialRow(place, null, nowIso, ["RIDE-LEVEL — merge into parent park"]));
       return;
     }
-    // Lane: own sku, own cap, granted atomically per place BEFORE the Details call.
-    // Otherwise today's shared grant, unchanged.
-    if (lane) {
-      // WEB LANE: grant the search sku BEFORE the spend (paidAi then grants the anthropic
-      // sku). No placeDetails / officialPage / Google key anywhere on this path.
-      if (!(await takeFromLedger(lane.searchSku, lane.cap))) { deferred++; return; }
-      const res = await writeLaneEditorial(place, akey, stats, sysInfo.blocks, lane, laneModel());
-      if (res) { laneSearches += res.searches; laneFetched += res.fetched.length; }
-      const meta = { sources: res ? res.fetched.map((f) => f.url) : [], found_address: null, distance_km: null, searches: res ? res.searches : 0 };
-      laneMeta.set(place.place_id, meta);
-      if (!res || !res.fetched.length) { pending++; if (!refreshMode) rows.push(editorialRow(place, null, nowIso, ["PENDING SOURCE"])); return; }
-      if (deniedFetched(res.fetched)) { pending++; rows.push(editorialRow(place, null, nowIso, ["BLOCKED — §7 source"])); return; }
-      const ext = extractModelJson(res.text);
-      const lp = ext && ext.value;
-      if (!lp || lp.pending === true || !lp.hook) { pending++; rows.push(editorialRow(place, null, nowIso, ["PENDING SOURCE"])); return; }
-      meta.found_address = typeof lp.found_address === "string" ? lp.found_address : null;
-      const geo = meta.found_address ? await geocodeCensus(meta.found_address) : null;
-      if (geo) { const km = haversineKm(place.lat, place.lng, geo.lat, geo.lng); meta.distance_km = km == null ? null : Math.round(km * 100) / 100; }
-      const idp = identityProblems(lp, res.fetched, place, geo);
-      const verifyProblems = verifyAtlasEditorial(lp, corpusOf({ name: place.name }, res.fetched), res.fetched.map((f) => f.url));
-      const issues = [
-        ...idp.map((x) => "identity:" + x),
-        ...dashProblems(lp).map((x) => x.split(":")[0] === "dash" ? "dash" : x),
-        ...verifyProblems.slice(0, 6).map((p) => `${p.check}:${p.field}:${p.value}`.slice(0, 90)),
-      ];
-      if (issues.length) { unverified++; rows.push(editorialRow(place, null, nowIso, ["FAILED VERIFICATION", ...issues.slice(0, 8)])); return; }
-      sourced++;
-      rows.push(editorialRow(place, lp, nowIso, null));
-      return;
-    }
-    if (!(await spendAllow("details_enterprise"))) { deferred++; return; }
     const d = await placeDetails(place.place_id, gkey);
-    if (!d) { pending++; if (!refreshMode) rows.push(editorialRow(place, null, nowIso, ["PENDING SOURCE"])); return; }
+    if (!d) { pending++; rows.push(editorialRow(place, null, nowIso, ["PENDING SOURCE"])); return; }
 
     // The venue's own words, when we can get them. Fail-soft → Places-only.
     const page = await officialPage(d.websiteUri);
     const sources = page ? [page] : [];
     if (page) withPage++;
 
-    const parsed = await writeEditorial(place, d, akey, sources, stats, sysInfo.blocks);
+    const parsed = await writeEditorial(place, d, akey, sources, stats);
     if (!parsed || parsed.pending === true || !parsed.hook) {
       // A venue whose only official source is a Disney host can NEVER be sourced
       // — §7 forbids the fetch, permanently. Labelling that PENDING SOURCE put it
@@ -680,7 +481,7 @@ async function runAtlasBuild(req) {
       // that still costs a Places call. Say which it is.
       const blocked = isDeniedHost(hostOfUrl(d.websiteUri));
       pending++;
-      if (!refreshMode) rows.push(editorialRow(place, null, nowIso, [blocked ? "BLOCKED — §7 source" : "PENDING SOURCE"]));
+      rows.push(editorialRow(place, null, nowIso, [blocked ? "BLOCKED — §7 source" : "PENDING SOURCE"]));
       return;
     }
 
@@ -704,7 +505,7 @@ async function runAtlasBuild(req) {
     if (problems.length) {
       unverified++;
       const detail = problems.slice(0, 6).map((p) => `${p.check}:${p.field}:${p.value}`.slice(0, 90));
-      if (!refreshMode) rows.push(editorialRow(place, null, nowIso, ["FAILED VERIFICATION", ...detail]));
+      rows.push(editorialRow(place, null, nowIso, ["FAILED VERIFICATION", ...detail]));
       return;
     }
 
@@ -713,15 +514,7 @@ async function runAtlasBuild(req) {
   });
 
   // Upsert — ON CONFLICT (place_id) DO NOTHING keeps the 373 existing rows safe.
-  let written = 0, upErr = null, persistedPublished = 0;
-  if (dry) {
-    // DRY RUN: the pipeline above already spent (capped); NOTHING is written to wf_editorial.
-    const names = new Map(places.map((p) => [p.place_id, p.name]));
-    return Response.json({
-      ok: true, dry: true, mode: "build", lane: !!lane, processed: rows.length, deferred, provider_halt: stats.providerHalt || null, searches: laneSearches, fetched: laneFetched,
-      rows: rows.map((r) => ({ place_id: r.place_id, name: names.get(r.place_id) || null, hook: r.hook, why_here: r.why_here, verified: r.verified, issues: r.issues, ...(laneMeta.get(r.place_id) || {}) })),
-    }, { headers: { "Cache-Control": "no-store" } });
-  }
+  let written = 0, upErr = null;
   if (rows.length) {
     if (retryMode) {
       // These rows ALREADY EXIST, so the insert path (resolution=ignore-duplicates)
@@ -732,32 +525,25 @@ async function runAtlasBuild(req) {
       let okCount = 0;
       for (const row of rows) {
         try {
-          const result = await persistEditorialRetry({
-            endpoint: `${s.url}/rest/v1/rpc/wf_editorial_record_attempt_content`, headers: svcH, row,
+          const rr = await fetch(`${s.url}/rest/v1/rpc/wf_editorial_record_attempt`, {
+            method: "POST", headers: { ...svcH, "content-type": "application/json" },
+            body: JSON.stringify({ p_place_id: row.place_id, p_issues: row.issues && row.issues.length ? row.issues : null }),
+            cache: "no-store",
           });
-          if (result.ok) { okCount += result.updated; persistedPublished += result.published; }
-          else upErr = result.error;
+          if (rr.ok) okCount++; else upErr = `retry update http ${rr.status}`;
         } catch (e) { upErr = `retry update threw ${String(e && e.message).slice(0, 100)}`; }
       }
       written = okCount;
-    } else if (refreshMode) {
-      // Refresh rows are all verified (failure paths above do not enqueue a
-      // row). Merge replaces a 21-day-old card only after its replacement has
-      // cleared the same sourcing and verification gates as the original.
-      const h = { ...svcH, Prefer: "resolution=merge-duplicates,return=representation" };
-      const r = await fetch(`${s.url}/rest/v1/wf_editorial?on_conflict=place_id`, { method: "POST", headers: h, body: JSON.stringify(rows), cache: "no-store" });
-      if (r.ok) { const saved = await r.json(); written = saved.length; persistedPublished = saved.filter(r => r.verified).length; } else upErr = `refresh upsert http ${r.status}: ${(await r.text()).slice(0, 160)}`;
     } else {
-      const h = { ...svcH, Prefer: "resolution=ignore-duplicates,return=representation" };
+      const h = { ...svcH, Prefer: "resolution=ignore-duplicates,return=minimal" };
       const r = await fetch(`${s.url}/rest/v1/wf_editorial?on_conflict=place_id`, { method: "POST", headers: h, body: JSON.stringify(rows), cache: "no-store" });
-      if (r.ok) { const saved = await r.json(); written = saved.length; persistedPublished = saved.filter(r => r.verified).length; } else upErr = `upsert http ${r.status}: ${(await r.text()).slice(0, 160)}`;
+      if (r.ok) written = rows.length; else upErr = `upsert http ${r.status}: ${(await r.text()).slice(0, 160)}`;
     }
   }
 
   // Affiliate opportunities: bookable places (attractions/hotels) with no verified
   // product yet get flagged for follow-up. Bounded to this batch. Fail-soft.
   let opps = 0;
-  let oppDetail = null;
   if (!upErr && (category === "attractions" || category === "hotels")) {
     try {
       const ids = rows.filter((r) => !r.issues).map((r) => r.place_id);
@@ -766,79 +552,29 @@ async function runAtlasBuild(req) {
         const have = new Set((pr.ok ? await pr.json() : []).map((x) => x.place_id));
         const oppRows = places
           .filter((p) => ids.includes(p.place_id) && !have.has(p.place_id))
-          .map((p) => toOpportunityRow(p, { reason: "atlas: bookable, no verified product", suggestedPartner: category === "hotels" ? "stay22" : "viator" }))
-          .filter(Boolean);
+          .map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, reason: "atlas: bookable, no verified product", suggested_partner: category === "hotels" ? "stay22" : "viator" }));
         if (oppRows.length) {
-          // Was: a PostgREST write with `resolution=ignore-duplicates`, which
-          // SKIPS an existing row. Every re-sighting of a place already queued
-          // was discarded — 63 production rows frozen at hits = 1 since
-          // 2026-08-21, and the 21-day Atlas cycle was about to start re-seeing
-          // them. The RPC increments, refreshes last_seen_at, and reopens a
-          // resolved place, atomically, preserving first_seen_at.
-          const rec = await recordAffiliateOpportunities(oppRows);
-          // EFFECTS, NOT ATTEMPTS. `opps = oppRows.length` was the count of rows
-          // SENT, so it read 63 while the database was accepting none of them.
-          // This is what the database actually did.
-          opps = rec.seen;
-          oppDetail = rec.ok
-            ? `opportunities +${rec.inserted} new / ${rec.incremented} re-seen / ${rec.reopened} reopened`
-            : `opportunity queue write FAILED: ${rec.reason}`;
-          if (!rec.ok) console.error(`[atlas-build] ${oppDetail}`);
+          const or = await fetch(`${s.url}/rest/v1/wf_affiliate_opportunities?on_conflict=place_id`, { method: "POST", headers: { ...svcH, Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(oppRows), cache: "no-store" });
+          if (or.ok) opps = oppRows.length;
         }
       }
     } catch (e) {}
   }
 
-  const left = category === "(priority)" ? null : await missing(category);
+  const left = await missing(category);
 
   // THE PULSE. `succeeded` is PUBLISHED rows, not written ones — that distinction
   // is the entire lesson of the five-day outage: 525 rows were written and zero
   // published, and every layer that was watching counted the writes. Recorded on
   // every path including failures; a job that only pulses when it succeeds is
   // exactly as blind as one that never pulses.
-  const publishedCount = persistedPublished;
-  // HONESTY FIX (2026-09-04, WO-C). `places.length > 0` is guaranteed here —
-  // the `!category || !places.length` branch above already returned for a
-  // genuinely empty queue, with its own note. So reaching this point with
-  // `rows.length === 0` means every candidate was DEFERRED (spend-gate
-  // ledger exhausted, the in-run deadline, or a mid-batch provider halt) —
-  // real work existed and none of it happened. The pulse used to read
-  // `attempted: rows.length` (0) with `note: null` in that case: identical,
-  // byte for byte, to a healthy idle run with nothing to do. That is the
-  // exact failure this repo already has a name for (job-watch's own docstring:
-  // "a job that ATTEMPTS work and SUCCEEDS at none of it... looks healthy from
-  // the outside") — just relocated one level down, from "the cron never runs"
-  // to "the cron runs and every candidate silently starves." Measured live
-  // 2026-09-04: five consecutive real runs (atlas-build/-retry/-refresh,
-  // 07:15-08:35 UTC) posted attempted:0/note:null while wf_spend_ledger shows
-  // details_enterprise at 950/950 for September — the shared free-tier SKU
-  // this route now draws from via spendAllow() (see the route header) was
-  // already maxed by live traffic before this route's per-call gate even
-  // shipped. `attempted: places.length` here (not rows.length) is what makes
-  // classifyHealth() see "work existed, nothing succeeded" instead of "idle"
-  // — job-watch pages after DEAD_RUN_THRESHOLD consecutive dead runs, which
-  // is the correct outcome: this state does not clear on its own retry.
-  const budgetLed = !stats.providerHalt && rows.length === 0 ? await readLedgerUsage("details_enterprise") : null;
-  const deferBudgetNote = budgetLimitNote("details_enterprise", budgetLed ? budgetLed.used : null, budgetLed ? budgetLed.cap : null);
-  const failureNote = stats.providerHalt
-    // "billing:"/"quota:" prefix is the escalation hook: classifyHealth
-    // treats it as an incident after ONE dead run, not DEAD_RUN_THRESHOLD.
-    ? `${stats.providerHalt.kind}: ${stats.providerHalt.msg}`
-    : rows.length === 0
-      ? `${deferBudgetNote}; ${deferred} of ${places.length} candidates deferred (spend gate / deadline)`
-      : publishedCount === 0 && rows.length > 0
-        ? `0 published of ${rows.length}: pending=${pending} unverified=${unverified} with_page=${withPage}`
-        : null;
-  // cachePulseFragment ALWAYS rides along — WO-D-atlas-cache-batch's binding
-  // requirement is that cacheEligible never be a silent no-op, on a healthy
-  // run exactly as much as a broken one. It goes AFTER the billing/quota
-  // prefix (never before it — classifyHealth's escalation match is anchored
-  // to the start of the note) and is the WHOLE note on an otherwise-quiet
-  // successful run, where the old code wrote `null`.
-  await pulse({
-    attempted: rows.length || places.length,
+  const publishedCount = rows.filter((r) => r.verified).length;
+  await recordPulse(retryMode ? "atlas-retry" : "atlas-build", {
+    attempted: rows.length,
     succeeded: publishedCount,
-    note: [failureNote, lane ? `searches=${laneSearches} fetched=${laneFetched}` : null, cachePulseFragment].filter(Boolean).join(" | ").slice(0, 200) || null,
+    note: publishedCount === 0 && rows.length > 0
+      ? `0 published of ${rows.length}: pending=${pending} unverified=${unverified} with_page=${withPage}`
+      : null,
   });
 
   return Response.json({
@@ -846,24 +582,20 @@ async function runAtlasBuild(req) {
     // places.length, which silently equalled the batch size even when the run
     // fell over — with the deadline guard live, `deferred` is the difference and
     // a persistently non-zero deferred is the signal to lower ?limit.
-    ok: !upErr, mode: refreshMode ? "refresh" : retryMode ? "retry" : "build", category, processed: rows.length, deferred, written,
+    ok: !upErr, mode: retryMode ? "retry" : "build", category, processed: rows.length, deferred, written,
     // `sourced` is "the model answered"; `published` is "it cleared the content
     // bar and a user will see it". They used to be the same number by
     // assumption; a gap between them is the run telling you the model is
     // producing thin cards, which is worth knowing before 2,900 of them exist.
-    published: persistedPublished,
+    published: rows.filter((r) => r.verified).length,
     // From #383, kept: these count VERIFICATION outcomes, which is a different
     // question from either timing or publishability. `unverified` is how many
     // the honesty gate rejected for inventing facts; `with_page` is how many had
     // the venue's own words to check against at all — a low with_page is why a
     // batch verifies badly, so losing it would hide the cause.
     unverified, with_page: withPage,
-    sourced, pending, rides, salvaged: stats.salvaged, opportunities: opps, opportunityDetail: oppDetail,
-    provider_halt: stats.providerHalt || null,
+    sourced, pending, rides, salvaged: stats.salvaged, opportunities: opps,
     took_ms: Date.now() - startedAt,
-    remaining_after: Array.isArray(left) ? left.length + "+ (paged)" : "?", error: upErr, model: lane ? laneModel() : MODEL(),
-    // Stated plainly on every response, not just the pulse note: whether the
-    // cache_control this run attached (if any) can do anything real.
-    cache: { eligible: sysInfo.eligible, prefix_tokens: sysInfo.tokens, model_minimum: sysInfo.min, reason: sysInfo.reason },
+    remaining_after: Array.isArray(left) ? left.length + "+ (paged)" : "?", error: upErr, model: MODEL(),
   }, { headers: { "Cache-Control": "no-store" } });
 }

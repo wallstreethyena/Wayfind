@@ -1,12 +1,10 @@
 "use client";
-import { openShareFlow } from "../../lib/shareFlow.js";
-import { shareOut } from "../../lib/shareOut.js";
 // IntentPageClient — the dynamic engine behind /date-night and /family
 // (owner: "pull a dynamic search when the user clicks"). Location from URL
 // params (the hero cards pass them) with a wf_center fallback; queries per
 // intent + daypart from lib/intentPages; results floored on real depth,
 // ranked by the ONE score, rendered on the /best-beaches standard shell.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // v7.06 — the ONE editorial-line compressor, shared by every place surface.
 import { toHookLine } from "../../lib/editorialHook";
 import { useSearchParams } from "next/navigation";
@@ -26,9 +24,9 @@ import { editorialIntentHeader } from "../../lib/collectionHeader";
 // sheet. This page keeps its SHELL (dark chrome, serif headline, back button)
 // and adopts that CONTENT COMPOSITION inside it: shell from one, body from
 // the other. Nothing here re-implements a block.
-import { PerfectRightNow } from "./ExperienceBlocks";
+import { PerfectRightNow, ScoreDisclosure } from "./ExperienceBlocks";
 import IntentPartnerPick from "./IntentPartnerPick";
-import { fetchPartnerInventory } from "../../lib/intentPartnerPicks";
+import { mergePartnerInventory, partnerInventoryRequest } from "../../lib/intentPartnerPicks";
 // v6.72: this component had ZERO weather references. Its header rendered
 // areaSeasonalContext(city, season) — season and place, never time, never
 // weather — while `h` chose a query set and touched nothing else. Both halves
@@ -38,11 +36,8 @@ import { nowContext } from "../../lib/nowContext";
 import { track } from "../../lib/track";
 import { supabase } from "../../lib/supabase";
 import { readLocalLikeState, readLocalSavedState, persistLike, persistDislike, persistSave, recordLikeEvent, recordTasteSignal } from "../../lib/likeSignal";
-import { useReactionServerSync, rollbackReactionOnError } from "../../lib/useReactionSync";
-import { useCallback } from "react";
 import { wayfindScore } from "../../lib/google";
 import { governedScoreOf } from "../../lib/lawfulOrder";
-import { useCuratedRows } from "../../lib/curatorPicks";
 import { FAR_MILES } from "../../lib/wayfindScore";
 import { attachTrendSignals } from "../../lib/trendSignal";
 import { TRENDING_POPULARITY_THRESHOLD } from "./kit";
@@ -50,19 +45,6 @@ import { canonicalShareUrl } from "../../lib/site";
 import { askShareIntent } from "./shareIntentSheet";
 import { placeKinds } from "../../lib/dateInvite";
 import { resolveLocationContext, locationSurface } from "../../lib/locationHonesty";
-import { settleLoad } from "../../lib/loadState.js";
-import dynamic from "next/dynamic";
-// Opt-in springs and sweet spots near the reader (2026-11-27). Its own chunk,
-// mounted on /nearby only, and it asks for location only on a tap.
-const NearbyAlerts = dynamic(() => import("./NearbyAlerts"), { ssr: false, loading: () => null });
-// v8.57 — THIS SURFACE PAINTS A SKELETON, SO IT MUST REACH A DECISION.
-// A try/catch (or .catch) only ever sees the failure mode that THROWS. The one
-// that stranded production was the other one: a fetch that neither resolves nor
-// rejects, which leaves every await pending, skips catch AND finally, and
-// leaves the reader on a permanent grey box. settleLoad (lib/loadState.js) arms
-// its clock BEFORE the work, so the pending state is always overwritten.
-// Locked by scripts/check-no-stuck-loading.mjs section 5.
-const INTENT_PAGE_LOAD_TIMEOUT_MS = 12000;
 
 const PHOTO_REF = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
 
@@ -70,7 +52,6 @@ export default function IntentPageClient({ intent }) {
   const def = INTENT_PAGES[intent];
   const sp = useSearchParams();
   const [rows, setRows] = useState(null); // null = loading
-  const curatedRows = useCuratedRows(rows); // lib/curatorPicks.js: owner picks re-score rows BEFORE the sort/slice below
   const [copied, setCopied] = useState(false);
   const [sortBy, setSortBy] = useState("rated");
   const [radius, setRadius] = useState(17);
@@ -103,23 +84,6 @@ export default function IntentPageClient({ intent }) {
   // erase whatever the user had liked/disliked from elsewhere).
   const [likedItems, setLikedItems] = useState({});
   const [dislikedItems, setDislikedItems] = useState({});
-  // GLOBAL LIKE RULE: this page's maps converge with the shared store —
-  // server likes load on sign-in, shared-store deltas fold in, failed
-  // writes roll back (lib/useReactionSync.js).
-  const reactionMapsRef = useRef({ liked, disliked, likedItems, dislikedItems });
-  reactionMapsRef.current = { liked, disliked, likedItems, dislikedItems };
-  const applyReactionMaps = useCallback((mapsOrFn) => {
-    const next = typeof mapsOrFn === "function" ? mapsOrFn(reactionMapsRef.current) : mapsOrFn;
-    if (!next) return;
-    reactionMapsRef.current = next;
-    setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-  }, []);
-  useReactionServerSync({ supabase, user, apply: applyReactionMaps });
-  // Performance clocks are intentionally client-local and contain no user id.
-  // They let PostHog answer the Birthday-vs-intent-page question with the same
-  // event shape in every market: mount -> usable ranked rows -> committed DOM.
-  const mountedAtRef = useRef(typeof performance !== "undefined" ? performance.now() : Date.now());
-  const firstRenderLoggedRef = useRef(false);
   useEffect(() => {
     try { const s = readLocalLikeState(); setLiked(s.liked); setDisliked(s.disliked); setLikedItems(s.likedItems); setDislikedItems(s.dislikedItems); } catch (e) {}
     try { const s = readLocalSavedState(); setSaved(s.saved); setSavedLists(s.lists); } catch (e) {}
@@ -133,27 +97,19 @@ export default function IntentPageClient({ intent }) {
     });
     return () => { active = false; if (sub && sub.subscription) sub.subscription.unsubscribe(); };
   }, []);
-  // lib/curatorPicksWrite.js trackCuratorWrite: bearer for the owner-verdict read.
-  const getCuratorHeaders = async () => { try { const { data } = await supabase.auth.getSession(); const t = data?.session?.access_token; return t ? { Authorization: "Bearer " + t } : undefined; } catch (er) { return undefined; } };
   function toggleLike(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); } catch (er) {}
     const wasLiked = !!liked[p.id];
-    const priorMaps = { liked, disliked, likedItems, dislikedItems };
     const next = persistLike({ supabase, user, place: p, wasLiked, liked, disliked, likedItems, dislikedItems });
-    rollbackReactionOnError(next.write, priorMaps, applyReactionMaps);
     setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-    if (next.write) import("../../lib/curatorPicksWrite").then((m) => m.trackCuratorWrite(p.id, !wasLiked, next.write, getCuratorHeaders, wasLiked)).catch(() => {});
-    if (!wasLiked) { try { track("like", { ...{ place_id: p.id, intent }, on: true }); } catch (er) {} try { recordLikeEvent("like", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("like", p, { supabase, user }); } catch (er) {} } else { try { track("like", { ...{ place_id: p.id, intent }, on: false }); } catch (er) {} }
+    if (!wasLiked) { try { track("like", { place_id: p.id, intent }); } catch (er) {} try { recordLikeEvent("like", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("like", p, { supabase, user }); } catch (er) {} }
   }
   function toggleDislike(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); } catch (er) {}
     const wasDis = !!disliked[p.id];
-    const priorMaps = { liked, disliked, likedItems, dislikedItems };
     const next = persistDislike({ supabase, user, place: p, wasDisliked: wasDis, liked, disliked, likedItems, dislikedItems });
-    rollbackReactionOnError(next.write, priorMaps, applyReactionMaps);
     setLiked(next.liked); setDisliked(next.disliked); setLikedItems(next.likedItems); setDislikedItems(next.dislikedItems);
-    if (next.write && liked[p.id]) import("../../lib/curatorPicksWrite").then((m) => m.trackCuratorWrite(p.id, false, next.write, getCuratorHeaders, true)).catch(() => {});
-    if (!wasDis) { try { track("dislike", { ...{ place_id: p.id, intent }, on: true }); } catch (er) {} try { recordLikeEvent("dislike", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("dislike", p, { supabase, user }); } catch (er) {} } else { try { track("dislike", { ...{ place_id: p.id, intent }, on: false }); } catch (er) {} }
+    if (!wasDis) { try { track("dislike", { place_id: p.id, intent }); } catch (er) {} try { recordLikeEvent("dislike", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("dislike", p, { supabase, user }); } catch (er) {} }
   }
   function toggleSave(e, p) {
     try { e && e.stopPropagation && e.stopPropagation(); e && e.preventDefault && e.preventDefault(); } catch (er) {}
@@ -263,15 +219,9 @@ export default function IntentPageClient({ intent }) {
     // beat of loading.
     if (!now) return;
     let dead = false;
-    settleLoad(() => (async () => {
-      const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-      const startedAt = clock();
-      const traceId = (() => {
-        try { return crypto.randomUUID(); } catch (e) { return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`; }
-      })();
+    (async () => {
       const qs = def.queries(now);
       const results = await Promise.all(qs.map(async ({ cat, q }) => {
-        const queryStartedAt = clock();
         try {
           // v6.94 (owner: "the default for this page should be 30 miles...
           // the hero card is called worth the drive") — every intent page
@@ -291,20 +241,8 @@ export default function IntentPageClient({ intent }) {
           // category, so the page and the rail that links to it cannot admit
           // different places. Owner, 2026-08-11: a phone-repair storefront and
           // an optician were rendering as "hidden gems".
-          const raw = j && Array.isArray(j.places) ? j.places : [];
-          const eligible = raw.map(toRow).filter((row) => row && placeAllowed(cat, null, row));
-          return {
-            cat, q, rows: eligible,
-            rawCandidates: raw.length,
-            afterEligibility: eligible.length,
-            cacheStatus: j && j.cached ? (j.stale ? "stale" : "hit") : "miss",
-            source: (j && j.source) || (j && j.cached ? "shared-cache" : "search"),
-            latencyMs: Math.round(clock() - queryStartedAt),
-            ok: r.ok,
-          };
-        } catch (e) {
-          return { cat, q, rows: [], rawCandidates: 0, afterEligibility: 0, cacheStatus: "error", source: "error", latencyMs: Math.round(clock() - queryStartedAt), ok: false };
-        }
+          return (j && Array.isArray(j.places) ? j.places : []).map(toRow).filter((row) => row && placeAllowed(cat, null, row));
+        } catch (e) { return []; }
       }));
       // ctx is what makes this ranking time-aware rather than just time-queried:
       // it applies the outdoor suppression gate, the per-bucket reweight, and
@@ -313,10 +251,8 @@ export default function IntentPageClient({ intent }) {
       // 2026-08-07: the unified trend signal decorates rows BEFORE ranking so
       // rankRows' trending term (+0.6, disclosed on the card) can apply. Fails
       // soft — no popularity rows, no term.
-      const searchFinishedAt = clock();
-      const flatRows = results.flatMap((result) => result.rows);
+      const flatRows = results.flat();
       try { await attachTrendSignals(flatRows, {}); } catch (e) {}
-      const trendFinishedAt = clock();
       let ranked = rankRows(flatRows, def.floor, {
         origin: { lat: loc.lat, lng: loc.lng },
         penalty: def.distancePenalty || null,
@@ -346,83 +282,23 @@ export default function IntentPageClient({ intent }) {
           }
         } catch (e) {}
       }
-      const rankedFinishedAt = clock();
-
-      // P0: the ranked list is the minimum viable answer. Editorial, Atlas
-      // hooks and cached blurbs progressively enhance it below; none may keep
-      // the user staring at skeletons after useful places already exist.
-      if (!dead) {
-        setRows(ranked);
-        try {
-          track("intent_card_query", {
-            trace_id: traceId,
-            card_id: intent,
-            market: loc.city,
-            geo_cell: `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`,
-            time_bucket: now.timeBucket,
-            availability: resolvePlanAhead(def, def.timeless ? null : now) ? "plan_ahead" : "now",
-            radius_m: def.radiusM || 32000,
-            query_count: results.length,
-            raw_candidates: results.reduce((sum, result) => sum + result.rawCandidates, 0),
-            after_eligibility: flatRows.length,
-            final_results: ranked.length,
-            under_8: ranked.length < 8,
-            under_12: ranked.length < 12,
-            cache_hits: results.filter((result) => result.cacheStatus === "hit" || result.cacheStatus === "stale").length,
-            cache_misses: results.filter((result) => result.cacheStatus === "miss").length,
-            query_latency_ms: Math.round(searchFinishedAt - startedAt),
-            trend_latency_ms: Math.round(trendFinishedAt - searchFinishedAt),
-            ranking_latency_ms: Math.round(rankedFinishedAt - trendFinishedAt),
-            usable_rows_latency_ms: Math.round(rankedFinishedAt - startedAt),
-            query_funnel: results.map((result) => ({
-              category: result.cat,
-              query: result.q,
-              raw: result.rawCandidates,
-              eligible: result.afterEligibility,
-              cache: result.cacheStatus,
-              source: result.source,
-              latency_ms: result.latencyMs,
-              ok: result.ok,
-            })),
-          });
-        } catch (e) {}
-      }
       // v6.56 (owner): the line under each row is WAYFIND editorial (verified
       // wf_editorial hooks, one anon in() call) — never Google's summary text.
       try {
         if (supabase && ranked.length) {
-          const { data: eds } = await supabase.from("wf_editorial_servable").select("place_id,hook").eq("verified", true).in("place_id", ranked.map((r) => r.id));
+          const { data: eds } = await supabase.from("wf_editorial").select("place_id,hook").eq("verified", true).in("place_id", ranked.map((r) => r.id));
           const byId = new Map((eds || []).map((e) => [e.place_id, e.hook]));
           for (const r of ranked) r.editorial_hook = byId.get(r.id) || null;
         }
       } catch (e) {}
-      // Atlas whyGo is not in that wf_editorial read. /api/known-for is Atlas-
-      // first, then the same verified fleet row — fill any hook the direct
-      // read missed so a card that already has research is not blank on /tonight.
+      if (!dead) setRows(ranked);
+      // v6.60 (owner): every card carries an editorial line. Rows without a
+      // VERIFIED hook get one written by the LLM in the Wayfind voice — the
+      // same evidence-first Atlas prompt /api/blurbs already runs (shared
+      // 30-day pool, so it costs nothing on a warm area). Applied to the top
+      // rows; fail-soft to no line.
       try {
-        const missing = ranked.filter((r) => r.id && !r.editorial_hook).map((r) => r.id);
-        for (let i = 0; i < missing.length; i += 40) {
-          const batch = missing.slice(i, i + 40);
-          const kr = await fetch("/api/known-for", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ids: batch }),
-          });
-          const kd = kr.ok ? await kr.json() : null;
-          if (kd && kd.lines && typeof kd.lines === "object") {
-            for (const r of ranked) {
-              if (!r.editorial_hook && kd.lines[r.id]) r.editorial_hook = kd.lines[r.id];
-            }
-          }
-        }
-      } catch (e) {}
-      // Rows without a verified / Atlas hook may already hold a CARD_SUMMARY in
-      // the 30-day pool. Ask for every such row, not the first 8 — a café past
-      // that cap with a cached hook was blank while a neighbor showed copy.
-      // cacheOnly: never generate, never invent. No hook → nothing.
-      try {
-        const need = ranked.filter((r) => !r.editorial_hook);
-        const BLURB_BATCH = 20;
+        const need = ranked.filter((r) => !r.editorial_hook).slice(0, 8);
         if (need.length) {
           // v6.61: never send r.editorial (Google's editorialSummary.text) into the
           // blurb model — ai_line must be grounded ONLY in curated_fact and
@@ -431,20 +307,12 @@ export default function IntentPageClient({ intent }) {
           // pool and never triggers generation, so a cold area costs the user
           // no latency and the row falls back to NO LINE (honest) instead of
           // waiting on a model. Warming the pool is a scheduled job's problem.
-          for (let i = 0; i < need.length; i += BLURB_BATCH) {
-            const batch = need.slice(i, i + BLURB_BATCH);
-            const res = await fetch("/api/blurbs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cacheOnly: true, city: loc.city, places: batch.map((r) => ({ id: r.id, name: r.name, type: r.type, rating: r.rating, reviews: r.reviews })) }) });
-            const j = res.ok ? await res.json() : null;
-            if (j && j.blurbs && !dead) { for (const r of ranked) { if (!r.editorial_hook && j.blurbs[r.id]) r.ai_line = j.blurbs[r.id]; } }
-          }
-          if (!dead) setRows([...ranked]);
+          const res = await fetch("/api/blurbs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cacheOnly: true, city: loc.city, places: need.map((r) => ({ id: r.id, name: r.name, type: r.type, rating: r.rating, reviews: r.reviews })) }) });
+          const j = res.ok ? await res.json() : null;
+          if (j && j.blurbs && !dead) { for (const r of ranked) { if (!r.editorial_hook && j.blurbs[r.id]) r.ai_line = j.blurbs[r.id]; } setRows([...ranked]); }
         }
       } catch (e) {}
-    })(), { timeoutMs: INTENT_PAGE_LOAD_TIMEOUT_MS }).then((settled) => {
-      if (!settled.ok) {
-        if (!dead) setRows((prev) => (prev == null ? [] : prev));
-      }
-    });
+    })();
     return () => { dead = true; };
     // `now` IS a dependency and leaving it out is not a style question: the
     // effect returns early while the context is still null (it waits for
@@ -454,32 +322,6 @@ export default function IntentPageClient({ intent }) {
     // and no test caught it — only loading the page did.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent, now]);
-
-  useEffect(() => {
-    if (!Array.isArray(rows) || !rows.length || firstRenderLoggedRef.current) return;
-    let cancelled = false;
-    const first = requestAnimationFrame(() => {
-      const second = requestAnimationFrame(() => {
-        if (cancelled || firstRenderLoggedRef.current) return;
-        firstRenderLoggedRef.current = true;
-        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
-        try {
-          track("intent_first_place_rendered", {
-            card_id: intent,
-            market: loc.city,
-            result_count: rows.length,
-            mount_to_first_place_ms: Math.round(nowMs - mountedAtRef.current),
-            device_class: window.innerWidth < 768 ? "mobile" : "desktop",
-          });
-        } catch (e) {}
-      });
-      return second;
-    });
-    return () => { cancelled = true; cancelAnimationFrame(first); };
-    // The first non-empty committed list is the measurement. Later editorial
-    // enhancement intentionally must not create a second timing event.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows]);
 
   useEffect(() => {
     if (!Array.isArray(rows) || !rows.length || !supabase) return;
@@ -512,10 +354,23 @@ export default function IntentPageClient({ intent }) {
     let dead = false;
     (async () => {
       try {
-        // Shared fetch: owned wf_experiences (when the dest is cached) + the
-        // city-mode live search + curated enrichment. The 12-item inline
-        // copy here was the cap that starved the rail of verified inventory.
-        const merged = await fetchPartnerInventory(loc.offersCity || loc.city, intent);
+        const request = partnerInventoryRequest(loc.offersCity || loc.city, intent);
+        if (!request) return; // no city, no honest query — skip rather than guess
+        const params = new URLSearchParams({ q: request.query, region: request.region, mode: "city", count: "12" });
+        if (request.destId) params.set("destId", request.destId);
+        const curatedParams = new URLSearchParams({ city: loc.offersCity || loc.city, intent });
+        // Exact-product enrichment is additive: a provider/cache outage must
+        // never erase the broad city rail that already loaded successfully.
+        const exactPromise = fetch("/api/viator/curated?" + curatedParams.toString())
+          .then((response) => response.ok ? response.json() : null)
+          .catch(() => null);
+        const r = await fetch("/api/viator/tours?" + params.toString());
+        const [j, exact] = await Promise.all([
+          r.ok ? r.json() : null,
+          exactPromise,
+        ]);
+        const items = (j && Array.isArray(j.items)) ? j.items : ((j && Array.isArray(j.tours)) ? j.tours : (Array.isArray(j) ? j : []));
+        const merged = mergePartnerInventory(items, exact && exact.items);
         if (!dead) setTours(merged.length ? merged : null);
       } catch (e) {}
     })();
@@ -603,12 +458,12 @@ export default function IntentPageClient({ intent }) {
   // governedScoreOf prefers the governed_score rankRows already stamped, so
   // this is a read of the sort key rather than a second derivation of it.
   const ratedKey = (r) => governedScoreOf(r) ?? -Infinity;
-  const visibleRows = (curatedRows || []).filter((r) => r.distMi == null || r.distMi <= radius).slice().sort((a, b) => {
+  const visibleRows = (rows || []).filter((r) => r.distMi == null || r.distMi <= radius).slice().sort((a, b) => {
     if (sortBy === "near") return (a.distMi ?? 1e12) - (b.distMi ?? 1e12);
     if (sortBy === "price") return (a.priceLevel ?? 9) - (b.priceLevel ?? 9) || ratedKey(b) - ratedKey(a);
     return ratedKey(b) - ratedKey(a);
   });
-  const share = () => {
+  const share = async () => {
     // THE SHARE-CARD STANDARD: the link we hand out carries the hero's real
     // photoRef, so every recipient's unfurl shows the actual top place —
     // never generic art (owner, 2026-07-22).
@@ -620,18 +475,24 @@ export default function IntentPageClient({ intent }) {
       const heroRef = passedRef || (rows && rows[0] && rows[0].photoRef) || null;
       if (heroRef && !u.searchParams.get("img")) { u.searchParams.set("img", heroRef); url = u.toString(); }
     } catch (e) {}
-    openShareFlow({ title: intentEyebrow(def, variant) + " — " + loc.city, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+    try { if (navigator.share) { await navigator.share({ title: intentEyebrow(def, variant) + " — " + loc.city, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e) {}
   };
   const sharePlace = (p) => {
     const url = canonicalShareUrl("/p/" + encodeURIComponent(p.id));
     try { track("place_card_share", { place_id: p.id, intent }); } catch (e) {}
     try { recordLikeEvent("share", p, { supabase, user }); } catch (e) {}
     try { recordTasteSignal("share", p, { supabase, user }); } catch (e) {}
-    // Report whether visible text-first choices opened. The intent sheet must
-    // not start another composer underneath them. Copy feedback stays explicit.
-    const doShare = (u, title, quiet) => shareOut({ title, text: title, url: u }, () => {
-      if (!quiet) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
-    }) !== "failed";
+    // RETURNS TRUE IF THE OS SHEET OPENED. askShareIntent() confirms the invite
+    // itself when nothing native took over the screen, so `quiet` suppresses the
+    // page's own Copied chip on that path — one confirmation, not two.
+    const doShare = (u, title, quiet) => {
+      // NOT async, and not awaited. navigator.share() has to run inside the tap
+      // that called it — the sheet button's own click — or iOS refuses it.
+      try { if (navigator.share) { const pr = navigator.share({ title, url: u }); if (pr && pr.catch) pr.catch(() => {}); return true; } } catch (e) {}
+      try { navigator.clipboard.writeText(u); if (!quiet) { setCopied(true); setTimeout(() => setCopied(false), 1800); } } catch (e) {}
+      return false;
+    };
     askShareIntent({
       name: p.name, city: loc.city, id: p.id, kind: placeKinds(p),
       onPlain: () => doShare(url, p.name),
@@ -639,15 +500,6 @@ export default function IntentPageClient({ intent }) {
     });
   };
 
-  // v8.29.5 (owner, on /worth-the-drive: "there is nothing there" — a hero
-  // panel with a headline, a deck, a rule, then a hand-sized void, then the
-  // Share button). TWO empty slots made that hole. This page passed
-  // trustLines={[]}, which BLANKED the shield line the hero reserves room for;
-  // RankedExperiencePage already ships the right default copy, so the override
-  // was deleting content rather than choosing it, and it is gone. The other
-  // half is the quick-answer grid, which this page has no server data for —
-  // EditorialLandingHero now tightens the whole hero when that block is absent
-  // instead of holding 620px open for something that is never coming.
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
@@ -664,6 +516,8 @@ export default function IntentPageClient({ intent }) {
           {copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span>
         </button>
       )}
+      trustLines={[]}
+      footerSlot={<ScoreDisclosure />}
     >
       {/* ══ THE SHARED COMPOSITION (v6.72) ══════════════════════════════════
           Blocks 1, 2, 3 and 5 are the SAME components app/components/screens/
@@ -675,7 +529,6 @@ export default function IntentPageClient({ intent }) {
           boundary yet.
           Every block degrades to ABSENT, never to a placeholder. */}
       <div style={{ marginTop: 18 }}>
-        {intent === "nearby" ? <NearbyAlerts /> : null}
         <IntentPartnerPick
           city={loc.city} intent={intent} inventory={tours} accent={def.accent}
           lat={loc.lat} lng={loc.lng} couponIntent={INTENT_COUPON_BADGE[intent]}
@@ -690,13 +543,13 @@ export default function IntentPageClient({ intent }) {
 
         {/* momentPicks resolve against the rows this page already loaded, so a
             pick we cannot show a score for is dropped rather than rendered thin. */}
-        <PerfectRightNow picks={momentPicks} places={curatedRows || []} durablePlaces={visibleRows} context={now} onOpenPlace={(p) => { window.location.href = "/p/" + encodeURIComponent(p.id); }} />
+        <PerfectRightNow picks={momentPicks} places={rows || []} durablePlaces={visibleRows} context={now} onOpenPlace={(p) => { window.location.href = "/p/" + encodeURIComponent(p.id); }} />
 
       </div>
 
       {rows === null ? (
         <div style={{ marginTop: 18 }}>
-          {[0, 1, 2, 3].map((i) => <div key={i} className="wf-sk" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}
+          {[0, 1, 2, 3].map((i) => <div key={i} className="wf-skeleton" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}
         </div>
       ) : rows.length ? (
         <>

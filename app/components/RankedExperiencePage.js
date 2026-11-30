@@ -10,9 +10,7 @@
 // this page gives it a separate class namespace so changing an intent sheet
 // cannot restyle /best-beaches.
 import EditorialLandingHero, { editorialHeroCss } from "./EditorialLandingHero";
-import SafeImg from "./SafeImg";
 import { WF_PLACE_CARD_CSS } from "./css";
-import { styleHtml } from "../../lib/styleHtml.js";
 
 const C = { bg: "#040810", card: "#0B0E15", border: "rgba(255,255,255,.08)", text: "#F1F5F9", muted: "#8b93a1", accent: "#F97316", gold: "#E8C97A", green: "#3ee08a" };
 const MEDAL = ["#E8C97A", "#C7CCD6", "#B8804A"];
@@ -44,7 +42,7 @@ export function RankedRow({ i, href, onClick, img, imgEl, title, score, why, edi
             in-app screens need their FallbackImg (icon on a missing or broken
             photo), and building that here would drag app state into this
             pure shell. Geometry stays shared via ROW_IMG_STYLE. */}
-        {imgEl || (img ? <SafeImg src={img} alt="" loading="lazy" style={ROW_IMG_STYLE} /> : null)}
+        {imgEl || (img ? <img src={img} alt="" loading="lazy" style={ROW_IMG_STYLE} /> : null)}
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
             <span style={{ fontSize: 17, fontWeight: 750, color: C.text }}>{title}</span>
@@ -81,8 +79,6 @@ export default function RankedExperiencePage({
   titleBottom,
   subtitle,
   heroImg,
-  heroPresentation = "photo",
-  heroBackground = null,
   children,
   footNote,
   footerSlot = null,
@@ -97,13 +93,11 @@ export default function RankedExperiencePage({
   const title = titleBottom ? <>{titleTop}<br />{titleBottom}</> : titleTop;
   return (
     <article style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
-      <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-intent-editorial") + WF_PLACE_CARD_CSS)} />
+      <style dangerouslySetInnerHTML={{ __html: editorialHeroCss("wf-intent-editorial") + WF_PLACE_CARD_CSS }} />
       <EditorialLandingHero
         prefix="wf-intent-editorial"
         backControl={topLeft}
         heroImg={heroImg}
-        heroPresentation={heroPresentation}
-        heroBackground={heroBackground}
         imageKicker={imageKicker}
         imageTitle={imageTitle}
         toplineLeft={eyebrow}

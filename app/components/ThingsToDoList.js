@@ -11,20 +11,13 @@
 // detail sheet (owner call — never a Google tab). Tours: direct image, Score,
 // from-$, duration, "Selling fast" ONLY on the engine's flag, tap books.
 // scripts/test-todays-best.mjs locks the contract.
-import { useEffect, useMemo, useState } from "react";
-import { C, FOCUS, WayfindScoreBadge } from "./kit";
-import IconicPlaceCard from "./IconicPlaceCard";
-import { topPickAward } from "../../lib/topPickAward";
-import { fallCardClass } from "../../lib/fallSkin.js";
-import { spookyOverFall } from "../../lib/spookySkin.js";
-import { siteTodayStr } from "../../lib/siteTime.js";
-import { useSiteToday } from "../../lib/siteDayClock.js";
+import { useEffect, useState } from "react";
+import { C, CHAMPAGNE, MEDALLION_SHADOW, TYPE, RADII, SHADOW, FOCUS, WayfindScoreBadge } from "./kit";
 import { toDisplayScore } from "../../lib/score";
 // v7.06 — the ONE editorial-line compressor, shared by every place surface.
 import { toHookLine } from "../../lib/editorialHook";
 import { wayfindScore } from "../../lib/google";
 import { fetchThingsToDo, tbPhotoUrl } from "../../lib/todaysBest.js";
-import PlaceCardPhotoFallback from "./PlaceCardPhotoFallback.js";
 // v6.80: 823ebf7 added the viatorDirectUrl() call below (closing the `|| raw`
 // unattributed fallback) but not this import. A bare reference is valid
 // JavaScript until it RUNS — this would have been a ReferenceError on every
@@ -33,43 +26,11 @@ import PlaceCardPhotoFallback from "./PlaceCardPhotoFallback.js";
 // v6.72: one source for the hour, the bucket and the outdoor gate.
 import { nowContext } from "../../lib/nowContext.js";
 import { rankForNow } from "../../lib/ranking.js";
-import { useCuratorPicks, applyCuratorPicks } from "../../lib/curatorPicks.js";
 import { supabase } from "../../lib/supabase.js";
-import { waterForBeaches, sampledShort } from "../../lib/waterStations.js";
-import { WATER_PLAIN, waterQualityKey } from "../../lib/beachChip.js";
 import ViatorCommerceLink from "./ViatorCommerceLink";
-import RailCard from "./RailCard";
-import { experienceVideoFor } from "../../lib/experienceVideos.js";
-// WO-B (2026-09-03, owner, verbatim): "Every rail card, regardless of what it
-// is, should have the like, dislike, share and save button." This tour Card
-// had only Book and a conditionally-rendered Share — Save/Like/Dislike never
-// existed. A Viator tour row is not a Google place (no `place_id` this list
-// can save against), so it is wired the same way every other tour/experience
-// rail already wires a non-place row on main (BestNearby, SummerPicksRails,
-// HomeAffiliateActivityRail, ViatorRail's own RailCard `actionItem`): the
-// shared non-place content store, never the place-ranking store.
-import { useContentCardActions } from "../../lib/contentCardActions";
-import { styleHtml } from "../../lib/styleHtml.js";
 
-// Same thumb glyph RailCard.js / IconicPlaceCard.js / SponsoredPlaceCard.js
-// already draw — a thumb is one drawing readers recognize, not a fourth shape
-// that almost matches.
-const ThumbGlyph = ({ down = false }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {down
-      ? <><path d="M8 4v10H4V4h4Z" /><path d="M8 6h8.5a2 2 0 0 1 1.9 1.4l1.3 4a2 2 0 0 1-1.9 2.6H14l.6 3.1a2.4 2.4 0 0 1-2.4 2.9L8 14V6Z" /></>
-      : <><path d="M8 10v10H4V10h4Z" /><path d="M8 18h8.5a2 2 0 0 0 1.9-1.4l1.3-4a2 2 0 0 0-1.9-2.6H14l.6-3.1A2.4 2.4 0 0 0 12.2 4L8 10v8Z" /></>}
-  </svg>
-);
-
-// Same drawing as IconicPlaceCard's HeartIcon (see that file's header for
-// why: the literal "♡"/"♥" character it replaced sits outside every common
-// UI sans font, so it is a font-fallback-width flake, not a fixed glyph).
-const HeartGlyph = ({ filled = false }) => (
-  <svg className="wf-save-heart" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M12 20.2c-.3 0-.6-.1-.8-.3-1.6-1.3-7.7-6.5-7.7-11 0-3 2.3-5.2 5.1-5.2 1.5 0 2.9.7 3.4 1.8.5-1.1 1.9-1.8 3.4-1.8 2.8 0 5.1 2.2 5.1 5.2 0 4.5-6.1 9.7-7.7 11-.2.2-.5.3-.8.3Z" />
-  </svg>
-);
+// The standard-card medal ring (home.js medal(): gold / silver / bronze 3-5).
+const medalColor = (rank) => (rank === 1 ? "#FBBF24" : rank === 2 ? "#CBD5E1" : rank <= 5 ? "#CD7F32" : null);
 
 // v6.47 (owner: "the little experience chip are also not workign i used to be
 // able to click on them and open a page"). The chips rendered as inert <span>s
@@ -86,6 +47,24 @@ const HeartGlyph = ({ filled = false }) => (
 // chip styles) is deleted — no card renders decorative tag bubbles anymore.
 const fmtDur = (m) => (m == null ? null : m >= 60 ? (m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h") : m + "m");
 
+// Standard-card trust dot (home.js confidenceOf thresholds, verbatim).
+const confColor = (n) => (n >= 500 ? "#22C55E" : n >= 100 ? "#FBBF24" : "#94A3B8");
+
+// The Save/Share/Like/Dislike pill. One shape for all four so the row reads as
+// a set — the taste controls are not a different kind of thing from Save.
+function ActionPill({ label, ariaLabel, active, onClick, children }) {
+  return (
+    <button type="button" aria-label={ariaLabel || label} aria-pressed={active ? "true" : "false"} onClick={onClick}
+      style={{ display: "inline-flex", alignItems: "center", gap: 5, border: `1px solid ${active ? C.light : C.border}`, borderRadius: 999, padding: "7px 14px", background: active ? C.adim : "transparent", color: active ? C.light : C.text, fontSize: 12.5, fontWeight: 700, cursor: "pointer", minHeight: 36 }}>
+      {children}{label ? <span>{label}</span> : null}
+    </button>
+  );
+}
+// Same thumbs as the detail sheet — an SVG rather than an emoji so the icon does
+// not change shape between platforms next to a text label.
+const ThumbUp = () => (<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg>);
+const ThumbDown = () => (<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 14V3" /><path d="M17 14l-4 7c-1.5 0-2.5-1-2.5-2.5V14H5.9a2 2 0 0 1-2-2.4l1.2-6A2 2 0 0 1 7 4h10" /></svg>);
+
 // ONE row -> place mapping. Every consumer that hands a row to app/home.js (the
 // detail sheet, Save, Like, Dislike) goes through here, because those consumers
 // store what they are given: toggleLike keeps `{ place: p }` in wf_liked_items
@@ -95,196 +74,133 @@ const fmtDur = (m) => (m == null ? null : m >= 60 ? (m % 60 ? Math.floor(m / 60)
 // v6.57: `category` is load-bearing — isBeach(detail) identifies a beach row
 // from it alone, since wf_things_to_do rows carry no coordinates or types.
 export function ttdPlace(r) {
-  return {
-    id: r.id,
-    name: r.title,
-    rating: r.rating,
-    reviews: r.reviews,
-    photo: tbPhotoUrl(r.photo_ref, 640),
-    category: r.category,
-    distMi: r.distance_mi,
-    governed_score: r.governed_score,
-    trending: r.trending,
-    trend_reason: r.trend_reason,
-    types: r.category === "beach" ? ["beach", "natural_feature"] : (Array.isArray(r.types) ? r.types : []),
-  };
+  return { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews, photo: tbPhotoUrl(r.photo_ref, 640), category: r.category };
 }
 
-// Named export (WO-B, 2026-09-03) — scripts/check-card-action-parity.mjs
-// renders this in isolation to assert its four controls; it is otherwise
-// used only through ThingsToDoList's own default-export map below.
-export function Card({ r, first, rank, city, blurb, beachSignal, onOpenPlace, onLog, onSave, onShare, liked, disliked, onLike, onDislike }) {
+function Card({ r, first, rank, city, blurb, beachSignal, onOpenPlace, onLog, onSave, onShare, liked, disliked, onLike, onDislike }) {
   const isTour = r.kind === "experience";
-  const place = ttdPlace(r);
-  // Hooks run on EVERY render, unconditionally (rules of hooks) — the
-  // `if (!isTour)` early return below (delegating to IconicPlaceCard, which
-  // owns its own place-store wiring) must come after this, not before.
-  const content = useContentCardActions(isTour ? {
-    id: r.id, type: "experience", title: r.title, image: r.image_url || null, url: r.booking_url || r.url || "",
-  } : null);
-  // GUARD-HONESTY 2026-09-07 — same class as RailCard.js / IconicPlaceCard.js:
-  // this tour row's <img src={r.image_url}> had no onError at all, so a
-  // Viator image that fails to load left `.wf-place-card-media` fully sized
-  // (CSS height:100%!important;min-height:176px!important) and empty — a
-  // blank panel, never the monogram this same branch already draws when
-  // r.image_url is absent. Declared unconditionally (rules of hooks): the
-  // `if (!isTour)` branch below returns before this would otherwise run.
-  const [imgFailed, setImgFailed] = useState("");
+  const img = isTour ? (r.image_url || null) : tbPhotoUrl(r.photo_ref, 640);
   const open = () => {
-    if (isTour) return;
+    if (isTour) return; // anchor handles it
     try { onLog && onLog("ttd_detail", { id: r.id, name: r.title }); } catch (e) {}
-    onOpenPlace && onOpenPlace(place);
+    // v6.57: pass `category` through so isBeach(detail) (home.js) can identify
+    // a beach row without lat/lng/types — wf_things_to_do's rows carry no
+    // coordinates, so the detail sheet's water-quality/popularity signals
+    // (keyed by place_id alone) still resolve even though live wind/wave/red
+    // tide (which need coordinates) won't for places opened from this list.
+    onOpenPlace && onOpenPlace(ttdPlace(r));
   };
+  // v6.56 (owner): EXACTLY the standard Wayfind card shell — photo-left 96px,
+  // rank ring (medal colors), title row carrying the WayfindScoreBadge in-flow,
+  // meta line with the green review dot. Tours differ ONLY by their meta
+  // (from-$ + duration) and the Book pill where places show the chevron.
+  // THE GOVERNING LAW, shown == sorted (2026-08-07): rows ranked by
+  // byVisibleScore carry governed_score — base +0.2 video −0.2 past 17mi
+  // +0.6 trending (disclosed below) — and the badge must show THAT number,
+  // never a re-derived base that can disagree with the row's position.
   const ds = Number.isFinite(r.governed_score)
     ? toDisplayScore(r.governed_score)
     : Number(r.rating) > 0 ? toDisplayScore(wayfindScore(Number(r.rating), Number(r.reviews) || 0)) : null;
-  const waterBadge = r.category === "beach" && beachSignal && beachSignal.water ? (() => {
-    const w = beachSignal.water;
-    const key = waterQualityKey(w);
-    if (!key) return null;
-    const when = sampledShort(w.sampled_at);
-    return <span title={when ? `FL Healthy Beaches sample, ${when}` : undefined}>🌊 {WATER_PLAIN[key]}{when ? ` · ${when}` : ""}</span>;
-  })() : null;
-  const trendBadge = r.trending && r.trend_reason ? <span title={"Trending — " + r.trend_reason}>🔥 {r.trend_reason}</span> : null;
-  // Place rows ARE the house card. Tour rows cannot mount IconicPlaceCard —
-  // a Viator product id is not a Google place id — so they wear the same
-  // .wf-place-card chrome, no yellow rank-next-to-title, no BEST … PICK.
-  if (!isTour) {
-    return (
-      <IconicPlaceCard
-        place={place}
-        rank={rank}
-        editorial={r.editorial_hook}
-        aiSummary={blurb && typeof blurb === "object" ? blurb : null}
-        rankingNote={r.drive_deduction ? "ranked lower for the drive (−" + r.drive_deduction.toFixed(1) + ")" : null}
-        badge={<>{trendBadge}{waterBadge}</>}
-        saved={false}
-        liked={!!liked}
-        disliked={!!disliked}
-        onOpen={open}
-        onSave={onSave ? (e, p) => onSave(p) : undefined}
-        onLike={onLike}
-        onDislike={onDislike}
-        onShare={onShare ? () => onShare(r) : undefined}
-        surface="ttd"
-      />
-    );
-  }
-  const award = topPickAward({ category: "Activities", rank });
-  const facts = [
-    r.reviews > 0 ? Number(r.reviews).toLocaleString() + " reviews" : null,
-    r.price_from != null ? "from $" + r.price_from : null,
-    fmtDur(r.duration_min),
-  ].filter(Boolean);
-  const take = toHookLine(r.editorial_hook, r.title);
-  // An attached tour uses the shared card so its video button and modal are
-  // siblings of the booking link, never interactive content inside an anchor.
-  if (experienceVideoFor({ provider: "viator", id: r.id })) {
-    return <RailCard title={r.title} photo={r.image_url} rank={rank} score={ds}
-      eyebrow="Activities" facts={facts} take={take} award={award}
-      badge={r.selling_out ? <span>Selling fast</span> : null}
-      actionItem={{ id: r.id, type: "experience", provider: "viator", title: r.title, image: r.image_url, url: r.booking_url || r.url || "" }}
-      onShare={onShare ? () => onShare(r) : undefined}
-      onOpen={(event) => event.currentTarget.querySelector("a[data-offer]")?.click()}
-      ctaNode={<ViatorCommerceLink t={{ ...r, code: r.id }} city={city} surface="ttd_ranked_card" contentId={city} rank={rank}
-        className="wf-place-card-book wf-rail-card-cta" onClick={(event, clickId) => { event.stopPropagation(); try { onLog?.("ttd_book", { id: r.id, name: r.title }, { click_id: clickId }); } catch {} }}>Book ↗</ViatorCommerceLink>} />;
-  }
+  const mc = medalColor(rank);
   const body = (
-    <article className={"wf-place-card wf-ttd-focus" + fallCardClass(r.place_id || r.id, siteTodayStr()) + spookyOverFall(r, siteTodayStr())} style={{ marginBottom: 12 }}>
-      {/* v8.62: score in the top right corner of the CARD, never on the photo
-          (owner, 2026-08-26). Direct child of .wf-place-card — css.js rule. */}
-      {ds != null ? <div className="wf-place-card-score"><WayfindScoreBadge score={ds} /></div> : null}
-      <div className="wf-place-card-layout">
-        <div className="wf-place-card-media">
-          {r.image_url && imgFailed !== r.image_url
-            ? <img src={r.image_url} alt="" loading="lazy" onError={() => setImgFailed(r.image_url)} style={{ objectFit: "cover" }} />
-            : <PlaceCardPhotoFallback name={r.title} />}
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
+    <div style={{ display: "flex" }}>
+      <div style={{ position: "relative", width: 96, alignSelf: "stretch", minHeight: 96, flexShrink: 0, background: "#10141d" }}>
+        {img && <img src={img} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+        {/* v6.72 (owner): the pick badge is a MEDALLION, not a pill. The
+            rectangular chip was wider than the 96px thumbnail it sat on, so it
+            wrapped to two lines and bled over the photo. A 34px champagne seal
+            fits the corner at any thumbnail size and reads as an award rather
+            than a label. The words stay in aria-label/title so the meaning is
+            still announced and still hoverable. */}
+        {/* v8.17 — the ✦ PICK medallion is removed (owner reversal, 2026-08-19); rank + award band carry the claim. */}
+        {isTour && r.selling_out ? <span style={{ position: "absolute", top: 7, left: 7, background: "#B33A2B", color: "#fff", fontSize: 9, fontWeight: 800, letterSpacing: ".4px", textTransform: "uppercase", borderRadius: 999, padding: "2px 7px" }}>Selling fast</span> : null}
+      </div>
+      <div style={{ padding: "12px 12px", flex: 1, minWidth: 0, position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+          {mc
+            ? <div style={{ width: 24, height: 24, borderRadius: "50%", background: mc, color: "#0D1117", fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{rank}</div>
+            : <div style={{ width: 28, textAlign: "center", color: C.muted, fontSize: 13, fontWeight: 800, flexShrink: 0 }}>#{rank}</div>}
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.3, flex: 1, minWidth: 0, paddingRight: 4 }}>{r.title}</div>
+          {ds != null && <div style={{ flexShrink: 0, marginLeft: "auto", filter: "drop-shadow(0 6px 14px rgba(0,0,0,.5))" }}><WayfindScoreBadge score={ds} /></div>}
         </div>
-        <div className="wf-place-card-content" style={{ position: "relative" }}>
-          <div className="wf-place-card-title-row">
-            <div className="wf-place-card-heading">
-              <span className="wf-place-card-category">Activities</span>
-              <div className="wf-place-card-name" style={{ color: "#F8F5EE" }}>{r.title}</div>
-            </div>
-          </div>
-          {facts.length ? (
-            <div className="wf-place-card-meta">{facts.map((f) => <span key={f}>{f}</span>)}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, fontSize: 12, color: C.muted, flexWrap: "wrap" }}>
+          {r.reviews > 0 ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span style={{ width: 7, height: 7, borderRadius: "50%", background: confColor(r.reviews), flexShrink: 0 }} /> {Number(r.reviews).toLocaleString()} reviews</span> : null}
+          {isTour ? (
+            <>
+              {r.price_from != null ? <span style={{ fontSize: 13, color: C.green, fontWeight: 700 }}>from ${r.price_from}</span> : null}
+              {fmtDur(r.duration_min) ? <span>· {fmtDur(r.duration_min)}</span> : null}
+            </>
+          ) : (
+            <>{isFinite(r.distance_mi) ? <span>· {r.distance_mi < 10 ? r.distance_mi.toFixed(1) : Math.round(r.distance_mi)} mi{r.drive_deduction ? " — ranked lower for the drive (−" + r.drive_deduction.toFixed(1) + ")" : ""}</span> : null}</>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 7 }}>
+          {/* v7.15 (owner, 2026-08-11): the category and "Crowd favorite"
+              chip bubbles are gone. What remains in this row is DISCLOSURE,
+              not decoration: the trending bump note and the beach water
+              signal. */}
+          {/* 2026-08-07: the 🔥 is the UNIFIED trend signal (lib/trendSignal.js
+              — real foot traffic + major-event proximity, attached before the
+              sort) and doubles as the mandatory disclosure for the +0.6
+              trending bump inside governed_score. All categories, one meaning. */}
+          {r.trending && r.trend_reason ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 800, color: "#FB923C", background: "rgba(251,146,60,.12)", border: "1px solid rgba(251,146,60,.4)", borderRadius: 999, padding: "3px 10px" }} title={"Trending — " + r.trend_reason}>🔥 {r.trend_reason}</span>
           ) : null}
-          {award ? (
-            <div className={`wf-place-card-award is-rank-${award.rank}`}>
-              <span className="wf-place-card-award-icon" aria-hidden="true">{award.icon}</span>
-              <span>{award.label}</span>
-            </div>
-          ) : null}
-          {r.selling_out ? <div className="wf-place-card-highlights"><span>Selling fast</span></div> : null}
-          {take ? <div className="wf-place-card-take">{take}</div> : null}
-          <div className="wf-place-card-actions wf-sheet-card-actions">
-            <span className="wf-place-card-book" style={{ color: "#FF9B50" }}>Book ↗</span>
-            {/* WO-B (2026-09-03) — a tour product has no place row, so these
-                write into the shared non-place content store (never the
-                place-ranking store), the same one every other tour/experience
-                rail on main already uses (BestNearby, SummerPicksRails,
-                HomeAffiliateActivityRail, ViatorRail). `<span role="button">`,
-                not `<button>`: the whole card is a `<ViatorCommerceLink>`
-                anchor, and a `<button>` nested inside an `<a>` is invalid
-                HTML — the working Share control just below already used this
-                pattern for exactly that reason. */}
-            <span
-              role="button" tabIndex={0}
-              className={"wf-place-card-save" + (content.saved ? " is-active" : "")}
-              aria-pressed={content.saved}
-              aria-label={content.saved ? "Remove from saved: " + r.title : "Save " + r.title}
-              style={{ color: content.saved ? "#FF9B50" : "#DFE5EE" }}
-              onClick={(e) => { e.stopPropagation(); e.preventDefault(); content.toggleSave(); }}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); content.toggleSave(); } }}
-            ><HeartGlyph filled={content.saved} />{content.saved ? "Saved" : "Save"}</span>
-            <span
-              role="button" tabIndex={0}
-              className={"wf-place-card-like" + (content.liked ? " is-active" : "")}
-              aria-pressed={content.liked}
-              aria-label={content.liked ? "Remove like: " + r.title : "Like " + r.title}
-              style={{ color: content.liked ? "#34D399" : "#DFE5EE" }}
-              onClick={(e) => { e.stopPropagation(); e.preventDefault(); content.toggleLike(); }}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); content.toggleLike(); } }}
-            ><ThumbGlyph /></span>
-            <span
-              role="button" tabIndex={0}
-              className={"wf-place-card-dislike" + (content.disliked ? " is-active" : "")}
-              aria-pressed={content.disliked}
-              aria-label={content.disliked ? "Remove dislike: " + r.title : "Not for me: " + r.title}
-              style={{ color: content.disliked ? "#F87171" : "#DFE5EE" }}
-              onClick={(e) => { e.stopPropagation(); e.preventDefault(); content.toggleDislike(); }}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); content.toggleDislike(); } }}
-            ><ThumbGlyph down /></span>
-            <span role="button" tabIndex={0} className="wf-place-card-share" style={{ color: "#DFE5EE" }} onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (onShare) onShare(r); else content.share(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); if (onShare) onShare(r); else content.share(); } }}>↗ Share</span>
+          {r.category === "beach" && beachSignal && beachSignal.water ? (() => {
+            const w = beachSignal.water;
+            const wq = w.advisory ? { t: "Advisory", c: C.red } : w.result === "Good" ? { t: "Water: Good", c: C.green } : w.result === "Moderate" ? { t: "Water: Moderate", c: "#FBBF24" } : w.result ? { t: "Water: Poor", c: C.red } : null;
+            return wq ? <span style={{ display: "inline-flex", alignItems: "center", fontSize: 11.5, fontWeight: 700, color: wq.c }}>🏖️ {wq.t}</span> : null;
+          })() : null}
+        </div>
+        {/* THE EDITORIAL (owner, 2026-07-22): why this spot is great — the
+            verified wf_editorial hook (gold, like the beaches page). Falls
+            through to a validated Anthropic CARD_SUMMARY (Known for / Best
+            for — see lib/editorialValidator.js). v6.87 (owner): the
+            rank-summary fallback ("Our #1 pick — ...and it holds up.") is
+            gone — rating/reviews/rank/distance already render above, and if
+            neither a verified hook nor a validated AI summary exists this
+            block renders nothing rather than generic filler. */}
+        {toHookLine(r.editorial_hook, r.title) ? (
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#FBBF24", lineHeight: 1.45, marginTop: 7 }}>{toHookLine(r.editorial_hook, r.title)}</div>
+        ) : blurb && typeof blurb === "object" && blurb.card_line_1 && blurb.card_line_2 ? (
+          <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45, marginTop: 7 }}>
+            <div>{blurb.card_line_1}</div>
+            <div style={{ marginTop: 2 }}>{blurb.card_line_2}</div>
           </div>
+        ) : null}
+        <div style={{ display: "flex", gap: 6, marginTop: 9, flexWrap: "wrap", alignItems: "center" }}>
+          {isTour ? <span style={{ display: "inline-flex", background: C.accent, color: "#0D1117", borderRadius: 999, padding: "7px 14px", fontSize: 12, fontWeight: 800 }}>Book ↗</span> : null}
+          {!isTour && onSave ? <button onClick={(e) => { e.stopPropagation(); onSave(ttdPlace(r)); }} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: `1px solid ${C.border}`, borderRadius: 999, padding: "7px 14px", background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>♡ Save</button> : null}
+          {/* Like / dislike were missing here while every other place surface
+              (PlaceCard, the detail sheet, Saved, Itinerary) carried them — so
+              the rail the homepage leans on was the one place a user could not
+              teach Wayfind anything, and the taste model never heard from it.
+              Gated on !isTour for the same reason Save is: a tour row's id is a
+              Viator PRODUCT id, not a Google place id, so a like on one would
+              write a row the taste model and the Liked folder cannot resolve.
+              The tour row is also an <a>, and a <button> inside it would be the
+              nested-interactive problem the category chips already dodge. */}
+          {!isTour && onLike ? (
+            <ActionPill ariaLabel={liked ? "Remove like" : "Like this place"} active={!!liked} onClick={(e) => { e.stopPropagation(); e.preventDefault(); onLike(e, ttdPlace(r)); }}><ThumbUp /></ActionPill>
+          ) : null}
+          {!isTour && onDislike ? (
+            <ActionPill ariaLabel={disliked ? "Remove dislike" : "Show me fewer like this"} active={!!disliked} onClick={(e) => { e.stopPropagation(); e.preventDefault(); onDislike(e, ttdPlace(r)); }}><ThumbDown /></ActionPill>
+          ) : null}
+          {onShare ? <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onShare(r); } }} onClick={(e) => { e.stopPropagation(); e.preventDefault(); onShare(r); }} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: `1px solid ${C.border}`, borderRadius: 999, padding: "7px 14px", background: "transparent", color: C.text, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>↗ Share</span> : null}
         </div>
       </div>
-    </article>
+    </div>
   );
-  // ViatorCommerceLink is the outer anchor. Set its inherited colour in
-  // writing so a browser's default blue can never paint card copy when a CSS
-  // chunk is late, missing, or reordered.
-  const style = { display: "block", textAlign: "left", textDecoration: "none", color: "#F8F5EE", padding: 0, border: 0, background: "transparent" };
-  return (
-    <ViatorCommerceLink t={r} city={city} surface="ttd_ranked_card" contentId={city} rank={rank} className="wf-place-card-slot wf-ttd-focus" style={style} onClick={(e, clickId) => { try { onLog && onLog("ttd_book", { id: r.id, name: r.title }, { click_id: clickId }); } catch (er) {} }}>
-      {body}
-    </ViatorCommerceLink>
-  );
+  const style = { display: "block", width: "100%", textAlign: "left", borderRadius: RADII.card, overflow: "hidden", border: `1px solid ${C.border}`, background: C.card, boxShadow: SHADOW.card, marginBottom: 12, cursor: "pointer", textDecoration: "none", padding: 0 };
+  // v6.79 (AGENTS.md §6b): an unattributable tour link is not rendered as a
+  // link at all — the card stays, the booking anchor does not.
+  return isTour
+    ? <ViatorCommerceLink t={r} city={city} surface="ttd_ranked_card" contentId={city} rank={rank} className="wf-ttd-focus" style={style} onClick={(e, clickId) => { try { onLog && onLog("ttd_book", { id: r.id, name: r.title }, { click_id: clickId }); } catch (er) {} }}>{body}</ViatorCommerceLink>
+    : <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }} onClick={open} className="wf-ttd-focus" style={style}>{body}</div>;
 }
 
 export default function ThingsToDoList({ center, city, weather, onOpenPlace, onLog, blurbs, loadBlurbs, onSave, onShare, liked, disliked, onLike, onDislike }) {
-  useSiteToday(); // re-render at midnight Eastern so the card skins below flip without a reload
-  const [fetchedRows, setFetchedRows] = useState(null); // null = loading
-  const curatorPicks = useCuratorPicks();
-  const nowCtx = useMemo(() => (center ? nowContext({ lat: center.lat, lng: center.lng, weather }) : null), [fetchedRows]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Owner picks applied BEFORE rank/slice (lib/curatorPicks.js); the printed governed_score is the sort key.
-  const list = useMemo(() => {
-    if (fetchedRows === null || !nowCtx) return fetchedRows;
-    const mirrored = fetchedRows.map((r) => (Number.isFinite(r.governed_score) && !Number.isFinite(r.wfScore) ? { ...r, wfScore: r.governed_score } : r));
-    return rankForNow(applyCuratorPicks(mirrored, curatorPicks), nowCtx, (p) => (p && p.score != null ? p.score : 50)).slice(0, 20);
-  }, [fetchedRows, curatorPicks, nowCtx]);
+  const [list, setList] = useState(null); // null = loading
   // v6.71 (Wave 2): batched water-quality + popularity for whichever beach
   // rows land in this ranked list — same wf_beach_water / wf_place_popularity_scored
   // reads as home.js's `beachSignals` effect, one query pair per list load
@@ -297,29 +213,13 @@ export default function ThingsToDoList({ center, city, weather, onOpenPlace, onL
     let dead = false;
     (async () => {
       try {
-        // v8.19 — GEO-based water resolution (owner, fifth report; see
-        // lib/waterStations.js). wf_things_to_do rows carry no coordinates,
-        // so the beach ids' coords come from wf_inventory in the same batch;
-        // each row then takes its exact station row or the nearest sampled
-        // station within 1.5mi via wf_beach_water_geo.
-        const [{ data: coords }, { data: pop }] = await Promise.all([
-          supabase.from("wf_inventory").select("place_id,lat,lng").in("place_id", ids),
+        const [{ data: water }, { data: pop }] = await Promise.all([
+          supabase.from("wf_beach_water").select("beach_place_id,result,advisory,sampled_at").in("beach_place_id", ids),
           supabase.from("wf_place_popularity_scored").select("place_id,tier2_popularity").in("place_id", ids),
         ]);
         if (dead) return;
-        const rows = (coords || []).map((c) => ({ id: c.place_id, lat: c.lat, lng: c.lng }));
-        const lats = rows.map((r) => Number(r.lat)).filter(Number.isFinite);
-        const lngs = rows.map((r) => Number(r.lng)).filter(Number.isFinite);
-        const pad = 0.05;
-        const { data: water } = lats.length
-          ? await supabase.from("wf_beach_water_geo").select("beach_place_id,result,advisory,sampled_at,lat,lng")
-              .gte("lat", Math.min(...lats) - pad).lte("lat", Math.max(...lats) + pad)
-              .gte("lng", Math.min(...lngs) - pad).lte("lng", Math.max(...lngs) + pad)
-          : await supabase.from("wf_beach_water").select("beach_place_id,result,advisory,sampled_at").in("beach_place_id", ids);
-        if (dead) return;
         const next = {};
-        const matched = waterForBeaches(rows.length ? rows : ids.map((id) => ({ id })), water || []);
-        Object.keys(matched).forEach((id) => { next[id] = { ...(next[id] || {}), water: matched[id] }; });
+        (water || []).forEach((r) => { next[r.beach_place_id] = { ...(next[r.beach_place_id] || {}), water: r }; });
         (pop || []).forEach((r) => { next[r.place_id] = { ...(next[r.place_id] || {}), popularityPct: r.tier2_popularity }; });
         setBeachSignals(next);
       } catch (e) {}
@@ -329,7 +229,7 @@ export default function ThingsToDoList({ center, city, weather, onOpenPlace, onL
   useEffect(() => {
     if (!center) return;
     let dead = false;
-    setFetchedRows(null);
+    setList(null);
     (async () => {
       const now = nowContext({ lat: center.lat, lng: center.lng, weather });
       const fetched = await fetchThingsToDo({
@@ -343,9 +243,8 @@ export default function ThingsToDoList({ center, city, weather, onOpenPlace, onL
       // the hour as a number; it does not know that a morning list should lean
       // quiet and close and an evening list should lean open-late, and it
       // cannot suppress an outdoor category outright.
-      // (rank + slice now run in the `list` memo above, after the picks apply.)
       const rows = rankForNow(fetched, now, (p) => (p && p.score != null ? p.score : 50)).slice(0, 20);
-      if (!dead) setFetchedRows(Array.isArray(fetched) ? fetched : []);
+      if (!dead) setList(rows);
       // Standard-card blurbs for PLACE rows (the same shared AI pool the
       // other feeds use — cached 30d sitewide; tours have no blurb source).
       try { if (!dead && loadBlurbs) loadBlurbs((rows || []).filter((x) => x.kind !== "experience").slice(0, 8).map((x) => ({ id: x.id, name: x.title, rating: x.rating, reviews: x.reviews }))); } catch (e) {}
@@ -359,7 +258,7 @@ export default function ThingsToDoList({ center, city, weather, onOpenPlace, onL
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <style dangerouslySetInnerHTML={styleHtml(`.wf-ttd-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}`)} />
+      <style dangerouslySetInnerHTML={{ __html: `.wf-ttd-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}` }} />
       <div style={{ fontSize: 12.5, color: C.muted, margin: "0 0 10px" }}>The best of right now — tours, beaches and attractions, ranked together for this hour and weather.</div>
       {list === null ? (
         <>
@@ -370,7 +269,7 @@ export default function ThingsToDoList({ center, city, weather, onOpenPlace, onL
       ) : shown.length ? (
         <>
           {shown.map((r, i) => <Card key={r.id} r={r} first={i === 0} rank={i + 1} city={city} blurb={blurbs && r.kind !== "experience" ? blurbs[r.id] : null} beachSignal={beachSignals[r.id]} onOpenPlace={onOpenPlace} onLog={onLog} onSave={onSave} onShare={onShare} liked={!!(liked && liked[r.id])} disliked={!!(disliked && disliked[r.id])} onLike={onLike} onDislike={onDislike} />)}
-          {hasTours ? <div style={{ fontSize: 13, color: "#E6EDF3", lineHeight: 1.45 }}>Some links on this page are affiliate links. We may earn a commission if you book through them. It never changes our rankings.</div> : null}
+          {hasTours ? <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.4 }}>Some links are affiliate links; it never changes our rankings.</div> : null}
         </>
       ) : (
         <div style={{ padding: "14px 2px", fontSize: 13, color: C.muted }}>Nothing strong in this view right now.</div>

@@ -1,5 +1,3 @@
-import { gateShut, gateFree, spendAllowCapped, textEnterpriseCap } from "../../../../lib/spendGate";
-import { placeDiscoveryRef } from "../../../../lib/discoveryRef.js";
 // app/api/city/unlock/route.js — the on-demand city fetch (spec STEP 3 #10). A
 // SIGNED-IN user tapped "Unlock {city}" in an uncovered area; this pulls Google
 // Places for that city into wf_inventory. The moment inventory lands near the
@@ -15,7 +13,6 @@ import { placeDiscoveryRef } from "../../../../lib/discoveryRef.js";
 import { sbEnv } from "../../../../lib/serverCache";
 import { isOperational } from "../../../../lib/businessStatus.js";
 import { pullViatorCityRows } from "../../../../lib/viatorIngest";
-import { credential } from "../../../../lib/envPlaceholder.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,42 +44,7 @@ const PULLS = [
 const MAX_INSERT = 90;
 const SERVICE_TYPE = /gas_station|^atm$|parking|storage|car_repair|car_wash|electrician|plumber|lawyer|insurance_agency|finance|real_estate_agency|moving_company|post_office/;
 
-const slugify = (s, lat, lng) => (String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)) || coordKey(lat, lng);
-
-// v8.29.8 — THE FRAGMENTATION BUG (2026-08-20 taxonomy audit). The nameless
-// fallback used to be `city-<lat.toFixed(2)>-<lng.toFixed(2)>`. Two decimals is
-// ~1.1km, so every unnamed location roughly a kilometre apart minted its OWN
-// metro and paid for its OWN 6-query Google crawl of the same city. Production
-// already held three of them — city-47.61--122.33 (Seattle), city-39.74--104.99
-// (Denver) and city-37.75--97.82, which is the well-known IP-geolocation
-// fallback coordinate for "somewhere in the United States": 87 places crawled
-// for a phantom location in Kansas that no visitor actually lives in.
-//
-// One decimal is ~11km — a metro-sized cell, which is the unit this is meant to
-// be. And before minting anything, reuse a metro we ALREADY hold nearby: a city
-// covered under its real name must never be re-crawled under a coordinate.
-const coordKey = (lat, lng) => "city-" + lat.toFixed(1) + "-" + lng.toFixed(1);
-
-async function nearestExistingMetro(s, h, lat, lng) {
-  // ~0.35 deg latitude ≈ 24 miles: close enough that the existing pool is the
-  // same market, far enough to catch a visitor on its edge.
-  const box = 0.35;
-  const q = `select=metro&status=eq.OPERATIONAL&lat=gte.${(lat - box).toFixed(3)}&lat=lte.${(lat + box).toFixed(3)}&lng=gte.${(lng - box).toFixed(3)}&lng=lte.${(lng + box).toFixed(3)}&limit=400`;
-  try {
-    const r = await fetch(`${s.url}/rest/v1/wf_inventory?${q}`, { headers: h, cache: "no-store" });
-    if (!r.ok) return null;
-    const rows = await r.json();
-    if (!Array.isArray(rows) || !rows.length) return null;
-    const tally = new Map();
-    for (const row of rows) if (row && row.metro) tally.set(row.metro, (tally.get(row.metro) || 0) + 1);
-    let best = null, bestN = 0;
-    for (const [m, n] of tally) if (n > bestN) { best = m; bestN = n; }
-    // A named metro always wins over a coordinate one, even with fewer rows —
-    // otherwise a coordinate pool that got there first keeps winning forever.
-    for (const [m, n] of tally) if (!m.startsWith("city-") && n >= 12) { best = m; break; }
-    return bestN >= 12 ? best : null;
-  } catch (e) { return null; }
-}
+const slugify = (s, lat, lng) => (String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)) || ("city-" + lat.toFixed(2) + "-" + lng.toFixed(2));
 
 async function pool(items, limit, fn) {
   let i = 0;
@@ -97,8 +59,6 @@ async function setStatus(s, h, lat, lng, status) {
 }
 
 export async function POST(req) {
-  // COST GUARD (2026-08-25): WAYFIND_GATE=shut stops ALL metered Google spend.
-  if (gateShut() || gateFree()) return Response.json({ skipped: "gate " + (gateShut() ? "shut" : "free: a city crawl is a deliberate growth spend") });
   let body = {};
   try { body = await req.json(); } catch (e) {}
   const lat = Number(body.lat), lng = Number(body.lng);
@@ -138,31 +98,15 @@ export async function POST(req) {
 
   const gkey = (process.env.GOOGLE_MAPS_SERVER_KEY || "").trim();
   await setStatus(s, svcH, lat, lng, "fetching");
-  // A named city from the client is authoritative. Without one, adopt the metro
-  // we already hold within ~24mi before inventing a coordinate key — this is
-  // what stops one city becoming a dozen pools and a dozen Places bills.
-  let metro = slugify(body.city, lat, lng);
-  if (!body.city) {
-    const nearby = await nearestExistingMetro(s, svcH, lat, lng);
-    if (nearby) metro = nearby;
-  }
+  const metro = slugify(body.city, lat, lng);
   const cityNorm = String(body.city || metro).split(",")[0].trim().slice(0, 80);
 
   // 1) Google Places → wf_inventory (opens the gate). Skipped when already
   //    covered, or when the Google key is absent (Viator can still run below).
   const byId = new Map();
-  let googleBudgetDenied = false;
   if (!covered && gkey) {
     await pool(PULLS, 3, async (pl) => {
       try {
-        // 2026-09-30: this crawl reached Google in "open" mode with NO ledger
-        // grant at all. FIELD_MASK carries rating / userRatingCount /
-        // regularOpeningHours, so each pull bills Text Search ENTERPRISE — one
-        // grant per request on that row, under the operator's ceiling.
-        if (!(await spendAllowCapped("text_enterprise", textEnterpriseCap()))) {
-          googleBudgetDenied = true;
-          return;
-        }
         const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Goog-Api-Key": gkey, "X-Goog-FieldMask": FIELD_MASK },
@@ -188,9 +132,7 @@ export async function POST(req) {
 
   // 2) Insert into wf_inventory via the shared add function (sets refreshed_at=now
   //    → flips the gate to live). Bounded.
-  // A budget-truncated crawl is not established coverage. Do not publish
-  // partial rows that would make wf_gate_status report this city as live.
-  const rows = googleBudgetDenied ? [] : [...byId.values()].filter(({ p }) => p.displayName && p.displayName.text && p.location).slice(0, MAX_INSERT);
+  const rows = [...byId.values()].filter(({ p }) => p.displayName && p.displayName.text && p.location).slice(0, MAX_INSERT);
   let added = 0;
   await pool(rows, 5, async ({ p, cat }) => {
     try {
@@ -212,9 +154,8 @@ export async function POST(req) {
         // contract alone. The value is the full Places resource name
         // ("places/{id}/photos/{ref}"), the exact shape /api/photo's REF_RX
         // proxy guard accepts and what every core-metro row already stores.
-        // 2026-10-08: store the place-only pseudo-ref, never Google's photo name.
-        const ph = Array.isArray(p.photos) && p.photos.length && p.id ? placeDiscoveryRef(p.id) : null;
-        if (ph) {
+        const ph = p.photos && p.photos[0] && p.photos[0].name;
+        if (ph && /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(ph)) {
           try {
             await fetch(`${s.url}/rest/v1/wf_inventory?place_id=eq.${encodeURIComponent(p.id)}&photo_ref=is.null`, {
               method: "PATCH", headers: { ...svcH, Prefer: "return=minimal" }, cache: "no-store",
@@ -232,7 +173,7 @@ export async function POST(req) {
   //      guardian-checked. Per-city 90-day dedup: skip when this city already has
   //      fresh Viator rows, so we resolve+pull at most once per city per season.
   let exp = 0;
-  const vkey = credential(process.env.VIATOR_API_KEY);
+  const vkey = (process.env.VIATOR_API_KEY || "").trim();
   if (vkey && cityNorm) {
     let expFresh = false;
     try {
@@ -259,10 +200,5 @@ export async function POST(req) {
   // 3) Coverage established → mark the request(s) live.
   const live = covered || added > 0;
   await setStatus(s, svcH, lat, lng, live ? "live" : "fetching");
-  return Response.json({
-    ok: live || exp > 0,
-    status: live ? "live" : (googleBudgetDenied ? "budget" : "fetching"),
-    google_spend: covered ? "skipped_covered" : (!gkey ? "skipped_unconfigured" : (googleBudgetDenied ? "denied" : "granted")),
-    metro, found: rows.length, added, experiences: exp,
-  }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ok: live || exp > 0, status: live ? "live" : "fetching", metro, found: rows.length, added, experiences: exp }, { headers: { "Cache-Control": "no-store" } });
 }

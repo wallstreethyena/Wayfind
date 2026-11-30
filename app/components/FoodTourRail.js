@@ -23,7 +23,6 @@
 // a raw position, and no commission value is passed to this component at all — so
 // it cannot rank on one even by accident (lib/commerce.js rule 1, AGENTS.md §8).
 import { useEffect, useRef } from "react";
-import SafeImg from "./SafeImg";
 import { emitCommerce, commerceHref, rankBucket, mintClickId } from "../../lib/commerce";
 import { rankExperiences } from "../../lib/experiencesData";
 
@@ -121,7 +120,6 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
             <a
               data-offer={t.code}
               data-rank={i + 1}
-              data-commerce-owner="FoodTourRail"
               href={commerceHref({ provider: "viator", offerId: t.code, surface, contentId: metro })}
               onClick={(e) => onCta(t, i, e)}
               // sponsored + nofollow: this resolves to a commissioned link, and
@@ -131,7 +129,7 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
               style={{ display: "block", background: C.card, border: "1px solid " + C.border, borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}
             >
               {t.image ? (
-                <SafeImg src={t.image} alt="" loading="lazy" icon="🎟️" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
+                <img src={t.image} alt="" loading="lazy" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
               ) : null}
               <div style={{ padding: "9px 11px 11px" }}>
                 <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
@@ -158,6 +156,13 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
           </li>
         ))}
       </ul>
+
+      {/* ADJACENT, not in a footer: the disclosure sits directly under the offers
+          it describes, in the same visual block, so it is seen with them. */}
+      <p ref={discRef} style={{ fontSize: 10.5, color: C.muted, lineHeight: 1.45, margin: "9px 0 0" }}>
+        Wayfind may earn a commission when you book through these links, at no extra cost to you.
+        It never changes our rankings.
+      </p>
     </section>
   );
 }

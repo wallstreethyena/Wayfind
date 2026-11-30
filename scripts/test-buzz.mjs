@@ -92,17 +92,7 @@ const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
     // away while the copy still claims a spike, this fails again.
     const gatesOnSpike = /pick: \(p(?:, ctx)?\) => !!p\.trending/.test(cfg);
     const dpr = readFileSync("app/components/DaypartRail.js", "utf8");
-    // v31 RE-POINT (owner, 2026-11-05: "the one we have now is outdated and
-    // no longer the trend"). The drop is now TrendingRails (five shelves).
-    // Backing (2) moves with it and is asserted, not assumed: the drop mounts
-    // TrendingRails, and the event half of every shelf admits a happening only
-    // with trend evidence — the scout's verified `wf-trending` tag or a
-    // measured demand signal at the TRENDING_EVENT_MIN_SIGNAL floor.
-    const dprCode = dpr.replace(/\/\*[\s\S]*?\*\//g, "");
-    const posterSrc = readFileSync("lib/posterEvents.js", "utf8");
-    const trendsLeadTheDrop = /selRail\.id === "trending" \? \(\s*<TrendingRails[\s/>]/.test(dprCode)
-      && /isScoutTrending\(event\.tags\)/.test(posterSrc)
-      && /eventPopularitySignal\(event\)[\s\S]{0,60}>= TRENDING_EVENT_MIN_SIGNAL/.test(posterSrc);
+    const trendsLeadTheDrop = /selRail\.id === "trending" \? \(\s*<ExplodingNearby/.test(dpr.replace(/\/\*[\s\S]*?\*\//g, ""));
     const railsSrc = readFileSync("lib/rails.js", "utf8");
     const railRow = (railsSrc.match(/\{ id: "trending",[\s\S]*?\},/) || [""])[0];
     const SPIKE_WORDS = /exploding|spiking|spike|trending now|everyone'?s searching|blowing up/i;
@@ -127,11 +117,6 @@ const why = readFileSync(new URL("../app/api/buzz/why/route.js", import.meta.url
 ok(why.includes("THE SWAP TEST") && why.includes("NEVER INVENT") && why.includes("hidden gem, nestled, boasts, stunning"), "the why-line prompt carries the Wayfind editorial standard");
 ok(why.includes('cget(ckey)') && why.includes("1 * DAY"), "why-lines pool-cached one day");
 ok(/busiest|packed|wait time/.test(why) && /line = ""/.test(why), "output lint kills invented-crowd words");
-ok(!/p\.city/.test(why) && why.includes("METRO_GROUP") && why.includes('"buzz2|"'), "why-line never takes the visitor's city as the place's town; area comes from the place's own metro (Dalí Museum in Parrish bug)");
-{
-  const tnc = readFileSync(new URL("../app/components/TrendingNowClient.js", import.meta.url), "utf8");
-  ok(!/buzz\/why[^\n]*city: loc\.city/.test(tnc) && /buzz\/why[^\n]*metro: p\.metro/.test(tnc), "Trending Now sends the place's metro to the why-line, not the visitor's city");
-}
 const mw = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
 ok(mw.includes('"/api/buzz/why"'), "/api/buzz/why missing from the metered-API guard (the bestmove/why lesson)");
 const cron = readFileSync(new URL("../app/api/cron/hero-images/route.js", import.meta.url), "utf8");

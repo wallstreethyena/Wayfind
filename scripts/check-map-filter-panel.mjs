@@ -93,28 +93,6 @@ ok(/backdrop-filter:blur\(18px\) saturate\(140%\)/.test(home), "the panel is not
 ok(/const open = !!\(activeCat && subs\.length > 1\)/.test(home), "the subfilter row is not conditional on a selected category");
 ok(/\{open \?/.test(home), "the subfilter row renders unconditionally — it must MOUNT, not just hide");
 ok(/setCat\(id\); setSub\("all"\)/.test(map), "switching category does not reset the sub-filter — a stale filter would carry across");
-ok(/panelCollapsed = false/.test(home) && /Filters \\u25BE/.test(home) && /onExpandPanel/.test(home),
-  "the compact bar can collapse to a slim pill that reopens from Filters");
-ok(/if \(id === cat && !allCategories\) setFiltersExpanded\(\(v\) => !v\)/.test(map),
-  "tapping the active category tab collapses or reopens sub-filters");
-ok(/if \(subsVisible\) setFiltersExpanded\(false\)/.test(map) && /else setFilterBarCollapsed\(true\)/.test(map) && /Hide \\u25B4/.test(map),
-  "Less collapses sub-filters, and Hide collapses the whole bar into the slim pill");
-// Owner 2026-11-23: replaced the floating "All places · 9.2+" pill with a clean
-// inline `All` chip (`data-wf-all-places`) inside compact CategoryMenu right
-// before Food, keeping shared home CategoryMenu call sites untouched.
-{
-  const compactStart = home.indexOf("if (compact) {");
-  const compactEnd = home.indexOf("if (nav) {", compactStart + 1);
-  const compactBlock = compactStart > 0 && compactEnd > compactStart
-    ? home.slice(compactStart, compactEnd)
-    : "";
-  ok(/data-wf-all-places/.test(compactBlock) && /<span>All<\/span>/.test(compactBlock),
-    "Owner 2026-11-23: inline All chip (data-wf-all-places) lives inside compact CategoryMenu");
-  ok(/allActive=\{allCategories\}/.test(map) && /onAll=\{/.test(map),
-    "Map.js wires allActive and onAll into compact CategoryMenu");
-  ok(!/All places · 9\.2\+/.test(map),
-    "Owner 2026-11-23: the old floating All places · 9.2+ pill is gone from Map.js");
-}
 
 // ── ticket 2c: the seventh 'Search' tile is gone ─────────────────────────
 ok(!/aria-label="Search"/.test(map), "the Search tile is back in the category row — there is a search bar directly above it");

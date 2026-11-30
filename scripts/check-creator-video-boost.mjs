@@ -81,15 +81,13 @@ ok(!/const VIDEO_BOOST\s*=/.test(HOME),
 // THE GOVERNING LAW replaced creatorBoostFor() at every home.js ranking site
 // (owner, 2026-08-07): the evidence term is the flat CREATOR_VIDEO_BONUS when
 // a video exists, visible in the chip, identical in the sort.
-// 2026-10-29: the law term is creatorEvidenceTerm(p) (lib/creatorBoost.js), which
-// routes through the same creatorVideoTerm() as the displayed score.
-const lawSites = (HOME.match(/\bcreatorEvidenceTerm\(p\)/g) || []).length;
+const lawSites = (HOME.match(/hasCreatorVideoAt\(p\) \? CREATOR_VIDEO_BONUS : 0/g) || []).length;
 ok(lawSites >= 5, `the flat law term is applied at ${lawSites} ranking sites (expected >= 5) — the home feed, holidays, merit sort and the two fit sorts`);
 ok(!/creatorBoostFor\(/.test(HOME), "no home.js ranking site still uses the retired reach-curve boost — the law is flat +0.2, everywhere");
 ok(!/hasCreatorVideo\([^)]*\)\s*\?\s*VIDEO_BOOST/.test(HOME),
    "no ranking site still applies the OLD flat, unfloored +45 — that number dwarfed the whole score spread");
 ok(/function hasCreatorVideo\(p\)[\s\S]{0,600}creatorVideosFor\(p\)/.test(HOME), "hasCreatorVideo() (the BADGE predicate) still resolves through creatorVideosFor()");
-ok(/\bhasCreatorVideo\(p\) \? \["creatorvideo"\]/.test(HOME) && /key: "creatorvideo", icon: "👤", label: hasFeaturedCreatorVideoAt\(p\) \? "Cindy Selects pick" : "Creator pick"/.test(HOME), "…and it drives the visible person badge, so a boosted post is disclosed without implying video playback (and a featured-creator boost names itself)");
+ok(/\bhasCreatorVideo\(p\) \? \[\{ key: "creatorvideo"/.test(HOME), "…and it is what drives the visible badge, so a boosted place is never silently boosted");
 
 // ── 1b. THE LAW'S ARITHMETIC, END TO END ────────────────────────────────────
 // Owner, verbatim (2026-08-07): "if there is an influencer video, I want that
@@ -294,66 +292,6 @@ ok(stats.spotCount >= 30 && stats.creatorCount >= 5, `library stats stay real ($
   // The law's distance term rides the same display path:
   ok(displayedWfScore(P(90, { distMi: 20 })) === 88, "past 17 miles the DISPLAYED score carries the −2 — the deduction is in the chip, not hidden in a sort key");
   ok(displayedWfScore(P(90, { distMi: 17 })) === 90, "17.0 exactly is not past 17");
-}
-
-// Owner intake: preserve correct identity, credit, native playback and scope.
-{
-  const intake = JSON.parse(readFileSync(path.join(REPO, "docs/curation/owner-three-reels-2026-10-30.json"), "utf8"));
-  const { captionFor } = await import("../lib/creatorCaptions.js");
-  const { embedSrc, instagramPlaysInWayfind } = await import("../lib/videoEmbed.js");
-  const { creatorCountFor } = await import("../lib/creatorVideos.js");
-  const { creatorCountFor: leanCount } = await import("../lib/creatorSignals.js");
-  ok(intake.sources.length === 16, "all sixteen owner-supplied reels are accounted for");
-  for (const source of intake.sources) {
-    if (source.status === "held_branch_unverified") {
-      ok(source.shortcode === "DbvKd-vo9GE" && source.places.length === 0, "unverified K10 branch remains held");
-      ok(!SRC.includes(source.native_url), "unverified branch cannot acquire a published place association");
-      continue;
-    }
-    const place = source.places[0];
-    const matches = creatorVideosFor({ id: place.place_id }).filter((v) => v.url === source.native_url);
-    ok(matches.length === 1 && matches[0].creator === source.creator, `${source.shortcode} resolves once with original credit`);
-    // Owner 2026-11-20: a player only where Instagram plays the post inside Wayfind; a handoff-only post gets none.
-    ok(embedSrc("instagram", source.native_url) === (instagramPlaysInWayfind(source.shortcode) ? source.native_url + "embed/" : null), `${source.shortcode} retains native playback (or none when Instagram only links out)`);
-    ok(captionFor(matches[0]).length > 40, `${source.shortcode} has substantive original editorial context`);
-    if (source.independent === false && source.shortcode !== "DfIAf5bxY0Z") ok(creatorCountFor({ id: place.place_id }) === 0 && leanCount({ id: place.place_id }) === 0, `${source.creator} cannot create independent corroboration`);
-    ok(!creatorVideosFor({ id: "ChIJwrongVerifiedIdentity123", name: place.name, city: place.city }).some((v) => v.url === source.native_url), `${source.shortcode} cannot leak through a same-name different Google ID`);
-    const other = intake.sources.find((r) => r.status === "verified" && r.shortcode !== source.shortcode).places[0];
-    ok(!creatorVideosFor({ id: other.place_id }).some((v) => v.url === source.native_url), `${source.shortcode} cannot attach to the other venue`);
-    if (source.content_kind === "dated_venue_promotion") ok(/October 2026/.test(captionFor(matches[0])) && /dated promotion/.test(captionFor(matches[0])), "farm promotion remains explicitly dated after Halloween");
-  }
-  const { rankInventory } = await import("../lib/inventoryServe.js");
-  const globalPlaces = intake.sources.filter((s) => s.status === "verified").flatMap((s) => s.places).filter((p) => p.state !== "FL" && Number.isFinite(p.lat));
-  // Give fixtures identical real-looking quality signals so only geography
-  // decides: absence of scores must not be what makes this negative pass.
-  const rows = globalPlaces.map((p) => ({ place_id: p.place_id, name: p.name, lat: p.lat, lng: p.lng, status: "OPERATIONAL", category: "food", signals: { rating: 4.5, reviews: 100 } }));
-  const floridaControl = { place_id: "test-orlando-control", name: "Orlando control", lat: 28.54, lng: -81.37, status: "OPERATIONAL", category: "food", signals: { rating: 4.5, reviews: 100 } };
-  const local = rankInventory([...rows, floridaControl], 28.54, -81.37, 27000, 50);
-  ok(local.length === 1 && local[0].id === floridaControl.place_id, "non-Florida destinations cannot enter Florida local results; healthy local control survives");
-  ok(!creatorVideosFor({ id: "wfadd_howell_family_farms_arlington_tx" }).some((v) => v.url.includes("DdPnGEtPIcR")), "Austin footage is never attached to Arlington venue");
-  const ended = intake.sources.find((s) => s.shortcode === "De964Gsql3a");
-  ok(/season has ended/.test(ended.editorial_context), "ended October 27 event cannot masquerade as an upcoming visit");
-}
-
-// Owner Christmas intake 2026-11-01: exact venue, original credit, native playback,
-// the Christmas event page post, and no leak onto a same-name different venue.
-{
-  const intake = JSON.parse(readFileSync(path.join(REPO, "docs/curation/owner-christmas-reels-2026-11-01.json"), "utf8"));
-  const { captionFor } = await import("../lib/creatorCaptions.js");
-  const { embedSrc, instagramPlaysInWayfind } = await import("../lib/videoEmbed.js");
-  const { creatorCountFor } = await import("../lib/creatorVideos.js");
-  const { eventSocialPosts } = await import("../lib/eventSocial.js");
-  ok(intake.sources.length === 2, "both owner Christmas reels are accounted for");
-  for (const source of intake.sources) {
-    const place = source.places[0];
-    const matches = creatorVideosFor({ id: place.place_id }).filter((v) => v.url === source.native_url);
-    ok(matches.length === 1 && matches[0].creator === source.creator, `${source.shortcode} resolves once on its venue with original credit`);
-    ok(embedSrc("instagram", source.native_url) === (instagramPlaysInWayfind(source.shortcode) ? source.native_url + "embed/" : null), `${source.shortcode} keeps native playback (or none when Instagram only links out)`);
-    ok(captionFor(matches[0]).length > 40, `${source.shortcode} has original editorial context`);
-    ok(eventSocialPosts(source.christmas_event_id).some((p) => p.url === source.native_url && p.creator === source.creator), `${source.shortcode} shows on its Christmas event page`);
-    ok(!creatorVideosFor({ id: "ChIJwrongVerifiedIdentity123", name: place.name, city: place.city }).some((v) => v.url === source.native_url), `${source.shortcode} cannot leak through a same-name different Google ID`);
-    if (source.independent === false) ok(creatorCountFor({ id: place.place_id }) === 0, `${source.creator} cannot create independent corroboration`);
-  }
 }
 
 console.log(`check-creator-video-boost: PASS (${pass} assertions)`);
