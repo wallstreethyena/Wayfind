@@ -1272,6 +1272,9 @@ node scripts/check-rail-drop-images.mjs
 # THE $1,878 GUARD — no atmosphere-tier fields in server masks, every metered
 # Google call site behind the WAYFIND_GATE spend gate, radius ladder present.
 node scripts/check-spend-guard.mjs
+# Claude grant waste: refund provider failures, attribute per feature without a
+# new cap, and stop hook/insight/story stampedes and immediate retries.
+node scripts/test-anthropic-grant-refund.mjs
 # 2026-09-30: check-spend-guard proves a gate EXISTS in front of every Google
 # call; this proves it debits the RIGHT ledger row. Executes each Text/Nearby
 # Search caller with the network recorded and asserts the SKU implied by the

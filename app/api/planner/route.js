@@ -403,7 +403,7 @@ async function askClaudePlanner(promptObj, { maxTokens = 1400 } = {}) {
         system: promptObj.system,
         messages: [{ role: "user", content: promptObj.user }],
       }),
-    });
+    }, { feature: "anthropic_planner" });
 
     if (res.status === 503) {
       return { ok: false, reason: "gate_shut" };

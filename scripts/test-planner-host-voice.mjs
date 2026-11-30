@@ -112,7 +112,8 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   resetCalls();
   const booOpen = await post({ message: "hey boo", voice: "boo" });
   ok(booOpen.json.source === "claude" && net.openai.length === 0 && net.anthropic === 1
-    && net.ledger.length === 1 && net.ledger[0].p_sku === "anthropic_requests", "Boo still uses exactly one Anthropic call and its own grant when the shared gate is open");
+    && net.ledger.length === 2 && net.ledger[0].p_sku === "anthropic_requests" && net.ledger[0].p_cap === 5
+    && net.ledger[1].p_sku === "anthropic_planner" && net.ledger[1].p_cap === 5, "Boo still uses exactly one Anthropic call, the shared grant, and an attribution row for the planner");
 }
 
 // 3. Santa still requires a budget and the ledger's permission.

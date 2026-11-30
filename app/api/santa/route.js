@@ -128,7 +128,7 @@ export async function POST(req) {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: prompt.model, max_tokens: prompt.maxTokens, system: prompt.system, messages: [{ role: "user", content: prompt.user }] }),
-    });
+    }, { feature: "anthropic_santa" });
   } catch { return fallback(); }
   if (!res || !res.ok) {
     let errText = "";

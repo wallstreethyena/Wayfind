@@ -109,7 +109,7 @@ export async function POST(req) {
 
     let r;
     for (let attempt = 0; attempt < 2; attempt++) {
-      r = await paidAnthropicRequest(reqInit);
+      r = await paidAnthropicRequest(reqInit, { feature: "anthropic_blurbs" });
       if (r.ok) break;
       if (![429, 500, 502, 503, 529].includes(r.status)) break;
       await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
