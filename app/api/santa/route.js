@@ -3,13 +3,16 @@
 // Wayfind's own search first (/api/search, free owned inventory + library),
 // and Claude only chooses among those results (lib/santaFinder.js). The
 // Anthropic request goes through lib/paidAi.js (one ledger grant, fail closed).
-// A missing key, a shut gate, a tripped breaker, a rate limit or an ungrounded
-// model payload returns the top search results with a stock Santa line, so the
-// visitor always gets real Wayfind options.
+// Claude is primary. A cap, a 429, a 529/overload, or a network error asks
+// OpenAI with the same prompt and the same parser (lib/santaOpenAi.js).
+// A missing key, a shut gate, a tripped breaker, our own rate limit, or a
+// reply that fails validation returns the top search results with a stock
+// Santa line, so the visitor always gets real Wayfind options.
 import { aiKey } from "../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../lib/paidAi.js";
-import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../lib/providerHealth.js";
+import { breakerOpen } from "../../../lib/providerHealth.js";
 import { readSantaReply, writeSantaReply, santaAnthropicLane, SANTA_FIND_CACHE, SANTA_FIND_TTL_MS } from "../../../lib/santaLane.js";
+import { resolveSantaModel, santaCachedAnswer, traceSantaAnswer } from "../../../lib/santaOpenAi.js";
 import { BO_MAX_INPUT_CHARS, BO_WRAP_TURN, boSmallTalk, normalizeBoQuery, sanitizeBoTurn, sanitizePageContext } from "../../../lib/boHauntChat.js";
 import { mergeCandidates, parseSantaReply, santaCandidates, santaFallback, santaPrompt, santaQueries, santaWrap, SANTA_HELLO } from "../../../lib/santaFinder.js";
 import { GET as siteSearch } from "../search/route.js";
@@ -101,7 +104,7 @@ export async function POST(req) {
     turn = sanitizeBoTurn(body && body.turn);
     point = sanitizePoint(body && body.point);
   } catch { message = ""; }
-  if (!message) return answer({ ...santaFallback("", []), source: "fallback" });
+  if (!message) return answer({ ...santaFallback("", []), source: "fallback", provider: "catalog" });
 
   // Small talk never searches and never calls the model. The shared detector
   // answers in Boo's voice, so Santa uses his own line.
@@ -110,45 +113,43 @@ export async function POST(req) {
 
   const candidates = await findCandidates(queries, point);
   if (turn >= BO_WRAP_TURN) return answer({ ...santaWrap(turn, candidates), source: "wrap" });
-  const fallback = () => answer({ ...santaFallback(message, candidates, turn), source: "fallback" });
-  if (!candidates.length) return fallback();
+  const fallback = (reason) => {
+    if (reason) traceSantaAnswer("find", "catalog", { reason });
+    return answer({ ...santaFallback(message, candidates, turn), source: "fallback", provider: "catalog" });
+  };
+  if (!candidates.length) return fallback("no_results");
 
   const norm = normalizeBoQuery(message);
   const cacheKey = (point ? point.lat + "," + point.lng : "nopoint") + ":" + norm;
   const cached = norm ? (readCached(cacheKey) || await readSantaReply(SANTA_FIND_CACHE, cacheKey)) : null;
   if (cached) {
     if (norm) writeCached(cacheKey, cached);
-    return answer({ ...cached, source: "claude", cached: true });
+    const mark = santaCachedAnswer(cached);
+    traceSantaAnswer("find", mark.provider, { cached: true });
+    return answer({ ...cached, source: mark.source, provider: mark.provider, cached: true });
   }
 
   const key = aiKey();
-  if (!key || isRateLimited(clientIp(req))) return fallback();
-  try { if (await breakerOpen("anthropic")) return fallback(); } catch { return fallback(); }
+  if (!key || isRateLimited(clientIp(req))) return fallback("no_key_or_rate");
+  try { if (await breakerOpen("anthropic")) return fallback("breaker"); } catch { return fallback("breaker"); }
 
   const prompt = santaPrompt(candidates, message, { page, turn });
-  let res;
-  try {
-    res = await paidAnthropicRequest({
+  const settled = await resolveSantaModel({
+    surface: "find",
+    prompt,
+    callClaude: () => paidAnthropicRequest({
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: prompt.model, max_tokens: prompt.maxTokens, system: prompt.system, messages: [{ role: "user", content: prompt.user }] }),
-    }, santaAnthropicLane());
-  } catch { return fallback(); }
-  if (!res || !res.ok) {
-    let errText = "";
-    try { errText = await res.text(); } catch { errText = ""; }
-    const kind = classifyProviderFailure(res ? res.status : 0, errText);
-    if (kind) { try { await tripBreaker("anthropic", kind, errText); } catch { /* fail soft */ } }
-    return fallback();
-  }
-  let data = {};
-  try { data = await res.json(); } catch { return fallback(); }
-  const text = (data.content || []).filter((b) => b && b.type === "text").map((b) => b.text).join("");
-  const parsed = parseSantaReply(text, candidates);
-  if (!parsed) return fallback();
+    }, santaAnthropicLane()),
+    parse: (text) => parseSantaReply(text, candidates),
+  });
+  if (!settled.value) return answer({ ...santaFallback(message, candidates, turn), source: "fallback", provider: "catalog" });
+  const source = settled.provider === "openai_failover" ? "openai_failover" : "claude";
+  const stored = { ...settled.value, provider: settled.provider };
   if (norm) {
-    writeCached(cacheKey, parsed);
-    await writeSantaReply(SANTA_FIND_CACHE, cacheKey, parsed, SANTA_FIND_TTL_MS);
+    writeCached(cacheKey, stored);
+    await writeSantaReply(SANTA_FIND_CACHE, cacheKey, stored, SANTA_FIND_TTL_MS);
   }
-  return answer({ ...parsed, source: "claude" });
+  return answer({ ...stored, source });
 }
