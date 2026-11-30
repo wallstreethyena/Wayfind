@@ -58,7 +58,7 @@ export default function RecoveryScreen({ error, reset, boundary }) {
       <div style={{ fontSize: 18, fontWeight: 800 }}>That took a wrong turn</div>
       <div style={{ fontSize: 14, color: MUTED, maxWidth: 300, lineHeight: 1.5 }}>
         {chunk
-          ? "Part of the page didn't finish loading — usually a weak connection. Reloading fixes it."
+          ? "Part of the page didn't finish loading. Usually a weak connection. Reloading fixes it."
           : "Something hiccuped. Tap below to get back on track."}
       </div>
       <button

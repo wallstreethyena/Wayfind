@@ -307,6 +307,8 @@ const nextConfig = {
       { source: "/tours", destination: "/things-to-do", permanent: true },
       { source: "/stay", destination: "/things-to-do", permanent: true },
       { source: "/shop", destination: "/things-to-do", permanent: true },
+      // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
+      { source: "/deals", destination: "/coupons", permanent: true },
     ];
     if (process.env.VERCEL_ENV === "preview") return [...blogRedirects, ...categoryRedirects];
     return [

@@ -23,7 +23,7 @@ ok(WAYFIND_VIATOR_PID === WANT, `lib/viatorPid.js pins ${WANT}`);
 
 let hits = "";
 try {
-  hits = execFileSync("git", ["grep", "-n", "-I", "-F", RETIRED], { encoding: "utf8" });
+  hits = execFileSync("git", ["grep", "-n", "-I", "-F", RETIRED], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 } catch (e) {
   if (e.status !== 1) { console.error("check-viator-pid: FAIL — git grep could not run:", e.message); process.exit(1); }
 }

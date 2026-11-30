@@ -75,7 +75,7 @@ if (ENV_FILE && existsSync(ENV_FILE)) {
 
 let gitRevision = "unknown";
 try {
-  gitRevision = execSync("git rev-parse HEAD", { cwd: REPO, encoding: "utf8" }).trim();
+  gitRevision = execSync("git rev-parse HEAD", { cwd: REPO, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
 } catch {}
 const generatedAtIso = new Date().toISOString();
 

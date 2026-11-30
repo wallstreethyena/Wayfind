@@ -133,6 +133,13 @@
     "reason": "Deploy the reviewed general-photo worker and confirm its existing-worklist fallback before applying this service-only candidate view."
   },
   {
+    "file": "supabase/migrations/20261130140000_place_card_fact_corrections.sql",
+    "sha256": "17c71faeb8a3158e8c120ca77208ddb746a7f65dcf34471bfd3873b9cc4ba5fe",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#2952 place card fact corrections; owner applies",
+    "reason": "NOT APPLIED. Data only: corrects Adventure Island (Tampa) seasonal closure, Oscura, SeaWorld Orlando, Loch Haven Park, Boggy Creek Airboat Adventures, and The Gator Club on wf_inventory and wf_editorial. Nothing deleted. Replay is a no-op when the new text is already present, and the closing DO block raises if a row did not land. Owner applies the merged file with scripts/apply-migration.mjs. Adventure Island stays locked CLOSED_TEMPORARILY until the 2027 season; the reverse is in the file header."
+  },
+  {
     "file": "supabase/migrations/20261130120000_wf_taxonomy_suggestions.sql",
     "sha256": "d9548e54b463d96a2e0c6e5b131df98b9c093e77af69a24924216177a2015ce7",
     "decision_owner": "wallstreethyena",
