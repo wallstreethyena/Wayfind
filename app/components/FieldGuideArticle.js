@@ -1,4 +1,5 @@
 import GuideStandardShell, { GuideSection } from "./GuideStandardShell";
+import GuideFigure from "./GuideFigure";
 import { fieldArticleSections } from "./FloridaFieldArticle";
 import ShareButton from "./ShareButton";
 import { FIELD_ARTICLES } from "../../lib/floridaFieldArticles.js";
@@ -15,11 +16,15 @@ export function FieldGuideArticle({ slug, guide }) {
     slug={slug} title={guide.title} description={guide.description} region={guide.region} category={guide.category}
     published={guide.published} updated={guide.updated} image={FIELD_IMAGES[slug]} intro={guide.intro}
     dayAction={guideDayAction({ slug, guide })} jumpLabel="Read the guide"
+    facts={Array.isArray(article?.facts) ? { items: article.facts.map(([label, value]) => ({ label, value })) } : null}
     actions={<ShareButton url={shareUrl} title={guide.title} text={guide.title} event="guide_share" meta={{ slug, region: guide.region, placement: "hero" }} />}
     contents={sections.map(({ id, title }) => ({ href: "#" + id, label: title }))}
   >
-    <div className={styles.article}>{sections.map(({ id, title, body }, i) =>
-      <GuideSection key={id} index={i + 1} id={id} title={title}>{body}</GuideSection>)}</div>
+    <div className={styles.article}>
+      <GuideFigure image={FIELD_IMAGES[slug]} role="pick" />
+      {sections.map(({ id, title, body }, i) =>
+        <GuideSection key={id} index={i + 1} id={id} title={title}>{body}</GuideSection>)}
+    </div>
     <ShareButton url={shareUrl} title={guide.title} text={guide.title} event="guide_share" meta={{ slug, region: guide.region, placement: "footer" }} />
   </GuideStandardShell>;
 }
