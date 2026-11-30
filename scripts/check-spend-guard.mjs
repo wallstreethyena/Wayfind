@@ -295,9 +295,14 @@ const paidGeminiProbe = (env) => {
     const calls = [];
     globalThis.fetch = async (url, init = {}) => {
       const target = String(url);
-      calls.push({ target, init: { method: init.method, redirect: init.redirect, cache: init.cache, headers: init.headers } });
+      calls.push({ target, init: { method: init.method, redirect: init.redirect, cache: init.cache, headers: init.headers, body: init.body } });
       if (target.includes("/rest/v1/rpc/wf_spend_take")) return new Response(process.env.LEDGER === "true" ? "true" : "false", { status: 200, headers: { "content-type": "application/json" } });
-      if (target.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) return new Response('{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}', { status: 200, headers: { "content-type": "application/json" } });
+      if (target.includes("/rest/v1/rpc/wf_spend_refund")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
+      if (target.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) {
+        if (process.env.PROBE_KIND === "provider_404") return new Response('{"error":{"code":404,"status":"NOT_FOUND"}}', { status: 404, headers: { "content-type": "application/json" } });
+        if (process.env.PROBE_KIND === "provider_throw") throw new Error("socket reset");
+        return new Response('{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}', { status: 200, headers: { "content-type": "application/json" } });
+      }
       throw new Error("unexpected network target: " + target);
     };
     const { paidGeminiRequest } = await import("./lib/paidGemini.js");
@@ -311,10 +316,15 @@ const paidGeminiProbe = (env) => {
     if (kind === "carbon_tokens") body.generationConfig.maxOutputTokens = 3201;
     if (kind === "carbon_candidates") body.generationConfig.candidateCount = 2;
     if (kind === "carbon_tools") body.tools = [{ googleSearch: {} }];
+    if (kind === "strip_sampling") {
+      body.generationConfig.temperature = 0;
+      body.generationConfig.topP = 0.9;
+      body.generationConfig.thinkingConfig = { thinkingLevel: "minimal", thinkingBudget: 0 };
+    }
     const lane = carbon && kind !== "carbon_default" ? { ...CARBON_EDITORIAL_LANE } : undefined;
     if (kind === "carbon_cap") lane.cap++;
     const response = await paidGeminiRequest({
-      model: carbon ? CARBON_EDITORIAL_MODEL : kind === "bad_model" ? "gpt-4o" : "gemini-2.5-flash",
+      model: carbon ? CARBON_EDITORIAL_MODEL : kind === "bad_model" ? "gpt-4o" : kind === "explicit_model" ? "gemini-3.6-flash" : "gemini-2.5-flash",
       apiKey: "AIzaTestKeyValue0000000000000000000000",
       body,
     }, lane);
@@ -346,12 +356,45 @@ const gemOk = paidGeminiProbe({ ...gemEnv, WAYFIND_GATE: "open", LEDGER: "true" 
 ok(
   gemOk.status === 200 && gemOk.calls.length === 2
   && /wf_spend_take$/.test(gemOk.calls[0].target)
-  && gemOk.calls[1].target === "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+  && gemOk.calls[1].target === "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
   && !gemOk.calls[1].target.includes("AIza")
   && gemOk.calls[1].init.headers["x-goog-api-key"] === "AIzaTestKeyValue0000000000000000000000"
   && gemOk.calls[1].init.redirect === "error"
   && gemOk.calls[1].init.cache === "no-store",
   "paid Gemini: granted request takes ledger, passes API key only in x-goog-api-key header (never URL), and uses redirect:error + no-store"
+);
+const gemOverride = paidGeminiProbe({ ...gemEnv, WAYFIND_GATE: "open", LEDGER: "true", GEMINI_MODEL: "gemini-3.1-flash-lite" });
+ok(gemOverride.status === 200 && gemOverride.calls[1].target.endsWith("/gemini-3.1-flash-lite:generateContent"), "paid Gemini: GEMINI_MODEL replaces a hardcoded retired model id");
+const gemExplicit = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "explicit_model", WAYFIND_GATE: "open", LEDGER: "true", GEMINI_MODEL: "gemini-3.1-flash-lite" });
+ok(gemExplicit.status === 200 && gemExplicit.calls[1].target.endsWith("/gemini-3.6-flash:generateContent"), "paid Gemini: an explicit current model wins over GEMINI_MODEL");
+const stripped = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "strip_sampling", WAYFIND_GATE: "open", LEDGER: "true" });
+const strippedBody = stripped.calls.length === 2 ? JSON.parse(stripped.calls[1].init.body) : {};
+ok(
+  stripped.status === 200
+  && !("temperature" in strippedBody.generationConfig)
+  && !("topP" in strippedBody.generationConfig)
+  && strippedBody.generationConfig.thinkingConfig.thinkingLevel === "MINIMAL"
+  && !("thinkingBudget" in strippedBody.generationConfig.thinkingConfig),
+  "paid Gemini: Gemini 3 requests drop sampling params and thinkingBudget, and send the documented thinking level"
+);
+const gem404 = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "provider_404", WAYFIND_GATE: "open", LEDGER: "true" });
+const refundBody = gem404.calls.length === 3 ? JSON.parse(gem404.calls[2].init.body) : {};
+ok(
+  gem404.status === 404
+  && gem404.calls.length === 3
+  && /wf_spend_take$/.test(gem404.calls[0].target)
+  && gem404.calls[1].target.includes(":generateContent")
+  && /wf_spend_refund$/.test(gem404.calls[2].target)
+  && refundBody.p_sku === "gemini_requests"
+  && refundBody.p_n === 1,
+  "paid Gemini: a 404 gives the monthly grant back"
+);
+const gemDown = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "provider_throw", WAYFIND_GATE: "open", LEDGER: "true" });
+ok(
+  gemDown.status === 503
+  && gemDown.calls.length === 3
+  && /wf_spend_refund$/.test(gemDown.calls[2].target),
+  "paid Gemini: a dropped connection gives the monthly grant back"
 );
 
 if (failed) { console.error(`check-spend-guard: ${failed} failure(s)`); process.exit(1); }
