@@ -63,6 +63,10 @@ function setFixture(cap) {
   process.env.ANTHROPIC_API_KEY = "sk-ant-test-not-real";
   process.env.ANTHROPIC_MONTHLY_REQUEST_CAP = cap;
   delete process.env.ANTHROPIC_SANTA_MONTHLY_CAP;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_MONTHLY_REQUEST_CAP;
+  delete process.env.OPENAI_SANTA_CHAT_MONTHLY_CAP;
+  delete process.env.SANTA_OPENAI_FAILOVER;
 }
 function clearFixture() {
   delete process.env.WAYFIND_GATE;
@@ -71,6 +75,10 @@ function clearFixture() {
   delete process.env.ANTHROPIC_API_KEY;
   delete process.env.ANTHROPIC_MONTHLY_REQUEST_CAP;
   delete process.env.ANTHROPIC_SANTA_MONTHLY_CAP;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_MONTHLY_REQUEST_CAP;
+  delete process.env.OPENAI_SANTA_CHAT_MONTHLY_CAP;
+  delete process.env.SANTA_OPENAI_FAILOVER;
 }
 
 setFixture("70000");
