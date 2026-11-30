@@ -20,7 +20,7 @@ ok(existsSync(SCRIPT), "scripts/vercel-ignore-build.sh exists");
 
 const root = mkdtempSync(path.join(tmpdir(), "wf-vercel-ignore-"));
 const git = (args, opts = {}) => {
-  const r = spawnSync("git", args, { cwd: root, encoding: "utf8", ...opts });
+  const r = spawnSync("git", args, { cwd: root, encoding: "utf8", ...opts, maxBuffer: 256 * 1024 * 1024 });
   if (r.status !== 0) throw new Error("git " + args.join(" ") + " failed: " + r.stderr);
   return r.stdout.trim();
 };

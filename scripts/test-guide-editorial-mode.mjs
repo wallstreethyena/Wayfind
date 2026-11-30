@@ -119,7 +119,7 @@ ok(/<IntentPartnerPick/.test(code) && /<GuideDealCards/.test(code),
 
 let hasOriginMain = false;
 try {
-  execFileSync("git", ["rev-parse", "--verify", "origin/main"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  execFileSync("git", ["rev-parse", "--verify", "origin/main"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 });
   hasOriginMain = true;
 } catch {
   // Vercel's hosted shallow checkout may not include origin/main.
@@ -127,12 +127,12 @@ try {
 
 if (hasOriginMain) {
   for (const file of TONIGHT_FILES) {
-    const main = execFileSync("git", ["rev-parse", `origin/main:${file}`], { encoding: "utf8" }).trim();
-    const head = execFileSync("git", ["rev-parse", `HEAD:${file}`], { encoding: "utf8" }).trim();
+    const main = execFileSync("git", ["rev-parse", `origin/main:${file}`], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
+    const head = execFileSync("git", ["rev-parse", `HEAD:${file}`], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
     ok(main && head && main === head, `${file} stays byte-identical to origin/main`);
     ok(main.length === 40, `${file}: got a real blob SHA, not an empty string`);
   }
-  const tonightDiff = execFileSync("git", ["diff", "--name-only", "origin/main", "--", "app/tonight/client.js"], { encoding: "utf8" }).trim();
+  const tonightDiff = execFileSync("git", ["diff", "--name-only", "origin/main", "--", "app/tonight/client.js"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
   ok(tonightDiff === "", "app/tonight/client.js does not differ from origin/main");
 }
 

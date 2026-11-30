@@ -38,7 +38,7 @@ assert.equal(shouldAutoLoadCreatorPage({ hasMore: true, loadingMore: false, load
 // baseline for a red proof: node ... --source-ref=HEAD
 const sourceRef = String((process.argv.find((arg) => arg.startsWith("--source-ref=")) || "").slice("--source-ref=".length)).trim();
 const railsDataSource = sourceRef
-  ? execFileSync("git", ["show", `${sourceRef}:lib/railsData.js`], { encoding: "utf8" })
+  ? execFileSync("git", ["show", `${sourceRef}:lib/railsData.js`], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 })
   : readFileSync(new URL("../lib/railsData.js", import.meta.url), "utf8");
 const poolStart = railsDataSource.indexOf("async function buildCreatorsPool");
 const poolEnd = railsDataSource.indexOf("async function buildSummerPool", poolStart);

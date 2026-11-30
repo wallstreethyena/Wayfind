@@ -1,0 +1,291 @@
+#!/usr/bin/env node
+// Matching, the $20 cap, cache-only reads, and the default-off flag.
+import { readFileSync } from "node:fs";
+import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
+import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
+import { runBuzzRound } from "../lib/grokBuzzServer.js";
+import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
+import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS } from "../lib/paidGrok.js";
+import { OPENAI_SKU } from "../lib/paidOpenAi.js";
+
+let failed = 0, passed = 0;
+const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("test-grok-buzz: FAIL — " + msg); } };
+
+const post = "https://x.com/florida/status/1234567890";
+const addr = "100 Beach St, Clearwater, FL 33755";
+const maps = "https://www.google.com/maps/search/?api=1&query=Clearwater%20Beach";
+const place = (id, town, extra = {}) => ({
+  placeId: id, name: extra.name || "Clearwater Beach", locality: town, postal_city: town,
+  photo: "/brand/beach.jpg", address: addr, mapsUrl: maps, href: "/p/" + id, ...extra,
+});
+const ids = ["ChIJbeach000000000000001", "ChIJbeach000000000000002", "ChIJbeach000000000000003"];
+const places = ids.map((id, i) => place(id, "Clearwater", { name: "Beach " + (i + 1) }));
+
+ok(!grokBuzzEnabled({}) && !grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "true" }) && grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "1" }), "the buzz flag is exact 1");
+ok(!grokBuzzOpenAiEnabled({}) && !grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "true" }) && grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "1" }), "the OpenAI buzz flag is exact 1 and off by default");
+ok(openaiTrendsCap({}) === 300 && openaiTrendsCap({ OPENAI_TRENDS_MONTHLY_CAP: "20" }) === 20 && openaiTrendsCap({ OPENAI_TRENDS_MONTHLY_CAP: "0" }) === 300 && openaiTrendsCap({ OPENAI_TRENDS_MONTHLY_CAP: "nope" }) === 300, "the OpenAI trend cap defaults to 300 and ignores a bad override");
+ok(grokSpendCapCents({}) === 2000 && grokSpendCapCents({ XAI_MONTHLY_SPEND_CAP_USD: "10" }) === 1000 && grokSpendCapCents({ XAI_MONTHLY_SPEND_CAP_USD: "25" }) === null, "the dollar cap defaults to $20 and refuses more than $20");
+ok(citationUrl(post) === post && citationUrl("https://evil.example/x") === "", "only real X status links count");
+
+const report = {
+  matches: [
+    { placeId: ids[0], town: "Clearwater", kind: "place", note: "Busy weekend", posts: [post] },
+    { placeId: ids[1], town: "Tampa", kind: "place", note: "Wrong city", posts: [post] },
+    { placeId: ids[2], town: "Clearwater", kind: "place", note: "Crowded", posts: [post] },
+    { placeId: "ChIJnot-a-wayfind-place", town: "Miami", kind: "place", note: "Invented", posts: [post] },
+    { placeId: ids[0], town: "Clearwater", kind: "place", note: "again", posts: [post] },
+  ],
+  unseen: [{ name: "New Pier Cafe", town: "St Petersburg", note: "Lines down the block", posts: [post, "https://evil.example/a"] }],
+  alerts: [{ placeId: ids[0], town: "Clearwater", issue: "closed", note: "Posts say the gate is shut", posts: [post] }],
+};
+const thin = settleBuzz(report, { places, events: [], recommendedIds: [ids[0]], pendingTitles: [], pendingRoom: 3 });
+ok(thin.items.length === 2 && thin.items.every((item) => item.town === "Clearwater") && !thin.visible, "a wrong town and an unknown id never become cards, and two matches stay hidden");
+ok(!thin.items.some((item) => item.placeId === "ChIJnot-a-wayfind-place"), "an unknown place id is not a card");
+const fullPlaces = [...places, place("ChIJbeach000000000000004", "Clearwater", { name: "Beach 4" })];
+const full = settleBuzz({
+  ...report,
+  matches: [...report.matches, { placeId: "ChIJbeach000000000000004", town: "Clearwater", kind: "place", note: "Sunset", posts: [post] }],
+}, { places: fullPlaces, events: [], recommendedIds: [ids[0]], pendingTitles: [], pendingRoom: 3 });
+ok(full.visible && full.items.length === 3 && full.items[0].placeId === ids[0], "three exact Clearwater matches can show, in source order");
+ok(full.proposals.length === 2 && full.proposals.every((p) => p.status === "pending" && p.to === "owner"), "a new place and a closure are pending proposals");
+ok(full.proposals.some((p) => p.body.includes(post)) && full.proposals.some((p) => p.title.startsWith("New on X")), "proposals keep the real post link and do not add the place");
+ok(!full.proposals.some((p) => /paid|sponsor/i.test(p.body)), "proposals do not sell rank");
+const noPhoto = settleBuzz({
+  matches: fullPlaces.map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "x", posts: [post] })),
+}, { places: fullPlaces.map((row, i) => i < 2 ? { ...row, photo: "" } : row), events: [], recommendedIds: [], pendingRoom: 0 });
+ok(!noPhoto.items.some((item) => !item.photo) && noPhoto.items.length === 2 && !noPhoto.visible, "a match without a photo is left off, and the rail hides under the minimum");
+ok(BUZZ_MIN_ITEMS === 3, "the minimum is 3");
+const cached = recheckBuzz([{ ...full.items[0], photo: "/api/photo?ref=spend" }, full.items[1], full.items[2]]);
+ok(!cached.visible && cached.items.length === 2, "a cached item with a live photo fetch is not shown");
+
+let cacheReads = 0;
+const off = await readBuzzForPage({ env: {}, loadCache: async () => { cacheReads++; return { items: full.items }; } });
+ok(!off.visible && off.reason === "disabled" && cacheReads === 0, "flag off does not read the cache");
+const on = await readBuzzForPage({ env: { WAYFIND_GROK_BUZZ_ENABLED: "1" }, loadCache: async () => ({ items: full.items }) });
+ok(on.visible && on.items.length === 3, "flag on serves the cached items and does not call xAI");
+
+let searched = 0;
+const skipped = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "0", WAYFIND_GROK_ENABLED: "1" },
+  search: async () => { searched++; return { ok: true, text: "{}" }; },
+});
+ok(skipped.skipped === "disabled" && searched === 0, "the cron does not call Grok while the flag is off");
+
+const saved = [];
+const proposals = [];
+const ran = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-29",
+  search: async (body) => {
+    searched++;
+    ok(body.model === "grok-4.3" && body.max_tool_calls === GROK_SEARCH_MAX_TOOL_CALLS && body.tools.length === 1 && body.tools[0].type === "x_search" && body.tools[0].enable_image_understanding === false, "the cron asks for one small X search and no image understanding");
+    ok(!JSON.stringify(body).includes("web_search"), "the cron does not enable web search");
+    return { ok: true, text: JSON.stringify({
+      matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+      unseen: [{ name: "New Pier Cafe", town: "St Petersburg", note: "Lines", posts: [post] }],
+      alerts: [],
+    }) };
+  },
+  loadPlaces: async () => fullPlaces.slice(0, 3),
+  loadEvents: async () => [],
+  loadRecommendedIds: async () => [],
+  loadPending: async () => ({ titles: [], room: 3 }),
+  saveCache: async (items) => { saved.push(items); },
+  saveProposal: async (p) => { proposals.push(p); return { ok: true }; },
+});
+ok(ran.ok && ran.visible && saved.length === 1 && saved[0].items.length === 3 && saved[0].comparison.mode === "grok_only" && proposals.length === 1 && proposals[0].status === "pending", "a good round caches three matches and files one pending proposal");
+ok(saved[0].items.every((item) => !("scores" in item) && !("openai" in item)) && saved[0].scores[ids[0]].grok.relevant === true && saved[0].scores[ids[0]].openai === null, "Grok-only cache stores Grok's relevance and does not put scores on the public items");
+
+const agree = combineBuzzAgreement(full.items, { mode: "scored", scores: [
+  { placeId: full.items[0].placeId, relevant: true, score: 20 },
+  { placeId: full.items[1].placeId, relevant: true, score: 99 },
+  { placeId: full.items[2].placeId, relevant: true, score: 40 },
+  { placeId: "ChIJnot-a-wayfind-place", relevant: true, score: 100 },
+]});
+ok(agree.visible && agree.items.map((item) => item.placeId).join() === full.items.map((item) => item.placeId).join(), "when both agree, the rail shows Grok's order");
+ok(!agree.items.some((item) => item.placeId === "ChIJnot-a-wayfind-place") && !agree.scores["ChIJnot-a-wayfind-place"], "OpenAI cannot add a place that is not already a Grok match");
+const disagree = combineBuzzAgreement(full.items, { mode: "scored", scores: [
+  { placeId: full.items[0].placeId, relevant: true, score: 80 },
+  { placeId: full.items[1].placeId, relevant: false, score: 95 },
+  { placeId: full.items[2].placeId, relevant: true, score: 70 },
+]});
+ok(!disagree.items.some((item) => item.placeId === full.items[1].placeId) && disagree.comparison.agreed === 2 && disagree.comparison.disagreed === 1, "a place the models disagree on is hidden");
+ok(disagree.scores[full.items[1].placeId].grok.relevant === true && disagree.scores[full.items[1].placeId].openai.relevant === false, "the cache keeps both models' scores for a disagreement");
+const bare = { ...full.items[0], placeId: "ChIJno-citations", citations: [] };
+ok(combineBuzzAgreement([bare], { mode: "scored", scores: [{ placeId: bare.placeId, relevant: true, score: 100 }] }).items.length === 0, "OpenAI cannot add a place that has no X citation");
+ok(combineBuzzAgreement([bare], { mode: "off" }).items.length === 0, "a citation-less row is not a card when OpenAI is off");
+const cappedRail = combineBuzzAgreement(full.items, { mode: "capped" });
+const offRail = combineBuzzAgreement(full.items, { mode: "off" });
+ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
+ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
+
+const judged = [];
+const mixedSaved = [];
+const mixed = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
+  today: () => "2026-11-29",
+  search: async () => ({ ok: true, text: JSON.stringify({
+    matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", text: "The line is down the block", posts: [post] })),
+    unseen: [],
+    alerts: [],
+  }) }),
+  loadPlaces: async () => fullPlaces.slice(0, 3),
+  loadEvents: async () => [],
+  loadRecommendedIds: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  scoreOpenAi: async ({ items, candidates }) => {
+    judged.push({ items, candidates });
+    return { mode: "scored", scores: [
+      { placeId: items[0].placeId, relevant: true, score: 80 },
+      { placeId: items[1].placeId, relevant: false, score: 90 },
+      { placeId: items[2].placeId, relevant: true, score: 70 },
+      { placeId: "ChIJnot-a-wayfind-place", relevant: true, score: 99 },
+    ] };
+  },
+  saveCache: async (payload) => { mixedSaved.push(payload); },
+  saveProposal: async () => ({ ok: true }),
+});
+ok(judged.length === 1 && judged[0].candidates.length === 3 && judged[0].candidates.every((row) => row.posts[0] === post && row.text === "The line is down the block") && !judged[0].candidates.some((row) => row.placeId === "ChIJnot-a-wayfind-place"), "OpenAI is shown the cached post text and only Wayfind matches");
+ok(!mixed.visible && mixedSaved.length === 1 && mixedSaved[0].items.length === 2 && !mixedSaved[0].items.some((item) => item.placeId === ids[1] || item.placeId === "ChIJnot-a-wayfind-place"), "a scored round publishes only the places both models accept");
+ok(mixedSaved[0].comparison.mode === "both" && mixedSaved[0].comparison.agreed === 2 && mixedSaved[0].comparison.disagreed === 1, "the saved comparison counts agreements and disagreements");
+
+const cappedSaved = [];
+const cappedRound = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
+  today: () => "2026-11-29",
+  search: async () => ({ ok: true, text: JSON.stringify({
+    matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+    unseen: [], alerts: [],
+  }) }),
+  loadPlaces: async () => fullPlaces.slice(0, 3),
+  loadEvents: async () => [],
+  loadRecommendedIds: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  scoreOpenAi: async () => ({ mode: "capped", reason: "capped", scores: [] }),
+  saveCache: async (payload) => { cappedSaved.push(payload); },
+  saveProposal: async () => ({ ok: true }),
+});
+ok(cappedRound.visible && cappedSaved.length === 1 && cappedSaved[0].items.length === 3 && cappedSaved[0].comparison.mode === "grok_only", "when OpenAI is capped the cron keeps the Grok rail");
+
+const failedSaved = [];
+const failedRound = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
+  today: () => "2026-11-29",
+  search: async () => ({ ok: true, text: JSON.stringify({
+    matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+    unseen: [], alerts: [],
+  }) }),
+  loadPlaces: async () => fullPlaces.slice(0, 3),
+  loadEvents: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  scoreOpenAi: async () => { throw new Error("down"); },
+  saveCache: async (payload) => { failedSaved.push(payload); },
+  saveProposal: async () => ({ ok: true }),
+});
+ok(failedRound.ok && !failedRound.visible && failedSaved.length === 0, "a failed OpenAI call does not publish while scoring is switched on");
+
+let openaiCalls = 0;
+const openaiOff = await scoreBuzzWithOpenAi({
+  candidates: [{ placeId: ids[0], posts: [post] }],
+  env: {},
+  request: async () => { openaiCalls++; return new Response("{}", { status: 200 }); },
+});
+ok(openaiOff.mode === "off" && openaiCalls === 0, "OpenAI off does not call the model");
+const accountBlocked = await scoreBuzzWithOpenAi({
+  candidates: [{ placeId: ids[0], name: "Beach 1", town: "Clearwater", posts: [post] }],
+  env: { WAYFIND_GROK_BUZZ_OPENAI: "1", OPENAI_MONTHLY_REQUEST_CAP: "10" },
+  key: "sk-test-buzz-openai",
+  readUsed: async (sku) => { ok(sku === OPENAI_SKU, "the account cap reads the shared OpenAI ledger"); return 10; },
+  breaker: async () => null,
+  request: async () => { openaiCalls++; return new Response("{}", { status: 200 }); },
+});
+ok(accountBlocked.mode === "capped" && accountBlocked.reason === "account_cap" && openaiCalls === 0, "a used-up OpenAI account cap does not call the model");
+const missingAccount = await scoreBuzzWithOpenAi({
+  candidates: [{ placeId: ids[0], posts: [post] }],
+  env: { WAYFIND_GROK_BUZZ_OPENAI: "1", OPENAI_MONTHLY_REQUEST_CAP: "nope" },
+  key: "sk-test-buzz-openai",
+  readUsed: async () => 0,
+  breaker: async () => null,
+  request: async () => { openaiCalls++; return new Response("{}", { status: 200 }); },
+});
+ok(missingAccount.mode === "capped" && openaiCalls === 0, "a missing OpenAI account cap does not call the model");
+const laneBlocked = await scoreBuzzWithOpenAi({
+  candidates: [{ placeId: ids[0], name: "Beach 1", town: "Clearwater", posts: [post] }],
+  env: { WAYFIND_GROK_BUZZ_OPENAI: "1", OPENAI_MONTHLY_REQUEST_CAP: "400", OPENAI_TRENDS_MONTHLY_CAP: "12" },
+  key: "sk-test-buzz-openai",
+  readUsed: async () => 0,
+  breaker: async () => null,
+  request: async (req, lane) => {
+    ok(lane.sku === "openai_trends" && lane.cap === 12, "the buzz lane is openai_trends with its own cap");
+    ok(!/x_search|api\.x\.ai/.test(JSON.stringify(req.body)), "the OpenAI request is not an X search");
+    ok(/Ranking is not for sale/.test(req.body.messages[0].content), "the scorer is told ranking is not for sale");
+    return new Response(JSON.stringify({ error: "openai_request_blocked", reason: "monthly_request_cap_reached_or_ledger_unavailable" }), { status: 503, headers: { "content-type": "application/json" } });
+  },
+});
+ok(laneBlocked.mode === "capped" && laneBlocked.reason === "capped", "a full openai_trends ledger stops the call and stays Grok-only");
+const parsed = await scoreBuzzWithOpenAi({
+  candidates: [{ placeId: ids[0], name: "Beach 1", town: "Clearwater", posts: [post] }],
+  env: { WAYFIND_GROK_BUZZ_OPENAI: "1", OPENAI_MONTHLY_REQUEST_CAP: "400" },
+  key: "sk-test-buzz-openai",
+  readUsed: async () => 0,
+  breaker: async () => null,
+  request: async () => new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({ scores: [
+      { placeId: ids[0], relevant: true, score: 80 },
+      { placeId: "ChIJnot-a-wayfind-place", relevant: true, score: 99 },
+    ] }) } }],
+  }), { status: 200, headers: { "content-type": "application/json" } }),
+});
+ok(parsed.mode === "scored" && parsed.scores[0].relevant === true && parsed.scores[0].score === 80 && parsed.scores.some((row) => row.placeId === "ChIJnot-a-wayfind-place"), "an OpenAI chat body becomes scores, including an extra id the combiner drops");
+ok(/Ranking is not for sale/.test(trendPrompt([]).system) && !/x_search/.test(trendPrompt([]).system), "the trend prompt refuses a paid rank and does not search X");
+
+const dirty = full.items.map((item) => ({ ...item, openai: { relevant: true }, scores: { secret: 1 } }));
+const shown = await readBuzzForPage({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1" },
+  loadCache: async () => ({ items: dirty, scores: { secret: 1 }, comparison: { agreed: 3, disagreed: 0, mode: "both", reason: "scored" } }),
+});
+ok(shown.visible && !("comparison" in shown) && shown.items.every((item) => !("openai" in item) && !("scores" in item)), "the public reader returns cards only, not model scores");
+const cmp = await readBuzzComparison({ loadCache: async () => ({ comparison: { agreed: 2, disagreed: 1, mode: "both", reason: "scored" } }) });
+ok(cmp && cmp.agreed === 2 && cmp.disagreed === 1 && cmp.mode === "both", "the owner comparison is the cached counts");
+ok(await readBuzzComparison({ loadCache: async () => { throw new Error("down"); } }) === null, "a cache miss does not invent a comparison");
+
+const page = readFileSync(new URL("../app/buzzing/page.js", import.meta.url), "utf8");
+const api = readFileSync(new URL("../app/api/buzzing/route.js", import.meta.url), "utf8");
+const reader = readFileSync(new URL("../lib/grokBuzzRead.js", import.meta.url), "utf8");
+ok(!/paidGrok|api\.x\.ai|paidOpenAi|api\.openai\.com/.test(page + api + reader), "the page and its reader never call xAI or OpenAI");
+ok(/wf_grok_buzz/.test(reader), "the reader loads the buzz cache");
+const scorer = readFileSync(new URL("../lib/grokBuzzOpenAi.js", import.meta.url), "utf8");
+const server = readFileSync(new URL("../lib/grokBuzzServer.js", import.meta.url), "utf8");
+const boardRoute = readFileSync(new URL("../app/api/command-center/ai-board/route.js", import.meta.url), "utf8");
+const boardUi = readFileSync(new URL("../app/command-center/AiBoard.js", import.meta.url), "utf8");
+ok(!/api\.openai\.com|api\.x\.ai|x_search/.test(scorer) && /paidOpenAiRequest/.test(scorer) && /openai_trends/.test(scorer), "OpenAI scoring spends only through the paid client");
+ok(/scoreBuzzWithOpenAi/.test(server) && !/api\.openai\.com/.test(server), "the cron scores through the OpenAI helper and not the raw API");
+const getBody = boardRoute.split("export async function GET(")[1] || "";
+ok(getBody.indexOf("requireOwner(") >= 0 && getBody.indexOf("requireOwner(") < getBody.indexOf("readBuzzComparison("), "the owner gate runs before the buzz comparison is read");
+ok(/buzzCompare/.test(boardUi) && /agreed/.test(boardUi) && /disagreed/.test(boardUi) && !/buzzCompare|openai_trends/.test(page), "agreement counts stay on the owner board");
+
+const searchKey = "xai-" + "c".repeat(24);
+for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
+process.env.WAYFIND_GROK_ENABLED = "1";
+process.env.WAYFIND_GATE = "open";
+process.env.XAI_API_KEY = searchKey;
+process.env.XAI_MONTHLY_REQUEST_CAP = "200";
+process.env.SUPABASE_URL = "https://ledger.test";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "svc";
+const calls = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  calls.push(String(url));
+  if (String(url).includes("wf_spend_take_n")) return new Response("false", { status: 200, headers: { "content-type": "application/json" } });
+  if (String(url).includes("wf_spend_refund")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
+  if (String(url).includes("wf_spend_take")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
+  throw new Error("xAI must not be called when the dollar cap is spent");
+};
+const blocked = await paidGrokXSearch({ apiKey: searchKey, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") });
+const blockedBody = await blocked.json();
+ok(blocked.status === 503 && blockedBody.reason === "monthly_spend_cap_reached_or_ledger_unavailable" && !calls.some((u) => u.includes("api.x.ai")), "X search stops when the $20 ledger is full");
+globalThis.fetch = realFetch;
+for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
+
+if (failed) { console.error(`test-grok-buzz: ${failed} failed, ${passed} passed`); process.exit(1); }
+console.log(`test-grok-buzz: OK (${passed} checks: match, cap, cache-only, flag off)`);
