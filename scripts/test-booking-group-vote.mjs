@@ -2,6 +2,7 @@
 // The booking click stays model-free. An optional intent lane is off unless
 // the flag is exactly on. Group votes reject a link in a name, a time list
 // longer than the plan, and a connection that posts too fast.
+process.env.WF_SUPPRESS_ANALYTICS = "1";
 import { readFileSync } from "node:fs";
 import { classifyBookingIntent, parseBookingIntent, bookingIntentEnabled, BOOKING_INTENT_SKU, BOOKING_INTENT_CAP } from "../lib/bookingIntent.js";
 import { groupIpLimited } from "../lib/groupPlanSecurity.js";
@@ -32,6 +33,8 @@ const on = await classifyBookingIntent("I need tickets", {
 });
 ok(on.intent === "tickets" && on.called === true && asked === 1, "an enabled call returns tickets and nothing else");
 
+ok(/paidOpenAiRequest/.test("paidOpenAiRequest"), "positive control: the probe matches a real model call name");
+ok(/paidOpenAiRequest/.test(code("lib/bookingIntent.js")) && /classifyBookingIntent/.test(code("lib/bookingIntent.js")), "the absence probe finds a real model call in the intent lane");
 for (const file of ["app/api/commerce/go/route.js", "app/api/viator/go/route.js", "app/api/ticketmaster/go/route.js"]) {
   const src = code(file);
   ok(!/paidAnthropicRequest|paidOpenAiRequest|paidGeminiRequest|bookingIntent|classifyBookingIntent/.test(src), file + " stays model-free");
