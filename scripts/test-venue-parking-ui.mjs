@@ -145,7 +145,9 @@ try {
   await page.getByText('Plan the return.',{exact:true}).waitFor();
   await page.setViewportSize({width:390,height:1000});
   await page.screenshot({path:'/tmp/wayfind-parking-mobile.png',fullPage:true});
-  await page.getByRole('button',{name:'All places 0'}).click();
+  const allPlaces=page.getByRole('button',{name:'All places',exact:true});
+  assert.equal((await allPlaces.innerText()).replace(/\s+/g,' ').trim(),'All places','a zero nearby count is not printed on All places');
+  await allPlaces.click();
   await page.getByRole('button',{name:'Parking',exact:true}).click();
   await page.getByRole('button',{name:'Show Closest Garage on the map'}).waitFor();
   assert.equal(await page.evaluate(()=>window.parkingCalls.length),1,'category toggles reuse session results');
@@ -153,7 +155,7 @@ try {
   await page.waitForFunction(()=>window.controller?.map.annotations.some(a=>a.title==='Second venue'));
   await page.getByRole('button',{name:'Parking',exact:true}).click();
   await page.waitForFunction(()=>window.pendingParking.length===1);
-  await page.getByRole('button',{name:'All places 0'}).click();
+  await page.getByRole('button',{name:'All places',exact:true}).click();
   await page.evaluate(()=>window.pendingParking.shift()());
   assert.equal(await page.locator('.wfev-parking').count(),0,'late results cannot reopen parking');
   assert.equal(await page.evaluate(()=>window.controller.map.annotations.length),1,'late result cannot add parking pins');
