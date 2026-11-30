@@ -58,7 +58,7 @@ export async function POST(req) {
         system,
         messages: [{ role: "user", content: JSON.stringify(facts) }],
       }),
-    });
+    }, { feature: "anthropic_local_report" });
     if (!r.ok) return Response.json({ error: true, report: null }, { status: 200 });
     const data = await r.json();
     let text = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();

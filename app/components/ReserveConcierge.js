@@ -1,5 +1,6 @@
 "use client";
-// Reserve concierge: Claude, in the same chat. One thread, used inside the Reserve sheet and inline in Boo / Santa.
+// Reserve concierge: one thread, used inside the Reserve sheet and inline in Boo / Santa.
+// The server picks the model. This file only renders the reply and the card.
 // Contract: docs/reserve-concierge-contract.md. Each turn POSTs /api/reserve/concierge; the server writes every
 // availability and booking sentence from database results, and a table is only ever created by a tap that posts to /api/reserve/book.
 //
@@ -21,11 +22,24 @@ import { trackReserve, savePendingReserve, clearPendingReserve } from "../../lib
 import { phoneGuestLine } from "../../lib/reservePhone/copy.js";
 
 const NAME_NEEDED = ["INVALID_NAME", "NAME_REQUIRED", "NEEDS_NAME", "PROFILE_REQUIRED", "NEEDS_PROFILE", "GUEST_NAME_REQUIRED"];
-const KEEP = ["booked", "requested", "cancelled", "phone_outcome", "agent_progress", "live_browser"]; // cards that stay in the thread after later messages
+const KEEP = ["booked", "requested", "cancelled", "phone_outcome", "agent_progress", "live_browser", "directions", "tickets"]; // cards that stay in the thread after later messages
 
 const safe = (fn) => { try { return fn(); } catch (e) { return undefined; } };
 const track = (name, props) => { safe(() => trackReserve(name, props)); };
 const partyWord = (n) => n + (n === 1 ? " person" : " people");
+
+export function RouteCard({ card }) {
+  const href = typeof card.href === "string" ? card.href : "";
+  const label = typeof card.label === "string" ? card.label : "";
+  const internal = href.startsWith("/api/");
+  const maps = href.startsWith("https://www.google.com/maps/");
+  if (!label || (!internal && !maps)) return null;
+  return (
+    <div data-reserve-card={card.type} style={box}>
+      <a data-reserve-route={card.type} href={href} target="_blank" rel="noreferrer" style={linkBtn}>{label}</a>
+    </div>
+  );
+}
 
 function greeting(name) {
   return name ? "What day and time for " + name + ", and how many people?" : "Which restaurant, what day and time, and how many people?";
@@ -759,6 +773,8 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
       case "signin": return <SigninCard onSignedIn={() => { clearPendingReserve(); afterSignIn(); }} place={pl} />;
       case "choose": return <ChooseCard card={c} busy={busy} onChoose={choose} />;
       case "dates": return <DatesCard card={c} busy={busy} onPick={(o) => { if (!busyRef.current) { push({ role: "user", text: o.label }); convo.current.push({ role: "user", content: o.label }); runTurn(); } }} />;
+      case "directions":
+      case "tickets": return <RouteCard card={c} />;
       case "alternatives": return (
         <div data-reserve-card="alternatives">
           {c.contact && c.contact.url ? <a data-reserve-contact="1" href={c.contact.url} style={{ ...linkBtn, margin: "0 0 10px" }}>{c.contact.label}</a> : null}
