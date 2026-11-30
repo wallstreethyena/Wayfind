@@ -56,6 +56,9 @@ assert.equal(sponsoredCount("halloween-in-florida"), 1, "halloween hub drops the
 const fall = SEASONAL_SEARCH_HUBS[0];
 assert.ok(seasonalSearchSections(fall, "2026-11-30")[0].links.some((l) => l.href.includes("fall-festivals")));
 assert.ok(!seasonalSearchSections(fall, "2026-12-01")[0].links.some((l) => l.href.includes("fall-festivals")));
+const fallLinksOnNov30 = seasonalSearchSections(fall, "2026-11-30").flatMap((section) => section.links);
+assert.ok(!fallLinksOnNov30.some((link) => link.href === "/guides/florida-thanksgiving-weekend-2026"), "Thanksgiving weekend guide leaves the fall hub on November 30");
+assert.ok(!fallLinksOnNov30.some((link) => link.href === "/guides/fall-events-orlando-2026"), "Orlando fall guide leaves the fall hub on November 30");
 assert.ok(seasonalHubsForGuide("florida-holiday-nights-out-2026").some((h) => h.slug === "christmas-in-florida"));
 assert.equal(seasonalHubsForGuide("unrelated-guide").length, 0);
 const sitemap = readFileSync("app/sitemap.js", "utf8");

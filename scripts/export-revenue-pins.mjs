@@ -34,6 +34,6 @@ const gaps = unmappedSellableEvents(data.datasets.events).map((c) => ({
   state: 'unmapped_sellable_event',
 }));
 writeFileSync(output, JSON.stringify({ snapshot_sha256: createHash('sha256').update(raw).digest('hex'),
-  source_sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), pins, gaps }, null, 2), { flag: 'wx' });
+  source_sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim(), pins, gaps }, null, 2), { flag: 'wx' });
 console.log(`Exported ${pins.length} current-code pin references; rendered-surface eligibility remains unverified.`);
 if (gaps.length) console.log(`WARNING: ${gaps.length} sellable event(s) with no affiliate mapping: ${gaps.map((g) => g.entity_id).join(', ')}`);

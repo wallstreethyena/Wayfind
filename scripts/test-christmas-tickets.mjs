@@ -86,6 +86,8 @@ const reviewedResaleListings = christmasBrowseListings([], "2026-11-06");
 
 for (const fixture of resalePerformances) {
   const event = base({ ...fixture, state: "FL", event_status: "scheduled", official_event_url: fixture.official_ticket_url });
+  // Same clock as the secondary check. The default clock is the real day, and
+  // the Nov 29 Carol resale stops on Nov 30, which would swap the primary.
   const primary = ticketAction(event, new Map(), TODAY);
   const action = secondaryEventTicketAction(event, { today: TODAY, primaryAction: primary });
   const url = new URL(action.href, "https://www.gowayfind.com");

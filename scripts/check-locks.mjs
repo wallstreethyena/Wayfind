@@ -15,7 +15,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 const LOCKS_FILE = "LOCKS.md";
-const sh = (c) => { try { return execSync(c, { encoding: "utf8" }).trim(); } catch { return ""; } };
+const sh = (c) => { try { return execSync(c, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim(); } catch { return ""; } };
 
 function parseLocks(text) {
   return String(text || "").split("\n")

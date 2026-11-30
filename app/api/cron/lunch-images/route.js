@@ -58,7 +58,7 @@ async function matchesDish(imageUrl, restaurant, mustTry, key) {
         { type: "text", text: `Restaurant: ${restaurant}\nMust-try recommendation: ${mustTry}\nDoes this photograph show that specific item?` },
       ] }],
     }),
-  });
+  }, { feature: "anthropic_lunch_images" });
   if (!response.ok) return null;
   const payload = await response.json();
   const text = payload?.content?.[0]?.text || "";

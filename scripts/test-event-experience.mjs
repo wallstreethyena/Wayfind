@@ -8,7 +8,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { eventOverviewCopy } from '../lib/eventOverviewCopy.js';
+import { eventOverviewCopy, providerEventStoryCopy } from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
 import { eventDatesLabel } from '../lib/eventOccurrences.js';
@@ -51,7 +51,7 @@ function page(file) {
   websiteUrl:()=> 'https://www.universalorlando.com',websiteHost:()=> 'universalorlando.com',safeUrl:()=>null,SITE_URL:'https://www.gowayfind.com',
   eventPairings:async()=>Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),
   cachedEventPairings:async()=>({places:Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),unavailable:false}),pairingHref:()=>'/p/fixture',clockLabel:()=>null,
-  eventSocialPosts:()=>social,eventOverviewCopy,
+  eventSocialPosts:()=>social,eventOverviewCopy,providerEventStoryCopy,
   PLATFORM:{instagram:{label:"Instagram",color:"#E1306C"}},
   eventDetailTicketAction:()=>curated?.is_free?null:{kind:'affiliate',href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
   eventTicketCta:()=>curated?.is_free?null:{href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
@@ -111,6 +111,23 @@ function assertShellOrder(html,label){
 }
 function photoCount(html){return (html.match(/class="wf-event-photo(?: [^"]+)?"/g)||[]).length;}
 let checks=0;
+{
+ const repeated = "Local makers fill the covered courtyard.";
+ const notes = "Doors open at 7 p.m. " + repeated + " Bring a light jacket.";
+ assert.deepEqual(providerEventStoryCopy({whyGo:repeated,bestFor:"Friends looking for a relaxed night",expect:"Free water at the south entrance."},notes),
+   {bestFor:"Friends looking for a relaxed night",expect:"Free water at the south entrance."});
+ assert.deepEqual(providerEventStoryCopy({whyGo:repeated,bestFor:repeated,expect:repeated},""),{whyGo:repeated});
+ assert.deepEqual(providerEventStoryCopy({whyGo:repeated},notes),{});
+ assert.deepEqual(providerEventStoryCopy(null,notes),{});
+ assert.deepEqual(providerEventStoryCopy({expect:"Free parking beside the south entrance."},"Parking beside the south entrance."),
+   {expect:"Free parking beside the south entrance."});
+ event={...fixture,description:longReason};
+ const rendered=renderToStaticMarkup(await live({params:{city:"sarasota",slug:"fixture"}}));
+ assert.equal(rendered.split(longReason).length-1,1,"provider copy repeated in organizer notes only appears once");
+ assert.match(rendered,/What to know/,"provider detail retains useful distinct story fields");
+ assert.match(rendered,/Organizer notes/,"provider detail retains original organizer notes");
+ checks+=8;
+}
 // EventWhere's admission and displayed-score order are real, not a null leaf.
 // The provider/map leaves record the ONE array sent to both card and pin views.
 const where=page('app/components/EventWhere.js');

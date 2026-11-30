@@ -60,7 +60,8 @@ export default async function Page({ params }) {
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   return <div className={styles.page} data-spring-break-region={region.id}>
     <CommerceClickBeacon surface={SPRING_BREAK_SURFACE} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([itemList, breadcrumbs]).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     <GuideArticleHero title={region.title} description={summary(region, view.cards)} category="Spring break" region={region.label} image={hero}
       backHref={SPRING_BREAK_HUB_PATH} backLabel="All of Florida" jumpHref="#season-listings" jumpLabel="See spring break events"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />} />
