@@ -105,6 +105,9 @@ export const config = {
     // Full same-origin + per-IP protection, like the other model routes.
     "/api/plan-my-day",
     "/api/reviews/summary",
+    // Area trends (lib/localTrends.js): metered OpenAI search, same-origin only.
+    // Off unless WAYFIND_LOCAL_TRENDS=on. Founder approval before that switch.
+    "/api/trends/local",
     "/api/local/report",
     // Buzz hero (v6.56): metered Anthropic proxy for the trending why-line.
     "/api/buzz/why",
