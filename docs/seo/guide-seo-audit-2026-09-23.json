@@ -7348,7 +7348,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/black-point-wildlife-drive-merritt-island.jpg; 1200x900; Peterwchen; CC BY-SA 4.0."
+          "evidence": "/guides/field-notes/black-point-wildlife-drive-merritt-island-wading-birds.jpg; 1280x853; Rusty Clark; CC BY 2.0."
         },
         "representative_image": {
           "status": "pass",
@@ -7356,7 +7356,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1200x900 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -7591,7 +7591,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/gainesville-hawthorne-state-trail-boulware-springs.jpg; 1280x960; Ebyabe; CC BY-SA 3.0."
+          "evidence": "/guides/field-notes/gainesville-boulware-springs-water-works.jpg; 1280x853; Ebyabe; CC BY-SA 3.0."
         },
         "representative_image": {
           "status": "pass",
@@ -7599,7 +7599,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1280x960 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "unknown",
@@ -7834,7 +7834,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/st-augustine-lighthouse-with-kids.jpg; 1280x1700; Maryamarce; CC BY-SA 4.0."
+          "evidence": "/guides/field-notes/st-augustine-lighthouse-tower.jpg; 1280x853; Josh Hallett; CC BY 2.0."
         },
         "representative_image": {
           "status": "pass",
@@ -7842,7 +7842,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1280x1700 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
