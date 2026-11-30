@@ -307,5 +307,38 @@ ok(role.length <= 300 && role.length > 0, "the lane role fits the owns column");
 const boardReq = boardGrokRequest({ system: "rules", user: "board" }, KEY);
 ok(!JSON.stringify(boardReq.body).includes("x_search") && !("tools" in boardReq.body), "boardGrokRequest has no search tool");
 
+// Failed xAI chat completions refund both 1 request grant and the 2-cent reserve.
+await withEnv(base, async () => {
+  const refunds = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.includes("/rest/v1/rpc/wf_spend_take_n")) return jsonResponse(true);
+    if (target.includes("/rest/v1/rpc/wf_spend_refund")) { refunds.push(JSON.parse(init.body)); return jsonResponse(true); }
+    if (target.includes("/rest/v1/rpc/wf_spend_take")) return jsonResponse(true);
+    if (target === "https://api.x.ai/v1/chat/completions") return jsonResponse({ error: "server_error" }, 500);
+    throw new Error("unexpected target: " + target);
+  };
+  const r = await paidGrokRequest({ model: "grok-4.3", apiKey: KEY, body: goodBody });
+  const reqRefund = refunds.filter((x) => x.p_sku === "xai_requests").reduce((a, x) => a + x.p_n, 0);
+  const centRefund = refunds.filter((x) => x.p_sku === "xai_usd_cents").reduce((a, x) => a + x.p_n, 0);
+  ok(r.status === 500 && reqRefund === 1 && centRefund === 2, "an HTTP 500 from xAI chat completions refunds both 1 request and 2 cents");
+});
+
+await withEnv(base, async () => {
+  const refunds = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.includes("/rest/v1/rpc/wf_spend_take_n")) return jsonResponse(true);
+    if (target.includes("/rest/v1/rpc/wf_spend_refund")) { refunds.push(JSON.parse(init.body)); return jsonResponse(true); }
+    if (target.includes("/rest/v1/rpc/wf_spend_take")) return jsonResponse(true);
+    if (target === "https://api.x.ai/v1/chat/completions") throw new Error("network down");
+    throw new Error("unexpected target: " + target);
+  };
+  const r = await paidGrokRequest({ model: "grok-4.3", apiKey: KEY, body: goodBody });
+  const reqRefund = refunds.filter((x) => x.p_sku === "xai_requests").reduce((a, x) => a + x.p_n, 0);
+  const centRefund = refunds.filter((x) => x.p_sku === "xai_usd_cents").reduce((a, x) => a + x.p_n, 0);
+  ok(r.status === 503 && reqRefund === 1 && centRefund === 2, "a thrown network error on xAI chat completions refunds both 1 request and 2 cents");
+});
+
 if (failed) { console.error(`test-grok-board: ${failed} failed, ${passed} passed`); process.exit(1); }
 console.log(`test-grok-board: OK (${passed} checks: key, switch, cap, mocked xAI, spend grant)`);
