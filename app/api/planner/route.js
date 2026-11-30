@@ -47,6 +47,8 @@ import { fetchCurrentWeather } from "../../../lib/plannerWeather.js";
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek } from "../../../lib/nowContext.js";
 import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
+import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
+import { withGrokBuzzCatalog } from "../../../lib/planMyDay.js";
 import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
 import {
   getPublishedChristmasResearchRows,
@@ -196,6 +198,12 @@ async function runOwnedSearchQuery(q, originPoint) {
   }
 }
 
+async function buzzRowsFor(city) {
+  const name = String(city || "").trim();
+  if (!name) return [];
+  try { return await buzzCatalogForCity(name); } catch { return []; }
+}
+
 async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null } = {}) {
   const origin = parsed.destination
     ? { lat: parsed.destination.lat, lng: parsed.destination.lng }
@@ -261,7 +269,8 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     { sourceKind: "user_saved", items: Array.isArray(savedPlaces) ? savedPlaces.slice(0, 24) : [] },
   ];
 
-  return buildGroundedCandidatePool(rawGroups, {
+  const buzzRows = await buzzRowsFor(parsed.destination && parsed.destination.name);
+  return buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
     destination: parsed.destination,
     maxRadiusKm: sameDay ? 16 : 58,
     today: sameDay?.date || today,
@@ -376,7 +385,8 @@ async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { p
     { sourceKind: "user_saved", items: Array.isArray(savedPlaces) ? savedPlaces.slice(0, 24) : [] },
   ];
 
-  return buildGroundedCandidatePool(rawGroups, {
+  const buzzRows = await buzzRowsFor(draftParsed.destination && draftParsed.destination.name);
+  return buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
     destination: draftParsed.destination,
     maxRadiusKm: 58,
   });
@@ -580,7 +590,8 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   ];
   // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
-  const candidates = buildGroundedCandidatePool(rawGroups, { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
+  const buzzRows = await buzzRowsFor(area.name);
+  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
     .map((c) => withVerifiedHours(c, nowMs));
   const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when });
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, closedSkipped: ranked.closedSkipped });
