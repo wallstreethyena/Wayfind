@@ -86,7 +86,7 @@ const reviewedResaleListings = christmasBrowseListings([], "2026-11-06");
 
 for (const fixture of resalePerformances) {
   const event = base({ ...fixture, state: "FL", event_status: "scheduled", official_event_url: fixture.official_ticket_url });
-  const primary = ticketAction(event);
+  const primary = ticketAction(event, new Map(), TODAY);
   const action = secondaryEventTicketAction(event, { today: TODAY, primaryAction: primary });
   const url = new URL(action.href, "https://www.gowayfind.com");
   ok(action.label === "Check " + fixture.label + " resale tickets" && action.product === "resale-performance"
