@@ -3,7 +3,7 @@
 // stubbed network (zero spend, hermetic) and proves the 2026-11-13 host chat
 // contract:
 //   - a visitor with no city gets ONE in-character model reply (OpenAI for
-//     Santa and Anthropic for the other hosts), cleaned of dashes;
+//     Santa and for the other hosts), cleaned of dashes;
 //   - the shared spend gate blocks both providers when shut, and each host
 //     uses its own metered lane when open;
 //   - when the model is unavailable the reply is a hand written in-character
@@ -111,9 +111,9 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
 
   resetCalls();
   const booOpen = await post({ message: "hey boo", voice: "boo" });
-  ok(booOpen.json.source === "claude" && net.openai.length === 0 && net.anthropic === 1
-    && net.ledger.length === 2 && net.ledger[0].p_sku === "anthropic_requests" && net.ledger[0].p_cap === 5
-    && net.ledger[1].p_sku === "anthropic_planner" && net.ledger[1].p_cap === 5, "Boo still uses exactly one Anthropic call, the shared grant, and an attribution row for the planner");
+  ok(booOpen.json.source === "openai" && net.openai.length === 1 && net.anthropic === 0
+    && net.ledger.length === 1 && net.ledger[0].p_sku === "openai_itinerary" && net.ledger[0].p_cap === 500,
+    "Boo uses one OpenAI itinerary grant (cap 500, under $2) and no Claude call");
 }
 
 // 3. Santa still requires a budget and the ledger's permission.
@@ -143,21 +143,39 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
 // 5. Provider failure (billing): one attempt, labelled with the failure kind, no retry.
 {
   resetCalls();
-  net.anthropicReply = () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }), { status: 400, headers: { "content-type": "application/json" } });
+  net.openaiReply = () => new Response(JSON.stringify({ error: { message: "Your credit balance is too low to access the OpenAI API." } }), { status: 400, headers: { "content-type": "application/json" } });
   const r = await post({ message: "hello there", voice: "boo" });
   ok(r.json.source === "deterministic" && /billing|quota|http_error/.test(String(r.json.fallbackReason)), `provider failure: labelled with its kind (got ${r.json.fallbackReason})`);
   ok(plannerPersona("boo").clarifyCity.includes(r.json.reply), "provider failure: Boo answers in Boo's voice");
-  ok(net.anthropic === 1, `provider failure: exactly one attempt, no retry (got ${net.anthropic})`);
+  ok(net.openai.length === 1 && net.anthropic === 0, `provider failure: exactly one OpenAI attempt, no Claude call (got openai ${net.openai.length}, claude ${net.anthropic})`);
 }
 
-// 5b. Boo's billing breaker stops its retries while Santa's provider remains available.
+// 5b. A billing failure opens the shared OpenAI breaker, so neither host retries.
 {
   resetCalls();
   const r = await post({ message: "still there?", voice: "boo" });
-  ok(r.json.fallbackReason === "breaker_open" && net.anthropic === 0, `breaker open: no retry storm, labelled breaker_open (got ${r.json.fallbackReason}, ${net.anthropic} calls)`);
+  ok(r.json.fallbackReason === "breaker_open" && net.openai.length === 0 && net.anthropic === 0, `breaker open: no retry storm, labelled breaker_open (got ${r.json.fallbackReason}, openai ${net.openai.length})`);
   net.openaiReply = openAiReply("Ho ho! Which Florida city, and what dates?");
   const santaOpen = await post({ message: "still there?", voice: "santa" });
-  ok(santaOpen.json.source === "openai" && net.openai.length === 1 && net.anthropic === 0, "Boo's breaker does not block Santa's separate provider");
+  ok(santaOpen.json.source === "deterministic" && santaOpen.json.fallbackReason === "breaker_open" && net.openai.length === 0, "Santa shares the OpenAI account, so the same breaker stops Santa too");
+}
+
+// 5c. Claude check is off unless WAYFIND_PLANNER_CLAUDE_CHECK=on. It can reject
+// a line, and it never rewrites the answer the visitor would have seen.
+{
+  const { resetBreaker } = await import("../lib/providerHealth.js");
+  await resetBreaker("openai");
+  process.env.WAYFIND_PLANNER_CLAUDE_CHECK = "on";
+  resetCalls();
+  net.openaiReply = openAiReply("Which Florida city should I look in for you?");
+  net.anthropicReply = claudeReply("NO");
+  const rejected = await post({ message: "hey there friend", voice: "boo" });
+  ok(rejected.json.source === "deterministic" && rejected.json.fallbackReason === "claude_check" && net.openai.length === 1 && net.anthropic === 1, `optional Claude check can reject an OpenAI line (got ${rejected.json.source}/${rejected.json.fallbackReason}, openai ${net.openai.length}, claude ${net.anthropic})`);
+  delete process.env.WAYFIND_PLANNER_CLAUDE_CHECK;
+  resetCalls();
+  net.openaiReply = openAiReply("Which Florida city should I look in for you?");
+  const plain = await post({ message: "hey there friend", voice: "wayfind" });
+  ok(plain.json.source === "openai" && net.anthropic === 0 && net.openai.length === 1, "with the flag off, the planner does not call Claude");
 }
 
 // 6. Memory: "Tampa please" then "this weekend, two adults, christmas lights" (no
@@ -213,4 +231,4 @@ if (fails.length) {
   for (const f of fails) console.error("test-planner-host-voice: FAIL: " + f);
   process.exit(1);
 }
-console.log(`test-planner-host-voice: OK, ${n} assertions (real /api/planner route, network stubbed: separate metered Santa OpenAI and Boo Anthropic paths; fallbacks, memory, and voice normalization)`);
+console.log(`test-planner-host-voice: OK, ${n} assertions (real /api/planner route, network stubbed: OpenAI for Santa and for the other hosts, Claude check off by default; fallbacks, memory, and voice normalization)`);
