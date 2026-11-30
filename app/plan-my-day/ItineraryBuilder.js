@@ -181,6 +181,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const resultRef = useRef(null);
   const [EmailDrawer, setEmailDrawer] = useState(null); // lazy: EmailItineraryDrawer, loaded on first tap
   const [emailOpen, setEmailOpen] = useState(false);
+  const [saveResult, setSaveResult] = useState(null);
 
   useEffect(() => { const saved = readStore(); if (saved) setState(saved); }, []);
   useEffect(() => {
@@ -234,6 +235,24 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
     });
   };
   const it = state && state.itinerary;
+  const saveStatus = saveResult?.plan === it ? saveResult.status : null;
+  const saveToTrips = async () => {
+    setSaveResult({ plan: it, status: "saving" });
+    let result;
+    try {
+      const { saveDayPlan } = await import("../../lib/saveDayPlan.js");
+      result = await saveDayPlan(it);
+    } catch {
+      setSaveResult({ plan: it, status: "error" });
+      return;
+    }
+    setSaveResult({ plan: it, status: "saved" });
+    setState(cur => cur?.itinerary === it ? { ...cur, savedOnce: true } : cur);
+    if (result.created && !state.savedOnce) {
+      const entrySource = ["your_trips", "other"].includes(state.entrySource) ? state.entrySource : "unknown";
+      track("itinerary_saved_to_trips", { entry_source: entrySource });
+    }
+  };
   return (
     <div>
       <div role="tablist" aria-label="How to start" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -281,10 +300,18 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
               <h2 style={{ fontSize: 24, margin: 0, color: "#F8FAFC", fontWeight: 900 }}>{it.title}</h2>
               {it.intro ? <p style={{ color: T.light, margin: "6px 0 0", fontSize: 14.5 }}>{it.intro}</p> : null}
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              {saveStatus === "saved" ? (
+                <a href="/itinerary" style={{ ...btn(true), display: "inline-flex", alignItems: "center", minHeight: 44 }}>View in Your trips</a>
+              ) : it.days.some(day => day.stops.length > 0) ? (
+                <button type="button" onClick={saveToTrips} disabled={saveStatus === "saving"} style={{ ...btn(true), minHeight: 44 }}>
+                  {saveStatus === "saving" ? "Saving…" : "Save to Your trips"}
+                </button>
+              ) : null}
               <button type="button" onClick={() => setState(null)} style={btn(false)}>Clear</button>
             </div>
           </div>
+          {saveStatus === "error" ? <p role="alert" style={{ color: "#FCA5A5" }}>Couldn’t save this plan on this device. Try again.</p> : null}
           {state.weather && state.weather.note ? (
             <p role="note" style={{ color: "#BAE6FD", background: "rgba(14,165,233,.10)", border: "1px solid rgba(56,189,248,.35)", borderRadius: 12, padding: "8px 12px", fontSize: 13.5, margin: "12px 0 0" }}>{state.weather.note}</p>
           ) : null}
