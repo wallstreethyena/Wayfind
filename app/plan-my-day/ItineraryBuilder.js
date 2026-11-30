@@ -197,6 +197,13 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [saveResult, setSaveResult] = useState(null);
 
+  const entrySource = useRef(null);
+  useEffect(() => {
+    if (entrySource.current) return;
+    entrySource.current = new URLSearchParams(window.location.search).get("from") === "trips" ? "your_trips" : "other";
+    track("itinerary_builder_opened", { entry_source: entrySource.current });
+  }, []);
+
   useEffect(() => { const saved = readStore(); if (saved) setState(saved); }, []);
   useEffect(() => {
     const p = readPrefs();
@@ -225,10 +232,10 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
-      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName });
+      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
       try {
         const days = d.itinerary && Array.isArray(d.itinerary.days) ? d.itinerary.days : [];
-        track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0) });
+        track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0), entry_source: entrySource.current });
         if (planRef) noteDraft(planRef, areaSlug, areaName);
       } catch { /* analytics and the return banner never break a build */ }
       setTimeout(() => { try { resultRef.current && resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ } }, 50);

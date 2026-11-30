@@ -323,7 +323,7 @@ export default function ItineraryScreen({ ctx }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   {user && itineraryFlags && itineraryFlags.sync ? <span style={{ fontSize: 12, color: C.light }}>Synced across devices</span> : null}
-                  <a href="/plan-my-day" style={{
+                  <a href="/plan-my-day?from=trips" style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
