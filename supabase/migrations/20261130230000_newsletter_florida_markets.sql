@@ -9,7 +9,7 @@ alter table public.wf_newsletter_subscribers
     'lakeland', 'melbourne', 'port-st-lucie', 'daytona-beach',
     'st-augustine', 'gainesville', 'ocala', 'tallahassee',
     'pensacola', 'destin', 'panama-city-beach', 'key-west',
-    'port-charlotte', 'the-villages'
+    'the-villages'
   ));
 
 commit;
