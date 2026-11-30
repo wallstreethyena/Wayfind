@@ -17,7 +17,7 @@ const ok = (label) => console.log(`  OK  ${label}`);
 const bad = (label, detail) => { fail.push(label); console.log(`FAIL  ${label}${detail ? " — " + detail : ""}`); };
 
 function git(cmd) {
-  try { return execSync(`git ${cmd}`, { cwd: root, encoding: "utf8" }); } catch (e) { return ""; }
+  try { return execSync(`git ${cmd}`, { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }); } catch (e) { return ""; }
 }
 
 // 1. Test the shipped contract, not whether unrelated files differ from HEAD.

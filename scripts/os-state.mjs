@@ -84,8 +84,8 @@ export async function collect() {
     out.rows.push(["package version", v, "`package.json`"]);
   } catch (e) { out.warnings.push("package.json unreadable"); }
   try {
-    const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT }).toString().trim();
-    const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT }).toString().trim();
+    const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 }).toString().trim();
+    const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 }).toString().trim();
     out.rows.push(["repo HEAD", `\`${sha}\` on \`${branch}\``, "git"]);
   } catch (e) { out.warnings.push("git unavailable"); }
 
