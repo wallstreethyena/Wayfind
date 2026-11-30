@@ -36,10 +36,13 @@ if (!/if \(!extra\) extra = \{[^}]*_resolved: true/.test(home))
 if (!detail.includes("detail.oh.weekdayDescriptions"))
   fail("Detail sheet does not fall back to detail.oh.weekdayDescriptions for hours");
 
-// 4) "Loading hours…" may only show while the fetch is genuinely unresolved
-//    (detailExtra === null), never as the resting state.
-if (!/detailExtra === null \? "Loading hours…"/.test(detail))
-  fail("Detail hours 'Loading…' state is not gated on detailExtra === null");
+// 4) The sheet prints the hours the record already holds. It does not sit on
+//    "Loading hours…" (that string used to stay up whenever the extra fetch
+//    never resolved) and it does not print an empty "Hours unavailable" row.
+if (/Loading hours|Hours unavailable|Hours not listed/.test(detail))
+  fail("Detail sheet still prints a hours loading or empty state");
+if (!/const lines = hourLines/.test(detail) || !detail.includes("displayHourLine"))
+  fail("Detail hours panel does not render the record's hour lines");
 
 // 5) The detail header open/closed must be computed live (openState/liveOpen),
 //    never straight off the stale cached openNow.
