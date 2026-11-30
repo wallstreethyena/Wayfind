@@ -9,6 +9,7 @@
 import { aiKey } from "../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../lib/paidAi.js";
 import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../lib/providerHealth.js";
+import { readSantaReply, writeSantaReply, santaAnthropicLane, SANTA_FIND_CACHE, SANTA_FIND_TTL_MS } from "../../../lib/santaLane.js";
 import { BO_MAX_INPUT_CHARS, BO_WRAP_TURN, boSmallTalk, normalizeBoQuery, sanitizeBoTurn, sanitizePageContext } from "../../../lib/boHauntChat.js";
 import { mergeCandidates, parseSantaReply, santaCandidates, santaFallback, santaPrompt, santaQueries, santaWrap, SANTA_HELLO } from "../../../lib/santaFinder.js";
 import { GET as siteSearch } from "../search/route.js";
@@ -114,8 +115,11 @@ export async function POST(req) {
 
   const norm = normalizeBoQuery(message);
   const cacheKey = (point ? point.lat + "," + point.lng : "nopoint") + ":" + norm;
-  const cached = norm ? readCached(cacheKey) : null;
-  if (cached) return answer({ ...cached, source: "claude", cached: true });
+  const cached = norm ? (readCached(cacheKey) || await readSantaReply(SANTA_FIND_CACHE, cacheKey)) : null;
+  if (cached) {
+    if (norm) writeCached(cacheKey, cached);
+    return answer({ ...cached, source: "claude", cached: true });
+  }
 
   const key = aiKey();
   if (!key || isRateLimited(clientIp(req))) return fallback();
@@ -128,7 +132,7 @@ export async function POST(req) {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: prompt.model, max_tokens: prompt.maxTokens, system: prompt.system, messages: [{ role: "user", content: prompt.user }] }),
-    });
+    }, santaAnthropicLane());
   } catch { return fallback(); }
   if (!res || !res.ok) {
     let errText = "";
@@ -142,6 +146,9 @@ export async function POST(req) {
   const text = (data.content || []).filter((b) => b && b.type === "text").map((b) => b.text).join("");
   const parsed = parseSantaReply(text, candidates);
   if (!parsed) return fallback();
-  if (norm) writeCached(cacheKey, parsed);
+  if (norm) {
+    writeCached(cacheKey, parsed);
+    await writeSantaReply(SANTA_FIND_CACHE, cacheKey, parsed, SANTA_FIND_TTL_MS);
+  }
   return answer({ ...parsed, source: "claude" });
 }
