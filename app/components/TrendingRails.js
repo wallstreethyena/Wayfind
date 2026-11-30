@@ -15,6 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
+import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
@@ -80,11 +81,23 @@ export default function TrendingRails({
   const curated = useCuratedRows(places, { ranked: true });
   const byPlaceRail = useMemo(() => splitTrendingPlaces(curated), [curated]);
   const [intelligence, setIntelligence] = useState(null);
+  const [buzzItems, setBuzzItems] = useState([]);
   const lat = center?.lat;
   const lng = center?.lng;
   const intelUrl = active && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
     ? `/api/intelligence/florida?${new URLSearchParams({ lat, lng, mi: NIGHT_OUT_MAX_MI })}`
     : null;
+  useEffect(() => {
+    setBuzzItems([]);
+    if (!active || !city) return undefined;
+    let current = true;
+    const url = "/api/buzzing/near?" + new URLSearchParams({ city });
+    fetchJsonWithDeadline(url)
+      .then((data) => { if (current) setBuzzItems(Array.isArray(data && data.items) ? data.items : []); })
+      .catch(() => { if (current) setBuzzItems([]); });
+    return () => { current = false; };
+  }, [active, city]);
+
   useEffect(() => {
     setIntelligence(null);
     if (!intelUrl) return undefined;
@@ -134,13 +147,15 @@ export default function TrendingRails({
   // @gowayfind.app (lib/creatorVideos.js, lib/eventSocial.js); the
   // reconciliation monitor checks every such post is on its card.
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
-  if (!showLead && !total && pending) return <RailLoading label="Finding what's trending" />;
-  if (!showLead && !total) {
+  const hasBuzz = buzzItems.length >= 3;
+  if (!showLead && !total && !hasBuzz && pending) return <RailLoading label="Finding what's trending" />;
+  if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
     return <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>;
   }
 
   return <>
+    <BuzzingNearYou items={buzzItems} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
         <RailHeading title="Coming up nearby" description={lead.why} />

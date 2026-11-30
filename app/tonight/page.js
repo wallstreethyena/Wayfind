@@ -7,9 +7,14 @@
 // Dynamic + personal (lat/lng/city params) like its siblings, so noindex.
 import { Suspense } from "react";
 import Client from "./client";
+import BuzzingNearYou from "../components/BuzzingNearYou";
 import { SITE_URL } from "../../lib/site";
+import { grokBuzzEnabled, sameTown, railReady, citationUrl, BUZZ_MIN_ITEMS } from "../../lib/grokBuzz.js";
+import { readBuzzForPage } from "../../lib/grokBuzzRead.js";
+import { localBuzzShelf } from "../../lib/trendingRails.js";
 
 export async function generateMetadata({ searchParams }) {
+  searchParams = await searchParams;
   const city = String((searchParams && searchParams.city) || "").slice(0, 32);
   const ref = String((searchParams && searchParams.img) || "");
   const refOk = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(ref);
@@ -25,6 +30,22 @@ export async function generateMetadata({ searchParams }) {
   };
 }
 
-export default function Page() {
-  return <Suspense fallback={null}><Client /></Suspense>;
+export default async function Page({ searchParams }) {
+  const params = (await searchParams) || {};
+  const city = String(params.city || "").slice(0, 40);
+  let shelf = [];
+  if (grokBuzzEnabled() && city) {
+    try {
+      const rail = await readBuzzForPage();
+      shelf = localBuzzShelf(rail.items, city, { sameTown, railReady, citationUrl, min: BUZZ_MIN_ITEMS });
+    } catch {
+      shelf = [];
+    }
+  }
+  return (
+    <>
+      {shelf.length ? <BuzzingNearYou items={shelf} /> : null}
+      <Suspense fallback={null}><Client /></Suspense>
+    </>
+  );
 }
