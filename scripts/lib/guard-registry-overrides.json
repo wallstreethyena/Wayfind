@@ -32,6 +32,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-booking-group-vote.mjs": {
+  "protects": "A booking click on commerce, Viator, or Ticketmaster never calls a model, and the optional booking intent lane stays off unless WAYFIND_BOOKING_INTENT is exactly on.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A model call inside the click redirect would spend on every ticket or tour tap and could change where the visitor is sent. The intent lane is a separate, capped classifier that must not join that path."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-booking-integrity.mjs": {
   "protects": "A 'Tickets & tours' CTA only ever resolves to a product actually located at the named place \u2014 geography is a positive, hard-gated whitelist, never a no-op or a blacklist (the Dal\u00ed->Barcelona / Ringling->Houston regression).",
   "blastRadius": {
