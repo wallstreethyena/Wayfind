@@ -13944,10 +13944,10 @@
   "times": "6:00 PM to 10:00 PM",
   "overnight": false,
   "timed_entry": false,
-  "lat": null,
-  "lng": null,
-  "coord_kind": "city_approx",
-  "coord_source": "",
+  "lat": 26.160374,
+  "lng": -80.299323,
+  "coord_kind": "venue",
+  "coord_source": "census geocoder: 11700 NW 28TH CT, PLANTATION, FL, 33323",
   "ticket_url": null,
   "price": "unannounced",
   "booking_required": "unannounced",
@@ -13962,7 +13962,7 @@
   "notes": "Short window; check their Facebook page for changes per page.",
   "id": "plantation-baptist-christmas-lights-acres-2026",
   "place_id": null,
-  "coord_approx": true
+  "coord_approx": false
  },
  {
   "id_hint": "pembroke-pines-snowfest-2026",

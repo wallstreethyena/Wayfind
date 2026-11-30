@@ -27,6 +27,7 @@ import { MAP_DEFAULT_CATEGORY } from "../lib/mapExplorer";
 import { nextPageOffset } from "../lib/inventoryPaging";
 import { nearMeQuery, hasSearchCenter } from "../lib/nearMeQuery";
 import { COVERED_CITIES } from "../lib/landingCities.js";
+import { useLocalTrends } from "../lib/useLocalTrends.js";
 // v8.41 — the ONE landing. Every control that swaps the feed under the reader
 // takes them to the results through this, not through its own hand-rolled
 // scroll. See lib/landOnResults.js for the three things a landing has to get
@@ -266,6 +267,7 @@ const ViatorRail = nextDynamic(() => import("./components/ViatorRail"), { ssr: f
 // 11/17 for the picks header, 12/17 for the greeting, 15/4 for date night).
 // All of them are gone; the hour, the bucket and the labels come from here.
 import { nowContext, siteHourFloat, tzForPoint, bucketForHour, mealForHour, greetingForHour, BUCKET_PHRASE } from "../lib/nowContext";
+import { hookSourceSignature } from "../lib/hookSource";
 import { condCtxFromNow } from "../lib/ranking";
 import * as Tags from "../lib/tags";
 import { resolveMetro, CULTURE_TITLES } from "../lib/culture";
@@ -5224,6 +5226,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [authMode, setAuthMode] = useState("signin"); // signin | signup
   userRef.current = user;
   logEventRef.current = logEvent;
+  // Local trends follow the city already on screen (current GPS versus a picked
+  // city or near= label). The result stays on a ref. Nothing renders it.
+  // Founder approval is required before any visible trend UI.
+  const localTrendsRef = useRef({ places: [] });
+  localTrendsRef.current = useLocalTrends({
+    signedIn: !!user,
+    manual: manualRef.current,
+    locName,
+    near: searchRecoveryNear,
+    center,
+    deviceLoc,
+    getAuthHeaders: () => likesAuthHeaders(supabase),
+  });
   // v4.57: Reservations folder. Outbound booking taps auto-log a stub the
   // user can complete with a confirmation number when they return. Affiliate
   // partners never send booking data back, so this is the honest capture.
@@ -9007,34 +9022,39 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Signature of the place set the hooks are grounded on. Changes whenever the
   // actual places change (a new location search), even if the count is the same,
   // so the AI hook fetch re-runs for the new spot instead of keeping stale cards.
-  const hookSrcSig = ((suggested && suggested.length > 0 ? suggested : places) || []).filter(Boolean).slice(0, 20).map((p) => p && p.id).join("|");
+  const hookSrcSig = hookSourceSignature(((suggested && suggested.length > 0 ? suggested : places) || []).filter(Boolean).slice(0, 20).map((p) => p && p.id));
 
-  // Fetch AI-generated hooks once we have real place data to ground them on.
-  // Falls back to the static generateHooks() output if the API call fails.
+  // Fetch AI-generated hooks once the place list has settled. A streaming
+  // result set used to refire this on every new id. The signature is sorted,
+  // the fetch waits 800ms, and a newer list aborts the request in flight.
   useEffect(() => {
     const src = (suggested && suggested.length > 0 ? suggested : places).filter(Boolean);
-    if (src.length < 3) return;
+    if (src.length < 3) return undefined;
     const _tb = bucketForHour(siteHourFloat()).charAt(0);
     const _hkey = "wf_hooks_v1_" + _tb + "_" + hookSrcSig;
-    try { const raw = localStorage.getItem(_hkey); if (raw) { const o = JSON.parse(raw); if (o && o.t && Date.now() - o.t < 3 * 3600 * 1000 && Array.isArray(o.v) && o.v.length) { setAiHooks(o.v); return; } } } catch (e) {}
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/hooks", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            places: src.slice(0, 20).map((p) => ({ id: p.id, name: p.name, rating: p.rating, reviews: p.reviews, distMi: p.distMi, openNow: p.openNow, price: p.price, type: p.type })),
-            locName, hour: siteHourFloat(),
-            weather: weather ? { temp: weather.temp, label: weather.label } : null,
-            signals: signals.slice(0, 50),
-          }),
-        });
-        const data = await res.json();
-        if (!cancelled && data.hooks && data.hooks.length > 0) { const _nh = data.hooks.map(normalizeHook); setAiHooks(_nh); try { localStorage.setItem(_hkey, JSON.stringify({ t: Date.now(), v: _nh })); } catch (e) {} }
-      } catch { /* fall back to static hooks silently */ }
-    })();
-    return () => { cancelled = true; };
+    try { const raw = localStorage.getItem(_hkey); if (raw) { const o = JSON.parse(raw); if (o && o.t && Date.now() - o.t < 3 * 3600 * 1000 && Array.isArray(o.v) && o.v.length) { setAiHooks(o.v); return undefined; } } } catch (e) {}
+    const HOOK_FETCH_SETTLE_MS = 800;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      (async () => {
+        try {
+          const res = await fetch("/api/hooks", {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              places: src.slice(0, 20).map((p) => ({ id: p.id, name: p.name, rating: p.rating, reviews: p.reviews, distMi: p.distMi, openNow: p.openNow, price: p.price, type: p.type })),
+              locName, hour: siteHourFloat(),
+              weather: weather ? { temp: weather.temp, label: weather.label } : null,
+              signals: signals.slice(0, 50),
+            }),
+          });
+          const data = await res.json();
+          if (!controller.signal.aborted && data.hooks && data.hooks.length > 0) { const _nh = data.hooks.map(normalizeHook); setAiHooks(_nh); try { localStorage.setItem(_hkey, JSON.stringify({ t: Date.now(), v: _nh })); } catch (e) {} }
+        } catch { /* abort or network: keep the static hooks */ }
+      })();
+    }, HOOK_FETCH_SETTLE_MS);
+    return () => { clearTimeout(timer); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hookSrcSig]);
 

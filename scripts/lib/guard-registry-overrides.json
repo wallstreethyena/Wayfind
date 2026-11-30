@@ -1296,11 +1296,27 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-booking-agent-openai.mjs": {
+  "protects": "Reserve chat and the concierge spend on the OpenAI booking lane first, fall back to Claude only when OpenAI is off or capped and Claude has budget, and route tickets, a table or directions without inventing a price, an opening or a partner term.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "The booking agent used to share the exhausted Claude cap. A wrong fallback would keep spending that cap, and a ticket or directions reply that invents a seller, a price or an opening would send a guest to the wrong place."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-valentines.mjs": {
   "protects": "The Valentine's Day 2027 pages (lib/valentines.js): the stated dates (Sunday Feb 14, Presidents Day Feb 15), only curated rows running Feb 12 to 15, 2027 that pass the /florida-events trust gates, real Viator product codes booked through /api/commerce/go and dropped when the sweep proves them dead, no invented price, free or sold-out claim, no ordering by commission, and area pages (and sitemap rows) only with at least 3 real listings, retired after the weekend.",
   "blastRadius": {
    "category": "revenue",
    "detail": "2026-11-27: the Valentine's hub and area pages sell sunset cruises and event tickets months ahead so they can rank. A wrong date or window shows the wrong weekend under Wayfind's name, a dead product sends buyers to a 404, and a thin area page is a low-quality page offered to Google."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/check-universal-holiday-food-affiliate.mjs": {
+  "protects": "The Undercover Tourist supporting link on the Universal Orlando Christmas food guide is wrapped with the existing CJ raw-path tracker (rawPathDeepLink), so a bare undercovertourist.com blog href cannot ship and earn nothing.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Found live on 2026-11-30: https://www.gowayfind.com/guides/universal-orlando-christmas-2026 rendered a bare https://www.undercovertourist.com/blog/universal-orlando-holiday-food/ supporting link with no CJ PID."
   },
   "owner": "Revenue QA"
  }

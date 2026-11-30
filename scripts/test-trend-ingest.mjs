@@ -155,7 +155,7 @@ const escape = run(["--fixture", "../../../package.json"]);
 ok(escape.rc !== 0 && /resolves outside/.test(escape.out), "--fixture cannot escape the fixture directory");
 
 // ── The real CSV must never be committed ───────────────────────────────────
-const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\n");
+const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).split("\n");
 const csvs = tracked.filter((f) => /\.csv$/i.test(f));
 // Prove the probe can find a positive (AGENTS.md §4d) — an absence check that
 // cannot find anything is not evidence of absence.
