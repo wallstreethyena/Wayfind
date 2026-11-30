@@ -383,6 +383,7 @@ node scripts/check-no-disney-sources.mjs
 # a guard could not be written and then silently left out of prebuild.
 node scripts/test-seasonal-picks.mjs
 node scripts/test-place-suggestions.mjs
+node scripts/test-taxonomy-suggest.mjs
 node scripts/test-comment-photos.mjs
 node scripts/check-outdoors-cache-first.mjs
 node scripts/test-osm-regional.mjs
@@ -1272,6 +1273,9 @@ node scripts/check-rail-drop-images.mjs
 # THE $1,878 GUARD — no atmosphere-tier fields in server masks, every metered
 # Google call site behind the WAYFIND_GATE spend gate, radius ladder present.
 node scripts/check-spend-guard.mjs
+# Claude grant waste: refund provider failures, attribute per feature without a
+# new cap, and stop hook/insight/story stampedes and immediate retries.
+node scripts/test-anthropic-grant-refund.mjs
 # 2026-09-30: check-spend-guard proves a gate EXISTS in front of every Google
 # call; this proves it debits the RIGHT ledger row. Executes each Text/Nearby
 # Search caller with the network recorded and asserts the SKU implied by the
@@ -2369,6 +2373,8 @@ node scripts/test-seasonal-search.mjs
 node scripts/test-halloween-haunt.mjs
 # 2026-10-30 Santa chat (Claude powered Christmas guide, /api/santa-chat): catalog honesty, /go + https hrefs, no dashes, parser rejections.
 node scripts/test-santa-chat.mjs
+node scripts/test-santa-lane.mjs
+node scripts/test-santa-openai-failover.mjs
 node scripts/test-haunt-photos.mjs
 node scripts/test-place-detail-gallery.mjs
 node scripts/test-place-hero-preload.mjs
@@ -2777,6 +2783,7 @@ node scripts/test-home-landing-thanksgiving.mjs
 
 # Universal holiday atlas: real targets and actual food media, not screenshot crops.
 node scripts/check-universal-holiday-guide.mjs
+node scripts/check-universal-holiday-food-affiliate.mjs
 node scripts/check-creator-video-rules.mjs
 node scripts/check-rail-position-counter.mjs
 
@@ -2828,6 +2835,12 @@ node scripts/test-official-event-covers.mjs
 # Main-site guide action coverage and tracking boundaries.
 node scripts/test-guide-day-action.mjs
 node scripts/test-ai-board.mjs
+# 2026-11-29: Grok's owner-board seat. Key, kill switch, request cap, ledger grant.
+node scripts/test-grok-board.mjs
+# 2026-11-29: Florida buzzing rail. Flag off, cache-only page, exact place match, $20 cap.
+node scripts/test-grok-buzz.mjs
+# 2026-11-30: Florida monitor asks Grok at most once a day. Planners read the cache only.
+node scripts/test-grok-intel.mjs
 # Trip log rewards (2026-11-25): RLS, points rule, anti spam (PGlite) and the
 # rules, server flow and renders of Log your visit and the rewards drawer.
 node scripts/test-trip-rewards-rls.mjs

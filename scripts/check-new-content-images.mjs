@@ -135,7 +135,7 @@ function loadProvenance() {
 function addedText(rel, base) {
   if (!base) return null;
   try {
-    const out = execFileSync("git", ["diff", "-U0", `${base}...HEAD`, "--", rel], { cwd: REPO, encoding: "utf8", maxBuffer: 64 << 20 });
+    const out = execFileSync("git", ["diff", "-U0", `${base}...HEAD`, "--", rel], { cwd: REPO, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
     return out.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).join("\n");
   } catch { return null; }
 }
@@ -179,7 +179,7 @@ export async function scanFiles(files, { base = null } = {}) {
 
 function gitBase() {
   try {
-    execFileSync("git", ["rev-parse", "--verify", "origin/main"], { cwd: REPO, stdio: "ignore" });
+    execFileSync("git", ["rev-parse", "--verify", "origin/main"], { cwd: REPO, stdio: "ignore", maxBuffer: 256 * 1024 * 1024 });
     return "origin/main";
   } catch { return null; }
 }
@@ -198,7 +198,7 @@ async function main() {
       console.log("check-new-content-images: OK — origin/main not available (shallow clone); 0 files scanned, nothing to compare against");
       return 0;
     }
-    files = execFileSync("git", ["diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
+    files = execFileSync("git", ["diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD"], { cwd: REPO, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).split("\n").filter(Boolean);
   }
   // In --files mode paths outside the repo (temp fixtures) are classified by their repo-relative-looking name.
   const mapped = files.map((f) => f);
