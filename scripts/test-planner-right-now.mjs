@@ -13,10 +13,29 @@ import {
   gapRow, cleanGapName, cleanRequestedCity, uncoveredCityMessage, reportEmail, sendReportEmail, summarizeGaps, reportText, pickLeadUrl, readLeadAnswer, leadQuestion, logGap,
 } from "../lib/plannerGaps.js";
 import { engineSearch, searchUnits, citedUrls, worstCaseCallUsd, SEARCH_CALL_USD, ENGINE_SKU, engineDailyCap } from "../lib/aiEngine.js";
+import { notesCacheKey, parsedFromNotes, selectedPlanDestination, validateNotesIntent } from "../lib/planMyDay.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); count += 1; };
+
+// A visitor's explicit city resolves a clarification and takes precedence over guessed cities.
+{
+  const today = "2026-11-27";
+  const notes = "Tomorrow with two kids and an indoor museum";
+  const emptyIntent = validateNotesIntent({}, today);
+  const miami = selectedPlanDestination("miami");
+  ok(parsedFromNotes(notes, emptyIntent, today).clarify, "notes without a recognized city request clarification");
+  const resolved = parsedFromNotes(notes, emptyIntent, today, miami).parsed;
+  eq([resolved.destination.slug, resolved.dates.startDate, resolved.preferences.partyType, resolved.raw],
+    ["miami", "2026-11-28", "family", notes], "the city picker preserves the original dates, party and notes");
+  eq(parsedFromNotes("Start from Tampa", validateNotesIntent({ city: "Orlando" }, today), today, miami).parsed.destination.slug,
+    "miami", "a selected city wins over guesses from both the notes and the model");
+  eq([selectedPlanDestination("atlantis"), selectedPlanDestination("honolulu"), selectedPlanDestination("__proto__")],
+    [null, null, null], "only listed Florida cities can be supplied as a city override");
+  eq(new Set([null, miami, selectedPlanDestination("tampa")].map((city) => notesCacheKey(notes, today, city))).size,
+    3, "unresolved notes and each selected city have distinct plan caches");
+}
 
 // ── forecast ──────────────────────────────────────────────────────────────
 const tampa = { slug: "tampa", name: "Tampa", lat: 27.9506, lng: -82.4572 };

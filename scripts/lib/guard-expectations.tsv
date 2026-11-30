@@ -1113,7 +1113,7 @@ scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	70f2c018
 scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	32	0	0	5e03644ee981ffd9dec98c81c8083c70e0bbc8dc6ef8754d8bf5f2cc3d3a1ddb
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	c880bad81343be42b6d346c19f23c3ba0c8815d59e967109c4a186db54ea6bd5
 scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	83	0	0	72e0d38e42f8233d955bc01c864261dec962c9dd7801231bc05e2b4729167d59
-scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	110	0	0	1729ac1c6d364a445deece36206f4d2b938bcd5ce0077544d365644991bfbb95
+scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	115	0	0	f42c046e21c1e372c6f559c891b6594521198718a80d6b3ac8470efd67a5f4e7
 scripts/test-plist-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	60eca4881e8f46ca518cce4708a8e6c9f530af4e7b8bead1cc4d53d04066f3cf
 scripts/test-popularity.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	7870002a209202401d6786ba3df16131fad8528baeeaf82e2d6a4b821fa4c867
 scripts/test-poster-accepts-healthy-art.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	9dd23839f1839b057b9c9acc96601ebff321d4c07e547f5f7324f1fc15d4ff07

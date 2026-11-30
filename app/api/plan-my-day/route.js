@@ -31,7 +31,7 @@ import { cget, cset } from "../../../lib/serverCache.js";
 import { openAiCopy } from "../../../lib/openAiCopy.js";
 import {
   parsePlanRequest, plannerParsedFor, planCacheKey, PLAN_DAY_CACHE_TTL_MS,
-  cleanNotes, notesForOpenAi, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
+  cleanNotes, notesForOpenAi, selectedPlanDestination, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
   PLAN_DAY_SYSTEM, validatePlanCopy, stopFacts,
 } from "../../../lib/planMyDay.js";
 import { buildItinerary } from "../../../lib/itineraryBuilderServer.js";
@@ -167,7 +167,11 @@ export async function POST(req) {
     const notes = cleanNotes(body.notes);
 
     if (notes) {
-      const key = notesCacheKey(notes, today);
+      const selectedDestination = selectedPlanDestination(body.notesArea);
+      if (body.notesArea != null && !selectedDestination) {
+        return json({ ok: false, code: "NEED_CITY", message: "Choose a supported Florida city." }, 400);
+      }
+      const key = notesCacheKey(notes, today, selectedDestination);
       const hit = await cget(key).catch(() => null);
       if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
       if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
@@ -176,7 +180,7 @@ export async function POST(req) {
         ? await openAiCopy("plan_day", { system: NOTES_SYSTEM, user: JSON.stringify({ today, notes: aiNotes }), json: true, temperature: 0 })
         : null;
       const intent = validateNotesIntent(read?.ok ? read.json : null, today);
-      const parsedNotes = parsedFromNotes(notes, intent, today);
+      const parsedNotes = parsedFromNotes(notes, intent, today, selectedDestination);
       if (parsedNotes.clarify) {
         const askedCity = read?.ok && read.json ? read.json.city : null;
         recordGap(gapRow({ mode: "notes", outcome: "NEED_CITY", requestedCity: askedCity }));
