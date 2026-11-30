@@ -35,11 +35,11 @@ const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("
 const rd = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 // ── 1. Money ────────────────────────────────────────────────────────────────
-ok(laneCap("plan_day", {}) === 4000 && laneCap("why_go", {}) === 1500 && laneCap("review_summary", {}) === 3000, "default lane caps are 4000 / 1500 / 3000");
+ok(laneCap("plan_day", {}) === 2000 && laneCap("itinerary", {}) === 500 && laneCap("why_go", {}) === 1500 && laneCap("review_summary", {}) === 3000, "default lane caps keep each generator under $2 (plan day 2000, itinerary 500)");
 ok(laneCap("why_go", { OPENAI_WHY_GO_MONTHLY_CAP: "200" }) === 200, "a positive integer env override applies");
 ok(laneCap("why_go", { OPENAI_WHY_GO_MONTHLY_CAP: "-5" }) === 1500 && laneCap("why_go", { OPENAI_WHY_GO_MONTHLY_CAP: "lots" }) === 1500, "a bad env override falls back to the default, never unlimited");
 ok(laneCap("nope", {}) === null, "an unknown lane has no cap");
-ok(new Set(Object.values(OPENAI_COPY_LANES).map((l) => l.sku)).size === Object.keys(OPENAI_COPY_LANES).length && Object.keys(OPENAI_COPY_LANES).length === 4, "each feature (plan_day, why_go, review_summary, group_search) has its own ledger sku");
+ok(new Set(Object.values(OPENAI_COPY_LANES).map((l) => l.sku)).size === Object.keys(OPENAI_COPY_LANES).length && Object.keys(OPENAI_COPY_LANES).length === 5, "each feature (plan_day, itinerary, why_go, review_summary, group_search) has its own ledger sku");
 ok(laneCap("group_search", {}) === 2000, "group vote search lane defaults to 2000 a month");
 {
   // Hermetic: force the key empty for this process (never read from the shell).
