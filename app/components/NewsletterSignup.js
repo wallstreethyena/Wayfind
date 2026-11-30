@@ -10,6 +10,8 @@
 // words under the button are CONSENT_TEXT, stored with every signup.
 import { CONSENT_TEXT, NEWSLETTER_REGIONS, normalizeRegion, safeReturnPath } from "../../lib/newsletter.js";
 
+const areaOptions = [...NEWSLETTER_REGIONS].sort((a, b) => a.name.localeCompare(b.name, "en"));
+
 const S = {
   wrap: { margin: "28px auto", maxWidth: 720, padding: "0 16px", boxSizing: "border-box" },
   card: { borderRadius: 18, border: "1px solid #2A3646", background: "linear-gradient(135deg, rgba(249,115,22,.10), rgba(255,255,255,.02) 60%)", padding: "20px 18px" },
@@ -48,7 +50,7 @@ export default function NewsletterSignup({ source = "site", region = null, back 
             <label htmlFor={`${id}-region`} style={S.hp}>Your area</label>
             <select id={`${id}-region`} name="region" defaultValue={picked} required style={S.select}>
               {picked ? null : <option value="" disabled>Pick your area</option>}
-              {NEWSLETTER_REGIONS.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+              {areaOptions.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
             </select>
             <button type="submit" style={S.btn}>Send me the weekend picks</button>
           </div>

@@ -156,7 +156,7 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
     { id: "c", name: "Escape A", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "d", name: "Escape B", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "e", name: "Lowry Park Zoo", rating: 4.7, reviews: 9000, primaryType: "zoo", types: ["zoo", "tourist_attraction"] },
-  ];
+  ].map((row) => ({ ...row, locality: "Tampa" }));
   const vaultRow = { url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
   const picks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async () => vaultRow });
   const noPhotoPicks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async ({ placeId }) => placeId === "e" ? vaultRow : null });
@@ -165,6 +165,49 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
   ok(ids("eat").includes("/places/a") && !ids("eat").includes("/places/b"), "chain branch not deduped: " + JSON.stringify(ids("eat")));
   ok(ids("explore").includes("/places/c") && !ids("explore").includes("/places/d") && ids("explore").includes("/places/e"), "explore repeated a place type: " + JSON.stringify(ids("explore")));
   ok((picks.eat || []).every((p) => !/\s[-\u2013\u2014]\s/.test(p.name)), "a place name kept a spaced dash");
+  const alternatives = await srv.regionPlacePicks("tampa", {
+    fetchInventory: async () => rows(),
+    findPhoto: async ({ placeId }) => ["b", "d"].includes(placeId) ? vaultRow : null,
+  });
+  ok(alternatives.eat?.[0]?.href === "/places/b" && alternatives.explore?.[0]?.href === "/places/d",
+    "a venue without an email-licensed photo hid a photographed branch or same-kind attraction");
+  const lateCandidate = Array.from({ length: 60 }, (_, index) => ({
+    ...rows()[0], id: "food" + index, name: "Lunch spot " + index,
+  }));
+  const deep = await srv.regionPlacePicks("tampa", {
+    fetchInventory: async (cat) => cat === "restaurants" ? lateCandidate : [],
+    findPhoto: async ({ placeId }) => placeId === "food59" ? vaultRow : null,
+  });
+  ok(deep.eat?.[0]?.href === "/places/food59", "a licensed photo at the end of the local candidate pool was missed");
+  // Jacksonville is a covered inventory market without a legacy landing-city entry.
+  const localCafe = { ...rows()[0], id: "local", name: "Harbor Cafe", postalCity: "Jacksonville Beach", locality: null };
+  const cafes = [
+    { ...localCafe, id: "wrong", name: "Coastal Cafe", postalCity: "St. Augustine" },
+    { ...localCafe, id: "unverified", name: "Unknown Cafe", postalCity: null, city: "Jacksonville" },
+    { ...localCafe, id: "wrong-state", address: "10 Main St, Jacksonville, GA 31544" },
+    localCafe,
+  ];
+  const areas = [];
+  const deps = {
+    fetchInventory: async (cat, city) => { areas.push(city); return cat === "restaurants" ? cafes : []; },
+    findPhoto: async () => vaultRow,
+  };
+  const jax = await srv.regionPlacePicks("jacksonville", deps);
+  ok(areas.length > 0 && areas.every((city) => city.name === "Jacksonville" && city.state === "FL"), "covered market missing its own newsletter inventory center");
+  ok(jax.eat?.length === 1 && jax.eat[0].href === "/places/local" && jax.eat[0].where === "Jacksonville Beach",
+    "newsletter must use the venue's own address or postal town and exclude neighbors, search labels, and out-of-state matches");
+  for (const { key } of NL.NEWSLETTER_REGIONS) {
+    const anchored = await srv.regionPlacePicks(key, {
+      fetchInventory: async (cat, city) => cat === "restaurants"
+        ? [{ ...localCafe, postalCity: city.name, id: key }]
+        : [],
+      findPhoto: async () => vaultRow,
+    });
+    ok(anchored.eat?.[0]?.href === "/places/" + key, key + " cannot read its own center's inventory");
+  }
+  const before = areas.length;
+  await srv.regionPlacePicks("honolulu", deps);
+  ok(areas.length === before, "a covered city outside the newsletter registry triggered an inventory lookup");
 }
 
 // ── 1. the send gate (execute the route) ───────────────────────────────────
