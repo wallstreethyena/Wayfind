@@ -76,6 +76,17 @@ const pastFixed = pastGuides(GUIDES, DAY).map((r) => r.slug);
 for (const s of ["red-bull-dance-your-style-tampa-2026", "tonights-move-tampa-september-12-2026", "things-to-do-orlando-summer-2026", "things-to-do-naples-summer-2026"]) ok(pastFixed.includes(s), `${s} is archived on ${DAY}`);
 for (const s of ["magical-dining-orlando-2026", "pintos-farm-miami-2026", "orlando-halloween-food-2026", "fall-events-orlando-2026", "swim-with-manatees-crystal-river"]) ok(curFixed.includes(s), `${s} is current on ${DAY}`);
 
+// November 30, 2026 pulse. These editions stay at their URLs and leave current
+// listings the morning after their last day. A silent endsOn extension puts
+// a finished weekend back on the hub.
+const PULSE_DAY = "2026-11-30";
+const curPulse = currentGuides(GUIDES, PULSE_DAY);
+for (const s of ["florida-thanksgiving-weekend-2026", "restaurants-open-thanksgiving-tampa-bay-2026", "tampa-bay-this-week-nov-22-2026", "sarasota-this-week-nov-23-2026", "fall-events-orlando-2026"]) {
+  ok(GUIDES[s], `${s} still exists`);
+  ok(isGuidePast(GUIDES[s], PULSE_DAY), `${s} is past on ${PULSE_DAY} (endsOn ${GUIDES[s] && GUIDES[s].endsOn})`);
+  ok(!curPulse[s], `${s} is off current listings on ${PULSE_DAY}`);
+}
+
 // 5. Wiring. Discovery surfaces read current guides; the archive exists.
 const hub = strip(read("app/guides/page.js"));
 ok(/guideRegions\(currentGuides\(GUIDES\)\)/.test(hub) && !/guideRegions\(GUIDES\)/.test(hub), "/guides lists current guides only");
