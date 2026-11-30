@@ -10,6 +10,7 @@ import { SITE_URL } from "../../../lib/site";
 import { UNIVERSAL_HOLIDAY_FOOD_2026 } from "../../../lib/universalHolidayFood2026";
 import { UNIVERSAL_HOLIDAY_MAP_MEDIA } from "../../../lib/universalHolidayMapMedia";
 import { UNIVERSAL_HOLIDAY_CREATOR_POSTS } from "../../../lib/universalHolidayCreatorPosts";
+import holiday from "../holidayGuide.module.css";
 import styles from "./page.module.css";
 
 const SLUG = "universal-orlando-christmas-2026";
@@ -73,29 +74,33 @@ function FoodTable({ rows }) {
       park: pick.park, name: pick.name, venue: pick.venue, note: pick.shortDescription || pick.description, href: pick.id,
     })),
   ];
-  return <div className={styles.richText}>
-    <div className="table-wrap" data-universal-food-table="">
+  return <>
+    <div className={holiday.answerTable} data-universal-food-table="">
       <table>
-        <thead><tr><th scope="col">Park</th><th scope="col">Food or drink</th><th scope="col">Where to look</th><th scope="col">What to expect</th></tr></thead>
+        <thead><tr><th scope="col">Food or drink</th><th scope="col">Park</th><th scope="col">Where to look</th><th scope="col">What to expect</th></tr></thead>
         <tbody>{allRows.map((row) => <tr key={row.id || row.href || row.name} id={row.id} tabIndex={row.id ? -1 : undefined} data-park={row.park}>
-          <td>{PARKS[row.park].label}</td>
-          <td>{row.href ? <a href={"#" + row.href}>{row.name}</a> : row.name}</td>
-          <td>{row.venue}</td>
-          <td>{row.note}{row.refs?.length ? <sup className="refs">{row.refs.map((ref) => <a key={ref} className="ref" href={"#source-" + ref} aria-label={"Source " + ref}>{ref}</a>)}</sup> : null}</td>
+          <th scope="row">{row.href ? <a href={"#" + row.href}>{row.name}</a> : row.name}</th>
+          <td data-label="Park">{PARKS[row.park].label}</td>
+          <td data-label="Where to look">{row.venue}</td>
+          <td data-label="What to expect">{row.note}{row.refs?.length ? <sup className="refs">{row.refs.map((ref) => <a key={ref} className="ref" href={"#source-" + ref} aria-label={"Source " + ref}>{ref}</a>)}</sup> : null}</td>
         </tr>)}</tbody>
       </table>
     </div>
-  </div>;
+  </>;
 }
 
 function FoodPick({ pick }) {
   return <article className={styles.foodStop} id={pick.id} tabIndex={-1} data-universal-food-pick={pick.park}>
     <p className={styles.kicker}>{pick.venue} · {pick.land}</p>
     <h3>{pick.name}</h3>
+    <p className={holiday.summary}>{pick.description}</p>
     {pick.photo ? <Picture image={pick.photo} photoKey={pick.id} /> : null}
-    <p>{pick.description}</p>
-    <p className={styles.pickPractical}>{pick.admission}{pick.price ? " " + pick.price : ""}</p>
-    <ul className={styles.links}>
+    <dl className={holiday.stopFacts}>
+      <div><dt>Find it</dt><dd>{pick.venue} · {pick.land}</dd></div>
+      <div><dt>Admission</dt><dd>{pick.admission}</dd></div>
+      {pick.price ? <div><dt>Reported price</dt><dd>{pick.price}</dd></div> : null}
+    </dl>
+    <ul className={`${holiday.stopLinks} ${styles.pickLinks}`}>
       <li><a href={pick.sourceHref} target="_blank" rel="noopener noreferrer">{pick.sourceLabel}</a></li>
       {pick.directionsHref ? <li><a href={pick.directionsHref} target="_blank" rel="noopener noreferrer">Find the venue</a></li> : null}
       {pick.supportingHref ? <li><a href={pick.supportingHref} target="_blank" rel="noopener noreferrer">{pick.supportingLabel || "Menu details"}</a></li> : null}
@@ -119,7 +124,7 @@ function CreatorClips({ sectionId, sectionTitle }) {
 }
 
 function Itineraries({ routes }) {
-  return <div className={styles.itineraries}>{routes.map((route) => <article key={route.id} id={route.id} data-universal-itinerary="">
+  return <div className={`${holiday.plans} ${styles.itineraries}`}>{routes.map((route) => <article key={route.id} id={route.id} data-universal-itinerary="">
     <h3>{route.title}</h3>
     <p>{route.admission}</p>
     <ol>{route.steps.map(({ time, target, stop, detail }) => <li key={time}>
@@ -152,16 +157,26 @@ export default function UniversalChristmasGuide() {
     jumpHref="#explore-the-park"
     jumpLabel="Explore the map"
     actions={<ShareButton url={pageShareUrl("/guides/universal-orlando-christmas-2026")} title={content.title} text="Let’s pick our Universal holiday day." label="Share guide" tone="dark" meta={{ page: "guide", slug: SLUG }} />}
-    quick={<div className={styles.quickChoices}>{[["#islands-of-adventure", "The Grinch", "Islands of Adventure"], ["#universal-studios-florida", "The parade", "Universal Studios Florida"], ["#epic-universe", "Mario & dragons", "Epic Universe"], ["#universal-citywalk", "An evening out", "CityWalk"]].map(([href, title, text]) => <a href={href} key={href}><strong>{title}</strong><span>{text}</span></a>)}</div>}
-    intro={<div className="wf-guide-intro" dangerouslySetInnerHTML={{ __html: content.intro }} />}
+    intro={<>
+      <div className="wf-guide-intro" dangerouslySetInnerHTML={{ __html: content.intro }} />
+      <div className={holiday.answerTable}>
+        <table aria-label="Choose your Universal holiday park">
+          <thead><tr><th scope="col">Park</th><th scope="col">Holiday highlight</th></tr></thead>
+          <tbody>{Object.values(PARKS).map(({ section }) => <tr key={section}>
+            <th scope="row"><a href={"#" + section}>{SECTIONS.find(({ id }) => id === section).title}</a></th>
+            <td data-label="Holiday highlight">{EYEBROWS[section]}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </>}
     contents={SECTIONS.map((s) => ({ href: "#" + s.id, label: s.title }))}
-    lead={<div className={styles.reading}><UniversalHolidayMap additionalStops={additionalStops} stopPhotos={stopPhotos} foodParks={foodParks} /></div>}
+    lead={<div className={styles.map}><UniversalHolidayMap additionalStops={additionalStops} stopPhotos={stopPhotos} foodParks={foodParks} /></div>}
   >
     {SECTIONS.map((section, i) => <GuideSection key={section.id} index={i + 1} id={section.id} eyebrow={EYEBROWS[section.id] || null} title={section.title}>
-      <div className={styles.reading}>
+      <div className={`${holiday.body} ${styles.reading}`}>
         {section.blocks.map((block, index) => <Block key={index} block={block} />)}
       </div>
-      {EYEBROWS[section.id] ? <><CreatorClips sectionId={section.id} sectionTitle={section.title} /><div className={styles.reading}><ParkFood sectionId={section.id} /></div></> : null}
+      {EYEBROWS[section.id] ? <><CreatorClips sectionId={section.id} sectionTitle={section.title} /><div className={`${holiday.body} ${styles.reading}`}><ParkFood sectionId={section.id} /></div></> : null}
     </GuideSection>)}
     <section className={`${styles.sources} ${styles.reading}`}><div dangerouslySetInnerHTML={{ __html: content.closingCredits }} /><details><summary>Food photography and illustrated map</summary><p>Universal Orlando supplies the editorial photos credited to the resort. ©2026 Universal Orlando. All Rights Reserved. The provider-prepared photos are displayed uncropped. <a href="https://media.universalparksusa.com/usage-policy/" target="_blank" rel="noopener noreferrer">Usage policy</a>.</p><p>Map and reel cover photos show a dish, venue or area as labeled. The illustrated map is based on official park layouts. For walking directions and current operations, use Universal’s official maps and app.</p><ul>{Object.entries(stopPhotos).filter(([target]) => UNIVERSAL_HOLIDAY_MAP_MEDIA[target]?.photo || foodPicks.some((pick) => pick.id === target && pick.photo)).map(([target, image]) => <li key={target}><strong>{image.caption || image.alt}</strong><GuideFigureCredit image={image} part="credit" as="div" />{image.modificationNotice ? <span>{image.modificationNotice}</span> : null}</li>)}</ul></details></section>
   </GuideStandardShell>;
