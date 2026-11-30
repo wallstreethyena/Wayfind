@@ -1,6 +1,6 @@
 "use client";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
-import { Component, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
@@ -4387,6 +4387,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [mapDrawer, setMapDrawer] = useState(false);
   const [eventPreview, setEventPreview] = useState(null);
   const [weather, setWeather] = useState(null);
+  const [weatherRevision, setWeatherRevision] = useState(0);
+  const weatherRequestedAt = useRef(0);
+  const refreshTrendingWeather = useCallback(() => {
+    // The open poster can refresh the existing reading without polling on
+    // every view or starting another request while the current one runs.
+    const now = Date.now();
+    if (document.hidden || !weatherRequestedAt.current || now - weatherRequestedAt.current < 20 * 60_000) return;
+    weatherRequestedAt.current = now;
+    setWeatherRevision((revision) => revision + 1);
+  }, []);
   // v6.55 perf: the Suggested builder must NOT re-run (3 Google searches +
   // blurbs) every time the weather object resolves. It reads wetness from
   // this ref and only rebuilds when the wet/dry VERDICT actually flips.
@@ -5226,11 +5236,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [authMode, setAuthMode] = useState("signin"); // signin | signup
   userRef.current = user;
   logEventRef.current = logEvent;
-  // Local trends follow the city already on screen (current GPS versus a picked
-  // city or near= label). The result stays on a ref. Nothing renders it.
-  // Founder approval is required before any visible trend UI.
-  const localTrendsRef = useRef({ places: [] });
-  localTrendsRef.current = useLocalTrends({
+  // Trending Now uses the same local trends request for the city on screen.
+  const localTrends = useLocalTrends({
     signedIn: !!user,
     manual: manualRef.current,
     locName,
@@ -8770,6 +8777,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (!center) return;
     let cancelled = false;
+    weatherRequestedAt.current = Date.now();
     (async () => {
       try {
         const r = await fetch(`/api/weather?lat=${center.lat}&lng=${center.lng}`);
@@ -8784,6 +8792,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try { if (day && day.sunrise && day.sunrise[0]) sunriseMs = new Date(day.sunrise[0]).getTime(); } catch {}
           try { updated = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch {}
           setWeather({
+            originLat: Number(center.lat),
+            originLng: Number(center.lng),
+            observedAt: Number.isFinite(d?.current?.temperature_2m) && Number.isInteger(d.current.weather_code)
+              ? Date.now() : null,
             temp: Math.round(cur.temperature_2m),
             feels: cur.apparent_temperature != null ? Math.round(cur.apparent_temperature) : null,
             humidity: cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : null,
@@ -8819,7 +8831,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       } catch { if (!cancelled) setWeather(null); }
     })();
     return () => { cancelled = true; };
-  }, [center]);
+  }, [center, weatherRevision]);
 
   // Suggested for Me: one intelligent feed that blends categories using the
   // signals we honestly have now: time of day, today's weather, and what you
@@ -10826,6 +10838,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       !isSeedCenter(center) || manualRef.current || (deviceLoc?.lat === center.lat && deviceLoc?.lng === center.lng)
     )),
   };
+  const railWeather = weather?.originLat === railCenter.lat && weather?.originLng === railCenter.lng
+    ? weather : null;
 
   // Live event poster tiles (Sporting Events, Concerts). They ride the
   // ordinary poster rail below at the same size as every other poster, and
@@ -10863,6 +10877,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
         center={railCenter}
+        trendingContext={{ localTrends, weather: railWeather, refreshWeather: refreshTrendingWeather }}
         // v8.46 — the drop names the reader's own town in its honest-empty
         // copy, and can hand them the one-tap GPS fix. `recenterToMe` is also
         // the SELF-HEAL for a stored pin whose label and coordinates disagree:

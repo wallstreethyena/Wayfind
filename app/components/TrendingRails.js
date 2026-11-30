@@ -15,6 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
+import { selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
@@ -33,7 +34,7 @@ const prettyType = (value) => {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 };
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
   const railId = "trending-" + rail.id;
@@ -45,6 +46,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
         {places.map((place, index) => {
+          const isAiPick = aiPickIds.has(place.id);
           const facts = [
             place.reviews ? compact(place.reviews) + " reviews" : null,
             priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -55,8 +57,13 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
             rank={eventCards.length + index + 1}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(whyByPlaceId.get(place.id), place.name) || toHookLine(place.editorial, place.name) || null}
+            badge={isAiPick ? (
+              <span data-trending-ai-pick="" title="Recommended by Wayfind AI" style={{ gap: 4 }}>
+                <span aria-hidden="true">🔥</span>AI pick
+              </span>
+            ) : null}
             cta={null}
-            ariaLabel={`Open ${place.name}`}
+            ariaLabel={`Open ${place.name}${isAiPick ? ", recommended by Wayfind AI" : ""}`}
             onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
             saved={isSaved ? !!isSaved(place.id) : undefined}
             liked={isLiked ? !!isLiked(place.id) : liked ? !!liked[place.id] : undefined}
@@ -75,11 +82,20 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
 export default function TrendingRails({
   active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", onOpenPlace = null,
+  localTrends = null, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
   // Owner picks re-score rows before they are split (lib/curatorPicks.js).
   const curated = useCuratedRows(places, { ranked: true });
   const byPlaceRail = useMemo(() => splitTrendingPlaces(curated), [curated]);
+  const aiPickIds = useMemo(() => selectTrendingAiPicks({
+    places: curated,
+    trends: localTrends,
+    center,
+    city,
+    weather,
+    now: now == null ? new Date() : new Date(now),
+  }), [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
   const [buzzItems, setBuzzItems] = useState([]);
   const lat = center?.lat;
@@ -87,6 +103,9 @@ export default function TrendingRails({
   const intelUrl = active && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
     ? `/api/intelligence/florida?${new URLSearchParams({ lat, lng, mi: NIGHT_OUT_MAX_MI })}`
     : null;
+  useEffect(() => {
+    if (intelUrl) refreshWeather?.();
+  }, [intelUrl, now, refreshWeather]);
   useEffect(() => {
     setBuzzItems([]);
     if (!active || !city) return undefined;
@@ -184,7 +203,7 @@ export default function TrendingRails({
     {TRENDING_RAIL_DEFS.map((rail) => (
       <TrendingShelf key={rail.id} rail={rail}
         eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
-        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} city={city} onOpenPlace={onOpenPlace}
+        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickIds={aiPickIds} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
         onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
     ))}

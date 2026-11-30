@@ -14,6 +14,7 @@ import {
   floridaAreaSlug,
   localTrendsCacheKey,
   replayTrendFetches,
+  stepTrendFetch,
 } from "../lib/localTrendsArea.js";
 import { areaPlaceReads, matchTopicsToPlaces } from "../lib/localTrendsMatch.js";
 import {
@@ -129,6 +130,15 @@ const rapid = [
   { t: 400, signedIn: true, manual: true, locName: "Miami, FL", deviceLoc: TAMPA },
 ];
 eq(replayTrendFetches(rapid), ["miami"], "a city change inside the debounce keeps only the latest area");
+eq(replayTrendFetches([
+  { t: 0, signedIn: true, manual: true, locName: "Parrish" },
+  { t: 800, signedIn: true, manual: true, locName: "Orlando" },
+  { t: 900, signedIn: true, manual: true, locName: "Parrish" },
+]), ["parrish"], "returning to a settled city cancels the abandoned pending request");
+const overdue = stepTrendFetch({ settled: null, pending: "orlando", due: 700 },
+  { signedIn: true, manual: true, locName: "Parrish" }, 850);
+eq({ fire: overdue.fire, pending: overdue.pending }, { fire: null, pending: "parrish" },
+  "a delayed timer cannot fetch a city after the active location changed");
 eq(replayTrendFetches([{ t: 0, signedIn: false, manual: false, deviceLoc: TAMPA }]), [], "signed out does not fetch");
 
 // ── cache key ──────────────────────────────────────────────────────────────
