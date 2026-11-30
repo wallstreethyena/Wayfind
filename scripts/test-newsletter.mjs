@@ -138,6 +138,27 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   const vp = await ES.eventVenueEmailPhoto({ short_title: "Christmas Town", venue: "Busch Gardens Tampa Bay", hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fx" }, { findPhoto: async ({ placeId }) => placeId === "ChIJhRo4DU_GwogRUgjhMAj-pag" ? { url: vault, license: "cc-by-sa-4.0", attributionText: "Adog", attributionUrl: "https://x" } : null, lookupVenue: async () => null });
   ok(vp && /width=1120&height=560/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
   ok(await ES.eventVenueEmailPhoto({ short_title: "X", venue: "Somewhere" }, { findPhoto: async () => null, lookupVenue: async () => null }) === null, "an event with no licensed venue photo got one");
+  const navarre = "navarre-christmas-in-the-park-and-merry-market-2026";
+  const venuePhoto = ES.eventEmailPhoto({ event_id: navarre, event_name: "Merry Market", venue: "Navarre Park" });
+  ok(venuePhoto?.alt === "Venue photo of Navarre Park" && /j2003af, CC BY-SA 3.0/.test(venuePhoto.credit) && venuePhoto.creditHref?.includes("File:Navarre_Park_"),
+    "licensed venue image must identify Navarre Park and carry its photographer, licence and source link");
+  const saturday = { state: "FL", county: "Santa Rosa County", city: "Navarre", event_status: "scheduled",
+    source_tier: 1, verification_confidence: "high", card_hook: "A local event.", start_time: "10:00", end_time: "14:00", start_date: "2026-12-05", end_date: "2026-12-05", timezone: "America/Chicago" };
+  const high = { ...saturday, slug: "earlier-show", event_id: "earlier-show", event_name: "A concert", venue: "Other Park", editorial_score: 10 };
+  const lower = { ...saturday, slug: navarre, event_id: navarre, event_name: "Merry Market", venue: "Navarre Park", editorial_score: 1 };
+  const day = new Date("2026-11-30T15:00:00Z");
+  const { regionalWeekendPicks } = await import(path.join(REPO, "lib/regionalWeekend.js"));
+  const pensacola = weekendRegionByKey("pensacola");
+  const candidates = [high, lower];
+  const websitePicks = regionalWeekendPicks(candidates, pensacola, day);
+  ok(websitePicks.length === 1 && websitePicks[0].event.slug === high.slug, "regression fixture must place the photo-less event first on the web");
+  const emailPicks = await ES.regionEventPicks("pensacola", day, {
+    readEvents: async () => candidates, findPhoto: async () => null, lookupVenue: async () => null,
+  });
+  const navarreIssue = NL.buildWeeklyIssue({ ...base, region: pensacola, events: emailPicks, places: {} });
+  ok(emailPicks.length === 1 && emailPicks[0].label === "Wayfind pick" && navarreIssue?.html.includes(venuePhoto.creditHref)
+    && navarreIssue.html.includes("Venue photo of Navarre Park") && navarreIssue.html.includes("Merry Market"),
+    "the lower-ranked pictured event must fill the newsletter with a linked venue-photo credit");
   const noPhotoEvent = NL.buildWeeklyIssue({ ...base, events: [{ label: "Free admission", name: "Parade", day: "2026-11-29", where: "Downtown", cost: "Free admission", detailsHref: "/florida-events/parade", ticket: { href: "/api/commerce/go?provider=x&offer=2&surface=weekly_email", label: "Get tickets" } }], places: {} });
   ok(noPhotoEvent === null, "an email with only a photo-less event was built");
   const withPhoto = NL.buildWeeklyIssue({ ...base, events: [{ name: "Lights", day: "2026-11-28", detailsHref: "/florida-events/l", photo: { src: "/events/christmas/selby-lights-in-bloom-2026.jpg", alt: "Lights at Selby", credit: "Kimberli · CC BY-SA 4.0" } }], places: {} });
