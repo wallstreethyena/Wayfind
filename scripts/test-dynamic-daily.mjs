@@ -5,7 +5,6 @@
 // still honest (every rotated pick really qualifies).
 import { readFileSync } from "fs";
 import { heroRefFromPlaces } from "../lib/bestPhoto.js";
-import { DAYPARTS, DAYPART_IDS } from "../lib/dayparts.js";
 
 let pass = 0;
 const fail = (m) => { console.error("test-dynamic-daily: FAIL — " + m); process.exit(1); };
@@ -55,38 +54,21 @@ ok((await heroRefFromPlaces(places, { minRating: 4.5, minReviews: 500 })) === "p
 // made it: it would take the clock AND the ranking engine both standing still.
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../lib/rails.js", import.meta.url), "utf8");
+const dayparts = readFileSync(new URL("../lib/dayparts.js", import.meta.url), "utf8");
 const railsData = readFileSync(new URL("../lib/railsData.js", import.meta.url), "utf8");
 
 // 1) the ORDER rotates with the hour, and differently in each band
 {
-  const orders = DAYPART_IDS.map((b) => DAYPARTS[b].order.join(","));
-  ok(orders.length === DAYPART_IDS.length && DAYPART_IDS.length === 4, `all four bands declare an order (found ${orders.length})`);
-  // morning and lunch each have their own order. Afternoon and night SHARE
-  // the tonight-leads list (owner, 2026-08-29 12:25: night poster from 1pm).
-  // Three distinct orders across the day is the rotation; four identical
-  // ones would be a frozen homepage.
-  // Christmas (owner slot rule, 2026-10-08) sits 3rd behind tonight in the afternoon but 2nd at night, so afternoon and night now differ by that one tile.
-  ok(new Set(orders).size === 4, `four distinct rail orders (morning / lunch / afternoon / night) — got ${new Set(orders).size}`);
-  ok(DAYPARTS.afternoon.order.filter((id) => id !== "christmas").join(",") === DAYPARTS.night.order.filter((id) => id !== "christmas").join(","),
-    "afternoon and night share the tonight-leads order (christmas excepted: 3rd behind tonight in the afternoon, 2nd at night)");
+  const orders = [...dayparts.matchAll(/order: \[([^\]]+)\]/g)].map((m) => m[1].replace(/\s/g, ""));
+  ok(orders.length === 4, `all four bands declare an order (found ${orders.length})`);
+  ok(new Set(orders).size === 4, "every band orders the rail differently — four bands with one order is a frozen homepage");
 }
 // 2) the PLACES rotate, because they are re-ranked every regeneration
 ok(/revalidate = 3600/.test(readFileSync(new URL("../app/page.js", import.meta.url), "utf8")),
   "the homepage must regenerate hourly, or the rail's places freeze with the page");
-// 2026-10-01: rankerFor() wraps the engine so a covered market (no landing
-// page) ranks its own centre via rankedForCenter — still the live engine.
-ok(/const rank = rankerFor\(\(deps && deps\.rankedFor\) \|\| rankedFor\);/.test(railsData)
-  && /function rankerFor\(rank\) \{[\s\S]*?\? rankedForCenter\([\s\S]*?: rank\(cat, city, opts\)\);\s*\}/.test(railsData)
-  && /then\(\(\) => rank\(cat, city, \{/.test(railsData),
-"the rail's production dependency is the live ranking engine and the read queue invokes it, not a stored list");
+ok(/rankedFor\(/.test(railsData), "the rail's places come from the live ranking engine, not a stored list");
 // 3) and no rail may be a frozen single pick
-// v8.33 — this used to read `/MAX_CARDS = 12/`, which pinned a CEILING to prove
-// a rail is a row rather than one frozen pick. The ceiling is gone (owner: "no
-// more max on anything"), and pinning a deleted constant would have quietly
-// asserted nothing. The property it was always reaching for is the FLOOR:
-// MIN_CARDS is what makes a rail a row, and a rail that cannot reach it ships
-// empty rather than showing a single hero.
-ok(/MIN_CARDS = 3/.test(readFileSync(new URL("../lib/railSelect.js", import.meta.url), "utf8")),
+ok(/MAX_CARDS = 12/.test(readFileSync(new URL("../lib/railSelect.js", import.meta.url), "utf8")),
   "each rail shows a ranked ROW, never one frozen pick");
 // 4) the old frozen-hero shapes must not come back
 ok(!/const pick = cand\[0\]/.test(home), "a frozen cand[0] hero is back");

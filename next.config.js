@@ -8,26 +8,21 @@
 // "csp-violation" line each in the Vercel function logs). After SEVEN DAYS
 // of production traffic with zero same-origin violations, rename the header
 // to Content-Security-Policy and remove this note.
-const { withSentryConfig } = require("@sentry/nextjs/config");
+const { withSentryConfig } = require("@sentry/nextjs");
 
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  // tp-em.com = Travelpayouts "Drive" verification + tracking script. It was
-  // loaded from app/layout.js (v6.19) until the 2026-09-22 click-hijack fix
-  // REMOVED that script outright (site verification already passed; live
-  // Travelpayouts revenue runs through lib/travelpayouts.js's server-buildable
-  // tpDeepLink(), unaffected) — so tp-em.com is deliberately gone from both
-  // script-src and connect-src below. scripts.stay22.com stays: Stay22
-  // LinkSwap is still loaded, now scoped to the one route with a raw OTA link
-  // for it to rewrite (app/components/Stay22LinkSwap.js) instead of site-wide.
-  // Meta pixel (fbevents.js from connect.facebook.net; beacons and the
-  // noscript 1x1 go to www.facebook.com/tr) — app/components/MetaPixel.js.
+  // tp-em.com = Travelpayouts "Drive" verification + tracking script (app/layout.js,
+  // v6.19). It loads the script from tp-em.com AND beacons to tp-em.com/collect*, so
+  // it needs BOTH script-src and connect-src. It was the ONLY origin firing CSP
+  // reports in Report-Only (verified live 2026-07-15 on the home route) — i.e. the
+  // one thing that would break on the enforce-flip. Same class as scripts.stay22.com.
   // Google tag (gtag.js) for Ads AW-18342267447 + GA4. googletagmanager.com
   // was MISSING while the Ads tag was already live in app/layout.js — harmless
   // only because this header is Report-Only. On the enforce-flip the tag would
   // have died silently and taken every conversion with it. googleadservices.com
   // is the Ads conversion-tracking script gtag pulls in when a conversion fires.
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://scripts.stay22.com https://maps.googleapis.com https://maps.gstatic.com https://cdn.apple-mapkit.com https://us-assets.i.posthog.com https://www.googletagmanager.com https://www.googleadservices.com https://connect.facebook.net",
+  "script-src 'self' 'unsafe-inline' https://scripts.stay22.com https://tp-em.com https://maps.googleapis.com https://maps.gstatic.com https://us-assets.i.posthog.com https://www.googletagmanager.com https://www.googleadservices.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   // v5.56 (premium redesign, Phase 3 — image pipeline): the event + booking
@@ -39,33 +34,11 @@ const CSP_REPORT_ONLY = [
   // Google conversion/analytics pixels: gtag still falls back to 1x1 image
   // beacons when sendBeacon/fetch is unavailable, so the image endpoints are
   // required for conversions to land reliably — not optional.
-  // dynamic-media-cdn.tripadvisor.com + aws-tiqets-cdn.imgix.net (2026-10-28,
-  // /halloween-in-florida audit): every tour photo on media-cdn 301s to the
-  // dynamic-media-cdn host, and the ZooTampa card photo is on the Tiqets imgix
-  // host. Both showed in local csp-report as img-src violations; the policy is
-  // report only today, so they only render because nothing enforces it yet.
   // media-cdn.tripadvisor.com: the TA content API returns BOTH hostnames for
   // place photos. Only media.tacdn.com was allowlisted, so every card whose
   // photo came back on the media-cdn host rendered an empty frame — confirmed
   // live on 2026-07-28 via csp-report (directive img-src, page "/").
-  //
-  // *.googleapis.com REMOVED (2026-09-16, spend efficiency audit). Searched
-  // app/ and lib/ for any code path that renders a googleapis.com URL as an
-  // image src: none exists. Every Google photo is served through
-  // lib/placePhotoServe.js's isOwnedPhotoUrl(), which explicitly REFUSES a
-  // places.googleapis.com/.../media URL as a final url ("the original
-  // referrer-drop leak" — see its own comment) — the only URLs that
-  // isOwnedPhotoUrl accepts are lh3.googleusercontent.com/*.ggpht.com
-  // (already allowlisted below) or an inventory-owned https url that is
-  // itself never googleapis.com. There is no interactive Google Maps JS SDK
-  // embed in this app (no maps.googleapis.com/maps/api/js script, no map
-  // tile requests) that would need googleapis.com for tile images either —
-  // the only other googleapis.com use in the codebase is the server-side
-  // Geocoding JSON call (app/api/geocode/route.js), which never touches
-  // img-src. Removing the directive shrinks the CSP surface with zero
-  // behavior change; lh3.googleusercontent.com and *.ggpht.com (the actual
-  // photo-serving hosts) are untouched.
-  "img-src 'self' data: blob: https://vercel.live https://vercel.com https://*.gstatic.com https://upload.wikimedia.org https://images.unsplash.com https://*.supabase.co https://lh3.googleusercontent.com https://*.ggpht.com https://s1.ticketm.net https://*.ticketm.net https://cache-graphicslib.viator.com https://media.tacdn.com https://media-cdn.tripadvisor.com https://dynamic-media-cdn.tripadvisor.com https://aws-tiqets-cdn.imgix.net https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com https://img.evbuc.com https://www.scf.edu https://parrishumc.com https://www.cmaquarium.org https://static.wixstatic.com https://www.centralfloridazoo.org https://cdn.monkplatform.com https://www.northportfl.gov https://secure.meetupstatic.com https://mds-assets.marriott.com https://www.playlargo.com",
+  "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://lh3.googleusercontent.com https://*.ggpht.com https://s1.ticketm.net https://*.ticketm.net https://cache-graphicslib.viator.com https://media.tacdn.com https://media-cdn.tripadvisor.com https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net",
   // Sentry error beacons go to the project's ingest host (errors-only, no tunnel).
   // GA4 beacons to google-analytics.com and a region1.* shard; Ads conversions
   // beacon to google.com/pagead + googleads.g.doubleclick.net.
@@ -77,12 +50,12 @@ const CSP_REPORT_ONLY = [
   // NOT adding securepubads / pagead2 / static.doubleclick: those are ad-SERVING
   // and viewability endpoints, and Wayfind serves no ads — blocking them is
   // correct and keeps the policy tight.
-  "connect-src 'self' https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://marine-api.open-meteo.com https://us.i.posthog.com https://us.posthog.com https://us-assets.i.posthog.com https://*.stay22.com https://o4511751348486144.ingest.us.sentry.io https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com",
-  "worker-src 'self' blob: https://*.apple-mapkit.com",
+  "connect-src 'self' https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://marine-api.open-meteo.com https://us.i.posthog.com https://us.posthog.com https://us-assets.i.posthog.com https://*.stay22.com https://tp-em.com https://o4511751348486144.ingest.us.sentry.io https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://ad.doubleclick.net",
+  "worker-src 'self' blob:",
   // v5.94: the /trending/[city] pages load click-to-load creator-video embeds by
   // id (TikTok player, YouTube-nocookie, Instagram). CSP is Report-Only today, so a
   // missing origin here fails SILENTLY — the future enforce-flip DEPENDS on this list.
-  "frame-src 'self' https://www.google.com https://www.tiktok.com https://www.youtube-nocookie.com https://www.instagram.com https://*.apple-mapkit.com https://www.browserbase.com",
+  "frame-src 'self' https://www.tiktok.com https://www.youtube-nocookie.com https://www.instagram.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -122,59 +95,6 @@ const ccBuildInfo = (() => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // 2026-09-22 — lib/ownedHotels.json must be ON DISK inside the photo-warm
-  // lambda. lib/ownedHotelIdentity.js reads the owned-hotel list with fs (not a
-  // static JSON import) so a plain-node guard can import the module without the
-  // `with { type: "json" }` attribute Next adds for us, and a path built at
-  // runtime from process.cwd() is precisely what Next's file tracer cannot see.
-  // Without this line the backfill would quietly find zero rows in production
-  // and pulse a healthy-looking "ident: tried=0" forever.
-  outputFileTracingIncludes: {
-    "/api/cron/photo-warm": ["./lib/ownedHotels.json"],
-    // Christmas v4 (2026-10-13): lib/christmasResearch.js reads
-    // data/christmas-2026-research.json with fs at runtime, which the tracer
-    // cannot see; every route that reaches that module lists it here
-    // (scripts/check-christmas-research.mjs locks the list).
-    "/api/events": ["./data/christmas-2026-research.json"],
-    "/api/events/christmas": ["./data/christmas-2026-research.json"],
-    "/api/christmas/browse": ["./data/christmas-2026-research.json"],
-    "/api/christmas/plan-votes": ["./data/christmas-2026-research.json"],
-    "/api/cron/affiliate-coverage": ["./data/christmas-2026-research.json"],
-    "/christmas-in-florida": ["./data/christmas-2026-research.json"],
-    "/florida-events/[slug]": ["./data/christmas-2026-research.json"],
-    "/sitemap.xml": ["./data/christmas-2026-research.json"],
-    // 2026-11-27: the why-go cron reads event pages through lib/christmasEventPage.js;
-    // the itinerary builder reaches the research through /api/christmas/browse (same as /api/planner).
-    "/api/cron/ai-why-go": ["./data/christmas-2026-research.json"],
-    "/api/plan-my-day": ["./data/christmas-2026-research.json"],
-    // 2026-09-23 (v9) — app/api/og/card.jsx loads its Archivo fonts via
-    // fs.readFileSync(path.join(process.cwd(), …)) when running on Node.js
-    // (app/api/og/hero/route.js is the one Node caller; every other OG route
-    // is edge, where `fetch(new URL(path, import.meta.url))` bundles the
-    // asset instead). A runtime process.cwd() path is exactly what Next's
-    // file tracer cannot see on its own — the same lesson ownedHotels.json
-    // already paid for above — so without this line the deployed lambda is
-    // missing the three .ttf files and every request 500s despite a green
-    // local build (scripts/test-og-bodies.mjs's hero cases are the guard
-    // that actually fetches this route and would have caught it).
-    "/api/og/hero": ["./app/api/og/fonts/*.ttf", "./public/brand/wayfind/derived/wayfind-logo-white-og.png"],
-    // /api/og/movie reads the Archivo fonts and the self-hosted movie posters with fs (Node runtime).
-    "/api/og/movie": ["./app/api/og/fonts/*.ttf", "./public/movies/*.webp", "./public/brand/wayfind/derived/wayfind-logo-white-og.png"],
-    // Atlas paid lane priority list is read with fs at runtime (lib/atlasPaidLane.js).
-    "/api/cron/atlas-build": ["./data/atlas/priority-place-ids.json"],
-    // Wayfind Planner reads seasonal research & first-party Atlas cards on the server via fs.
-    "/api/planner": ["./data/christmas-2026-research.json", "./data/atlas/editorial-cards.json"],
-  },
-  // 2026-11-11: /api/og/movie once traced ALL of public/ (1.1 GB) and Vercel refused every
-  // production deploy. It needs only public/movies, listed above. These excludes keep the big
-  // photo folders out of that function even if a future edit makes its read path dynamic again
-  // (scripts/test-og-movie-function-size.mjs).
-  outputFileTracingExcludes: {
-    "/api/og/movie": [
-      "./public/place-photos/**", "./public/places/**", "./public/guides/**", "./public/florida-photos/**", "./public/brand/**",
-      "./public/cards/**", "./public/cards-v8/**", "./public/events/**", "./public/partners/**", "./public/og/**",
-    ],
-  },
   reactStrictMode: false,
   poweredByHeader: false,
   env: {
@@ -191,19 +111,10 @@ const nextConfig = {
   // changes, so this flag alone does little there — the actual back-restores-
   // scroll fix is the sessionStorage capture/restore on the inner scroll
   // container in app/home.js. This covers genuine navigations (e.g. /places).
-  // instrumentation.js is loaded by default on Next 15 (no experimental flag needed).
-  experimental: { scrollRestoration: true },
+  // instrumentationHook: enables instrumentation.js (server+edge Sentry init) on Next 14.
+  experimental: { scrollRestoration: true, instrumentationHook: true },
   async headers() {
     return [
-      // Live Trips service worker (2026-11-27): always revalidate so a fix to
-      // the worker reaches phones on their next visit. Scope is /trips/ only.
-      {
-        source: "/trips-sw.js",
-        headers: [
-          { key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" },
-          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
-        ],
-      },
       {
         source: "/:path*",
         headers: [
@@ -270,17 +181,6 @@ const nextConfig = {
         source: "/.well-known/apple-app-site-association",
         destination: "/api/aasa",
       },
-      // Affiliate product linkers reject a page whose path does not look
-      // like a product. These are internal rewrites: 200 on the requested
-      // URL, no redirect, onto the haunt page that carries Product JSON LD.
-      {
-        source: "/products/halloween-in-florida",
-        destination: "/halloween-in-florida",
-      },
-      {
-        source: "/product/halloween-in-florida",
-        destination: "/halloween-in-florida",
-      },
     ];
   },
   async redirects() {
@@ -288,30 +188,8 @@ const nextConfig = {
     // reviewed before merge. They still publish canonical metadata pointing at
     // gowayfind.com; only the navigation bounce is skipped. Production builds
     // keep the stale *.vercel.app protection below.
-    // The blog lives on its own host. /blog on www used to 404; send it (and any
-    // sub path) to the real host. Kept in previews too: it is host-agnostic.
-    const blogRedirects = [
-      { source: "/blog", destination: "https://blog.gowayfind.com", permanent: true },
-      { source: "/blog/:path*", destination: "https://blog.gowayfind.com/:path*", permanent: true },
-    ];
-    // Bare category URLs that used to 404 fold into the hub that serves them.
-    // Kept in preview too: they are plain path redirects with no host condition.
-    const categoryRedirects = [
-      { source: "/eat", destination: "/restaurants", permanent: true },
-      { source: "/go-out", destination: "/nightlife", permanent: true },
-      { source: "/shows", destination: "/florida-events", permanent: true },
-      { source: "/concerts", destination: "/florida-events", permanent: true },
-      // 2026-11-04 audit: /christmas 404s; the hub is /christmas-in-florida.
-      // Temporary (307): a seasonal hub URL may become its own page later.
-      { source: "/christmas", destination: "/christmas-in-florida", permanent: false },
-      { source: "/tours", destination: "/things-to-do", permanent: true },
-      { source: "/stay", destination: "/things-to-do", permanent: true },
-      { source: "/shop", destination: "/things-to-do", permanent: true },
-    ];
-    if (process.env.VERCEL_ENV === "preview") return [...blogRedirects, ...categoryRedirects];
+    if (process.env.VERCEL_ENV === "preview") return [];
     return [
-      ...blogRedirects,
-      ...categoryRedirects,
       {
         source: "/:path((?!api/cron|api/hooks).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],
@@ -320,25 +198,6 @@ const nextConfig = {
       },
     ];
   },
-  // 2026-11-12 — no Buffer polyfill in BROWSER bundles. Next's client
-  // ProvidePlugin injects its ~7KB gz `buffer` polyfill into any client module
-  // that names the `Buffer` global. Every browser path in this app already
-  // guards that name (typeof Buffer / typeof atob / TextEncoder), so the
-  // polyfill only ever shipped dead weight to every page, through the root
-  // layout (@supabase/storage-js, lib/adClickCookie.js) and the homepage.
-  // Server and edge keep Next's default. Locked by scripts/check-bundle.mjs:
-  // no client chunk may carry the polyfill, and no client chunk may use
-  // `Buffer` without a guard.
-  webpack(config, { isServer, nextRuntime }) {
-    if (!isServer && nextRuntime !== "edge") {
-      for (const plugin of config.plugins || []) {
-        if (plugin && plugin.constructor && plugin.constructor.name === "ProvidePlugin" && plugin.definitions && plugin.definitions.Buffer) {
-          delete plugin.definitions.Buffer;
-        }
-      }
-    }
-    return config;
-  },
 };
 // withSentryConfig auto-instruments the SERVER + EDGE runtimes for error
 // capture. There is deliberately NO sentry.client.config.js, so the browser SDK
@@ -346,10 +205,7 @@ const nextConfig = {
 // SentryClient.js instead, keeping the 325KB bundle ceiling enforced.
 module.exports = withSentryConfig(nextConfig, {
   silent: true,
-  telemetry: false,               // no build metadata leaves the verification environment
-  webpack: {
-    treeshake: { removeDebugLogging: true }, // remove Sentry debug logging from the bundle
-  },
+  disableLogger: true,            // tree-shake Sentry's debug logging from the bundle
   widenClientFileUpload: false,
   sourcemaps: { disable: true },  // source-map upload deferred (needs SENTRY_AUTH_TOKEN) — follow-up
   // no tunnelRoute — beacons go direct to the CSP-allowlisted ingest host

@@ -26,20 +26,10 @@ import { gatherAlerts } from "../../../../lib/commandCenter/alertsRun.js";
 import * as fp from "../../../../lib/commandCenter/sources/firstParty.js";
 import * as ph from "../../../../lib/commandCenter/sources/posthog.js";
 import { tpStats } from "../../../../lib/commandCenter/sources/travelpayouts.js";
-import { stay22Stats } from "../../../../lib/commandCenter/sources/stay22.js";
 import { repoSnapshot } from "../../../../lib/commandCenter/sources/github.js";
 import { runtimeDeployment, deploymentsList } from "../../../../lib/commandCenter/sources/vercel.js";
 import { sentryIssues } from "../../../../lib/commandCenter/sources/sentry.js";
 import { selfCheck, integrationsStatus, labCWV } from "../../../../lib/commandCenter/sources/synthetic.js";
-import { dailyTrendIntelligence } from "../../../../lib/dailyTrendReport.js";
-import dailyTrendReport from "../../../../data/trend-reports/latest.json";
-import { gatherOwnerBriefing } from "../../../../lib/commandCenter/briefing.js";
-import { partnersPanelData, mutatePartnerCrmRecord } from "../../../../lib/commandCenter/sources/partners.js";
-import { readFloridaIntelligence } from "../../../../lib/floridaIntelligenceServer.js";
-import { geminiKey } from "../../../../lib/geminiKey.js";
-import { geminiMonthlyCap } from "../../../../lib/paidGemini.js";
-import { gateMode } from "../../../../lib/spendGate.js";
-import { breakerOpen } from "../../../../lib/providerHealth.js";
 
 function parseRange(searchParams, now) {
   const key = String(searchParams.get("range") || "today");
@@ -70,7 +60,7 @@ async function phWithComps(range, comps) {
 }
 
 async function overview(now, range, comps) {
-  const [liveFp, livePh, fpk, phk, signupsCur, signupsComps, totals, tpToday, s22Today, err24, sentry, syn] = await Promise.all([
+  const [liveFp, livePh, fpk, phk, signupsCur, signupsComps, totals, tpToday, err24, sentry, syn] = await Promise.all([
     fp.liveNow(),
     ph.posthogConfigured() ? ph.liveNow() : Promise.resolve(ph.posthogMissing()),
     fpWithComps(range, comps),
@@ -79,7 +69,6 @@ async function overview(now, range, comps) {
     Promise.all(comps.map((c) => fp.signups(c.from, c.to))),
     fp.userTotals(),
     tpStats(range.from, range.to),
-    stay22Stats(range.from, range.to),
     ph.posthogConfigured() ? ph.errorCount24h() : Promise.resolve(ph.posthogMissing()),
     sentryIssues(),
     selfCheck(),
@@ -102,7 +91,7 @@ async function overview(now, range, comps) {
       comparisons: comps.map((c, i) => ({ key: c.key, label: c.label, value: sumSignups(signupsComps[i]) })),
       totals: { source: totals.source, data: totals.data },
     },
-    affiliate: { travelpayouts: tpToday, stay22: s22Today },
+    affiliate: { travelpayouts: tpToday },
     errors: {
       posthog24h: { source: err24.source, data: err24.data && err24.data[0] },
       sentry: sentry,
@@ -186,7 +175,7 @@ async function journey(range) {
 }
 
 async function places(range) {
-  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp, s22] = await Promise.all([
+  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp] = await Promise.all([
     fp.topPlaces(range.from, range.to, "view", 5),
     fp.topPlaces(range.from, range.to, "save", 5),
     fp.topPlaces(range.from, range.to, "share", 5),
@@ -197,7 +186,6 @@ async function places(range) {
     fp.breakdown(range.from, range.to, "out_src", 10),
     fp.kpis(range.from, range.to),
     tpStats(range.from, range.to),
-    stay22Stats(range.from, range.to),
   ]);
   const k = kpis.data || {};
   return {
@@ -206,7 +194,6 @@ async function places(range) {
       providers: outProviders,
       placements: outSrc,
       travelpayouts: tp,
-      stay22: s22,
       integrityNote: "Affiliate availability and payout NEVER feed Wayfind Scores or editorial ranking — reporting here is read-only and fully separate from lib/score.js / lib/ranking.js.",
     },
     conversion: {
@@ -287,62 +274,9 @@ async function alertsPanel(now) {
   return gatherAlerts(now);
 }
 
-async function intelligence(now) {
-  const [live, openBreaker] = await Promise.all([
-    readFloridaIntelligence({ now }).catch(() => null),
-    breakerOpen("gemini").catch(() => null),
-  ]);
-  const hasKey = !!geminiKey();
-  const cap = geminiMonthlyCap();
-  const gate = gateMode();
-  const connected = hasKey && !!cap && gate !== "shut" && !openBreaker;
-  let nextStep = null;
-  if (!hasKey) {
-    nextStep = "Create a Gemini API key in Google AI Studio (aistudio.google.com) using the Google account tied to your AI Pro subscription, claim your monthly API credits, and add GEMINI_API_KEY + GEMINI_MONTHLY_REQUEST_CAP (e.g. 500) in Vercel Environment Variables.";
-  } else if (!cap) {
-    nextStep = "Set GEMINI_MONTHLY_REQUEST_CAP (for example 500) in Vercel Environment Variables so the fail-closed ledger grants scheduled runs.";
-  } else if (gate === "shut") {
-    nextStep = "WAYFIND_GATE is shut. Set WAYFIND_GATE=free or open in Vercel to allow metered Gemini cron runs.";
-  } else if (openBreaker) {
-    nextStep = `Gemini circuit breaker is open (${openBreaker.kind || "quota"}): ${openBreaker.reason || "cooldown active"}. Reset via /api/cron/breaker-reset?provider=gemini once billing/quota is restored.`;
-  }
-  return {
-    source: {
-      name: "Owner supplied daily trend report",
-      connected: true,
-      fetchedAt: now.toISOString(),
-      confidence: "mixed",
-    },
-    ...dailyTrendIntelligence({ nowMs: now.getTime(), input: dailyTrendReport }),
-    geminiMonitor: {
-      source: {
-        name: "Gemini Florida & Holiday Monitor",
-        connected,
-        fetchedAt: (live && live.generatedAt) || now.toISOString(),
-        confidence: connected && live && live.monitor && live.monitor.aiActive ? "measured" : "mixed",
-        ...(connected ? {} : { reason: openBreaker ? "circuit_open" : "not_configured", nextStep }),
-      },
-      data: live,
-    },
-  };
-}
-
-async function briefing(now) {
-  return gatherOwnerBriefing(now, { timeoutMs: 9000 });
-}
-
-async function feedbackPanel() {
-  const inbox = await fp.feedbackInbox(50);
-  return {
-    inbox,
-    note: "The latest 50 saved messages are shown. This inbox is read-only: saved feedback is the source of truth, while email notifications are secondary.",
-  };
-}
-
 export async function GET(req, ctx) {
-  const panelOpts = ctx && ctx.opts && typeof ctx.opts === "object" ? ctx.opts : {};
-  const gate = await requireOwner(req, panelOpts.authOpts);
-  if (!gate.ok) return jsonNoStore(gate.body, gate.status);
+  const auth = await requireOwner(req);
+  if (!auth.ok) return jsonNoStore(auth.body, auth.status);
 
   const params = ctx && ctx.params ? await ctx.params : {};
   const panel = String(params.panel || "");
@@ -356,18 +290,13 @@ export async function GET(req, ctx) {
     switch (panel) {
       case "overview": data = await overview(now, range, comps); break;
       case "traffic": data = await traffic(range); break;
-      case "visitor-story": data = await ph.visitorStory(range.from, range.to); break;
       case "journey": data = await journey(range); break;
       case "places": data = await places(range); break;
-      case "partners": data = await partnersPanelData(range, now, panelOpts); break;
       case "retention": data = await retention(range, now); break;
       case "health": data = await health(range); break;
       case "ops": data = await ops(); break;
       case "alerts": data = await alertsPanel(now); break;
-      case "intelligence": data = await intelligence(now); break;
-      case "briefing": data = await briefing(now); break;
-      case "feedback": data = await feedbackPanel(); break;
-      case "meta": data = { eventMap: EVENT_MAP, definitions: KPI_DEFS, authMode: gate.mode }; break;
+      case "meta": data = { eventMap: EVENT_MAP, definitions: KPI_DEFS, authMode: auth.mode }; break;
       default: return jsonNoStore({ ok: false, reason: "unknown_panel" }, 404);
     }
     return jsonNoStore({
@@ -379,34 +308,5 @@ export async function GET(req, ctx) {
   } catch (e) {
     // A panel-level failure must never leak internals — short reason only.
     return jsonNoStore({ ok: false, panel, reason: "panel_failed", note: String((e && e.message) || "error").slice(0, 200) }, 500);
-  }
-}
-
-export async function POST(req, ctx) {
-  const panelOpts = ctx && ctx.opts && typeof ctx.opts === "object" ? ctx.opts : {};
-  const gate = await requireOwner(req, panelOpts.authOpts);
-  if (!gate.ok) return jsonNoStore(gate.body, gate.status);
-
-  const params = ctx && ctx.params ? await ctx.params : {};
-  const panel = String(params.panel || "");
-  if (panel !== "partners") {
-    return jsonNoStore({ ok: false, reason: "method_not_allowed" }, 405);
-  }
-
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonNoStore({ ok: false, reason: "invalid_json" }, 400);
-  }
-
-  try {
-    const result = await mutatePartnerCrmRecord(req, body, panelOpts);
-    return jsonNoStore(result.body, result.status);
-  } catch (e) {
-    return jsonNoStore(
-      { ok: false, panel, reason: "mutation_failed", note: String((e && e.message) || "error").slice(0, 200) },
-      500
-    );
   }
 }

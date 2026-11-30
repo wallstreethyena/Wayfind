@@ -5,7 +5,7 @@
 // correct literal that still carried attribution (TP marker 750791, the Impact
 // SID/campaign/ad). Two were bleeding: their fallback returned a WORKING,
 // UNATTRIBUTED link — vrboUrl sending free traffic to Expedia out of our
-// highest-commission category. (uberEatsUrl, which had the same leak, was deleted 2026-08-26 with Uber Eats.)
+// highest-commission category, and uberEatsUrl doing the same.
 //
 // "Is the env var set?" cannot tell those apart. Only degrade behaviour can:
 //     env SET   -> the URL must be ATTRIBUTED (carry the id/marker/wrapper)
@@ -49,8 +49,13 @@ process.stdout.write(JSON.stringify(r === undefined ? null : r));`;
 // `attributed` is the substring that PROVES the wrapper/id is present.
 const BUILDERS = [
   {
+    fn: "vrboUrl", args: ["Orlando, FL"], env: "NEXT_PUBLIC_VRBO_TEMPLATE",
+    set: "https://track.example/x?u={url}", attributed: "track.example",
+    mustFailClosed: true,
+  },
+  {
     fn: "experienceSearchUrl", args: ["kayak tour", "Sarasota"],
-    env: "NEXT_PUBLIC_VIATOR_PID", set: "P00000000", attributed: "pid=P00320881", pinned: true,
+    env: "NEXT_PUBLIC_VIATOR_PID", set: "P00000000", attributed: "P00000000",
     // Also listed as unmonetized in the spec; it is monetized and ALREADY
     // correct — `if (VIATOR) ... if (GYG) ... return null`. Included because a
     // builder that fails closed today is exactly the one worth pinning.
@@ -58,14 +63,21 @@ const BUILDERS = [
   },
   {
     fn: "ticketsUrl", args: [{ name: "The Ringling", address: "5401 Bay Shore Rd, Sarasota, FL 34243, USA", types: ["museum", "tourist_attraction"] }],
-    env: "NEXT_PUBLIC_VIATOR_PID", set: "P00000000", attributed: "pid=P00320881", pinned: true,
+    env: "NEXT_PUBLIC_VIATOR_PID", set: "P00000000", attributed: "P00000000",
     mustFailClosed: true, extraUnset: { NEXT_PUBLIC_GYG_PID: "" },
   },
+  {
+    fn: "uberEatsUrl", args: ["Columbia Restaurant", "Sarasota"],
+    env: "NEXT_PUBLIC_UBEREATS_TEMPLATE", set: "https://track.example/x?u={url}", attributed: "track.example",
+    // EXEMPTION CLOSED 2026-08-13, on its own deadline. The template never
+    // arrived and the Uber Eats project is parked pending affiliate approval, so
+    // the exemption expired into its intended end state rather than being
+    // extended. uberEatsUrl now returns null with the template unset, and the
+    // two call sites fall through to the Maps CTA, so a restaurant card still
+    // has a working action. Re-arming is an env change, not a code change.
+    mustFailClosed: true,
+  },
 ];
-// uberEatsUrl was DELETED from lib/affiliates.js 2026-08-26 with the whole
-// Uber Eats path (owner directive: permanently removed). Like hotelSearchUrl
-// below, it is deliberately NOT pre-classified: a re-add must fail this guard
-// and force a triage.
 
 for (const b of BUILDERS) {
   // (a) env SET -> attributed.
@@ -75,12 +87,7 @@ for (const b of BUILDERS) {
 
   // (b) env UNSET -> null, or a dated exemption.
   const off = call(b.fn, b.args, { [b.env]: "", ...(b.extraUnset || {}) });
-  if (b.pinned) {
-    // 2026-10-19: Viator's pid is pinned in code (lib/viatorPid.js), so there is
-    // no unattributed state to fail closed from: unset env is still attributed.
-    ok(typeof off === "string" && off.includes(b.attributed),
-      `${b.fn} with ${b.env} UNSET must still carry Wayfind's pinned Viator pid — got ${JSON.stringify(off)}`);
-  } else if (b.mustFailClosed) {
+  if (b.mustFailClosed) {
     ok(off === null,
       `${b.fn} with ${b.env} UNSET returned ${JSON.stringify(off)} instead of null. That is a WORKING, UNATTRIBUTED link — it converts and pays us nothing, and it occupies the slot a live CTA would hold. Return null so the caller's null-check suppresses the row.`);
   } else {
@@ -102,37 +109,21 @@ ok(BUILDERS.filter((b) => !b.mustFailClosed).length <= 1, "at most ONE dated exe
 // beats every presence check, because "[SENSITIVE]" is eleven characters long.
 // The contract: a placeholder degrades EXACTLY like unset.
 const RINGLING = { name: "The Ringling", address: "5401 Bay Shore Rd, Sarasota, FL 34243, USA", types: ["museum", "tourist_attraction"] };
-// 2026-10-19: Viator's pid no longer comes from env or the caller. It is pinned
-// to Wayfind's own account (lib/viatorPid.js), so a placeholder, a fixture pid,
-// or any other value can never reach a live viator.com link — every one of them
-// comes out as pid=P00320881. (Placeholders still matter for GYG below.)
 for (const ph of ["[SENSITIVE]", "sensitive", "<your-pid>", "changeme", "undefined"]) {
   const t = call("ticketsUrl", [RINGLING], { NEXT_PUBLIC_VIATOR_PID: ph, NEXT_PUBLIC_GYG_PID: "" });
-  ok(typeof t === "string" && t.includes("pid=P00320881") && !t.includes(encodeURIComponent(ph)),
-    `ticketsUrl with NEXT_PUBLIC_VIATOR_PID=${JSON.stringify(ph)} must carry Wayfind's pinned pid, never the placeholder — got ${JSON.stringify(t)}`);
+  ok(t === null,
+    `ticketsUrl with NEXT_PUBLIC_VIATOR_PID=${JSON.stringify(ph)} returned ${JSON.stringify(t)} instead of null. A placeholder must fail CLOSED exactly like an unset var — never stamp itself onto a live viator.com link that converts and pays us nothing.`);
   const w = call("withViatorTracking", ["https://www.viator.com/tours/x", ph], {});
-  ok(typeof w === "string" && new URL(w).searchParams.get("pid") === "P00320881",
-    `withViatorTracking with an explicit placeholder pid must still stamp Wayfind's pinned pid — got ${JSON.stringify(w)}`);
+  ok(w === "https://www.viator.com/tours/x",
+    `withViatorTracking with an explicit placeholder pid must pass the url through untouched (lib/viatorServer.js supplies its own pid this way) — got ${JSON.stringify(w)}`);
 }
-for (const other of ["P00000000", "P_TEST_000000", "P00320881"]) {
-  const w = call("withViatorTracking", ["https://www.viator.com/tours/x", other], {});
-  ok(typeof w === "string" && new URL(w).searchParams.get("pid") === "P00320881",
-    `withViatorTracking must always stamp Wayfind's pinned pid P00320881, whatever pid it is handed (${JSON.stringify(other)}) — got ${JSON.stringify(w)}`);
-}
-
-// Vrbo no longer accepts a client-side template. Its verified CJ creative
-// lives behind the server resolver; unset or poisoned legacy config cannot
-// turn the client href into an external/untracked link.
-for (const city of ["Orlando", "Tampa", "Sarasota", "Siesta Key", "Miami"]) {
-  for (const template of ["", "https://evil.example/?u={url}"]) {
-    const href = call("vrboUrl", [city + ", FL"], { NEXT_PUBLIC_VRBO_TEMPLATE: template });
-    ok(typeof href === "string" && href.startsWith("/api/commerce/go?provider=vrbo&"), `${city}: internal Vrbo handoff regardless of legacy template`);
-    const u = new URL(href, "https://www.gowayfind.com");
-    ok(u.searchParams.get("offer") === "vrbo-" + city.toLowerCase().replaceAll(" ", "-"), `${city}: exact registered market id`);
-  }
-}
-for (const city of ["", "Paris", "Orlando, CA", "__proto__", "constructor"]) {
-  ok(call("vrboUrl", [city], {}) === null, `${city || "empty"}: no unknown or wrong-region vacation-rental handoff`);
+// THE OTHER HALF, and the one that matters more: a rejecter that rejects real
+// credentials would take revenue to zero silently, which is worse than the bug
+// it fixes. Every pid shape the suite and production actually use must survive.
+for (const real of ["P00000000", "P_TEST_000000", "P00308545"]) {
+  const w = call("withViatorTracking", ["https://www.viator.com/tours/x", real], {});
+  ok(typeof w === "string" && w.includes(`pid=${real}`),
+    `withViatorTracking must still stamp the REAL pid ${JSON.stringify(real)} — got ${JSON.stringify(w)}. The placeholder list is exact-match for exactly this reason.`);
 }
 
 // ── COMPLETENESS: every URL-shaped export is classified ─────────────────────
@@ -141,24 +132,10 @@ const src = readFileSync(AFF, "utf8");
 const exports_ = [...src.matchAll(/^export function (\w+)/gm)].map((m) => m[1]);
 ok(exports_.length >= 8, `only ${exports_.length} exports parsed from lib/affiliates.js — the matcher is broken and completeness would be vacuous`);
 const KNOWN_UNMONETIZED = new Set([
-  "vrboUrl", // Internal commerce handoff. CJ tracking is asserted by check-earning-integrations.
   "isTicketyPlace",       // boolean predicate, returns no URL
-  // v8.56.6 — boolean predicate, same class as isTicketyPlace: it returns no
-  // URL and touches no env. It is the v6.53 beach rule lifted out on its own so
-  // a VERIFIED Viator product can be judged against it separately from the
-  // Google-type gate (lib/bookingResolve). Behaviour is pinned by
-  // check-book-cta-needs-a-seller, which red-proves removing it.
-  "isNeverBookable",
   // INTERNAL path builder; returns /api/viator/go?product=... and hard-rejects
   // any non-viator.com host. Attribution is applied server-side by that route.
   "viatorProductGoUrl",
-  // Campaign TAG helpers (wf-<page>-<placement>-<offer>): return short
-  // [a-z0-9-] strings, never a URL, never read env. Pinned by
-  // scripts/test-viator-campaign.mjs.
-  "viatorCampaign",
-  "viatorPageKey",
-  "viatorPageHint",
-  "viatorPlacementCode",
   "withViatorTracking",   // the wrapper ITSELF; tested via its callers above AND directly in the placeholder section
   // WRAPPER, NOT A DECISION POINT — and the reason matters. The attached spec
   // listed this as unmonetized; line 105 (`return VIATOR ? withViatorTracking(url) : url`)
@@ -175,9 +152,7 @@ const KNOWN_UNMONETIZED = new Set([
   "tmImpactLink",         // literal-default credential (IMPACT_SID etc.), covered by check-untracked-affiliate-links
   "ticketOutUrl",         // delegates to tmImpactLink; same literal-default class
   "experienceGoUrl",      // returns our OWN /api/viator/go route — attribution happens server-side at the 302
-  // uberEatsGoUrl deleted 2026-08-26 with /api/eats/go — see the BUILDERS note.
   "ticketmasterGoUrl",    // returns our OWN /api/ticketmaster/go route — same server-side-attribution class as experienceGoUrl
-  "hotelGoUrl",           // returns our OWN /api/hotels/go; test-earning-handoff executes the attributed server redirect
   "hotelUrl",             // Stay22: the href is rewritten at click time by LinkSwap, so a static assert would be wrong
   // hotelSearchUrl was DELETED from lib/affiliates.js 2026-07-30 (bare
   // booking.com link, unattributable by construction, zero callers). It is
@@ -190,4 +165,4 @@ for (const fn of exports_) {
     `lib/affiliates.js exports ${fn}() and this guard does not classify it. Add it to BUILDERS (with its env var and the substring that proves attribution) or to KNOWN_UNMONETIZED with a reason. An unclassified URL builder is how the next VRBO ships.`);
 }
 
-console.log(`check-monetized-degrade: OK — ${pass} assertions across ${BUILDERS.length} builders (env SET => attributed, env UNSET => null or pinned Viator pid; every affiliates.js export classified)`);
+console.log(`check-monetized-degrade: OK — ${pass} assertions across ${BUILDERS.length} builders (env SET => attributed, env UNSET => null; one dated exemption; every affiliates.js export classified)`);

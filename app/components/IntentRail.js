@@ -34,8 +34,6 @@
 // RANKING_AND_FEATURING_SPEC.md §4 already applies to the creator row.
 import { useCallback, useEffect, useRef, useState } from "react";
 import RailCard, { RailNav, RailDots } from "./RailCard";
-import useEditorialHooks from "./useEditorialHooks";
-import { toHookLine } from "../../lib/editorialHook";
 import { INTENT_PAGES, toRow, rankRows, composeQueries, resolvePlanAhead } from "../../lib/intentPages";
 import { placeAllowed } from "../../lib/placeFilter";
 import { resolveMarqueeDayTrips } from "../../lib/marqueeDayTrips";
@@ -47,28 +45,15 @@ import { coarseCat } from "../../lib/ranking";
 import { priceLabel } from "../../lib/price";
 import { businessStatus } from "../../lib/businessStatus";
 import { placePartnerPick } from "../../lib/placePartnerPicks";
-import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
 import { couponForPlace } from "../../lib/coupons";
 import { recommendationIds, uniqueRecommendations } from "../../lib/recommendationDedupe.js";
 import { lawfulSort } from "../../lib/lawfulOrder.js";
-import PlaceCardSkeleton from "./PlaceCardSkeleton";
-import { topPickAward } from "../../lib/topPickAward";
-import { settleLoad } from "../../lib/loadState.js";
-import { PLACE_CARD_HEIGHT_PX } from "../../lib/placeCardStandard.js";
-import { partnerTicketLabel } from "../../lib/partnerCopy.js";
-// v8.57 — THIS RAIL PAINTS A SKELETON, SO IT MUST REACH A DECISION.
-// The try/catch/finally below is intact and still does the work. What it could
-// NOT do is see a fetch that neither resolves nor rejects: every await stays
-// pending, so catch never runs AND `finally` never runs — which left
-// inFlight.current latched on this pool key forever, so no later load() for it
-// could ever start again. settleLoad (lib/loadState.js) arms its clock BEFORE
-// the work, so the pending state is always overwritten and the latch is always
-// released. Locked by scripts/check-no-stuck-loading.mjs section 5.
-const INTENT_RAIL_LOAD_TIMEOUT_MS = 12000;
 
-// Skeleton and live rail reserve the canonical card body height.
-export const INTENT_RAIL_CARD_H = PLACE_CARD_HEIGHT_PX;
+// Measured against the Top 40 rail, which renders the identical card with the
+// identical chip and action rows. One constant so the skeleton and the live
+// rail reserve the same box and the swap cannot shift the page.
+export const INTENT_RAIL_CARD_H = 224;
 const RAIL_MAX = 12;
 const RAIL_CANDIDATE_MAX = 24;
 // TWO queries on the first pass, not three. Measured on a cold Orlando: four
@@ -132,8 +117,9 @@ const POOL = new Map();
 const poolKey = (intent, lat, lng, bucket, gate) =>
   intent + "|" + lat.toFixed(2) + "," + lng.toFixed(2) + "|" + bucket + "|" + (gate ? "out" : "in");
 
-const photoUrl = (r) => (r && r.photoRef ? "/api/photo?ref=" + encodeURIComponent(r.photoRef) + "&g=2&w=480" : null);
+const photoUrl = (r) => (r && r.photoRef ? "/api/photo?ref=" + encodeURIComponent(r.photoRef) + "&w=480" : null);
 const compactReviews = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0));
+const milesLabel = (d) => (Number.isFinite(d) ? (d < 10 ? d.toFixed(1) : Math.round(d)) + " mi" : null);
 // Same shape businessStatus reads on every other surface; toRow already carries
 // both fields, so open/closed here is the real thing, not a guess.
 const rowStatus = (r) => businessStatus({ ...r, oh: r.oh || r.regularOpeningHours || null, utcOffset: r.utcOffset != null ? r.utcOffset : r.utcOffsetMinutes });
@@ -145,15 +131,6 @@ export default function IntentRailBody({
   isSaved, liked, disliked, onSave, onLike, onDislike, onShare,
 }) {
   const def = INTENT_PAGES[intent];
-  // LIVE QUARANTINE (2026-09-10). A pinned product that dies in the
-  // catalogue must stop painting a Book button without waiting for a
-  // deploy. The snapshot is always a usable catalog and quarantines
-  // nothing until the server has named a specific code dead, so passing
-  // it is unconditionally safe. See lib/pinQuarantine.js.
-  // ABOVE EVERY EARLY RETURN — this is a hook, and `if (!def) return null`
-  // below it would otherwise move React's hook count between renders
-  // (the failure scripts/check-hook-order.mjs was written for).
-  const pinQ = usePinQuarantine();
   // null = never asked for. "loading" = in flight. Array = the answer, which
   // may legitimately be short or empty.
   const [rows, setRows] = useState(null);
@@ -228,7 +205,7 @@ export default function IntentRailBody({
     if (inFlight.current === key) return;
     inFlight.current = key;
     setRows("loading");
-    settleLoad(() => (async () => {
+    (async () => {
       try {
         const bankRaw = typeof def.queries === "function" ? def.queries(ctx) : def.queries;
         const bank = Array.isArray(bankRaw) ? bankRaw : [];
@@ -402,14 +379,7 @@ export default function IntentRailBody({
       } finally {
         inFlight.current = null;
       }
-    })(), { timeoutMs: INTENT_RAIL_LOAD_TIMEOUT_MS }).then((settled) => {
-      if (!settled.ok) {
-        // The hang path. `finally` never ran, so the latch is still held:
-        // release it or this pool key can never load again this session.
-        inFlight.current = null;
-        setRows((prev) => (prev === "loading" ? [] : prev));
-      }
-    });
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent, center && center.lat, center && center.lng, city, weather && weather.temp, weather && weather.label]);
 
@@ -474,12 +444,6 @@ export default function IntentRailBody({
     null,
     city
   );
-  // Same sourced take BestNearby already passes. This rail used to omit `take`
-  // entirely, so Tonight's Move hid Atlas / wf_editorial / cached CARD_SUMMARY
-  // on every card — a blank gap next to a neighbor that already had research.
-  // toHookLine returns "" when there is no hook; RailCard then renders NOTHING.
-  // Do not fall back to r.editorial (Google editorialSummary) or invent a line.
-  const hooks = useEditorialHooks(list);
   const visibleIdKey = recommendationIds(list).join("|");
   useEffect(() => {
     if (onVisibleIds) onVisibleIds(visibleIdKey ? visibleIdKey.split("|") : []);
@@ -487,14 +451,15 @@ export default function IntentRailBody({
   }, [visibleIdKey]);
   if (!def) return null;
   const thin = Array.isArray(rows) && list.length < MIN_ROWS;
-  const hasPartner = list.some((r) => placePartnerPick(r, pinQ));
+  const hasPartner = list.some((r) => placePartnerPick(r));
 
   return (
     <div ref={rootRef} style={{ minHeight: rows === null || rows === "loading" ? INTENT_RAIL_CARD_H : undefined }}>
       {rows === "loading" || rows === null ? (
         <div role="status" aria-busy="true" aria-label={"Ranking " + (unit || "picks")}>
+          <div className="wf-sk" style={{ height: 16, width: 170, borderRadius: 6, marginBottom: 8 }} />
           <div className="wf-rail" aria-hidden="true" style={{ minHeight: INTENT_RAIL_CARD_H }}>
-            <PlaceCardSkeleton count={2} as="div" />
+            <div className="wf-sk" style={{ width: "100%", height: INTENT_RAIL_CARD_H, borderRadius: 17, flexShrink: 0 }} />
           </div>
         </div>
       ) : thin ? (
@@ -512,12 +477,13 @@ export default function IntentRailBody({
           <div className={"wf-rail wf-rail-" + intent} data-rail={intent} tabIndex={0} role="region" aria-label={label || unit} style={{ minHeight: INTENT_RAIL_CARD_H }}>
             {list.map((r, i) => {
               const st = rowStatus(r);
-              const partner = placePartnerPick(r, pinQ);
+              const partner = placePartnerPick(r);
               const coupon = couponForPlace(r);
               const facts = [
                 r.reviews ? compactReviews(r.reviews) + " reviews" : null,
                 priceLabel(r.priceLevel),
                 st.open === true ? "Open" : st.open === false ? "Closed" : null,
+                milesLabel(r.distMi),
                 // The trend bump is DISCLOSED wherever it is applied — the same
                 // rule the Top 40 rail and the ranked rows follow.
                 r.trending && r.trend_reason ? "🔥 " + r.trend_reason : null,
@@ -543,11 +509,10 @@ export default function IntentRailBody({
                   rank={i + 1}
                   score={toDisplayScore(Number.isFinite(r.governed_score) ? r.governed_score : wayfindScore(r.rating, r.reviews))}
                   facts={facts}
-                  award={topPickAward({ category: coarseCat(r) || "local", rank: i + 1 })}
+                  award={i < 3 ? { tone: i + 1, icon: i === 0 ? "🏆" : String(i + 1), label: i === 0 ? "Top pick" : "Top " + (i + 1) } : null}
                   chips={chips}
-                  take={toHookLine(hooks[r.id], r.name)}
                   cta={partner ? {
-                    label: partnerTicketLabel(partner.merchant, { card: true, product: partner.product }),
+                    label: "🎟️ Tickets via " + partner.merchant + " ↗",
                     href: commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "intent_rail", contentId: r.id }),
                     external: true,
                     onClick: (e) => {
@@ -558,14 +523,13 @@ export default function IntentRailBody({
                     },
                   } : null}
                   ariaLabel={"Open " + r.name}
-                  place={place}
                   saved={!!(isSaved && isSaved(place))}
                   liked={!!(liked && liked[r.id])}
                   disliked={!!(disliked && disliked[r.id])}
                   onOpen={() => { try { if (onLog) onLog("home_rail_open", { id: r.id, name: r.name }, { rail: intent, pos: i + 1 }); } catch (e) {} if (onOpenPlace) onOpenPlace(place); }}
-                  onSave={onSave ? (e) => onSave(e, place) : undefined}
-                  onLike={onLike ? (e) => onLike(e, place) : undefined}
-                  onDislike={onDislike ? (e) => onDislike(e, place) : undefined}
+                  onSave={(e) => { if (onSave) onSave(e, place); }}
+                  onLike={(e) => { if (onLike) onLike(e, place); }}
+                  onDislike={(e) => { if (onDislike) onDislike(e, place); }}
                   onShare={() => { if (onShare) onShare(place); }}
                 />
               );
@@ -575,6 +539,9 @@ export default function IntentRailBody({
           <a href={href} className="wf-railsec-more" onClick={() => { try { if (onLog) onLog("home_rail_see_all", null, { rail: intent, shown: list.length }); } catch (e) {} }}>
             {"See every one →"}
           </a>
+          {hasPartner ? (
+            <div style={{ marginTop: 7, fontSize: 10, color: "#6F7C8D" }}>Ticket links are affiliate links; Wayfind may earn a commission. Ranking never changes.</div>
+          ) : null}
         </>
       )}
     </div>

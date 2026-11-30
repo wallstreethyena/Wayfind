@@ -5,22 +5,9 @@
 // after geolocation or JS). Every CTA deep-links the exact place with its
 // town, so location intent survives the jump into the app.
 import { notFound } from "next/navigation";
-import { TOWN_PROFILES } from "../../../lib/cultureNotes";
-import { TOWN_HUBS } from "../../../lib/cultureHubs";
+import { TOWN_PROFILES, TOWN_HUBS } from "../../../lib/culture";
 import { rankedFor, whyLine, LANDING_CITIES } from "../../../lib/landing";
 import { SITE_URL } from "../../../lib/site";
-import { pageShareUrl } from "../../../lib/pageShareUrl";
-import IconicPlaceCard from "../../components/IconicPlaceCard";
-import ShareButton from "../../components/ShareButton";
-import { WF_PLACE_CARD_CSS } from "../../components/css";
-// SEO recovery (2026-09-23) — see lib/landing.js's own import of this for the
-// full rationale. Same durable-eligible set the sitemap uses; async, fail-soft.
-import { listIndexedIds } from "../../../lib/placeIndex.js";
-import { selectEligiblePlaceLinks } from "../../../lib/hubPlaceLinks.js";
-import { styleHtml } from "../../../lib/styleHtml.js";
-import NewsletterSignup from "../../components/NewsletterSignup";
-import { regionForCity } from "../../../lib/newsletter.js";
-import { townTopListLd } from "../../../lib/townHubSchema.js";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -29,20 +16,12 @@ const KEY_BY_SLUG = Object.fromEntries(Object.entries(TOWN_HUBS).map(([k, slug])
 
 export function generateStaticParams() { return Object.values(TOWN_HUBS).map((town) => ({ town })); }
 
-// SEO recovery (2026-09-23) — low-CTR fix (/florida/bradenton: 538 impr / 1
-// click). Title now leads with "Things to Do in <Town>, FL" (the exact
-// searcher phrase) and drops the em dash; description states the same claim
-// without one long compound sentence. Both stay under the 60/155 budget for
-// every current TOWN_HUBS town (checked against "Anna Maria Island", the
-// longest) via the short-description fallback below.
-export async function generateMetadata({ params }) {
+export function generateMetadata({ params }) {
   const t = TOWN_PROFILES[KEY_BY_SLUG[params.town]];
   if (!t) return { title: "Not found" };
   const url = `${SITE_URL}/florida/${params.town}`;
-  const title = `Things to Do in ${t.title}, FL (${new Date().getFullYear()}): Local Guide`;
-  const longDescription = `${t.tag}. The top-rated places in ${t.title}, FL right now, ranked by real reviews. Rankings are never for sale.`;
-  const shortDescription = `${t.tag}. Top-rated in ${t.title}, FL, ranked by real reviews, never for sale.`;
-  const description = longDescription.length <= 155 ? longDescription : shortDescription;
+  const title = `Things to Do in ${t.title}, Florida (${new Date().getFullYear()}) — An Honest Local Guide`;
+  const description = `${t.tag}. What ${t.title} actually is, what's worth your time, and the top-rated places right now — ranked by real reviews, no ads, no paid placement.`;
   // THE SHARE-CARD RULE: a card unique to this page, never the homepage art.
   const ogImg = `${SITE_URL}/api/og?t=${encodeURIComponent("Things to do in " + t.title + ", Florida")}&loc=${encodeURIComponent(t.title)}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: ogImg, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [ogImg] } };
@@ -61,6 +40,7 @@ const S = {
   story: { fontSize: 13.5, color: "#C9D1D9", margin: "4px 0 8px" },
   open: { display: "inline-block", fontSize: 12.5, fontWeight: 800, color: "#CBD5E1", textDecoration: "none" },
   mistake: { fontSize: 13, color: "#E8B84B", margin: "6px 0 0" },
+  rowWhy: { fontSize: 13, color: "#8B949E", margin: "3px 0 0" },
   links: { fontSize: 14, color: "#C9D1D9", margin: "10px 0 0" },
   a: { color: "#CBD5E1", fontWeight: 700, textDecoration: "none" },
   disclosure: { fontSize: 12, color: "#8B949E", background: "#161B22", borderRadius: 10, padding: "10px 12px", margin: "22px 0 0" },
@@ -81,63 +61,27 @@ export default async function Page({ params }) {
   const top = (await rankedFor("things-to-do", params.town).catch(() => null)) || [];
   const topTen = top.slice(0, 10);
   const inLanding = !!LANDING_CITIES[params.town];
-  // Task A (SEO recovery) — same durable-eligible set the sitemap lists,
-  // narrowed to ids actually shown in topTen above. Card hrefs (appUrl,
-  // /?q=) are untouched. Empty on any Supabase hiccup (fail-soft) or when
-  // nothing in this list is eligible.
-  const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds()) : new Set();
-  const { ids: placeNavIds, names: placeNavNames } = selectEligiblePlaceLinks(topTen, eligiblePlaceIds);
   const nearby = Object.entries(TOWN_HUBS).filter(([k]) => k !== key);
   return (
-    <main style={S.page} className="wf-page-canvas">
-      <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Florida guides", item: SITE_URL + "/guides" }, { "@type": "ListItem", position: 3, name: t.title, item: SITE_URL + "/florida/" + params.town }] }) }} />
-      {topTen.length >= 3 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(townTopListLd(t.title, topTen, placeNavIds)) }} /> : null}
+    <main style={S.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Florida", item: SITE_URL + "/culture/sarasota" }, { "@type": "ListItem", position: 3, name: t.title, item: SITE_URL + "/florida/" + params.town }] }) }} />
+      {topTen.length >= 3 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: `Top things to do in ${t.title}, Florida`, itemListElement: topTen.map((p, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "LocalBusiness", name: p.name, ...(p.rating != null && p.reviews >= 15 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews } } : {}) } })) }) }} /> : null}
       <div style={S.kicker}>Wayfind · Florida destinations</div>
-      <h1 style={S.h1}>Things to do in {t.title}, Florida</h1>
+      <h1 style={S.h1}>{t.title}, Florida</h1>
       <p style={S.tag}>{t.tag}</p>
-      <div style={{ margin: "0 0 16px" }}>
-        <ShareButton
-          url={pageShareUrl("/florida/" + params.town)}
-          title={`${t.title}, Florida`}
-          text={`${t.title}, Florida: the one thing to do and the top-rated places right now. On Wayfind.`}
-          label="Share"
-          tone="dark"
-          event="page_share"
-          meta={{ surface: "florida_town", town: params.town, placement: "header" }}
-        />
-      </div>
       <p style={S.one}><b style={{ color: "#F2C14E" }}>⭐ The one thing:</b> {t.one}</p>
 
       {topTen.length >= 3 ? (
         <>
           <h2 style={S.h2}>The top-rated places right now</h2>
-          <p style={S.p}>Ranked by rating and review volume with Wayfind&apos;s junk filter. Rankings are never for sale. Tap any pick for live hours and the full list on GoWayfind.com.</p>
-          <ul className="wf-place-card-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {topTen.map((p, i) => {
-            const why = whyLine(p, "spot");
-            return (
-              <li className="wf-place-card-slot" key={p.id || i}>
-                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                  <IconicPlaceCard place={{ ...p, cardCategory: "Florida pick" }} rank={i + 1}
-                    href={appUrl(`${p.name} ${t.title} FL`)} editorial={why || null} editorialTier="known" surface="florida_town" />
-                </ul>
-              </li>
-            );
-          })}
-          </ul>
-          {placeNavIds.length ? (
-            <nav aria-label="Place pages in this list" style={{ margin: "10px 0 0" }}>
-              <p style={S.links}><b style={{ color: "#FFFFFF" }}>Place pages in this list:</b>{" "}
-                {placeNavIds.map((id, i) => (
-                  <span key={id}>
-                    <a style={S.a} href={`/places/${encodeURIComponent(id)}`}>{placeNavNames.get(id)}</a>
-                    {i < placeNavIds.length - 1 ? " · " : ""}
-                  </span>
-                ))}
-              </p>
-            </nav>
-          ) : null}
+          <p style={S.p}>Ranked by rating and review volume with Wayfind&apos;s junk filter — no ads, no paid placement. Live hours and the full list are in the app.</p>
+          {topTen.map((p, i) => (
+            <div key={p.id || i} style={S.card}>
+              <p style={S.name}>{i + 1}. {p.name}</p>
+              <p style={S.rowWhy}>{whyLine(p, "spot")}</p>
+              <a style={S.open} href={appUrl(`${p.name} ${t.title} FL`)}>Open in Wayfind ›</a>
+            </div>
+          ))}
         </>
       ) : null}
 
@@ -165,8 +109,7 @@ export default async function Page({ params }) {
         {nearby.map(([k, slug], i) => (<span key={slug}><a style={S.a} href={`/florida/${slug}`}>{TOWN_PROFILES[k].title}</a>{i < nearby.length - 1 ? " · " : ""}</span>))}
         {" "}· <a style={S.a} href="/culture/sarasota">Sarasota &amp; the Cultural Coast</a>
       </p>
-      <NewsletterSignup source="town" region={regionForCity(params.town)} back={`/florida/${params.town}`} style={{ padding: 0 }} />
-      <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>.</div>
+      <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>. Wayfind may earn a commission from partner links; it never changes a ranking.</div>
     </main>
   );
 }

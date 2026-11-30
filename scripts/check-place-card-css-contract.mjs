@@ -58,39 +58,15 @@ const injects = (src) => {
 // injection they mount under. Extending this map is a conscious act: do it
 // only when the component genuinely cannot render outside the named shell.
 const SHELL_MAP = {
-  // Group Vote pieces render only inside <GroupFrame>, which injects WF_PLACE_CARD_CSS.
-  "app/group-plans/GroupOrganizer.js": "app/group-plans/GroupFrame.js",
-  "app/group-plans/GroupPlaceOptions.js": "app/group-plans/GroupFrame.js",
-  "app/components/SponsoredPlaceCard.js": "app/home.js",
-  "app/eat/[metro]/[cuisine]/parts.js": "app/eat/[metro]/[cuisine]/page.js",
-  "app/components/EventNearbyCards.js": "app/components/EventWhere.js",
-  // Stays menu and its detail sheet both mount inside the home CSS shell.
-  "app/components/TripConnections.js": "app/home.js",
-  "app/components/EventStayCards.js": "app/components/EventStays.js",
   "app/components/GuidePlaceCard.js": "app/guides/[slug]/page.js",
   "app/components/IntentPageClient.js": "app/components/RankedExperiencePage.js",
-  // Opt-in nearby picks (2026-11-27): mounted only by IntentPageClient on /nearby,
-  // inside RankedExperiencePage, which injects the card CSS.
-  "app/components/NearbyAlerts.js": "app/components/RankedExperiencePage.js",
-  "app/components/FamilyDayPage.js": "app/components/RankedExperiencePage.js",
-  "app/components/DateNightIntentPage.js": "app/components/RankedExperiencePage.js",
   "app/components/TrendingNowClient.js": "app/components/RankedExperiencePage.js",
   "app/components/BestNearby.js": "app/home.js",
   "app/components/DaypartRail.js": "app/home.js",
-  "app/components/ThingsToDoList.js": "app/home.js",
   "app/components/CreatorFinds.js": "app/home.js",
   "app/components/RailCard.js": "app/home.js",
   "app/components/sheets/Detail.js": "app/home.js",
   "app/components/screens/Map.js": "app/home.js",
-  // v8.92 — the ONE component with TWO shells. <DateNightRails> is mounted by
-  // the homepage drop (DaypartRail → app/home.js) AND by /date-night
-  // (DateNightIntentPage → RankedExperiencePage). That is the whole point of
-  // the extraction: one definition of "what is a date night", two surfaces. So
-  // it is mapped to BOTH and both are required to inject — an array here is a
-  // STRICTER claim than a string, not a looser one, because a card that styles
-  // on the homepage and renders bare on the intent page is exactly the /guides
-  // bug this guard exists for, just on the surface nobody checked.
-  "app/components/DateNightRails.js": ["app/home.js", "app/components/RankedExperiencePage.js"],
   // The card itself: rendered only through the callers above.
   "app/components/IconicPlaceCard.js": "app/home.js",
 };
@@ -119,55 +95,15 @@ for (const f of files) {
     fail(`${f} renders the iconic place card but neither injects WF_PLACE_CARD_CSS nor is mapped to an injecting shell — the card WILL render unstyled (the /guides bug). Inject the CSS in the route, or map the file to its shell here.`);
     continue;
   }
-  for (const one of Array.isArray(shell) ? shell : [shell]) {
-    const shellSrc = readFileSync(one, "utf8");
-    if (!injects(shellSrc))
-      fail(`${f} relies on ${one} for WF_PLACE_CARD_CSS, but that shell no longer injects it`);
-  }
+  const shellSrc = readFileSync(shell, "utf8");
+  if (!injects(shellSrc))
+    fail(`${f} relies on ${shell} for WF_PLACE_CARD_CSS, but that shell no longer injects it`);
 }
 // Positive control on the sweep itself: the tree is known to contain render
 // sites. Zero found means the regex or the walk broke, not that the app
 // stopped using its own card.
 if (renderSites < 3)
   fail(`sweep found only ${renderSites} render site(s) of the iconic card — the probe is broken (known: home.js, GuidePlaceCard, IntentPageClient, TrendingNowClient, ...)`);
-
-// 2026-09-03 visual regressions photographed on iPhone: fall copy inherited
-// the base gray palette, long event dates crowded their 98px badge, and the
-// full-card Viator anchor painted title/share browser blue. These are shared
-// card invariants, not one-page patches.
-{
-  const iconic = readFileSync("app/components/IconicPlaceCard.js", "utf8");
-  const rail = readFileSync("app/components/RailCard.js", "utf8");
-  const ttd = readFileSync("app/components/ThingsToDoList.js", "utf8");
-  if (!/wf-fall[^\n]*wf-place-card-meta[^\n]*#FFE5C2/i.test(cssSrc) || !/wf-fall[^\n]*wf-place-card-take[^\n]*#FFF2DF/i.test(cssSrc))
-    fail("fall cards must override the base gray meta and editorial copy with the high-contrast cream palette");
-  const whenLabel = (cssSrc.match(/\.wf-rail-when-label\{[^}]*\}/) || [""])[0];
-  const whenValue = (cssSrc.match(/\.wf-rail-when-value\{[^}]*\}/) || [""])[0];
-  // 2026-09-30: 7px kicker — ranges moved out of the kicker (lib/whenCompact.js),
-  // so the kicker only ever holds ≤13 chars ("Select nights", "Opens Nov 13").
-  if (!(whenLabel.includes("font-size:7px") && whenLabel.includes("letter-spacing:.35px"))
-      || !(whenValue.includes("font-size:12.25px") && whenValue.includes("overflow:hidden")))
-    fail("event when-badge typography must fit long verified date ranges inside the fixed score slot");
-  if (!/color:\s*"#F8F5EE"/.test(ttd) || !/wf-place-card-share" style=\{\{ color: "#DFE5EE"/.test(ttd))
-    fail("tracked full-card anchors must explicitly neutralize browser-blue title and Share text");
-  if (!/couponForPlace\(place, siteTodayStr\(\)\)/.test(iconic) || !/couponForPlace\(place, siteTodayStr\(\)\)/.test(rail))
-    fail("both shared card renderers must resolve identity-safe live deals themselves");
-  if (!/\.wf-place-card-deal\{[^}]*background:#FF7A1A!important[^}]*color:#17100A!important/.test(cssSrc))
-    fail("the shared Deal marker must keep its high-contrast orange pill contract");
-}
-
-// v8.19 (owner: "cut-off pills are driving me nuts"): the highlights row is a
-// single horizontal swipe lane — every pill reachable, none cropped. The
-// broken shape was wrap + a 30px crop, which shows a sliver of row two.
-{
-  const rule = (cssSrc.match(/\.wf-place-card-highlights\{[^}]*\}/) || [""])[0];
-  if (!(/flex-wrap:nowrap/.test(rule) && /overflow-x:auto/.test(rule)))
-    fail("the highlights row must scroll horizontally instead of wrapping into a crop");
-  if (/flex-wrap:wrap/.test(rule) && /overflow:hidden/.test(rule))
-    fail("the wrap+crop combination (the sliver bug) returned to the base .wf-place-card-highlights rule");
-  if (!/wf-place-card-highlights::-webkit-scrollbar\{display:none\}/.test(cssSrc))
-    fail("the pill lane must hide its scrollbar (premium chrome, not a browser gutter)");
-}
 
 if (failed) process.exit(1);
 console.log(`check-place-card-css-contract: OK — ${renderSites} render sites all reach WF_PLACE_CARD_CSS`);

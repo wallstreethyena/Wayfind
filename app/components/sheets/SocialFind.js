@@ -8,8 +8,8 @@
 //     (a real avatar photo when /api/creator-avatar can resolve one — see
 //     CreatorAvatar below — falling back to an initials circle otherwise;
 //     the PLACE's own photo, never the creator's video thumbnail, still
-//     follows CREATOR_VIDEO_SPEC.md's never-re-host rule), an in-app player
-//     for supported posts, how many other spots they're featured at, a strip
+//     follows CREATOR_VIDEO_SPEC.md's never-re-host rule), a link out to
+//     their real video, how many other spots they're featured at, a strip
 //     of other nearby finds, and a way back into the place's own full
 //     Detail sheet.
 //   { place: null } — "not in your region yet": the honest empty state,
@@ -17,23 +17,11 @@
 // Same bottom-sheet chrome as sheets/Detail.js (sheetBg/sheet/Grabber/
 // history-back-to-close via ctx.sheetDragStart et al, wired in home.js the
 // same way DetailSheet is).
-import { useMemo } from "react";
-import SafeImg from "../SafeImg";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, Icon } from "../kit";
-import { PLATFORM, PLATFORM_RGB, creatorStats, allCreators, hasCreatorPage, creatorVideosFor, regionsWithFinds, spotsByCity, libraryStats } from "../../../lib/creatorVideos";
-import { captionFor } from "../../../lib/creatorCaptions";
+import { PLATFORM, PLATFORM_RGB, creatorStats, allCreators } from "../../../lib/creatorVideos";
 import CreatorAvatar from "../CreatorAvatar";
-import CreatorVideoAction from "../CreatorVideoAction";
-import CreatorCoverFacade from "../CreatorCoverFacade";
-import CreatorPlaybackDetails from "../CreatorPlaybackDetails";
-import { creatorLabel, AFFILIATION_DISCLOSURE, FEATURED_CREATOR_DISCLOSURE, REMOVAL_PROMPT, REMOVAL_CONTACT } from "../../../lib/creatorRights";
+import { creatorLabel, AFFILIATION_DISCLOSURE, REMOVAL_PROMPT, REMOVAL_CONTACT } from "../../../lib/creatorRights";
 import { summaryFor } from "../../../lib/creatorArchetypes";
-import { creatorPostActionLabel } from "../../../lib/videoEmbed";
-
-// Mirrors app/home.js's own module-scope promOf() — a one-line fallback
-// (wfProm, else wfScore, else 0), duplicated here rather than imported
-// because home.js doesn't export it and this sheet is the only other reader.
-const promOf = (p) => (p && p.wfProm != null ? p.wfProm : (p && p.wfScore != null ? p.wfScore : 0));
 
 const closeBtnOverlay = { position: "absolute", top: "max(10px, env(safe-area-inset-top))", right: 12, zIndex: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.28)", background: "rgba(13,17,23,.55)", backdropFilter: "blur(6px)", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer" };
 const closeBtnPlain = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: "50%", border: `1px solid ${C.border}`, background: C.card, color: C.muted, fontSize: 15, fontWeight: 700, cursor: "pointer" };
@@ -62,73 +50,8 @@ function profileUrlFor(platform, handle) {
 
 const seeAllBtn = { display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "none", padding: 0, color: C.accent, fontSize: 12.5, fontWeight: 800, cursor: "pointer" };
 
-const identityPart = (value) => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
-// A roundup post can belong to several places, so its URL is not a place
-// identity. Prefer an exact place id; name+city is the established fallback.
-function hydratedFindForSpot(spot, localFinds) {
-  return (localFinds || []).find((candidate) => {
-    if (!candidate || !candidate.place) return false;
-    if (spot.placeId) return candidate.place.id === spot.placeId;
-    return identityPart(candidate.place.name) === identityPart(spot.name)
-      && identityPart(candidate.place.city) === identityPart(spot.city);
-  }) || null;
-}
-
-function registryPreviewForSpot(spot) {
-  return {
-    place: { name: spot.name, city: spot.city || "", address: spot.address || null },
-    video: spot.video,
-    curatedSpot: spot,
-  };
-}
-
 export default function SocialFindSheet({ ctx }) {
-  const { socialFind, setSocialFind, screen, center, suggested, places, dedupePlaces, sheetDragStart, sheetDragMove, sheetDragEnd, logEvent, openDetail, locName } = ctx;
-
-  // v9 (2026-09-02, WO9 bundle fix) — these four used to be precomputed in
-  // app/home.js on every homepage render (four useMemo's touching
-  // lib/creatorVideos.js's full curated registry, url text and all) even
-  // though nothing read them until this sheet actually opened. Moved here —
-  // same functions, same inputs, same output, only WHEN they run changed —
-  // so app/home.js's own eager bundle no longer needs lib/creatorVideos.js
-  // at all. See app/home.js's ctx block and scripts/check-bundle.mjs.
-  //
-  // Hooks run unconditionally (before the `!socialFind` early return below)
-  // per the rules of hooks; this only actually renders when the sheet opens,
-  // so recomputing on an open/close toggle is not a hot path.
-  const videoHeroPlaces = useMemo(() => {
-    if (screen !== "suggested" || !center) return [];
-    const nearbyPool = dedupePlaces([...(suggested || []), ...(places || [])].filter(Boolean), true)
-      .filter((p) => p && p.id && (p.distMi == null || p.distMi <= 25));
-    const out = [];
-    const seen = new Set();
-    for (const p of nearbyPool) {
-      if (seen.has(p.id)) continue;
-      const vids = creatorVideosFor(p, locName);
-      if (!vids.length) continue;
-      seen.add(p.id);
-      out.push({ place: p, video: vids[0] });
-    }
-    // v6.93 (owner: "sort it by region") — closest first. Every entry here
-    // already passed the 25-mile + city-match gate above (all effectively
-    // "your region" already), so distance is the honest tie-break: the find
-    // that's actually nearest you leads, popularity a distant second.
-    out.sort((a, b) => (a.place.distMi ?? 1e9) - (b.place.distMi ?? 1e9) || promOf(b.place) - promOf(a.place));
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, suggested, places, locName, dedupePlaces]);
-  // v6.93 — "if no videos are available for that region then we make a
-  // recommendation for areas where videos are available" (owner). Static
-  // over the curated library.
-  const socialFindRegions = useMemo(() => regionsWithFinds(), []);
-  // v6.94 — "make image 1 the default... organized by location" (owner). The
-  // browse-by-city default view the consolidated hero card opens into.
-  const socialFindByCity = useMemo(() => spotsByCity(center), [center]);
-  // v6.94 — one-line stats for the consolidated hero card teaser. Static
-  // over the curated library, same one-time-memo reasoning as above.
-  const socialFindStats = useMemo(() => libraryStats(), []);
-
+  const { socialFind, setSocialFind, videoHeroPlaces, socialFindRegions, socialFindByCity, socialFindStats, sheetDragStart, sheetDragMove, sheetDragEnd, logEvent, openDetail, openExternal, locName } = ctx;
   if (!socialFind) return null;
   const close = () => window.history.back();
 
@@ -138,8 +61,8 @@ export default function SocialFindSheet({ ctx }) {
   // entry point from the consolidated hero card: every curated find, grouped
   // by city, nearest-first (spotsByCity — real coordinates, never a guessed
   // proximity). A spot opens straight into Mode A when it's already hydrated
-  // nearby (matched by exact place identity); otherwise it opens a registry-backed
-  // Wayfind preview with the verified venue facts and native post.
+  // nearby (matched by video.url, same rule as the Library sheet below);
+  // otherwise it links straight to the real video.
   if (socialFind.browse) {
     return (
       <BrowseSheet
@@ -151,10 +74,10 @@ export default function SocialFindSheet({ ctx }) {
         byCity={socialFindByCity || []}
         stats={socialFindStats}
         onOpenSpot={(spot) => {
-          const local = hydratedFindForSpot(spot, videoHeroPlaces);
-          if (local) { setSocialFind({ place: local.place, video: spot.video }); return; }
+          const local = (videoHeroPlaces || []).find((o) => o.video.url === spot.video.url);
+          if (local) { setSocialFind({ place: local.place, video: local.video }); return; }
           try { logEvent("creator_video", null, { platform: spot.video.platform, creator: spot.video.creator || "", src: "social_find_browse" }); } catch (e) {}
-          setSocialFind(registryPreviewForSpot(spot));
+          openExternal(spot.video.url);
         }}
         onSeeCreators={() => setSocialFind({ library: true })}
       />
@@ -164,9 +87,11 @@ export default function SocialFindSheet({ ctx }) {
   // Mode C: "this shelf needs to have all of the influencers in our app easy
   // to see, all organized nicely, in one page" (owner) — the full directory,
   // every renderable curated find grouped by creator. A spot opens straight
-  // into Mode A when it's already loaded nearby (matched by exact place identity); otherwise it opens a
-  // registry-backed preview with only the verified name, city, address and
-  // native post. It never fabricates an id, rating, coordinates or hours.
+  // into Mode A when it's already loaded nearby (matched by video.url — the
+  // one field guaranteed unique per entry); otherwise it just links out to
+  // the real video, since we don't have a real, hydrated place record (photo,
+  // id, hours…) for a spot outside the user's current area to open a place
+  // sheet with — never fabricate one.
   if (socialFind.library) {
     return (
       <LibrarySheet
@@ -177,17 +102,17 @@ export default function SocialFindSheet({ ctx }) {
         logEvent={logEvent}
         videoHeroPlaces={videoHeroPlaces}
         onOpenSpot={(spot) => {
-          const local = hydratedFindForSpot(spot, videoHeroPlaces);
-          if (local) { setSocialFind({ place: local.place, video: spot.video }); return; }
+          const local = (videoHeroPlaces || []).find((o) => o.video.url === spot.video.url);
+          if (local) { setSocialFind({ place: local.place, video: local.video }); return; }
           try { logEvent("creator_video", null, { platform: spot.platform, creator: spot.video.creator || "", src: "social_find_library" }); } catch (e) {}
-          setSocialFind(registryPreviewForSpot(spot));
+          openExternal(spot.video.url);
         }}
         onBrowse={() => setSocialFind({ browse: true })}
       />
     );
   }
 
-  const { place, video, curatedSpot = null } = socialFind;
+  const { place, video } = socialFind;
 
   // Mode B: "not in your region yet" — recommend where the library IS live.
   if (!place) {
@@ -209,7 +134,7 @@ export default function SocialFindSheet({ ctx }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
               {(socialFindRegions || []).map((r) => (
-                <div key={r.key || r.city} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 12, background: C.card, border: `1px solid ${C.border}` }}>
+                <div key={r.city} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 12, background: C.card, border: `1px solid ${C.border}` }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{r.city}</span>
                   <span style={{ fontSize: 12, fontWeight: 800, color: C.muted }}>{r.count} spot{r.count === 1 ? "" : "s"}</span>
                 </div>
@@ -230,30 +155,7 @@ export default function SocialFindSheet({ ctx }) {
   const handle = video.creator || null;
   const stats = creatorStats(handle);
   const otherSpots = stats.spots.filter((s) => s.name !== place.name);
-  const others = curatedSpot ? [] : (videoHeroPlaces || []).filter((v) => v.place && v.place.id !== place.id).slice(0, 8);
-  const actionLabel = creatorPostActionLabel(video.platform, video.url);
-  const creatorAttribution = <>
-    {actionLabel ? <CreatorVideoAction platform={video.platform} url={video.url} label={`Open ${handle ? "@" + handle : "this creator"}'s post in Wayfind`}
-      onClick={() => { try { logEvent("creator_video", place, { platform: video.platform, creator: handle || "", src: "social_find_sheet" }); } catch (e) {} }}
-      className="wf-social-glow"
-      style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, textDecoration: "none", background: `linear-gradient(160deg, ${plat.color}1f 0%, ${C.card} 60%)`, border: `1.5px solid ${plat.color}`, borderRadius: 14, padding: 14, marginBottom: 16, "--glow-rgb": glowRgb }}
-    >
-      <CreatorAvatar handle={handle} platform={video.platform} size={52} color={plat.color} />
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{handle ? "@" + handle : plat.label + " creator"}</div>
-        <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{stats.count > 0 ? `Featured at ${stats.count} spot${stats.count === 1 ? "" : "s"} on Wayfind` : `On ${plat.label}`}</div>
-        <div style={{ fontSize: 12.5, fontWeight: 800, color: plat.color, marginTop: 6 }}>{actionLabel}</div>
-      </div>
-    </CreatorVideoAction> : <p data-creator-post-unavailable="" style={{ fontSize: 13, color: C.muted, margin: "0 0 12px" }}>
-      {handle ? "@" + handle + " · " : ""}{plat.label} post unavailable in Wayfind
-    </p>}
-    {captionFor(video) && <div style={{ fontSize: 13.5, color: C.light, lineHeight: 1.55, marginBottom: 18 }}>{captionFor(video)}</div>}
-  </>;
-  const curatedDetails = <div style={{ paddingTop: 12 }}>
-    {(place.address || place.city) && <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.5, marginBottom: 12 }}>{place.address || place.city}</div>}
-    {curatedSpot && curatedSpot.key === "little-leopard-coffee-tottington" && <div style={{ fontSize: 12.5, color: C.light, lineHeight: 1.5, marginBottom: 12 }}>Mobile coffee caravan · published contact address; check the creator's post for current service locations.</div>}
-    {creatorAttribution}
-  </div>;
+  const others = (videoHeroPlaces || []).filter((v) => v.place && v.place.id !== place.id).slice(0, 8);
 
   return (
     <div style={sheetBg} onClick={close}>
@@ -261,7 +163,7 @@ export default function SocialFindSheet({ ctx }) {
         <Grabber />
         <div style={{ position: "relative", height: 190, overflow: "hidden", borderRadius: "20px 20px 0 0" }}>
           {photo
-            ? <SafeImg src={photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            ? <img src={photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
             : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${plat.color}3D 0%, #171C26 55%, #0B0E14 100%)` }} />}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(0,0,0,.42) 55%, rgba(0,0,0,.9) 100%)" }} />
           <button onClick={close} aria-label="Close" style={closeBtnOverlay}>✕</button>
@@ -275,27 +177,33 @@ export default function SocialFindSheet({ ctx }) {
         </div>
 
         <div style={{ padding: "16px 18px 26px" }}>
-          {curatedSpot && (
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "center" }}>
-                {actionLabel ? <CreatorPlaybackDetails style={{ width: "100%", maxWidth: 300 }} details={curatedDetails}>
-                  <CreatorCoverFacade placeId={curatedSpot.placeId || place.id} platform={video.platform} url={video.url} coverTitle={place.name} coverCity={place.city || curatedSpot.city || null} coverEyebrow={handle ? `THE @${handle} EDIT` : "CREATOR POST"} fallbackLabel="Place cover shown" label={`${handle ? "@" + handle : plat.label + " creator"} post about ${place.name}`} />
-                </CreatorPlaybackDetails> : curatedDetails}
-              </div>
+          <a
+            href={video.url}
+            target="_blank"
+            rel="noopener"
+            onClick={() => { try { logEvent("creator_video", place, { platform: video.platform, creator: handle || "", src: "social_find_sheet" }); } catch (e) {} }}
+            aria-label={`Watch ${handle ? "@" + handle : "this creator"}'s video (opens in a new tab)`}
+            className="wf-social-glow"
+            style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", background: `linear-gradient(160deg, ${plat.color}1f 0%, ${C.card} 60%)`, border: `1.5px solid ${plat.color}`, borderRadius: 14, padding: 14, marginBottom: 16, "--glow-rgb": glowRgb }}
+          >
+            <CreatorAvatar handle={handle} platform={video.platform} size={52} color={plat.color} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{handle ? "@" + handle : plat.label + " creator"}</div>
+              <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{stats.count > 0 ? `Featured at ${stats.count} spot${stats.count === 1 ? "" : "s"} on Wayfind` : `On ${plat.label}`}</div>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: plat.color, marginTop: 6 }}>Watch on {plat.label} ↗</div>
             </div>
-          )}
-          {!curatedSpot && creatorAttribution}
+          </a>
 
-          {!curatedSpot && (
-            <button onClick={() => { setSocialFind(null); openDetail(place, "social_find_sheet"); }} style={{ width: "100%", padding: "12px 0", borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 13.5, fontWeight: 800, cursor: "pointer", marginBottom: 22 }}>
-              View full place details ›
-            </button>
-          )}
+          {video.caption && <div style={{ fontSize: 13.5, color: C.light, lineHeight: 1.55, marginBottom: 18 }}>{video.caption}</div>}
+
+          <button onClick={() => { setSocialFind(null); openDetail(place, "social_find_sheet"); }} style={{ width: "100%", padding: "12px 0", borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 13.5, fontWeight: 800, cursor: "pointer", marginBottom: 22 }}>
+            View full place details ›
+          </button>
 
           {others.length > 0 && (
             <div style={{ marginBottom: otherSpots.length > 0 ? 20 : 0 }}>
               <div style={{ fontSize: 11, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 10 }}>More finds near {locName ? locName.split(",")[0] : "you"}</div>
-              <div style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4, scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+              <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
                 {others.map((o) => {
                   const op = PLATFORM[o.video.platform] || PLATFORM.tiktok;
                   const ophoto = (o.place.photos && o.place.photos[0]) || o.place.photo || null;
@@ -306,7 +214,7 @@ export default function SocialFindSheet({ ctx }) {
                       style={{ flexShrink: 0, width: 130, textAlign: "left", scrollSnapAlign: "start", background: "none", border: "none", padding: 0, cursor: "pointer" }}
                     >
                       <div style={{ position: "relative", width: 130, height: 90, borderRadius: 12, overflow: "hidden", background: C.card, marginBottom: 6 }}>
-                        {ophoto ? <SafeImg src={ophoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${op.color}3D 0%, #171C26 100%)` }} />}
+                        {ophoto ? <img src={ophoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${op.color}3D 0%, #171C26 100%)` }} />}
                         <div aria-hidden="true" style={{ position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: "50%", background: op.color, boxShadow: `0 0 6px 1px ${op.color}` }} />
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: C.text, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.place.name}</div>
@@ -402,7 +310,7 @@ function LibrarySheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot,
                     {c.spots.map((s) => {
                       const sp = PLATFORM[s.platform] || PLATFORM.tiktok;
                       return (
-                        <button key={s.key + ":" + s.video.url} onClick={() => onOpenSpot(s)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, background: "rgba(255,255,255,.04)", border: `1px solid ${C.border}`, cursor: "pointer" }}>
+                        <button key={s.key} onClick={() => onOpenSpot(s)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, background: "rgba(255,255,255,.04)", border: `1px solid ${C.border}`, cursor: "pointer" }}>
                           <span aria-hidden="true" style={{ flexShrink: 0, width: 6, height: 6, borderRadius: "50%", background: sp.color }} />
                           <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{s.name}</span>
                           {s.city && <span style={{ fontSize: 10.5, color: C.muted }}>· {s.city}</span>}
@@ -419,21 +327,6 @@ function LibrarySheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot,
                       style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 800, color: plat.color, textDecoration: "none" }}
                     >
                       Follow @{c.handle} on {plat.label} ↗
-                    </a>
-                  )}
-                  {/* v8.33 — the way OUT of the sheet and into the creator's own
-                      durable, indexable page (/creators/<handle>). This sheet is
-                      the richest view of a creator's work in the product and it
-                      lives behind a tap on a noindex surface — so it is also the
-                      one place a reader most wants a link they can send, and the
-                      one place a creator most wants a URL they can put in a bio.
-                      Gated on hasCreatorPage() so it never points at a 404. */}
-                  {hasCreatorPage(c.handle) && (
-                    <a
-                      href={`/creators/${encodeURIComponent(c.handle)}`}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: profileUrl ? 14 : 0, fontSize: 12.5, fontWeight: 800, color: C.accent, textDecoration: "none" }}
-                    >
-                      All {c.count} spots →
                     </a>
                   )}
                 </div>
@@ -475,7 +368,7 @@ function LibrarySheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot,
               expensive part. */}
           <div style={{ marginTop: 22, paddingTop: 14, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ fontSize: 10.5, color: C.muted, lineHeight: 1.5 }}>Curated by Wayfind, never sponsored. Tapping a spot opens it here if it's near you, or takes you straight to the creator's real video.</div>
-            <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.82, lineHeight: 1.5 }}>{AFFILIATION_DISCLOSURE} {FEATURED_CREATOR_DISCLOSURE}</div>
+            <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.82, lineHeight: 1.5 }}>{AFFILIATION_DISCLOSURE}</div>
             <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.82, lineHeight: 1.5 }}>
               {REMOVAL_PROMPT}{" "}
               <a href={"mailto:" + REMOVAL_CONTACT + "?subject=Creator%20removal%20request"} style={{ color: C.muted, fontWeight: 700, textDecoration: "underline" }}>{REMOVAL_CONTACT}</a>
@@ -512,7 +405,7 @@ function BrowseSheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot, 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 20 }}>
             <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>
               {stats && stats.creatorCount > 0 ? `${stats.creatorCount} creator${stats.creatorCount === 1 ? "" : "s"} · ` : ""}
-              {totalSpots} spot{totalSpots === 1 ? "" : "s"} · {(byCity || []).length} area{(byCity || []).length === 1 ? "" : "s"}, nearest first.
+              {totalSpots} spot{totalSpots === 1 ? "" : "s"} · {(byCity || []).length} cit{(byCity || []).length === 1 ? "y" : "ies"}, nearest first.
             </div>
             {onSeeCreators && <button onClick={onSeeCreators} style={{ ...seeAllBtn, flexShrink: 0 }}>By creator ›</button>}
           </div>
@@ -522,7 +415,7 @@ function BrowseSheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot, 
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               {(byCity || []).map((group) => (
-                <div key={group.key || group.city}>
+                <div key={group.city}>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
                     <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text }}>{group.city}</div>
                     <div style={{ fontSize: 11, fontWeight: 700, color: C.muted }}>
@@ -541,7 +434,7 @@ function BrowseSheet({ onClose, onDragStart, onDragMove, onDragEnd, onOpenSpot, 
                           <CreatorAvatar handle={s.video.creator} platform={s.video.platform} size={34} color={plat.color} />
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</div>
-                            <div style={{ fontSize: 11, color: C.muted, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[s.city && s.city !== group.city ? s.city : null, s.video.creator ? `@${s.video.creator} on ${plat.label}` : plat.label].filter(Boolean).join(" · ")}</div>
+                            <div style={{ fontSize: 11, color: C.muted, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.video.creator ? `@${s.video.creator} on ${plat.label}` : plat.label}</div>
                           </div>
                           <span aria-hidden="true" style={{ flexShrink: 0, fontSize: 15, fontWeight: 700, color: C.muted }}>›</span>
                         </button>

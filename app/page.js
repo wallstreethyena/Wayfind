@@ -6,31 +6,19 @@
 // Data comes cache-first from the same ranked/gated engine as the landing
 // pages (lib/landing.js); if no data is cached the block simply doesn't
 // render and the page is byte-identical to the old client-only homepage.
-import NewsletterSignup from "./components/NewsletterSignup";
 import { Suspense } from "react";
 import Home from "./home";
-import SiteDaySeed from "./components/SiteDaySeed";
-import { siteTodayStr } from "../lib/siteTime";
 import ProofVeil from "./components/ProofVeil";
 import { homeProofCopy } from "../lib/locationHonesty";
 import { rankedFor, whyLine } from "../lib/landing";
-import { TOWN_PROFILES } from "../lib/cultureNotes";
-import { TOWN_HUBS } from "../lib/cultureHubs";
+import { TOWN_HUBS, TOWN_PROFILES } from "../lib/culture";
 // v7.29 PERF: the "Read the local edit" index is built HERE, on the server,
 // once per revalidation. app/components/LocalEdit.js used to import the whole
 // GUIDES corpus to compute each guide's read time, which put 52.8KB of guide
 // prose into the homepage's client bundle to render three titles. See
 // lib/localEdit.js for why the split is safe.
 import { GUIDES } from "../lib/guides";
-import { currentGuides } from "../lib/guideLifecycle";
 import { localEditIndex } from "../lib/localEdit";
-// "This week in Florida" strip: curated wf_events in the next 10 days, built on the server
-// once per revalidation and passed down like localEditGuides. See lib/thisWeekEvents.js.
-import { thisWeekEventsForHome } from "../lib/thisWeekEventsServer";
-import { guideDiscoveryIndex } from "../lib/guideDiscoveryIndex";
-import { weeklyTrendGuideCard } from "../lib/thisWeekEvents";
-import { christmasHubStripCard } from "../lib/christmasHubCard";
-import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // v8 — the rail menu's places are ranked HERE, on the server, at regeneration.
 // lib/railsData.js reaches lib/landing.js, which holds the Places call, the junk
 // filter, the quality floor and the Bayesian rank; none of that may ship to a
@@ -38,28 +26,8 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // of those calls is Supabase-cached for 30 days, so an hourly revalidate is a
 // cache read and not a bill. See lib/railsData.js for the cost note.
 import { railMenuData } from "../lib/railsData";
-import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
-
-// Homepage-only search title and description (lib/homeSeo.js). The share
-// cards (openGraph, twitter) and the default title for other routes stay on
-// the brand line in app/layout.js.
-export const metadata = { title: { absolute: HOME_TITLE }, description: HOME_DESCRIPTION };
 
 export const revalidate = 3600;
-// 2026-11-27 (Command Center "Slow responses from production", homepage
-// 3576ms): production served "/" as Dynamic (build table "ƒ /", response
-// "private, no-store", x-vercel-cache MISS on every request), so every visit
-// re-ran railMenuData, thisWeekEventsForHome, readFloridaIntelligence and the
-// proof block. The cause is not here: the Supabase cache reads behind them
-// (lib/serverCache.cget, lib/floridaIntelligenceServer) use fetch cache
-// "no-store", and Next 15 turns any no-store fetch during prerender into
-// dynamic rendering, silently overriding `revalidate` above. "force-static"
-// keeps the hourly ISR this file always intended: those reads still run fresh
-// (never stored in the data cache) but only at regeneration. Nothing in this
-// route reads headers(), cookies() or searchParams on the server; the
-// visitor's city is resolved in the browser. scripts/check-bundle.mjs (via
-// scripts/lib/homeIsr.mjs) fails the build if "/" stops being prerendered.
-export const dynamic = "force-static";
 
 // v6.43 LCP: the "Happening near you" hero image is the largest thing on the
 // mobile first screen (68,178px^2). It used to be fetched entirely client-side,
@@ -126,25 +94,22 @@ async function HomeProof() {
   const top = ((await rankedFor("things-to-do", "sarasota").catch(() => null)) || []).slice(0, 5);
   if (top.length < 3) return null;
   return (
-    <ProofVeil><section style={S.wrap} aria-label="Example Wayfind picks">
+    <section style={S.wrap} aria-label="Example Wayfind picks">
       <div style={S.kicker}>{copy.kicker}</div>
       <h2 style={S.h2}>{copy.heading}</h2>
       <p style={S.sub}>{copy.sub}</p>
-      {top.map((place, i) => {
-        const why = whyLine({ ...place, distMi: null }, "spot");
-        return (
-          <div key={place.id || i} style={S.card}>
-            <p style={S.name}>{i + 1}. {place.name}</p>
-            {why ? <p style={S.why}>{why}</p> : null}
-            <a style={S.a} href={"/?q=" + encodeURIComponent(place.name)}>Open in Wayfind ›</a>
-          </div>
-        );
-      })}
+      {top.map((place, i) => (
+        <div key={place.id || i} style={S.card}>
+          <p style={S.name}>{i + 1}. {place.name}</p>
+          <p style={S.why}>{whyLine({ ...place, distMi: null }, "spot")}</p>
+          <a style={S.a} href={"/?q=" + encodeURIComponent(place.name)}>Open in Wayfind ›</a>
+        </div>
+      ))}
       <p style={S.links}>
         <b style={{ color: "#FFFFFF" }}>Nearby towns:</b>{" "}
         {Object.entries(TOWN_HUBS).slice(0, 5).map(([k, slug], i) => (<span key={slug}><a style={S.a} href={"/florida/" + slug}>{TOWN_PROFILES[k].title}</a>{i < 4 ? " · " : ""}</span>))}
       </p>
-    </section></ProofVeil>
+    </section>
   );
 }
 
@@ -161,41 +126,20 @@ export default async function Page() {
   // ONE featured event first — see issue #219.
   const initialEvents = null;
   const railMenu = await railMenuData(null);
-  const thisWeekRows = await thisWeekEventsForHome(siteTodayStr());
-  // Christmas hub card leads the dated events while the poster season is live.
-  // Outside that window christmasHubStripCard returns null and the strip is
-  // the weekly guide plus events, unchanged.
-  const christmasHubCard = christmasHubStripCard(siteTodayStr());
-  const thisWeekEvents = christmasHubCard && thisWeekRows.length >= 2 ? [christmasHubCard, ...thisWeekRows] : thisWeekRows;
-  const baseThisWeekGuide = weeklyTrendGuideCard(guideDiscoveryIndex(currentGuides(GUIDES)));
-  const floridaIntel = await Promise.race([
-    readFloridaIntelligence().catch(() => null),
-    new Promise((resolve) => setTimeout(() => resolve(null), 1200)),
-  ]);
-  const thisWeekGuide = baseThisWeekGuide
-    ? (floridaIntel && floridaIntel.floridaBrief ? { ...baseThisWeekGuide, brief: floridaIntel.floridaBrief } : baseThisWeekGuide)
-    : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
       {/* v5.38 a11y/SEO: one descriptive server-rendered H1, always present
           (the proof block below is conditional on cached data and stays an
           h2 under it). Visually hidden so the app design is untouched. */}
       <h1 style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 }}>
-        {HOME_H1}
+        Wayfind — find the best things to do, right now
       </h1>
-      <SiteDaySeed day={siteTodayStr()} />
-      {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
-          form passed in as markup, so the home feed shows it under "This week"
-          without adding its code to the homepage bundle. Anything rendered
-          after <Home> would show as a loose footer under every app screen. */}
-      <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
-        newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
-      {/* Keep the optional proof independent of shell rendering. HomeProof
-          resolves its data before emitting ProofVeil and its children together,
-          avoiding a streamed placeholder inside an already-emitted client
-          wrapper. The veil still preserves the proof DOM for crawlers while
-          hiding it from the interactive view after mount. */}
-      <Suspense fallback={null}><HomeProof /></Suspense>
+      <Home initialEvents={initialEvents} localEditGuides={localEditIndex(GUIDES)} railMenu={railMenu} />
+      {/* Suspense so the app shell streams immediately; the proof block
+          follows without adding a byte to time-to-first-paint. ProofVeil keeps
+          it in the DOM for crawlers but removes it from the interactive view
+          once JS mounts, so it never bleeds in as a "loose footer" (v6.26). */}
+      <Suspense fallback={null}><ProofVeil><HomeProof /></ProofVeil></Suspense>
     </>
   );
 }

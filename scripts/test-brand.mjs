@@ -19,10 +19,10 @@ const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
 const homeCss = readFileSync(new URL("../app/components/css.js", import.meta.url), "utf8");
 const homePage = home + "\n" + homeCss;
 // The homepage header wears the isolated official wordmark and never shrinks.
-const legacyImageHeader = home.includes('src="/brand/wayfind-wordmark-original-v3.png"') && /height: 64[^}]*width: "auto"[^}]*flexShrink: 0/.test(home);
+const legacyImageHeader = home.includes('src="/brand/wayfind-wordmark-transparent-v2.png"') && /height: 64[^}]*width: "auto"[^}]*flexShrink: 0/.test(home);
 const splitOfficialHeader = home.includes('className="wf-wordmark-text"') && home.includes('className="wf-wordmark-pin"') && /\.wf-wordmark\{[^}]*flex-shrink:0/.test(homeCss);
 ok(legacyImageHeader || splitOfficialHeader, "the header lost the transparent official logo or its shrink protection");
-ok((homePage.match(/brand\/wayfind-wordmark-original-v3/g) || []).length === 1, "the official wordmark may appear exactly ONCE on the homepage (app/home.js + app/components/css.js) — the header");
+ok((homePage.match(/brand\/wayfind-wordmark-transparent-v2/g) || []).length === 1, "the official wordmark may appear exactly ONCE on the homepage (app/home.js + app/components/css.js) — the header");
 
 // v6.47, same decomposition logic as wave 1 above: RankedExperiencePage no
 // longer owns its hero markup — the <header>, and with it the wordmark, moved to
@@ -43,13 +43,7 @@ const BEACH_SHELL = ["../app/best-beaches/[metro]/page.js", "../app/components/E
 for (const [files, label] of [[RANKED_SHELL, "ranked shell"], [BEACH_SHELL, "beaches page"]]) {
   const s = files.map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
   ok(!/wayfind<span[^>]*>\.<\/span>/.test(s), label + " uses the banned period-after-d wordmark");
-  // v9 (lib/seasonalBrand.js): CollectionHero/EditorialLandingHero now render
-  // the mark through the seasonal resolver (`src={seasonalWordmark.png}`)
-  // instead of a hardcoded path, so the mark can go seasonal (Halloween live
-  // now, reverting Nov 1) and still always be the official asset, never a
-  // lookalike. Accept either form so a future template that legitimately
-  // hardcodes the transparent PNG is not penalized.
-  ok(s.includes("/brand/wayfind-wordmark-original-v3.png") || s.includes("src={seasonalWordmark.png}"), label + " lost the transparent official wordmark (neither the raw path nor the seasonal resolver's `.png` field renders it)");
+  ok(s.includes("/brand/wayfind-wordmark-transparent-v2.png"), label + " lost the transparent official wordmark");
 }
 
 // Raster logo only in OG routes (their dark #040810 band = the baked bg).
@@ -69,20 +63,17 @@ for (const p of walk(join(root, "app"))) {
 // Viator tile renderer uses the house chip", and the variable it iterates is
 // not part of that. Still COUNTED rather than `includes`d, because one rail
 // having the chip says nothing about the other.
-const browseRail = readFileSync(new URL("../app/components/UnifiedBrowseCommerceRail.js", import.meta.url), "utf8");
-const viatorTileSources = home + "\n" + browseRail;
-const houseChips = (viatorTileSources.match(/PlaceScoreChip p=\{\{ rating: [A-Za-z_$][\w$]*\.rating, reviews: [A-Za-z_$][\w$]*\.reviews \}\}/g) || []).length;
+const houseChips = (home.match(/PlaceScoreChip p=\{\{ rating: [A-Za-z_$][\w$]*\.rating, reviews: [A-Za-z_$][\w$]*\.reviews \}\}/g) || []).length;
 ok(houseChips >= 2, `Viator tiles lost the house PlaceScoreChip (found ${houseChips} tile renderers using it, expected at least 2)`);
-ok(!/`★ \$\{t\.rating\}`|>★ \{t\.rating\}/.test(viatorTileSources), "raw Google-star lead is back on Viator tiles");
+ok(!/`★ \$\{t\.rating\}`|>★ \{t\.rating\}/.test(home), "raw Google-star lead is back on Viator tiles");
 
-// Things to Do place rows ARE the house card (owner, 2026-08-25). The
-// compact 96×96 + yellow medal ring was Image-1 and is the reject.
+// Things to Do rows wear the EXACT standard card shell (owner, 2026-07-22):
+// photo-left 96px, medal rank ring, WayfindScoreBadge in the title row.
 {
   const ttd = readFileSync(new URL("../app/components/ThingsToDoList.js", import.meta.url), "utf8");
-  ok(/<IconicPlaceCard[\s/>]/.test(ttd), "TTD place rows render IconicPlaceCard — the house card");
-  ok(ttd.includes("WayfindScoreBadge score={ds}"), "TTD tour rows still carry the house WayfindScoreBadge");
-  ok(!ttd.includes("medalColor(rank)"), "the yellow medal rank ring stays deleted on Things to Do");
-  ok(!ttd.includes('width: 96, alignSelf: "stretch", minHeight: 96'), "the 96×96 compact photo column stays deleted on Things to Do");
+  ok(ttd.includes("WayfindScoreBadge score={ds}"), "TTD rows lost the standard WayfindScoreBadge");
+  ok(ttd.includes("width: 96, alignSelf: \"stretch\", minHeight: 96"), "TTD rows lost the standard 96px photo-left column");
+  ok(ttd.includes("medalColor(rank)"), "TTD rows lost the standard medal rank ring");
   ok(!ttd.includes('aspectRatio: "16 / 9"'), "the oversized 16:9 photo-top shell is back on Things to Do");
 }
 

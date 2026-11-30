@@ -91,12 +91,8 @@ ok(!/<ExplodingNearby[\s/>]/.test(CODE) || /<ExplodingNearby[\s\S]{0,180}active=
   "if the Exploding Nearby loader is mounted at all, it still only activates while its section is open");
 ok(/if \(!active \|\| !center \|\| !Number\.isFinite\(center\.lat\) \|\| !Number\.isFinite\(center\.lng\)\) return;/.test(EXP),
   "the Exploding request waits for both an open section and a real location");
-// v8.25 re-point (owner: "the exploding trends always take so long to
-// load"): the call gained an onPartial stream so batch 1 renders in ~1.5s
-// instead of after the whole walk. Same resolver, same inputs — the
-// assertion follows the call shape and now also demands the stream.
-ok(/loadProvidedTrendList\(\{\s*center, city, signal: ctrl\.signal,/.test(EXP) && /onPartial: \(body\) =>/.test(EXP),
-  "the default-open answer resolves the supplied trend list against current local inventory, streamed batch by batch");
+ok(/loadProvidedTrendList\(\{ center, city, signal: ctrl\.signal \}\)/.test(EXP),
+  "the default-open answer resolves the supplied trend list against current local inventory");
 
 /* ── 4. both loading paths are the same path ────────────────────────────── */
 const toggleFn = CODE.slice(CODE.indexOf("const toggle = ("));
@@ -150,11 +146,7 @@ const iRail = HOME.indexOf("{railMenuBand}");
 const iCatMenu = HOME.indexOf("<CategoryMenu nav activeCat=");
 const iMenu = HOME.indexOf("const discoveryMenu");
 const iMenuUse = HOME.indexOf("{discoveryMenu}");
-// v8.87 — re-anchored to the thunk. The slot left BestNearby's ninth section
-// for the component body and is now handed to <DaypartRail eventsSlot>, where
-// it opens as the events tile's drop — which is the first time it rendered at
-// all. See scripts/check-events-rail-renders.mjs.
-const iEventsSlot = HOME.indexOf('const eventsRailSlot = (mode = "events", selectPosterEvents = null) => {');
+const iEventsSlot = HOME.indexOf("const eventsRailSlot = (() => {");
 const iTopbar = HOME.indexOf('className="wf-topbar"');
 const iScrollArea = HOME.indexOf('className="wf-scrollarea"');
 
@@ -174,7 +166,7 @@ ok(iBest === -1, "the BestNearby accordion is mounted on the homepage again — 
 ok(iRail > -1, "PROBE: the rail band is rendered in the feed (if this is -1 the comparisons below prove nothing)");
 ok(iCatMenu > -1, "the six categories still render — as the header tab strip (<CategoryMenu nav ...>). A -1 here used to SATISFY the ordering assertion below");
 ok(iMenuUse > -1, "the shortcut row still renders — as the header's Shortcuts panel");
-ok(iEventsSlot > -1, "PROBE: the events rail is still built (v8.87: in the component body, handed to the rail menu as the events tile's drop)");
+ok(iEventsSlot > -1, "PROBE: the events rail is still built (it lives inside BestNearby as section nine, v7.06)");
 ok(iTopbar > -1 && iScrollArea > iTopbar, `PROBE: the header subtree is delimited (topbar ${iTopbar} < scrollarea ${iScrollArea})`);
 
 // BOTH CONTROLS LIVE IN THE HEADER, above the entire feed at every width.
@@ -334,7 +326,7 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
     ["The 30-Minute Break", "Half the break dies deciding. The best quick, counter-serve food near you — already ranked."],
     ["What Should We Do Today?", "Ends the 'I don't know, you pick' spiral: real plans, ranked for right now."],
     ["Places You'd Never Find", "Loved by the few who've found them, missed by the big lists — and near you."],
-    ["Creators Pick", "Creator posts, matched to places near you."],
+    ["Locals Know", "Not a listicle: creators who actually went, matched to places near you."],
     ["Tonight's Move", "Plans that fit tonight's hours — not somebody's reheated weekend list."],
     ["Worth the Drive", "An hour in the car has to earn itself. These are the ones that do."],
     ["Events Near You", "Stop finding out the day after: concerts, shows and one-nighters near you."],
@@ -464,15 +456,13 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
 
   // v8.4 (owner, 2026-08-16): the weather card and "Deals near you" come off
   // the homepage at EVERY width. HomeAside itself is deliberately kept — the
-  // component and its dealTiers wiring are intact — but "/" must neither
-  // render nor eagerly import it. AGENTS.md §7 is the reason this is pinned at
+  // component and its dealTiers wiring are intact — so the thing to assert is
+  // that "/" does not RENDER it. AGENTS.md §7 is the reason this is pinned at
   // all: a 3-way merge keeps someone else's newer copy of a block that a
   // change was meant to remove, which is how the taste editor nearly shipped
   // back after being explicitly deleted.
   ok(!/<HomeAside[\s/>]/.test(HOME),
      "the homepage renders <HomeAside> again — the weather card and Deals were removed from \"/\" at every width (owner, 2026-08-16). Deals stays reachable through the Coupons tab, which owns the vetted card and the attribution.");
-  ok(!/import\s+HomeAside\s+from/.test(HOME),
-     "the removed HomeAside is still an eager homepage dependency — unmounted code must not consume first-load JS");
 
   // ═════════════════════════════════════════════════════════════════════════
   // v8.2 (owner, 2026-08-15) — A COLLAPSED SECTION IS NOT A MENU ROW.
@@ -574,8 +564,6 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
   const iCats = HOME.indexOf("<CategoryMenu nav activeCat=");
   ok(iBestNearby === -1, "the BestNearby accordion is mounted on the homepage again (owner removed it 2026-08-18: 'the menus should only show when the cards is clicked')");
   ok(iFinds === -1, "the CreatorFinds shelf is mounted standalone on the homepage again — the locals rail tile is the creator surface now, and a second shelf is the stacked-menu duplication the owner removed");
-  ok(!/import\s+BestNearby\s+from/.test(HOME), "the unmounted BestNearby accordion still consumes homepage first-load JS");
-  ok(!/import\s+CreatorFinds\s+from/.test(HOME), "the unmounted CreatorFinds shelf still consumes homepage first-load JS");
   ok(iCats > 0, "the six categories still render as the header tab strip (v6.62's 'add this to the top of the page' still satisfied)");
   // …and the creator inventory the shelf carried still reaches the reader:
   // the locals rail is registry-sourced, asserted where that code lives
@@ -583,18 +571,8 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
   // lib/railsData.js buildCreatorsPool).
   {
     const RD = readFileSync(path.join(REPO, "lib/railsData.js"), "utf8");
-    // v8.73 — the builders moved into two Promise.all waves (the cold /api/rails
-    // path was measured at 25.4s against the client's 12s deadline, which is how
-    // a tapped rail came back empty). The invariant here is untouched and still
-    // the point: with the CreatorFinds shelf unmounted, the locals rail is the
-    // only surface carrying the creator library, so the pool must still be BUILT
-    // and still be ASSIGNED. Asserted in both halves — a builder called inside a
-    // wave whose result is never assigned to pools.creators would leave the rail
-    // empty exactly as if it had been deleted, and would pass a one-half check.
-    ok(/buildCreatorsPool\(pools, origin\)/.test(RD),
+    ok(/pools\.creators\s*=\s*await buildCreatorsPool/.test(RD),
        "the creator surface is gone from BOTH homes — the shelf is unmounted AND the rail's creators pool is no longer built. One of them must carry the library.");
-    ok(/pools\.creators\s*=\s*creators;/.test(RD),
-       "…and the built pool is assigned to pools.creators — a result computed and dropped is the same empty rail with a longer request");
   }
 
   // ── THE TDZ RULE, learned the hard way ──
@@ -602,18 +580,14 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
   // reads a `const` declared further down throws "Cannot access before
   // initialization" and takes the whole page down. `check:jsx` passes on it —
   // tsc does not model temporal dead zones. This shipped-blocking bug was
-  // caught by hand.
-  //
-  // REMOVED v9 (2026-09-02, WO9 bundle fix): `videoPlaces` itself was removed
-  // from app/home.js — grep found no JSX consumer anywhere (the <BestNearby
-  // creatorSlot> row this memo fed left "/" in the same v8.8 cleanup the
-  // order-block assertions above already account for, and the memo was never
-  // cleaned up alongside it: a live creatorVideosFor() call on every homepage
-  // render for a value nothing read). The TDZ hazard itself — a useMemo must
-  // never read a dependency declared below it — has no dedicated guard now
-  // that its one instance is gone; a future memo introducing it would need a
-  // fresh assertion here, the same way this one was written by hand after
-  // the incident.
+  // caught by hand; this assertion is why it cannot come back.
+  const iMemo = HOME.indexOf("const videoPlaces = useMemo(");
+  ok(iMemo > 0, "videoPlaces is memoised");
+  for (const dep of ["suggested", "places", "locName"]) {
+    const iDecl = HOME.indexOf(`const [${dep},`);
+    ok(iDecl > 0 && iDecl < iMemo,
+       `"${dep}" is declared BEFORE the videoPlaces useMemo that depends on it — a later declaration is a temporal-dead-zone crash on first render, and tsc does not see it`);
+  }
 
   // ── the bridge ──
   ok(/<LocalEdit center=\{locResolved \? center : null\}/.test(HOME) || /<LocalEdit center=\{center\}/.test(HOME), "the home screen links to the guides — they pull traffic from Google and dead-end without this");
@@ -689,10 +663,8 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
   // returns photo_ref, and the component hydrates + renders it.
   {
     const searchRoute = readFileSync(path.join(REPO, "app/api/places/search/route.js"), "utf8");
-    // 2026-10-08 (Maps Terms 3.2.3, "cannot cache a photo name"): photo_ref is the place-only
-    // pseudo-ref, never the real first photo resource name.
-    ok(/photo_ref: photoRef/.test(searchRoute) && /const photoRef = [^;]*placeDiscoveryRef\(p\.id\)/.test(searchRoute) && !/photoRef = [^;]*p\.photos\[0\]\.name/.test(searchRoute),
-      "the places/search route surfaces photo_ref as the place-only pseudo-ref (placeDiscoveryRef(p.id)), never the real first photo name, so a caller can still render a venue photo without a second round-trip");
+    ok(/photo_ref: photoRef/.test(searchRoute) && /p\.photos\[0\]\.name/.test(searchRoute),
+      "the places/search route surfaces photo_ref (first photo resource name) so a caller can render a venue photo without a second round-trip");
     // v7.07: renamed resolveScoutedPhoto -> resolveScoutedPlace when it started
     // also returning the rating/review pair behind the card's Wayfind Score —
     // same call, same endpoint, one more field read off the same response.
@@ -711,52 +683,22 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
     // the two files rather than deleting the protection: CreatorFinds hands
     // the resolved photo to the card, and the card renders a real <img> when
     // it has one and a placeholder tile only when it does not.
-    const RC = readFileSync(path.join(REPO, "app/components/RailCard.js"), "utf8")
-      .replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
+    const RC = readFileSync(path.join(REPO, "app/components/RailCard.js"), "utf8");
     // v7.07 (#690) — the hydrated PLACE, not a photo-only map. `h` is the
     // resolved Google place or null, and that SAME null decides every optional
     // field on the card: photo, score and facts. That is the honesty rule in
     // one variable — a card shows what was resolved and omits what was not.
     ok(/photo=\{\(h && h\.photo\) \|\| null\}/.test(CF),
       "…and hands that resolved photo to the card (the placeholder shows only while loading or on a genuine miss)");
-    ok(/score=\{h && h\.rating \? toDisplayScore\(governedWayfindScore\(wayfindScore\(h\.rating, h\.reviews\), \{ hasCreatorVideo: true(?:, hasFeaturedCreatorVideo: spotIsFeatured\(s0\))? \}\)\) : null\}/.test(CF),
+    ok(/score=\{h && h\.rating \? toDisplayScore\(governedWayfindScore\(wayfindScore\(h\.rating, h\.reviews\), \{ hasCreatorVideo: true \}\)\) : null\}/.test(CF),
       "…a registry card scores ONLY when the lookup returned a real rating — an unresolved spot carries no score, never a zero or a guess");
-    // 2026-09-01: named venue cards must not share category stock. A real
-    // <img> renders only when the caller resolved that venue's own photo;
-    // otherwise the branded monogram is the honest state.
-    // 2026-10-04: displayedPhoto tracks the filtered original or its owned,
-    // filtered fallback for this exact primary. Pin the whole chain, including
-    // one-shot retry and the genuine-miss branch, rather than merely accepting
-    // a different src variable. Actual onError/render/credit behavior is also
-    // exercised by scripts/test-fall-card-integration.mjs.
-    // 2026-10-08: an EVENT card with no verified photo may pass a designed
-    // category tile (lib/eventPlaceholder.js) instead of the monogram; place
-    // cards use the shared unavailable-photo component.
-    const railPhotoContract = (source) => [
-      /const shownPhoto = photoSrcFilter\(photo\);\s*const usingFallback = !!fallbackPhoto && fallbackPhoto\.primary === shownPhoto;\s*const displayedPhoto = usingFallback \? fallbackPhoto\.src : shownPhoto;/,
-      /const samePlacePhoto = place\?\.id \? photoSrcFilter\(ownedPlacePhotoSrc\(place\.id, 640\)\) : "";\s*const resolvedPhotoFallback = photoSrcFilter\(photoFallback\) \|\| \(samePlacePhoto && samePlacePhoto !== shownPhoto \? samePlacePhoto : ""\);/,
-      /const handleImageError = \(ev\) => \{\s*const fallback = ev\.currentTarget\.dataset\.fallback;\s*if \(fallback\) \{\s*ev\.currentTarget\.dataset\.fallback = "";\s*setFallbackPhoto\(\{ primary: shownPhoto, src: fallback \}\);\s*\} else setImgFailed\(shownPhoto\);\s*\};/,
-      /\{shownPhoto && imgFailed !== shownPhoto\s*\?\s*<CardPhoto\s+src=\{displayedPhoto\}\s+data-fallback=\{usingFallback \? "" : resolvedPhotoFallback\}[^>]*onError=\{handleImageError\}[^>]*\/>\s*:\s*(?:placeholder \? <EventPlaceholderTile tile=\{placeholder\} \/>\s*:\s*)?placeFallback \|\| <div className="wf-place-card-monogram" aria-hidden="true">\{placeInitials\(title\)\}<\/div>\}/,
-    ].every((probe) => probe.test(source));
-    // The real source is the positive control; each red-prove changes a live
-    // contract expression and must both apply and make the SAME probe reject.
-    const photoRegressions = [
-      ["photoSrcFilter(photo);", "photo;"],
-      ["fallbackPhoto.primary === shownPhoto", "true"],
-      ["usingFallback ? fallbackPhoto.src : shownPhoto", 'usingFallback ? "/category-stock.jpg" : shownPhoto'],
-      ["photoSrcFilter(ownedPlacePhotoSrc(place.id, 640))", "ownedPlacePhotoSrc(place.id, 640)"],
-      ["photoSrcFilter(photoFallback) ||", "photoFallback ||"],
-      ['ev.currentTarget.dataset.fallback = "";', 'ev.currentTarget.dataset.fallback = fallback;'],
-      ["else setImgFailed(shownPhoto);", 'else ev.currentTarget.style.visibility = "hidden";'],
-      ["{shownPhoto && imgFailed !== shownPhoto\n", "{shownPhoto\n"],
-      ['className="wf-place-card-monogram"', 'className="wf-place-card-empty"'],
-    ];
-    const rejectsPhotoRegressions = photoRegressions.every(([before, after]) => {
-      const mutated = RC.replace(before, after);
-      return mutated !== RC && !railPhotoContract(mutated);
-    });
-    ok(railPhotoContract(RC) && rejectsPhotoRegressions,
-      "…and RailCard renders the policy-filtered venue photo or its owned one-shot fallback, with the exact place's unavailable-photo state on a genuine miss (positive and mutation controls)");
+    // RE-POINTED v8.13.3 (owner: "I don't want any of the place cards not to
+    // have an image"): the branch widened to (photo || railMarketFallback) —
+    // the stock-scene last rung (components/marketPhoto.js). Unchanged: a real
+    // <img> renders whenever ANY photo resolved; the monogram is the loading/
+    // total-miss state only.
+    ok(/\(photo \|\| railMarketFallback\)\s*\n?\s*\?\s*<img/.test(RC) && /wf-place-card-monogram/.test(RC),
+      "…and RailCard renders a real <img> when a photo or the stock-scene fallback resolved, the monogram tile only when neither has");
     ok(/\/api\/photo\?ref=/.test(CF) && /REF_RX\.test\(ref\)/.test(CF),
       "the photo goes through the guarded /api/photo proxy with a shape-checked ref — never a bare Google URL");
     ok(/center=\{center\}/.test(HOME) || /center: center/.test(HOME),
@@ -875,21 +817,8 @@ ok(/maxHeight: isOpen \? \(sdef\.maxHeight \|\| 10 \* ROW_MAX_H \+ 220\)/.test(B
   // sheet still reads the socialFindByCity memo, and the rail's creators pool
   // reads spotsByCity(origin) server-side. What must not come back is a
   // standalone CreatorFinds shelf, asserted in the order block above.
-  //
-  // RE-POINTED AGAIN v9 (2026-09-02, WO9 bundle fix): the memo itself moved
-  // OUT of home.js and INTO app/components/sheets/SocialFind.js (next/dynamic,
-  // ssr:false) — home.js was computing it (and videoHeroPlaces/
-  // socialFindRegions/socialFindStats alongside it) on every homepage render
-  // via lib/creatorVideos.js's full url-carrying registry, for a sheet that
-  // opens on a tap. Same ONE-DERIVATION invariant this line always meant:
-  // asserted at its new address, plus a negative check that home.js hasn't
-  // grown a second, independent derivation (the exact drift this guard exists
-  // to catch).
-  const SF = readFileSync(path.join(REPO, "app/components/sheets/SocialFind.js"), "utf8");
-  ok(/const socialFindByCity = useMemo\(\(\) => spotsByCity\(center\)/.test(SF),
-     "the spotsByCity memo lives in app/components/sheets/SocialFind.js — the one place that reads it");
-  ok(!/useMemo\(\(\) => spotsByCity\(/.test(HOME),
-     "home.js must not ALSO derive spotsByCity — that would be the two-derivations drift this line exists to stop, now on the eager side of the bundle wall");
+  ok(/const socialFindByCity = useMemo\(\(\) => spotsByCity\(center\)/.test(HOME),
+     "the spotsByCity memo left home.js — the SocialFind sheet now derives the registry some other way, which is the two-derivations drift this line exists to stop");
 }
 
 // THE REPORT MUST BE THE LAST THING BEFORE THE SUMMARY.

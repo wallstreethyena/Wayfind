@@ -2,7 +2,6 @@
 // data-grounded discovery hooks from real nearby place data.
 // Each hook is tied to a real place and includes a themed "detail sheet" body.
 import { aiKey } from "../../../lib/aiKey";
-import { paidAnthropicRequest } from "../../../lib/paidAi";
 import { cget, cset } from "../../../lib/serverCache";
 import { siteHourFloat, bucketForHour } from "../../../lib/nowContext.js";
 
@@ -96,7 +95,7 @@ Return a JSON array of exactly 8 objects:
   }
 ]`;
 
-    const res = await paidAnthropicRequest({
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "x-api-key": key,
@@ -104,7 +103,7 @@ Return a JSON array of exactly 8 objects:
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-haiku-5-5",
+        model: "claude-haiku-4-5",
         max_tokens: 2500,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],

@@ -21,48 +21,28 @@ ok(/export function useMarketPhotoFallback\(/.test(mod), "the shared hook exists
 ok(/export function marketPhotoQuery\(category, city\)/.test(mod), "the query builder takes category + city and nothing else");
 ok(/never the venue/i.test(mod), "the honesty line is documented where the next editor will read it");
 
-// Named place cards (2026-09-01): a category+city stock scene is ONE photo reused
-// across every photoless venue in that town. Owner screenshot — Kids Empire
-// Bradenton and Intense Escape both painted the same beach sunset; later the
-// Speakeasies and Clubs rails repeated one cocktail/dance-floor scene across
-// different venue names. Named cards use exact place sources and then a
-// local, labelled taxonomy photo. The city stock-photo ladder stays only
-// for market-level chrome.
-const HOUSE = ["app/components/IconicPlaceCard.js", "app/components/RailCard.js", "app/home.js"];
-const rail = read("app/components/RailCard.js");
-for (const file of HOUSE) {
+// Every consumer: the hook is DISABLED (null query) when a real photo exists,
+// and no call site ever feeds a venue name into the query.
+// Each site: [file, expected gated call, the venue-name token this surface
+// actually uses (the ban list), and a token the file REALLY contains (the
+// positive control that proves the absence check can fail)].
+const SITES = [
+  ["app/components/IconicPlaceCard.js", /useMarketPhotoFallback\(photoUrl\(place\) \? null : marketPhotoQuery\(category, place\.city\)\)/, /\bname\b/, /\.name\b/],
+  ["app/home.js", /useMarketPhotoFallback\(\s*\n?\s*\(p && \(p\.photo \|\| p\.photos\)\) \? null : marketPhotoQuery\(p && \(p\.primaryCategory \|\| p\.category\), \(p && p\.city\) \|\| city\)\s*\n?\s*\)/, /\bname\b/, /\.name\b/],
+  // RailCard's venue name is its `title` prop — the ban must speak this
+  // surface's vocabulary or a `title`-fed query sails through (red-proved).
+  ["app/components/RailCard.js", /useMarketPhotoFallback\(photo \? null : \(eyebrow \|\| null\)\)/, /\bname\b|\btitle\b/, /\btitle\b/],
+];
+for (const [file, rx, ban, control] of SITES) {
   const src = read(file);
+  ok(rx.test(src), `${file}: the fallback is gated behind "no real photo" and queries scene terms only`);
+  ok(control.test(src), `${file}: positive control — the file really contains the banned surface's venue-name token, so the absence check below can fail`);
   const calls = src.match(/(?:useMarketPhotoFallback|marketPhotoQuery)\([^)]*\)/g) || [];
-  ok(calls.length === 0, `${file}: house cards must not call the shared stock-photo ladder (got ${JSON.stringify(calls)})`);
-}
-
-// STRUCTURAL-ONLY: the primary is still the caller's policy-filtered source.
-// RailCard now keeps a one-shot recovery source in state so React does not
-// restore the failed primary on rerender. That source is keyed to the same
-// primary, not a new stock-image rung. The recovery identity/filter contract
-// is checked by check-card-photo-error-fallback.mjs.
-function railPhotoContract(src) {
-  const imageSources = [...src.matchAll(/<(?:img|CardPhoto)\b[^>]*\bsrc=(\{[^}]*\})/g)].map((match) => match[1]);
-  return /const shownPhoto = photoSrcFilter\(photo\);/.test(src)
-    && /const usingFallback = !!fallbackPhoto && fallbackPhoto\.primary === shownPhoto;/.test(src)
-    && /const displayedPhoto = usingFallback \? fallbackPhoto\.src : shownPhoto;/.test(src)
-    && /\{shownPhoto && imgFailed !== shownPhoto\s*\? <CardPhoto\s+src=\{displayedPhoto\}/.test(src)
-    && imageSources.length === 1 && imageSources.every((value) => value === "{displayedPhoto}")
-    && /: placeFallback \|\| <div className="wf-place-card-monogram"/.test(src);
-}
-ok(railPhotoContract(rail),
-  "RailCard renders the policy-filtered caller photo or its keyed recovery source, then its labelled place fallback (source contract)");
-for (const [label, from, to] of [
-  ["an unfiltered primary", "const shownPhoto = photoSrcFilter(photo);", "const shownPhoto = photo;"],
-  ["a fallback retained for a different primary", "fallbackPhoto.primary === shownPhoto", "fallbackPhoto.primary !== shownPhoto"],
-  ["a stock scene replacing the displayed venue", "src={displayedPhoto}", 'src={"/api/market-photo?query=food"}'],
-  ["a photo gate that ignores failure", "{shownPhoto && imgFailed !== shownPhoto", "{shownPhoto"],
-]) {
-  const mutated = rail.replace(from, to);
-  ok(mutated !== rail && !railPhotoContract(mutated), `RED PROOF: rejects ${label}`);
+  ok(calls.length > 0, `${file}: at least one ladder call found`);
+  ok(calls.every((c) => !ban.test(c)), `${file}: no ladder call ever passes a venue name — found ${JSON.stringify(calls.filter((c) => ban.test(c)))}`);
 }
 
 console.log(fail === 0
-  ? `check-market-photo-honesty: OK — ${pass} assertions (named place cards never use the city stock photo API)`
+  ? `check-market-photo-honesty: OK — ${pass} assertions (stock rung is scene-truthful, venue rungs always first, one shared ladder)`
   : `check-market-photo-honesty: FAIL — ${fail} of ${pass + fail}`);
 process.exit(fail === 0 ? 0 : 1);

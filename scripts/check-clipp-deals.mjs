@@ -246,7 +246,7 @@ for (const c of clipps) {
   // /api/photo proxy, with the row's explicit icon as fallback. Paid and free
   // cards run the identical code path — divergence now requires a registry row,
   // not a renderer branch. test-coupon-wallet.mjs holds the deeper assertions.
-  ok((code.match(/<img\b|<CardPhoto\b/g) || []).length === 1 && !/next\/image|<Image\b|dealArtwork\(/.test(code),
+  ok((code.match(/<img\b/g) || []).length === 1 && !/next\/image|<Image\b|dealArtwork\(/.test(code),
     "the coupon screen has exactly ONE image slot (the venue thumb) and no artwork-band pipeline — paid and free cards share the identical path");
   ok(/encodeURIComponent\(c\.venuePhotoRef\)/.test(code) && !/googleusercontent|maps\.googleapis/.test(code),
     "the thumb resolves through OUR /api/photo proxy from the row's own ref — never a remote image host");
@@ -270,8 +270,8 @@ ok(isDeadPixelForm(`https://www.anrdoezrs.net/links/${CJ_PID}/type/dlg/sid/x/?ur
 // empirically observed first hop for this advertiser (302 -> cj.dotomi.com).
 ok(affiliateForwards(302, "https://cj.dotomi.com/dj77birq8/ipu/787DA6FC/767CA9BD9/6/6/6") === true,
   "the observed Clipp first hop counts as forwarding");
-ok(destIsAlive(403) === null,
-  "clipp.com's Akamai 403 is unknown, neither proven healthy nor a dead-link signal");
+ok(destIsAlive(403) === true,
+  "clipp.com's Akamai 403 counts as ALIVE — every non-browser fetcher gets 403, so treating it as dead would quarantine every working Clipp link");
 
 /* ── 6. the trademark rule (partner welcome email) ───────────────────────── */
 // Never Clipp's name or domain in SEO keywords, domains or misspellings. On-card
@@ -356,21 +356,6 @@ ok(CLIPP_MERCHANT_OFFERS.length > 0, "the merchant registry is non-empty (an emp
     ok(/^https:\/\/www\.clipp\.com\/all-offers\/[a-z0-9-]+$/.test(String(m.dest)),
       `${m.offerId}: the dest is a per-merchant offer page, not a city page`);
   }
-}
-
-// 2026-10-13: the per-id CLIPP_INDEX_REVERIFIED split is retired; every merchant
-// certificate shares CLIPP_MERCHANT_AUDIT_EXPIRY. What the split guarded still holds:
-// a live card pill needs exact place identity, and the renewal must stay material.
-{
-  ok(CLIPP_MERCHANT_OFFERS.length >= 10, "the merchant renewal is material, not a one-card token pass");
-  const ids = CLIPP_MERCHANT_OFFERS.map((m) => m.offerId);
-  for (const m of CLIPP_MERCHANT_OFFERS) {
-    ok(/^\d{4}-\d{2}-\d{2}$/.test(String(m.verified && m.verified.on)), m.offerId + ": carries the date a browser last verified it");
-  }
-  ok(new Set(ids).size === ids.length, "merchant offer ids are unique");
-  ok(new Set(CLIPP_MERCHANT_OFFERS.map((m) => m.dest)).size === ids.length, "merchant destinations are unique");
-  ok(CLIPP_MERCHANT_OFFERS.every((m) => /^\$?[\d.]+ for /i.test(m.title) || /reg\./i.test(m.title)), "every merchant title states its price or its regular price");
-  ok(CLIPP_MERCHANT_OFFERS.every((m) => m.merchant && m.area), "every merchant row names its merchant and area");
 }
 
 /* ── the provider registration, asserted by CALLING it ───────────────────── */

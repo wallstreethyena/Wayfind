@@ -1,28 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import RailCard, { RailDots, RailNav } from "../../../components/RailCard";
-import { WF_PLACE_CARD_CSS } from "../../../components/css";
-import { cardImageSrc } from "../../../../lib/placePhoto";
-import { orderPlaceRecommendations, placeRecommendationDisplayScore } from "../../../../lib/placeRecommendationOrder.js";
-import { fetchJsonWithDeadline } from "../../../../lib/clientJson";
-import { useResolvedVenuePoint } from "../../../components/useResolvedVenuePoint.js";
-import { priceLabel } from "../../../../lib/price.js";
-import { styleHtml } from "../../../../lib/styleHtml.js";
-
-// How long a provider-venue plan waits for the map's Apple answer before it
-// requests its rails from the provider point anyway. The rails behind
-// /api/places/search are METERED (Google Text Search through the spend gate):
-// one request from the best point beats one from the centroid plus a second
-// from the corrected point. The map resolves well inside this on a normal
-// load; a reader who never scrolls near the map still gets the plan.
-export const EVENT_PLAN_VENUE_WAIT_MS = 8000;
-
-const EVENT_PLAN_RAILS = [
-  { kind: "food", title: "Eat nearby", deck: "Great meals that fit before showtime.", benefit: "A strong meal before the event" },
-  { kind: "after", title: "Keep the night going", deck: "The best next stops nearby.", benefit: "A well-rated next stop close by" },
-  { kind: "stay", title: "Stay nearby", deck: "Top stays for an easier night.", benefit: "A top-rated nearby base" },
-];
 
 function textName(place) {
   const d = place && place.displayName;
@@ -52,127 +30,86 @@ function milesBetween(a, b) {
   return 3958.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-export function chooseEventPlanPlaces(rows, origin, venueName, excluded = new Set(), limit = 8) {
+function quality(place) {
+  const ownedScore = Number(place && (place.wfScore ?? place.score));
+  if (isFinite(ownedScore) && ownedScore > 0) return ownedScore * 10;
+  return rating(place) * 20 + Math.min(12, Math.log10(reviews(place) + 1) * 4);
+}
+
+function chooseBest(rows, origin, venueName) {
   const venue = String(venueName || "").toLowerCase();
-  const admitted = (rows || [])
-    .filter((p) => p && p.id && !excluded.has(p.id) && textName(p) && textName(p).toLowerCase() !== venue)
-    .map((p) => ({ ...p, name: textName(p), rating: rating(p), reviews: reviews(p),
-      wfScore: p.wfScore ?? p.score, _name: textName(p), _miles: milesBetween(origin, point(p)) }))
-    .filter((p) => p._miles == null || p._miles <= 12);
-  return orderPlaceRecommendations(admitted).slice(0, limit);
+  return (rows || [])
+    .filter((p) => p && p.id && textName(p) && textName(p).toLowerCase() !== venue)
+    .map((p) => ({ ...p, _name: textName(p), _miles: milesBetween(origin, point(p)) }))
+    .filter((p) => p._miles == null || p._miles <= 12)
+    .sort((a, b) => quality(b) - quality(a) || reviews(b) - reviews(a) || (a._miles ?? 99) - (b._miles ?? 99))[0] || null;
 }
 
 function detailHref(place) {
   return place && place.id ? `/p/${encodeURIComponent(place.id)}` : null;
 }
 
-// `anchorName` is the venue label the map was given (EventWhere), which is how
-// the browser's Apple answer for this venue is found; it falls back to `venue`.
-// `awaitVenue` (the live event page passes it for provider points): hold the
-// metered rail requests until the map's Apple answer lands or the bounded wait
-// runs out, so they are made ONCE from the best point. `venueWaitMs` exists for
-// the guards only.
-export default function EventPlan({ lat, lng, city, venue, time, anchorName, awaitVenue = false, venueWaitMs = EVENT_PLAN_VENUE_WAIT_MS }) {
-  const [rails, setRails] = useState(null);
-  // The provider point until the map's Apple check corrects it by more than
-  // 300 m for THIS venue, then Apple's point: the rails below are requested
-  // from it. Nothing else about the effect changes.
-  const { point, resolved } = useResolvedVenuePoint({ name: anchorName || venue, lat, lng });
-  const originLat = point.lat;
-  const originLng = point.lng;
-  const [waited, setWaited] = useState(false);
-  const ready = !awaitVenue || resolved || waited;
-  useEffect(() => {
-    if (ready) return undefined;
-    const timer = setTimeout(() => setWaited(true), Math.max(0, Number(venueWaitMs) || 0));
-    return () => clearTimeout(timer);
-  }, [ready, venueWaitMs]);
+function factLine(place, kind) {
+  const parts = [];
+  if (rating(place)) parts.push(`${rating(place).toFixed(1)}★`);
+  if (place && place._miles != null) parts.push(place._miles < 0.2 ? "Steps away" : `${place._miles.toFixed(1)} mi away`);
+  if (!parts.length) parts.push(kind === "stay" ? "A nearby place to stay" : "A nearby Wayfind pick");
+  return parts.join(" · ");
+}
+
+export default function EventPlan({ lat, lng, city, venue, time }) {
+  const [picks, setPicks] = useState(null);
 
   useEffect(() => {
-    if (!ready) return undefined;
-    const origin = { lat: originLat, lng: originLng };
+    const origin = { lat: Number(lat), lng: Number(lng) };
     if (!isFinite(origin.lat) || !isFinite(origin.lng)) return;
     let dead = false;
-    setRails(EVENT_PLAN_RAILS.map((rail) => ({ ...rail, places: null })));
-    const publish = (kind, places) => {
-      if (dead) return;
-      setRails((current) => current && current.map((rail) => rail.kind === kind ? { ...rail, places } : rail));
-    };
     const base = `lat=${origin.lat.toFixed(4)}&lng=${origin.lng.toFixed(4)}&radius=12000&n=10`;
     const search = async (q, cat) => {
       try {
-        const j = await fetchJsonWithDeadline(`/api/places/search?${base}&q=${encodeURIComponent(q)}&cat=${encodeURIComponent(cat)}`);
+        const r = await fetch(`/api/places/search?${base}&q=${encodeURIComponent(q)}&cat=${encodeURIComponent(cat)}`);
+        const j = r.ok ? await r.json() : null;
         return j && Array.isArray(j.places) ? j.places : [];
       } catch { return []; }
     };
     (async () => {
       const eventHour = Number(String(time || "").slice(0, 2));
       const afterQuery = isFinite(eventHour) && eventHour < 16 ? "coffee dessert local attraction" : "cocktail bar dessert live music";
-      // Launch all three inventory reads together, then paint each rail as its
-      // result becomes usable. Hotels can be slower without hiding food and
-      // after-event choices or the section itself.
-      const foodRequest = search("best local restaurant", "food");
-      const afterRequest = search(afterQuery, isFinite(eventHour) && eventHour < 16 ? "food" : "nightlife");
-      const stayRequest = fetchJsonWithDeadline(`/api/hotels?lat=${origin.lat.toFixed(4)}&lng=${origin.lng.toFixed(4)}&city=${encodeURIComponent(city || "")}&limit=12`)
-        .then((j) => j && Array.isArray(j.hotels) ? j.hotels : []).catch(() => []);
-      const used = new Set();
-
-      const foodRows = await foodRequest;
-      const food = chooseEventPlanPlaces(foodRows, origin, venue, used);
-      food.forEach((place) => used.add(place.id));
-      publish("food", food);
-
-      const afterRows = await afterRequest;
-      const after = chooseEventPlanPlaces(afterRows, origin, venue, used);
-      after.forEach((place) => used.add(place.id));
-      publish("after", after);
-
-      let stayRows = await stayRequest;
+      const [foodRows, afterRows, ownedStay] = await Promise.all([
+        search("best local restaurant", "food"),
+        search(afterQuery, isFinite(eventHour) && eventHour < 16 ? "food" : "nightlife"),
+        fetch(`/api/hotels?lat=${origin.lat.toFixed(4)}&lng=${origin.lng.toFixed(4)}&city=${encodeURIComponent(city || "")}&limit=12`)
+          .then((r) => r.ok ? r.json() : null).then((j) => j && Array.isArray(j.hotels) ? j.hotels : []).catch(() => []),
+      ]);
+      let stayRows = ownedStay;
       if (!stayRows.length) stayRows = await search(`best hotel near ${venue || city || "the event"}`, "hotels");
-      const stay = chooseEventPlanPlaces(stayRows, origin, venue, used);
-      publish("stay", stay);
+      if (!dead) setPicks([
+        { kind: "food", eyebrow: "Eat nearby", benefit: "A strong meal before the event", place: chooseBest(foodRows, origin, venue) },
+        { kind: "after", eyebrow: "Keep the night going", benefit: "A well-rated next stop close by", place: chooseBest(afterRows, origin, venue) },
+        { kind: "stay", eyebrow: "Stay nearby", benefit: "A top-rated nearby base", place: chooseBest(stayRows, origin, venue) },
+      ].filter((x) => x.place && detailHref(x.place)));
     })();
     return () => { dead = true; };
-  }, [ready, originLat, originLng, city, venue, time]);
+  }, [lat, lng, city, venue, time]);
 
-  if (!rails) return null;
+  if (!picks || !picks.length) return null;
   return (
-    <section aria-label="Complete the plan" style={{ marginTop: 32 }}>
-      <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
-      <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: "1.4px", textTransform: "uppercase", color: "#FB923C" }}>Complete the plan</div>
-      <h2 style={{ margin: "6px 0 0", color: "#F8FAFC", fontSize: 25, lineHeight: 1.1, letterSpacing: "-.35px" }}>Build the rest of your night.</h2>
-      <div style={{ fontSize: 14, lineHeight: 1.5, color: "#94A3B8", marginTop: 7 }}>Ranked from the event location — not paid placement.</div>
-      {rails.map(({ kind, title, deck, places }) => {
-        const railId = `event-plan-${kind}`;
-        return <section key={kind} aria-labelledby={`${railId}-title`} style={{ marginTop: 24 }}>
-          <h3 id={`${railId}-title`} style={{ margin: 0, color: "#F8FAFC", fontSize: 19, lineHeight: 1.2 }}>{title}</h3>
-          <p className="wf-rail-deck" style={{ marginTop: 4, color: "#A8B2C2" }}>{deck}</p>
-          {places === null ? <div role="status" style={{ color: "#7F8A9C", fontSize: 12.5, padding: "14px 0" }}>Finding nearby picks…</div> : !places.length ? <p style={{ color: "#7F8A9C", fontSize: 12.5 }}>No nearby option clears Wayfind&apos;s quality bar yet.</p> : <>
-            <RailNav railId={railId} count={places.length} total={places.length} unit="ranked options" />
-            <div className="wf-rail" data-rail={railId} tabIndex={0} role="region" aria-label={title}>
-              {places.map((place, index) => {
-                const href = detailHref(place);
-                const score = placeRecommendationDisplayScore(place);
-                return <RailCard
-                  key={place.id}
-                  place={place}
-                  photo={place.photoUrl || place.photo_url || place.image || place.photo || cardImageSrc(place, 640)}
-                  title={place._name}
-                  eyebrow={title}
-                  rank={index + 1}
-                  score={score}
-                  facts={[rating(place) ? `${rating(place).toFixed(1)}★` : null, reviews(place) ? `${reviews(place).toLocaleString()} reviews` : null, priceLabel(place.priceLevel ?? place.priceNum), place._miles != null ? (place._miles < .2 ? "Steps away" : `${place._miles.toFixed(1)} mi`) : null].filter(Boolean)}
-                  href={href}
-                  ariaLabel={`Open ${place._name}`}
-                  eagerMedia={index < 3}
-                />;
-              })}
-            </div>
-            <RailDots railId={railId} count={places.length} />
-          </>}
-        </section>;
-      })}
-      {rails.some((rail) => rail.kind === "stay" && Array.isArray(rail.places) && rail.places.length) && <div style={{ color: "#64748B", fontSize: 10.5, lineHeight: 1.4, marginTop: 12 }}>We may earn a commission when you book through partner links. It never changes our rankings.</div>}
+    <section aria-label="Complete the plan" style={{ marginTop: 18 }}>
+      <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: "1.2px", textTransform: "uppercase", color: "#2EC9A6" }}>Complete the plan</div>
+      <div style={{ fontSize: 13, lineHeight: 1.45, color: "#94A3B8", marginTop: 4 }}>Useful nearby choices, ranked from the event—not paid placement.</div>
+      <div style={{ display: "grid", gap: 9, marginTop: 11 }}>
+        {picks.map(({ kind, eyebrow, benefit, place }) => (
+          <a key={kind} href={detailHref(place)} style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 12, padding: "13px 14px", borderRadius: 14, border: "1px solid #2A3546", background: "linear-gradient(145deg,#151E2B,#101722)", color: "inherit", textDecoration: "none" }}>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "block", color: "#94A3B8", fontSize: 10, lineHeight: 1.2, fontWeight: 900, textTransform: "uppercase", letterSpacing: "1px" }}>{eyebrow}</span>
+              <span style={{ display: "block", color: "#F1F5F9", fontSize: 15, lineHeight: 1.25, fontWeight: 850, marginTop: 4 }}>{place._name}</span>
+              <span style={{ display: "block", color: "#AAB6C8", fontSize: 11.5, lineHeight: 1.35, marginTop: 4 }}>{benefit} · {factLine(place, kind)}</span>
+            </span>
+            <span aria-hidden="true" style={{ color: "#2EC9A6", fontSize: 20, fontWeight: 900 }}>›</span>
+          </a>
+        ))}
+      </div>
+      {picks.some((x) => x.kind === "stay") && <div style={{ color: "#64748B", fontSize: 10.5, lineHeight: 1.4, marginTop: 8 }}>Hotel booking may earn Wayfind a commission at no extra cost to you. It never changes the ranking.</div>}
     </section>
   );
 }

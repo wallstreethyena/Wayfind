@@ -1,6 +1,5 @@
 export const runtime = "nodejs";
 import { aiKey } from "../../../lib/aiKey";
-import { paidAnthropicRequest } from "../../../lib/paidAi";
 import { CURATED } from "../../../lib/curated";
 import { cget, cset, DAY } from "../../../lib/serverCache";
 import { validateCardSummary } from "../../../lib/editorialValidator";
@@ -100,7 +99,7 @@ export async function POST(req) {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: "claude-haiku-5-5",
+        model: "claude-haiku-4-5",
         max_tokens: 1200,
         system,
         messages: [{ role: "user", content: `City: ${city || ""}\nPlaces:\n${JSON.stringify(need)}` }],
@@ -109,7 +108,7 @@ export async function POST(req) {
 
     let r;
     for (let attempt = 0; attempt < 2; attempt++) {
-      r = await paidAnthropicRequest(reqInit);
+      r = await fetch("https://api.anthropic.com/v1/messages", reqInit);
       if (r.ok) break;
       if (![429, 500, 502, 503, 529].includes(r.status)) break;
       await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));

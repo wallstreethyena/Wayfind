@@ -1,39 +1,10 @@
 "use client";
-import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
-import { Component, startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { useEdgeFade } from "./components/EdgeFade";
-import { startLandingLocation } from "../lib/deviceLocationStore.js";
-import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
-import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
-import PhotoCredit from "./components/PhotoCredit";
-import CardPhoto from "./components/CardPhoto";
-import PortraitAwareImg from "./components/PortraitAwareImg";
-import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
-import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
-import { normName, betterPlace, dedupePlaces } from "../lib/placeDedupe";
-import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
-import { openBrowseHistory } from "../lib/browseHistory";
-import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
-import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
-import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
-import { spookyOverFall } from "../lib/spookySkin.js";
-import { siteTodayStr } from "../lib/siteTime";
-import { rewardForEvent } from "../lib/heartRewards.js";
-import { useSiteToday } from "../lib/siteDayClock.js";
-import { activeSeasonalMark } from "../lib/seasonalBrand";
-import { lunchRevealCookieValue, lunchRevealCount, lunchRevealLimit } from "../lib/lunchReveal";
+import { Component, useEffect, useMemo, useRef, useState , Fragment} from "react";
+import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, getLoader, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, wayfindScore } from "../lib/google";
+import { mergeHealedPlacePhotos } from "../lib/detailHero";
 import { intentRadiusMi, intentScopeLabel } from "../lib/momentIntents";
 import { MAP_DEFAULT_CATEGORY } from "../lib/mapExplorer";
-import { nextPageOffset } from "../lib/inventoryPaging";
-import { nearMeQuery, hasSearchCenter } from "../lib/nearMeQuery";
-import { COVERED_CITIES } from "../lib/landingCities.js";
-// v8.41 — the ONE landing. Every control that swaps the feed under the reader
-// takes them to the results through this, not through its own hand-rolled
-// scroll. See lib/landOnResults.js for the three things a landing has to get
-// right and the three that kept being missed.
-import { landOnResults } from "../lib/lazyLandOnResults";
-import { waterForBeaches, sampledShort } from "../lib/waterStations";
-import { WATER_PLAIN, WATER_TONE, waterQualityKey } from "../lib/beachChip";
+import { nearMeQuery } from "../lib/nearMeQuery";
 // PURE metro resolver for the cuisine sheet. lib/cuisine.js never fetches and
 // never composes a query — check-cuisine-never-queried.mjs enforces both, and
 // verifies that no QUERY BUILDER imports it. home.js is not one.
@@ -41,27 +12,20 @@ import { cuisineMetroFor } from "../lib/cuisine";
 // v6.15: the ONE shared place classifier (labels + the junk gate now agree).
 import { primaryCategory, catOfType } from "../lib/placeCategory";
 import { deviceId } from "../lib/deviceId";
-import { analyticsSuppressionReason, captureOrQueue, safePagePath } from "../lib/browserAnalytics";
 import { markIntroSeen } from "../lib/introGate";
-import { isNative, nativeAppleCredential, nativeOAuthSignIn } from "../lib/native";
+import { isNative, nativeAppleCredential, nativeOAuthSignIn, nativeShare } from "../lib/native";
 import { noteHighPointAndMaybeAsk } from "../lib/appRating";
-import { wcRotation } from "../lib/wcRotations.js";
+import { wcRotation } from "../lib/shareCards";
 // v6.31: THE single source of truth for open/closed. Every surface reads status
 // from here so one venue can never show two statuses at the same instant.
-import { businessStatus, isOpenNow } from "../lib/businessStatus";
+import { businessStatus, isOpenNow, statusLabel } from "../lib/businessStatus";
 import { eventWhenLabel } from "../lib/eventTime";
 // v7.06 — the editorial line, resolved through the ONE compressor every place
 // surface shares. See lib/editorialHook.js for the law it enforces.
 import { editorialLine } from "../lib/editorialHook";
-import { topPickAward } from "../lib/topPickAward";
-import { wayfindAwardFor } from "../lib/wayfindAwards.js";
-import { AwardSticker, AwardBand, AwardListRank, awardWinnerClass } from "./components/AwardCardParts";
-import { eventPlaceholder } from "../lib/eventPlaceholder.js";
-import { eventPriceFact } from "../lib/eventPriceFact.js";
-import { startSessionRecording, markShareOpen, checkShareReturn } from "../lib/shareMetrics";
+import { eventCategoryArt } from "../lib/eventCategoryArt";
+import { markSessionStart, markShareOpen, checkShareReturn } from "../lib/shareMetrics";
 import { priceWord } from "../lib/price";
-import { mapInventoryRow } from "../lib/inventoryRowClient";
-import { INV_LIST_SCHEMA } from "../lib/coordProvenance.js";
 // v6.51 PERF: defers decorative hero-photo fetches off the critical path.
 // v8: onIdle's last callers were the two decorative hero photo fetches, which
 // were removed rather than deferred (lib/idleTask.js and its contract tests
@@ -73,18 +37,12 @@ import { INV_LIST_SCHEMA } from "../lib/coordProvenance.js";
 // park's card instead of as peer rows. Ranking is untouched — presentation only.
 import { consolidateDestinations } from "../lib/venueContainment";
 import { forwardToGoogle } from "../lib/analytics";
-import { forwardToMeta } from "../lib/metaPixel";
 import { attributionParams } from "../lib/attribution";
 // Primary metric: activated sessions. See lib/activation.js for why page depth
 // is a diagnostic and not the target (Wayfind is SPA-like; ?place=, filters and
 // map interactions never mint a second $pageview).
 import { noteSessionProgress } from "../lib/activation";
 import { noteExplodingSignup } from "../lib/explodingExperiment";
-import { styleHtml } from "../lib/styleHtml.js";
-// lib/authJourney is loaded on demand (a sign-in moment, never first paint): the
-// homepage bundle sits 0.4KB under its 501KB ratchet and this code is not needed
-// until someone signs in. See check-bundle.mjs.
-const loadAuthJourney = () => import("../lib/authJourney");
 // Experiment slice, so an in-app detail_open can be attributed back to the
 // static entry page that assigned the visitor. Empty when never exposed.
 import { experimentProps } from "../lib/experiment";
@@ -97,10 +55,7 @@ import { cardAffiliateProvider } from "../lib/cardAffiliate";
 // Tracked Viator link wrapper: routes every bookable card through /api/commerce/go
 // so the server records the handoff and echoes the client click_id.
 import ViatorCommerceLink from "./components/ViatorCommerceLink";
-import HomeAffiliateActivityRail from "./components/HomeAffiliateActivityRail";
 import { commerceHref } from "../lib/commerce";
-import { partnerTicketLabel } from "../lib/partnerCopy";
-import { themeParkIntent } from "../lib/themeParks";
 // v4.86: every place search flows through the multi-source aggregator
 // (Google + Foursquare, merged + deduped) — same signature, bigger pool.
 import { searchPlaces } from "../lib/sources";
@@ -108,55 +63,24 @@ import { saveItem as saveMonetized, fetchSavedItems } from "../lib/savedItems";
 // v7.08 — the one writer that knows a cache from a preference, and the sweep
 // that reclaims the budget the caches had already taken. See lib/localStore.js.
 import { setLocal, sweepLocal } from "../lib/localStore";
-import { browsePosition, horizontalPositions, restoreBrowsePosition, trackHorizontalScrolls } from "../lib/restoreBrowsePosition";
-import { placeRouteBackPlan } from "../lib/railReaction";
-import { reconcileIdsSafe } from "../lib/syncReconcile";
-import { STORE_CHANGE_EVENT, applyFavoritesChange, applyReactionChange, likeEventSuppressed } from "../lib/likeSignal";
-import { mergeSinceSnapshot } from "../lib/syncReconcile";
+import { reconcileIds } from "../lib/syncReconcile";
 // v4.94: the ONE junk filter — composites and any non-aggregator pool call it too.
-import { placeAllowed, SUB_ALLOW } from "../lib/placeFilter";
+import { placeAllowed } from "../lib/placeFilter";
 import { parseCouponValue } from "../lib/couponValue";
 import { currentSeason, seasonQueries, seasonalFit, SEASON_META } from "../lib/seasons";
-import { COUPONS, couponForPlace, couponForPlaceName, normalizeOfferRow } from "../lib/coupons";
+import { COUPONS, couponForPlaceName, normalizeOfferRow } from "../lib/coupons";
+import { HOOK_BANK, pickHook } from "../lib/hooks";
 import * as Meals from "../lib/meals";
 import * as Radius from "../lib/radius";
 import { isTrueLodging } from "../lib/lodging";
 import * as Fam from "../lib/family";
-import { getSupabase } from "../lib/lazySupabase";
-let supabase = null;
+import { supabase } from "../lib/supabase";
 import { usePlaceProduct } from "../lib/placeProduct";
-import { placeProductCode } from "../lib/placeProductHref";
-import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
 // effects — the rail uses owned artwork and the place cards carry their own
 // photoRef, so nothing on this page live-picks a hero photo any more.
 import { useBestPhoto } from "../lib/bestPhoto";
 import nextDynamic from "next/dynamic";
-// The community tools sit below the entire discovery feed. Keep their form
-// state and submission code out of the first screen bundle.
-// OPTIONAL CHROME NEVER TAKES THE SCREEN DOWN (2026-10-27). When one of these
-// chunks fails to load, next/dynamic throws inside the tree and the root
-// ErrorBoundary below replaced the ENTIRE home page with "That took a wrong
-// turn" — for a footer. On 2026-10-24 the CommunityFooter chunk timed out on
-// datacenter Chrome sessions (Azure IPs, 1920px, Chrome 141/142) and that
-// paged the owner as "Build v8.63.0 is crashing for real users". So: retry the
-// import once (a stale deploy or a slow link usually clears on the second
-// try), then render nothing and record `chunk_load_failed` — a delivery
-// problem, not a crash, and the Command Center counts it separately
-// (lib/commandCenter/alerts.js, chunk_failures). The reload-once recovery in
-// lib/chunkRecovery stays for the chunks the page cannot work without.
-const optionalChunk = (load, name) => nextDynamic(() => load().catch(() => load()).catch((e) => {
-  try { if (typeof window !== "undefined") captureOrQueue(window, "chunk_load_failed", { chunk: name, message: String((e && e.message) || "").slice(0, 200), build: BUILD_ID }); } catch (_) { /* best-effort */ }
-  // The pre-React layer (lib/chunkRecovery) paints #wf-chunk-bar when its one
-  // reload is spent and a chunk fails again. Measured on production 2026-10-27
-  // with this chunk blocked: the page is fully usable without the footer, so a
-  // persistent "didn't finish loading — Reload" bar is a prompt for nothing.
-  // One prompt at a time, and none when nothing is broken.
-  try { const bar = typeof document !== "undefined" && document.getElementById("wf-chunk-bar"); if (bar) bar.remove(); } catch (_) { /* best-effort */ }
-  return { default: () => null };
-}), { ssr: false });
-const CommunityFooter = optionalChunk(() => import("./components/CommunityFooter"), "CommunityFooter");
-const PoweredByStrip = optionalChunk(() => import("./components/PoweredByStrip"), "PoweredByStrip");
 // v5.39 (July 2026 audit, Phase 7): the map bundle loads when the map
 // screen (or sidebar map) first renders, not on first paint.
 const MapView = nextDynamic(() => import("./components/MapView"), { ssr: false, loading: () => <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, color: "#CBD5E1", background: "#070C14", fontSize: 13, fontWeight: 700 }}><div aria-hidden="true" style={{ position: "relative", width: 126, height: 126, borderRadius: "50%", border: "1px solid rgba(249,115,22,.42)", boxShadow: "0 0 0 28px rgba(249,115,22,.08),0 0 0 56px rgba(249,115,22,.045)" }}><span style={{ position: "absolute", left: "50%", top: "50%", width: 15, height: 15, margin: "-7.5px", borderRadius: "50%", background: "#F97316", border: "3px solid #FFF7ED", boxShadow: "0 0 0 7px rgba(249,115,22,.18)" }} /></div><span>Setting the map…</span></div> });
@@ -198,32 +122,13 @@ const loadIntro = () => import("./components/sheets/Intro");
 // below, so the chunk is already warm by the time a tap needs it.
 const loadThingsToDo = () => import("./components/ThingsToDoList");
 const ThingsToDoList = nextDynamic(loadThingsToDo, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
-const UnifiedBrowseCommerceRail = nextDynamic(() => import("./components/UnifiedBrowseCommerceRail"), { ssr: false });
-const TripConnections = nextDynamic(() => import("./components/TripConnections"), { ssr: false });
-// 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle. Unlike
-// ThingsToDoList above, this rail renders on the first paint whenever no
-// category is picked (it holds the homepage's first place cards, ~860px down
-// at 390px). It used to reach the initial chunk only by accident (lib/landing.js
-// dragged it in; see check-landing-data-client-free). As next/dynamic it waited
-// on a lazy chunk + then its own /api/theme-parks fetch: first card 4.2s vs
-// 2.7s (median of 5, same Vercel preview infra, 390px).
-import ThemeParkRail from "./components/ThemeParkRail";
-import { nextCenter } from "../lib/centerIdentity";
-import { warmChunksInSequence } from "../lib/chunkWarmup";
-const loadTrips = () => import("../lib/trips");
-// Warm-up ORDER matters now that chunks are fetched one at a time
-// (lib/chunkWarmup.js): the place-detail sheet is the most common first tap
-// (any place card), so it goes first; then the bottom-nav screens.
-// The share intent sheet is fetched on the tap (lib/shareFlow.js); warming it
-// second keeps a card's Share as instant as before without counting against
-// the homepage's first-load JS.
-const SCREEN_LOADERS = [loadDetail, loadShareIntentSheet, loadEventsScreen, loadMap, loadSaved, loadMenu, loadSurprise, loadItinerary, loadCoupons, loadHookDetail, loadThingsToDo, loadExperience, loadShared, loadTrips, loadAccount, loadAuth, loadIntro, loadSocialFind];
+const SHEET_LOADERS = [loadHookDetail, loadAccount, loadMenu, loadAuth, loadDetail, loadIntro, loadSocialFind];
+const SCREEN_LOADERS = [loadSurprise, loadCoupons, loadSaved, loadItinerary, loadShared, loadEventsScreen, loadMap, loadExperience, loadThingsToDo, ...SHEET_LOADERS];
 const SurpriseScreen = nextDynamic(loadSurprise, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const CouponsScreen = nextDynamic(loadCoupons, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const SavedScreen = nextDynamic(loadSaved, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const ItineraryScreen = nextDynamic(loadItinerary, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const SharedScreen = nextDynamic(loadShared, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
-const SharedItineraryScreen = nextDynamic(() => import("./components/screens/SharedItinerary"), { ssr: false, loading: () => null });
 const EventsScreen = nextDynamic(loadEventsScreen, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const MapScreen = nextDynamic(loadMap, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const ExperienceScreen = nextDynamic(loadExperience, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
@@ -234,32 +139,13 @@ const AuthSheet = nextDynamic(loadAuth, { ssr: false, loading: () => null });
 const DetailSheet = nextDynamic(loadDetail, { ssr: false, loading: () => null });
 const IntroSheet = nextDynamic(loadIntro, { ssr: false, loading: () => null });
 const SocialFindSheet = nextDynamic(loadSocialFind, { ssr: false, loading: () => null });
-// v8.43 — THE PAID SPONSOR CARD. Behind next/dynamic on purpose: the geo gate
-// in lib/sponsoredPlaces.js is false for all but a few square miles of the
-// world, so the component must not sit in the home route's eager JS (that route
-// runs ~498KB gz against check-bundle's 500KB budget). ssr:false is correct as
-// well as cheap — the gate needs the reader's resolved location, which does not
-// exist on the server, so there is nothing to render into the HTML.
-const SponsoredPlaceCard = nextDynamic(() => import("./components/SponsoredPlaceCard"), { ssr: false, loading: () => null });
-// v8.57 — the hotel card's "Check rates" button. Loaded the same lazy way as
-// the other card-level extras above and NOT as a static import: BookingCTA
-// pulls in the whole booking resolver + commerce stack, and the shared bundle
-// sits at 492.7KB gz against a 498KB budget (scripts/check-bundle.mjs). Only
-// lodging cards ever render it, so the browse feed should not carry its weight
-// on first load. ssr:false is safe here: the button is an outbound commission
-// link on a client-rendered card, nothing SEO reads it, and it must never be
-// crawled as our own content.
-const BookingCTA = nextDynamic(() => import("./components/BookingCTA"), { ssr: false, loading: () => null });
-import { EMPTY_ITINERARY_FLAGS, nextItineraryFlags, readItineraryFlags } from "../lib/itineraryFlags";
+import * as Trips from "../lib/trips";
 import * as Ranking from "../lib/ranking";
 // v6.72: ViatorRail EXTRACTED to app/components/ViatorRail.js so the nine
 // standalone intent pages can render the bookable rail too — it was a local
 // function here, which is why block 2 of the composition existed only in the
 // in-app sheets. logEvent/openExternal are passed as props at the call sites.
-// 2026-10-23: loaded on demand. It renders only inside the Events and
-// Experience screens, never on the first homepage view, and the homepage
-// route sat 0.1KB under the 498KB ratchet locally (over it on Vercel).
-const ViatorRail = nextDynamic(() => import("./components/ViatorRail"), { ssr: false, loading: () => null });
+import ViatorRail from "./components/ViatorRail";
 // v6.72 TIME AWARENESS — the ONE source. Before this, home.js alone held 21
 // independent new Date().getHours() reads, several of which bucketed the day
 // differently from each other on the same screen (11/15/21 for food,
@@ -268,33 +154,28 @@ const ViatorRail = nextDynamic(() => import("./components/ViatorRail"), { ssr: f
 import { nowContext, siteHourFloat, tzForPoint, bucketForHour, mealForHour, greetingForHour, BUCKET_PHRASE } from "../lib/nowContext";
 import { condCtxFromNow } from "../lib/ranking";
 import * as Tags from "../lib/tags";
-import { resolveMetro, CULTURE_TITLES } from "../lib/culture";
+import * as Culture from "../lib/culture";
+import * as WCC from "../lib/wc";
 import * as Gems from "../lib/gems";
 import * as Aff from "../lib/affiliates";
-import { DISPLAY_CHIPS, rankExperiences } from "../lib/experiencesData";
+import { DISPLAY_CHIPS, rankExperiences, experienceWayfindScore } from "../lib/experiencesData";
+import { chipCommerce, chipSearchQuery } from "../lib/browseCommerceMap";
+import { chipAffinityBonus } from "../lib/experienceConcepts";
+import { discountDepthBonus, timeOfDayBonus } from "../lib/experienceNowRank";
 import { safeUrl, openExternal as safeOpenExternal } from "../lib/links";
-import { activeHoliday as _holActive, worldCup as _holWc, worldCupDaysToNext as _holWcDays, worldCupMatchToday as _holWcToday, themeFor as _holTheme, contentFor as _holContent } from "../lib/holidays";
-const Hol = { activeHoliday: _holActive, worldCup: _holWc, worldCupDaysToNext: _holWcDays, worldCupMatchToday: _holWcToday, themeFor: _holTheme, contentFor: _holContent };
-import { thanksgivingLocationResumeDecision } from "../lib/thanksgivingReturn.js";
-import { locationPromoAllowed } from "../lib/promoLocation.js";
+import * as Hol from "../lib/holidays";
 import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
-import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { CURATED } from "../lib/curated";
-import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
 // July 2026 decomposition (G0): design tokens and stateless helpers live in the
 // eager shared kit so extracted screens/sheets can import them without home.js.
-import { C, SHEET_EASE, sheetBg, sheet, EMOJIS, GlowPin, Grabber, KB_CLICK, useDialogFocus, offerLabel, scoreLabel, WayfindScoreBadge, PlaceScoreChip, priceGlyphs, stars, moonPhase, weatherFromCode, hourIcon, Icon, NavIcon, imageDisplayState, BrandedImageFallback, TYPE, RADII, MOTION, TARGET, SHADOW } from "./components/kit";
-import PlaceCardPhotoFallback from "./components/PlaceCardPhotoFallback.js";
-import { sponsorRailNear, partnerCollectionById, hydratePartnerCollection } from "../lib/partnerCollections";
-import { toDisplayScore, pickEligibleByScore, cardComplete, displayableAt, searchEditorialCard } from "../lib/score";
-import { stampOwnerPick } from "../lib/ownerBump.js";
-import { restampGoverned, attachOfficialScoreReceipt } from "../lib/lawfulOrder.js";
-import { applyCuratorPicks, getCuratorPicks, useCuratorPicks, noteSessionOwner, beginCuratorToggle, noteOwnerReads } from "../lib/curatorPicks.js";
+import { C, CAT_COLOR, CAT_LABEL_COLOR, SHEET_EASE, sheetBg, sheet, EMOJIS, GlowPin, Grabber, KB_CLICK, useDialogFocus, directionsUrl, offerLabel, scoreLabel, WayfindScoreBadge, PlaceScoreChip, priceGlyphs, stars, moonPhase, weatherFromCode, hourIcon, Icon, NavIcon, imageDisplayState, BrandedImageFallback, TYPE, SPACE, RADII, MOTION, FOCUS, TARGET, CHAMPAGNE, MEDALLION_SHADOW, TRENDING_POPULARITY_THRESHOLD, SHADOW } from "./components/kit";
+import { COLLECTION } from "./components/collectionTheme";
+import { toDisplayScore, pickEligibleByScore, cardComplete } from "../lib/score";
 import { frontPageEvents, bestFirst } from "../lib/frontEvents";
-import { settleLoad } from "../lib/loadState.js";
-import { HOME_AFFILIATE_ACTIVITY_FETCH_LIMIT, HOME_AFFILIATE_ACTIVITY_RADIUS_MI, homeAffiliateActivities } from "../lib/homeAffiliateActivities";
+import { rankBeaches, beachesWithin, BEACH_NEAR_MI } from "../lib/beaches";
+import { pickHomeExp } from "../lib/homeExpPick";
 // July 2026 decomposition (wave 1): the homepage's ~520 lines of server-
 // rendered CSS live in their own shell file. They are still concatenated into
 // the same single inline <style dangerouslySetInnerHTML> tag below, and
@@ -304,17 +185,14 @@ import { WF_LAYOUT_CSS, WF_SEARCH_CSS, WF_PLACE_CARD_CSS, WF_TASTE_CSS, WF_RAIL_
 // v8 — the rail menu. lib/rails.js is metadata only (lib/railSelect.js holds
 // the selection logic and never leaves the server), so importing it here costs
 // the bundle the card copy and nothing else.
-// Preserve server-rendered discovery content while shipping its large client
-// renderer as a separate chunk from search and the application shell.
-const DaypartRail = nextDynamic(() => import("./components/DaypartRail"));
-import { useLivePosterTiles } from "./components/useLivePosterTiles";
-import PlaceCardSkeleton from "./components/PlaceCardSkeleton";
-import { PLACE_CARD_HEIGHT_PX } from "../lib/placeCardStandard.js";
+import DaypartRail from "./components/DaypartRail";
+import { useMarketPhotoFallback, marketPhotoQuery } from "./components/marketPhoto";
 import { WF_RAIL_MENU_CSS } from "./components/railMenuCss";
 import { RAILS } from "../lib/rails";
 // v8.3: the category tabs resolve their city segment through the SAME builder
 // the rail tiles use, so neither can emit a bare segmented route.
 import { railHref } from "../lib/dayparts";
+import HomeAside from "./components/HomeAside";
 // v6.46 — wave 2 of the same decomposition: ~200 lines of pure owner-written
 // curation DATA (best-of / local-fave name lists, the hand-written place notes,
 // the featured-boost table, the founder "note from Wayfind" blocks). Data only.
@@ -324,25 +202,16 @@ import { railHref } from "../lib/dayparts";
 // curatedData.js is registered in scripts/lib/shellSrc.mjs exactly like css.js,
 // so the content guardrails still grep every curated name and note.
 import { BEST_OF_NAMES, LOCAL_FAVE_EXTRA, WAYFIND_PHOTOS, WAYFIND_NOTES, WAYFIND_FEATURED, CURATED_NOTES } from "./components/curatedData";
+import BestNearby from "./components/BestNearby";
 // v7.02 (owner, 2026-08-08): the ONE card every homepage rail renders — the
 // /best-of place card at rail width, not a second card shape. See RailCard.js.
 import RailCard, { RailNav, RailDots } from "./components/RailCard";
-import { useReserveEntry } from "../lib/reserveClient.js";
-// Guide links sit below the discovery rails. Keep their rendering and location
-// gate unchanged while loading their client code separately from the menu.
-const LocalEdit = nextDynamic(() => import("./components/LocalEdit"), { loading: () => null });
-const ThisWeekEvents = nextDynamic(() => import("./components/ThisWeekEvents"), { loading: () => null });
+import CreatorFinds from "./components/CreatorFinds";
+import LocalEdit from "./components/LocalEdit";
 import { MARKETS, marketForLocation } from "../lib/destinations";
-// v9 (2026-09-02, WO9 bundle fix) — from lib/creatorSignals.js, not
-// lib/creatorVideos.js. Both remaining call sites (hasCreatorVideo() at the
-// module scope below, and cardCreatorVideos feeding CreatorCardMark) only
-// read .length/.creator/.platform, never .url — see lib/creatorSignals.js's
-// header. regionsWithFinds/spotsByCity/libraryStats moved into
-// app/components/sheets/SocialFind.js, the only place that read them.
-import { creatorVideosFor } from "../lib/creatorSignals";
-import CreatorCardMark from "./components/CreatorCardMark";
-import { hasCreatorVideoAt, hasFeaturedCreatorVideoAt, displayedWfScore, creatorEvidenceTerm } from "../lib/creatorBoost";
-import { FAR_MILES, FAR_PENALTY, TRENDING_BONUS } from "../lib/wayfindScore";
+import { creatorVideosFor, PLATFORM, regionsWithFinds, spotsByCity, libraryStats } from "../lib/creatorVideos";
+import { hasCreatorVideoAt, displayedWfScore } from "../lib/creatorBoost";
+import { CREATOR_VIDEO_BONUS, FAR_MILES, FAR_PENALTY, TRENDING_BONUS } from "../lib/wayfindScore";
 import { attachTrendSignals } from "../lib/trendSignal";
 // THE ONE ARITHMETIC for ordering places (spec step 2). This file composed it
 // six times in six subtly different expressions; the terms are still computed
@@ -363,32 +232,9 @@ import CreatorAvatar from "./components/CreatorAvatar";
 // dimension is stored or which Google tokens collapse together.
 import { signalWeights as tasteSignals, applyLocalTaste, blendTaste as tasteBlend, localToVector as tasteLocalToVector, tasteChips, hasLearnedTaste, tasteNorm } from "../lib/taste";
 import { canonicalShareUrl } from "../lib/site";
-import { shareOut } from "../lib/shareOut.js";
-import { openShareFlow, loadShareIntentSheet } from "../lib/shareFlow.js";
-import { inShareChoice, experienceGroupId } from "../lib/shareContext.js";
-// Keep the existing shell adapter callable from its legacy place callbacks.
-// The common entry helper also uses this same menu. Its subsequent native
-// choice has a fresh tap, so this adapter never spends native activation.
-const askShareIntent = (o) => {
-  // Delegation only: the options (onPlain + onInvite) pass through unchanged.
-  import("./components/shareIntentSheet").then(({ askShareIntent: ask }) => ask(o), () => { try { o && o.onPlain && o.onPlain(); } catch (e) {} });
-};
+import { askShareIntent } from "./components/shareIntentSheet";
 import { placeKinds } from "../lib/dateInvite";
-import { isDateRoom } from "../lib/dateRoom.js";
-import { createDetailOpenGate } from "../lib/detailOpenGate.js";
-import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage.js";
-import { createPlaceActionGate } from "../lib/placeActionOnce.js";
-import { planDeepLinkAction, humanConfirmed, deepLinkEventProps, deepLinkPromptLabel } from "../lib/deepLinkAction.js";
-import { isSeedCenter, cityLabel, landingSlugFromLoc, centerAgreesWithLabel, firstPaintRailOrigin, localityFromFormattedAddress, storedPinFresh, storedPlaceHeader } from "../lib/locationHonesty";
-import { centerAfterGeoDecision, landingSearchFromSearch } from "../lib/searchDeepLink";
-// booCoverage.js (the coverage law Boo uses) is loaded on demand: the homepage
-// client sits within 1KB of its 501KB gz budget, and BooCompanion already pulls
-// this module into its own chunk, so the feed shares it instead of inlining it.
-const loadBooCoverage = () => import("./components/booCoverage.js");
-import { ownedPlacePhotoSrc } from "../lib/placePhoto";
-import { sanitizeRestoredPosition } from "../lib/restorePosition.js";
-import { FEED_DEFERRAL_MAX_WAIT_MS, initialFeedReleased, isFeedDeferred, shouldReleaseFeed } from "../lib/feedDeferral.js";
-import { placePathWithName } from "../lib/placeLinkName.js";
+import { isSeedCenter, cityLabel, landingSlugFromLoc } from "../lib/locationHonesty";
 
 const BUILD = "beta";
 
@@ -420,7 +266,7 @@ function _viatorCityParams(cityQ, center) {
 // and v8.x because check-version.mjs only asserts VERSION == BUILD_ID, not
 // that either moved — and the owner used the footer label to judge whether
 // production was stale. A version label that never changes is disinformation.
-const BUILD_ID = "v8.64.1";
+const BUILD_ID = "v8.17";
 // v6.27 killswitch: set NEXT_PUBLIC_SCORE_BADGE="off" in Vercel to restore the
 // pre-badge card layout. Inlined at build time.
 const SCORE_BADGE_OFF = process.env.NEXT_PUBLIC_SCORE_BADGE === "off";
@@ -439,23 +285,8 @@ const SCORE_BADGE_OFF = process.env.NEXT_PUBLIC_SCORE_BADGE === "off";
 function ticketUrl(url, opts = {}) {
   const s = safeUrl(url);
   if (!s) return null;
-  if (Aff.isTicketmasterFamily(s)) return Aff.ticketmasterGoUrl(s, { surface: opts.surface || "event_card", contentId: opts.contentId, offerId: opts.offerId });
+  if (Aff.isTicketmasterFamily(s)) return Aff.ticketmasterGoUrl(s, { surface: opts.surface || "event_card", contentId: opts.contentId });
   return s;
-}
-// A rendered go href is a partner click. Organizer URLs are not. Kept here so
-// the homepage does not import a second ticket module.
-function railClickContext(href, surface, offerId) {
-  if (typeof href !== "string" || !/^\/api\/(?:commerce|ticketmaster|viator|hotels)\/go\?/.test(href)) return null;
-  let provider = "commerce";
-  try {
-    const u = new URL(href, "https://gowayfind.com");
-    if (u.pathname === "/api/ticketmaster/go") provider = "ticketmaster";
-    else if (u.pathname === "/api/viator/go") provider = "viator";
-    else if (u.pathname === "/api/hotels/go") provider = "stay22";
-    else provider = u.searchParams.get("provider") || provider;
-  } catch { return null; }
-  const rail = Aff.viatorPlacementCode(surface);
-  return { surface, ...(rail ? { rail } : {}), provider, offer_id: offerId, content_id: offerId };
 }
 const LOGO_PIN = { left: "58%", top: -4, size: 11 }; // nudge left/top/size from a screenshot if the dot sits off
 function iconForPlace(p) {
@@ -587,21 +418,18 @@ const CATEGORY_ROUTE = {
 };
 
 const WF_DESTINATIONS = [
-  { id: "saved", icon: "saved", label: "Favorites", href: "/favorites" },
-  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
+  { id: "home", icon: "home", label: "Home", href: "/" },
   { id: "events", icon: "events", label: "Events", href: "/events" },
   { id: "coupons", icon: "coupons", label: "Coupons", href: "/coupons" },
   { id: "map", icon: "map", label: "Map", href: "/map" },
+  { id: "saved", icon: "saved", label: "Favorites", href: "/favorites" },
+  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
 ];
 
-function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, subsExpanded = true, compact, panelCollapsed = false, onExpandPanel, allActive = false, onAll, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
+function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, compact, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
   const subs = showSubs && activeCat ? (SUBFILTERS[activeCat] || []) : [];
   // Hooks run BEFORE the compact early-return below — a conditional hook here
   // would break the map screen the moment a sub-filter opened.
-  const navTabsRef = useRef(null);
-  useEdgeFade(navTabsRef);
-  const catRowRef = useRef(null);
-  useEdgeFade(catRowRef);
   const [coach, setCoach] = useState(false);
   useEffect(() => {
     let seen = true;
@@ -628,81 +456,52 @@ function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, 
   // side they fit on one line, which is what takes the panel under 150px.
   if (compact) {
     const open = !!(activeCat && subs.length > 1);
-    const activeTile = Cats.CATEGORY_TILES.find((m) => m.id === activeCat);
-    const activeSubObj = subs.find((sf) => sf.id === sub);
-    const expandPanel = () => { try { onExpandPanel && onExpandPanel(); } catch (e) {} };
     return (
-      <div className={`wf-mapfp${subsExpanded === false ? " is-subs-collapsed" : ""}`}>
-        <style dangerouslySetInnerHTML={styleHtml(`
-          .wf-mapfp{background:rgba(10,14,20,.82);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,.12);border-radius:15px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-          .wf-mapfp-row{position:relative;display:flex;align-items:center}
-          .wf-mapfp-scroll{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:5px 8px;flex:1;min-width:0}
+      <div className="wf-mapfp">
+        <style dangerouslySetInnerHTML={{ __html: `
+          .wf-mapfp{background:rgba(10,14,20,.86);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,.13);border-radius:19px;overflow:hidden}
+          .wf-mapfp-row{position:relative}
+          .wf-mapfp-scroll{display:flex;gap:7px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:9px 11px}
           .wf-mapfp-scroll::-webkit-scrollbar{display:none}
           /* Scroll affordance. pointer-events:none so it can never eat a tap on
              the pill underneath, and it is only rendered when the row actually
              overflows — a permanent fade would imply movement that is not there. */
-          .wf-mapfp-fade{position:absolute;top:0;right:0;bottom:0;width:36px;pointer-events:none;background:linear-gradient(to right,rgba(10,14,20,0),rgba(10,14,20,.88))}
+          .wf-mapfp-fade{position:absolute;top:0;right:0;bottom:0;width:44px;pointer-events:none;background:linear-gradient(to right,rgba(10,14,20,0),rgba(10,14,20,.92))}
           /* 32px visual pill, 44px touch target — the extra comes from padding on
              a transparent wrapper, never from height, or the row grows again. */
           .wf-mapfp-tap{flex:none;scroll-snap-align:start;background:none;border:0;padding:6px 0;cursor:pointer;display:block}
-          .wf-mapfp-pill{display:flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);white-space:nowrap}
+          .wf-mapfp-pill{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);white-space:nowrap}
           .wf-mapfp-pill span{font-size:12.5px;font-weight:600;color:#FFFFFF;line-height:1}
-          .wf-mapfp-tap[aria-selected="true"] .wf-mapfp-pill{background:${C.accent};border-color:${C.accent};box-shadow:0 0 0 3px rgba(249,115,22,.16),0 3px 10px rgba(249,115,22,.28)}
+          .wf-mapfp-tap[aria-selected="true"] .wf-mapfp-pill{background:${C.accent};border-color:${C.accent};box-shadow:0 0 0 4px rgba(249,115,22,.16),0 4px 14px rgba(249,115,22,.3)}
           .wf-mapfp-tap[aria-selected="true"] .wf-mapfp-pill span{color:#0B0F14;font-weight:800}
           .wf-mapfp-tap:focus-visible .wf-mapfp-pill{outline:2px solid ${C.accent};outline-offset:2px}
           /* 26px sub pill + 9px top/bottom = 44px touch target. Measured 40px at 390px
              with the shared 6px padding, which is under the floor. */
           .wf-mapfp-subs .wf-mapfp-tap{padding:9px 0}
-          .wf-mapfp-divider{height:1px;background:rgba(255,255,255,.08);margin:0 9px}
+          .wf-mapfp-divider{height:1px;background:rgba(255,255,255,.09);margin:0 11px}
           /* Height/opacity transition so the row slides rather than snaps. */
           .wf-mapfp-subs{overflow:hidden;max-height:0;opacity:0;transition:max-height .18s ease-out,opacity .18s ease-out}
-          .wf-mapfp-subs.is-open{max-height:54px;opacity:1}
-          .wf-mapfp.is-subs-collapsed .wf-mapfp-divider{display:none}
-          .wf-mapfp.is-subs-collapsed .wf-mapfp-subs.is-open{max-height:0;opacity:0;pointer-events:none}
+          .wf-mapfp-subs.is-open{max-height:64px;opacity:1}
           .wf-mapfp-sub{display:flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:600;color:#FFFFFF;white-space:nowrap;line-height:1}
           /* Subfilters are SECONDARY: a tint, never a solid fill, so they cannot
              compete with the active category pill directly above them. */
           .wf-mapfp-tap[aria-selected="true"] .wf-mapfp-sub{background:rgba(249,115,22,.16);border-color:rgba(249,115,22,.42);color:${C.accent};font-weight:800}
           @media (prefers-reduced-motion: reduce){ .wf-mapfp-subs{transition:none} }
-        `)} />
-        {panelCollapsed ? (
-          <div className="wf-mapfp-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 8px" }}>
-            <button type="button" onClick={expandPanel} style={{ background: "none", border: 0, padding: "4px 2px", color: "#FFFFFF", fontSize: 12.5, fontWeight: 800, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 7 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: C.accent, color: "#0B0F14", padding: "3px 10px", borderRadius: 12, fontSize: 12, fontWeight: 800 }}>
-                {allActive ? "All" : (activeTile ? activeTile.label : "All")}
-              </span>
-              {!allActive && activeSubObj && activeSubObj.id !== "all" ? <span style={{ color: C.accent, fontSize: 11.5, fontWeight: 700 }}>· {activeSubObj.label}</span> : null}
-            </button>
-            <button type="button" className="wf-mapfp-tap" onClick={expandPanel} aria-expanded="false">
-              <span className="wf-mapfp-pill"><span>{"Filters \u25BE"}</span></span>
-            </button>
-          </div>
-        ) : (
-        <>
+        ` }} />
         <div className="wf-mapfp-row">
-          <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-            <div className="wf-mapfp-scroll" role="tablist" aria-label="Map categories" ref={mapfpArrowKeys}>
-              {typeof onAll === "function" ? (
-                <button key="__all" type="button" role="tab" data-wf-all-places aria-selected={allActive ? "true" : "false"} aria-pressed={allActive ? "true" : "false"} className="wf-mapfp-tap" onClick={onAll}>
-                  <span className="wf-mapfp-pill">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={allActive ? "#0B0F14" : "#FFFFFF"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-                    <span>All</span>
-                  </span>
-                </button>
-              ) : null}
-              {Cats.CATEGORY_TILES.map((m) => { const on = !allActive && activeCat === m.id; return (
-                <button key={m.id} role="tab" aria-selected={on ? "true" : "false"} className="wf-mapfp-tap"
-                  onClick={() => tapCat(m.id, m.label)}>
-                  <span className="wf-mapfp-pill">
-                    <NavIcon name={m.id} color={on ? "#0B0F14" : "#FFFFFF"} size={15} strokeWidth={1.6} />
-                    <span>{m.label}</span>
-                  </span>
-                </button>
-              ); })}
-            </div>
-            <MapFpFade />
+          <div className="wf-mapfp-scroll" role="tablist" aria-label="Map categories" ref={mapfpArrowKeys}>
+            {Cats.CATEGORY_TILES.map((m) => { const on = activeCat === m.id; return (
+              <button key={m.id} role="tab" aria-selected={on ? "true" : "false"} className="wf-mapfp-tap"
+                onClick={() => tapCat(m.id, m.label)}>
+                <span className="wf-mapfp-pill">
+                  <NavIcon name={m.id} color={on ? "#0B0F14" : "#FFFFFF"} size={15} strokeWidth={1.6} />
+                  <span>{m.label}</span>
+                </span>
+              </button>
+            ); })}
+            {trailing || null}
           </div>
-          {trailing || null}
+          <MapFpFade />
         </div>
         {/* MOUNTED ONLY WHEN A CATEGORY IS SELECTED. On landing the panel is one
             pill row — that is the ~100px the work order asks for. */}
@@ -711,23 +510,19 @@ function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, 
             <div className="wf-mapfp-divider" />
             <div className={"wf-mapfp-subs is-open"}>
               <div className="wf-mapfp-row">
-                <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-                  <div className="wf-mapfp-scroll" role="tablist" aria-label="Sub-filters" ref={mapfpArrowKeys}>
-                    {subs.map((sf) => { const son = sub === sf.id; return (
-                      <button key={sf.id} role="tab" aria-selected={son ? "true" : "false"} className="wf-mapfp-tap"
-                        onClick={() => onSub(sf.id)}>
-                        <span className="wf-mapfp-sub">{sf.label}</span>
-                      </button>
-                    ); })}
-                  </div>
-                  <MapFpFade />
+                <div className="wf-mapfp-scroll" role="tablist" aria-label="Sub-filters" ref={mapfpArrowKeys}>
+                  {subs.map((sf) => { const son = sub === sf.id; return (
+                    <button key={sf.id} role="tab" aria-selected={son ? "true" : "false"} className="wf-mapfp-tap"
+                      onClick={() => onSub(sf.id)}>
+                      <span className="wf-mapfp-sub">{sf.label}</span>
+                    </button>
+                  ); })}
                 </div>
+                <MapFpFade />
               </div>
             </div>
           </>
         ) : null}
-        </>
-        )}
       </div>
     );
   }
@@ -754,7 +549,7 @@ function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, 
     const navSubs = navOpenCat ? (SUBFILTERS[navOpenCat] || []) : [];
     return (
       <>
-      <div className="wf-navtabs" ref={navTabsRef} role="group" aria-label="Browse categories">
+      <div className="wf-navtabs" role="group" aria-label="Browse categories">
         {Cats.CATEGORY_TILES.map((m) => {
           const on = activeCat === m.id || navOpenCat === m.id;
           // railHref resolves the missing city segment through the SAME map the
@@ -886,7 +681,7 @@ function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, 
           REGION, not to six buttons, permanent motion on the first screen reads
           as an alert, and reduced-motion users would see nothing — so the glow
           stays where it earns its keep: on the tile you actually press. */}
-      <div className="wf-catrow" ref={catRowRef} role="group" aria-label="Browse categories" style={{ display: "flex", gap: 7, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "2px 0 6px" }}>
+      <div className="wf-catrow" role="group" aria-label="Browse categories" style={{ display: "flex", gap: 7, overflowX: "auto", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "2px 0 6px" }}>
         {/* v6.90 — owner review of the category row asked for "anything you can
             do" to make it feel less flat. Two additive, guard-safe touches:
             (a) a soft circular halo behind the active icon (background only,
@@ -921,7 +716,7 @@ function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, 
           as a style object — and this one MUST have that hatch: it is the first
           thing that moves after a deliberate tap. */}
       <div className={(activeCat && subs.length > 1) ? "wf-subwrap is-open" : "wf-subwrap"}>
-        <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 12, display: "flex", gap: 6, flexWrap: "nowrap", overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 2 }}>
+        <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 12, display: "flex", gap: 6, flexWrap: "nowrap", overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 2 }}>
           {subs.map((sf, si) => { const son = sub === sf.id; return (
             <button key={sf.id} className="wf-subchip" onClick={() => { onSub(sf.id); }} style={{ animationDelay: (si * 26) + "ms", flexShrink: 0, padding: "8px 11px 10px", border: "none", background: "transparent", color: son ? C.accent : "#A9B4C7", fontSize: 12.5, fontWeight: son ? 800 : 600, letterSpacing: "0.1px", cursor: "pointer", whiteSpace: "nowrap", position: "relative" }}>
               {sf.label}
@@ -995,24 +790,7 @@ function listShareUrl(key, title, n, loc, hk) {
   if (loc) q.push("loc=" + encodeURIComponent(String(loc).split(",")[0].slice(0, 30)));
   return originUrl("/l/" + encodeURIComponent(key) + "?" + q.join("&"));
 }
-async function likesAuthHeaders(sb) {
-  try {
-    if (!sb || !sb.auth || typeof sb.auth.getSession !== "function") return {};
-    const { data } = await sb.auth.getSession();
-    const tok = data && data.session && data.session.access_token;
-    return tok ? { Authorization: "Bearer " + tok } : {};
-  } catch {
-    return {};
-  }
-}
-// Server-derived: /api/signals/likes sets sessionOwner when THIS signed-in
-// session is the founder. Never an email or UUID on the client. Once true,
-// toggleLike can stamp the god bump in the same click (card + open sheet)
-// instead of waiting for the like write + fresh refetch.
-let likesSessionOwner = false;
-// Stable identity (module `supabase`), so useCuratorPicks does not re-run.
-const curatorHeaders = () => likesAuthHeaders(supabase);
-async function fetchMemberSignals(sb, list, opts) {
+async function fetchMemberSignals(sb, list) {
   try {
     const ids = (list || []).map((p) => p && p.id).filter(Boolean).slice(0, 50);
     if (!ids.length) return null;
@@ -1021,14 +799,9 @@ async function fetchMemberSignals(sb, list, opts) {
     // service key) because RLS correctly hides other users' like rows from
     // the browser. The COUNT is never rendered anywhere; it only feeds the
     // ranking nudge in Ranking.memberDelta, per product direction.
-    // The session JWT (if any) is sent so the server can match the founder
-    // email as a second door. The client does not decide ownerPick.
-    const fresh = opts && opts.fresh === true;
-    const likesUrl = "/api/signals/likes?ids=" + encodeURIComponent(ids.join(",")) + (fresh ? "&fresh=1" : "");
-    const likesHeaders = await likesAuthHeaders(sb);
     const [cRes, lRes] = await Promise.all([
       sb ? sb.from("comments").select("place_id,user_id,type").in("place_id", ids).then((r) => r.data, () => null) : Promise.resolve(null),
-      fetch(likesUrl, { headers: likesHeaders }).then((r) => (r.ok ? r.json() : null), () => null),
+      fetch("/api/signals/likes?ids=" + encodeURIComponent(ids.join(","))).then((r) => (r.ok ? r.json() : null), () => null),
     ]);
     const out = {};
     if (Array.isArray(cRes) && cRes.length) {
@@ -1039,15 +812,8 @@ async function fetchMemberSignals(sb, list, opts) {
       }
       for (const k in m) out[k] = { authors: Object.keys(m[k].seen).length, warnAuthors: Object.keys(m[k].warnSeen).length };
     }
-    if (lRes && lRes.sessionOwner === true) likesSessionOwner = true;
-    else if (lRes && lRes.sessionOwner === false) likesSessionOwner = false;
-    noteSessionOwner(likesSessionOwner);
     const lc = lRes && lRes.counts ? lRes.counts : null;
     const lo = lRes && lRes.owner ? lRes.owner : null; // Curator Boost: which places the owner picked (display-only chip; the weight is already in the count)
-    // This read is the newest answer for exactly these ids: the curator store
-    // takes it (lib/curatorPicks.js noteOwnerReads), so withMemberSignal and the
-    // curation effects read ONE verdict and can never flip-flop between two.
-    if (lc) noteOwnerReads(ids, lo || {});
     if (lc) for (const k in lc) { if (!out[k]) out[k] = { authors: 0, warnAuthors: 0 }; out[k].likes = lc[k]; if (lo && lo[k]) out[k].ownerPick = true; }
     return Object.keys(out).length ? out : null;
   } catch (e) { return null; }
@@ -1058,66 +824,7 @@ function withMemberSignal(list, sig) {
   // turned member likes into a tiny positive (~0.6-1.2 on the 0-100 scale) -> a red
   // "0.1/10" badge that also defeated the wfScore==null "Score pending" self-heal.
   // A null base stays null (Score pending self-heals from rating or shows pending).
-  // v8.90 — THE GOD BUMP LANDS HERE, and here ONLY. Size is banded from
-  // the pre-bump shown score (≤8.0 → +1.5, 8.1–9.0 → +0.6, >9.0 → +0.2).
-  // The spoken bump is that band only — do not also stack memberDelta's
-  // like-weight nudge (~+0.12) on an owner pick.
-  //
-  // This function is the single choke point where the server's like
-  // aggregate meets a place object — every ranked surface routes through
-  // /api/signals/likes -> aggregateLikeSignals -> here, and the rail passes THIS
-  // function down as `applyMemberSignal`. /p/{id} must run the same function
-  // after fetchPlaceById so the sheet is not stuck on the raw score.
-  //
-  // `g.ownerPick` is SERVER-derived. The client never hardcodes an email or
-  // UUID. Null base stays null (B14 / no fake bump).
-  return (list || []).map((p) => {
-    const g = p && sig[p.id];
-    if (!g) return p;
-    const d = Ranking.memberDelta(g);
-    const base = p._wfScoreRaw != null ? p._wfScoreRaw : p.wfScore;
-    const nudged = base != null ? +((base + d).toFixed(2)) : base;
-    // The curator store's verdict beats this read's `ownerPick`: the likes
-    // route caches per id-set for 60s, so a read issued after the owner's tap
-    // can still say "not picked" (lib/curatorPicks.js).
-    const cp = getCuratorPicks();
-    const pick = cp.known(p.id) ? cp.has(p.id) : g.ownerPick === true;
-    const forDisplay = pick ? base : nudged;
-    // restampGoverned against the ORIGINAL row: the nudge moved wfScore before
-    // stampOwnerPick saw it, so only this outer compare can see that move.
-    return restampGoverned(p, stampOwnerPick({ ...p, wfScore: forDisplay, _members: { ...g, ownerPick: pick } }, pick));
-  });
-}
-// The detail-open overlay copies the like-derived fields onto a row that may
-// already carry a memoised sort key; restamp so the rank follows the chip.
-function withSignalFields(row, next) {
-  return restampGoverned(row, { ...row, wfScore: next.wfScore, _members: next._members, _wfScoreRaw: next._wfScoreRaw });
-}
-// Photo recovery can also return live hours. Those affect ranking, unlike the
-// image itself. Compare values so an equivalent hours response is not a refresh.
-function sameHealedHours(a, b) {
-  return a.openNow === b.openNow && a.utcOffset === b.utcOffset
-    && a.hoursAsOf === b.hoursAsOf && JSON.stringify(a.oh) === JSON.stringify(b.oh);
-}
-function mergeBrowseEnrichment(rows, source, patch) {
-  let changed = false;
-  const next = rows.map((row) => {
-    if (!row || row.id !== source.id || row.lat !== source.lat || row.lng !== source.lng
-      || !sameHealedHours(row, source) || sameHealedHours(row, patch)
-      || (Number.isFinite(row.hoursAsOf) && Number.isFinite(patch.hoursAsOf) && patch.hoursAsOf < row.hoursAsOf)) return row;
-    changed = true;
-    // Merge only the recovery fields into the CURRENT row: a concurrent like,
-    // score update or distance correction must survive the delayed response.
-    const image = !row.photo || row.photo === source.photo || row.photo === patch.photo ? patch : row;
-    const enriched = { ...row, photo: image.photo, photos: image.photos, photoAttr: image.photoAttr,
-      oh: patch.oh, openNow: patch.openNow, utcOffset: patch.utcOffset, hoursAsOf: patch.hoursAsOf };
-    // byTopRated uses this private fingerprint to refresh its cached score
-    // when a later trend signal arrives. A spread alone drops the descriptor.
-    const fingerprint = Object.getOwnPropertyDescriptor(row, "__gsInputs");
-    if (fingerprint) Object.defineProperty(enriched, "__gsInputs", fingerprint);
-    return enriched;
-  });
-  return changed ? next : rows;
+  return (list || []).map((p) => { const g = p && sig[p.id]; if (!g) return p; const d = Ranking.memberDelta(g); return { ...p, wfScore: p.wfScore != null ? +((p.wfScore + d).toFixed(2)) : p.wfScore, _members: g }; });
 }
 // v4.95: the old mapsRouteUrl (Google-Maps directions to ALL places at once)
 // is gone by product direction — a list's map icon opens Wayfind's own map.
@@ -1128,26 +835,6 @@ const DEFAULT_CENTER = { lat: 27.5689, lng: -82.4393, name: "Parrish, FL" };
 // null until GPS, manual search, or /api/geo adopts a real point. Do not claim
 // "near you" / "you" unless locName is a real city. Keep the literal here so
 // test-events-prime can lockstep primer coords against home.js.
-//
-// /api/rails may start at first paint from this seed (or wf_center /
-// __wfEvPrime) via firstPaintRailOrigin — that is a fetch origin, not a
-// visitor city. locResolved / locName still own "your" city.
-
-/** Already-inlined hints for the first /api/rails request. Not a city claim. */
-function readInlineRailHints() {
-  if (typeof window === "undefined") return { prime: null, stored: null };
-  let prime = null;
-  let stored = null;
-  try {
-    const p = window.__wfEvPrime;
-    if (p && Number.isFinite(+p.lat) && Number.isFinite(+p.lng)) prime = { lat: +p.lat, lng: +p.lng };
-  } catch (e) {}
-  try {
-    const raw = localStorage.getItem("wf_center");
-    stored = raw ? JSON.parse(raw) : null;
-  } catch (e) {}
-  return { prime, stored };
-}
 const FEATURED_AREAS = [];
 
 // Intent: Wayfind asks WHY you are going out, then reshapes every pick around it.
@@ -1253,7 +940,7 @@ function applyAffinity(places, affinities) {
     // chip, which is the exact defect the law exists to end.
     const _d = p.distMi || 0;
     const distPenalty = _d > FAR_MILES ? FAR_PENALTY : 0;
-    return { ...p, _ps: placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, contextBoost: boost, distancePenalty: distPenalty, faveTier: faveTier(p), featured: featuredBoost(p), curated: !!curatedFor(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 }) };
+    return { ...p, _ps: placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, contextBoost: boost, distancePenalty: distPenalty, faveTier: faveTier(p), featured: featuredBoost(p), curated: !!curatedFor(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 }) };
   }).sort((a, b) => b._ps - a._ps);
 }
 
@@ -1289,22 +976,9 @@ function originUrl(path) {
 
 // Module-level event logger (no user attribution — device id only). Used by
 // leaf components like PlaceCard that sit outside the main component scope.
-// Injected-telemetry default. Named, not an inline arrow: one copy instead of
-// four, and no parenthesis inside a signature that guards match on.
-const NOLOG = () => {};
-function skipOwnerOrBotAnalytics(user) {
-  if (typeof window === "undefined") return false;
-  try {
-    if (likeEventSuppressed(user)) return true;
-    return !!(window.__WF_ANALYTICS_SUPPRESSED || analyticsSuppressionReason({
-      storage: window.localStorage, user,
-      userAgent: window.navigator.userAgent, webdriver: window.navigator.webdriver,
-    }));
-  } catch { return false; }
-}
 function logEventAnon(action, place, extra) {
   try {
-    if (!supabase || skipOwnerOrBotAnalytics()) return;
+    if (!supabase) return;
     supabase.from("events").insert({
       action,
       place_id: (place && place.id) || null,
@@ -1316,6 +990,28 @@ function logEventAnon(action, place, extra) {
   } catch (e) {}
 }
 
+// Compact a place down to what a shared list needs to render.
+function compactPlace(p) {
+  return { id: p.id, n: p.name, r: p.rating, c: p.reviews, pr: p.price, pn: p.priceNum, a: p.address, t: p.type, la: p.lat, lo: p.lng, ph: p.photo || null };
+}
+function expandPlace(o) {
+  return { id: o.id, name: o.n, rating: o.r, reviews: o.c || 0, price: o.pr || null, priceNum: o.pn == null ? null : o.pn, address: o.a || "", type: o.t || "", lat: o.la, lng: o.lo, photo: o.ph || null, photos: o.ph ? [o.ph] : [], labels: [], mapsUrl: `https://www.google.com/maps/search/?api=1&query_place_id=${o.id}` };
+}
+function encodeList(places) {
+  try {
+    const json = JSON.stringify(places.slice(0, 25).map(compactPlace));
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return b64.split("+").join("-").split("/").join("_").split("=").join("");
+  } catch { return ""; }
+}
+function decodeList(str) {
+  try {
+    const b = str.split("-").join("+").split("_").join("/");
+    const json = decodeURIComponent(escape(atob(b)));
+    const arr = JSON.parse(json);
+    return Array.isArray(arr) ? arr.map(expandPlace) : null;
+  } catch { return null; }
+}
 // Share a link via the OS share sheet, falling back to copy. Passing url as a
 // distinct field (not buried in text) is what lets iMessage/Facebook unfurl a
 // rich preview card instead of showing the raw link as plain text.
@@ -1328,12 +1024,12 @@ function heroImpression(card, variant, text) {
   const k = card + ":" + variant;
   if (_heroSeen.has(k)) return;
   _heroSeen.add(k);
-  try { if (typeof window !== "undefined") captureOrQueue(window, "hero_impression", { card, variant, text }); } catch (e) {}
+  try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture("hero_impression", { card, variant, text }); } catch (e) {}
 }
 function heroTap(card, variant) {
-  try { if (typeof window !== "undefined") captureOrQueue(window, "hero_tap", { card, variant }); } catch (e) {}
+  try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture("hero_tap", { card, variant }); } catch (e) {}
 }
-function _sharePath(nm) { try { if (typeof window !== "undefined") captureOrQueue(window, "share_path", { path: nm }); } catch (e) {} }
+function _sharePath(nm) { try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture("share_path", { path: nm }); } catch (e) {} }
 // v4.80 — reliable external open for partner links (Viator, Stay22). From an
 // installed home-screen PWA, plain target="_blank" + rel="noreferrer" anchors
 // can open a browser view that never navigates (long-standing iOS standalone
@@ -1361,30 +1057,68 @@ function offerRedeemable(o) {
 // partner/affiliate pages NEVER replace the app. Delegates so every window.open
 // path in the app goes through one validated function.
 function openExternal(url) { return safeOpenExternal(url); }
-// Returns true only when visible share UI opened. No path silently copies,
-// opens Messages underneath another sheet, or claims a message was delivered.
-function shareLink(title, url, onCopied, text, onShared, extra) {
+// RETURNS TRUE IF A NATIVE SHARE SHEET WAS OPENED, false if the link was only
+// copied. askShareIntent() needs that answer to decide whether the screen just
+// changed for the user or whether it has to say so itself — see showReady() in
+// app/components/shareIntentSheet.js. Every caller may ignore it; none may lie.
+function shareLink(title, url, onCopied, text, onShared) {
+  // v4.07: the native sheet must be the FIRST activation-consuming API in the tap.
+  // v4.06 copied to the clipboard first; on iOS the clipboard write consumes the
+  // tap's transient user activation, so navigator.share() that followed was
+  // rejected (NotAllowedError) on every tap: toast showed, sheet never opened.
+  // Order inverted: touch devices get the sheet immediately, copy is the
+  // fallback only when the sheet is unsupported or fails (not on user cancel).
+  // Desktop keeps the old instant-copy behavior.
   let credited = false;
-  const credit = () => {
-    if (credited) return;
-    credited = true;
-    try { onShared?.(); } catch {}
+  const credit = () => { if (credited) return; credited = true; if (onShared) { try { onShared(); } catch (e) {} } };
+  const legacyCopy = () => {
+    try { const ta = document.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-9999px"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
+    if (onCopied) onCopied(); credit();
   };
-  const start = inShareChoice() ? shareOut : openShareFlow;
-  const how = start({ title, url, text, ...(extra && typeof extra === "object" ? extra : null) }, () => {
-    try { onCopied?.(); } catch {}
-    _sharePath("copied");
-    credit();
-  }, { onComposerChosen: () => {
-    _sharePath("composer_chosen");
-    credit();
-  }, onShared: () => {
-    _sharePath("native_ok");
-    credit();
-    if (isNative()) { try { noteHighPointAndMaybeAsk(); } catch {} }
-  } });
-  _sharePath(how);
-  return how !== "failed";
+  const doCopy = () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => { if (onCopied) onCopied(); credit(); _sharePath("copied"); }, () => { legacyCopy(); _sharePath("copied_legacy"); });
+      } else { legacyCopy(); _sharePath("copied_legacy"); }
+    } catch (e) { legacyCopy(); _sharePath("copied_legacy"); }
+  };
+  const touchDevice = (() => { try { return (typeof window !== "undefined") && (("ontouchstart" in window) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)); } catch (e) { return false; } })();
+  // Inside the iOS wrapper, the Capacitor share sheet is preferred over the
+  // web Share API: it doesn't compete with the WKWebView for the tap's
+  // transient user activation the way navigator.share sometimes does, and
+  // it's real native functionality (see lib/native.js). A no-op on the
+  // website — isNative() is false there, so this branch never runs.
+  if (isNative()) {
+    nativeShare({ title, text, url }).then((handled) => {
+      if (handled) {
+        _sharePath("native_capacitor_ok"); credit();
+        // THE high point in this product: the user just recommended
+        // Wayfind to another person under their own name. Gated in
+        // lib/appRating.js (3 shares minimum, 120-day cooldown, native
+        // only) and fire-and-forget -- a rating prompt must never be
+        // able to fail a share.
+        try { noteHighPointAndMaybeAsk(); } catch (e) {}
+      }
+      else { _sharePath("native_capacitor_fail"); doCopy(); }
+    });
+    return true;
+  }
+  if (touchDevice && typeof navigator !== "undefined" && navigator.share) {
+    try {
+      const payload = text ? { title, text, url } : { title, url };
+      const pr = navigator.share(payload);
+      _sharePath("native_called");
+      if (pr && typeof pr.then === "function") {
+        pr.then(function () { _sharePath("native_ok"); credit(); }, function (e) {
+          if (e && e.name === "AbortError") { _sharePath("native_cancel"); return; }
+          _sharePath("native_reject"); doCopy();
+        });
+      }
+      return true;
+    } catch (e) { _sharePath("native_throw"); doCopy(); return false; }
+  }
+  _sharePath(touchDevice ? "nonative" : "desktop_copy"); doCopy();
+  return false;
 }
 // Short random code for shareable list links (no ambiguous chars).
 function randCode() {
@@ -1394,7 +1128,7 @@ function randCode() {
   return out;
 }
 
-const LINE_TTL = 21 * 24 * 3600 * 1000; // refresh after 3 weeks; server keeps the prior copy as fallback
+const LINE_TTL = 30 * 24 * 3600 * 1000; // 30 days
 // v6.75: ONE knob that invalidates both client caches below. Bump it whenever a
 // bug UPSTREAM of them made their contents wrong, because a 30-day per-device
 // cache means "fixed in production" and "fixed for a given user" are different
@@ -1434,7 +1168,7 @@ const LINE_TTL = 21 * 24 * 3600 * 1000; // refresh after 3 weeks; server keeps t
 // block just renders empty until a fresh generation lands), but same
 // reasoning as epoch 3: no reason to sit on months-old field-name mismatches
 // for up to LINE_TTL when a validated rewrite is one request away.
-const CACHE_EPOCH = 6;
+const CACHE_EPOCH = 4;
 const LINES_KEY = "wf_lines_v" + CACHE_EPOCH;
 const INSIGHTS_KEY = "wf_insights_v" + CACHE_EPOCH;
 function allCachedLines() {
@@ -1476,9 +1210,43 @@ function setCachedInsight(id, data) {
 // sit back to back in a curated feed. Exact place_id duplicates always collapse.
 // When collapseBrand is true (general recommendation feeds) same-name brands
 // collapse to their single best branch; brand searches pass false and keep all.
-// normName/betterPlace/dedupePlaces moved to lib/placeDedupe.js (2026-09-23) so
-// the surface-parity diagnostic can call the REAL brand-collapse rule instead
-// of restating it \u2014 imported back in unchanged, zero behavior change here.
+function normName(s) {
+  let t = String(s || "").toLowerCase();
+  const cut = t.search(/\s[-\u2013\u2014|]\s/);
+  if (cut > 0) t = t.slice(0, cut);
+  return t.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function betterPlace(a, b) {
+  if (!a) return b; if (!b) return a;
+  const oa = a.openNow === true ? 1 : 0, ob = b.openNow === true ? 1 : 0;
+  if (oa !== ob) return oa > ob ? a : b;
+  const na = a.reviews || 0, nb = b.reviews || 0;
+  if (na !== nb) return na > nb ? a : b;
+  const ra = a.rating || 0, rb = b.rating || 0;
+  if (ra !== rb) return ra > rb ? a : b;
+  const pa = a.photo ? 1 : 0, pb = b.photo ? 1 : 0;
+  if (pa !== pb) return pa > pb ? a : b;
+  return (a.wfScore || 0) >= (b.wfScore || 0) ? a : b;
+}
+function dedupePlaces(list, collapseBrand) {
+  if (!Array.isArray(list)) return [];
+  const out = []; const at = new Map();
+  for (const p of list) {
+    if (!p) continue;
+    const id = p.id || p.placeId || ("n:" + p.name + "|" + (p.address || ""));
+    if (at.has(id)) { const i = at.get(id); out[i] = betterPlace(out[i], p); }
+    else { at.set(id, out.length); out.push(p); }
+  }
+  if (!collapseBrand) return out;
+  const out2 = []; const nat = new Map();
+  for (const p of out) {
+    const k = normName(p.name);
+    if (!k) { out2.push(p); continue; }
+    if (nat.has(k)) { const i = nat.get(k); out2[i] = betterPlace(out2[i], p); }
+    else { nat.set(k, out2.length); out2.push(p); }
+  }
+  return out2;
+}
 
 // v5.5: build a share URL whose landing page (/p/[id]) renders a branded Wayfind
 // preview card in iMessage and social, then bounces the visitor into the app.
@@ -1490,7 +1258,7 @@ function placeShareUrl(p, loc, hook) {
   add("loc", loc ? String(loc).split(",")[0] : "");
   if (p.rating != null) add("r", p.rating);
   if (p.reviews != null) add("rev", p.reviews);
-  // A shared preview cannot know its reader's device location.
+  if (p.distMi != null) add("mi", p.distMi.toFixed(1));
   if (hook) add("hk", hook);
   add("cat", primaryCategory(p) || "");
   const sl = scoreLabel(p.wfScore);
@@ -1680,9 +1448,17 @@ function tasteBump(place) {
 // the entire Food list when fewer than five meal matches remained; that is how a
 // widened Breakfast search became generic fast food. Honest scarcity is better
 // than unrelated results, so this gate never falls back to the ungated pool.
+const MEAL_GATE_RE = {
+  breakfast: /breakfast|brunch|cafe|caf\u00e9|coffee|bakery|diner|pancake|waffle|donut|doughnut|biscuit|bagel|crepe|creperie|juice/,
+  coffee: /coffee|cafe|caf\u00e9|espresso|roaster|tea ?house|bakery|juice/,
+};
 function mealGate(list, subId) {
-  if (!subId || subId === "all") return list;
-  return (list || []).filter((p) => placeAllowed("food", subId, p));
+  const re = MEAL_GATE_RE[subId];
+  if (!re) return list;
+  return (list || []).filter((p) =>
+    placeAllowed("food", subId, p)
+    && re.test((((Array.isArray(p.types) ? p.types.join(" ") : "") + " " + (p.type || "") + " " + (p.name || ""))).toLowerCase())
+  );
 }
 
 function curatedNote(p) {
@@ -1734,18 +1510,9 @@ const EXPERIENCES = {
   // the Perfect-right-now LLM reasoning layer; filtering stays 100% in the
   // structured engine (junk gate, quality floor, open-now, distance).
   datenight: { icon: "🌹", label: "Date Night", title: "Date Night", mood: true, lead: "Romantic, intimate, made for two: candlelit dinners, wine bars, sunset views and after-dark charm.", viator: true, queries: (c) => { const eve = (c && c.timeBucket ? c.timeBucket : bucketForHour(siteHourFloat())) === "night"; return eve
-    ? [{ cat: "food", keyword: "romantic dinner intimate" }, { cat: "nightlife", keyword: "wine bar cocktail lounge" }, { cat: "food", keyword: "waterfront dinner sunset views" }, { cat: "food", keyword: "date night restaurant" }, { cat: "food", keyword: "rooftop restaurant sunset view" }]
-    : [{ cat: "food", keyword: "romantic cafe brunch" }, { cat: "food", keyword: "garden patio restaurant" }, { cat: "food", keyword: "wine tasting winery" }, { cat: "food", keyword: "romantic restaurant" }]; },
-    // v8.82 (owner, 2026-08-28, on this sheet leading with the SUNSHINE SKYWAY
-    // BRIDGE: "a bridge for date night is ridiculous"). The filter used to be
-    // `rating >= 4.3 && !fast_food` — a QUALITY bar with no identity in it at
-    // all, which is why a 4.8-rated bridge passed. Two of the queries above
-    // were asking `attractions` for a "scenic sunset spot" and a "botanical
-    // garden", so the sheet was not merely admitting the bridge, it was going
-    // out to find it. Both now ask `food` for a room with the same view.
-    // The gate is lib/dateRoom.js — the ONE date-night identity, the same rule
-    // the datenight RAIL selects on. The rating floor stays on top of it.
-    filter: (p) => (p.rating || 0) >= 4.3 && isDateRoom(p) },
+    ? [{ cat: "food", keyword: "romantic dinner intimate" }, { cat: "nightlife", keyword: "wine bar cocktail lounge" }, { cat: "food", keyword: "waterfront dinner sunset views" }, { cat: "food", keyword: "date night restaurant" }, { cat: "attractions", keyword: "scenic sunset spot" }]
+    : [{ cat: "food", keyword: "romantic cafe brunch" }, { cat: "attractions", keyword: "botanical garden scenic walk" }, { cat: "food", keyword: "wine tasting winery" }, { cat: "food", keyword: "romantic restaurant" }]; },
+    filter: (p) => (p.rating || 0) >= 4.3 && !/fast_food|meal_takeaway|chicken_wings/.test(((p.types || []).join(" "))) },
   nightout: { icon: "🍸", label: "Night Out", title: "Night Out", mood: true, lead: "Bars, live music, dance floors and late kitchens — where tonight actually happens.", queries: [{ cat: "nightlife", keyword: "" }, { cat: "nightlife", keyword: "live music" }, { cat: "nightlife", keyword: "craft cocktail bar" }, { cat: "nightlife", keyword: "dance club" }, { cat: "food", keyword: "late night eats" }], filter: (p) => (p.rating || 0) >= 4.2 },
   eatnow: { icon: "🍽️", label: "Where to Eat", title: "Where to Eat Right Now", mood: true, lead: "The best food for this exact hour, ranked honestly — no ads, no paid placement.", queries: (c) => { const _n = c && c.timeBucket ? c : nowContext({}); const h = _n.hour; const wknd = _n.isWeekend;
     if (h < 11) return wknd ? [{ cat: "food", keyword: "brunch" }, { cat: "food", keyword: "breakfast" }, { cat: "food", keyword: "bakery coffee" }] : [{ cat: "food", keyword: "breakfast" }, { cat: "food", keyword: "bakery coffee" }, { cat: "food", keyword: "brunch" }];
@@ -1775,9 +1542,6 @@ const EXPERIENCES = {
   sports:    { icon: "📺", label: "Sports",          title: "Sports Bars",      cat: "nightlife", keyword: "sports bar", lead: "Big screens, cold beer, game on." },
   coffee:    { icon: "☕", label: "Coffee",          title: "Coffee Shops",     cat: "food",      keyword: "coffee shop", lead: "Where the day starts and the laptops open." },
   breakfast: { icon: "🍳", label: "Breakfast & brunch", title: "Breakfast & Brunch", cat: "food",   keyword: "breakfast brunch", lead: "The most important meal, done right." },
-  lunch:     { icon: "🥪", label: "Lunch",           title: "Lunch Spots",      cat: "food",      keyword: "lunch", lead: "Midday plates worth leaving your desk for." },
-  dinner:    { icon: "🍽️", label: "Dinner",          title: "Dinner Spots",     cat: "food",      keyword: "dinner", lead: "Where the evening meal is the main event." },
-  quickbites:{ icon: "🥡", label: "Quick bite",      title: "Quick Bites",      cat: "food",      keyword: "quick casual eats", lead: "Fast, good, and easy on the clock." },
   pizza:     { icon: "🍕", label: "Pizza",           title: "Best Pizza",       cat: "food",      keyword: "pizza", lead: "Slices and pies worth the napkins." },
   sushi:     { icon: "🍣", label: "Sushi",           title: "Best Sushi",       cat: "food",      keyword: "sushi", lead: "Fresh fish and a steady hand." },
   steak:     { icon: "🥩", label: "Steakhouse",      title: "Steakhouses",      cat: "food",      keyword: "steakhouse", lead: "For when only a great steak will do." },
@@ -1929,7 +1693,7 @@ function experienceBadges(p, selectedKey, max, audit) {
   // gated on the override so an inland place can't earn a water badge from a
   // stray review mention.
   if (!_noWater && said(["waterfront", "riverfront", "riverwalk", "on the river", "bayfront", "beachfront", "lakefront", "wharf", "dockside", "boathouse", "on the bay", "on the water"])) q.add("waterfront");
-  if (Tags.hasRooftopName(p.name)) q.add("rooftop");
+  if (said(["rooftop", "roof top", "sky bar", "skybar", "skyline"])) q.add("rooftop");
   if (said(["romantic", "date night", "intimate", "candlelit", "special occasion"])) q.add("romantic");
   if (said(["instagram", "instagrammable", "photo spot", "photogenic", "aesthetic", "scenic", "great views", "amazing views", "beautiful views", "stunning views", "picturesque", "mural"])) q.add("instagram");
 
@@ -1955,10 +1719,6 @@ function experienceBadges(p, selectedKey, max, audit) {
   if (L.includes("Coffee")) q.add("coffee");
   if (L.includes("Breakfast")) q.add("breakfast");
   if (L.includes("Brunch")) q.add("breakfast");
-  // 2026-10-06: inventory rows carry sub-filter tags (lib/placeTaxonomy.js); the meal ones are
-  // real evidence (the row was classified into that meal list). lib/tags.js ALLOW gates them to
-  // dining identities, so a state park can never wear "Quick bite".
-  { const _tg = Array.isArray(p.tags) ? p.tags : []; for (const _m of ["breakfast", "lunch", "dinner", "quickbites", "dessert"]) if (_tg.includes(_m)) q.add(_m); }
   if (L.includes("Outdoor seating")) q.add("outdoor");
   if (L.includes("Good for groups")) q.add("groups");
   if (L.includes("Dog friendly")) q.add("dog");
@@ -1974,7 +1734,7 @@ function experienceBadges(p, selectedKey, max, audit) {
   if (tokens.includes("coffee_shop") || (tokens.includes("cafe") && !cz) || cz.includes("coffee") || cz.includes("cafe") || /coffee|café|cafe\b|espresso|roaster/.test(nm)) q.add("coffee");
   if (tokens.some((x) => x.includes("brew")) || /brewery|brewing|brewpub|brew pub|taproom/.test(nm)) q.add("beer");
 
-  const order = ["bestof", "museum", "nature", "entertainment", "waterfront", "instagram", "rooftop", "romantic", "livemusic", "outdoor", "pizza", "sushi", "steak", "seafood", "burgers", "mexican", "italian", "dessert", "cocktails", "wine", "beer", "sports", "coffee", "breakfast", "lunch", "dinner", "quickbites", "family", "groups", "dog", "gem", "value", "localfav"];
+  const order = ["bestof", "museum", "nature", "entertainment", "waterfront", "instagram", "rooftop", "romantic", "livemusic", "outdoor", "pizza", "sushi", "steak", "seafood", "burgers", "mexican", "italian", "dessert", "cocktails", "wine", "beer", "sports", "coffee", "breakfast", "family", "groups", "dog", "gem", "value", "localfav"];
   let keys = order.filter((k) => q.has(k) && EXPERIENCES[k]);
   // v2.0 trust gate: category compatibility on top of the evidence gates. A tag
   // must pass BOTH to show. Audit (when passed) records the decision trail.
@@ -1982,16 +1742,7 @@ function experienceBadges(p, selectedKey, max, audit) {
   const gate = Tags.filterAllowed(identity, keys);
   if (audit) { audit.identity = identity; audit.candidates = keys.slice(); audit.blocked = gate.blocked; audit.shown = gate.shown.slice(); }
   keys = gate.shown;
-  // v8.82 — PROMOTE A TAG THE PLACE EARNED. NEVER MINT ONE.
-  // This used to unshift `selectedKey` unconditionally, which walked straight
-  // past BOTH gates above — the evidence set `q` and Tags.filterAllowed, the
-  // trust layer that exists for precisely this. So every card in an open
-  // experience sheet wore that sheet's badge whether or not it qualified, and
-  // the owner's screenshot is the result: a bridge with a "🌹 Date Night" chip
-  // on it. A chip is a claim about the PLACE; restating which sheet you are
-  // looking at is not evidence, and it is the one place on a card where an
-  // unearned tag reads as a verdict.
-  if (selectedKey && EXPERIENCES[selectedKey] && keys.indexOf(selectedKey) !== -1) {
+  if (selectedKey && EXPERIENCES[selectedKey]) {
     keys = keys.filter((k) => k !== selectedKey);
     keys.unshift(selectedKey);
   }
@@ -2014,138 +1765,28 @@ function confidenceOf(reviews) {
   return null;
 }
 
+function medal(rank) {
+  if (rank === 1) return { color: "#FBBF24", emoji: "🥇" };
+  if (rank === 2) return { color: "#CBD5E1", emoji: "🥈" };
+  if (rank >= 3 && rank <= 5) return { color: "#CD7F32", emoji: "🥉" };
+  return null;
+}
+
 // Shows a real photo, or a clean branded placeholder if the photo is missing or
 // fails to load. Never a broken image icon. onClick only fires on a real photo.
 // Premium redesign, Phase 3: the shared image chain — skeleton while loading,
 // the image once it decodes, branded artwork if the src is missing or fails.
 // Never a blank rectangle or a broken-image glyph. The state decision lives
 // in kit.js imageDisplayState() so it's unit-tested independent of the DOM.
-//
-// The house media column is `.wf-place-card-layout > .wf-place-card-media`.
-// This helper fills that column — pass `wf-place-card-photo`, never a 96×96
-// inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, onClick, fit = "cover", defer = false, portraitFit = false }) {
-  // An unrelated fallback update must not hide an already decoded primary.
-  // Keep outcomes attached to the URL that actually emitted the event.
-  const [outcomes, setOutcomes] = useState(() => new Map());
-  const imgRef = useRef(null);
-  // Detail-rail slides past the open photo and its peek pass defer. Hold the
-  // slide's box (so the counter and the swipe still include it) and attach
-  // the image src only once that box nears the scroller.
-  const [armed, setArmed] = useState(!defer);
-  const holdRef = useRef(null);
-  useEffect(() => {
-    if (!defer || armed) return undefined;
-    const el = holdRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") { setArmed(true); return undefined; }
-    // The rail is a horizontal scroller. An 80% root margin only reached the
-    // open photo and its peek, so every later slide stayed an empty box.
-    const root = el.parentElement;
-    let observer = null;
-    const arm = () => { setArmed(true); };
-    const near = () => {
-      if (!root) return true;
-      const view = root.getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      if (box.width <= 0 && box.height <= 0) return false;
-      const buffer = Math.max(view.width, root.scrollWidth, 1);
-      return box.right >= view.left - buffer && box.left <= view.right + buffer;
-    };
-    const onScroll = () => { if (near()) done(); };
-    const done = () => {
-      if (observer) observer.disconnect();
-      if (root) root.removeEventListener("scroll", onScroll);
-      arm();
-    };
-    if (near()) { arm(); return undefined; }
-    observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting) || near()) done();
-    }, { root: root || null, rootMargin: "0px 100% 0px 100%", threshold: 0 });
-    observer.observe(el);
-    if (root) root.addEventListener("scroll", onScroll, { passive: true });
-    const frame = requestAnimationFrame(() => { if (near()) done(); });
-    return () => {
-      cancelAnimationFrame(frame);
-      if (observer) observer.disconnect();
-      if (root) root.removeEventListener("scroll", onScroll);
-    };
-  }, [defer, armed, src]);
-  const activeSrc = (!src || outcomes.get(src) === "error") && fallbackSrc && fallbackSrc !== src ? fallbackSrc : src;
-  const outcome = outcomes.get(activeSrc);
-  const state = imageDisplayState({ src: activeSrc, errored: outcome === "error", loaded: outcome === "loaded" });
-  const markOutcome = (url, value) => setOutcomes((previous) => {
-    if (previous.get(url) === value) return previous;
-    const next = new Map(previous);
-    next.set(url, value);
-    return next;
-  });
-  useEffect(() => {
-    const el = imgRef.current;
-    if (!el || state !== "skeleton") return;
-    let disposed = false;
-    let timer = null;
-    let wasVisible = false;
-    const settleCompleted = () => {
-      if (!el.complete) return false;
-      markOutcome(activeSrc, el.naturalWidth > 0 ? "loaded" : "error");
-      return true;
-    };
-    // Cached / prerendered images can finish before React hears their event.
-    if (settleCompleted()) return;
-    const clearDeadline = () => {
-      if (timer !== null) clearTimeout(timer);
-      timer = null;
-    };
-    const setVisible = (visible) => {
-      if (disposed || visible === wasVisible) return;
-      wasVisible = visible;
-      clearDeadline();
-      if (!visible) return;
-      // Wake a native lazy request stalled inside a newly revealed menu.
-      // Only this visible image is promoted; offscreen cards stay lazy.
-      el.loading = "eager";
-      timer = setTimeout(() => {
-        timer = null;
-        if (!disposed && !settleCompleted()) markOutcome(activeSrc, "error");
-      }, 15000);
-    };
-    // Lazy images have no deadline until visible; hide the skeleton if a
-    // visible request never delivers either load or error.
-    let observer = null;
-    const checkVisible = () => {
-      const rect = el.getBoundingClientRect();
-      setVisible(rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth);
-    };
-    if (typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver((entries) => {
-        const entry = entries.find((item) => item.target === el);
-        if (entry) setVisible(entry.isIntersecting && entry.intersectionRatio > 0);
-      });
-      observer.observe(el);
-    } else {
-      checkVisible();
-      window.addEventListener("scroll", checkVisible, true);
-      window.addEventListener("resize", checkVisible);
-    }
-    return () => {
-      disposed = true;
-      clearDeadline();
-      if (observer) observer.disconnect();
-      else {
-        window.removeEventListener("scroll", checkVisible, true);
-        window.removeEventListener("resize", checkVisible);
-      }
-    };
-  }, [activeSrc, state]);
-  if (defer && !armed) return <div ref={holdRef} data-detail-photo-deferred="" style={style} />;
-  if (cardPhotoRequest(activeSrc)) return <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}><CardPhoto src={activeSrc} alt={alt || ""} fallbackIcon={icon} fallbackCategory={category} placeholder={placeFallback} onClick={onClick} compact={typeof style?.width === "number" && style.width < 120} style={{ width: "100%", height: "100%", objectFit: fit, display: "block" }} /></div>;
-  if (state === "fallback") return placeFallback || <BrandedImageFallback className={className} style={style} name={alt} icon={icon} category={category} />;
+function FallbackImg({ src, alt, style, icon, onClick }) {
+  const [bad, setBad] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const state = imageDisplayState({ src, errored: bad, loaded });
+  if (state === "fallback") return <BrandedImageFallback style={style} />;
   return (
-    <div className={className} style={{ ...style, position: "relative", overflow: "hidden" }}>
+    <div style={{ ...style, position: "relative", overflow: "hidden" }}>
       {state === "skeleton" && <div className="wf-skeleton" style={{ position: "absolute", inset: 0 }} aria-hidden="true" />}
-      {portraitFit
-        ? <PortraitAwareImg key={activeSrc} imgRef={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />
-        : <img key={activeSrc} ref={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />}
+      <img decoding="async" src={src} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => setLoaded(true)} onError={() => setBad(true)} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />
     </div>
   );
 }
@@ -2184,11 +1825,11 @@ function RadiusSlider({ mi, onChange, where, max = 30 }) {
   const pct = Math.round(((mi - 1) / (max - 1)) * 100);
   return (
     <div style={{ padding: "11px 14px 12px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14 }}>
-      <style dangerouslySetInnerHTML={styleHtml(`.wf-radius{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;outline:none;margin:4px 0 2px;cursor:pointer}
+      <style dangerouslySetInnerHTML={{ __html: `.wf-radius{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;outline:none;margin:4px 0 2px;cursor:pointer}
 .wf-radius::-webkit-slider-runnable-track{height:7px;border-radius:999px;background:linear-gradient(90deg,#FB923C 0%,#F97316 var(--wfp),#2D3748 var(--wfp))}
 .wf-radius::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#FFD9B3,#F97316 68%);border:2.5px solid #fff;box-shadow:0 0 0 5px rgba(249,115,22,.22),0 3px 10px rgba(0,0,0,.5);cursor:pointer;margin-top:-10px}
 .wf-radius::-moz-range-track{height:7px;border-radius:999px;background:linear-gradient(90deg,#FB923C 0%,#F97316 var(--wfp),#2D3748 var(--wfp))}
-.wf-radius::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#FFD9B3,#F97316 68%);border:2.5px solid #fff;box-shadow:0 0 0 5px rgba(249,115,22,.22),0 3px 10px rgba(0,0,0,.5);cursor:pointer}`)} />
+.wf-radius::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#FFD9B3,#F97316 68%);border:2.5px solid #fff;box-shadow:0 0 0 5px rgba(249,115,22,.22),0 3px 10px rgba(0,0,0,.5);cursor:pointer}` }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
         <div style={{ fontSize: 14, fontWeight: 800, color: C.text }}>Within <span style={{ color: C.accent, fontSize: 17 }}>{mi} mi</span></div>
         <div style={{ fontSize: 11.5, color: C.muted }}>of {where}</div>
@@ -2213,14 +1854,126 @@ function RadiusSlider({ mi, onChange, where, max = 30 }) {
 // (~25 with farOk, for items whose story frames the drive honestly).
 // Fail-closed: an unverified named business is hidden, never shown as fact.
 // Verdicts cache on-device for 7 days so this costs one findPlace per name.
-const AreaInsight = nextDynamic(() => import("./components/AreaInsight"), { ssr: false, loading: () => null });
+const CULT_STOP = /^(the|and|for|its|it's)$/i;
+function cultNameMatch(placeQuery, resultName) {
+  const rn = _wfNorm(resultName);
+  if (!rn) return false;
+  const words = String(placeQuery || "").toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length >= 3 && !CULT_STOP.test(w));
+  const hit = words.filter((w) => rn.includes(_wfNorm(w))).length;
+  return hit >= Math.min(2, words.length);
+}
+async function verifyCulturePlaces(items, center) {
+  const CK = "wf_cultground_v1";
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(CK) || "{}"); } catch (e) {}
+  const now = Date.now();
+  const out = {};
+  let dirty = false;
+  for (const it of items) {
+    const k = it.place;
+    const hit = cache[k];
+    if (hit && hit.exp > now) { out[k] = !!hit.ok; continue; }
+    let good = false;
+    try {
+      const pl = await findPlace(it.place, center);
+      good = !!(pl && cultNameMatch(it.place, pl.name)
+        && (!pl.status || pl.status === "OPERATIONAL")
+        && (pl.distMi == null || pl.distMi <= (it.farOk ? 25 : 10)));
+    } catch (e) {}
+    out[k] = good;
+    cache[k] = { ok: good, exp: now + 7 * 864e5 };
+    dirty = true;
+  }
+  if (dirty) { try { localStorage.setItem(CK, JSON.stringify(cache)); } catch (e) {} }
+  return out;
+}
+function AreaInsight({ metro, cat, town, center, onFind }) {
+  const [openIt, setOpenIt] = useState(false);
+  const [grounded, setGrounded] = useState({});
+  // v4.84 — the culture card renders on ALL SIX categories. Root cause of it
+  // only showing on Food and Beach day: the category menu passes Google
+  // category ids (nightlife, attractions, hotels, shopping) but this map only
+  // knew the legacy short keys, so four categories never matched a note.
+  const map = { food: "food", nightlife: "night", night: "night", attractions: "todo", todo: "todo", hotels: "stays", stays: "stays", beach: "todo", shopping: "shop", shop: "shop", events: "events" };
+  const key = map[cat];
+  // v4.30: a town with its own researched notes outranks the metro story.
+  // v4.82: town notes come from TOWN_PROFILES via townNotesFor (alias-aware —
+  // "Holmes Beach" lands on Anna Maria Island). Beach browses prefer the
+  // town's real beach note over its things-to-do note.
+  const tn = town && Culture.townNotesFor ? Culture.townNotesFor(town) : null;
+  const townNote = tn ? ((cat === "beach" && tn.beach) || (key && tn[key]) || null) : null;
+  const notes = townNote || (metro && key && Culture.CAT_NOTES[metro] ? Culture.CAT_NOTES[metro][key] : null);
+  const c = metro ? Culture.CULTURE[metro] : null;
+  const isTown = !!townNote;
+  const named = isTown && notes ? (notes.items || []).filter((x) => x.place) : [];
+  const namedKey = named.map((x) => x.place).join("|");
+  useEffect(() => {
+    if (!namedKey || !center) return;
+    let cancelled = false;
+    verifyCulturePlaces(named, center).then((v) => { if (!cancelled) setGrounded(v); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [namedKey, center && center.lat, center && center.lng]);
+  if (!notes || !c) return null;
+  const placeLabel = isTown ? town : (town && town.toLowerCase() !== c.title.toLowerCase() ? town + " + " + c.title : c.title);
+  const headline = notes.headline || ("A local read on " + placeLabel + ".");
+  const visibleItems = (notes.items || []).filter((x) => !isTown || !x.place || grounded[x.place]);
+  const readCount = Math.max(1, Math.ceil((visibleItems.length + (notes.mistake ? 1 : 0) + (isTown && tn && tn.one ? 1 : 0)) * 0.66));
+  const featureRow = (marker, title, body, tone, onClick, keyId) => (
+    <div key={keyId} onClick={onClick} role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? KB_CLICK : undefined} style={{ display: "grid", gridTemplateColumns: "38px minmax(0,1fr)", gap: 12, padding: "13px 12px", borderTop: "1px solid rgba(255,255,255,.08)", cursor: onClick ? "pointer" : "default" }}>
+      <span style={{ width: 31, height: 31, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 10, background: "#151F2B", color: tone, fontSize: 11.5, fontWeight: 900 }}>{marker}</span>
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: "block", color: "#FFFFFF", fontSize: 13, lineHeight: 1.25, fontWeight: 850, textDecoration: onClick ? "underline" : "none", textDecorationColor: onClick ? "rgba(255,151,70,.36)" : "transparent", textUnderlineOffset: 3 }}>{title}</span>
+        <span style={{ display: "block", color: "#AFBBC9", fontSize: 12, lineHeight: 1.45, marginTop: 4 }}>{body}</span>
+      </span>
+    </div>
+  );
+  return (
+    <div style={{ position: "relative", margin: "0 0 14px", borderRadius: 24, border: "1px solid rgba(255,255,255,.13)", background: "#0B1119", boxShadow: "inset 0 1px 0 rgba(255,255,255,.055), 0 30px 70px rgba(0,0,0,.42)", overflow: "hidden" }}>
+      <div style={{ height: 5, background: "linear-gradient(90deg,#FF7A1A,#FFB35F 42%,#42D3AE)" }} />
+      <div onClick={() => { const nv = !openIt; setOpenIt(nv); if (nv) { try { logEvent("area_insight", null, { metro, cat: key }); } catch (e) {} } }} role="button" aria-expanded={openIt} tabIndex={0} onKeyDown={KB_CLICK} style={{ position: "relative", padding: "clamp(24px,4vw,27px) clamp(20px,4vw,25px) clamp(19px,3vw,21px)", cursor: "pointer", background: "radial-gradient(circle at 92% 0,rgba(255,122,26,.18),transparent 45%),linear-gradient(145deg,#121C27,#0A1119)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0, color: "#FFB16E", fontSize: 10, lineHeight: 1.2, fontWeight: 900, letterSpacing: ".17em", textTransform: "uppercase" }}>
+            <span style={{ width: 30, height: 36, display: "inline-grid", placeItems: "center", flex: "0 0 auto", filter: "drop-shadow(0 7px 12px rgba(255,122,26,.28))" }}>
+              <img src="/brand/wayfind-pin-transparent.png" alt="" width="27" height="35" style={{ display: "block", width: 27, height: 35, objectFit: "contain", transform: "scale(1.55)" }} />
+            </span>
+            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{placeLabel} local culture</span>
+          </span>
+          <span style={{ flex: "0 0 auto", padding: "7px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,.13)", color: "#B8C4D2", fontSize: 10, fontWeight: 800 }}>{readCount} min local read</span>
+        </div>
+        <span style={{ display: "block", color: "#FFFFFF", fontSize: "clamp(15px,3.1vw,18px)", lineHeight: 1.1, letterSpacing: "-.025em", fontWeight: 900, whiteSpace: headline.length < 54 ? "nowrap" : "normal" }}>{headline}</span>
+        <span style={{ display: "block", maxWidth: 455, color: "#B9C6D3", fontSize: 13.5, lineHeight: 1.52, marginTop: 11 }}>{notes.line}</span>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginTop: 19, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,.1)", color: openIt ? "#D5DEE8" : "#FFFFFF" }}>
+          <span>
+            <span style={{ display: "block", fontSize: 11, lineHeight: 1.2, fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase" }}>{openIt ? "Collapse local guide" : "Open local guide"}</span>
+            <span style={{ display: "block", marginTop: 3, color: "#8F9BAA", fontSize: 10.5, lineHeight: 1.35, fontWeight: 700 }}>{openIt ? "Return to the quick overview" : "See what locals know"}</span>
+          </span>
+          <span aria-hidden="true" style={{ width: 34, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", borderRadius: "50%", border: "1px solid rgba(255,177,110,.38)", background: "linear-gradient(145deg,rgba(255,122,26,.16),rgba(255,255,255,.045))", color: "#FFB16E", fontSize: 14, boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)", transform: openIt ? "rotate(180deg)" : "none", transition: "transform .2s ease" }}>{"\u2304"}</span>
+        </span>
+      </div>
+      {openIt && (
+        <div style={{ padding: "19px 20px 21px", borderTop: "1px solid rgba(255,255,255,.07)" }}>
+          <div style={{ marginBottom: 11, color: "#7F8C9B", fontSize: 9.5, fontWeight: 900, letterSpacing: ".17em", textTransform: "uppercase" }}>What locals know</div>
+          {visibleItems.map((x, i) => {
+            const book = x.viatorUrl ? Aff.viatorDirectUrl(x.viatorUrl) : null;
+            const body = book ? <>{x.story} <a href={book} target="_blank" rel="noreferrer" onClick={(e) => { e.stopPropagation(); e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || book; try { logEvent("culture_book", null, { metro, q: x.name }); } catch (er) {} openExternal(_live); }} style={{ color: "#59DDBB", fontWeight: 850, textDecoration: "none" }}>Book ↗</a></> : x.story;
+            return featureRow(String(i + 1).padStart(2, "0"), x.name, body, "#FF9B4B", (e) => { e.stopPropagation(); try { logEvent("insight_find", null, { metro, q: x.name }); } catch (er) {} onFind && onFind(x.query || x.name); }, "item-" + i);
+          })}
+          {notes.say ? featureRow("“”", "Talk local: “" + notes.say.phrase + "”", notes.say.meaning, "#8ED6C4", null, "say") : null}
+          {notes.mistake ? featureRow("!", "The rookie mistake", notes.mistake, "#FFD15D", null, "mistake") : null}
+          {isTown && tn && tn.one ? featureRow("★", "The one thing", tn.one, "#64DFBF", null, "one") : null}
+        </div>
+      )}
+    </div>
+  );
+}
 
-function SortControl({ sortBy, onSort, mi, onMi, where, dealsAvailable, dealsOnly, onDeals, menuAtRowStart = false }) {
+function SortControl({ sortBy, onSort, mi, onMi, where, dealsAvailable, dealsOnly, onDeals }) {
   const [openMenu, setOpenMenu] = useState(false);
   const OPTIONS = [["near", "Closest first"], ["rated", "Top rated"], ["price", "Price: low to high"]]; // v4.83: "Best experiences" removed — it duplicated Top rated in practice; "near" is the default everywhere
   const current = (OPTIONS.find(([k]) => k === sortBy) || OPTIONS[0])[1];
   return (
-    <div style={{ position: menuAtRowStart ? "static" : "relative", display: "inline-block" }}>
+    <div style={{ position: "relative", display: "inline-block" }}>
       <div onClick={(e) => { e.stopPropagation(); setOpenMenu((o) => !o); }} role="button" tabIndex={0} onKeyDown={KB_CLICK} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: C.card, border: `1px solid ${openMenu ? C.accent : C.border}`, borderRadius: 999, color: C.light, fontWeight: 800, fontSize: 13, cursor: "pointer", padding: "8px 14px" }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M6 12h12M10 18h4" /></svg>
         <span>{sortBy === "near" && mi ? `Within ${mi} mi` : current}</span>
@@ -2264,31 +2017,22 @@ function SortControl({ sortBy, onSort, mi, onMi, where, dealsAvailable, dealsOnl
 // behind it; the auth dialog auto-opens. Reuses the one auth source of truth
 // (setAuthOpen) — no second auth system.
 const AUTH_SCREENS = new Set(["saved", "itinerary"]);
-function AuthWall({ label, onSignIn, detail, onBuildTrip }) {
+function AuthWall({ label, onSignIn }) {
   return (
     <div style={{ textAlign: "center", padding: "56px 24px", color: C.muted }}>
       <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><NavIcon name="saved" color={C.accent} size={40} /></div>
       <strong style={{ display: "block", color: C.text, fontSize: 17 }}>Sign in to view {label}</strong>
-      <p style={{ fontSize: 13.5, color: C.muted, maxWidth: 320, margin: "8px auto 18px", lineHeight: 1.55 }}>{detail || "Sign in to save places, create lists, and plan trips. Your saves sync across all your devices."}</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
-        <button onClick={onSignIn} style={{ minHeight: 44, padding: "11px 22px", borderRadius: 12, background: C.accent, border: "none", color: "#0D1117", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}>Sign in</button>
-        {onBuildTrip && (
-          <button type="button" data-wf-authwall-build-trip="1" onClick={onBuildTrip} style={{ minHeight: 44, padding: "11px 18px", borderRadius: 12, background: "rgba(249,115,22,0.12)", border: "1px solid rgba(249,115,22,0.45)", color: C.accent, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
-            ✨ Build a trip with Wayfind
-          </button>
-        )}
-      </div>
+      <p style={{ fontSize: 13.5, color: C.muted, maxWidth: 320, margin: "8px auto 18px", lineHeight: 1.55 }}>Sign in to save places, create lists, and plan trips. Your saves sync across all your devices.</p>
+      <button onClick={onSignIn} style={{ minHeight: 44, padding: "11px 22px", borderRadius: 12, background: C.accent, border: "none", color: "#0D1117", fontSize: 14.5, fontWeight: 800, cursor: "pointer" }}>Sign in</button>
     </div>
   );
 }
 
-// Shared loading indicator. Keep it neutral: a loading state is structure, not
-// a second brand impression competing with the header wordmark.
+// Branded loading indicator: the Wayfind pin, gently pulsing.
 function Loader({ label, size, pad, sub }) {
-  const blockSize = size || 26;
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", alignItems: "center", gap: 10, padding: pad || "10px 2px", color: C.muted, fontSize: 13 }}>
-      <div className="wf-sk" aria-hidden="true" style={{ width: blockSize, height: blockSize, borderRadius: 7, flex: "0 0 auto" }} />
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: pad || "10px 2px", color: C.muted, fontSize: 13 }}>
+      <div style={{ animation: "wfbob 1.1s ease-in-out infinite", display: "flex" }}><Critter size={size || 26} /></div>
       {(label || sub) && (
         <span>
           {label}
@@ -2663,9 +2407,6 @@ function eventCTA(e) {
   const u = url.toLowerCase();
   const src = (e.source || "").toLowerCase();
   const ticketHost = /ticketmaster|eventbrite|seatgeek|axs\.com|stubhub|ticketweb|etix|dice\.fm|tickets\./.test(u);
-  // An affiliate-sold event names its merchant (lib/eventTicketDeals.js via
-  // curatedToFeedEvent.ticketVia) so the reader knows where the tap lands.
-  if (e.ticketVia) return { show: true, label: partnerTicketLabel(e.ticketVia, { product: e.ticketProduct, card: true }) };
   if (e.ticketed === true || ticketHost) return { show: true, label: "Get tickets ↗" };
   if (e.ticketed === false) return { show: true, label: "View details ↗" };
   if (src.includes("google") || u.includes("google.")) return { show: true, label: "View on Google ↗" };
@@ -2736,51 +2477,46 @@ function eventCategory(e) {
   if (has(/\b(run|race|5k|10k|marathon|sport|tournament|yoga|fitness|cycling|golf)\b/)) return { icon: "🏃", iconName: "activity", short: "Active", color: "#38BDF8" };
   return seg;
 }
-function EventHeroBg({ image: imageProp, acc, venue, near }) {
-  // A Google venue photo (/api/photo) is never a bare <img> (404 without a credit surface): it goes
-  // straight to the credited lane below, by the place id the URL already names.
-  const proxyId = photoPlaceIdFromSrc(imageProp);
-  const image = isApiPhotoSrc(imageProp) ? null : imageProp;
+function EventHeroBg({ image, acc, venue, near }) {
   // v2.4: an event with no usable image borrows its venue's own Google photo
   // (one findPlace call per unique venue, cached 7 days on-device). The clean
   // gradient is the last resort, not the default.
   const [bad, setBad] = useState(false);
   const [alt, setAlt] = useState(null); // null = not tried, "" = tried and none, url = venue photo
-  const [altBy, setAltBy] = useState(null); // credit object for the live venue photo
+  const [altBy, setAltBy] = useState("");
   useEffect(() => {
     if (image && !bad) return;
-    if ((!venue && !proxyId) || alt !== null) return;
+    if (!venue || alt !== null) return;
     let off = false;
-    // No on-device photo cache any more: the credited photo comes from the live
-    // JSON endpoint (memoized per page session in lib/livePhoto), never stored.
+    const key = "wf_evimg_" + String(venue).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60);
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) { const o = JSON.parse(raw); if (o && o.ts && Date.now() - o.ts < 7 * 24 * 3600 * 1000) { setAlt(o.url || ""); setAltBy(o.by || ""); return; } }
+    } catch (e) {}
     // Budget guardrail: at most 12 venue-photo lookups per device per day. Past
     // the cap we cache "none" and fall back to the gradient instead of spending.
-    // The per-device 12/day lookup budget applies to every venue-photo buy, proxy id or not.
     try {
       const bk = "wf_evimg_budget_" + new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
       const n = parseInt(localStorage.getItem(bk) || "0", 10) || 0;
-      if (n >= 12) { setAlt(""); return; }
+      if (n >= 12) { try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), url: "", by: "" })); } catch (e) {} setAlt(""); return; }
       localStorage.setItem(bk, String(n + 1));
     } catch (e) {}
     (async () => {
-      let url = "", credit = null;
-      try {
-        const pl = proxyId ? { id: proxyId } : await findPlace(venue, near);
-        const live = pl && pl.id ? await fetchLivePhoto(pl.id) : null;
-        if (live) { url = live.src; credit = liveCreditFor({ _live: live }, live.src); }
-      } catch (e) {}
-      try { logEventAnon("venue_photo_lookup", null, { venue: String(venue || "").slice(0, 60), hit: !!url }); } catch (e) {}
-      if (!off) { setAlt(url); setAltBy(credit); }
+      let url = "", by = "";
+      try { const pl = await findPlace(venue, near); url = (pl && pl.photo) || ""; by = (pl && pl.photoAttr) || ""; } catch (e) {}
+      try { logEventAnon("venue_photo_lookup", null, { venue: String(venue).slice(0, 60), hit: !!url }); } catch (e) {}
+      try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), url, by })); } catch (e) {}
+      if (!off) { setAlt(url); setAltBy(by); }
     })();
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [image, bad, venue, proxyId]);
+  }, [image, bad, venue]);
   const usingAlt = !(image && !bad) && !!alt;
   const src = image && !bad ? image : (alt || "");
   if (src) {
     return (<>
       <img src={src} alt="" fetchPriority="high" decoding="async" draggable={false} onError={() => { if (image && !bad) setBad(true); else setAlt(""); }} onLoad={(ev) => { try { if (image && !bad) { const w = ev.target && ev.target.naturalWidth; if (w && w < 640) setBad(true); } } catch (e) {} }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-      {usingAlt && altBy && <PhotoCredit onPhoto credit={altBy} />}
+      {usingAlt && <div style={{ position: "absolute", bottom: 6, right: 8, fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,.85)", background: "rgba(0,0,0,.5)", padding: "2px 7px", borderRadius: 999, pointerEvents: "none" }}>{altBy ? "Photo: " + altBy + " · Google" : "via Google"}</div>}
     </>);
   }
   return <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${acc}55 0%, #0D1117 100%)` }} />;
@@ -2832,19 +2568,7 @@ class MapErrorBoundary extends Component {
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { hit: false, err: "" }; }
   static getDerivedStateFromError(e) { return { hit: true, err: String((e && e.message) || e || "").slice(0, 160) }; }
-  // Same two things app/components/RecoveryScreen.js does: hand a chunk
-  // failure to the layout's reload-once rule (lib/chunkRecovery, through
-  // window.__wfChunkRecover) and tag the event `chunk`, so the Command Center
-  // can tell "a script did not arrive" from "we shipped a crash" (2026-10-27:
-  // this boundary sent untagged events, so chunk timeouts paged as crashes).
-  componentDidCatch(error) {
-    try {
-      if (typeof window === "undefined") return;
-      let chunk = false;
-      try { if (typeof window.__wfChunkRecover === "function") chunk = !!window.__wfChunkRecover(error); } catch (e) { /* best-effort */ }
-      captureOrQueue(window, "app_error", { message: String(error && error.message || "").slice(0, 200), stack: String((error && error.stack) || "").split("\n").slice(0, 3).join(" | "), build: BUILD_ID, chunk });
-    } catch (e) { /* best-effort */ }
-  }
+  componentDidCatch(error) { try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture("app_error", { message: String(error && error.message || "").slice(0, 200), stack: String((error && error.stack) || "").split("\n").slice(0, 3).join(" | "), build: BUILD_ID }); } catch (e) {} }
   render() {
     if (this.state.hit) {
       return (
@@ -2921,7 +2645,7 @@ function generateHooks(places, locName) {
     .sort((a, b) => (b.wfScore || 0) - (a.wfScore || 0));
   if (farBest[0]) hooks.push({
     id: "drive", accent: "#38BDF8", emoji: "🚗", label: "Worth the drive?", highlightWord: "drive",
-    hook: "Worth the trip?",
+    hook: `Would you drive ${Math.round(farBest[0].distMi)} miles for this?`,
     detail: `${farBest[0].name} · ★${farBest[0].rating}`,
     cta: "Decide →", action: { type: "detail", place: farBest[0] },
   });
@@ -3108,24 +2832,20 @@ function eventGenreLabel(e, seg) {
   return raw;
 }
 
-function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onSave, onLike, onDislike, onCopied, onCategory, onLog = NOLOG, ticketSurface = "home_events" }) {
+function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onSave, onLike, onDislike, onCopied, onCategory }) {
   if (!event || !event.dest) return null;
   const f = formatEventDate(event.date, event.time);
   const seg = eventSegmentMeta(event.segment, event.genre, event.name);
   const bucket = eventBucket(event);
   const internal = event.destKind === "internal";
-  const href = internal ? event.dest : ticketUrl(event.dest, { surface: ticketSurface, contentId: event.id, offerId: event.id });
+  const href = internal ? event.dest : ticketUrl(event.dest);
   const venue = cleanVenueName(event.venue) || event.city || "Nearby";
+  const categoryImage = eventCategoryArt(bucket, event);
   // v6.99 (P1 speed): rail cards render the right-sized thumb the API now
   // ships (smallest 16:9 ≥ 320px); the 1024px pick stays hero-only.
-  // 2026-10-08 (owner): no stock photo stands in for an event; a missing or
-  // broken image shows the designed category tile (lib/eventPlaceholder.js).
-  const railImage = eventUseImage(event) ? (event.thumb || event.image) : "";
-  const placeholder = eventPlaceholder(bucket, event);
+  const railImage = (eventUseImage(event) ? (event.thumb || event.image) : "") || categoryImage;
   const cta = eventCTA(event);
-  const tix = internal && event.url ? ticketUrl(event.url, { surface: ticketSurface, contentId: event.id, offerId: event.id }) : null;
-  const actionHref = tix || href;
-  const ticketClick = railClickContext(actionHref, ticketSurface, event.id);
+  const tix = internal && event.url ? ticketUrl(event.url) : null;
   // The badge: relative when the event is close enough that "Tonight" is more
   // useful than a date, otherwise the real date. Tone is read off the same
   // label — no separate clock, no second definition of "soon".
@@ -3140,12 +2860,8 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
   const awardTone = tone === "now" ? 1 : tone === "soon" ? 2 : relLower === "this weekend" ? 3 : null;
   const award = awardTone ? { tone: awardTone, icon: "🎟️", label: "Happening " + relLower } : null;
   const repeats = recurrenceLabel(event);
-  // 2026-10-08 (owner): "not ticketed" is not evidence of free. The price line
-  // is the shared card rule (lib/eventPriceFact.js), same words as the Events tab.
-  const priceFact = eventPriceFact(event);
-  // The Free chip only for plain free admission (not "· paid activities").
-  const isFree = priceFact === "Free admission";
-  const facts = [venue, priceFact, repeats].filter(Boolean);
+  const isFree = event.ticketed === false || /^free$/i.test(String(event.price || "").trim());
+  const facts = [venue, isFree ? "Free" : event.price || null, repeats].filter(Boolean);
   // The chips are ATTRIBUTES, never a second copy of the eyebrow. The first
   // pass shipped the segment in both places, so every card read "— THEATER ›"
   // above "🎭 Theater ›" — the same repeat-the-list's-own-name filler v6.88
@@ -3171,16 +2887,13 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
     isFree ? { key: "free", icon: "🆓", label: "Free admission" } : null,
   ].filter(Boolean).slice(0, 2);
   const shareEvent = () => {
-    try { onLog("share", null, { id: event.id, kind: "event_card" }); } catch (e) {}
-    // The venue's place id (when the event has one) lets Group Vote start on it.
-    shareLink(event.name + " — Wayfind", href, onCopied, event.name + " at " + venue + ". Found on Wayfind.", null, { placeId: event.place_id || event.placeId || "" });
+    try { logEvent("share", null, { id: event.id, kind: "event_card" }); } catch (e) {}
+    shareLink(event.name + " — Wayfind", href, onCopied, event.name + " at " + venue + ". Found on Wayfind.");
   };
   return (
     <RailCard
       photo={railImage}
-      visitFacts={event.visitFacts || null}
-      planningHref={internal ? event.dest : null}
-      placeholder={placeholder}
+      photoFallback={eventUseImage(event) ? categoryImage : ""}
       title={event.name}
       eyebrow={seg.short}
       onEyebrow={onCategory ? () => onCategory(bucket) : null}
@@ -3193,19 +2906,16 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
       href={href}
       external={!internal}
       onOpen={() => {
-        try { onLog("event_open", null, { id: event.id, kind: event.destKind, src: "foryou_rail" }); } catch (e) {}
+        try { logEvent("event_open", null, { id: event.id, kind: event.destKind, src: "foryou_rail" }); } catch (e) {}
         if (typeof window === "undefined") return;
         if (internal) window.location.assign(href);
         else window.open(href, "_blank", "noopener");
       }}
       cta={{
         label: cta.show ? cta.label : "See event ↗",
-        href: actionHref,
+        href: tix || href,
         external: !internal || !!tix,
-        sponsored: !!event.ticketVia || !!ticketClick,
-        disclose: !!ticketClick,
-        commerce: ticketClick,
-        onClick: () => { try { onLog("ticket", null, { src: "rail_card", id: event.id }); } catch (e) {} },
+        onClick: () => { try { logEvent("ticket", null, { src: "rail_card", id: event.id }); } catch (e) {} },
       }}
       saved={saved}
       liked={liked}
@@ -3214,7 +2924,6 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
       onLike={onLike}
       onDislike={onDislike}
       onShare={shareEvent}
-      actionItem={{ id: event.id, type: "event", title: event.name, image: railImage || null, url: href, provider: event.source || null }}
     />
   );
 }
@@ -3279,7 +2988,7 @@ function DiscoveryMenu({ locName, onBest, onGems, onFamily, onMood, onTonight, o
         <div style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-.2px", lineHeight: 1.15, color: C.text }}>Shortcuts</div>
         <div style={{ marginTop: 3, fontSize: 12, fontWeight: 600, lineHeight: 1.4, color: "#8C97A8" }}>Tap one and skip straight to a ready-made list near you.</div>
       </div>
-      <div className="wf-discovery-grid" style={{ display: "flex", gap: 9, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 4 }}>
+      <div className="wf-discovery-grid" style={{ display: "flex", gap: 9, overflowX: "auto", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 4 }}>
       {/* v7.18 (owner, 2026-08-12): "on the name of these buttons we have not
           updated them — I need a witty, clever ONE WORD to describe what the
           user will get."
@@ -3323,7 +3032,7 @@ function DiscoveryMenu({ locName, onBest, onGems, onFamily, onMood, onTonight, o
         ["ticket", "Tonight", onTonight, "Perfect for tonight"],
         ["car", "Drive", onDrive, "Worth the drive"],
         ["wallet", "Bargains", onBudget, "Big fun, small budget"],
-        ["dice", "Lunch in My City", onSurprise, "Reveal one standout lunch near you"],
+        ["dice", "Surprise", onSurprise, "Surprise me"],
   // v6.65 (owner, 2026-08-08: "i asked for image one menu to be
   // combined with image 2 — i want it to be the same style as image 2").
   // Image 2 is BestNearby's mood row ("Right now / Date night / Family /
@@ -3388,7 +3097,7 @@ function HooksBanner({ hooks, likedIds, totalLiked, onOpen, onLike, allPlaces, i
             >
               {/* Background: place photo or rich gradient fallback */}
               {photo
-                ? <CardPhoto src={photo} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
+                ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
                 : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${acc}50 0%, #0D1117 100%)` }} />
               }
               {/* Cinematic dark overlay — lighter at top, very dark at bottom */}
@@ -3495,7 +3204,7 @@ function betterAlternatives(current, pool, n) {
     let edge = 0;
     if (p.openNow === true && curOpen === false) { reasons.push("open now"); edge += 4; }
     if (p.rating != null && p.rating >= curR + 0.2 && (p.reviews || 0) >= 25) { reasons.push("rated higher at " + p.rating + "★"); edge += 3; }
-    if (curD != null && p.distMi != null && p.distMi <= curD - 2) { reasons.push("closer to the search area"); edge += 3; }
+    if (curD != null && p.distMi != null && p.distMi <= curD - 2) { reasons.push("closer, " + p.distMi.toFixed(1) + " mi vs " + curD.toFixed(1)); edge += 3; }
     if (curP != null && p.priceNum != null && p.priceNum < curP && (p.rating || 0) >= curR - 0.2) { reasons.push("more affordable"); edge += 1; }
     if ((p.reviews || 0) >= curRev * 2 && (p.reviews || 0) >= 300 && (p.rating || 0) >= curR - 0.1) { reasons.push("more reviewed, " + p.reviews.toLocaleString()); edge += 1; }
     if (reasons.length) {
@@ -3786,6 +3495,7 @@ function pickReason(p, ctx) {
   else if (r != null && r >= 4.5) sig.push(vary([r + "★ rated", "locals rate it " + r + "★", r + "★ and consistent"]));
   else if (r != null) sig.push(r + "★");
   if (p.openNow === true) sig.push("open now");
+  if (p.distMi != null && p.distMi <= 6) sig.push(p.distMi.toFixed(1) + " mi away");
   if (kind === "entertainment" || (p.labels || []).includes("Good for groups")) sig.push("group-friendly");
   const sigStr = sig.length ? sig.slice(0, 3).join(", ") : "close by and worth a look";
   const _cap = good.charAt(0).toUpperCase() + good.slice(1);
@@ -3847,7 +3557,6 @@ function themedHook(key, p) {
 }
 
 function HookSolo({ h, place, liked, onOpen, onLike, onShare, collage, hideLike, hideShare, extra }) {
-  const userDistance = usePlaceDistance(place);
   if (!h) return null;
   const acc = h.accent || C.accent;
   const photo = place && ((place.photos && place.photos[0]) || place.photo);
@@ -3859,9 +3568,9 @@ function HookSolo({ h, place, liked, onOpen, onLike, onShare, collage, hideLike,
       {h.brand
         ? <div style={{ position: "absolute", inset: 0, background: `linear-gradient(140deg, ${acc} 0%, ${acc}A6 34%, #0D1117 100%)` }}><svg width="190" height="190" viewBox="0 0 24 24" fill="#fff" style={{ position: "absolute", right: -26, bottom: -32, opacity: 0.12 }}><path fillRule="evenodd" clipRule="evenodd" d="M12 2C7.58 2 4 5.58 4 10c0 5.25 6.94 11.4 7.24 11.66a1.15 1.15 0 0 0 1.52 0C13.06 21.4 20 15.25 20 10c0-4.42-3.58-8-8-8Zm0 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" /></svg></div>
         : tiles.length >= 2
-        ? <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 1.5 }}>{tiles.map((src, i) => <div key={i} style={{ position: "relative", minWidth: 0, minHeight: 0, overflow: "hidden" }}><CardPhoto src={src} alt="" compact decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} /></div>)}</div>
+        ? <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 1.5 }}>{tiles.map((src, i) => <img key={i} src={src} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />)}</div>
         : photo
-        ? <CardPhoto src={photo} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
+        ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
         : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${acc}50 0%, #0D1117 100%)` }} />}
       <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, transparent 12%, ${acc}26 100%), linear-gradient(180deg, rgba(13,17,23,.32) 0%, rgba(13,17,23,.7) 38%, rgba(13,17,23,.93) 66%, #0D1117 100%)` }} />
       <div style={{ position: "absolute", ..._glow.p, width: 140, height: 140, background: `radial-gradient(circle at ${_glow.at}, ${acc}26 0%, transparent 65%)`, pointerEvents: "none" }} />
@@ -3871,9 +3580,9 @@ function HookSolo({ h, place, liked, onOpen, onLike, onShare, collage, hideLike,
             <span style={{ fontSize: 11 }}>{h.emoji}</span>
             <span style={{ fontSize: 9, fontWeight: 800, color: acc, textTransform: "uppercase", letterSpacing: "0.8px" }}>{h.label}</span>
           </div>
-          {userDistance != null && (
+          {place && place.distMi != null && (
             <div style={{ display: "inline-flex", alignItems: "center", background: "rgba(0,0,0,.55)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 999, padding: "4px 9px", backdropFilter: "blur(4px)" }}>
-              <span style={{ fontSize: 9.5, fontWeight: 800, color: "rgba(255,255,255,.85)" }}>{userDistance.toFixed(1)} mi</span>
+              <span style={{ fontSize: 9.5, fontWeight: 800, color: "rgba(255,255,255,.85)" }}>{place.distMi.toFixed(1)} mi</span>
             </div>
           )}
         </div>
@@ -3904,54 +3613,7 @@ function HookSolo({ h, place, liked, onOpen, onLike, onShare, collage, hideLike,
 // when the user came from a "Worth the drive?" hook. Captures yes/no, then
 // reveals the live community tally.
 
-// 2026-09-23 — pulled out of the inv=1 fetch's inline `.map()` so the "Wayfind
-// 5 more spots" continuation fetch (below, inside PageInner) maps a later
-// server page IDENTICALLY to the first one, rather than carrying a second,
-// driftable copy of the same row->card shape. Pure; a row already in the
-// app's own shape (has `name`, no `displayName`) passes through unchanged.
-
-// 2026-09-23 (fix round, item 1) — THE ONE "Wayfind 5 more spots" control
-// definition. It used to render only inside the Food/category list
-// (exploreList); the main category browse surface (the browseCat view.map
-// block below) printed "That's all N spots" even when the server said
-// hasMore, which rows 401+ made false. Extracted here so BOTH surfaces render
-// the SAME component — one definition, two mount points — instead of a second
-// copy of the button drifting from the first. scripts/check-food-list-
-// continuation.mjs's "exactly one definition" assertion is written against
-// this declaration.
-function MoreSpotsButton({ onClick }) {
-  return (
-    <div style={{ padding: "2px 2px 10px" }}>
-      <div style={{ height: 1, background: C.border, margin: "0 0 12px" }} />
-      <button onClick={onClick} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 14, border: "none", background: "linear-gradient(180deg, #FB923C 0%, #F97316 52%, #EA580C 100%)", color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: "pointer", boxShadow: "0 4px 14px rgba(249,115,22,.4)" }}>
-        Wayfind 5 more spots
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-      </button>
-      <div style={{ textAlign: "center", fontSize: 11.5, color: C.muted, marginTop: 9 }}>More spots worth your time nearby</div>
-    </div>
-  );
-}
-
-function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, newsletterSlot = null }) {
-  const [supabaseReady, setSupabaseReady] = useState(false);
-  // PERF 2026-09-08: Supabase is not part of the homepage eager graph. Load it
-  // after hydration, then rerun only effects whose dependency lists were
-  // mechanically amended below because their callbacks actually read it.
-  useEffect(() => {
-    let active = true;
-    let retryTimer = null;
-    const loadSupabase = () => {
-      getSupabase().then((client) => {
-        if (!active) return;
-        supabase = client;
-        if (client) setSupabaseReady(true);
-      }).catch(() => {
-        if (active) retryTimer = setTimeout(loadSupabase, 1200);
-      });
-    };
-    loadSupabase();
-    return () => { active = false; if (retryTimer) clearTimeout(retryTimer); };
-  }, []);
+function PageInner({ initialEvents = null, localEditGuides = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null }) {
   const [screen, setScreen] = useState("suggested");
   const [cat, setCat] = useState(MAP_DEFAULT_CATEGORY);
   const [wxOpen, setWxOpen] = useState(false); // header weather forecast wheel
@@ -3959,8 +3621,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // is the SAME <DiscoveryMenu> that used to sit in the feed; the nav item
   // just decides whether it is on screen.
   const [navShortcuts, setNavShortcuts] = useState(false);
-  const destsRef = useRef(null);
-  useEdgeFade(destsRef);
   // The search scope. It selects the BROWSE CATEGORY the page is showing —
   // the same state the six tabs beside it write — so the control does exactly
   // what the tabs do, in the compact shape a phone can hold. It is not given a
@@ -3973,20 +3633,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // current afterwards.
   const [recentLocs, setRecentLocs] = useState([]);
   useEffect(() => {
-    // v8.46 — hydrate through the pairing law and REWRITE what survives, so a
-    // corrupt row already on a reader's device (the owner had one) disappears
-    // on their next load instead of waiting for a tap that would re-break the
-    // page. Rows we hold no city pin for pass untouched — this law only
-    // discards pairs it can actually prove wrong.
-    try {
-      const raw = localStorage.getItem("wf_recent_locs");
-      if (raw) {
-        const all = JSON.parse(raw) || [];
-        const clean = (Array.isArray(all) ? all : []).filter((r) => r && r.loc && isFinite(r.lat) && isFinite(r.lng) && centerAgreesWithLabel({ lat: r.lat, lng: r.lng }, r.loc));
-        setRecentLocs(clean);
-        if (clean.length !== (Array.isArray(all) ? all.length : 0)) localStorage.setItem("wf_recent_locs", JSON.stringify(clean));
-      }
-    } catch (e) {}
+    try { const raw = localStorage.getItem("wf_recent_locs"); if (raw) setRecentLocs(JSON.parse(raw) || []); } catch (e) {}
   }, []);
   // v8.4 — which nav tab has its sub-chip tray open. Separate from
   // browseCat on purpose: opening a tray is not yet a filter, and closing
@@ -4002,14 +3649,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // (results rendered or a place opened) — the giveaway never fires before
   // it, and never in the same session as onboarding.
   const dialogOpenRef = useRef(false);
-  // v8.14 / v8.28: when /p/{id} was entered from a same-origin surface
-  // (rail, homepage, guide, intent), the first detail-close Back leaves the
-  // place route entirely instead of trapping the reader on /p/{id} with the
-  // sheet gone. placeActionHomeRef is the leftover ?action=like share with
-  // no same-origin previous page — close replaces onto "/".
-  const placeRouteReturnRef = useRef(false);
-  const placeActionHomeRef = useRef(false);
-  const detailReturnEntryRef = useRef(null);
+  // v8.14: true only when /p/{id} was entered from a same-origin /guides/
+  // page; consumed by the detail-close popstate handler to return the reader
+  // to the blog. See the deep-link effect for the write.
+  const guideReturnRef = useRef(false);
   const claimInterrupt = (kind) => {
     try {
       if (dialogOpenRef.current) return false;
@@ -4076,13 +3719,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const giveawayMark = (itemId) => { try { if (!giveawayLive() || !itemId) return; const g = JSON.parse(localStorage.getItem("wf_gw26") || "[]"); if (g.indexOf(itemId) === -1 && g.length < 10) { g.push(itemId); setLocal("wf_gw26", JSON.stringify(g)); setGwCount(g.length); if (g.length >= 3) { try { const st = JSON.parse(localStorage.getItem("wf_gw_pop") || "{}"); st.entered = true; localStorage.setItem("wf_gw_pop", JSON.stringify(st)); } catch (er) {} } } } catch (e) {} };
   const [mapFocus, setMapFocus] = useState(null); // drawer row -> fly the map to this pin
   const [mapSearchOpen, setMapSearchOpen] = useState(false); // map keeps a magnifier; tap slides the field down
-  const mapCameraRef = useRef(null);
-  const [mapSearch, setMapSearch] = useState(null);
-  const [mapCatRev, setMapCatRev] = useState(0);
-  const [mapUrlLens, setMapUrlLens] = useState(null);
-  const [mapUrlPlaceId, setMapUrlPlaceId] = useState(null);
-  const pendingColdMapUrlRef = useRef(null);
-  useEffect(() => { if (mapSearchOpen) setTimeout(() => { try { searchInputRef.current?.focus({ preventScroll: true }); } catch (e) {} }, 20); }, [mapSearchOpen]);
   const [a2hs, setA2hs] = useState(false); // add-to-home-screen nudge (2nd visit, dismissible, never in standalone)
   const [isStandalone, setIsStandalone] = useState(false); // home-screen (PWA) mode: Google OAuth redirect cannot return here, so lead with email
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -4098,58 +3734,21 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   } catch (e) {} }, []);
   useEffect(() => { const h = (e) => { e.preventDefault(); setDeferredPrompt(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
   const _expLinked = useRef(false);
-  // 2026-09-16: the deep-link effect below runs once; these are refreshed every
-  // render (see the assignment right after openCurated) so it never calls a
-  // first-render closure with a null center.
-  const deepLinkRef = useRef({ openCurated: () => {}, openHoliday: () => {}, openExperience: () => {} });
   useEffect(() => { try {
     if (_expLinked.current) return; _expLinked.current = true;
     const sp = new URLSearchParams(window.location.search);
     const k = sp.get("exp");
     // v5.7x: every retired ?exp= key from the old 13-tile menu still resolves
     // — the six-tile consolidation removed rows, never destinations.
-    // 2026-09-16 — THE STALE CLOSURE. This effect runs once, on mount, and
-    // used to call the openCurated / openHoliday of that FIRST render — whose
-    // `center` is null forever, whatever the app's real center became a few
-    // ms later. searchNearbyPlaces(q, null) resolves [] without a request, so
-    // /?exp=cur-today opened "0 curated picks / Not enough data" with zero
-    // /api/places/search calls, on every build, in every browser — the blank
-    // page in the owner's 2026-09-15 screenshot. Verified live after #1333.
-    // The ref below always holds the CURRENT render's functions.
     if (k) { setTimeout(() => { try {
-      const live = deepLinkRef.current;
-      if (k.indexOf("hol-") === 0) { live.openHoliday(k.slice(4)); }
-      else if (k.indexOf("cur-") === 0) { live.openCurated(k.slice(4)); }
-      else if (k === "gem") { live.openCurated("today", { lens: "gems" }); }
-      else if (k === "entertainment" || k === "shows" || k === "experiences" || k === "bestof") { live.openCurated("today"); }
-      else if (k === "stays") { live.openCurated("stays"); }
+      if (k.indexOf("hol-") === 0) { openHoliday(k.slice(4)); }
+      else if (k.indexOf("cur-") === 0) { openCurated(k.slice(4)); }
+      else if (k === "gem") { openCurated("today", { lens: "gems" }); }
+      else if (k === "entertainment" || k === "shows" || k === "experiences" || k === "bestof") { openCurated("today"); }
+      else if (k === "stays") { openCurated("stays"); }
       else if (k === "events") { setScreen("events"); }
-      else { live.openExperience(k); }
+      else { openExperience(k); }
     } catch (e) {} }, 400); sp.delete("exp"); const qs = sp.toString(); window.history.replaceState({}, "", window.location.pathname + (qs ? "?" + qs : "")); }
-  } catch (e) {} }, []);
-  // v8.23 — A SHARED RAIL CARD LANDS HERE. /r/<rail> unfurls with the card's
-  // own artwork and then hands the reader to /?rail=<id> (app/r/[rail]/page.js
-  // + app/ShareRedirect.js, the same shape /l/[key] already uses). The rail
-  // opens its own drop, and the reader's geolocation re-ranks every card in it
-  // through the path that already exists — DaypartRail's center effect ->
-  // /api/rails?lat&lng. That is the whole of "see the items based on their
-  // current location": no second location stack, no duplicated homepage.
-  //
-  // Validated against RAILS before it is trusted: ?rail= is attacker-writable
-  // and an unknown id must open nothing rather than put the menu in a state no
-  // tile corresponds to.
-  const [initialRail, setInitialRail] = useState(null);
-  const _railLinked = useRef(false);
-  useEffect(() => { try {
-    if (_railLinked.current) return; _railLinked.current = true;
-    const sp = new URLSearchParams(window.location.search);
-    const k = sp.get("rail");
-    if (!k || !RAILS.some((r) => r.id === k)) return;
-    setInitialRail(k);
-    try { logEvent("share_open", null, { kind: "rail", rail_id: k }); } catch (e) {}
-    sp.delete("rail");
-    const qs = sp.toString();
-    window.history.replaceState({}, "", window.location.pathname + (qs ? "?" + qs : ""));
   } catch (e) {} }, []);
   const [moodPick, setMoodPick] = useState(null);   // last category tapped, drives the orange highlight
   const [browseCat, setBrowseCat] = useState(null); // v6.22: category tapped in the mood menu browses IN PLACE on the home feed. No navigation, the feed updates under the weather and the sub-menu slides down.
@@ -4157,8 +3756,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [vibe, setVibe] = useState("all");
   const [sortBy, setSortBy] = useState("rated"); // v4.97: quality-first default — a 0-review shop at 1.5 mi must never outrank a 4.8★ preserve
   const [searchRadius, setSearchRadius] = useState(DEFAULT_RADIUS_M); // meters — v4.83: 17-mile app-wide default
-  const coverageGapLoggedRef = useRef(new Set()); // one coverage_gap event per area cell + category per tab
-  const [feedGap, setFeedGap] = useState(null); // booCoverage gap for the CURRENT feed center (null = covered/unknown), set with the places it explains
   const autoRadiusRef = useRef(true); // v4.85: true while the radius is app-chosen; a manual slider touch flips it off and auto-widen stands down
   const [visibleCount, setVisibleCount] = useState(5); // explore list shows 5, then "Wayfind 5 more spots"
   const [radiusSheet, setRadiusSheet] = useState(false);
@@ -4174,64 +3771,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [homeRolling, setHomeRolling] = useState(false); // dice animating in the panel
   const [homeDiceFace, setHomeDiceFace] = useState("🎲");
   const [rollHistory, setRollHistory] = useState([]); // session-only history of dice rolls
-  const [lunchAttemptsUsed, setLunchAttemptsUsed] = useState(0);
   const [center, setCenter] = useState(null);
   const [deviceLoc, setDeviceLoc] = useState(null);
-  // v9.0 — WHEN the GPS fix in deviceLoc was taken. recenterToMe() shortcuts
-  // to deviceLoc instead of asking the device again, which is right for a fix
-  // taken seconds ago and wrong for a tab that has been open since this
-  // morning in another town: "Use my current location" must mean NOW. Only a
-  // real GPS fix stamps this; the IP fallback never does (it is locApprox and
-  // already excluded from the shortcut).
-  const deviceLocAtRef = useRef(0);
-  const GPS_FIX_FRESH_MS = 120000;
   const [locName, setLocName] = useState("");
   const [locResolved, setLocResolved] = useState(false);
-  // v8.46 — the committed center, readable from async callbacks. The geo
-  // effect's IP fallback fires 2.5s after mount from inside a closure that
-  // captured `center` at mount, so it could not ask "where are we NOW?"
-  // without a functional updater — which is why it ended up deciding the
-  // center and the label under two different conditions. One ref, one
-  // decision, both halves of the location moved together.
-  const centerRef = useRef(null);
-  useEffect(() => { centerRef.current = center; }, [center]);
   // A1: persist the app's resolved location, including whether it came from
   // a manual search, so remounts do not snap back to device GPS.
   useEffect(() => {
-    // v8.46 — THE PAIRING LAW AT THE WRITER, which is where the corrupt record
-    // is actually manufactured. This effect fires whenever EITHER half changes
-    // and persists whatever the two happen to hold — so any of the paths that
-    // move one half without the other (ipFallback's two different guards,
-    // recenterToMe's awaited reverse-geocode, clearSearchedLocation) writes the
-    // mismatch to disk, where it outlives the session that made it. That is how
-    // { lat: 35.26, lng: -81.13, loc: "Parrish, FL" } — a North Carolina pin
-    // under a Florida name — ended up on the owner's browser and emptied every
-    // rail on his homepage. Guarding only the READ side would let this keep
-    // re-minting it every session. A pair that contradicts itself is not a
-    // location and does not get stored; the last good record stays untouched
-    // until a coherent one replaces it.
-    try {
-      if (center && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
-        setLocal("wf_center", JSON.stringify({ lat: center.lat, lng: center.lng, loc: locName, manual: !!manualRef.current, ts: Date.now() }));
-        // Boo (app/components/BooCompanion.js) re-reads coverage from this record.
-        try { window.dispatchEvent(new Event("wf:center")); } catch (e) {}
-      }
-    } catch (e) {}
+    try { if (center && isFinite(center.lat) && isFinite(center.lng) && locName) setLocal("wf_center", JSON.stringify({ lat: center.lat, lng: center.lng, loc: locName, manual: !!manualRef.current, ts: Date.now() })); } catch (e) {}
     // v8.14 (owner: the search bar's left slot "should show the previous
     // location"). Every NAMED center the reader has actually used joins a
     // small recency list the location control serves back. Deduped by city
     // label so "Parrish, FL" appears once however many exact points it had;
     // capped at 6 (current + 5 previous shown).
     try {
-      // v8.46 — same law, same reason. The scope menu's "Recent" list SETS the
-      // center from these rows (setCenter({lat:r.lat,lng:r.lng}); setLocName(r.loc)),
-      // so an incoherent row here is a corrupt pin one tap away, forever. The
-      // owner's list held `{"lat":35.2619678,"lng":-81.126481,"loc":"Parrish, FL"}`
-      // for exactly this reason.
-      if (manualRef.current && center && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
+      if (center && isFinite(center.lat) && isFinite(center.lng) && locName) {
         const raw = localStorage.getItem("wf_recent_locs");
         const prev = raw ? JSON.parse(raw) : [];
-        const next = [{ lat: +center.lat.toFixed(3), lng: +center.lng.toFixed(3), loc: locName, ts: Date.now() },
+        const next = [{ lat: center.lat, lng: center.lng, loc: locName, ts: Date.now() },
           ...(Array.isArray(prev) ? prev : []).filter((r) => r && r.loc && r.loc.split(",")[0] !== locName.split(",")[0])].slice(0, 6);
         localStorage.setItem("wf_recent_locs", JSON.stringify(next));
         setRecentLocs(next);
@@ -4244,65 +3801,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const cityFix = cityFixM;
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
-  const [searchFeedback, setSearchFeedback] = useState("");
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [searchRecovery, setSearchRecovery] = useState(false);
-  const [searchMissing, setSearchMissing] = useState(false);
-  const [searchRecoveryNear, setSearchRecoveryNear] = useState("");
-  const [cityTransition, setCityTransition] = useState(null);
-  useEffect(() => {
-    if (!cityTransition) return;
-    const timer = setTimeout(() => setCityTransition(null), 5000);
-    return () => clearTimeout(timer);
-  }, [cityTransition]);
   const [sugIdx, setSugIdx] = useState(-1); // v5.63 (audit P4): keyboard-highlighted suggestion, -1 = none
   const [places, setPlaces] = useState([]);
-  // 2026-09-23 — SERVER PAGING for the inv=1 category list. The route now
-  // reports the TRUE eligible count and whether more exists past this page
-  // (lib/inventoryServe.js's exhaustive read); this ref remembers that answer
-  // for the CURRENT cat/sub/center so the "Wayfind 5 more spots" control can
-  // ask for the next page once every already-loaded row has been revealed,
-  // instead of the list quietly ending at 400. A ref, not state: it changes on
-  // its own schedule (inside the fetch effect / the continuation fetch) and
-  // must never itself trigger a render — reading it during render is safe
-  // because every write that matters is followed by a setPlaces/setVisibleCount
-  // that already re-renders.
-  const invMoreRef = useRef({ hasMore: false, offset: 0, cat: null, sub: null, m: null, centerKey: null });
-  const invMoreLoadingRef = useRef(false);
-  // 2026-09-23 (fix round, item 3) — set true the instant loadMoreInventory
-  // actually appends a fetched page onto `places`, cleared by the very next
-  // run of the setVisibleCount(5) reset effect below. Appending changes the
-  // `places` ARRAY REFERENCE, which is that effect's own dependency — without
-  // this flag, every successful "Wayfind 5 more spots" continuation collapsed
-  // the just-grown list straight back down to 5 cards.
-  const invAppendingRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [detail, setDetail] = useState(null);
-  const detailOpenRequestRef = useRef(0);
-  // INP: on a direct /p/{id} landing the home feed subtree is not rendered
-  // while the place sheet is open (lib/feedDeferral.js). One-way flag: it only
-  // ever flips to true, so the feed is never re-deferred. Initial value reads
-  // only the initialPlaceId prop, so server and client first render agree.
-  const [feedReleased, setFeedReleased] = useState(() => initialFeedReleased(initialPlaceId));
-  const feedDetailWasOpenRef = useRef(false);
-  const feedDeferred = isFeedDeferred(initialPlaceId, feedReleased);
-  // One detail_open per closed->open transition: openDetail can be called twice
-  // for one opening (deep-link effect re-runs on supabaseReady). Reset on close.
-  const detailOpenGateRef = useRef(null);
-  if (!detailOpenGateRef.current) detailOpenGateRef.current = createDetailOpenGate();
-  // One replay of a /p/{id}?action=save|like|dislike deep link, however many times the deep-link effect runs (lib/placeActionOnce.js).
-  const placeActionGateRef = useRef(null);
-  if (!placeActionGateRef.current) placeActionGateRef.current = createPlaceActionGate();
-  // A ?action= link is a PROPOSAL, never a write (lib/deepLinkAction.js). It
-  // becomes a one-tap prompt; only a trusted click on that prompt changes state.
-  const [linkActionPrompt, setLinkActionPrompt] = useState(null);
-  useEffect(() => { if (!detail) { detailOpenRequestRef.current++; detailOpenGateRef.current.close(); } }, [detail]);
-  useEffect(() => {
-    // The app changes screens inside one route. Sync after the DOM surface
-    // marker changes, so the next timer tick cannot charge the old screen.
-    try { window.__WF_PAGE_TRACKER?.sync(); } catch {}
-  }, [screen, !!detail]);
   // v6.93 — Social Media Find sheet: { place, video } for a specific find, or
   // { place: null } to open in "not in your region yet" recommendation mode
   // (see socialFindRegions above / SocialFind.js).
@@ -4329,14 +3832,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [videos, setVideos] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
   const [sharedList, setSharedList] = useState(null);
-  const [sharedItinerary, setSharedItinerary] = useState(null);
   // Trip planner: destinations keyed by city+state. Own store, persisted
   // separately from lists. See lib/trips.js for the model.
   const [trips, setTrips] = useState({});
-  // Current trips for decisions made in async continuations (a stale closure re-counted trip_create).
-  const tripsRef = useRef(trips);
-  tripsRef.current = trips;
-  const [itineraryFlags, setItineraryFlags] = useState(EMPTY_ITINERARY_FLAGS);
   const [activeTrip, setActiveTrip] = useState(null);   // open trip key, or null for the index
   const [tripNoteEdit, setTripNoteEdit] = useState(null); // place id whose note is being edited
   const [tripMoveFor, setTripMoveFor] = useState(null);   // place id being moved to another trip
@@ -4351,8 +3849,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [mapBrowse, setMapBrowse] = useState(true); // Map opens on Food; category browsing is immediate and avoids six parallel searches.
   const [mapPool, setMapPool] = useState([]); // neutral map: all-category pool (cached searches)
   const [mapListOverride, setMapListOverride] = useState(null); // v4.95: a list's map icon pins THAT list on the in-app map (never a Google-Maps directions-to-all handoff)
-  const [mapListSession, setMapListSession] = useState(0); // A Thanksgiving handoff resets an already-mounted map's local area/search filters.
-  const [thanksgivingLocationReturn, setThanksgivingLocationReturn] = useState(null);
   // COMPASS REMOVED (owner, 2026-08-06) — control, state, refs, the
   // deviceorientation handler registered with capture:true, and the
   // screen-change cleanup effect that called stopCompass(). Removing the button
@@ -4375,10 +3871,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // MapScreen) so it survives MapScreen's own mount/unmount as the user
   // switches screens -- it should fire once per session, not once per visit.
   const mapDefaultAppliedRef = useRef(false);
-  // 2026-09-23: true once the reader explicitly picks a category or chip this
-  // session, so the Map tab's first-open Activities default never overrides a
-  // real choice (see lib/mapExplorer.shouldApplyMapDefault).
-  const categoryChosenRef = useRef(false);
 
   const [mapDate, setMapDate] = useState("all");
   const [mapPreview, setMapPreview] = useState(null);
@@ -4390,11 +3882,36 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // this ref and only rebuilds when the wet/dry VERDICT actually flips.
   const wetRef = useRef(false);
   const [wetTick, setWetTick] = useState(0); // hidden-gems hero photo
-  // A ranked window into the same owned affiliate catalogue used by Activities.
-  // A center move clears the previous city's rail; refresh failures keep an
-  // already-visible rail stable instead of collapsing the feed.
-  const [homeAffiliateItems, setHomeAffiliateItems] = useState([]);
-  const homeAffiliateCenter = useRef(null);
+  // v6.61 (owner #3): ONE bookable card near the homepage top — the highest-
+  // traffic surface had no bookable inventory. Hour-aware pick (lib/homeExpPick);
+  // product_url rendered VERBATIM (pid) — never hand-built or resolver-routed.
+  const [homeExp, setHomeExp] = useState(null);
+  // The search center the pick on screen was fetched for. A refresh replaces
+  // the pick; only a real center move clears it. See the fetch effect below.
+  const homeExpCenter = useRef(null);
+  // Hour bucket — re-evaluated every 5 min and whenever the tab regains focus,
+  // so the "Make a day of it" pick refreshes with the time of day instead of
+  // staying frozen on last night's choice (owner report).
+  //
+  // v6.43 THE IDLE JUMP (owner: "you're stopped, and all of a sudden, it
+  // jumps"). This used to be a COUNTER — every tick and every visibilitychange
+  // produced a new value, so the dependent fetch below re-ran ~72×/day plus
+  // once per tab focus and re-set the card each time. lib/homeExpPick is a pure
+  // function of the HOUR (it rotates on `hour % pool.length`), so that value
+  // only changes 24×/day; the other ~50 runs were pure churn that could move
+  // the feed under a reader who was not touching anything. Holding the hour
+  // ITSELF makes React bail out when it has not changed, so the fetch re-runs
+  // at most once an hour — exactly as often as the pick can actually differ.
+  const [todBucket, setTodBucket] = useState(() => { try { return Math.floor(siteHourFloat()); } catch (e) { return 0; } });
+  useEffect(() => {
+    const tick = () => { try { setTodBucket(Math.floor(siteHourFloat())); } catch (e) {} };
+    // 5 min, not 20: each tick is now a cheap same-value compare that re-renders
+    // nothing, so polling more often only buys a tighter latch onto the hour turn.
+    const id = setInterval(tick, 5 * 60 * 1000);
+    const onVis = () => { try { if (document.visibilityState === "visible") tick(); } catch (e) {} };
+    try { document.addEventListener("visibilitychange", onVis); } catch (e) {}
+    return () => { clearInterval(id); try { document.removeEventListener("visibilitychange", onVis); } catch (e) {} };
+  }, []);
   // v6.53 (owner): closing a detail you arrived at from another Wayfind page
   // (/best-beaches, /date-night, city pages…) returns you THERE, not to the
   // homepage. ShareRedirect records the origin; this watcher fires on every
@@ -4417,53 +3934,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // creator pick matters. Previously an IIFE inlined in the JSX: recomputed on
   // every render and handed to a section that is switched off.
   //
-  // v9 (2026-09-02, WO9) — REMOVED. `videoPlaces` was computed here but never
-  // read: grep found no JSX consumer anywhere (the "Finds from local
-  // creators" row this comment describes, once a BestNearby creatorSlot prop,
-  // was removed by v8's hero-deck cleanup, and this computation was simply
-  // never cleaned up alongside it). Confirmed dead before deleting — see
-  // scripts/check-bundle.mjs's history for why shipping unread compute here
-  // matters: it was also a live creatorVideosFor() call on every homepage
-  // render for a value nothing used.
+  // DECLARED HERE, NOT WITH THE OTHER DERIVED VALUES ABOVE, and that is
+  // load-bearing: useMemo evaluates its dependency array on the first render, so
+  // placing it before `suggested` throws "Cannot access before initialization"
+  // and takes the whole home page down. tsc does not catch it — `check:jsx`
+  // passed on exactly that version.
+  const videoPlaces = useMemo(() => {
+    try {
+      const pool = dedupePlaces([...(suggested || []), ...(places || [])].filter(Boolean), true).filter((pp) => hasCreatorVideo(pp));
+      return pool.map((pp) => ({ p: pp, videos: creatorVideosFor(pp, locName) || [] })).filter((x) => x.videos.length).sort((a, b) => ((b.p.wfScore ?? 0) - (a.p.wfScore ?? 0))).slice(0, 8);
+    } catch (e) { return []; }
+  }, [suggested, places, locName]);
   const [gateStatus, setGateStatus] = useState(null);
   const [gateBump, setGateBump] = useState(0); // bump to re-check coverage after an unlock completes
   const [railsCoverage, setRailsCoverage] = useState(null);
-  // v8.43 — the PAID, GEO-GATED sponsor card (lib/sponsoredPlaces.js). Null for
-  // every reader outside a sponsor's bought radius, which is nearly all of them.
-  const [sponsoredPick, setSponsoredPick] = useState(null);
-  // v8.69 — the paid card that rides inside a RAIL'S DROP rather than the home
-  // column (owner, 2026-08-26). Same registry, same gate, different surface:
-  // an entry carrying `rail` is excluded from sponsoredPlaceNear() and served
-  // only here, so the two products cannot serve each other's inventory.
-  const [railSponsorCard, setRailSponsorCard] = useState(null);
-  // The registry is dynamic-imported HERE, after a real location resolves,
-  // rather than statically at the top of this file: the home route is at ~498KB
-  // gz against check-bundle's 500KB budget, and a reader in Sarasota should pay
-  // nothing for an advertiser in North Carolina. hydrate adds distance and the
-  // LIVE Wayfind Score — the card itself computes no numbers of its own.
-  useEffect(() => {
-    let dead = false;
-    if (!locResolved || !center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) { setSponsoredPick(null); setRailSponsorCard(null); return; }
-    (async () => {
-      try {
-        const mod = await import("../lib/sponsoredPlaces");
-        const today = siteTodayStr();
-        const s = mod.sponsoredPlaceNear(center.lat, center.lng, today);
-        if (!dead) setSponsoredPick(s ? mod.hydrateSponsoredPlace(s, center, today) : null);
-        // ONE dynamic import serves both surfaces. The rail card resolves off
-        // the SAME reader point, and its when-label is computed from the site
-        // clock (venue-local, DST-aware) rather than the browser's — a market
-        // that runs 7pm–1am must not read "Tonight" to a reader whose device
-        // has already rolled past midnight in another zone.
-        const rc = mod.sponsoredRailCardForReader(center.lat, center.lng, center, today, today);
-        if (!dead) setRailSponsorCard(rc);
-      } catch (e) { if (!dead) { setSponsoredPick(null); setRailSponsorCard(null); } }
-    })();
-    return () => { dead = true; };
-    // Keyed on the COORDINATES, not the center object — center is rebuilt on
-    // most renders, and depending on the object identity would re-run this
-    // effect (and re-fire the impression) in a loop.
-  }, [locResolved, center && center.lat, center && center.lng]);
   const [homeTodo, setHomeTodo] = useState(null);
   const [suggestedLoading, setSuggestedLoading] = useState(false);
   const [intent, setIntent] = useState(null);
@@ -4472,7 +3956,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // instead of the URL being unknown until a client fetch resolves ~11s in.
   // null => no server events (fail-soft) => skeleton, exactly as before.
   const [foryouEvents, setForyouEvents] = useState(initialEvents);
-  const [foryouEventsFailed, setForyouEventsFailed] = useState(false);
   const [libraryEvents, setLibraryEvents] = useState([]); // curated civic/library events for the local-community hero card
   const [shareCopied, setShareCopied] = useState(false);
   const [beachCond, setBeachCond] = useState(null);
@@ -4502,14 +3985,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [surpriseLoading, setSurpriseLoading] = useState(false);
   const diceRouteRef = useRef(false);
   const [toast, setToast] = useState("");
-  const [toastAction, setToastAction] = useState(null);
-  const toastTimer = useRef(null);
-  function showToast(msg, action) {
-    setToast(msg);
-    setToastAction(action && action.label && typeof action.run === "function" ? action : null);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => { setToast(""); setToastAction(null); }, action ? 4500 : 1800);
-  }
+  function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 1800); }
   const videoCache = useRef({});
   const [insight, setInsight] = useState(null);
   const [insightLoading, setInsightLoading] = useState(false);
@@ -4519,8 +3995,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => { if (detail && !detail._event) { try { loadFullInsight(detail, detailExtra); } catch (e) {} try { loadVideos(detail); } catch (e) {} } }, [detail && detail.id]);
   const [themesOpen, setThemesOpen] = useState(false);
   const [lists, setLists] = useState({ favorites: { id: "favorites", name: "Favorites", emoji: "❤️", places: [] } });
-  const listsRef = useRef(lists);
-  listsRef.current = lists;
   const [activeList, setActiveList] = useState(null);
   const [saveTarget, setSaveTarget] = useState(null);
   const [newListOpen, setNewListOpen] = useState(false);
@@ -4531,23 +4005,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     try {
       const raw = localStorage.getItem("wf_center");
       const c = raw ? JSON.parse(raw) : null;
-      // v9.0.1 — storedPinFresh REQUIRES a timestamp. `!c.ts ||` trusted a
-      // record with no `ts` forever (location-integrity audit, 2026-09-08).
-      if (c && c.manual && storedPinFresh(c)) {
-        // v8.46 — THE PAIRING LAW, ENFORCED AT THE DOOR. This is the record
-        // that broke the owner's homepage (2026-08-23), read off his browser:
-        //   { lat: 35.2619678, lng: -81.126481, loc: "Parrish, FL", manual: true }
-        // — a pin outside Gastonia, NC carrying the name of a Florida town 570
-        // miles away. Restored as-is it made every rail uncovered under a
-        // "Parrish" heading. A stored pair whose halves contradict each other
-        // is not a location: drop it, delete it, and let GPS//api/geo answer.
-        // Both halves go or neither does — restoring the LABEL alone would
-        // just rebuild the same lie on the next center that lands.
-        if (!centerAgreesWithLabel({ lat: c.lat, lng: c.lng }, c.loc)) {
-          try { localStorage.removeItem("wf_center"); } catch (e2) {}
-          try { logEvent("location_pair_corrupt", null, { loc: String(c.loc || ""), lat: +Number(c.lat).toFixed(3), lng: +Number(c.lng).toFixed(3) }); } catch (e2) {}
-          return;
-        }
+      if (c && c.manual && isFinite(c.lat) && isFinite(c.lng) && (!c.ts || Date.now() - c.ts < 6 * 3600 * 1000)) {
         manualRef.current = true;
         setCenter({ lat: c.lat, lng: c.lng });
         setLocResolved(true);
@@ -4560,40 +4018,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [hookLikes, setHookLikes] = useState(() => new Set());
   const [cuisineSheet, setCuisineSheet] = useState(null);
   const openHoliday = async (h) => {
-    const hol = typeof h === "string" ? { key: h } : h;
+    const hol = typeof h === "string" ? (Hol.holidaysFor(new Date().getFullYear()).find((x) => x.key === h) || null) : h;
     if (!hol) return;
-    if (hol.key === "thanksgiving") {
-      // Open immediately; the lazy sheet validates these raw shared controls
-      // before making any request, using this holiday's year as its fallback.
-      const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
-      const fallbackYear = hol.year || hol.date?.getFullYear() || new Date().getFullYear();
-      setHookDetail({ id: "hol-thanksgiving", key: "hol-thanksgiving", theme: "hol-thanksgiving", hol: "thanksgiving", holidayYear: params.get("holidayYear") || fallbackYear, holidayDate: params.get("holidayDate"), holidayMi: params.get("holidayMi"), holidayFallbackYear: fallbackYear });
-      try { logEvent("holiday_open", null, { key: hol.key }); } catch (e) {}
-      return;
-    }
+    const content = Hol.contentFor(hol.key, hol.name);
+    const theme = Hol.themeFor(hol.key);
+    try { logEvent("holiday_open", null, { key: hol.key }); } catch (e) {}
     try {
-      const { runOpenHoliday } = await import("../lib/holidayIntelClient");
-      const searchQuery = (q) => searchNearbyPlaces(q, center).then((l) => (l || []).filter((p) => placeAllowed(null, null, p)));
-      const rankWithBoost = (p, boost) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, contextBoost: boost, featured: featuredBoost(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 });
-      await runOpenHoliday(h, { center, locName, supabase, logEvent, searchQuery, dedupePlaces, rankWithBoost, fetchMemberSignals, withMemberSignal, showToast, setHookDetail });
-    } catch (e) { showToast("Could not load holiday picks"); }
-  };
-
-  // Neighborhood partner collection (lib/partnerCollections.js). Unlike a
-  // holiday, the places are baked and owner-asserted, so this needs no nearby
-  // search and no discovery gate — it hydrates the curated list (distance from
-  // the reader + the LIVE Wayfind Score) and opens the same detail sheet.
-  const openPartnerCollection = async (coll) => {
-    if (!coll) return;
-    try { logEvent("partner_open", null, { partner: coll.id }); } catch (e) {}
-    // The heavy place data (baked photo refs) is lazy-imported here so it never
-    // enters the eager home bundle (check-bundle's 500KB budget). The sheet is
-    // itself lazy, so one more dynamic import on open costs nothing extra.
-    let places = [];
-    try { const mod = await import("../lib/partnerCollectionsData"); places = mod.partnerPlacesFor(coll.id); } catch (e) { return; }
-    const hd = hydratePartnerCollection(coll, places, center);
-    if (!hd || !hd.places || !hd.places.length) return;
-    setHookDetail(hd);
+      const lists = await Promise.all(content.queries.map((q) => searchNearbyPlaces(q, center).then((l) => (l || []).filter((p) => placeAllowed(null, null, p))).catch(() => []))); // v4.94: composites route through the shared filter
+      let pool = dedupePlaces([].concat(...lists), true).filter((pp) => pp && !content.exclude(pp));
+      // Rank by base quality + bounded holiday-fit + editorial pins, not raw score alone.
+      const rankScore = (p) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, contextBoost: Hol.fitFor(hol.key, p) + Hol.pinFor(hol.key, p), featured: featuredBoost(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 });
+      pool.sort((a, b) => rankScore(b) - rankScore(a));
+      pool = pool.slice(0, 12);
+      try { const sig = await fetchMemberSignals(supabase, pool); if (sig) pool = withMemberSignal(pool, sig); } catch (e) {}
+      if (!pool.length) { showToast("Nothing found for " + hol.name + " nearby yet"); return; }
+      setHookDetail({ id: "hol-" + hol.key, key: "hol-" + hol.key, theme: "hol-" + hol.key, hol: hol.key, title: content.headline(locName), themeTitle: content.headline(locName), label: hol.name + " picks", take: content.sub, themeBody: content.sub, emoji: hol.emoji, accent: theme.accent, places: pool });
+    } catch (e) { showToast("Could not load " + hol.name + " picks"); }
   };
   // v5.7x (home-menu consolidation): six tiles, one action model. Every
   // CURATED entry carries a `rank` comparator \u2014 food/nightlife/experiences/
@@ -4630,25 +4070,26 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // them; the filter logic can return behind a future, fully-functional Filters
   // sheet if wanted. (The legacy family/budget EXPERIENCE tiles are separate and
   // untouched — see EXPERIENCES / REVENUE_EXP_KEYS, guarded by check-cards.)
-  // 2026-09-16: a curated ask that arrived before `center` existed (deep link,
-  // retired-tile alias, "best of {town}" search). Replayed once by the effect
-  // right after openCurated; never opens an empty sheet in the meantime.
-  const _pendingCurated = useRef(null);
   const openCurated = async (kind, opts = {}) => {
-    // 2026-08-26 — the kind === "delivery" branch (the "Order In" tile ->
-    // /order-in) is gone with Uber Eats (owner directive; the tile itself was
-    // removed from lib/exploreMenu.js and the page deleted).
+    // v6.37 — "Order In" opens its dedicated route (a real, shareable URL with
+    // Uber Eats CTAs), not a curated list; hand the current center along so the
+    // page skips a second location prompt.
+    // v6.39 — "Order In" opens the REAL Food browse on the new Delivery
+    // subfilter (owner directive: same cards, same Score, main-menu
+    // discoverable). The standalone /order-in URL still exists for direct
+    // links; the tile now keeps users in the app's one card system.
+    if (kind === "delivery") {
+      try { logEvent("orderin_open", null, {}); } catch (e) {}
+      // v6.42 — the inline Delivery subfilter renders a BLANK home even where
+      // delivery inventory EXISTS (verified live in Parrish, FL: the /order-in
+      // page there lists plenty of restaurants with "Order on Uber Eats" CTAs).
+      // The inline render path is broken, not the data. Route the tile to the
+      // /order-in page that works — same engine, same Wayfind Score, the Uber
+      // Eats CTA on every card. Restores the reliable pre-v6.39 behavior.
+      window.location.assign("/order-in");
+      return;
+    }
     const c = CURATED[kind]; if (!c) return;
-    // 2026-09-16 — NO CENTER, NO SHEET. The ?exp=cur-today deep link (and the
-    // retired-tile aliases, and the "best of {town}" search path) fires 400ms
-    // after mount, before `center` exists. searchNearbyPlaces() with no center
-    // resolves [] without a request, the feed pool is still empty, and the
-    // sheet opened as a permanent "0 curated picks / Not enough data" — no
-    // loading state, no retry, nothing for #1327's library fallback to even
-    // answer. Verified live on production after #1333: zero /api/places/search
-    // requests on that path. Park the ask; the effect below re-runs it the
-    // moment center lands.
-    if (!center) { _pendingCurated.current = { kind, opts }; return; }
     const lens = (kind === "bestof" || kind === "today") ? (opts && opts.lens === "gems" ? "gems" : "institutions") : null;
     try { logEvent("curated_open", null, { kind }); } catch (e) {}
     // v5.89: curate the tile from the ALREADY-LOADED feed pool FIRST — the same
@@ -4656,25 +4097,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // return nothing while the Places quota is exhausted (429). Only fall through
     // to a live search when the pool is too thin for this category.
     const _CAT_FOR = { food: "Food", nightlife: "Nightlife", shopping: "Shopping", stays: "Hotels", today: "Activities", experiences: "Activities" };
-    // 2026-09-15 — THE LIBRARY THE TILE NEVER ASKED FOR. Each slot search below
-    // used to go out with no category, so when the server could not buy a fresh
-    // Google answer (free text_pro budget spent on the 15th, gate shut, 429) it
-    // had no way to serve wf_inventory and returned []. "Best things to do
-    // today" rendered "Not enough data" while 40 owned attractions sat within
-    // 25 miles. This is the wf_inventory category each tile stands in for; the
-    // server reads it ONLY on the no-Google path (see /api/places/search
-    // gateBlocked / serveFromInventory), never in the paid request or its
-    // cache key. bestof spans three libraries and keeps its live-only path.
-    const _INV_CAT = INV_CAT_FOR_TILE;
     const _poolPicks = (() => {
       try {
         const pool = dedupePlaces([...(suggested || []), ...(places || []), ...(homeTodo || [])].filter(Boolean), true);
         const wantCat = _CAT_FOR[kind];
         const inCat = (p) => { if (kind === "bestof") return true; const cc = Ranking.coarseCat(p) || primaryCategory(p); return cc === wantCat; };
-        const picks = pool.filter((p) => p && p.id && p.lat != null && inCat(p) && tileAdmits(kind, p)); // 2026-09-16: today/experiences ask "what to go and DO" — lib/outing.js answers, unchanged
+        const picks = pool.filter((p) => p && p.id && p.lat != null && inCat(p));
         if (!picks.length) return [];
         const condCtx = condCtxFromNow(nowContext({ weather }));
-        const boostBase = (p) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, zeroIsUnrated: false, featured: featuredBoost(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 }); // B13: merit base = wfScore + boosts applied ONCE and uniformly. NOT p._ps, which already bakes in these same boosts (+ affinity/distance/curated) -> using it here double-counted featured/community/video AND compared personalized _ps items against raw-wfScore items in one comparator.
+        const boostBase = (p) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_MIDPACK, zeroIsUnrated: false, featured: featuredBoost(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 }); // B13: merit base = wfScore + boosts applied ONCE and uniformly. NOT p._ps, which already bakes in these same boosts (+ affinity/distance/curated) -> using it here double-counted featured/community/video AND compared personalized _ps items against raw-wfScore items in one comparator.
         const ranked = lens === "gems" ? picks.slice().sort(GEMS_RANK) : Ranking.rankByConditions(picks, condCtx, boostBase);
         return ranked.slice(0, 10);
       } catch (e) { return []; }
@@ -4709,7 +4140,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       } catch (e) {}
     }
     try {
-      const results = await Promise.all(c.slots.map((sl) => searchNearbyPlaces(sl.q, center, DEFAULT_RADIUS_MI, _INV_CAT[kind]).then((l) => (l || []).filter((p) => placeAllowed(null, null, p))).then((l) => l.filter((p) => tileAdmits(kind, p))).catch(() => []))); // v4.94: Top-10 pools route through the shared filter; 2026-09-15: carry the library category so a no-Google day serves owned inventory
+      const results = await Promise.all(c.slots.map((sl) => searchNearbyPlaces(sl.q, center).then((l) => (l || []).filter((p) => placeAllowed(null, null, p))).catch(() => []))); // v4.94: Top-10 pools route through the shared filter
       const used = new Set(); const out = []; const sections = [];
       const CHAIN_RX = /papa john|domino'?s|pizza hut|mcdonald|burger king|taco bell|wendy'?s|little caesar|kfc\b|dunkin|subway\b|checkers\b|hungry howie/i;
       // v4.61 PROTECTED (check-meals.mjs): a slot label is a promise. Every
@@ -4722,22 +4153,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const mealOk = (label, pp) => skipMeals || Meals.mealEligible(label, pp);
       const rankFn = lens === "gems" ? GEMS_RANK : (c.rank || DEFAULT_RANK);
       const unionAll = dedupePlaces([].concat(...results.map((r) => r || [])), true);
-      // 2026-09-15 — ONE LIBRARY LIST, NO SLOT HEADERS. On the no-Google path the
-      // server answers every slot query from the same owned category, so all
-      // four "today" slots come back as the SAME ten rows. Dealing those rows
-      // out under "Theme parks" / "Shows & theater" would print a label over
-      // places that never matched it (v4.61: a slot label is a promise). When
-      // every slot returned the identical id set, render one merit-ranked list
-      // with no section headers instead. Live Google results differ per slot
-      // and take the labeled path below exactly as before.
-      const oneLibraryList = sameIdSet(results);
-      if (oneLibraryList) {
-        const totalN = c.slots.reduce((s, sl) => s + (sl.n || 0), 0);
-        const merged = unionAll.filter((pp) => pp && pp.id && !(kind === "nightlife" && CHAIN_RX.test(pp.name || ""))).sort(rankFn).slice(0, totalN);
-        merged.forEach((pp) => used.add(pp.id));
-        out.push(...merged);
-      }
-      if (!oneLibraryList) c.slots.forEach((sl, ix) => {
+      c.slots.forEach((sl, ix) => {
         const pool = dedupePlaces(results[ix] || [], true).filter((pp) => pp && pp.id && !used.has(pp.id) && !(kind === "nightlife" && CHAIN_RX.test(pp.name || "")) && mealOk(sl.label, pp));
         pool.sort(rankFn);
         let take = pool.slice(0, sl.n);
@@ -4773,15 +4189,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       setHookDetail({ id: "cur-" + kind, key: "cur-" + kind, theme: "cur-" + kind, title: title2, themeTitle: title2, label: title2, take: body2, themeBody: body2, heroImage: c.heroImage || null, emoji: c.emoji, places: places2, sections: sections2, presetMi: thin ? _fitMi : c.presetMi, presetSort: c.presetSort, lens });
     } catch (e) { showToast("Could not load that list"); }
   };
-  // 2026-09-16: replay the one parked curated ask the moment center exists.
-  useEffect(() => {
-    if (!center || !_pendingCurated.current) return;
-    const p = _pendingCurated.current; _pendingCurated.current = null;
-    try { openCurated(p.kind, p.opts); } catch (e) {}
-  }, [center]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 2026-09-16: the deep-link effect (mount-once) reads these through the ref
-  // so it always gets THIS render's closures, never the first render's.
-  deepLinkRef.current = { openCurated, openHoliday, openExperience };
   // v5.84 (B-spec): the per-tile live-digest pipeline (tileData + /api/home/tiles
   // + lib/homeTiles computeTileSubline) was removed. It produced the unverifiable
   // sublines the spec forbids ("17 open right now", "4.9 stars", "6,109 reviews").
@@ -4800,19 +4207,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       setMenuOrder(orderExploreMenu(new Date(), p ? p.utcOffsetMinutes : null));
     } catch (e) {}
   }, [suggested]);
-  const pickBrowse = (id) => { const nv = browseCat === id ? null : id; if (!nv) { closeBrowse(); return; } captureBrowseReturn(); setMoodPick(nv); setBrowseCat(nv); if (nv) { setCat(nv); setSub("all"); setVibe("all"); } };
+  const pickBrowse = (id) => { const nv = browseCat === id ? null : id; setMoodPick(nv); setBrowseCat(nv); if (nv) { setCat(nv); setSub("all"); setVibe("all"); } };
   const openCuisine = (label, fromPlace) => {
     if (!label) return;
-    setCuisineSheet({ label });
+    const ctx = condCtxFromNow(nowContext({ weather }));
+    const pool = dedupePlaces([...(displayList || []), ...(places || [])].filter(Boolean), true);
+    const list = Ranking.rankByConditions(pool.filter((p) => Dining.cuisineLabel(p) === label), ctx).slice(0, 10);
+    setCuisineSheet({ label, list });
   };
-  // Ranked at RENDER from the curated pools, not frozen at open: a like made
-  // while the sheet is open re-ranks it, and a newly picked place can enter
-  // the top 10 because the cut happens after the bump.
-  const cuisineList = (label) => Ranking.rankByConditions(intentPool().filter((p) => Dining.cuisineOf(p) === label), condCtxFromNow(nowContext({ weather }))).slice(0, 10);
   // v2.1: intent entries. Each opens an existing surface or a ranked quick list
   // built from data already loaded. No new fetching, no new card systems.
   const intentCtx = () => condCtxFromNow(nowContext({ weather }));
   const intentPool = () => dedupePlaces([...(suggested || []), ...(places || []), ...(homeTodo || [])].filter(Boolean), true);
+  const openRainy = () => { const list = Ranking.rankByConditions(intentPool().filter((pp) => { try { return Ranking.venueLean(pp).lean === "indoor"; } catch { return false; } }), intentCtx()).slice(0, 10); setCuisineSheet({ title: "Rainy-day picks", sub: "Indoor spots that hold up, ranked for right now.", label: "rainy day", list }); };
   const [top10Open, setTop10Open] = useState(false);
   const [food10Open, setFood10Open] = useState(false);
   const [debugOn, setDebugOn] = useState(false);
@@ -4830,21 +4237,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (live && Array.isArray(data)) setPlacePosts(data);
     } catch (e) {} })();
     return () => { live = false; };
-  }, [detail && detail.id, supabaseReady]);
+  }, [detail && detail.id]);
   const [hookDetail, setHookDetail] = useState(null);
-  // CURATION: every pool a surface ranks or slices carries the owner's pick
-  // (lib/curatorPicks.js) — on arrival and whenever the pick set changes. A
-  // tap anywhere re-scores the card here; the feed, Experience, the sheets
-  // and the map then re-rank from their own active sort on the next render.
-  // applyCuratorPicks returns the same array when nothing changed, so these
-  // settle in one pass.
-  const curator = useCuratorPicks(curatorHeaders);
-  useEffect(() => { setPlaces((cur) => applyCuratorPicks(cur, curator)); }, [curator, places]);
-  useEffect(() => { setExpPlaces((cur) => (Array.isArray(cur) ? applyCuratorPicks(cur, curator) : cur)); }, [curator, expPlaces]);
-  useEffect(() => { setSuggested((cur) => (Array.isArray(cur) ? applyCuratorPicks(cur, curator) : cur)); }, [curator, suggested]);
-  useEffect(() => { setHomeTodo((cur) => (Array.isArray(cur) ? applyCuratorPicks(cur, curator) : cur)); }, [curator, homeTodo]);
-  useEffect(() => { setDetail((cur) => { if (!cur) return cur; const n = applyCuratorPicks([cur], curator); return n[0] === cur ? cur : n[0]; }); }, [curator, detail]);
-  useEffect(() => { setHookDetail((cur) => { if (!cur || !Array.isArray(cur.places)) return cur; const n = applyCuratorPicks(cur.places, curator); return n === cur.places ? cur : { ...cur, places: n }; }); }, [curator, hookDetail]);
   const [viaTours, setViaTours] = useState({});
   // Sheet-local filter: the browse-style SortControl inside every themed list.
   const [hkSort, setHkSort] = useState("rated");
@@ -4857,7 +4251,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // list they're currently looking at; it's stored pending review — never
   // auto-added (see submitPlaceSuggestion + supabase/place-suggestions.sql).
   // Local UI state only, deliberately separate from the main search box's
-  // query/suggestions so the two surfaces never clobber each other.
+  // query/suggestions/tokenRef so the two surfaces never clobber each other.
   const [sugOpen, setSugOpen] = useState(false);
   const [sugQuery, setSugQuery] = useState("");
   const [sugSuggestions, setSugSuggestions] = useState([]);
@@ -4888,24 +4282,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [hookDetail && hookDetail.id, hookDetail && hookDetail.places && hookDetail.places.length]);
   // Hook cards — computed from real data, refreshes when the place list changes.
   const hookCards = useMemo(() => {
-    // v8.50 — the chef-curated card (lib/chefPicks.js) is PINNED into the
-    // first three cards on both branches, per owner directive. chefHookCard()
-    // is null until the chef's complete verbatim list exists, so this inserts
-    // nothing until the data does — the strip can never advertise a list that
-    // cannot open. Position 1 (second card) keeps the live #1-right-now hook
-    // first while staying inside the top three.
-    const _chef = chefHookCard(RON_DUPRAT_TOP7);
-    const _withChef = (arr) => {
-      if (!_chef) return arr;
-      const out = (arr || []).filter((h) => h && h.id !== _chef.id);
-      out.splice(Math.min(1, out.length), 0, _chef);
-      return out;
-    };
     // AI hooks take priority — they use real place data for truly provocative copy.
     // Fall back to static templates while AI response is loading or if it fails.
-    if (aiHooks && aiHooks.length > 0) return _withChef(aiHooks);
+    if (aiHooks && aiHooks.length > 0) return aiHooks;
     const src = (suggested && suggested.length > 0 ? suggested : places).filter(Boolean);
-    return _withChef(generateHooks(src, locName));
+    return generateHooks(src, locName);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aiHooks, suggested && suggested.length, places && places.length, locName]);
   function handleHookAction(h) {
@@ -4913,55 +4294,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const { type, place, key } = h.action;
     if (type === "detail" && place) openDetail(place);
     else if (type === "experience" && key) openExperience(key);
-    // v8.50 — chef picks sheet. Owner directive 2026-08-25 (supersedes the
-    // original keep-his-order spec): the SEVEN PLACES are the chef's verbatim
-    // — nothing enters that he did not name — but they display ranked by the
-    // Wayfind Score (no presetSort "curated"); his own rank rides along as
-    // _chefRank so cards can still say "Ron's #3". Continent-wide presetMi:
-    // the list spans states, distance is context, never a filter.
-    else if (type === "chefpicks" && key === RON_DUPRAT_TOP7.key) {
-      try { logEvent("chef_picks_open", null, { chef: RON_DUPRAT_TOP7.key }); } catch (e) {}
-      setHookDetail({ id: "chef-" + key, key: "chef-" + key, theme: "chef-" + key,
-        title: RON_DUPRAT_TOP7.title, themeTitle: RON_DUPRAT_TOP7.title, label: RON_DUPRAT_TOP7.eyebrow,
-        take: RON_DUPRAT_TOP7.sub, themeBody: RON_DUPRAT_TOP7.sub,
-        heroImage: RON_DUPRAT_TOP7.heroImage, emoji: "👨‍🍳",
-        places: chefPickPlaces(RON_DUPRAT_TOP7), sections: null, presetMi: 5000 });
-    }
     else if (type === "explore") setScreen("explore");
   }
   const debounceRef = useRef(null);
-  const suggestionRequestRef = useRef(0);
-  const mainSearchAbortRef = useRef(null);
-  const searchInputRef = useRef(null);
-  function chooseThanksgivingLocation(options) {
-    setThanksgivingLocationReturn({ options, origin: center, expiresAt: Date.now() + 60000, awaitCurrent: false });
-    setHookDetail(null);
-    setDetail(null);
-    setScreen("suggested");
-    setScopeOpen(true);
-    requestAnimationFrame(() => searchInputRef.current?.focus({ preventScroll: true }));
-  }
-  useEffect(() => {
-    const decision = thanksgivingLocationResumeDecision(thanksgivingLocationReturn, { center, locResolved, scopeOpen, screen, detailOpen: !!hookDetail || !!detail });
-    if (decision === "resume") {
-      const options = thanksgivingLocationReturn.options;
-      setThanksgivingLocationReturn(null);
-      setScopeOpen(false);
-      setHookDetail({ id: "hol-thanksgiving", key: "hol-thanksgiving", theme: "hol-thanksgiving", hol: "thanksgiving", holidayYear: options.year, holidayDate: options.date, holidayMi: options.mi, holidaySort: options.sort });
-    } else if (decision === "cancel") setThanksgivingLocationReturn(null);
-  }, [thanksgivingLocationReturn, center, locResolved, scopeOpen, screen, hookDetail, detail]);
-  useEffect(() => {
-    if (!thanksgivingLocationReturn) return;
-    const timer = setTimeout(() => setThanksgivingLocationReturn(null), Math.max(0, thanksgivingLocationReturn.expiresAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [thanksgivingLocationReturn]);
-  const mainSearchAttemptRef = useRef(null);
-  useEffect(() => () => {
-    suggestionRequestRef.current++;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    mainSearchAbortRef.current?.abort();
-    mainSearchAttemptRef.current?.finish("superseded", { reason: "page_closed" });
-  }, []);
+  const tokenRef = useRef(null);
   const sugDebounceRef = useRef(null);
   const sugTokenRef = useRef(null);
   const insightCache = useRef({});
@@ -4973,90 +4309,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // home.js — the browser was the first thing to run this line. The anchor
   // marks where the browse results start (jump-to-results, v8.11).
   const browseAnchorRef = useRef(null);
-  // v8.41 — WHILE THIS IS SET, A DELIBERATE LANDING OWNS THE SCROLL.
-  //
-  // Two mechanisms both steer this shell on a filter change and they were
-  // steering to different places: the reset effect below zeroes the scroller on
-  // every [cat, sub, vibe, ...] change (so a filter never strands you mid-list),
-  // and the nav's jump-to-results takes you DOWN to the browse block. v8.11
-  // shipped the second without telling the first, so the two raced — and the
-  // reset, being an effect rather than a frame callback, usually won. Holding
-  // the live landing's cancel function here is what lets the reset stand down
-  // for exactly as long as a landing is in flight, and not one moment longer.
-  const landingRef = useRef(null);
-  const cancelLanding = () => {
-    const l = landingRef.current;
-    landingRef.current = null;
-    if (l && l.cancel) { try { l.cancel(); } catch (e) {} }
-  };
-  // THE LANDING THE NAV OWES THE READER. `force` because a tap on a category
-  // must always visibly answer — "nothing happened" is the entire complaint
-  // this exists to close.
-  //
-  // The `live` flag is not ceremony: landOnResults calls onDone for a landing
-  // that could not start at all, and it may do so SYNCHRONOUSLY. Assigning the
-  // handle unconditionally would then leave a flag set for a landing that is
-  // already over, and the scroll reset below would stay stood down forever.
-  //
-  // `reveal` + the probe are what make "take me to the place cards" literally
-  // true rather than nearly true. MEASURED at 390x844 on a production build:
-  // landing the block at the top puts the first Stays card at 354px of a 590px
-  // scrollport, but the first FOOD card at 599px — one pixel under the fold,
-  // because Food's block carries the local read AND the bookable rail above its
-  // cards. The probe is the first REAL card (skeletons carry -sk and are
-  // deliberately excluded — landing on a grey placeholder is landing on nothing),
-  // and when it cannot fit the landing aligns its bottom to the fold instead,
-  // which still leaves the bookable rail directly above it on screen.
-  const firstBrowseCard = () => {
-    const root = browseAnchorRef.current;
-    try { return root ? root.querySelector(".wf-place-card:not(.wf-place-card-sk)") : null; }
-    catch (e) { return null; }
-  };
-  const landOnBrowse = () => {
-    cancelLanding();
-    const l = { cancel: null, live: true };
-    try {
-      l.cancel = landOnResults(() => browseAnchorRef.current, {
-        force: true,
-        reveal: true,
-        probe: firstBrowseCard,
-        // Longer than the rail's 4s because these cards come from a live Places
-        // search, not from an already-loaded drop: measured cold, they arrive
-        // 1-2s after the tap and, when the API throttles, later than 4s. The
-        // ceiling is a backstop, not a schedule — the landing ends the moment
-        // the card is on screen, and any wheel/touch/keypress ends it sooner.
-        ceiling: 6000,
-        onDone: () => { l.live = false; if (landingRef.current === l) landingRef.current = null; },
-      });
-    } catch (e) { l.live = false; }
-    if (l.live) landingRef.current = l;
-  };
-  useEffect(() => cancelLanding, []);
-  // v8.41 — ONE ENTRY POINT for "show me this category, on the feed, now".
-  //
-  // Every menu that can pick a category from somewhere other than the feed used
-  // to hand-roll this, and each copy got a different piece wrong: the nav tabs
-  // popped the screen but never landed; Itinerary's category row popped to a
-  // screen name that DOES NOT EXIST (`"home"` — the feed is `"suggested"`), so
-  // it left the reader on a blank scroller; the giveaway prompt's "Find a place
-  // to share" swapped the feed under a reader who was looking somewhere else
-  // entirely. One function, so a new caller cannot reinvent any of those.
-  //
-  // NON-TOGGLING on purpose: `pickBrowse` clears the category when it is tapped
-  // twice, which is right for a tab that must be able to close itself and wrong
-  // for a call that means "take me to food" — from off the feed that would land
-  // the reader on a browse block that is not there.
-  const openBrowse = (id) => {
-    if (!id) return;
-    captureBrowseReturn();
-    if (screen !== "suggested") {
-      setScreen("suggested");
-      try { if (SCREEN_PATH[screen]) window.history.pushState({ wf: "screen" }, "", "/"); } catch (e) {}
-    }
-    categoryChosenRef.current = true;
-    if (browseCat !== id) { setMoodPick(id); setBrowseCat(id); setCat(id); setSub("all"); setVibe("all"); }
-    landOnBrowse();
-  };
   const scrollRestore = useRef(null); // v6.08 (PR-C): { key, top } captured when a place opens, restored on back
   const sheetDragRef = useRef({});
   const insightFullCache = useRef({});
@@ -5064,14 +4316,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Engagement signals — stored in localStorage, used to personalise the feed.
   const [signals, setSignals] = useState([]);
   const [liked, setLiked] = useState({});
-  const likedRef = useRef(liked);
-  likedRef.current = liked;
   useEffect(() => {
     if (!supabase) return;
     const onVis = () => { try { if (document.visibilityState === "visible") supabase.auth.getSession(); } catch (e) {} };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, [supabaseReady]);
+  }, []);
   useEffect(() => {
     try {
       if (!detail || detail._wfPhotosAdded || !detail.name) return;
@@ -5084,8 +4334,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail]);
   const [disliked, setDisliked] = useState({});
-  const dislikedRef = useRef(disliked);
-  dislikedRef.current = disliked;
   const [likedItems, setLikedItems] = useState({});
   // v5.07 Coupons: saved coupons live on-device (wf_coupons) AND, when signed
   // in, in the cloud "Coupons" folder (saved_places) so they survive devices.
@@ -5095,18 +4343,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [couponHandoff, setCouponHandoff] = useState(null);
   const couponWalletHydrated = useRef(false);
   const [cpnOffers, setCpnOffers] = useState([]);
-  // "idle" until the dashboard-offers fetch starts; the Coupons screen only claims
-  // "loading" or "unavailable" when this says so (it never guesses).
-  const [cpnOffersStatus, setCpnOffersStatus] = useState("idle");
   const _cpnLoadedRef = useRef(false);
   useEffect(() => {
     if (screen !== "coupons" || !supabase || _cpnLoadedRef.current) return;
     _cpnLoadedRef.current = true;
     // v6.55: same single-flight scan as loadOffers (fetchOffersOnce already
     // returns normalizeOfferRow-mapped, redeemable rows — the v6.17 shape).
-    setCpnOffersStatus("loading");
-    fetchOffersOnce().then((rows) => { setCpnOffers(rows || []); setCpnOffersStatus("ready"); }, () => { setCpnOffersStatus("failed"); });
-  }, [screen, supabaseReady]);
+    fetchOffersOnce().then((rows) => setCpnOffers(rows || []), () => {});
+  }, [screen]);
   function clipCoupon(c) {
     if (!c || !c.id) return;
     const entry = { c, ts: Date.now() };
@@ -5176,7 +4420,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       item_type: "event",
       item_id: ev.id,
       item_title: ev.name || "",
-      item_image: (eventUseImage(ev) ? (ev.thumb || ev.image) : "") || null,
+      item_image: (eventUseImage(ev) ? (ev.thumb || ev.image) : "") || eventCategoryArt(eventBucket(ev), ev) || null,
       item_url: internal ? originUrl(ev.dest) : ticketUrl(ev.dest),
       provider: ev.source || null,
     });
@@ -5202,62 +4446,48 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // control could otherwise land in the window before `user` is populated
   // and get wrongly told to sign in. requireAuth() below waits on this.
   const [authReady, setAuthReady] = useState(false);
-  const [authOpen, setAuthOpenRaw] = useState(false);
-  // Every open/close of the sign-in sheet goes through this one wrapper so the
-  // journey events (auth_opened / auth_dismissed) cannot be missed by a call
-  // site. src names the door ("header", "save_offer", "require_auth", ...).
-  // "success" and "recovery" closes are not dismissals.
-  const authOpenRef = useRef(false);
-  const userRef = useRef(null);
-  const logEventRef = useRef(null);
-  function setAuthOpen(v, src) {
-    try {
-      if (v && !authOpenRef.current) logEvent("auth_opened", null, { src: src || "other" });
-      else if (!v && authOpenRef.current && src !== "success" && src !== "recovery" && !userRef.current) logEvent("auth_dismissed", null, { mode: authMode });
-    } catch (e) {}
-    authOpenRef.current = !!v;
-    setAuthOpenRaw(v);
-  }
+  const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
   const [authSending, setAuthSending] = useState(false);
   const [authPassword, setAuthPassword] = useState("");
   const [authMode, setAuthMode] = useState("signin"); // signin | signup
-  userRef.current = user;
-  logEventRef.current = logEvent;
   // v4.57: Reservations folder. Outbound booking taps auto-log a stub the
   // user can complete with a confirmation number when they return. Affiliate
   // partners never send booking data back, so this is the honest capture.
   const [locApprox, setLocApprox] = useState(false);
   const [feedRetry, setFeedRetry] = useState(0);
+  const pendingQRef = useRef(null);
   // ?q= arrivals carry two optional companions from guide pages (see
   // app/guides/[slug]/page.js appUrl): intent=place ("this query names a
   // specific POI — open its detail, do not treat it as a city") and near=
   // ("resolve it against the guide's region, not the visitor's location").
-  // Owned search does not need a map center. Waiting on center dropped every
-  // deep link when GPS was denied and /api/geo refused an out-of-Florida IP,
-  // so the box stayed empty and the Christmas poster stayed open.
-  // "?intent=place" is the old MODE flag. Any other intent value is the search.
-  useEffect(() => {
-    try { if (window.location.pathname === "/map") return; } catch (e) {}
-    let pending = null;
-    try { pending = landingSearchFromSearch(window.location.search); } catch (e) { pending = null; }
-    if (!pending) return;
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
-    submitSearch(pending.q, { placeIntent: pending.placeIntent, near: pending.near });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Captured together so the effect below hands submitSearch the whole intent.
+  useEffect(() => { try { const sp = new URLSearchParams(window.location.search); const qq = sp.get("q"); const it = (sp.get("intent") || "").trim();
+    // v7.13 (owner-reported, 2026-08-12: "our blog's buttons don't work — they
+    // throw you to the main page and do nothing"). Guides, culture pages and
+    // the SEO landings all send "/?intent=<keyword>" from their PRIMARY CTA —
+    // "Personalize these picks" — and this parser only ever read "?q=", so the
+    // app's own front door dropped the promise on the floor. "?intent=place" is
+    // the old MODE flag and keeps its meaning; any OTHER intent value is the
+    // search those pages meant to run.
+    if (qq && qq.trim()) pendingQRef.current = { q: qq.trim(), placeIntent: it === "place", near: (sp.get("near") || "").trim() || null };
+    else if (it && it !== "place") pendingQRef.current = { q: it, placeIntent: false, near: (sp.get("near") || "").trim() || null };
+  } catch (e) {} }, []);
+  useEffect(() => { if (!pendingQRef.current || !center) return; const pq = pendingQRef.current; pendingQRef.current = null; try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {} submitSearch(pq.q, { placeIntent: pq.placeIntent, near: pq.near }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [center]);
   // The landing URL's query string, captured during the FIRST RENDER — before
   // any effect can rewrite it.
   //
   // Found in browser verification 2026-08-04: the auto-show gate below used to
   // read window.location.search inside its own effect, and by then the query
-  // could already be gone. The ?q effect above clears the query string on
-  // mount, before later effects run. Result if this capture waited: a
-  // deep-link visitor got the mood gate anyway, because the effect saw a bare
-  // "/" and concluded there was no deep link. Same exposure for the
-  // paid/campaign check, whose utm params are read from the same string.
-  // Render runs before every effect, so capturing here is what makes "the
-  // landing URL" mean the URL the visitor actually landed on.
+  // could already be gone. The ?q strip two lines above fires as soon as
+  // `center` is known, and on a RETURNING device (a saved wf_center) that is
+  // the same commit — and it is declared EARLIER, so it runs first. Result: a
+  // deep-link visitor with a saved location got the mood gate anyway, because
+  // the effect saw a bare "/" and concluded there was no deep link. Same
+  // exposure for the paid/campaign check, whose utm params are read from the
+  // same string. Render runs before every effect, so capturing here is what
+  // makes "the landing URL" mean the URL the visitor actually landed on.
   const [introOpen, setIntroOpen] = useState(false);
   // How this open happened, read by IntroSheet's intro_shown: "timer" (the
   // 2-minute visible-time gate), "param" (?intro=1) or "manual" (Find my
@@ -5336,7 +4566,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, tasteVer, supabaseReady]);
+  }, [user, tasteVer]);
   function setConsent(v) { setPersonalize(v); try { setLocal("wf_personalize", v); } catch (e) {} if (v === "on") setTasteVer((n) => n + 1); }
   // v6.55: `val` may now be a single raw value OR an array of raw values —
   // the taste panel merges multiple raw Google tags onto one clean chip (see
@@ -5387,20 +4617,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (active && !(data && data.session && data.session.user)) {
         retryTimer = setTimeout(() => {
           if (!active) return;
-          supabase.auth.getSession().then(({ data: d2, error: d2Err }) => {
-            if (!active) return;
-            if (d2 && d2.session && d2.session.user) {
-              setUser(d2.session.user);
-            } else if (!d2Err) {
-              import("../lib/itinerarySync.js").then((m) => {
-                if (!active) return;
-                const isolated = m.ensureSignedOutTripIsolation(safeLocalStorage(), { authReady: true });
-                if (isolated !== null) {
-                  setTrips(isolated);
-                  setActiveTrip(null);
-                }
-              }).catch(() => {});
-            }
+          supabase.auth.getSession().then(({ data: d2 }) => {
+            if (active && d2 && d2.session && d2.session.user) setUser(d2.session.user);
           }).catch(() => {});
         }, 1200);
       }
@@ -5409,7 +4627,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       // v4.56 PROTECTED (check-auth.mjs): a reset-password email link lands the
       // user here with a recovery session. Open the set-new-password sheet.
-      if (_event === "PASSWORD_RECOVERY") { try { setRecoveryOpen(true); setAuthOpen(false, "recovery"); } catch (e) {} }
+      if (_event === "PASSWORD_RECOVERY") { try { setRecoveryOpen(true); setAuthOpen(false); } catch (e) {} }
       // ONLY AN EXPLICIT SIGN-OUT SIGNS THE UI OUT (owner-reported, 2026-08-07:
       // "I keep getting logged out while browsing"). This line used to hand
       // setUser a null whenever the event carried no session — which treats
@@ -5426,24 +4644,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       // always applies; the ONLY event allowed to clear one is SIGNED_OUT.
       if (session && session.user) setUser(session.user);
       else if (_event === "SIGNED_OUT") setUser(null);
-      // Group Vote sign-in resume: go back to the stored /group-plans path (same tab, validated).
-      try { if (session && session.user && (_event === "SIGNED_IN" || _event === "INITIAL_SESSION")) { const _ret = consumeAuthReturn(window.sessionStorage); if (_ret) window.location.assign(_ret); } } catch (e) {}
-      // Reserve concierge sign-in resume: a full page OAuth redirect forgets the restaurant, so reopen it (sessionStorage intent, 30 min).
-      try { if (session && session.user && (_event === "SIGNED_IN" || _event === "INITIAL_SESSION") && window.sessionStorage.getItem("wf_reserve_pending_v1")) import("../lib/reserveOpen.js").then((m) => m.resumeReserveIntent()).catch(() => {}); } catch (e) {}
-      try { if (session && session.user && typeof window !== "undefined" && window.__WF_NOTE_AUTH_USER) window.__WF_NOTE_AUTH_USER(session.user); } catch (e) {}
-      try { if (typeof window !== "undefined") captureOrQueue(window, "auth_event", { event: _event, hasSession: !!(session && session.user) }); } catch (e) {}
-      // THE ONLY place signup_completed / login_completed are emitted (lib/authJourney.js).
-      // Web Google OAuth is a full-page redirect, so no click handler survives to
-      // log it; the auth state change is the one moment every method passes through.
-      // logEventRef: this closure is created once, logEvent must be the latest render's.
-      try {
-        if (typeof window !== "undefined") {
-          loadAuthJourney().then((aj) => {
-            const _done = aj.runAuthTransition({ event: _event, session, now: Date.now(), local: safeLocalStorage(), sess: safeSessionStorage(), log: (n, pl, ex) => { if (logEventRef.current) logEventRef.current(n, pl, ex); } });
-            if (_done && _done.indexOf("signup") === 0) { try { noteExplodingSignup((...a) => logEventRef.current && logEventRef.current(...a)); } catch (e) {} }
-          }).catch(() => {});
-        }
-      } catch (e) {}
+      try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture("auth_event", { event: _event, hasSession: !!(session && session.user) }); } catch (e) {}
       try { if (session && session.user && typeof window !== "undefined" && window.posthog) window.posthog.identify(session.user.id); } catch (e) {}
       try { const _k = "wf_authlog"; const _a = JSON.parse(localStorage.getItem(_k) || "[]"); _a.push({ t: new Date().toISOString().slice(5, 19), e: _event, s: !!(session && session.user) }); localStorage.setItem(_k, JSON.stringify(_a.slice(-12))); } catch (e) {}
     });
@@ -5463,7 +4664,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     window.addEventListener("visibilitychange", revalidate);
     window.addEventListener("focus", revalidate);
     return () => { active = false; if (retryTimer) clearTimeout(retryTimer); window.removeEventListener("visibilitychange", revalidate); window.removeEventListener("focus", revalidate); if (sub && sub.subscription) sub.subscription.unsubscribe(); };
-  }, [supabaseReady]);
+  }, []);
 
   // v5.49: the single sign-in gate for every favorite-like persistence action
   // (save, like, dislike, hook-save, share-to-list, coupon-save, custom
@@ -5483,7 +4684,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   function requireAuth(msg) {
     if (user) return true;
     if (!authReady) return false;
-    setAuthOpen(true, "require_auth");
+    setAuthOpen(true);
     showToast(msg || "Sign up free — save your spots and sync them to every device.");
     return false;
   }
@@ -5504,7 +4705,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       // Let the save's own confirmation toast land first; then the offer.
       setTimeout(() => {
         try { logEvent("signup_offer_shown", null, { src }); } catch (e) {}
-        setAuthOpen(true, "save_offer");
+        setAuthOpen(true);
         showToast("Saved on this device — sign up free and it follows you to every device.");
       }, 1200);
     } catch (e) {}
@@ -5520,24 +4721,18 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   // v5.61 (audit P0): landing on a personal screen (Favorites/Itinerary) while
   // signed out — via nav tap, deep link (?go=favorites), or restore — pops the
-  // sign-in dialog unless the visitor has a locally saved guest trip in
-  // Itinerary (`hasLocalGuestTrip`), which stays usable on-device with a calm
-  // voluntary sign-in action.
-  const hasLocalGuestTrip = !user && Boolean(
-    (activeTrip && trips && trips[activeTrip] && Array.isArray(trips[activeTrip].items) && trips[activeTrip].items.length > 0) ||
-    Object.values(trips || {}).some((t) => t && Array.isArray(t.items) && t.items.length > 0)
-  );
+  // sign-in dialog. The screen content is already withheld (AuthWall renders
+  // instead); this makes the required next action immediate. Fires once auth
+  // has resolved, so a returning signed-in user is never prompted.
   useEffect(() => {
-    if (authReady && !user && AUTH_SCREENS.has(screen) && !(screen === "itinerary" && hasLocalGuestTrip)) setAuthOpen(true, "screen_gate");
+    if (authReady && !user && AUTH_SCREENS.has(screen)) setAuthOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, authReady, user, hasLocalGuestTrip]);
+  }, [screen, authReady, user]);
 
   // One-tap social sign-in. No email, no rate limits. Needs the provider enabled
   // in Supabase. Redirects out to Google/Apple and back to the app.
   async function signInWithProvider(provider) {
     if (!supabase) return;
-    try { logEvent("auth_method_clicked", null, { method: provider, mode: authMode }); } catch (e) {}
-    try { (await loadAuthJourney()).markAuthAttempt(window.sessionStorage, provider); } catch (e) {}
     try {
       if (provider === "apple" && isNative()) {
         const credential = await nativeAppleCredential();
@@ -5559,16 +4754,18 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           await supabase.auth.updateUser({ data: { full_name: fullName, given_name: givenName || null, family_name: familyName || null } });
         }
         if (data && data.session) {
+          try { logEvent("login_completed", null, { method: "apple_native" }); } catch (e) {}
           showToast("Signed in with Apple");
-          setAuthOpen(false, "success");
+          setAuthOpen(false);
         }
         return;
       }
       if (provider === "google" && isNative()) {
         const session = await nativeOAuthSignIn(supabase, "google");
         if (session) {
+          try { logEvent("login_completed", null, { method: "google_native" }); } catch (e) {}
           showToast("Signed in with Google");
-          setAuthOpen(false, "success");
+          setAuthOpen(false);
         }
         return;
       }
@@ -5579,7 +4776,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       showToast(e && e.message ? `Sign-in error: ${e.message}` : "Could not sign in");
     }
   }
-  // Email + password uses Supabase's standard signup and confirmation-email flow.
+  // Email + password. Works with no email sending at all if "Confirm email" is
+  // turned off in Supabase. Sign in for existing accounts, sign up for new ones.
   function fixEmailTypos(raw) {
     let e = String(raw || "").trim().toLowerCase();
     if (!e || e.indexOf("@") < 0) return null;
@@ -5588,67 +4786,56 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     e = e.replace(/@gmial\./, "@gmail.").replace(/@gamil\./, "@gmail.").replace(/@gnail\./, "@gmail.").replace(/@hotmial\./, "@hotmail.").replace(/@iclod\./, "@icloud.").replace(/@icoud\./, "@icloud.").replace(/@yahooo\./, "@yahoo.");
     return e !== before ? e : null;
   }
-  async function resendSignupConfirmation(email) {
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email,
-      options: { emailRedirectTo: CANON_ORIGIN },
-    });
-    return error;
-  }
-
   async function passwordAuth() {
     if (!supabase || !authEmail || !authPassword) return;
     const fixed = fixEmailTypos(authEmail);
     if (fixed) { setAuthEmail(fixed); showToast("Fixed a typo in your email \u2014 check it and tap again."); return; }
     setAuthSending(true);
-    try { logEvent("auth_method_clicked", null, { method: "password", mode: authMode }); } catch (e) {}
-    try { (await loadAuthJourney()).markAuthAttempt(window.sessionStorage, "password"); } catch (e) {}
     // Intent, not conversion. signup_started is analytics-only in GA4 and is
     // deliberately NOT an Ads conversion — submitting a form is not an account.
     if (authMode === "signup") { try { logEvent("signup_started"); } catch (e) {} }
     try {
-      const email = authEmail.trim();
-      const creds = { email, password: authPassword };
-      const res = authMode === "signup"
-        ? await supabase.auth.signUp({ ...creds, options: { emailRedirectTo: CANON_ORIGIN } })
+      const creds = { email: authEmail.trim(), password: authPassword };
+      // v5.05: signup goes through OUR server route (admin-created, email
+      // pre-confirmed) \u2014 live testing caught Supabase's mailer 500ing on
+      // "Error sending confirmation email", which silently blocked ALL
+      // signups. Server-side creation removes the email dependency entirely;
+      // the user is signed in with their password immediately after. If the
+      // route is unavailable (501), fall back to the classic email flow.
+      if (authMode === "signup") {
+        let viaRoute = false;
+        try {
+          const r = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(creds) });
+          if (r.status === 409) { setAuthMode("signin"); showToast("This email already has an account \u2014 sign in below."); setAuthSending(false); return; }
+          if (r.ok) viaRoute = true;
+          else if (r.status !== 501) { const d = await r.json().catch(() => ({})); showToast("Could not create account" + (d && d.error ? ": " + d.error : "")); setAuthSending(false); return; }
+        } catch (e) {}
+        if (viaRoute) {
+          const res = await supabase.auth.signInWithPassword(creds);
+          if (res.error) showToast("Account created \u2014 now sign in: " + res.error.message);
+          // A real account that is really signed in: the PRIMARY conversion.
+          else { try { logEvent("signup_completed", null, { method: "server_route" }); noteExplodingSignup(logEvent); } catch (e) {} showToast("Account created \u2014 you're signed in."); setAuthOpen(false); setAuthEmail(""); setAuthPassword(""); }
+          setAuthSending(false); return;
+        }
+      }
+      let res = authMode === "signup"
+        ? await supabase.auth.signUp(creds)
         : await supabase.auth.signInWithPassword(creds);
-
-      if (res.error) {
-        // A password alone must never confirm an email. Ask Supabase to send a
-        // fresh ownership-proof link, then leave the account unsigned-in.
-        if (authMode !== "signup" && /not confirmed/i.test(res.error.message || "")) {
-          const resendError = await resendSignupConfirmation(email);
-          showToast(resendError
-            ? "Please confirm your email, then try signing in again."
-            : "Please confirm your email. We sent a fresh confirmation link.");
-        } else {
-          showToast(`Sign-in error: ${res.error.message}`);
-        }
+      // v5.05: accounts created while the confirmation mailer was broken sit
+      // unconfirmed forever — confirm them server-side and retry once.
+      if (res.error && /not confirmed/i.test(res.error.message || "") && authMode !== "signup") {
+        try {
+          const cr = await fetch("/api/auth/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: creds.email }) });
+          if (cr.ok) res = await supabase.auth.signInWithPassword(creds);
+        } catch (e) {}
       }
-      // A session is the proof that Supabase completed the authentication flow.
-      // Only then is a signup counted as a completed conversion.
-      else if (res.data && res.data.session) {
-        // signup_completed / login_completed fire from onAuthStateChange, once, for every method.
-        showToast("Signed in");
-        setAuthOpen(false, "success");
-        setAuthEmail("");
-        setAuthPassword("");
-      }
-      // With email confirmation enabled, signUp deliberately returns a user but
-      // no session. The original confirmation email is already sent; resend one
-      // for an existing unconfirmed account without revealing whether it exists.
-      else if (authMode === "signup") {
-        if (res.data && res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) {
-          await resendSignupConfirmation(email);
-        }
-        showToast(isStandalone
-          ? "Check your email to confirm your account, then come back and sign in. The link opens Safari \u2014 that is normal."
-          : "Check your email to confirm your account, then sign in.");
-      }
-      else {
-        showToast("Sign-in did not create a session. Please try again.");
-      }
+      if (res.error) { showToast(`Sign-in error: ${res.error.message}`); }
+      // A session here means the credentials really worked. Only the signup
+      // branch is a conversion; an existing user signing in is not new business,
+      // so it stays analytics-only (login_completed).
+      else if (res.data && res.data.session) { try { logEvent(authMode === "signup" ? "signup_completed" : "login_completed", null, { method: "password" }); if (authMode === "signup") noteExplodingSignup(logEvent); } catch (e) {} showToast("Signed in"); setAuthOpen(false); setAuthEmail(""); setAuthPassword(""); }
+      else if (authMode === "signup" && res.data && res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) { setAuthMode("signin"); showToast("This email already has an account \u2014 sign in below."); }
+      else { showToast((isStandalone ? "Account created. Confirm from the email, then come back here and sign in with your password. The email link opens Safari, not this app \u2014 that is normal." : "Account created. Check your email to confirm, then sign in.")); }
     } catch (e) { showToast(e && e.message ? `Sign-in error: ${e.message}` : "Could not sign in"); }
     setAuthSending(false);
   }
@@ -5683,69 +4870,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   async function signOutUser() {
     if (!supabase) return;
     try { await supabase.auth.signOut(); } catch {}
-    try {
-      const { ensureSignedOutTripIsolation } = await import("../lib/itinerarySync.js");
-      const isolated = ensureSignedOutTripIsolation(localStorage, { authReady: true });
-      if (isolated !== null) {
-        setTrips(isolated);
-        setActiveTrip(null);
-      }
-    } catch {}
     setUser(null);
     showToast("Signed out");
-  }
-  // In-app account deletion (Apple guideline 5.1.1(v)). The actual server
-  // call + local storage cleanup lives in lib/accountDelete.js, imported
-  // lazily here so it never sits in the bundle for the near-total majority
-  // of sessions that never delete an account. Returns { ok, error? } so the
-  // confirm panel in Account.js can show its own inline error without
-  // duplicating this function's logic.
-  async function deleteAccountUser() {
-    if (!supabase || !user) return { ok: false, error: "You are not signed in." };
-    try {
-      const { deleteAccount } = await import("../lib/accountDelete.js");
-      const result = await deleteAccount({ supabase, user, deviceId: deviceId() });
-      if (result && result.ok) {
-        setUser(null);
-        // Deleted accounts must not keep contributing to the identified
-        // person's PostHog history from this device — reset() drops the
-        // identified distinct id and starts a fresh anonymous one, same as a
-        // sign-out on a shared device would want, but mandatory here since
-        // the identity itself no longer exists server side.
-        try { if (typeof window !== "undefined" && window.posthog) window.posthog.reset(); } catch (e) {}
-        // Mirror what the sign-in sync effect (above) sets FROM the same
-        // local storage keys lib/accountDelete.js just cleared \u2014 those keys
-        // are gone, so the in-memory state that mirrors them has to be reset
-        // too, or the UI would keep showing a deleted account's favorites
-        // until the next full reload.
-        try {
-          setLiked({});
-          setDisliked({});
-          setLikedItems({});
-          setDislikedItems({});
-          setSharedItems({});
-          setLists({ favorites: { id: "favorites", name: "Favorites", emoji: "\u2764\ufe0f", places: [] } });
-          setTrips({});
-        } catch (e) {}
-        setAccountOpen(false);
-        showToast("Your account was deleted");
-        return { ok: true };
-      }
-      const message = (result && result.error) || "Could not delete your account. Please try again.";
-      showToast(message);
-      return { ok: false, error: message };
-    } catch (e) {
-      const message = "Could not delete your account. Please try again.";
-      showToast(message);
-      return { ok: false, error: message };
-    }
   }
   async function wfShowDiag() {
     try {
       let msg = "URL params: " + (window.location.search || window.location.hash || "clean");
       try { const { data: _d } = await supabase.auth.getSession(); msg = "Session: " + (_d && _d.session ? "ACTIVE, token until " + new Date(_d.session.expires_at * 1000).toTimeString().slice(0, 8) : "NONE") + "\n" + msg; } catch (e) { msg = "Session: NONE (no client)\n" + msg; }
       msg += "\n\nAuth log (old\u2192new):\n" + (JSON.parse(localStorage.getItem("wf_authlog") || "[]").map((r) => r.t + "  " + r.e + (r.s ? " \u2713" : " \u2717")).join("\n") || "(empty)");
-      try { if (window.__wfPushToken) msg += "\nPush token: set"; } catch (e) {}
       alert("Wayfind " + BUILD_ID + "\n" + msg);
     } catch (e) {}
   }
@@ -5767,23 +4899,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         if (!cancelled && saved) {
           const remotePlaces = saved.map((r) => r.place).filter((p) => p && p.id);
           let favBase = []; try { favBase = JSON.parse(localStorage.getItem("wf_fav_base") || "[]"); } catch {}
-          const rec = reconcileIdsSafe(favBase, favPlaces.map((p) => p.id), remotePlaces.map((p) => p.id));
+          const rec = reconcileIds(favBase, favPlaces.map((p) => p.id), remotePlaces.map((p) => p.id));
           if (rec.deleteRemote.length) { try { await supabase.from("saved_places").delete().eq("user_id", user.id).eq("list_name", "Favorites").in("place_id", rec.deleteRemote); } catch {} }
           const pushSet = new Set(rec.pushUp);
           const toPush = favPlaces.filter((p) => pushSet.has(p.id));
           if (toPush.length) { try { await supabase.from("saved_places").upsert(toPush.map((p) => ({ user_id: user.id, place_id: p.id, place: p, list_name: "Favorites" })), { onConflict: "user_id,place_id,list_name", ignoreDuplicates: true }); } catch {} }
           const pool = {}; [...remotePlaces, ...favPlaces].forEach((p) => { if (p && p.id) pool[p.id] = p; });
+          const keptPlaces = rec.keep.map((id) => pool[id]).filter(Boolean);
           try { setLocal("wf_fav_base", JSON.stringify(rec.keep)); } catch {}
-          // In-flight merge: a favorite toggled during the awaits above is in
-          // prev but not in the snapshot (favPlaces) — keep it; one removed during
-          // them is in the snapshot but not prev — drop it. Base stays rec.keep so
-          // the next sync reconciles anything the race left on the server.
           setLists((prev) => {
             const fav = prev.favorites || { id: "favorites", name: "Favorites", emoji: "❤️", places: [] };
-            const curPlaces = (fav.places || []).filter((p) => p && p.id);
-            const curById = {}; curPlaces.forEach((p) => { curById[p.id] = p; });
-            const ids = mergeSinceSnapshot(favPlaces.map((p) => p.id), rec.keep, curPlaces.map((p) => p.id));
-            return { ...prev, favorites: { ...fav, places: ids.map((id) => curById[id] || pool[id]).filter(Boolean) } };
+            return { ...prev, favorites: { ...fav, places: keptPlaces } };
           });
         }
         // F1 (extended): likes / disliked / shared reconcile against a BASE snapshot
@@ -5791,12 +4917,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // this device's push-up (the old union-pull + unconditional re-push below did
         // exactly that). Each is an id-keyed item store {place,ts}; reconcileIds runs
         // the 3-way merge (lib/syncReconcile). rowPlace(r) -> the place object.
-        const reconcileColl = async ({ table, listName, storeKey, baseKey, setItems, setBool, boolKey, rows, rowPlace }) => {
+        const reconcileColl = async ({ table, listName, storeKey, baseKey, setItems, setBool, rows, rowPlace }) => {
           if (cancelled || !rows) return;
           let local = {}; try { local = JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch {}
           const remote = {}; rows.forEach((r) => { const p = rowPlace(r); if (p && p.id) remote[p.id] = p; });
           let base = []; try { base = JSON.parse(localStorage.getItem(baseKey) || "[]"); } catch {}
-          const rec = reconcileIdsSafe(base, Object.keys(local), Object.keys(remote));
+          const rec = reconcileIds(base, Object.keys(local), Object.keys(remote));
           if (rec.deleteRemote.length) {
             try { let q = supabase.from(table).delete().eq("user_id", user.id).in("place_id", rec.deleteRemote); if (listName) q = q.eq("list_name", listName); await q; } catch {}
           }
@@ -5804,32 +4930,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           if (toPush.length) {
             try { await supabase.from(table).upsert(toPush.map((p) => (listName ? { user_id: user.id, place_id: p.id, place: p, list_name: listName } : { user_id: user.id, place_id: p.id, place: p })), { onConflict: listName ? "user_id,place_id,list_name" : "user_id,place_id", ignoreDuplicates: true }); } catch {}
           }
-          // In-flight merge: re-read the store AFTER the awaits so a toggle made
-          // during them survives (added) or stays gone (removed).
-          let cur = {}; try { cur = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch {}
-          const mergedIds = mergeSinceSnapshot(Object.keys(local), rec.keep, Object.keys(cur));
           const next = {};
-          mergedIds.forEach((id, i) => { const entry = cur[id] || local[id] || (remote[id] ? { place: remote[id], ts: Date.now() - i } : null); if (entry) next[id] = entry; });
-          try { setLocal(storeKey, JSON.stringify(next)); setLocal(baseKey, JSON.stringify(rec.keep)); } catch {}
+          rec.keep.forEach((id, i) => { const entry = local[id] || (remote[id] ? { place: remote[id], ts: Date.now() - i } : null); if (entry) next[id] = entry; });
+          try { localStorage.setItem(storeKey, JSON.stringify(next)); setLocal(baseKey, JSON.stringify(rec.keep)); } catch {}
           if (!cancelled) {
             if (setItems) setItems(next);
-            if (setBool) {
-              const boolMap = Object.fromEntries(mergedIds.map((id) => [id, true]));
-              setBool(boolMap);
-              if (boolKey) { try { setLocal(boolKey, JSON.stringify(boolMap)); } catch {} }
-            }
+            if (setBool) setBool(Object.fromEntries(rec.keep.map((id) => [id, true])));
           }
         };
         const { data: likeRows } = await supabase.from("likes").select("place_id, place").eq("user_id", user.id);
-        await reconcileColl({ table: "likes", listName: null, storeKey: "wf_liked_items", baseKey: "wf_liked_base", setItems: setLikedItems, setBool: setLiked, boolKey: "wf_liked", rows: likeRows, rowPlace: (r) => (r.place && r.place.id ? r.place : (r.place_id ? { id: r.place_id } : null)) });
+        await reconcileColl({ table: "likes", listName: null, storeKey: "wf_liked_items", baseKey: "wf_liked_base", setItems: setLikedItems, setBool: setLiked, rows: likeRows, rowPlace: (r) => (r.place && r.place.id ? r.place : (r.place_id ? { id: r.place_id } : null)) });
         const { data: disRows } = await supabase.from("saved_places").select("place").eq("user_id", user.id).eq("list_name", "Disliked");
-        await reconcileColl({ table: "saved_places", listName: "Disliked", storeKey: "wf_disliked_items", baseKey: "wf_disliked_base", setItems: setDislikedItems, setBool: setDisliked, boolKey: "wf_disliked", rows: disRows, rowPlace: (r) => r.place });
+        await reconcileColl({ table: "saved_places", listName: "Disliked", storeKey: "wf_disliked_items", baseKey: "wf_disliked_base", setItems: setDislikedItems, setBool: null, rows: disRows, rowPlace: (r) => r.place });
         const { data: shrRows } = await supabase.from("saved_places").select("place").eq("user_id", user.id).eq("list_name", "Shared");
         await reconcileColl({ table: "saved_places", listName: "Shared", storeKey: "wf_shared_items", baseKey: "wf_shared_base", setItems: setSharedItems, setBool: null, rows: shrRows, rowPlace: (r) => r.place });
       } catch {}
     })();
     return () => { cancelled = true; };
-  }, [user, supabaseReady]);
+  }, [user]);
 
   // "Worth the Drive?" feature
   const [detailContext, setDetailContext] = useState(null); // theme that opened the detail ("drive", "gem", etc.)
@@ -5890,16 +5008,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!c || !c.id) return;
       svFolderUpsert("Coupons", { id: "coupon:" + c.id, name: (c.business ? c.business + " — " : "") + c.title, address: c.details || "", types: ["coupon"], rating: null, reviews: 0, lat: null, lng: null, _coupon: c });
     });
-  }, [user, savedCoupons, supabaseReady]);
+  }, [user, savedCoupons]);
   const [communityVotes, setCommunityVotes] = useState({});
   const [searchMode, setSearchMode] = useState(false);
-  const [searchFeed, setSearchFeed] = useState(null);
-  const [searchFeedQuery, setSearchFeedQuery] = useState("");
   const [searchLabel, setSearchLabel] = useState("");
   const galleryRef = useRef(null);
   function scrollGallery(dir) {
     const el = galleryRef.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth, behavior: "smooth" }); // one full-width photo per tap (owner 2026-11-18)
+    if (el) el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.85), behavior: "smooth" });
   }
 
   // ── Full-screen photo viewer paging (v6.43) ────────────────────────────────
@@ -5908,7 +5024,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // The viewer only ever knew one URL, so there was nothing to page through.
   // It now derives the same list the sheet gallery shows and moves within it
   // by swipe, arrow key, or the on-screen arrows.
-  const lightboxPhotos = detailGalleryPhotos(detail);
+  const lightboxPhotos = (detail && Array.isArray(detail.photos) && detail.photos.length)
+    ? detail.photos
+    : (detail && detail.photo ? [detail.photo] : []);
   const lightboxIndex = lightbox ? lightboxPhotos.indexOf(lightbox) : -1;
   // Wraps, so the last photo's "next" is the first — a dead-end arrow on a
   // full-screen viewer reads as broken.
@@ -5951,20 +5069,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
   }, [lightbox, lightboxIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pinch to zoom (owner 2026-11-18): two fingers, or a page already zoomed in,
-  // belong to the browser's zoom, never to photo paging.
-  const lightboxZoomed = () => typeof window !== "undefined" && !!window.visualViewport && window.visualViewport.scale > 1.01;
   function lightboxTouchStart(e) {
     const t = e.touches && e.touches[0];
     if (!t) return;
-    if (e.touches.length > 1 || lightboxZoomed()) { lbTouch.current = null; setLbDrag(0); return; }
     lbTouch.current = { x: t.clientX, y: t.clientY, axis: null };
   }
   function lightboxTouchMove(e) {
     const g = lbTouch.current;
     const t = e.touches && e.touches[0];
     if (!g || !t) return;
-    if (e.touches.length > 1) { lbTouch.current = null; setLbDrag(0); return; }
     const dx = t.clientX - g.x;
     const dy = t.clientY - g.y;
     // Lock the axis once past the noise floor so a diagonal drag does not
@@ -6000,18 +5113,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   // Detect viewport so desktop gets a wider, side-by-side layout.
-  // 2026-09-28 perf: store the BOOLEAN, not the pixel width. setVw(innerWidth)
-  // re-rendered this whole ~7.7k-line component on every resize event (every
-  // pixel of a desktop drag); a boolean only changes when the breakpoint is
-  // crossed, and React bails out on an identical primitive.
   const [vw, setVw] = useState(0);
   useEffect(() => {
-    const onR = () => setVw(window.innerWidth >= 900 ? 900 : 1);
+    const onR = () => setVw(window.innerWidth);
     onR();
-    window.addEventListener("resize", onR, { passive: true });
+    window.addEventListener("resize", onR);
     return () => window.removeEventListener("resize", onR);
   }, []);
   const isDesktop = vw >= 900;
+  const keyMissing = !process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
   function openSurprise() {
     setSurprisePick(null);
@@ -6064,70 +5174,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, 1000);
   }
   function rollDice() { try { logEvent("dice", null); } catch (e) {} setDiceChoose(true); }
-  useEffect(() => {
-    try { setLunchAttemptsUsed(lunchRevealCount(document.cookie, siteTodayStr())); } catch { setLunchAttemptsUsed(0); }
-  }, [menuSheet, user]);
-
-  // The endpoint is intentionally owned-inventory-only and already ranked by
-  // Wayfind. It also fails closed on missing menu editorial, because every
-  // revealed postcard promises a specific must-try order.
-  async function rollLunchPick() {
-    if (homeRolling) return;
-    if (!center) { showToast("Finding your location first"); return; }
-    if (!authReady) { showToast("Checking your lunch picks…"); return; }
-    const day = siteTodayStr();
-    const used = (() => { try { return lunchRevealCount(document.cookie, day); } catch { return lunchAttemptsUsed; } })();
-    const limit = lunchRevealLimit(!!user);
-    if (used >= limit) {
-      showToast(user ? "You've used both lunch picks for today" : "Sign in for one more lunch pick today");
-      return;
-    }
+  // In-place dice roll for the home Pick-for-me panel. Spins, lands on a random
+  // spot from the current feed, and pushes it onto a session roll history the
+  // user can scroll back through. Does not navigate away.
+  function rollHomePick(pool) {
+    const arr = (pool || []).filter(Boolean);
+    if (!arr.length) { showToast("Nothing to roll here yet"); return; }
     setHomeRolling(true);
     const faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
     const iv = setInterval(() => setHomeDiceFace(faces[Math.floor(Math.random() * 6)]), 90);
-    const started = Date.now();
-    let reveal = null;
-    const revealController = new AbortController();
-    const revealTimer = setTimeout(() => revealController.abort(new Error("lunch reveal deadline")), 10000);
-    try {
-      const authHeaders = await likesAuthHeaders(supabase);
-      const response = await fetch("/api/lunch-break", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...authHeaders },
-        body: JSON.stringify({
-          lat: center.lat,
-          lng: center.lng,
-          deviceId: deviceId(),
-          excludeIds: rollHistory.map((p) => p?.id).filter(Boolean).slice(0, 2),
-        }),
-        signal: revealController.signal,
-      });
-      const data = await response.json().catch(() => null);
-      reveal = { ok: response.ok, status: response.status, data };
-    } catch (e) {
-      reveal = { ok: false, status: 0, data: { error: "Lunch reveals are taking too long. Please try again." } };
-    } finally {
-      clearTimeout(revealTimer);
-    }
-    const remaining = Math.max(0, 900 - (Date.now() - started));
     setTimeout(() => {
       clearInterval(iv);
       setHomeDiceFace("🎲");
       setHomeRolling(false);
-      const allowance = reveal?.data?.allowance;
-      if (Number.isInteger(allowance?.used)) {
-        try { document.cookie = lunchRevealCookieValue(day, allowance.used, window.location.protocol === "https:"); } catch {}
-        setLunchAttemptsUsed(allowance.used);
-      }
-      if (reveal?.status === 429) {
-        showToast(user ? "You've used both lunch picks for today" : "Sign in for one more lunch pick today");
-        return;
-      }
-      const pick = reveal?.ok ? reveal.data?.place : null;
-      if (!pick) { showToast(reveal?.data?.error || "Lunch reveals are temporarily unavailable"); return; }
-      setRollHistory((h) => [pick, ...h.filter((x) => x && x.id !== pick.id)].slice(0, 8));
-      try { logEvent("lunch_city_reveal", pick, { attempt: allowance?.used || used + 1, signed_in: !!user, enforced: "server" }); } catch (e) {}
-    }, remaining);
+      const pick = arr[Math.floor(Math.random() * arr.length)];
+      if (pick) setRollHistory((h) => [pick, ...h.filter((x) => x && x.id !== pick.id)].slice(0, 8));
+    }, 900);
   }
   async function rollFor(spec) {
     setDiceChoose(false);
@@ -6352,14 +5414,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // tap into an Orlando detail sheet whose Viator links were Orlando products
   // ("Explore Orlando"). It now renders only inside the Orlando metro.
   const renderUniqueFinds = () => {
-    if (resolveMetro(locName) !== "orlando") return null;
+    if (Culture.resolveMetro(locName) !== "orlando") return null;
     return (
     <div style={{ margin: "14px 0 4px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: C.light }}>Unique finds near you</div>
         <div style={{ fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: ".5px", textTransform: "uppercase" }}>curated</div>
       </div>
-      <div style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 6, WebkitOverflowScrolling: "touch" }}>
+      <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6, WebkitOverflowScrolling: "touch" }}>
         {Gems.GEMS.map((g) => (
           <div key={g.key} onClick={() => openGemPlace(g)} role="button" tabIndex={0} onKeyDown={KB_CLICK} style={{ minWidth: 218, maxWidth: 218, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 13px", cursor: "pointer", flexShrink: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: C.light, lineHeight: 1.2 }}>{g.name}</div>
@@ -6377,13 +5439,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   // World Cup hero card. topSlot=true renders only on match days (fixed
   // knockout calendar); topSlot=false renders mid-feed on off days.
-  const renderWorldCupCard = (topSlot) => { const _w = Hol.worldCup(new Date()); if (!_w) return null;
-    // Same law as the holiday card, same module — "Where to watch near {loc}"
-    // is the same promise and needs the same evidence. See lib/promoLocation.js.
-    if (!locationPromoAllowed({ coverage: railsCoverage })) return null; if (Hol.worldCupDaysToNext(new Date()) > 2) return null; if (!!topSlot !== Hol.worldCupMatchToday(new Date())) return null; const _wc = Hol.themeFor(_w.key); const _wct = Hol.contentFor(_w.key, _w.name); return (
-                      <div className="wf-hol-cv" style={{ borderRadius: 18, padding: "18px 16px 16px", marginBottom: 12, background: _wc.grad, border: `1px solid ${_wc.border}`, boxShadow: "0 10px 28px rgba(0,0,0,.42)", position: "relative", overflow: "hidden" }}>
+  const renderWorldCupCard = (topSlot) => { const _w = Hol.worldCup(new Date()); if (!_w) return null; if (Hol.worldCupDaysToNext(new Date()) > 2) return null; if (!!topSlot !== Hol.worldCupMatchToday(new Date())) return null; const _wc = Hol.themeFor(_w.key); const _wct = Hol.contentFor(_w.key, _w.name); return (
+                      <div style={{ borderRadius: 18, padding: "18px 16px 16px", marginBottom: 12, background: _wc.grad, border: `1px solid ${_wc.border}`, boxShadow: "0 10px 28px rgba(0,0,0,.42)", position: "relative", overflow: "hidden" }}>
                       <button type="button" className="wf-holiday-open" onClick={() => openHoliday(_w)} aria-label={_wct.headline(locName)} style={{ position: "absolute", inset: 0, zIndex: 1, opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
-                      <style dangerouslySetInnerHTML={styleHtml("@keyframes wcJuggle{0%{transform:translateY(0) rotate(0deg);animation-timing-function:cubic-bezier(.17,.84,.44,1)}45%{transform:translateY(-26px) rotate(180deg);animation-timing-function:cubic-bezier(.55,0,.85,.36)}90%{transform:translateY(0) rotate(360deg)}100%{transform:translateY(0) rotate(360deg)}}@keyframes wcBob{0%,86%,100%{transform:translateY(0)}93%{transform:translateY(2px)}}@keyframes wcGlow{0%,100%{opacity:.5}50%{opacity:1}}")} />
+                      <style dangerouslySetInnerHTML={{ __html: "@keyframes wcJuggle{0%{transform:translateY(0) rotate(0deg);animation-timing-function:cubic-bezier(.17,.84,.44,1)}45%{transform:translateY(-26px) rotate(180deg);animation-timing-function:cubic-bezier(.55,0,.85,.36)}90%{transform:translateY(0) rotate(360deg)}100%{transform:translateY(0) rotate(360deg)}}@keyframes wcBob{0%,86%,100%{transform:translateY(0)}93%{transform:translateY(2px)}}@keyframes wcGlow{0%,100%{opacity:.5}50%{opacity:1}}" }} />
                       <span style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0px, rgba(255,255,255,.03) 26px, transparent 26px, transparent 52px)", pointerEvents: "none" }} />
                       <span aria-hidden="true" style={{ position: "absolute", right: 12, bottom: 6, width: 64, height: 116, pointerEvents: "none", opacity: .97 }}><span style={{ position: "absolute", left: 35, bottom: 72, fontSize: 15, animation: "wcJuggle 1.5s infinite" }}>⚽</span><picture><source type="image/avif" srcSet="/opt/wf-player-142.avif" /><source type="image/webp" srcSet="/opt/wf-player-142.webp" /><img src="/wf-player.png" alt="" draggable={false} loading="lazy" decoding="async" style={{ position: "absolute", left: 32, bottom: 0, height: 74, width: "auto", animation: "wcBob 1.5s infinite", filter: "drop-shadow(0 3px 8px rgba(0,0,0,.5))" }} /></picture></span>
                       
@@ -6407,222 +5466,27 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const url = CANON_ORIGIN;
     shareLink("Wayfind", url, () => { setShareCopied(true); setTimeout(() => setShareCopied(false), 1800); }, "Find great things to do near you with Wayfind", () => { try { logEvent("share", null, { kind: "app" }); } catch (e) {} });
   }
-  function pickCat(id) { categoryChosenRef.current = true; setCat(id); setSub("all"); setVibe("all"); setQuickFilter(null); setSearchMode(false); setSearchLabel(""); setScreen("explore"); }
+  function pickCat(id) { setCat(id); setSub("all"); setVibe("all"); setQuickFilter(null); setSearchMode(false); setSearchLabel(""); setScreen("explore"); }
   // Reset the scroll container to the top whenever the list the user is looking
   // at changes — category, sub-filter, vibe, sort, intent, distance, or screen.
   // Without this, changing a filter leaves you stranded mid-list looking at
   // different content.
-  // v8.41: ...UNLESS a deliberate landing is in flight. The nav's jump-to-results
-  // is triggered by the very setters this effect watches, so an unconditional
-  // zero here is the thing that cancelled it — see landingRef above. Stranding
-  // is still impossible: a landing always ends (settled, abandoned to the reader,
-  // or the 4s ceiling) and every path that does not land still resets.
-  useEffect(() => { try { if (scrollRef.current && !landingRef.current && !posRestore.current) scrollRef.current.scrollTo({ top: 0 }); } catch (e) {} setMapPreview(null); setEventPreview(null); setMapDrawer(false); }, [cat, sub, vibe, intent, searchRadius, screen, activeBadge]);
+  useEffect(() => { try { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0 }); } catch (e) {} setMapPreview(null); setEventPreview(null); setMapDrawer(false); }, [cat, sub, vibe, intent, searchRadius, screen, activeBadge]);
   // v6.08 (PR-C): when a place detail closes (back), restore the list scroll
   // position captured on open. The list stays mounted behind the sheet so its
   // items already exist; a double rAF waits for the close re-render. Keyed by
   // the list identity so switching lists never cross-restores.
   useEffect(() => {
     if (detail != null) return;
-    const key = screen + "|" + cat + "|" + sub + "|" + vibe;
     const s = scrollRestore.current;
-    if (!s || !scrollRef.current || s.key !== key) return;
+    if (!s || !scrollRef.current || s.key !== screen + "|" + cat + "|" + sub + "|" + vibe) return;
+    const top = s.top;
     scrollRestore.current = null;
-    return restoreBrowsePosition(scrollRef.current, s);
+    requestAnimationFrame(() => requestAnimationFrame(() => { try { if (scrollRef.current) scrollRef.current.scrollTop = top; } catch (e) {} }));
   }, [detail]);
-  // ══ v8.23.4 — DO NOT LOSE THE READER'S PLACE ═══════════════════════════
-  //
-  // Owner, 2026-08-19: "let's say the user click and goes to google maps, when
-  // they go back they go back to the start of the page and they have to go
-  // through the taxonomy all over again... there is nothing more annoying than
-  // losing your place in the site."
-  //
-  // THE MECHANISM THAT WAS SUPPOSED TO STOP THIS WAS HALF-BUILT. v6.08 captured
-  // the list scroll on detail-open into BOTH an in-memory ref and
-  // sessionStorage("wf_sc_<key>") — and only the ref was ever read back. A ref
-  // dies with the page. So the one path it protected was closing the detail
-  // sheet in-session; the moment the reader actually LEFT — Google Maps, a
-  // booking hop, any outbound tap — the surviving copy sat unread in
-  // sessionStorage and they came back to the top of a default tab.
-  //
-  // Scroll alone was never the whole loss either. The taxonomy IS the position:
-  // Night out > Speakeasy scrolled halfway down is four taps to rebuild, and
-  // none of screen/cat/browseCat/sub/vibe survived a reload.
-  //
-  // WHY sessionStorage AND NOT localStorage: this is "where I was a moment
-  // ago", not a preference. It must not resurrect a three-day-old tab state on
-  // a fresh visit, and the 30-minute ceiling below is a second belt on that.
-  const posRestore = useRef(null);
-  const cancelPositionRestore = useRef(null);
-  const posRead = useRef(false);
-  const browseReturn = useRef(null);
-  const activeEntryKey = useRef(null);
-  const positionWriter = useRef(null);
-  const writingPosition = useRef(false);
-  function captureBrowseReturn() {
-    if (!browseCat && scrollRef.current) browseReturn.current = browsePosition(scrollRef.current);
-  }
-  const [restoreVersion, setRestoreVersion] = useState(0);
-  function positionEntryKey() {
-    const h = window.history;
-    let key = h.state?.__wfPositionKey;
-    if (!key) {
-      key = Date.now().toString(36) + Math.random().toString(36).slice(2);
-      h.replaceState({ ...h.state, __wfPositionKey: key }, "");
-    }
-    activeEntryKey.current = key;
-    return key;
-  }
-  function readPosition() {
-    const key = positionEntryKey();
-    // A local of the same name on purpose: reading the storage global throws
-    // where site data is blocked, and no storage means no saved position.
-    const sessionStorage = safeSessionStorage();
-    if (!sessionStorage) return null;
-    const entryRaw = sessionStorage.getItem("wf_pos_entry_" + key);
-    const genericRaw = entryRaw ? null
-      : (["/", "/v8"].includes(window.location.pathname) && !window.location.search ? sessionStorage.getItem("wf_pos") : null);
-    const p = JSON.parse(entryRaw || genericRaw || "null");
-    if (!p || !p.ts || Date.now() - p.ts > 30 * 60000) {
-      sessionStorage.removeItem("wf_pos");
-      return null;
-    }
-    // THE MAP DEAD-END (reproduced on prod 2026-10-30, deterministic in a
-    // fresh tab): open /map, then go to gowayfind.com — you land back on /map,
-    // with the HOMEPAGE <title> still set. `wf_pos` is the GENERIC snapshot,
-    // not tied to a history entry, and it carried `screen: "map"`, so a fresh
-    // visit to "/" reopened the map and the address-bar sync effect rewrote
-    // the URL to /map. The map is the one screen that hides the global header
-    // (0 elements match a[href="/"]) and whose category chips and "Browse
-    // list" all keep you on it, so the only way out was a bottom-nav tab and
-    // then the logo. For 30 minutes, typing the site's own address could not
-    // reach the homepage.
-    //
-    // A generic restore is for the FEED's scroll position. It must not reopen
-    // a standalone screen; entry-keyed restores (a real Back navigation) are
-    // untouched and still return exactly where the user was.
-    return sanitizeRestoredPosition(p, !!genericRaw, SCREEN_PATH);
-  }
-  function applyPosition(p) {
-    if (!p) return false;
-    // Prepare storage before setters can remount a poster.
-    try {
-      if (p.poster) sessionStorage.setItem("wf_poster_position", JSON.stringify(p.poster));
-      else sessionStorage.removeItem("wf_poster_position");
-    } catch {}
-    posRestore.current = p;
-    browseReturn.current = p.browseReturn || null;
-    if (p.screen) setScreen(p.screen);
-    if (p.cat) setCat(p.cat);
-    if (p.browseCat !== undefined) setBrowseCat(p.browseCat);
-    if (p.sub) setSub(p.sub);
-    if (p.vibe) setVibe(p.vibe);
-    if (p.center && Number.isFinite(p.center.lat) && Number.isFinite(p.center.lng)) {
-      manualRef.current = true;
-      setCenter((prev) => prev?.lat === p.center.lat && prev?.lng === p.center.lng ? prev : p.center);
-      setLocName(p.locName || ""); setLocResolved(true);
-    }
-    if (p.searchMode && Array.isArray(p.searchPlaces)) setPlaces(p.searchPlaces);
-    for (const [key, setter] of Object.entries({ query: setQuery, intent: setIntent, sortBy: setSortBy,
-      searchRadius: setSearchRadius, quickFilter: setQuickFilter, searchMode: setSearchMode,
-      searchLabel: setSearchLabel, visibleCount: setVisibleCount, activeBadge: setActiveBadge,
-      moodPick: setMoodPick, eventCat: setEventCat, eventDate: setEventDate })) {
-      if (p[key] !== undefined) setter(p[key]);
-    }
-    window.dispatchEvent(new CustomEvent("wf:restore-browse", { detail: p }));
-    setRestoreVersion((v) => v + 1);
-    return true;
-  }
-  useEffect(() => {
-    if (posRead.current || initialPlaceId) return;
-    posRead.current = true;
-    try { applyPosition(readPosition()); } catch {}
-  }, []);
-  useEffect(() => {
-    const r = posRestore.current;
-    if (!r || !scrollRef.current) return undefined;
-    cancelPositionRestore.current?.();
-    const cancel = restoreBrowsePosition(scrollRef.current, r, () => {
-      if (posRestore.current === r) posRestore.current = null;
-    });
-    cancelPositionRestore.current = cancel;
-    return () => {
-      cancel();
-      if (cancelPositionRestore.current === cancel) cancelPositionRestore.current = null;
-    };
-  }, [screen, cat, browseCat, sub, vibe, restoreVersion]);
-  // The writer. On every taxonomy change, on a throttled scroll, and — the one
-  // that actually saves the Google Maps round trip — on pagehide, which fires
-  // when the browser is leaving THIS document, including for an outbound link.
-  // ONE scroller is recorded, because there is only one. v8.23.4 also stored a
-  // `win: window.scrollY` alongside it "in case the feed moves back to the
-  // window" — but in this shell window.scrollY is permanently 0 (the feed lives
-  // in div.wf-scrollarea, see v8.26), so that field saved 0 forever and its
-  // restore branch never once ran. A fallback that cannot fire is not
-  // resilience, it is a comment that lies. scripts/check-shell-scroll.mjs now
-  // fails the build on any new window.scroll* in the shell.
-  const posStateRef = useRef(null);
-  posStateRef.current = { center, locName, query, intent, sortBy, searchRadius, quickFilter,
-    searchLabel, visibleCount, activeBadge, moodPick, eventCat, eventDate, places };
-  useEffect(() => (scrollRef.current ? trackHorizontalScrolls(scrollRef.current) : undefined), []);
-  useEffect(() => {
-    if (initialPlaceId) return undefined;
-    const write = (entryOverride, preSnap) => {
-      if (writingPosition.current || posRestore.current || !scrollRef.current) return;
-      writingPosition.current = true;
-      try {
-        const { places, ...rest } = posStateRef.current;
-        const p = { screen, cat, browseCat, sub, vibe, searchMode, ...rest,
-          ...(preSnap || browsePosition(scrollRef.current)),
-          horizontal: preSnap?.horizontal || horizontalPositions(scrollRef.current),
-          searchPlaces: searchMode ? places : undefined, browseReturn: browseReturn.current,
-          poster: JSON.parse(sessionStorage.getItem("wf_poster_position") || "null"), ts: Date.now() };
-        sessionStorage.setItem("wf_pos", JSON.stringify(p));
-        sessionStorage.setItem("wf_pos_entry_" + (typeof entryOverride === "string" ? entryOverride : positionEntryKey()), JSON.stringify(p));
-      } catch {} finally { writingPosition.current = false; }
-    };
-    positionWriter.current = write;
-    const frame = requestAnimationFrame(() => write());
-    let timer;
-    const onScroll = () => { clearTimeout(timer); timer = setTimeout(() => write(), 150); };
-    const capture = (ev) => {
-      const t = ev && ev.target;
-      if (t && typeof t.closest === "function" && (t.closest(".wf-navtabs,.wf-dests") || !t.closest("a[href],.wf-place-card-open,.wf-holiday-open"))) return;
-      if (!scrollRef.current) { write(); return; }
-      const snap = browsePosition(scrollRef.current);
-      if (!browseCat) browseReturn.current = snap;
-      write(undefined, snap);
-    };
-    document.addEventListener("click", capture, true);
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    window.addEventListener("pagehide", write);
-    return () => {
-      cancelAnimationFrame(frame); clearTimeout(timer);
-      document.removeEventListener("click", capture, true);
-      document.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("pagehide", write);
-    };
-  }, [screen, cat, browseCat, sub, vibe, searchMode, restoreVersion]);
-  function closeBrowse() {
-    posRestore.current = browseReturn.current || { top: 0, horizontal: [] };
-    setBrowseCat(null); setMoodPick(null); setSub("all");
-    setRestoreVersion((v) => v + 1);
-  }
-
   // Reset the explore list back to 5 whenever a new result set loads or search mode flips.
-  // 2026-09-23 (fix round, item 3) — NOT while a "Wayfind 5 more spots"
-  // continuation just appended a page: loadMoreInventory's setPlaces(prev =>
-  // [...prev, ...add]) changes this SAME `places` array reference, retriggering
-  // this effect and collapsing the just-grown list straight back down to 5 —
-  // the visible symptom being "tap more spots, see 5 again". invAppendingRef
-  // is set (inside loadMoreInventory's own setPlaces updater) only when an
-  // append genuinely happened; consumed once, here, so every OTHER places
-  // change (a real category/location/search switch) still resets normally.
-  useEffect(() => {
-    if (invAppendingRef.current) { invAppendingRef.current = false; return; }
-    if (!posRestore.current) setVisibleCount(5);
-  }, [places, searchMode]);
-  function pickSub(id) { categoryChosenRef.current = true; setSub(id); setVibe("all"); try { logEvent("filter_changed", null, { cat, sub: id }); } catch (e) {} }
+  useEffect(() => { setVisibleCount(5); }, [places, searchMode]);
+  function pickSub(id) { setSub(id); setVibe("all"); try { logEvent("filter_changed", null, { cat, sub: id }); } catch (e) {} }
 
   // Signal functions — record engagement, drive personalised ranking, trigger sign-up.
   function recordSignal(p, action) {
@@ -6681,11 +5545,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (typeof window === "undefined" || window._wfVitals) return;
     window._wfVitals = true;
-    // Identify the page lifecycle and exact shipped code without changing the
-    // existing event population, sampling, consent or measurement history.
-    const vitalsPageRoute = safePagePath(window.location.pathname);
-    const vitalsPageStartedAt = Number.isFinite(window.performance?.timeOrigin)
-      ? new Date(window.performance.timeOrigin).toISOString() : null;
     import("web-vitals/attribution").then(({ onLCP, onCLS, onINP, onTTFB, onFCP }) => {
       // The ATTRIBUTION build. Same metrics, same event name, same base
       // properties as before (the command-center panel keeps reading them) —
@@ -6699,11 +5558,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const str = (v, n) => (v == null ? null : String(v).slice(0, n));
       const send = (m) => {
         try {
+          if (!window.posthog) return;
           const ctx = window.__WF_CTX || {};
           const a = m.attribution || {};
-          const props = { metric: m.name, value: Math.round(m.name === "CLS" ? m.value * 1000 : m.value), rating: m.rating, route: window.location.pathname, device: window.innerWidth < 768 ? "mobile" : "desktop", loc_permission: ctx.locPermission || "unknown", signed_in: !!ctx.signedIn, build: BUILD_ID,
-            release: process.env.NEXT_PUBLIC_WF_BUILD || null, metric_id: str(m.id, 100),
-            page_route: vitalsPageRoute, page_started_at: vitalsPageStartedAt };
+          const props = { metric: m.name, value: Math.round(m.name === "CLS" ? m.value * 1000 : m.value), rating: m.rating, route: window.location.pathname, device: window.innerWidth < 768 ? "mobile" : "desktop", loc_permission: ctx.locPermission || "unknown", signed_in: !!ctx.signedIn, build: BUILD_ID };
           if (m.name === "LCP") {
             // the four sub-parts sum to LCP — they say whether to fix the server,
             // the discovery of the image, its download, or the render that follows.
@@ -6726,34 +5584,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             props.inp_presentation = num(a.presentationDelay);
             props.inp_load_state = str(a.loadState, 40);
           }
-          // Pre-ready queue: FCP/TTFB (and a fast LCP) resolve before the
-          // idle-booted SDK exists; a raw capture here dropped them.
-          captureOrQueue(window, "web_vitals", props);
+          window.posthog.capture("web_vitals", props);
         } catch (e) {}
       };
       [onLCP, onCLS, onINP, onTTFB, onFCP].forEach((f) => { try { f(send); } catch (e) {} });
     }).catch(() => {});
   }, []);
   useEffect(() => { try { window.__WF_CTX = { signedIn: !!user, locPermission: deviceLoc ? "granted" : locApprox ? "ip-fallback" : "pending" }; } catch (e) {} }, [user, deviceLoc, locApprox]);
-  // Screen views: this app switches screens via state, not URLs, so PostHog
-  // page autocapture misses them. Wait for the lazy first-party writer and
-  // emit to every sink once; firing on mount and replaying at readiness would
-  // repair Supabase by double-counting the same view in PostHog and Google.
-  useEffect(() => {
-    if (!supabaseReady) return;
-    try { logEvent("screen_view", null, { screen }); } catch (e) {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, supabaseReady]);
+  // Screen views: this app switches screens via state, not URLs, so PostHog page autocapture misses them.
+  useEffect(() => { try { logEvent("screen_view", null, { screen }); } catch (e) {} }, [screen]);
   function logEvent(action, place, extra) {
     try { if (place && place.type) tasteBump(place); } catch (e) {}
-    // Heart rewards (lib/heartRewards.js): before the owner/bot analytics skip, so everyone sees them.
-    rewardForEvent(action, place, extra);
-    if (skipOwnerOrBotAnalytics(user)) return;
     const _exp = (() => { try { return experimentProps(); } catch (e) { return {}; } })();
-    // Pre-ready queue, not raw window.posthog: a share-link landing logs
-    // share_open and detail_open in the first ~2s, before the idle-booted SDK
-    // exists — those were silently dropped (Supabase had them, PostHog never).
-    try { if (typeof window !== "undefined") captureOrQueue(window, action, Object.assign({ place_id: (place && place.id) || (extra && extra.place_id) || null, place_name: (place && place.name) || null }, extra || {}, _exp)); } catch (e0) {}
+    try { if (typeof window !== "undefined" && window.posthog) window.posthog.capture(action, Object.assign({ place_id: (place && place.id) || (extra && extra.place_id) || null, place_name: (place && place.name) || null }, extra || {}, _exp)); } catch (e0) {}
     // Mirror to GA4 / Google Ads. One product action => one PostHog event (above)
     // and at most one Google event (here); forwardToGoogle dedupes and decides
     // on its own whether the action is worth an Ads conversion at all.
@@ -6763,20 +5606,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         place_name: (place && place.name) || null,
       }, extra || {}, attributionParams(), _exp));
     } catch (e1) {}
-    // Mirror to the Meta pixel (Lead / ViewContent / AddToWishlist /
-    // CompleteRegistration); forwardToMeta maps, dedupes and skips the rest.
-    try {
-      forwardToMeta(action, Object.assign({
-        place_id: (place && place.id) || (extra && extra.place_id) || null,
-        place_name: (place && place.name) || null,
-      }, extra || {}, _exp));
-    } catch (e1b) {}
     // Session-scoped milestones — the PRIMARY metric (activated sessions).
     // Fires at most one first_intent and one session_activated per session.
     // Strictly additive: no existing event name, payload, or history changes.
     try { noteSessionProgress(action, Object.assign({}, extra || {}, attributionParams(), _exp)); } catch (e2) {}
     try {
-      if (!supabase) return false;
+      if (!supabase) return;
       const row = {
         action,
         place_id: (place && place.id) || (extra && extra.place_id) || null,
@@ -6785,8 +5620,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         user_id: user ? user.id : null,
         meta: extra || null,
       };
-      return supabase.from("events").insert(row).then(({ error }) => !error, () => false);
-    } catch (e) { return false; }
+      supabase.from("events").insert(row).then(() => {}, () => {});
+    } catch (e) {}
   }
   // Auto folders (Liked / Disliked / Shared). Saved on the server for signed-in users via saved_places reserved names; likes also use the existing likes table.
   function svFolderUpsert(listName, p) {
@@ -6803,37 +5638,27 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     try { setLocal("wf_shared_items", JSON.stringify(next)); } catch {}
     svFolderUpsert("Shared", p);
   }
-  // THE OWNER'S LIKE — ONE STORE, EVERY SURFACE (lib/curatorPicks.js).
-  // A tap is sequenced per place; the store shows the optimistic pick only
-  // when the server already told this session it is the owner, re-reads the
-  // verdict FRESH (fresh=1, both route caches skipped) once the write settles,
-  // and ignores any answer that belongs to an older tap. Every list below then
-  // re-applies the pick through stampOwnerPick (curation effect), and each
-  // surface re-ranks from its own active sort. The client cannot mint: the
-  // verdict is the server's owner map.
-  // GLOBAL LIKE RULE 2c (docs/proposals/global-like-rule.md): a failed
-  // signed-in save rolls the thumbs back to exactly how they were and says
-  // so — never a silent failure. `prior` = the four maps before the tap.
-  function watchLikeWrite(writePromise, prior) {
-    if (!writePromise) return;
-    Promise.resolve(writePromise).then((res) => {
-      if (!res || !res.error) return;
-      setLiked(prior.liked); setDisliked(prior.disliked);
-      setLikedItems(prior.likedItems); setDislikedItems(prior.dislikedItems);
-      try { setLocal("wf_liked", JSON.stringify(prior.liked)); setLocal("wf_disliked", JSON.stringify(prior.disliked)); setLocal("wf_liked_items", JSON.stringify(prior.likedItems)); setLocal("wf_disliked_items", JSON.stringify(prior.dislikedItems)); } catch {}
-      showToast("Couldn't save that — check your connection and try again.");
-    }, () => {});
+  // Curator Boost real-time chip: after a like/unlike write LANDS, refetch the
+  // server's ownerPick for THIS place (cache-busting fresh=1) and patch it into
+  // the visible feed so the OWNER sees the chip appear/disappear within ~1s. The
+  // client never learns or decides owner status — it renders whatever ownerPick
+  // the server returns. Chip ONLY: wfScore/rank are untouched, so nothing re-sorts
+  // mid-scroll (the 50x ranking effect lands on the next feed load, by design).
+  async function refreshOwnerPick(placeId) {
+    if (!placeId) return;
+    try {
+      const r = await fetch("/api/signals/likes?ids=" + encodeURIComponent(placeId) + "&fresh=1");
+      if (!r.ok) return;
+      const d = await r.json();
+      const ownerPick = !!(d && d.owner && d.owner[placeId]);
+      const patch = (cur) => (cur || []).map((pl) => (pl && pl.id === placeId ? { ...pl, _members: { ...(pl._members || { authors: 0, warnAuthors: 0 }), ownerPick } } : pl));
+      setPlaces(patch);
+      setExpPlaces(patch);
+    } catch (e) {}
   }
-  function refreshOwnerPick(placeId, writePromise, on, prior) {
-    if (!placeId || !writePromise) return;
-    // Optimistic pick in THIS turn; the reconcile path loads on first tap.
-    const seq = beginCuratorToggle(placeId, on);
-    import("../lib/curatorPicksWrite.js").then((m) => m.trackCuratorWrite(placeId, on, writePromise, curatorHeaders, prior, seq), () => {});
-  }
-  function toggleLike(e, p, extra) {
+  function toggleLike(e, p) {
     e.stopPropagation();
     const wasLiked = !!liked[p.id];
-    const nowLiked = !wasLiked;
     const nextLiked = { ...liked }; const nextDis = { ...disliked };
     const nextLikedItems = { ...likedItems }; const nextDisItems = { ...dislikedItems };
     if (wasLiked) { delete nextLiked[p.id]; delete nextLikedItems[p.id]; }
@@ -6841,33 +5666,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       nextLiked[p.id] = true; delete nextDis[p.id];
       nextLikedItems[p.id] = { place: p, ts: Date.now() }; delete nextDisItems[p.id];
       recordSignal(p, "like");
-      logEvent("like", p, extra);
+      logEvent("like", p);
     }
-    // Toggle-off fires the SAME PostHog event name with on:false (GLOBAL
-    // LIKE RULE: every like/unlike/dislike/undislike is measured; no second
-    // event name is invented). place=null keeps the taste bump out of it.
-    if (wasLiked) { try { logEvent("like", null, { place_id: p.id, on: false }); } catch {} }
     setLiked(nextLiked); setDisliked(nextDis);
     setLikedItems(nextLikedItems); setDislikedItems(nextDisItems);
-    try { setLocal("wf_liked", JSON.stringify(nextLiked)); setLocal("wf_disliked", JSON.stringify(nextDis)); setLocal("wf_liked_items", JSON.stringify(nextLikedItems)); setLocal("wf_disliked_items", JSON.stringify(nextDisItems)); } catch {}
-    // The store stamps the optimistic pick in the same turn for a session the
-    // server marked as the owner, then reconciles after the write settles.
+    try { localStorage.setItem("wf_liked", JSON.stringify(nextLiked)); localStorage.setItem("wf_disliked", JSON.stringify(nextDis)); localStorage.setItem("wf_liked_items", JSON.stringify(nextLikedItems)); setLocal("wf_disliked_items", JSON.stringify(nextDisItems)); } catch {}
     if (supabase && user) {
-      const priorMaps = { liked, disliked, likedItems, dislikedItems };
       if (wasLiked) {
-        const w = supabase.from("likes").delete().eq("user_id", user.id).eq("place_id", p.id);
-        refreshOwnerPick(p.id, w, false, true);
-        watchLikeWrite(w, priorMaps);
+        supabase.from("likes").delete().eq("user_id", user.id).eq("place_id", p.id).then(() => refreshOwnerPick(p.id), () => {});
       } else {
-        const w = supabase.from("likes").upsert({ user_id: user.id, place_id: p.id, place: p }, { onConflict: "user_id,place_id" });
-        refreshOwnerPick(p.id, w, true, false);
-        watchLikeWrite(w, priorMaps);
+        supabase.from("likes").upsert({ user_id: user.id, place_id: p.id, place: p }, { onConflict: "user_id,place_id" }).then(() => refreshOwnerPick(p.id), () => {});
         svFolderDelete("Disliked", p.id);
       }
     }
     if (!wasLiked) { showToast("Added to your taste"); offerAccountAfterSave("like"); }
   }
-  function toggleDislike(e, p, extra) {
+  function toggleDislike(e, p) {
     e.stopPropagation();
     const wasDis = !!disliked[p.id];
     const nextLiked = { ...liked }; const nextDis = { ...disliked };
@@ -6876,14 +5690,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     else {
       nextDis[p.id] = true; delete nextLiked[p.id];
       nextDisItems[p.id] = { place: p, ts: Date.now() }; delete nextLikedItems[p.id];
-      recordSignal(p, "dislike"); logEvent("dislike", p, extra);
+      recordSignal(p, "dislike"); logEvent("dislike", p);
       svFolderUpsert("Disliked", p);
-      if (supabase && user) { const w = supabase.from("likes").delete().eq("user_id", user.id).eq("place_id", p.id); refreshOwnerPick(p.id, w, false, !!liked[p.id]); watchLikeWrite(w, { liked, disliked, likedItems, dislikedItems }); }
+      if (supabase && user) supabase.from("likes").delete().eq("user_id", user.id).eq("place_id", p.id).then(() => {}, () => {});
     }
     setLiked(nextLiked); setDisliked(nextDis);
     setLikedItems(nextLikedItems); setDislikedItems(nextDisItems);
-    try { setLocal("wf_liked", JSON.stringify(nextLiked)); setLocal("wf_disliked", JSON.stringify(nextDis)); setLocal("wf_liked_items", JSON.stringify(nextLikedItems)); setLocal("wf_disliked_items", JSON.stringify(nextDisItems)); } catch {}
-    if (wasDis) { try { logEvent("dislike", null, { place_id: p.id, on: false }); } catch {} }
+    try { localStorage.setItem("wf_liked", JSON.stringify(nextLiked)); localStorage.setItem("wf_disliked", JSON.stringify(nextDis)); localStorage.setItem("wf_liked_items", JSON.stringify(nextLikedItems)); setLocal("wf_disliked_items", JSON.stringify(nextDisItems)); } catch {}
     if (!wasDis) showToast("Got it — fewer places like this");
   }
   function toggleHookLike(hookId) {
@@ -6980,7 +5793,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const q = detail.name + (placeCity ? " " + placeCity : "");
     let cancelled = false;
     setViaTours((m) => ({ ...m, [detail.id]: { loading: true, items: [] } }));
-    fetch("/api/viator/tours?q=" + encodeURIComponent(q) + "&name=" + encodeURIComponent(detail.name) + "&kind=" + encodeURIComponent(placeKind(detail) || "") + "&placeId=" + encodeURIComponent(detail.id) + "&count=3&region=" + encodeURIComponent((() => { try { const _m = resolveMetro(locName); return [placeCity, _m && CULTURE_TITLES[_m] ? CULTURE_TITLES[_m] : ""].filter(Boolean).join(","); } catch { return placeCity || ""; } })()))
+    fetch("/api/viator/tours?q=" + encodeURIComponent(q) + "&name=" + encodeURIComponent(detail.name) + "&kind=" + encodeURIComponent(placeKind(detail) || "") + "&placeId=" + encodeURIComponent(detail.id) + "&count=3&region=" + encodeURIComponent((() => { try { const _m = Culture.resolveMetro(locName); return [placeCity, _m && Culture.CULTURE[_m] ? Culture.CULTURE[_m].title : ""].filter(Boolean).join(","); } catch { return placeCity || ""; } })()))
       .then((r) => r.json())
       .then((d) => { if (!cancelled) setViaTours((m) => ({ ...m, [detail.id]: { loading: false, items: (d && d.items) || [] } })); })
       .catch(() => { if (!cancelled) setViaTours((m) => ({ ...m, [detail.id]: { loading: false, items: [] } })); });
@@ -7025,12 +5838,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   // Open a place: pull deep data (cached), then run the AI grounded in it.
   async function openDetail(p, context) {
-    const detailRequest = ++detailOpenRequestRef.current;
     try { sessionStorage.setItem("wf_value_seen", "1"); } catch (e) {} // v5.37: opening a place = value delivered
     // v4.86: a Foursquare-sourced place upgrades to its Google twin on open
     // when one exists (reviews, hours, photos come along); otherwise it
     // renders honestly from the Foursquare data it arrived with.
-    if (p && !p._ownedSearchOnly && typeof p.id === "string" && /^(fsq|osm|ridb):/.test(p.id)) {
+    if (p && typeof p.id === "string" && /^(fsq|osm|ridb):/.test(p.id)) {
       try {
         const up = await findPlace(p.name, { lat: p.lat, lng: p.lng });
         if (up && up.id && up.lat != null) {
@@ -7039,23 +5851,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         }
       } catch (e) {}
     }
-    if (detailRequest !== detailOpenRequestRef.current) return;
-    try { if (detailOpenGateRef.current.shouldEmit(p && p.id)) { const _aud = {}; experienceBadges(p, null, 99, _aud); logEvent("detail_open", p, { identity: _aud.identity || null, blocked: (_aud.blocked || []).length, ctx: typeof context === "string" ? context : null, ...(p?._searchId ? { search_id: p._searchId } : {}) }); } } catch (e) {}
+    try { const _aud = {}; experienceBadges(p, null, 99, _aud); logEvent("detail_open", p, { identity: _aud.identity || null, blocked: (_aud.blocked || []).length, ctx: typeof context === "string" ? context : null }); } catch (e) {}
     // v6.08 (PR-C): remember where we were in the list so back returns here, not to the top.
-    try { if (scrollRef.current) { const _k = screen + "|" + cat + "|" + sub + "|" + vibe; scrollRestore.current = { key: _k, ...browsePosition(scrollRef.current) }; } } catch (e) {}
+    try { if (scrollRef.current) { const _k = screen + "|" + cat + "|" + sub + "|" + vibe; const _t = scrollRef.current.scrollTop; scrollRestore.current = { key: _k, top: _t }; sessionStorage.setItem("wf_sc_" + _k, String(_t)); } } catch (e) {}
     setDetail(p);
-    setDetail(attachOfficialScoreReceipt({ ...p }, locName));
-    // /p/{id} and any card that skipped withMemberSignal still show the raw
-    // score until this overlay lands. Same function as the list path.
-    fetchMemberSignals(supabase, [p]).then((sig) => {
-      if (!sig) return;
-      const next = withMemberSignal([p], sig)[0];
-      if (!next || next.id !== p.id) return;
-      setDetail((cur) => (cur && cur.id === p.id ? attachOfficialScoreReceipt(withSignalFields(cur, next), locName) : cur));
-      const patch = (cur) => (cur || []).map((pl) => (pl && pl.id === p.id ? withSignalFields(pl, next) : pl));
-      setPlaces(patch);
-      setExpPlaces(patch);
-    }).catch(() => {});
     setDetailContext(context || null);
     recordSignal(p, "open"); // implicit engagement signal
     try { if (OFFERS[p.id]) logEvent("offer_impression", p, { offer_id: OFFERS[p.id].id }); } catch (e) {}
@@ -7076,11 +5875,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let extra = detailCache.current[p.id];
     if (extra === undefined) {
       setDetailExtra(null);
-      // Free search must remain free through opening its result. Reuse known
-      // detail data, but a cache miss never starts paid enrichment here.
-      extra = p._ownedSearchOnly
-        ? { ok: false, editorial: null, reviews: [], hours: null, phone: null, website: null, _resolved: true, reason: "not_in_library" }
-        : await fetchPlaceDetail(p.id);
+      extra = await fetchPlaceDetail(p.id);
       // v6.31: never cache a bare null — that leaves the sheet stuck on
       // "Loading hours…" forever (null reads as "still fetching"). A resolved
       // sentinel settles the sheet into "Hours not listed" (or the search-time
@@ -7094,11 +5889,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       // retries.
       if (extra.ok) detailCache.current[p.id] = extra;
     }
-    if (detailRequest !== detailOpenRequestRef.current) return;
     setDetailExtra(extra);
     if (extra && extra.ok) {
-      const { mergeHealedPlacePhotos } = await import("../lib/detailHero");
-      if (detailRequest !== detailOpenRequestRef.current) return;
       setDetail((cur) => {
         if (!cur || cur.id !== p.id) return cur;
         return mergeHealedPlacePhotos(cur, extra);
@@ -7220,27 +6012,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     } catch (e) {}
   }
   const blurbsInFlight = useRef(new Set());
-  // Ids /api/known-for was already asked about (or is being asked right now) — the
-  // dedupe for fetchKnownFor, so the sorted-slice effect never re-requests an id.
-  const knownForAsked = useRef(new Set());
-  // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS (see loadBlurbs). Fails soft: on any
-  // failure the ids are released for a retry and the existing line stays.
-  async function fetchKnownFor(allIds) {
-    const ids = (allIds || []).filter((id) => id && !knownForAsked.current.has(id)).slice(0, 40);
-    if (!ids.length) return;
-    ids.forEach((id) => knownForAsked.current.add(id));
-    try {
-      const kr = await fetch("/api/known-for", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids }),
-      });
-      const kd = await kr.json();
-      if (kd && kd.lines && typeof kd.lines === "object" && Object.keys(kd.lines).length) {
-        setBlurbs((prev) => ({ ...prev, ...kd.lines }));
-        try { setCachedLines(kd.lines); } catch (e) {}
-      }
-    } catch (e) { ids.forEach((id) => knownForAsked.current.delete(id)); }
-  }
   async function loadBlurbs(list) {
     loadOffers(list);
     if (!Array.isArray(list) || !list.length) { setBlurbs({}); return; }
@@ -7248,12 +6019,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     //    no Google call, no AI call. Repeat searches of the same area are free.
     const seeded = {};
     list.forEach((p) => { const c = getCachedLine(p.id); if (c) seeded[p.id] = c; });
-    // 2026-10-06 (richer cards): an inventory row already CARRIES its researched
-    // description (mapInventoryRow -> _invEditorial), so seed it synchronously, no
-    // round trip. It beats a cached GENERATED summary (object) but never a cached
-    // researched string; the verified/card hooks below overwrite it (same map, merged
-    // after). The 24-char floor is the route's own "a fragment is not a line".
-    list.forEach((p) => { const e = p && p._invEditorial; if (e && e.length >= 24 && (!seeded[p.id] || typeof seeded[p.id] === "object")) seeded[p.id] = e; });
     // MERGE, never replace — six sections share this map, and a late caller
     // used to wipe every other section's lines mid-screen.
     setBlurbs((prev) => ({ ...prev, ...seeded }));
@@ -7268,58 +6033,64 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     //
     // Fails soft on purpose — if the lookup degrades the existing line stays. A
     // card must never LOSE text it already had because a lookup blinked.
-    fetchKnownFor(list.map((p) => p.id).filter(Boolean).slice(0, 40));
-    // 2. cacheOnly CARD_SUMMARY for the same id set as known-for (up to 40),
-    //    not just the top 3. Food > Cafés rank 4+ with a 30-day hook were blank
-    //    while a neighbor with wf_editorial showed copy — that hides a sourced
-    //    hook, it is not the empty-slot law. cacheOnly never generates, so this
-    //    path does not pay Places details or invent a sentence. Known-for still
-    //    wins: we only fill ids that do not already have a line.
-    const need = list.filter((p) => p && p.id && !seeded[p.id] && !blurbsInFlight.current.has(p.id)).slice(0, 40);
+    (async () => {
+      try {
+        const ids = list.map((p) => p.id).filter(Boolean).slice(0, 40);
+        if (!ids.length) return;
+        const kr = await fetch("/api/known-for", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        const kd = await kr.json();
+        if (kd && kd.lines && typeof kd.lines === "object" && Object.keys(kd.lines).length) {
+          setBlurbs((prev) => ({ ...prev, ...kd.lines }));
+          try { setCachedLines(kd.lines); } catch (e) {}
+        }
+      } catch (e) {}
+    })();
+    // 2. Only fetch + generate for places NOT already cached AND not already
+    //    being generated by an overlapping caller, capped to the top few.
+    //    A warm area adds nothing; a brand-new area pays once, then caches.
+    const need = list.filter((p) => !seeded[p.id] && !blurbsInFlight.current.has(p.id)).slice(0, 3);
     if (!need.length) return;
     need.forEach((p) => blurbsInFlight.current.add(p.id));
     try {
-      // /api/blurbs slices `places` to 20 before the cache read. Chunk so the
-      // tail of a café list is not silently dropped.
-      const BLURB_BATCH = 20;
-      for (let i = 0; i < need.length; i += BLURB_BATCH) {
-        const batch = need.slice(i, i + BLURB_BATCH);
-        try {
-          const res = await fetch("/api/blurbs", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            // v6.63 cacheOnly: RENDER PATH. Reads the shared 30-day pool only —
-            // a cold area falls back to no line rather than generating while
-            // the user waits. check-no-llm-in-render-path walks every client
-            // caller for this flag.
-            body: JSON.stringify({
-              cacheOnly: true,
-              city: locName,
-              places: batch.map((p) => ({ id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews })),
-            }),
-          });
-          const data = await res.json();
-          if (data && data.blurbs && typeof data.blurbs === "object") {
-            const cleaned = stripMdMap(data.blurbs);
-            setBlurbs((prev) => {
-              const next = { ...prev };
-              for (const id of Object.keys(cleaned)) {
-                if (!next[id] && cleaned[id]) next[id] = cleaned[id];
-              }
-              return next;
-            });
-            try { setCachedLines(data.blurbs); } catch (e) {}
-          }
-        } catch {}
+    const enriched = await Promise.all(need.map(async (p) => {
+      let extra = detailCache.current[p.id];
+      if (extra === undefined) {
+        try { extra = await fetchPlaceDetail(p.id); } catch { extra = null; }
+        // v6.74: same rule as openDetail — only a successful fetch is cacheable.
+        // This path feeds the blurb model's reviewText, so caching a failure here
+        // taught the model "no reviews" for the rest of the session.
+        if (extra && extra.ok) detailCache.current[p.id] = extra;
       }
+      const reviewText = extra && Array.isArray(extra.reviews) ? extra.reviews.slice(0, 4).map((r) => (r.text || "").slice(0, 300)).filter(Boolean) : [];
+      HINTS[p.id] = (((extra && extra.editorial) || "") + " " + reviewText.join(" ")).toLowerCase();
+      return { id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews, price: p.price, labels: p.labels, reviewText, editorial: (extra && extra.editorial) || "" };
+    }));
+    try {
+      const res = await fetch("/api/blurbs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        // v6.63 cacheOnly: RENDER PATH. Reads the shared 30-day pool only — a
+        // cold area falls back to no line rather than generating while the user
+        // waits. This caller was MISSED on the first pass and found by
+        // check-no-llm-in-render-path, which is why that guard walks every
+        // client component instead of trusting one known call site.
+        body: JSON.stringify({ cacheOnly: true, city: locName, places: enriched }),
+      });
+      const data = await res.json();
+      if (data && data.blurbs && typeof data.blurbs === "object") {
+        setBlurbs((prev) => ({ ...prev, ...stripMdMap(data.blurbs) }));
+        setCachedLines(data.blurbs);
+      }
+    } catch {}
     } finally { need.forEach((p) => blurbsInFlight.current.delete(p.id)); }
   }
   async function loadInsight(p, extra) {
-    const detailRequest = detailOpenRequestRef.current;
     if (insightCache.current[p.id]) { setInsight(insightCache.current[p.id]); setInsightLoading(false); return; }
     const cached = getCachedInsight(p.id);
     if (cached) { insightCache.current[p.id] = cached; setInsight(cached); setInsightLoading(false); return; }
-    if (p._ownedSearchOnly) { setInsight({ unavailable: true, reason: "not_in_library" }); setInsightLoading(false); return; }
     setInsight(null);
     setInsightLoading(true);
     try {
@@ -7346,22 +6117,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const detailFailed = !!(extra && extra.ok === false);
       if (!detailFailed) insightCache.current[p.id] = data;
       if (data && !data.error && !data.unavailable && !detailFailed) setCachedInsight(p.id, data);
-      if (detailRequest === detailOpenRequestRef.current) setInsight(data);
+      setInsight(data);
     } catch {
-      if (detailRequest === detailOpenRequestRef.current) setInsight({ error: true });
+      setInsight({ error: true });
     } finally {
-      if (detailRequest === detailOpenRequestRef.current) setInsightLoading(false);
+      setInsightLoading(false);
     }
   }
   // The heavier insight (themes, more tips, must-try). Only ever runs when the
   // user expands a place, so most opens never pay for it. Cached 30 days.
   async function loadFullInsight(p, extra) {
     if (!p) return;
-    const detailRequest = detailOpenRequestRef.current;
     if (insightFullCache.current[p.id]) { setInsightFull(insightFullCache.current[p.id]); return; }
     const cached = getCachedInsight(p.id + "::full");
     if (cached) { insightFullCache.current[p.id] = cached; setInsightFull(cached); return; }
-    if (p._ownedSearchOnly) { setInsightFull({ unavailable: true, reason: "not_in_library" }); setInsightFullLoading(false); return; }
     setInsightFullLoading(true);
     try {
       const res = await fetch("/api/insight", {
@@ -7382,11 +6151,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const detailFailedFull = !!(extra && extra.ok === false);
       if (!detailFailedFull) insightFullCache.current[p.id] = data;
       if (data && !data.error && !data.unavailable && !detailFailedFull) setCachedInsight(p.id + "::full", data);
-      if (detailRequest === detailOpenRequestRef.current) setInsightFull(data);
+      setInsightFull(data);
     } catch {
-      if (detailRequest === detailOpenRequestRef.current) setInsightFull({ error: true });
+      setInsightFull({ error: true });
     } finally {
-      if (detailRequest === detailOpenRequestRef.current) setInsightFullLoading(false);
+      setInsightFullLoading(false);
     }
   }
 
@@ -7401,141 +6170,51 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     let params;
     try { params = new URLSearchParams(window.location.search); } catch { return; }
-    // v8.14 / v8.28: /p/{id} Back must restore the previous Wayfind surface
-    // (rail / homepage / guide / intent), not trap the reader on the place
-    // route after the sheet closes. placeRouteBackPlan is the callable
-    // contract — same-origin referrer leaves the route; a leftover
-    // ?action=like share with nowhere to go closes onto "/".
-    const backPlan = placeRouteBackPlan({
-      pathname: window.location.pathname,
-      search: window.location.search,
-      referrer: typeof document !== "undefined" ? document.referrer : "",
-      origin: window.location.origin,
-    });
-    placeRouteReturnRef.current = backPlan.leavePlaceRoute;
-    placeActionHomeRef.current = backPlan.replaceHomeOnClose;
+    // v8.14 (owner: a blog reader who taps a place card must be able to
+    // "close and go back to the blog"). When /p/{id} was entered FROM one of
+    // our own guide pages, remember it — the detail-close popstate handler
+    // below consumes this once and backs the reader out to the guide instead
+    // of stranding them on the app shell they never chose to visit. Referrer
+    // only, same-origin only, guides only: any other entry (share link, SERP,
+    // direct) behaves exactly as before.
+    try {
+      if (initialPlaceId && document.referrer) {
+        const ref = new URL(document.referrer);
+        if (ref.origin === window.location.origin && ref.pathname.startsWith("/guides/")) guideReturnRef.current = true;
+      }
+    } catch (e) {}
     const listStr = params.get("list");
     const pathId = (window.location.pathname.match(/^\/p\/([^/]+)/) || [])[1];
     const placeId = params.get("place") || initialPlaceId || (pathId ? decodeURIComponent(pathId) : null);
     const requestedAction = params.get("action") || initialPlaceAction;
     const placeAction = ["save", "like", "dislike"].includes(requestedAction) ? requestedAction : null;
-    // automated (webdriver / crawler UA) -> no prompt, no write, no save event;
-    // anyone else -> a one-tap confirmation. Never auto-applied (owner rule:
-    // a GET, link preview or crawler visit must never change saved state).
-    const linkPlan = planDeepLinkAction({ action: placeAction, userAgent: navigator.userAgent, webdriver: navigator.webdriver });
-    // Strip ?place= and ?action=like|dislike|save. Like is a signal, not a
-    // page — leaving action=like in the address bar re-opens the sheet as
-    // the only UI on refresh. Never collapse /p/{id} to "/" here; Back does
-    // that via placeRouteBackPlan when it should.
-    if (((params.get("place") && params.get("go") !== "map" && window.location.pathname !== "/map")) || backPlan.stripAction || placeAction) {
-      try {
-        const _sp = new URLSearchParams(window.location.search);
-        _sp.delete("place");
-        _sp.delete("action");
-        const _qs = _sp.toString();
-        window.history.replaceState({}, "", window.location.pathname + (_qs ? "?" + _qs : ""));
-      } catch (e) {}
-    }
+    // Strip ?place= from the query. Never collapse /p/{id} to "/".
+    if (params.get("place")) { try { const _sp = new URLSearchParams(window.location.search); _sp.delete("place"); _sp.delete("action"); const _qs = _sp.toString(); window.history.replaceState({}, "", window.location.pathname + (_qs ? "?" + _qs : "")); } catch (e) {} }
     if (listStr) {
-      import("../lib/itineraryShare.js").then((m) => {
-        if (listStr.indexOf("wftrip1.") === 0) {
-          const trip = m.decodeItineraryShare(listStr);
-          if (trip && trip.items && trip.items.length) {
-            setSharedItinerary(trip);
-            setSharedList(null);
-            setScreen("shared");
-            logEvent("share_open", null, { kind: "itinerary", n: trip.items.length });
-            markShareOpen();
-          }
-          return;
-        }
-        const pl = m.decodeList(listStr);
-        if (pl && pl.length) { setSharedList(pl); setSharedItinerary(null); setScreen("shared"); logEvent("share_open", null, { kind: "list", n: pl.length }); markShareOpen(); }
-      }).catch(() => {});
+      const pl = decodeList(listStr);
+      if (pl && pl.length) { setSharedList(pl); setScreen("shared"); logEvent("share_open", null, { kind: "list", n: pl.length }); markShareOpen(); }
     } else if (placeId) {
-      // The effect re-runs on supabaseReady: share_open is one landing, claimed once like the action.
-      if (placeActionGateRef.current.claim(placeId, "share_open")) {
-        logEvent("share_open", null, { kind: "place", place_id: placeId, ...(placeAction ? deepLinkEventProps(linkPlan.trafficClass, placeAction) : null) });
-        markShareOpen();
-      }
+      logEvent("share_open", null, { kind: "place", place_id: placeId });
+      markShareOpen();
       (async () => {
         const p = await fetchPlaceById(placeId);
         if (p) {
-          let opened = p;
-          try {
-            const sig = await fetchMemberSignals(supabase, [p]);
-            if (sig) opened = withMemberSignal([p], sig)[0] || p;
-          } catch (e) {}
-          if (placeAction && placeActionGateRef.current.claim(opened.id, placeAction)) {
-            // ONE proposal per landing (the gate spans the supabaseReady re-run).
-            // Nothing is written here: applyLinkAction runs only from
-            // confirmLinkAction, on a trusted tap of the prompt.
-            if (linkPlan.prompt) setLinkActionPrompt({ place: opened, action: placeAction });
-          }
-          openDetail(opened);
-          // The address bar keeps the place's name (lib/placeLinkName.js), so a
-          // link shared from the browser or copied previews with the name.
-          try {
-            const named = placePathWithName(window.location.pathname, window.location.search, opened);
-            if (named) window.history.replaceState(window.history.state, "", named + (window.location.hash || ""));
-          } catch (e) {}
-        } else {
-          // No sheet will ever open over the feed: release it (INP deferral).
-          if (shouldReleaseFeed({ placeOpenSettled: true })) setFeedReleased(true);
+          if (placeAction === "save") quickSaveFavorite(p);
+          else if (placeAction === "like") toggleLike({ stopPropagation() {} }, p);
+          else if (placeAction === "dislike") toggleDislike({ stopPropagation() {} }, p);
+          openDetail(p);
         }
-      })().catch((e) => {
-        setFeedReleased(true);
-        throw e; // same unhandled-rejection visibility as before this wrapper
-      });
+      })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabaseReady]);
-
-  // INP: release the deferred feed once the visitor leaves the place sheet or
-  // changes screen. Runs only while deferred; never re-defers.
-  useEffect(() => {
-    if (feedReleased) return;
-    if (detail) feedDetailWasOpenRef.current = true;
-    if (shouldReleaseFeed({ detailOpen: !!detail, detailWasOpen: feedDetailWasOpenRef.current, screen })) setFeedReleased(true);
-    if (detail) return;
-    // Fail-safe: a sheet that never opens must not leave an empty page.
-    const feedFailSafe = setTimeout(() => setFeedReleased(true), FEED_DEFERRAL_MAX_WAIT_MS);
-    return () => clearTimeout(feedFailSafe);
-  }, [detail, screen, feedReleased]);
+  }, []);
 
   // Part 4 measurement: count one "session" per tab (share_rate denominator) and
-  // fire "share_return" if a shared-card visitor is back within 7 days. Wait for
-  // the lazy Supabase client: running this only on mount used to mark wf_sess
-  // before logEvent had a client, suppressing every retry and reporting zero
-  // sessions beside real active devices. A rejected insert gets two bounded
-  // retries; markSessionStart writes the duplicate guard only after success.
+  // fire "share_return" if a shared-card visitor is back within 7 days. Both are
+  // guarded/no-op-safe; `share` and `share_open` are already logged elsewhere.
   useEffect(() => {
-    if (!supabaseReady) return;
-    const stopSessionRecording = startSessionRecording(true, logEvent);
-    try { checkShareReturn(logEvent); } catch (e) {}
-    return stopSessionRecording;
+    try { markSessionStart(logEvent); checkShareReturn(logEvent); } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabaseReady]);
-  // A card with no wired handler saves/likes through lib/cardActions, which
-  // writes the same keys this shell persists wholesale. It announces each write
-  // as a DELTA; fold it into state with functional updaters so it composes with
-  // anything already queued, instead of the next persist erasing it. (A storage
-  // re-read here would drop a queued-but-uncommitted home save the same way.)
-  // Locked by scripts/test-card-store-coherence.mjs.
-  useEffect(() => {
-    const onStoreChange = (ev) => {
-      const d = ev && ev.detail;
-      if (!d || !d.id) return;
-      if (d.kind === "save") setLists((prev) => applyFavoritesChange(prev, d));
-      else if (d.kind === "like" || d.kind === "dislike") {
-        setLiked((prev) => applyReactionChange("liked", prev, d));
-        setDisliked((prev) => applyReactionChange("disliked", prev, d));
-        setLikedItems((prev) => applyReactionChange("likedItems", prev, d));
-        setDislikedItems((prev) => applyReactionChange("dislikedItems", prev, d));
-      }
-    };
-    try { window.addEventListener(STORE_CHANGE_EVENT, onStoreChange); } catch (e) {}
-    return () => { try { window.removeEventListener(STORE_CHANGE_EVENT, onStoreChange); } catch (e) {} };
   }, []);
   const listsHydrated = useRef(false);
   useEffect(() => {
@@ -7546,136 +6225,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [lists]);
 
   // Trip planner store: load once on mount, then persist on every change.
-  // Cloud sync is a second writer behind itinerary_v2 + itinerary_sync. With
-  // the flags off this stays the browser store it has always been.
   useEffect(() => {
-    let owned = false;
-    try {
-      owned = !!localStorage.getItem("wayfind_trips_owner");
-      if (!owned) {
-        const raw = localStorage.getItem("wayfind_trips");
-        if (raw) setTrips(JSON.parse(raw) || {});
-      }
-    } catch {}
-    if (owned) return undefined;
-    let cancel = false;
-    import("../lib/trips.js").then((m) => {
-      if (cancel) return;
-      try {
-        const store = safeLocalStorage();
-        if (!store || store.getItem("wayfind_trips_owner")) return;
-        const merged = m.readMergedTripStores(store);
-        if (merged && Object.keys(merged).length) setTrips(merged);
-      } catch {}
-    }).catch(() => {});
-    return () => { cancel = true; };
+    try { const raw = localStorage.getItem("wayfind_trips"); if (raw) setTrips(JSON.parse(raw) || {}); } catch {}
   }, []);
   const tripsHydrated = useRef(false);
   useEffect(() => {
     if (!tripsHydrated.current) { tripsHydrated.current = true; return; }
     try { setLocal("wayfind_trips", JSON.stringify(trips)); } catch {}
   }, [trips]);
-  useEffect(() => {
-    const onPlannerCommit = (e) => {
-      const d = (e && e.detail) || {};
-      if (d.nextTrips && typeof d.nextTrips === "object") setTrips(d.nextTrips);
-      if (d.tripKey !== undefined) setActiveTrip(d.tripKey);
-      if (d.openItinerary) setScreen("itinerary");
-      if (d.toast) showToast(d.toast);
-    };
-    window.addEventListener("wf:planner-commit", onPlannerCommit);
-    return () => window.removeEventListener("wf:planner-commit", onPlannerCommit);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    try {
-      window.__wfPlannerContext = {
-        screen,
-        activePlace: detail || null,
-        activeTrip: activeTrip && trips && trips[activeTrip] ? trips[activeTrip] : null,
-      };
-      window.dispatchEvent(new Event("wf:planner-context"));
-    } catch {}
-  }, [screen, detail, activeTrip, trips]);
-  useEffect(() => {
-    const sess = safeSessionStorage();
-    if (!sess) return;
-    try {
-      const city = locName && !/^this map area$/i.test(locName) ? String(locName).split(",")[0].trim().slice(0, 40) : "";
-      const date = typeof eventDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(eventDate) ? eventDate : "";
-      const q = String(query || "").trim().slice(0, 80);
-      sess.setItem("wf_planner_browse_v1", JSON.stringify({
-        city,
-        date,
-        query: q,
-        screen: screen || "",
-        path: window.location.pathname,
-        at: Date.now(),
-      }));
-    } catch {}
-  }, [locName, eventDate, query, screen]);
-  useEffect(() => {
-    let stop = false;
-    const read = () => { if (!stop) { try { const next = readItineraryFlags(window.posthog); setItineraryFlags((prev) => nextItineraryFlags(prev, next)); } catch (e) {} } };
-    read();
-    let unsub = null;
-    try { if (window.posthog && typeof window.posthog.onFeatureFlags === "function") unsub = window.posthog.onFeatureFlags(read); } catch (e) {}
-    const timer = setInterval(read, 1000);
-    const done = setTimeout(() => clearInterval(timer), 20000);
-    return () => { stop = true; clearInterval(timer); clearTimeout(done); if (typeof unsub === "function") { try { unsub(); } catch (e) {} } };
-  }, []);
-  const itinerarySyncReady = useRef(false);
-  const itinerarySyncKeys = useRef([]);
-  const itinerarySkipPush = useRef(false);
-  useEffect(() => {
-    itinerarySyncReady.current = false;
-    itinerarySyncKeys.current = [];
-    if (user && user.id) {
-      try {
-        const owner = localStorage.getItem("wayfind_trips_owner");
-        if (!owner || owner === String(user.id)) {
-          const raw = localStorage.getItem("wayfind_trips");
-          if (raw) setTrips(JSON.parse(raw) || {});
-          const userId = String(user.id);
-          import("../lib/trips.js").then((m) => {
-            try {
-              const store = safeLocalStorage();
-              if (!store) return;
-              const ownerNow = store.getItem("wayfind_trips_owner");
-              if (ownerNow && ownerNow !== userId) return;
-              const merged = m.readMergedTripStores(store);
-              if (merged && Object.keys(merged).length) setTrips(merged);
-            } catch {}
-          }).catch(() => {});
-        }
-      } catch {}
-    }
-  }, [user && user.id]);
-  useEffect(() => {
-    if (!itineraryFlags.sync || !user || !supabase) return undefined;
-    let cancelled = false;
-    import("../lib/itinerarySync.js").then((m) => m.syncOwnerTrips({
-      supabase, userId: user.id, storage: safeLocalStorage(), isCancelled: () => cancelled,
-      setTrips, syncReadyRef: itinerarySyncReady, syncKeysRef: itinerarySyncKeys, skipPushRef: itinerarySkipPush, logEvent,
-    })).catch(() => {});
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user && user.id, itineraryFlags.sync, !!supabase]);
-  useEffect(() => {
-    if (!itineraryFlags.sync || !user || !supabase || !itinerarySyncReady.current) return undefined;
-    if (itinerarySkipPush.current) { itinerarySkipPush.current = false; return undefined; }
-    const snapshot = trips;
-    const prev = itinerarySyncKeys.current;
-    const handle = setTimeout(() => {
-      import("../lib/itinerarySync.js").then((syncMod) => syncMod.pushTrips(supabase, user.id, snapshot, prev)).then((ok) => {
-        if (ok) itinerarySyncKeys.current = Object.keys(snapshot || {});
-      }).catch(() => {});
-    }, 700);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trips, itineraryFlags.sync, user && user.id, !!supabase]);
 
   useEffect(() => {
+    if (keyMissing) return;
     let gotGPS = false;
     // IP fallback (works on desktop with no GPS). Applied only if GPS hasn't
     // already set a location, and never overrides a manual search.
@@ -7684,41 +6244,26 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       try {
         const r = await fetch("/api/geo", { cache: "no-store" });
         const d = await r.json();
-        // One decision for the pin and the name. An ok answer inside Florida
-        // replaces the seed. ok:false (no headers, or outside Florida) adopts
-        // the Parrish seed instead of leaving center null, which is what
-        // stranded /?q= before submitSearch could run.
-        const adopted = (!gotGPS && !manualRef.current && isSeedCenter(centerRef.current))
-          ? centerAfterGeoDecision({
-            ok: !!(d && d.ok),
-            lat: d && d.lat,
-            lng: d && d.lng,
-            name: d && d.name,
-            gotGPS,
-            manual: manualRef.current,
-            current: centerRef.current,
-          })
-          : null;
-        if (adopted) {
-          if (adopted.device) setDeviceLoc((prev) => prev || adopted.center);
+        if (d && d.ok && !gotGPS && !manualRef.current) {
+          const c = { lat: d.lat, lng: d.lng };
+          setDeviceLoc((prev) => prev || c);
+          setCenter((prev) => (isSeedCenter(prev) ? c : prev));
           setLocResolved(true);
-          setCenter((prev) => nextCenter(prev, adopted.center));
+          if (d.name) setLocName((prev) => prev || d.name);
         }
       } catch (e) {}
     };
     // Give GPS a head start; if it hasn't answered in 2.5s, use IP so the page
     // isn't stuck empty. GPS, if it later resolves, still wins via the handler.
     const ipTimer = setTimeout(ipFallback, 2500);
-    let cancelLocation;
     if (navigator.geolocation) {
-      cancelLocation = startLandingLocation(navigator, initialPlaceId, () => navigator.geolocation.getCurrentPosition(
+      navigator.geolocation.getCurrentPosition(
         async (pos) => {
           gotGPS = true;
           clearTimeout(ipTimer);
           try { setLocApprox(false); } catch (e) {}
           const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setDeviceLoc(c);
-          deviceLocAtRef.current = Date.now();
           if (manualRef.current) return;
           // STABILITY (owner 2026-08-07: "every refresh I get something different,
           // it switches back and forth"). Desktop geolocation is IP/Wi-Fi based and
@@ -7732,8 +6277,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try {
             const raw = localStorage.getItem("wf_center");
             const saved = raw ? JSON.parse(raw) : null;
-            // v9.0.1 — same rule as the manual hydration: no timestamp, no trust.
-            savedOk = storedPinFresh(saved);
+            savedOk = !!(saved && isFinite(saved.lat) && isFinite(saved.lng) && (!saved.ts || Date.now() - saved.ts < 6 * 3600 * 1000));
             if (raw && !savedOk) localStorage.removeItem("wf_center");
             // v8.17 (owner: "make sure we get the user exact location as soon
             // as they land on the page") RECONCILED with the 2026-08-07
@@ -7749,7 +6293,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               const dLng = (saved.lng - c.lng) * 69 * Math.cos((c.lat * Math.PI) / 180);
               const movedMi = Math.sqrt(dLat * dLat + dLng * dLng);
               if (movedMi <= 2) {
-                setCenter((prev) => nextCenter(prev, { lat: saved.lat, lng: saved.lng }));
+                setCenter({ lat: saved.lat, lng: saved.lng });
                 setLocResolved(true);
                 if (saved.loc) setLocName((prev) => prev || saved.loc);
                 return;
@@ -7758,12 +6302,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             }
           } catch (e) {}
           const name = await reverseGeocode(c.lat, c.lng);
-          // The reverse geocode takes ~1s. A city the reader picked while it
-          // was in flight wins: the fix above was checked against manualRef
-          // BEFORE the await, so re-check it after (a late GPS answer used to
-          // load Tampa's feed over a just-picked St. Petersburg).
-          if (manualRef.current) return;
-          setCenter((prev) => nextCenter(prev, c));
+          setCenter(c);
           setLocResolved(true);
           setLocName(name);
         },
@@ -7773,17 +6312,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // recenterToMe() runs. The 8s timeout and IP fallback are unchanged,
         // so a denied prompt or slow GPS still resolves the page.
         { enableHighAccuracy: true, timeout: 8000 }
-      ));
+      );
     } else {
       ipFallback();
     }
-    return () => { cancelLocation?.(); clearTimeout(ipTimer); };
+    return () => clearTimeout(ipTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
-    if (!q || searchMode) return;
+    if (keyMissing || !q || searchMode) return;
     let cancelled = false;
     // Debounce: rapid category/filter switching fires searches that still bill even
     // when abandoned. Wait 300ms so only the final selection actually searches.
@@ -7808,59 +6347,36 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // the richer owned-hotel endpoint; every other category pulls rows from
         // wf_inventory via the free inv=1 serve, then maps name/photo/wfScore/
         // distance BEFORE the rows ever meet a PlaceCard.
-        const _invAll = async (m, offset = 0) => {
+        const _invAll = async (m) => {
           try {
             if (cat === "hotels") {
               const hr = await fetch(`/api/hotels?lat=${center.lat}&lng=${center.lng}&limit=40`);
               const hj = await hr.json();
-              // The hotels endpoint has no offset/paging contract of its own;
-              // a stale hasMore from a prior category must not survive the tab
-              // switch (loadMoreInventory also guards on cat/sub, but belt +
-              // suspenders costs one line).
-              // 2026-09-23 (fix round, item 6b) — this effect's own `cancelled`
-              // flag guards the write: a category/location change already
-              // re-runs this effect and can flip `cancelled` true WHILE this
-              // fetch is still in flight (hotels has no abort of its own), and
-              // a write that lands after that point would overwrite the NEW
-              // effect's fresh invMoreRef meta with this stale one's.
-              if (!cancelled) invMoreRef.current = { hasMore: false, offset: 0, cat, sub, m, centerKey: `${center.lat},${center.lng}` };
               return Array.isArray(hj.hotels) ? hj.hotels : [];
             }
-            // v8.49 — SEND THE CHIP. Without `sub` this asks for the whole
-            // category and gets the top 40 BY SCORE, then the chip filter runs
-            // on the client — so a narrow chip competes against every
-            // restaurant in the metro for those 40 slots and loses. Measured
-            // near Parrish: 0 of the top 50 food rows are cafés, which is
-            // exactly why Food > Cafés rendered "Nothing here right now" while
-            // 111 admissible cafés sat in inventory 17 miles away.
-            const r = await fetch(`/api/places/search?q=inventory&lat=${center.lat.toFixed(4)}&lng=${center.lng.toFixed(4)}&radius=${m}&n=400&cat=${encodeURIComponent(cat)}&inv=1${sub && sub !== "all" ? `&sub=${encodeURIComponent(sub)}` : ""}&schema=${INV_LIST_SCHEMA}${offset ? `&offset=${offset}` : ""}`);
-            // 2026-09-23 (fix round, item 5) — a FAILED read (the route now
-            // answers 503 + no-store rather than a cacheable {places:[]}) must
-            // count as a failure, not a quiet "nothing here". Before this, a
-            // non-2xx response's body was still `{places:[]}`-shaped and read
-            // exactly like a real empty category.
-            if (!r.ok) {
-              _fetchErrs++;
-              if (!cancelled) invMoreRef.current = { hasMore: false, offset, cat, sub, m, centerKey: `${center.lat},${center.lng}` };
-              return [];
-            }
+            const r = await fetch(`/api/places/search?q=inventory&lat=${center.lat.toFixed(4)}&lng=${center.lng.toFixed(4)}&radius=${m}&n=40&cat=${encodeURIComponent(cat)}&inv=1`);
             const j = await r.json();
             const raw = Array.isArray(j.places) ? j.places : [];
-            // 2026-09-23 — SERVER PAGING. Remember whether the route says more
-            // exists past this page, for THIS exact cat/sub/center, so the
-            // "Wayfind 5 more spots" control can ask for the next page once
-            // every already-loaded row has been revealed, instead of the list
-            // quietly ending at 400. See loadMoreInventory below.
-            // 2026-09-23 (fix round, item 6b) — guarded by `cancelled` for the
-            // same reason as the hotels branch above: this write must never
-            // land after a category/location change has already moved on.
-            if (!cancelled) {
-              invMoreRef.current = {
-                hasMore: !!j.hasMore, offset: nextPageOffset(j, offset, raw.length),
-                cat, sub, m, centerKey: `${center.lat},${center.lng}`,
+            return raw.map((x) => {
+              if (!x) return null;
+              if (x.name && !x.displayName) return x; // already app-shaped
+              const _la = x.location && x.location.latitude, _ln = x.location && x.location.longitude;
+              const _ph = x.photos && x.photos[0] && x.photos[0].name;
+              return {
+                id: x.id,
+                name: (x.displayName && x.displayName.text) || x.name || "",
+                lat: _la, lng: _ln,
+                distMi: _la != null ? distMeters(center, { lat: _la, lng: _ln }) / 1609.34 : null,
+                rating: typeof x.rating === "number" ? x.rating : null,
+                reviews: x.userRatingCount || 0,
+                wfScore: wayfindScore(typeof x.rating === "number" ? x.rating : 0, x.userRatingCount || 0),
+                types: Array.isArray(x.types) ? x.types : [],
+                photo: _ph ? "/api/photo?ref=" + encodeURIComponent(_ph) + "&w=640" : null,
+                openNow: null,
+                businessStatus: x.businessStatus || "OPERATIONAL",
+                _wfInventory: true,
               };
-            }
-            return raw.map((x) => mapInventoryRow(x, center)).filter((p) => p && p.name);
+            }).filter((p) => p && p.name);
           } catch (e) { _fetchErrs++; return []; }
         };
 
@@ -7896,12 +6412,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             if (cat === "shopping") return _out.filter((pp) => placeAllowed("shopping", "all", pp));
             return _out;
           }
-          // v8.50 — identity chips read owned inventory. searchPlaces is
-          // Google Text Search, max 20; that cap is why Cafés printed 1 card.
-          if (sub && sub !== "all" && SUB_ALLOW[`${cat}:${sub}`]) {
-            const inv = await _invAll(m);
-            if (inv.length) return inv;
-          }
           return await searchPlaces(cat, sub, ctr, m, vibe);
         };
         // v4.85 adaptive radius: start at the current radius (17-mi default)
@@ -7909,47 +6419,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // places. Auto-widen only moves the STARTING point — once the user
         // touches the slider, their choice is law.
         const _startM = q.radiusM;
-        // 2026-11-02 (owner: "fix it", on the Command Center no-result alert).
-        // Measured: 112 of 114 places_none events in 15 days came from centers
-        // OUTSIDE coverage (out of state and abroad). Free mode serves only
-        // places Wayfind owns, so widening there is four guaranteed-empty
-        // rounds of API calls. Same coverage law Boo uses (booCoverage.js ->
-        // lib/railCoverage.js), so the feed and the companion always agree.
-        // A failed chunk load must never block browsing: no gap info simply
-        // means the normal widen + empty state, exactly as before.
-        // Loaded in PARALLEL with the first fetch, so a covered reader waits on
-        // nothing new. Button text is resolved here, so the render needs no module.
-        const _gapP = loadBooCoverage().then((bc) => {
-          const g = bc.coverageGap({ lat: q.lat, lng: q.lng, loc: locName || "" });
-          return g ? { ...g, options: g.options.map((o, i) => ({ ...o, text: bc.coverageButtonText(o, i === 0) })) } : null;
-        }, () => null);
         let results = await _fetchAt(_startM);
-        const _gap = await _gapP;
         let _usedM = _startM;
-        if (!_gap && (autoRadiusRef.current || _startM <= DEFAULT_RADIUS_M)) {
+        if (autoRadiusRef.current || _startM <= DEFAULT_RADIUS_M) {
           for (const _m of RADIUS_LADDER_M) {
-            // v8.62 — break on what the feed can SHOW at the radius actually
-            // in use, not on the raw fetch. The serve's gate is radius*1.15
-            // on a server radius that snaps UP the cost ladder, so rows
-            // arrive from beyond the display cut (`distMi <= sliderMi`) and
-            // a raw `.length` declares a thin shelf full. Live: Beaches near
-            // Parrish fetched 32, displayed 1, never widened. displayableAt
-            // (lib/score.js) is the view's own admission rule.
-            if (displayableAt(results, _usedM) >= ADAPT_MIN) break;
+            if ((results || []).length >= ADAPT_MIN) break;
             if (_m <= _usedM) continue;
             results = await _fetchAt(_m); _usedM = _m;
           }
         }
         if (!cancelled && _usedM > _startM) { autoRadiusRef.current = true; setSliderMi(Math.round(_usedM / 1609.34)); setSearchRadius(_usedM); }
-        if (!cancelled) { setFeedGap(_gap); setPlaces(results); loadBlurbs(results); try { logEvent("result_count_shown", null, { count: (results || []).length, cat, sub }); } catch (e) {}
-          // An empty feed OUTSIDE coverage is a coverage gap, not a broken
-          // search: the reader now gets the Florida city options (render
-          // below) instead of a dead end. Logged once per area + category as
-          // its own event so the Command Center no-result alert measures
-          // search health and the coverage demand stays visible separately.
-          const _gapKey = _gap ? `${_gap.cell}|${cat}|${sub || "all"}` : "";
-          if ((!results || results.length === 0) && _gap) { if (!coverageGapLoggedRef.current.has(_gapKey)) { coverageGapLoggedRef.current.add(_gapKey); try { logEvent("coverage_gap", null, { cat, sub: sub || "all", loc: locName || "", lat: +Number(center.lat).toFixed(1), lng: +Number(center.lng).toFixed(1), nearest: _gap.near.slug, fetchErrs: _fetchErrs }); } catch (e) {} } }
-          else if (!results || results.length === 0) logEvent("places_none", null, {
+        if (!cancelled) { setPlaces(results); loadBlurbs(results); try { logEvent("result_count_shown", null, { count: (results || []).length, cat, sub }); } catch (e) {} if (!results || results.length === 0) logEvent("places_none", null, {
             loc: locName || "", cat, lat: center.lat, lng: center.lng,
             // v6.43 no-result diagnosis. The original payload was {loc,cat,lat,lng},
             // which could not answer the two questions that decide the fix:
@@ -7976,7 +6456,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, 300);
     return () => { cancelled = true; clearTimeout(_debTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, sub, vibe, center, searchRadius, searchMode, feedRetry, supabaseReady]);
+  }, [cat, sub, vibe, center, searchRadius, searchMode, feedRetry]);
 
   // Load events when on the Events screen or when the location changes.
   useEffect(() => {
@@ -8023,7 +6503,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // v5.25: vibes can carry their own context boost (exp.boost) — e.g.
         // Outside lifts real water venues, hardest when it's beach weather.
         const _ctxBoost = (p) => { try { return exp.boost ? exp.boost(p, weather) : 0; } catch (e) { return 0; } };
-        const sortFit = (arr) => arr.slice().sort(byPlaceScore((p) => ({ quality: p.wfScore, unratedBase: UNRATED_LAST, featured: featuredBoost(p), curated: !!curatedFor(p), contextBoost: _ctxBoost(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 })));
+        const sortFit = (arr) => arr.slice().sort(byPlaceScore((p) => ({ quality: p.wfScore, unratedBase: UNRATED_LAST, featured: featuredBoost(p), curated: !!curatedFor(p), contextBoost: _ctxBoost(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 })));
         const _paint = (pool) => { if (_tok.dead || !pool.length) return; const passed = pool.filter(_vibePass); const quick = sortFit(passed.length >= 5 ? passed : pool).slice(0, 40); if (quick.length) { setExpPlaces(quick); setExpLoading(false); } };
         const _startM = exp.radius || DEFAULT_RADIUS_M;
         let radius = _startM;
@@ -8108,7 +6588,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // adoption (location refined < 3 km) can revive the very same run.
     return () => { _tok.dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, activeBadge, center, supabaseReady]);
+  }, [screen, activeBadge, center]);
 
   // v4.84 Viator as a real activity source. The freetext endpoint is queried
   // with the resolved METRO name (small towns like Parrish are not Viator
@@ -8122,8 +6602,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let cancelled = false;
     (async () => {
       try {
-        const _m = resolveMetro(locName);
-        const cityQ = (_m && CULTURE_TITLES[_m]) || (locName ? locName.split(",")[0] : "");
+        const _m = Culture.resolveMetro(locName);
+        const cityQ = (_m && Culture.CULTURE[_m] && Culture.CULTURE[_m].title) || (locName ? locName.split(",")[0] : "");
         if (!cityQ) return;
         const r = await fetch("/api/viator/tours?q=" + encodeURIComponent(cityQ) + "&count=20" + _viatorCityParams(cityQ, center));
         const d = await r.json();
@@ -8133,7 +6613,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           ? pool.filter((t) => t.rating != null && t.rating >= 4.7 && (t.reviews || 0) > 0 && (t.reviews || 0) <= 300)
           : pool.filter((t) => t.rating != null && t.rating >= 4.5)).slice(0, 8);
         if (!cancelled) setExpTours(items);
-      } catch (e) { if (!cancelled) setExpTours([]); }
+      } catch (e) { if (!cancelled) setExpTours(null); }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8158,28 +6638,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // v4.84: bookable activities on the Things to do browse too — Viator is a
   // source, not just a booking-link decorator. v6.34 (owner ask): the Family
   // browse gets the same rail.
-  const browseTourKey = [browseCat, locName, center?.lat, center?.lng].join("|");
   useEffect(() => {
-    // Only All owns this broad city prefetch. A narrower submenu must let the
-    // rail issue its one chip-specific fallback when the cache is empty;
-    // treating the broad parent lane as owned there would suppress that call.
-    if ((browseCat !== "attractions" && browseCat !== "family") || (sub && sub !== "all") || !center) { setBrowseTours(null); return; }
+    if ((browseCat !== "attractions" && browseCat !== "family") || !center) { setBrowseTours(null); return; }
     let cancelled = false;
     (async () => {
       try {
-        const _m = resolveMetro(locName);
-        const cityQ = (_m && CULTURE_TITLES[_m]) || (locName ? locName.split(",")[0] : "");
+        const _m = Culture.resolveMetro(locName);
+        const cityQ = (_m && Culture.CULTURE[_m] && Culture.CULTURE[_m].title) || (locName ? locName.split(",")[0] : "");
         if (!cityQ) return;
         const r = await fetch("/api/viator/tours?q=" + encodeURIComponent(cityQ) + "&count=20" + _viatorCityParams(cityQ, center));
         const d = await r.json();
         const items = rankExperiences((d && Array.isArray(d.items) ? d.items : [])
-          .filter((t) => t.rating != null && t.rating >= 4.5));
-        if (!cancelled) setBrowseTours({ key: browseTourKey, items });
+          .filter((t) => t.rating != null && t.rating >= 4.5)).slice(0, 8);
+        if (!cancelled) setBrowseTours(items);
       } catch (e) { if (!cancelled) setBrowseTours(null); }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [browseCat, sub, locName, center && center.lat, center && center.lng]);
+  }, [browseCat, locName, center && center.lat]);
 
   // v6.14 — bookable Viator experiences for the Events tab's "Tours" chip
   // (the tab's default view). City-based, same verified-product source as
@@ -8194,8 +6670,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const _watch = setTimeout(() => { if (!cancelled) setEventsTours((cur) => (cur == null ? [] : cur)); }, 9000);
     (async () => {
       try {
-        const _m = resolveMetro(locName);
-        const cityQ = (_m && CULTURE_TITLES[_m]) || (locName ? locName.split(",")[0] : "");
+        const _m = Culture.resolveMetro(locName);
+        const cityQ = (_m && Culture.CULTURE[_m] && Culture.CULTURE[_m].title) || (locName ? locName.split(",")[0] : "");
         // No city resolved yet (reverse-geocode still in flight): stay in the
         // loading state and let this effect re-fire when locName lands — never
         // flash "no tours" before we've even asked. Deps include locName.
@@ -8317,19 +6793,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
-      const go = sp.get("go") || (window.location.pathname === "/map" ? "map" : null);
+      const go = sp.get("go");
       if (!go) return;
-      // Group Vote sign-in resume: /favorites?return=/group-plans/... (validated in lib/authReturn.js).
-      if (go === "saved") rememberAuthReturn(window.sessionStorage, sp.get("return"));
       const valid = { events: "events", map: "map", saved: "saved", favorites: "saved", itinerary: "itinerary", coupons: "coupons" };
-      if (go === "lunch") setMenuSheet("pick");
-      if (go === "map") {
-        const mcity = (sp.get("city") || "").trim().slice(0, 64);
-        const mq = (sp.get("q") || "").trim().slice(0, 120);
-        if ((mcity || mq) && typeof pendingColdMapUrlRef !== "undefined" && pendingColdMapUrlRef) {
-          pendingColdMapUrlRef.current = { city: mcity || "", q: mq || "" };
-        }
-      }
       if (valid[go]) setScreen(valid[go]);
       // Coupon strips clip the exact deal before navigating here. Open the
       // wallet immediately so the user lands on what they just saved instead
@@ -8353,79 +6819,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         if (/^\d{4}-\d{2}-\d{2}$/.test(d)) keep.set("date", d);
         if (c) keep.set("cat", c);
         window.history.replaceState({ wf: "screen" }, "", "/events" + (keep.toString() ? "?" + keep.toString() : ""));
-        return;
-      }
-      if (go === "map") {
-        const mcity = (sp.get("city") || "").trim().slice(0, 64);
-        const mc = (sp.get("cat") || "").trim().slice(0, 24);
-        const ms = (sp.get("sub") || "").trim().slice(0, 32);
-        const ml = (sp.get("lens") || "").trim().slice(0, 24);
-        const mp = (sp.get("place") || "").trim().slice(0, 120);
-        const mq = (sp.get("q") || "").trim().slice(0, 120);
-        if (["food", "nightlife", "attractions", "beach", "hotels", "shopping"].includes(mc)) {
-          categoryChosenRef.current = true;
-          mapDefaultAppliedRef.current = true;
-          setCat(mc);
-        }
-        if (ms) setSub(ms);
-        if (ml) setMapUrlLens(ml);
-        if (mp) setMapUrlPlaceId(mp);
-        const keep = new URLSearchParams();
-        if (mcity) keep.set("city", mcity);
-        if (mc) keep.set("cat", mc);
-        if (ms) keep.set("sub", ms);
-        if (ml) keep.set("lens", ml);
-        if (mp) keep.set("place", mp);
-        if (mq) keep.set("q", mq);
-        window.history.replaceState({ wf: "screen" }, "", "/map" + (keep.toString() ? "?" + keep.toString() : ""));
-        if (mcity || mq) {
-          (async () => {
-            let g = null;
-            try {
-              if (mcity) {
-                g = await geocodeCity(mcity).catch(() => null);
-                if (!g) {
-                  const slug = mcity.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-                  const cov = COVERED_CITIES[slug] || COVERED_CITIES[mcity.toLowerCase().trim()];
-                  if (cov) {
-                    g = { name: `${cov.name}, ${cov.state}, USA`, lat: cov.lat, lng: cov.lng, isArea: true };
-                  }
-                }
-                if (g) {
-                  manualRef.current = true;
-                  setCenter(g);
-                  setLocResolved(true);
-                  setLocName(g.name.split(",").slice(0, 2).join(",").trim());
-                  setMapFocus({ lat: g.lat, lng: g.lng, ts: Date.now() });
-                }
-              }
-              if (mq) {
-                await submitSearch(mq, { keepMapScreen: true, mapSearchCenter: g });
-              }
-            } finally {
-              if (typeof pendingColdMapUrlRef !== "undefined" && pendingColdMapUrlRef) {
-                pendingColdMapUrlRef.current = null;
-              }
-            }
-          })();
-        }
-        return;
-      }
-      // A date plan arrives as /itinerary?city=&date=&plan=1. Keep the city and
-      // the dates in the address bar (events and map already keep theirs) and
-      // open the planner once when the visitor asked to build the day.
-      if (go === "itinerary") {
-        const search = window.location.search;
-        import("../lib/itineraryHandoff.js").then((m) => {
-          try {
-            const arrival = m.itineraryArrivalDetail(search);
-            window.history.replaceState({ wf: "screen" }, "", arrival.href);
-            if (arrival.detail) {
-              window.__wfPendingPlannerOpen = arrival.detail;
-              window.dispatchEvent(new CustomEvent("wf:planner-open", { detail: arrival.detail }));
-            }
-          } catch (err) {}
-        }).catch(() => {});
         return;
       }
       // v5.78 (B1): the other standalone screens restore their OWN path (was:
@@ -8460,44 +6853,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           if (eventDate !== "all") sp.set("date", eventDate);
           if (eventCat !== "auto") sp.set("cat", eventCat);
           if (sp.toString()) target += "?" + sp.toString();
-        } else if (screen === "itinerary") {
-          // Keep city and date on /itinerary. The landing cleaner lives in
-          // itineraryHandoff.js and is loaded only for ?go=itinerary.
-          if (window.location.pathname === "/itinerary" && window.location.search) target += window.location.search;
-        } else if (screen === "map") {
-          const curSp = new URLSearchParams(window.location.search);
-          const safeSp = new URLSearchParams();
-          const coldHydrating = !!pendingColdMapUrlRef.current || prev !== "map";
-          const coldCity = pendingColdMapUrlRef.current?.city;
-          const cleanCity = (coldCity && !/^this map area$/i.test(coldCity))
-            ? coldCity
-            : ((locName && !/^this map area$/i.test(locName)) ? locName.split(",")[0].trim() : (curSp.get("city") || ""));
-          if (cleanCity && /^[A-Za-z0-9 .,\x27-]{2,64}$/.test(cleanCity)) safeSp.set("city", cleanCity);
-          const c = coldHydrating
-            ? (cat && cat !== "all" && cat !== "attractions" ? cat : curSp.get("cat"))
-            : (cat && cat !== "all" && cat !== "attractions" ? cat : null);
-          if (c && ["food", "nightlife", "attractions", "beach", "hotels", "shopping"].includes(c)) safeSp.set("cat", c);
-          const s = coldHydrating
-            ? (sub && sub !== "all" ? sub : curSp.get("sub"))
-            : (sub && sub !== "all" ? sub : null);
-          if (s && /^[a-z0-9_-]{2,32}$/.test(s)) safeSp.set("sub", s);
-          const l = mapUrlLens || (coldHydrating ? curSp.get("lens") : null);
-          if (l) safeSp.set("lens", l);
-          const p = mapUrlPlaceId || (coldHydrating ? curSp.get("place") : null);
-          if (p && /^[A-Za-z0-9_:-]{6,180}$/.test(p)) safeSp.set("place", p);
-          if (mapSearch && mapSearch.query) {
-            safeSp.set("q", String(mapSearch.query).trim().slice(0, 120));
-          } else if (pendingColdMapUrlRef.current?.q) {
-            safeSp.set("q", String(pendingColdMapUrlRef.current.q).trim().slice(0, 120));
-          }
-          if (safeSp.toString()) target += "?" + safeSp.toString();
         }
         const cur = window.location.pathname + window.location.search;
         if (cur === target) return;
         // A new screen pushes a history entry; refining the same screen's filter
         // replaces in place (no dead Back step).
         if (window.location.pathname !== SCREEN_PATH[screen]) window.history.pushState({ wf: "screen" }, "", target);
-        else window.history.replaceState({ ...window.history.state, wf: "screen" }, "", target);
+        else window.history.replaceState({ wf: "screen" }, "", target);
       } else if (prev && SCREEN_PATH[prev] && PATH_SCREEN[window.location.pathname]) {
         // Left a standalone screen for the feed/detail -> restore "/".
         window.history.pushState({ wf: "screen" }, "", "/");
@@ -8509,10 +6871,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         coupons: "Local coupons & deals · Wayfind",
         map: "Map · Wayfind",
       };
-      document.title = titles[screen] || "Things to Do in Florida Today | Wayfind: One place worth leaving home for";
+      document.title = titles[screen] || "Wayfind — Find the Best Things to Do Near You, Right Now";
     } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, eventDate, eventCat, mapSearch, locName, cat, sub, mapUrlLens, mapUrlPlaceId]);
+  }, [screen, eventDate, eventCat]);
 
   // Back/Forward traverse the entries the effect above creates. The detail
   // sheet has its own popstate contract ({wf:"detail"} entries) — this
@@ -8521,22 +6883,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     const onPop = () => {
       try {
-        // Closing a detail sheet reveals the still-mounted screen. Its live
-        // filters and search center are newer than a saved history snapshot.
-        // Only bypass restoration for the exact entry beneath that sheet;
-        // real screen traversal must still restore its destination position.
-        if (detailReturnEntryRef.current && window.history.state?.__wfPositionKey === detailReturnEntryRef.current) {
-          activeEntryKey.current = detailReturnEntryRef.current;
-          return;
-        }
         const p = window.location.pathname;
-        if (activeEntryKey.current) positionWriter.current?.(activeEntryKey.current);
-        const key = window.history.state?.__wfPositionKey;
-        activeEntryKey.current = key;
-        if (key) {
-          const saved = JSON.parse(sessionStorage.getItem("wf_pos_entry_" + key) || "null");
-          if (saved && Date.now() - saved.ts <= 30 * 60000 && applyPosition(saved)) return;
-        }
         const scr = PATH_SCREEN[p];
         if (scr === "events") {
           const sp = new URLSearchParams(window.location.search);
@@ -8611,7 +6958,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // pre-existing key, so `_ctxBoost` is 0 and sortFit is unchanged for
         // them; Seasonal Picks is the first sheet-path experience to use it.
         const _ctxBoost = (p) => { try { return exp.boost ? exp.boost(p) : 0; } catch (e) { return 0; } };
-        const sortFit = (arr) => arr.slice().sort(byPlaceScore((p) => ({ quality: p.wfScore, unratedBase: UNRATED_LAST, featured: featuredBoost(p), contextBoost: _ctxBoost(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 })));
+        const sortFit = (arr) => arr.slice().sort(byPlaceScore((p) => ({ quality: p.wfScore, unratedBase: UNRATED_LAST, featured: featuredBoost(p), contextBoost: _ctxBoost(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 })));
         // 2026-08-08: same decoration as the vibe screen above — the signal
         // attaches before sortFit runs so rank and disclosure agree.
         try { await attachTrendSignals(raw, { events: (foryouEvents && foryouEvents.length ? foryouEvents : events) || [] }); } catch (e) {}
@@ -8704,51 +7051,93 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // nothing new is added to the page outside that rail. Sourced from the
   // already-loaded nearby pool (creatorVideosFor() needs name/city, which the
   // wf_buzz_picks RPC rows don't carry).
+  const videoHeroPlaces = useMemo(() => {
+    if (screen !== "suggested" || !center) return [];
+    const nearbyPool = dedupePlaces([...(suggested || []), ...(places || [])].filter(Boolean), true)
+      .filter((p) => p && p.id && (p.distMi == null || p.distMi <= 25));
+    const out = [];
+    const seen = new Set();
+    for (const p of nearbyPool) {
+      if (seen.has(p.id)) continue;
+      const vids = creatorVideosFor(p, locName);
+      if (!vids.length) continue;
+      seen.add(p.id);
+      out.push({ place: p, video: vids[0] });
+    }
+    // v6.93 (owner: "sort it by region") — closest first. Every entry here
+    // already passed the 25-mile + city-match gate above (all effectively
+    // "your region" already), so distance is the honest tie-break: the find
+    // that's actually nearest you leads, popularity a distant second.
+    out.sort((a, b) => (a.place.distMi ?? 1e9) - (b.place.distMi ?? 1e9) || promOf(b.place) - promOf(a.place));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, center, suggested, places, locName]);
+
+  // v6.93 — "if no videos are available for that region then we make a
+  // recommendation for areas where videos are available" (owner). Static
+  // over the curated library (module-scope, no network/render dependency),
+  // so a one-time useMemo is enough; recomputes only if the library itself
+  // is hot-reloaded.
+  const socialFindRegions = useMemo(() => regionsWithFinds(), []);
+
+  // v6.94 — "make image 1 the default... organized by location" (owner). The
+  // browse-by-city default view the consolidated hero card below now opens
+  // into. `center` isn't in videoHeroPlaces's deps chain (that list already
+  // depends on it), so this stays a light, separate memo.
+  const socialFindByCity = useMemo(() => spotsByCity(center), [center]);
+  // Static over the curated library, same one-time-memo reasoning as
+  // socialFindRegions above.
+
+  // v8 (2026-08-15) — FIVE PIECES OF STATE AND FOUR EFFECTS REMOVED WITH THE
+  // PROMO HERO DECK: bestBeach, dateHeroImg, gemHeroImg, buzzPick, buzzWhy.
+  // Nothing read them any more, but they were still FETCHING on every single
+  // homepage load, for cards that no longer render:
   //
-  // v9 (2026-09-02, WO9 bundle fix) — videoHeroPlaces, socialFindRegions,
-  // socialFindByCity and socialFindStats MOVED into
-  // app/components/sheets/SocialFind.js, which is the ONLY place any of them
-  // are read (confirmed: grep found no other consumer — the v8 hero-deck
-  // removal took the last eager renderer of any of this with it, same
-  // deadness as the videoPlaces removal above). All four called
-  // lib/creatorVideos.js functions that need the FULL curated registry
-  // (video urls included, for the sheet's link-outs) — computing them here,
-  // on every homepage render, forced that whole ~56KB-gz file into the eager
-  // "/" bundle for a sheet that opens on a tap and was already
-  // next/dynamic(ssr:false). Same functions, same inputs (screen/center/
-  // suggested/places/locName, all already flow through ctx), same output —
-  // only WHEN they run changed: now inside the sheet, only when it mounts.
+  //     wf_nearest_beaches       Supabase RPC   (the beach slide)
+  //     wf_buzz_picks            Supabase RPC   (the trending slide)
+  //     /api/buzz/why            LLM call       (its why-line)
+  //     date-night hero photo    Places search  (metered)
+  //     hidden-gems hero photo   Places search + a vision-model call (metered)
+  //
+  // Dead code that costs money on every visit is worse than dead code. The
+  // rail's own places come from ONE server-side ranking pass at regeneration
+  // (lib/railsData.js), so none of this moved — it went.
+
+  const socialFindStats = useMemo(() => libraryStats(), []);
 
 
 
-  // The homepage affiliate activity rail is a compact ranked window, not a
-  // random singleton. The endpoint ranks the owned catalogue; the pure client
-  // gate re-ranks defensively, removes duplicate/dead identities and keeps the
-  // top 30. Requesting 60 leaves enough headroom for that validation.
+  // v6.61 (owner #3) / v6.92 hour-aware refresh: the homepage bookable pick.
+  // Fetch /api/experiences, keep only items carrying a real Viator pid= so
+  // nothing unattributed ships, then let the pure lib/homeExpPick rotate the
+  // hour-appropriate pick (never a night activity in the morning; changes
+  // through the day via the todBucket ticker above — was a frozen static pick).
   useEffect(() => {
     if (screen !== "suggested" || !center) return;
     let cancelled = false;
+    // v6.43 THE IDLE JUMP, part 2. A refresh may REPLACE the pick; it must never
+    // remove it. This used to `setHomeExp(null)` on any thrown fetch and on any
+    // momentarily empty inventory, collapsing a live ~124px card out of the
+    // middle of the feed and yanking everything below it upward while the user
+    // sat still — one of the late shifts in the production CLS attribution.
+    // The card is cleared only when the search CENTER moves, where the entire
+    // feed is being replaced anyway (and the previous city's tour is simply the
+    // wrong answer), and where the shift follows a user action.
     const key = String(center.lat) + "," + String(center.lng);
-    if (homeAffiliateCenter.current !== key) {
-      homeAffiliateCenter.current = key;
-      setHomeAffiliateItems([]);
-    }
+    if (homeExpCenter.current !== key) { homeExpCenter.current = key; setHomeExp(null); }
     (async () => {
       try {
-        const q = new URLSearchParams({
-          lat: String(center.lat), lng: String(center.lng),
-          mi: String(HOME_AFFILIATE_ACTIVITY_RADIUS_MI), cat: "all",
-          limit: String(HOME_AFFILIATE_ACTIVITY_FETCH_LIMIT), page: "0",
-        });
+        const q = new URLSearchParams({ lat: String(center.lat), lng: String(center.lng), mi: "60", cat: "all", limit: "12", page: "0" });
         const r = await fetch("/api/experiences?" + q.toString());
         const j = r.ok ? await r.json() : null;
-        const next = homeAffiliateActivities(j?.items);
-        if (!cancelled && next.length) setHomeAffiliateItems(next);
+        const items = (j && Array.isArray(j.items) ? j.items : []).filter((t) => t && t.url && /pid=/.test(t.url) && t.image);
+        const next = pickHomeExp(items);
+        if (!cancelled && next) setHomeExp(next);
       } catch (e) { /* keep whatever is already on screen — see the note above */ }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center]);
+  }, [screen, center, todBucket]);
 
   // Live local weather from the free, keyless Open-Meteo API. Drives the
   // greeting chip and nudges the Suggested feed. Fails soft to no weather.
@@ -8936,47 +7325,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     if (!detail) return;
     // Same path is kept (including /p/{id}). Back closes the overlay; the
     // address bar does not collapse to "/".
-    detailReturnEntryRef.current = positionEntryKey();
     window.history.pushState({ wf: "detail" }, "");
     const onPop = () => {
       setDetail(null);
-      // v8.14 / v8.28: first close leaves /p/{id} when the reader came from
-      // a same-origin surface (rail, homepage, guide). Consumed once.
-      if (placeRouteReturnRef.current) {
-        placeRouteReturnRef.current = false;
+      // v8.14: the reader arrived from one of our guide pages and this is the
+      // first detail close — take them BACK TO THE BLOG (one more history
+      // step) instead of leaving them on the app shell. Consumed once, so
+      // everything the user does after choosing to stay behaves as before.
+      if (guideReturnRef.current) {
+        guideReturnRef.current = false;
         try { window.history.back(); } catch (e) {}
-      } else if (placeActionHomeRef.current) {
-        placeActionHomeRef.current = false;
-        try { window.history.replaceState({}, "", "/"); } catch (e) {}
       }
     };
     window.addEventListener("popstate", onPop);
-    return () => {
-      detailReturnEntryRef.current = null;
-      window.removeEventListener("popstate", onPop);
-    };
+    return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!detail]);
-
-  // 2026-09-28 (owner: "the navigation of it is kind of weird"): the phone's
-  // Back button closes an open category instead of leaving Wayfind.
-  // The tab row's pressed tab + sub-tray (navOpenCat) is separate state from
-  // the open category. Every close path — in-app ‹ Back, the Home tab, the
-  // phone's Back — must release it too, or the tab stays highlighted and the
-  // next tap on it reads as "deselect": tapping Food after Back did nothing
-  // (verified in a real browser, 2026-09-28).
-  useEffect(() => { if (!browseCat) setNavOpenCat(null); }, [browseCat]);
-  const browseOpenRef = useRef(false);
-  browseOpenRef.current = !!browseCat;
-  // lib/browseHistory.js holds the three rules (one entry per visit; Back
-  // under a detail sheet keeps the category; in-app close steps over our
-  // entry) and is exercised against a simulated history stack by
-  // scripts/test-browse-back.mjs.
-  useEffect(() => {
-    if (!browseCat) return undefined;
-    return openBrowseHistory(window, { isOpen: () => browseOpenRef.current, close: () => closeBrowse() });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!browseCat]);
 
   // v6.93 — same back-button/swipe-back close behavior for the Social Media
   // Find sheet as the detail sheet above.
@@ -9042,8 +7406,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // hides the strip and never blocks the picks.
   useEffect(() => {
     if (screen !== "suggested" || !center) return;
-    setForyouEventsFailed(false);
-    setForyouEvents(null);
     // #219 primer consume: an inline script in app/layout.js starts this exact
     // fetch BEFORE hydration, using the SAME wf_center -> DEFAULT_CENTER
     // resolution this client uses — so on the common path the response is
@@ -9058,21 +7420,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let cancelled = false;
     (async () => {
       try {
-        const settled = await settleLoad(async () => _primeOk
+        const data = _primeOk
           ? await _prime.p
-          : await fetch("/api/events?lat=" + center.lat.toFixed(2) + "&lng=" + center.lng.toFixed(2) + "&radius=25&city=" + encodeURIComponent(locName || "")).then((r) => (r.ok ? r.json() : null))); // GET = CDN-cacheable (2dp — the server cache key's own granularity)
-        const data = settled.ok ? settled.data : null;
-        if (!Array.isArray(data?.events)) { if (!cancelled) { setForyouEvents([]); setForyouEventsFailed(true); } return; }
+          : await fetch("/api/events?lat=" + center.lat.toFixed(2) + "&lng=" + center.lng.toFixed(2) + "&radius=25&city=" + encodeURIComponent(locName || "")).then((r) => (r.ok ? r.json() : null)); // GET = CDN-cacheable (2dp — the server cache key's own granularity)
+        if (!data) { if (!cancelled) setForyouEvents([]); return; }
         const evs = ((data && data.events) || []).filter((e) => e && e.dest);
         if (!cancelled) {
           // v6.42 (owner, PERMANENT): the front page NEVER shows civic/community
           // programs — ticketed categories only (lib/frontEvents; locked by
           // scripts/test-front-events.mjs). They still live on the Events tab
-          // under "Local events". Keep the full pool for intent-specific rails.
-          setForyouEvents(frontPageEvents(evs, eventBucket).usable);
+          // under "Local events". Depth 24 so the priority rail has inventory.
+          setForyouEvents(frontPageEvents(evs, eventBucket).usable.slice(0, 24));
           setLibraryEvents(evs.filter((e) => e.civic).slice(0, 6));
         }
-      } catch { if (!cancelled) { setForyouEvents([]); setForyouEventsFailed(true); setLibraryEvents([]); } }
+      } catch { if (!cancelled) { setForyouEvents([]); setLibraryEvents([]); } }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -9093,163 +7454,109 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail, supabaseReady]);
-
-  function cancelMainSearch() {
-    const request = ++suggestionRequestRef.current;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    mainSearchAbortRef.current?.abort();
-    mainSearchAttemptRef.current?.finish("superseded", { reason: "new_query" });
-    mainSearchAttemptRef.current = null;
-    setSearchBusy(false);
-    return request;
-  }
+  }, [detail]);
 
   function onQueryChange(v) {
-    cancelMainSearch();
-    setSearchFeedback("");
-    setSearchRecovery(false);
-    setSearchMissing(false);
-    setSearchRecoveryNear("");
-    setCityTransition(null);
     setQuery(v);
-    // INP 2026-10-27: the typed text paints first (setQuery above); the suggestion
-    // list is derived work, so it renders as a transition and never blocks a keystroke.
-    startTransition(() => { setSuggestions(localCitySuggestions(v)); });
-    if (!v || v.trim().length < 2) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!v || v.trim().length < 3) { setSuggestions([]); return; }
     debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
   }
 
-  function clearSearch() {
-    onQueryChange("");
-    setSugIdx(-1);
-    setScopeOpen(false);
-    setMapSearch(null);
-    searchInputRef.current?.focus({ preventScroll: true });
-  }
-
-  // Main search reads only the existing Wayfind library. This deadline and
-  // generation check apply to both typing and submission, with no paid retry.
-  async function mainSearchJson(url) {
-    mainSearchAbortRef.current?.abort();
-    const controller = new AbortController();
-    mainSearchAbortRef.current = controller;
-    const timer = setTimeout(() => controller.abort(), 10000);
-    try {
-      const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      if (!response.ok) throw new Error("search_unavailable");
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-      if (mainSearchAbortRef.current === controller) mainSearchAbortRef.current = null;
-    }
-  }
-
-  function isSafeSearchHref(href) {
-    return typeof href === "string" && href.charAt(0) === "/" && href.charAt(1) !== "/" && !href.includes("\\") && href.length <= 240;
-  }
-
-  async function ownedSearch(q, searchCenter) {
-    const params = new URLSearchParams({ q });
-    if (searchCenter && Number.isFinite(searchCenter.lat) && Number.isFinite(searchCenter.lng)) {
-      params.set("lat", String(searchCenter.lat));
-      params.set("lng", String(searchCenter.lng));
-    }
-    const data = await mainSearchJson("/api/search?" + params.toString());
-    if (!data || !["ok", "empty", "unavailable"].includes(data.status) || !Array.isArray(data.places)) throw new Error("invalid_search_response");
-    const places = data.places.map((row) => {
-      const place = normalizeSearchPlace(row);
-      if (!place) return null;
-      const distance = Number.isFinite(place._searchDistanceMi) ? `${place._searchDistanceMi.toFixed(1)} mi from search area` : "Place in Wayfind";
-      return { kind: "place", placeId: place.id, text: place.name, secondary: place.address || distance, place, exactMatch: row.exactMatch === true };
-    }).filter(Boolean);
-    const library = (Array.isArray(data.results) ? data.results : []).map((row) => {
-      if (!row || !isSafeSearchHref(row.href) || !["event", "guide", "page", "coupon"].includes(row.kind)) return null;
-      const text = String(row.title || "").trim();
-      if (!text) return null;
-      return { kind: row.kind, text, secondary: String(row.secondary || row.kind), href: row.href, lead: row.lead === true };
-    }).filter(Boolean);
-    const matches = [...library.filter((row) => row.lead), ...places, ...library.filter((row) => !row.lead)].slice(0, 8);
-    const cards = (Array.isArray(data.cards) ? data.cards : []).map((row) => {
-      if (!row || !row.id || typeof row.name !== "string" || !row.name.trim()) return null;
-      const lat = row.lat == null || row.lat === "" ? null : Number(row.lat);
-      const lng = row.lng == null || row.lng === "" ? null : Number(row.lng);
-      const hasPoint = Number.isFinite(lat) && Number.isFinite(lng);
-      const rating = Number(row.rating);
-      const reviews = Number(row.reviews);
-      const card = {
-        id: String(row.id),
-        name: row.name.trim(),
-        lat: hasPoint ? lat : null,
-        lng: hasPoint ? lng : null,
-        rating: Number.isFinite(rating) && rating > 0 ? rating : null,
-        reviews: Number.isFinite(reviews) && reviews > 0 ? reviews : 0,
-        types: Array.isArray(row.types) ? row.types : [],
-        primaryType: row.primaryType || null,
-        tags: Array.isArray(row.tags) ? row.tags : [],
-        distMi: Number.isFinite(Number(row.distMi)) ? Number(row.distMi) : null,
-        address: typeof row.address === "string" ? row.address : "",
-        href: isSafeSearchHref(row.href) ? row.href : null,
-        kind: row.kind || "place",
-        line: typeof row.line === "string" ? row.line : "",
-      };
-      for (const k of [
-        "event_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
-        "timezone", "schedule_note", "venue_name", "seasonal", "_ownedHoursSource", "hoursState",
-      ]) {
-        if (typeof row[k] === "string" && row[k]) card[k] = row[k];
-      }
-      for (const k of ["overnight", "select_nights", "approx", "is_free", "hoursVerified", "openNow"]) {
-        if (typeof row[k] === "boolean") card[k] = row[k];
-      }
-      for (const k of ["occurrence_dates", "closed_dates", "canceled_dates"]) {
-        if (Array.isArray(row[k]) && row[k].length) card[k] = row[k];
-      }
-      for (const k of ["recurring_schedule", "visit_schedule", "ownedHours", "oh", "regularOpeningHours"]) {
-        if (row[k] && typeof row[k] === "object") card[k] = row[k];
-      }
-      if (row.utcOffset != null && row.utcOffset !== "" && Number.isFinite(Number(row.utcOffset))) card.utcOffset = Number(row.utcOffset);
-      if ((typeof row.hoursAsOf === "number" && Number.isFinite(row.hoursAsOf)) || (typeof row.hoursAsOf === "string" && row.hoursAsOf)) card.hoursAsOf = row.hoursAsOf;
-      if (searchEditorialCard(card)) return card;
-      return hasPoint && cardComplete(card) ? card : null;
-    }).filter(Boolean);
-    if (data.status === "ok" && !matches.length && !cards.length) throw new Error("invalid_search_response");
-    return { ...data, matches, cards };
-  }
-
-  function searchFailureMessage(result) {
-    if (result?.reason === "unsupported_location") return "We’re not in that city yet. Try another, or take a look in Maps.";
-    if (result?.status === "empty") return "Not on our curated list. Yet. Know something we should? Recommend it.";
-    return "Search hit a snag. Give it another go, or try Maps.";
-  }
-
+  // v6.60 (2026-07-25 cost/scraping audit): the search box used to call Google
+  // DIRECTLY from the browser via the Maps JS library — the one metered Places
+  // surface that never passed through middleware.js/apiGuard.js (no same-origin
+  // check, no per-IP rate limit), unlike every other paid Places proxy in this
+  // app. fetchSuggestions and pickSuggestion now go through guarded server
+  // routes (/api/places/autocomplete, /api/places/details) first, falling back
+  // to the original direct-to-Google SDK path ONLY when GOOGLE_MAPS_SERVER_KEY
+  // isn't configured (dev/local; never happens in production — search already
+  // depends on that same key via /api/places/search).
   async function fetchSuggestions(q) {
-    const request = ++suggestionRequestRef.current;
-    const cities = localCitySuggestions(q);
-    if (request !== suggestionRequestRef.current) return;
-    // Cities stay in the dropdown so a reader can pick Parrish or Sarasota.
-    // Place, event, and guide hits render as cards on the page from submitSearch.
-    // INP 2026-10-27: debounced suggestion result lands as a transition so it
-    // cannot interrupt typing.
-    startTransition(() => { setSuggestions(cities.slice(0, 8)); });
-    setSugIdx(-1);
-    setSearchFeedback("");
-    setSearchRecovery(false);
-    setSearchMissing(false);
-    setSearchBusy(false);
+    if (typeof tokenRef.current !== "string") {
+      tokenRef.current = (typeof crypto !== "undefined" && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : (Math.random().toString(36).slice(2) + Date.now().toString(36));
+    }
+    try {
+      const r = await fetch("/api/places/autocomplete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: q,
+          sessionToken: tokenRef.current,
+          ...(center ? { lat: center.lat, lng: center.lng } : {}),
+        }),
+      });
+      if (r.status === 501) return fetchSuggestionsDirect(q); // server key not configured
+      if (!r.ok) { setSuggestions([]); return; }
+      const data = await r.json();
+      setSuggestions((data.suggestions || []).slice(0, 6));
+    } catch {
+      setSuggestions([]);
+    }
+  }
+
+  // Dev/local-only fallback — the original direct-to-Google client path,
+  // preserved as-is. Never runs in production.
+  async function fetchSuggestionsDirect(q) {
+    try {
+      const { AutocompleteSuggestion, AutocompleteSessionToken } = await getLoader().importLibrary("places");
+      if (!(tokenRef.current instanceof AutocompleteSessionToken)) tokenRef.current = new AutocompleteSessionToken();
+      // Geographic types — anything else is treated as an establishment/place.
+      const AREA_TYPES = new Set([
+        "locality", "administrative_area_level_1", "administrative_area_level_2",
+        "administrative_area_level_3", "administrative_area_level_4",
+        "postal_code", "country", "colloquial_area", "neighborhood",
+        "sublocality", "sublocality_level_1", "route", "geocode",
+      ]);
+      let res;
+      try {
+        // No type filter — let Google surface both places and areas.
+        // Location bias keeps establishment results close to the current center.
+        res = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: q,
+          sessionToken: tokenRef.current,
+          ...(center ? { locationBias: { center: { lat: center.lat, lng: center.lng }, radius: 50000 } } : {}),
+        });
+      } catch {
+        res = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: q,
+          sessionToken: tokenRef.current,
+        });
+      }
+      const list = (res?.suggestions || [])
+        .map((s) => s.placePrediction)
+        .filter(Boolean)
+        .map((pp) => {
+          const text = (pp.text && (pp.text.text || pp.text)) || "";
+          const types = pp.types || [];
+          const kind = types.some((t) => AREA_TYPES.has(t)) ? "area" : "place";
+          return { text, placeId: pp.placeId, kind };
+        })
+        .filter((x) => x.text && x.placeId)
+        .slice(0, 6);
+      setSuggestions(list);
+    } catch {
+      setSuggestions([]);
+    }
   }
 
   // A photo entry is either { name: "places/.../photos/..." } from the guarded
-  // proxy (built into a URL through OUR OWN /api/photo route).
+  // proxy (built into a URL through OUR OWN /api/photo route — never Google
+  // directly) or { _directUri } from the dev-only SDK fallback (already a full
+  // URL, that path's original behavior, unchanged).
   function photoUrlFor(ph) {
     if (!ph) return null;
-    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&g=2&w=640";
+    if (ph.name) return "/api/photo?ref=" + encodeURIComponent(ph.name) + "&w=640";
     return ph._directUri || null;
   }
 
-  // Fetches full Place Details for a suggestion through the guarded server
-  // proxy. It normalizes to { id, location:{lat,lng}, displayName,
-  // formattedAddress, types, rating, userRatingCount, photos:[{name}], priceLevel,
+  // Fetches full Place Details for a suggestion — guarded server proxy first
+  // (/api/places/details), dev/local-only SDK fallback second. Both paths
+  // normalize to the SAME plain-object shape so callers never branch on which
+  // one ran: { id, location:{lat,lng}, displayName, formattedAddress, types,
+  // rating, userRatingCount, photos:[{name}|{_directUri}], priceLevel,
   // regularOpeningHours:{openNow}, businessStatus }.
   async function resolvePlaceDetails(placeId, kind, sessionToken) {
     const r = await fetch("/api/places/details", {
@@ -9257,96 +7564,118 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ placeId, kind, sessionToken }),
     });
+    if (r.status === 501) return resolvePlaceDetailsDirect(placeId, kind); // server key not configured
     if (!r.ok) throw new Error("details upstream " + r.status);
     const data = await r.json();
     if (!data.place) throw new Error("no place");
     return data.place;
   }
 
-  function closeSearchLayers() {
-    detailOpenRequestRef.current++;
-    setDetail(null);
-    setHookDetail(null);
-    setMenuSheet(null);
+  // Dev/local-only fallback — constructs a Place by id directly via the Maps
+  // JS SDK (no dependence on the autocomplete prediction object, unlike the
+  // original item.pp.toPlace() path) and maps it to the same plain-object
+  // shape resolvePlaceDetails returns. Never runs in production.
+  async function resolvePlaceDetailsDirect(placeId, kind) {
+    const { Place } = await getLoader().importLibrary("places");
+    const p = new Place({ id: placeId });
+    const fields = kind === "area"
+      ? ["location", "formattedAddress", "displayName"]
+      : ["id", "location", "displayName", "formattedAddress", "types", "rating", "userRatingCount", "photos", "priceLevel", "regularOpeningHours", "businessStatus"];
+    await p.fetchFields({ fields });
+    return {
+      id: p.id || placeId,
+      location: p.location ? { lat: p.location.lat(), lng: p.location.lng() } : null,
+      displayName: p.displayName,
+      formattedAddress: p.formattedAddress || "",
+      types: p.types || [],
+      rating: p.rating || null,
+      userRatingCount: p.userRatingCount || 0,
+      photos: (p.photos || []).slice(0, 6).map((ph) => ({ _directUri: ph.getURI?.({ maxWidth: 640 }) })),
+      priceLevel: p.priceLevel,
+      regularOpeningHours: { openNow: p.regularOpeningHours?.isOpen?.() ?? null },
+      businessStatus: p.businessStatus || null,
+    };
   }
 
-  function goToSearchCity(g, attempt) {
-    manualRef.current = true;
-    setCenter(g);
-    setLocResolved(true);
-    const name = g.name.split(",").slice(0, 2).join(",").trim();
-    setLocName(name);
-    setMapFocus({ lat: g.lat, lng: g.lng, ts: Date.now() });
-    setMapSearch(null);
-    setMapSearchOpen(false);
-    setSearchMode(false);
-    setSearchLabel("");
-    setSearchFeed(null);
-    setSearchFeedQuery("");
-    setQuery("");
+  async function pickSuggestion(item) {
     setSuggestions([]);
-    setSearchFeedback("");
-    setSearchRecovery(false);
-    setSearchMissing(false);
-    closeSearchLayers();
-    setScopeOpen(false);
-    if (screen !== "map") setScreen("suggested");
-    setCityTransition({ id: attempt.id, text: "Now exploring " + name });
-    attempt.finish("city_changed", { status: "ok", count: 1, city: name, result_source: "owned-city" });
-  }
-
-  function openSearchPlace(place, attempt, context = "search", nearGeo = null) {
-    if (!place || !place.id || !Number.isFinite(place.lat) || !Number.isFinite(place.lng)) throw new Error("invalid_search_place");
-    if (screen !== "map") {
-      manualRef.current = true;
-      setCenter({ lat: place.lat, lng: place.lng });
-      setLocResolved(true);
-      const placeCity = localityFromFormattedAddress(place.address);
-      if (placeCity) setLocName(placeCity);
-      else if (nearGeo && centerAgreesWithLabel(place, nearGeo.name)) setLocName(nearGeo.name.split(",").slice(0, 2).join(",").trim());
-      else if (!centerAgreesWithLabel(place, locName)) setLocName("");
-      setSearchMode(true);
-    } else {
-      setMapFocus({ lat: place.lat, lng: place.lng, ts: Date.now() });
-      setMapPreview(place);
-      setMapSearchOpen(false);
-    }
     setQuery("");
-    setSuggestions([]);
-    setSearchFeedback("");
-    setSearchRecovery(false);
-    setSearchMissing(false);
-    setCityTransition(null);
-    setHookDetail(null);
-    openDetail({ ...place, _searchId: attempt.id, _ownedSearchOnly: true }, context);
-    attempt.finish("place_opened", { status: "ok", count: 1, place_id: place.id, result_source: context === "theme_park_search" ? "owned-theme-parks" : "owned-inventory" });
-  }
+    const sessionToken = tokenRef.current;
+    tokenRef.current = null;
 
-  function pickSuggestion(item) {
-    cancelMainSearch();
-    const attempt = item._searchAttempt || createSearchAttempt(logEvent, query || item.text, { source: "suggestion" });
-    mainSearchAttemptRef.current = attempt;
-    setSugIdx(-1);
-    try {
-      if (item.kind === "area" && item.city) goToSearchCity(item.city, attempt);
-      else if (item.kind === "place" && item.place) openSearchPlace(item.place, attempt, item.context || "search");
-      else if ((item.kind === "event" || item.kind === "guide" || item.kind === "page" || item.kind === "coupon") && isSafeSearchHref(item.href)) {
-        setQuery("");
-        setSuggestions([]);
-        setSearchFeedback("");
-        setSearchRecovery(false);
-        setSearchMissing(false);
-        setSearchMode(false);
-        attempt.finish("page_opened", { status: "ok", count: 1, kind: item.kind, result_source: "owned-library" });
-        window.location.assign(item.href);
+    if (item.kind === "place") {
+      // Route straight to the place's detail sheet.
+      setLoading(true);
+      try {
+        const place = await resolvePlaceDetails(item.placeId, "place", sessionToken);
+        const photoList = (place.photos || []).slice(0, 6).map(photoUrlFor).filter(Boolean);
+        const photoUrl = photoList[0] || null;
+        const PRICE_LEVELS = ["FREE", "INEXPENSIVE", "MODERATE", "EXPENSIVE", "VERY_EXPENSIVE"];
+        const priceNum = place.priceLevel != null
+          ? (typeof place.priceLevel === "number" ? place.priceLevel : PRICE_LEVELS.indexOf(String(place.priceLevel)))
+          : null;
+        const loc = place.location || {};
+        const lat = typeof loc.lat === "number" ? loc.lat : loc.latitude;
+        const lng = typeof loc.lng === "number" ? loc.lng : loc.longitude;
+        const isOpenNow = typeof place.regularOpeningHours?.openNow === "boolean" ? place.regularOpeningHours.openNow : (place.regularOpeningHours?.openNow ?? null);
+        const placeObj = {
+          id: place.id,
+          name: (place.displayName?.text || place.displayName || item.text).split(",")[0].trim(),
+          lat,
+          lng,
+          address: place.formattedAddress || "",
+          type: (place.types || [])[0] || "",
+          types: place.types || [],
+          rating: place.rating || null,
+          reviews: place.userRatingCount || 0,
+          priceNum: priceNum >= 0 ? priceNum : null,
+          price: priceNum > 0 ? "$".repeat(priceNum) : null,
+          photo: photoUrl,
+          photos: photoList,
+          openNow: isOpenNow,
+          // v6.34: isOpen() is live at THIS instant — stamp it so businessStatus
+          // may trust it inside the snapshot freshness window.
+          hoursAsOf: isOpenNow != null ? Date.now() : null,
+          mapsUrl: `https://www.google.com/maps/search/?api=1&query_place_id=${place.id}`,
+          labels: [],
+          wfScore: null,
+        };
+        // Recenter explore list to this place's area for the "similar spots" context.
+        if (typeof lat === "number" && typeof lng === "number") {
+          setCenter({ lat, lng });
+          setLocResolved(true);
+          manualRef.current = true;
+        }
+        openDetail(placeObj);
+      } catch {
+        showToast("Could not load this place");
+      } finally {
+        setLoading(false);
       }
-      else throw new Error("invalid_search_selection");
+      return;
+    }
+
+    // Area / city — recenter and reload the explore feed.
+    setLoading(true);
+    manualRef.current = true;
+    try {
+      const place = await resolvePlaceDetails(item.placeId, "area", sessionToken);
+      const loc = place.location || {};
+      const lat = typeof loc.lat === "number" ? loc.lat : loc.latitude;
+      const lng = typeof loc.lng === "number" ? loc.lng : loc.longitude;
+      if (typeof lat === "number" && typeof lng === "number") {
+        setCenter({ lat, lng });
+        setLocResolved(true);
+        const fa = place.formattedAddress || (place.displayName && (place.displayName.text || place.displayName)) || item.text;
+        setLocName(String(fa).split(",").slice(0, 2).join(",").trim());
+      }
     } catch {
-      setSearchFeedback("Could not open that result. Please search again.");
-      setSearchRecovery(true);
-      attempt.finish("unavailable", { status: "unavailable", reason: "invalid_selection", count: 0 });
+      try {
+        const c = await geocodeCity(item.text);
+        if (c) { setCenter(c); setLocResolved(true); setLocName(c.name.split(",").slice(0, 2).join(",").trim()); }
+      } catch {}
     } finally {
-      setSearchBusy(false);
+      setLoading(false);
     }
   }
 
@@ -9359,24 +7688,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   function searchMapArea(c) {
     if (!c || !isFinite(c.lat) || !isFinite(c.lng)) return;
     manualRef.current = true;
-    setMapSearch(null);
     setCenter({ lat: c.lat, lng: c.lng });
     setLocResolved(true);
     setLocName("this map area");
-    try { logEvent("map_search_area", null, {}); } catch (e) {}
-  }
-
-  // Coupons screen manual area pick (a covered metro's own center). Same contract
-  // as searchMapArea/jumpToArea: manual flag so GPS never silently yanks it back,
-  // label set with the coordinates so the wf_center writer persists a coherent,
-  // timestamped pair (storedPinFresh rule).
-  function pickCouponCenter(c) {
-    if (!c || !isFinite(c.lat) || !isFinite(c.lng)) return;
-    manualRef.current = true;
-    setCenter({ lat: c.lat, lng: c.lng });
-    setLocResolved(true);
-    setLocName(String(c.label || ""));
-    try { logEvent("coupons_area_pick", null, { area: String(c.label || "") }); } catch (e) {}
+    try { logEvent("map_search_area", null, { lat: +Number(c.lat).toFixed(3), lng: +Number(c.lng).toFixed(3) }); } catch (e) {}
   }
 
   function jumpToArea(a) {
@@ -9391,77 +7706,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     try { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0 }); } catch (e) {}
   }
 
-  // 2026-11-02 (owner: "fix it", Command Center no-result alert). An empty
-  // browse OUTSIDE coverage used to print "try another category / widen your
-  // search / a bigger city nearby", promises nothing could keep: free mode
-  // serves only owned Florida places, so 40 visitors in 15 days hit a dead end
-  // (112 of 114 places_none). Offer Boo's own Florida city options instead
-  // (booCoverage.js: one coverage law, one copy source). Shared by BOTH empty
-  // states (the in-place home browse and the explore list). Nothing moves until
-  // the reader taps; a tap is jumpToArea (manual pick, GPS never yanks it back).
-  function renderCoverageGap() {
-    const gap = feedGap;
-    if (!gap) return null;
-    return (
-      <div data-coverage-gap="1" style={{ textAlign: "center", padding: "36px 20px 44px", color: C.muted, maxWidth: 460, margin: "0 auto" }}>
-        <div style={{ display: "inline-flex", marginBottom: 10 }}><Critter size={46} /></div>
-        <strong style={{ display: "block", color: C.light, fontSize: 17 }}>Wayfind hasn&apos;t reached {gap.area || "your area"} yet</strong>
-        <span style={{ display: "block", fontSize: 13.5, lineHeight: 1.5, margin: "6px 0 18px" }}>Right now we cover Florida. Planning a trip? Pick a city to see what&apos;s good there.</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-          {gap.options.map((o, i) => (
-            <button key={o.slug} type="button"
-              onClick={() => { try { logEvent("coverage_city_jump", null, { city: o.slug, from_cell: gap.cell, cat }); } catch (e) {} jumpToArea({ name: o.label, lat: o.lat, lng: o.lng }); }}
-              style={{ minHeight: 44, padding: "10px 16px", borderRadius: 999, border: i === 0 ? "none" : `1px solid ${C.border}`, background: i === 0 ? C.accent : C.card, color: i === 0 ? "#fff" : C.text, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
-              {o.text}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Boo's "Explore <city>" buttons for visitors outside coverage. Same contract
-  // as jumpToArea (manual pick, GPS never yanks it back); the event is
-  // same-page only, and the payload is checked before it moves anything.
-  const jumpToAreaRef = useRef(jumpToArea);
-  jumpToAreaRef.current = jumpToArea;
-  useEffect(() => {
-    const on = (e) => {
-      const d = e && e.detail;
-      if (!d || typeof d.name !== "string" || !d.name || d.name.length > 80) return;
-      const lat = Number(d.lat), lng = Number(d.lng);
-      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
-      d.handled = true;
-      jumpToAreaRef.current({ name: d.name, lat, lng });
-      setSearchFeedback("");
-      setSearchRecovery(false);
-      setSearchMissing(false);
-      setScreen("suggested");
-      try { logEvent("boo_city_jump", null, { city: d.name }); } catch (e2) {}
-    };
-    window.addEventListener("wf:jump-city", on);
-    return () => window.removeEventListener("wf:jump-city", on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function clearSearchedLocation() {
     manualRef.current = false; try { localStorage.removeItem("wf_center"); } catch (e) {}
-    // v8.46 — BOTH HALVES OR NEITHER. `setLocName("")` was unconditional while
-    // the recenter was guarded on having a device fix, so with no fix yet the
-    // ranking stayed pinned to the city the reader had searched while the
-    // chrome went blank — the app quietly claiming no location while serving
-    // one. Clearing the label is only honest once the coordinates have actually
-    // left that city.
-    if (deviceLoc && isFinite(deviceLoc.lat)) {
-      setCenter({ lat: deviceLoc.lat, lng: deviceLoc.lng });
-      setLocResolved(true);
-      setLocName("");
-    } else {
-      // No fix to fall back to: ask for one. recenterToMe clears wf_center,
-      // resolves the name and the point together, and is the same path the
-      // header's "Current location" runs.
-      try { recenterToMe(); } catch (e) {}
-    }
+    if (deviceLoc && isFinite(deviceLoc.lat)) { setCenter({ lat: deviceLoc.lat, lng: deviceLoc.lng }); setLocResolved(true); }
+    setLocName("");
   }
 
   // v6.97 (owner: "a near me button to reset my location would be nice, I
@@ -9485,59 +7733,27 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // wrong. Approximate fixes no longer shortcut: they fall through to a
     // fresh enableHighAccuracy GPS fix, the same precision the map pin runs
     // on. A real GPS deviceLoc still shortcuts — it IS the precise answer.
-    // v9.0 — the shortcut is for a FRESH fix only. A deviceLoc taken when the
-    // tab was opened hours ago, somewhere else, is not the reader's current
-    // location, and this button is the one control on the page that promises
-    // exactly that. Older than GPS_FIX_FRESH_MS falls through to the fresh
-    // enableHighAccuracy request below, same as an approximate fix does.
-    const fixFresh = deviceLocAtRef.current > 0 && Date.now() - deviceLocAtRef.current < GPS_FIX_FRESH_MS;
-    if (!locApprox && fixFresh && deviceLoc && isFinite(deviceLoc.lat)) {
-      // v8.46 — NAME FIRST, THEN COMMIT. This used to move the center, the map
-      // and locResolved immediately and only then `await` the reverse geocode
-      // inside a catch-all try — so a throw, or simply a slow answer, left the
-      // ranking at the new point while the chrome still named the OLD city, and
-      // the writer effect persisted that pair to wf_center. Resolving the name
-      // before anything commits makes the two halves land in one render, which
-      // is the same order the mount GPS handler already uses.
-      const name = await reverseGeocode(deviceLoc.lat, deviceLoc.lng).catch(() => "");
-      // recenterToMe cleared manualRef on entry; set again means the reader
-      // picked a city during the geocode, and that pick wins.
-      if (manualRef.current) return;
-      setCenter({ lat: +deviceLoc.lat.toFixed(3), lng: +deviceLoc.lng.toFixed(3) });
+    if (!locApprox && deviceLoc && isFinite(deviceLoc.lat)) {
+      setCenter({ lat: deviceLoc.lat, lng: deviceLoc.lng });
       setLocResolved(true);
       setMapFocus({ lat: deviceLoc.lat, lng: deviceLoc.lng, ts: Date.now() });
-      // No name is honest (locationHonesty prints no city rather than "you");
-      // a STALE name is a lie, so the old label never survives a move.
-      setLocName(name || "");
+      try { setLocName(await reverseGeocode(deviceLoc.lat, deviceLoc.lng)); } catch (e) {}
       try { logEvent("recenter_to_me", null, { hadFix: true }); } catch (e) {}
       return;
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      if (screen === "map") try { showToast("Location unavailable — exploring map area"); } catch (e) {}
-      return;
-    }
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setDeviceLoc(c);
-        deviceLocAtRef.current = Date.now();
         setLocApprox(false);
-        // v8.46 — name first, then commit (see the note above). Same defect,
-        // same fix: the label and the coordinates are one fact and land in one
-        // render, so a failed or slow geocode can never strand the old city's
-        // name on a new city's pin.
-        const name = await reverseGeocode(c.lat, c.lng).catch(() => "");
-        if (manualRef.current) return; // a city picked during the geocode wins (see above)
         setCenter(c);
         setLocResolved(true);
         setMapFocus({ ...c, ts: Date.now() });
-        setLocName(name || "");
+        try { setLocName(await reverseGeocode(c.lat, c.lng)); } catch (e) {}
         try { logEvent("recenter_to_me", null, { hadFix: false }); } catch (e) {}
       },
-      () => {
-        if (screen === "map") try { showToast("Location is off — exploring map area"); } catch (e) {}
-        try { logEvent("recenter_to_me_denied", null, {}); } catch (e) {}
-      },
+      () => { try { logEvent("recenter_to_me_denied", null, {}); } catch (e) {} },
       // v8.14 — map-grade precision (see the note above): a fresh
       // high-accuracy fix, never a cached coarse one.
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -9553,7 +7769,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       .then(({ data }) => { if (!dead) setGateStatus(typeof data === "string" ? data : null); }, () => { if (!dead) setGateStatus(null); });
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, user, gateBump, supabaseReady]);
+  }, [screen, center, user, gateBump]);
 
   // Auto-fill coverage for ANY uncovered location (owner: works for the user's
   // searched OR default location — no tap, signed in or not). When the gate says
@@ -9586,288 +7802,142 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
 
   async function submitSearch(qOverride, opts) {
+    try { logEvent("search", null, { q: String(query || "").slice(0, 80) }); } catch (e) {}
     const q = (typeof qOverride === "string" ? qOverride : query).trim();
-    const options = opts && typeof opts === "object" ? opts : {};
-    const submittedRequest = cancelMainSearch();
-    const attempt = createSearchAttempt(logEvent, q, { source: options.placeIntent ? "guide" : "search_box" });
-    mainSearchAttemptRef.current = attempt;
-    setQuery(q);
-    setSearchFeedback("");
-    setSearchRecovery(false);
-    setSearchMissing(false);
-    const guideNear = options.placeIntent && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
-    setSearchRecoveryNear(guideNear);
-    setCityTransition(null);
+    if (!q) { openSurprise(); return; }
     setSuggestions([]);
-    setSugIdx(-1);
-    setSearchBusy(true);
-    const current = () => submittedRequest === suggestionRequestRef.current;
-    const onMapScreen = Boolean(options && (options.keepMapScreen === true || screen === "map"));
+    // Check if it's a Wayfind experience keyword first (burgers, rooftop, live music…).
+    const ql = q.toLowerCase();
+    const feel = feelingToMoment(ql);
+    if (feel) { setQuery(""); try { logEvent("feeling_search", null, { q: ql.slice(0, 40) }); } catch (e) {} openMoment(feel); return; }
+    if (ql.length >= 3) {
+      const expHit = Object.keys(EXPERIENCES).find((k) => {
+        const e = EXPERIENCES[k];
+        const lab = (e.label || "").toLowerCase();
+        // EXACT key/label match only — label-substring matching swallowed CITY names
+        // that appear inside experience labels: typing "Sarasota" matched the
+        // "Best of Sarasota" label, opened that sheet, and the app never
+        // recentered (the exact bug #361 fixed then still exhibited). A bare
+        // city must fall through to the area-first search below.
+        return k === ql || lab === ql || (e.keyword && e.keyword.toLowerCase().includes(ql));
+      });
+      if (expHit) { setQuery(""); openExperience(expHit); return; }
+    }
+    // v6.60 (owner, 2026-07-25) -- CITY INTENT WINS.
+    //
+    // This function used to run a 20-mile nearby-BUSINESS search FIRST and
+    // `return` on any hit. Typing a nearby city therefore matched businesses
+    // that merely contain the word ("Sarasota" from Parrish -> Sarasota
+    // Memorial, Sarasota Bradenton Airport...), opened a "Results for X"
+    // sheet, and NEVER recentered -- the feed stayed on the old city. That is
+    // the "I searched and the cards stayed on Parrish" bug.
+    //
+    // Order is now: (1) a query that geocodes to a real AREA recenters the app,
+    // always; (2) otherwise a nearby-business search (McDonald's, a venue
+    // name); (3) otherwise a non-area geocode (a street address) still
+    // recenters rather than dead-ending. A city can no longer lose to a
+    // business that happens to share its name.
     const userPickedLocation = manualRef.current;
-    const mapCamCenter = onMapScreen && typeof mapCameraRef === "object" && mapCameraRef && mapCameraRef.current && mapCameraRef.current.center;
+    setLoading(true);
+    manualRef.current = true;
+    // Prefer the location the USER CHOSE. Raw device GPS used to win here, so
+    // after navigating to another city a second search silently snapped the
+    // bias back to wherever the user physically was.
     const searchCenter = (userPickedLocation && center)
-      ? ((options && options.mapSearchCenter) || mapCamCenter || { lat: center.lat, lng: center.lng })
-      : (options && options.mapSearchCenter)
-      ? options.mapSearchCenter
-      : mapCamCenter ? { lat: mapCamCenter.lat, lng: mapCamCenter.lng }
-      : deviceLoc ? { lat: deviceLoc.lat, lng: deviceLoc.lng }
-      : center ? { lat: center.lat, lng: center.lng } : null;
+      ? { lat: center.lat, lng: center.lng }
+      : deviceLoc
+        ? { lat: deviceLoc.lat, lng: deviceLoc.lng }
+        : center ? { lat: center.lat, lng: center.lng } : null;
+    // v4.62: "best of {city}" opens the Best-of sheet for that city, and
+    // repeated-letter typos ("paaarrish") collapse before we give up. A
+    // user asking for a city must never hit a dead end over a prefix or a
+    // held-down key.
     const collapse = (x) => [x, x.replace(/(.)\1{2,}/g, "$1$1"), x.replace(/(.)\1{1,}/g, "$1")];
-    const geoTry = async (name) => { for (const v of collapse(name)) { const g = await geocodeCity(v); if (g) return g; } return null; };
-    const goTo = (g) => goToSearchCity(g, attempt);
+    const geoTry = async (name) => { for (const v of collapse(name)) { try { const g = await geocodeCity(v); if (g) return g; } catch (e) {} } return null; };
+    const goTo = (g) => {
+      setCenter(g);
+      setLocResolved(true);
+      setLocName(g.name.split(",").slice(0, 2).join(",").trim());
+      setSearchMode(false);
+      setSearchLabel("");
+      setQuery("");
+    };
     try {
-      if (!q) {
-        setSearchFeedback("Type a place, city, or street address to search.");
-        attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
-        return;
-      }
-      const nearGeo = guideNear ? await geoTry(guideNear) : null;
-      if (!current()) return;
-      if (guideNear && !nearGeo) {
-        setSearchFeedback(searchFailureMessage({ reason: "unsupported_location" }));
-        setSearchRecovery(true);
-        attempt.finish("unavailable", { status: "unavailable", count: 0, reason: "unsupported_location", result_source: "owned-inventory" });
-        return;
-      }
-      // Ordinary city searches recenter immediately. An explicit place link may
-      // name an independently verified area sheet, such as Siesta Key.
-      const area = await geoTry(q);
-      if (!current()) return;
-      if (area && area.isArea && !options.placeIntent) { goTo(area); return; }
-      const ql = q.toLowerCase();
-      const parkIntent = themeParkIntent(q);
-      if (!options.placeIntent && !parkIntent) {
-        const nearbyTrimmed = ql
-          .replace(/^(?:best|good|great|top|find|show(?:\s+me)?)\s+/i, "")
-          .replace(/\s+(?:near\s+me|near\s+by|nearby|around\s+(?:me|here)|close\s+by|in\s+the\s+area|here)$/i, "")
-          .trim();
-        const leadTrimmed = ql.replace(/^(?:best|good|great|top|find|show(?:\s+me)?)\s+/i, "").trim();
-        const hasEventOrTemporalMod = /\b(?:christmas|holiday|tonight|today|tomorrow|weekend|open\s+now|free|events?|festivals?|lights?|santa|concerts?|shows?|tickets?|parades?|markets?)\b/i.test(leadTrimmed);
-        const matchMapCategory = (phrase) => (
-          /^(?:restaurants?|restaurantes?|food|places?\s+to\s+eat|dining|eats?)$/.test(phrase) ? { cat: "food", sub: "all" }
-          : /^(?:breakfast|brunch|breakfast\s+spots?|brunch\s+spots?)$/.test(phrase) ? { cat: "food", sub: "breakfast" }
-          : /^(?:coffee|cafes?|cafés?|coffee\s+shops?)$/.test(phrase) ? { cat: "food", sub: "cafes" }
-          : /^(?:lunch|lunch\s+spots?)$/.test(phrase) ? { cat: "food", sub: "lunch" }
-          : /^(?:dinner|dinner\s+spots?)$/.test(phrase) ? { cat: "food", sub: "dinner" }
-          : /^(?:desserts?|ice\s+cream|gelato|bakeries|bakery)$/.test(phrase) ? { cat: "food", sub: "dessert" }
-          : /^(?:quick\s+bites?)$/.test(phrase) ? { cat: "food", sub: "quickbites" }
-          : /^(?:delivery)$/.test(phrase) ? { cat: "food", sub: "delivery" }
-          : /^(?:bars?|nightlife|night\s+out|drinks?|cocktails?)$/.test(phrase) ? { cat: "nightlife", sub: "all" }
-          : /^(?:live\s+music)$/.test(phrase) ? { cat: "nightlife", sub: "music" }
-          : /^(?:things?\s+to\s+do|activities|attractions?)$/.test(phrase) ? { cat: "attractions", sub: "all" }
-          : /^(?:parks?|outdoors?|trails?|nature)$/.test(phrase) ? { cat: "attractions", sub: "outdoors" }
-          : /^(?:beaches?)$/.test(phrase) ? { cat: "attractions", sub: "beaches" }
-          : /^(?:museums?)$/.test(phrase) ? { cat: "attractions", sub: "museums" }
-          : /^(?:spas?)$/.test(phrase) ? { cat: "attractions", sub: "spa" }
-          : /^(?:family|kids|family\s+fun)$/.test(phrase) ? { cat: "family", sub: "all" }
-          : /^(?:hotels?|stays?|places?\s+to\s+stay|resorts?)$/.test(phrase) ? { cat: "hotels", sub: "all" }
-          : /^(?:shopping|shops?|malls?|outlets?)$/.test(phrase) ? { cat: "shopping", sub: "all" }
-          : null
-        );
-        const mapCategoryHit = onMapScreen && !hasEventOrTemporalMod ? matchMapCategory(nearbyTrimmed) : null;
-        const category = mapCategoryHit
-          ? mapCategoryHit.cat
-          : (!hasEventOrTemporalMod && /^(restaurants?|restaurantes?|food)$/.test(nearbyTrimmed) ? "food"
-            : !hasEventOrTemporalMod && /^(hotels?|stays?)$/.test(nearbyTrimmed) ? "hotels"
-            : null);
-        if (category) {
-          closeSearchLayers();
-          setQuery("");
-          if (onMapScreen) {
-            if (typeof categoryChosenRef === "object" && categoryChosenRef) categoryChosenRef.current = true;
-            setMapSearch(null);
-            setMapSearchOpen(false);
-            setMapBrowse(true);
-            setCat(category);
-            setSub(mapCategoryHit ? mapCategoryHit.sub : "all");
-            setVibe("all");
-            setMapCatRev((n) => (n || 0) + 1);
-          } else {
-            pickCat(category);
-          }
-          attempt.finish("category_opened", { status: "opened", category });
-          return;
-        }
-        if (onMapScreen && !hasEventOrTemporalMod) {
-          const words = leadTrimmed.split(/\s+/).filter(Boolean);
-          if (words.length >= 2) {
-            for (let len = Math.min(3, words.length - 1); len >= 1; len--) {
-              const catHit = matchMapCategory(words.slice(0, len).join(" "));
-              if (!catHit) continue;
-              const cityPart = words.slice(len).join(" ").replace(/^(?:in|near|around)\s+/i, "").trim();
-              if (!cityPart || cityPart.length < 3 || /^(?:in|near|around|me|here|by)$/i.test(cityPart)) continue;
-              const cityGeo = await geoTry(cityPart);
-              if (!current()) return;
-              if (cityGeo && cityGeo.isArea) {
-                goTo(cityGeo);
-                setScreen("map");
-                if (typeof categoryChosenRef === "object" && categoryChosenRef) categoryChosenRef.current = true;
-                setMapSearch(null);
-                setMapSearchOpen(false);
-                setMapBrowse(true);
-                setCat(catHit.cat);
-                setSub(catHit.sub);
-                setVibe("all");
-                setMapCatRev((n) => (n || 0) + 1);
-                return;
-              }
-            }
-          }
-        }
-        // A recognized search phrase ("date night", "brunch") renders cards.
-        // The experience poster and the mood shortcut stay for everything else.
-        const { resolveSearchIntent } = await import("../lib/searchIntent.js");
-        if (!current()) return;
-        const recognizedSearch = resolveSearchIntent(q, {}).recognized === true;
-        const expHit = Object.keys(EXPERIENCES).find((k) => {
-          const e = EXPERIENCES[k];
-          const lab = (e.label || "").toLowerCase();
-          return k === ql || lab === ql || (e.keyword && e.keyword.toLowerCase() === ql);
-        });
-        if (expHit && !recognizedSearch) {
-          closeSearchLayers();
-          setQuery("");
-          openExperience(expHit);
-          attempt.finish("exploration_opened", { status: "opened", experience: expHit });
-          return;
-        }
-        // Only explicit mood language is a shortcut. Venue names such as
-        // Rainforest Cafe must not be swallowed by the old /rain/ substring.
-        const moodQuery = recognizedSearch ? false : (/^(?:i(?:['’]m| am| have|['’]ve)|with (?:my |the )?kids|on a date|showing (?:someone|visitors|friends) around)\b/.test(ql)
-          || /^(?:bored|nothing to do|relax|unwind|chill|need a break|peaceful|quiet time|family day|family time|family fun|rain|rainy|raining|too hot|indoor day|indoor ideas|unforgettable|somewhere new|locals only|visitors in town|tourist for a day)$/.test(ql));
-        const feel = moodQuery ? feelingToMoment(ql) : null;
-        if (feel) {
-          closeSearchLayers();
-          setQuery("");
-          openMoment(feel);
-          attempt.finish("exploration_opened", { status: "opened", experience: feel.join(",") });
-          return;
-        }
-      }
-      const bo = q.match(/^\s*(?:the\s+)?best\s+of\s+(.{2,40})$/i);
-      if (bo && !options.placeIntent) {
-        const g = await geoTry(bo[1].trim());
-        if (!current()) return;
-        if (g) {
-          goTo(g);
-          setTimeout(() => { if (current()) openCurated("today"); }, 60);
-          return;
-        }
-      }
-      let parkUnavailable = false;
-      if (parkIntent) {
-        try {
-          const parkMode = /orlando/i.test(q) && parkIntent.kind === "broad" ? "orlando" : "flagship";
-          const body = await mainSearchJson(`/api/theme-parks?mode=${parkMode}&q=${encodeURIComponent(q)}`);
-          if (!current()) return;
-          const parkRows = Array.isArray(body?.items) ? body.items.filter((p) => p?.id && Number.isFinite(p.lat) && Number.isFinite(p.lng)) : [];
-          if (parkRows.length) {
-            if (parkIntent.kind === "exact" && parkRows.length === 1) {
-              openSearchPlace(parkRows[0], attempt, "theme_park_search");
-            } else if (parkIntent.kind === "exact") {
-              setSuggestions(parkRows.map((place) => ({ kind: "place", placeId: place.id, text: place.name, secondary: place.address || "Theme park", place, context: "theme_park_search", _searchAttempt: attempt })));
-              setSearchFeedback("Choose the place you meant below.");
-              attempt.finish("choices_shown", { status: "ok", count: parkRows.length, result_source: "owned-theme-parks" });
-            } else {
-              const title = parkIntent.kind === "operator"
-                ? `${parkIntent.operator === "disney" ? "Disney" : "Universal"} parks`
-                : /orlando/i.test(q) ? "Orlando's Biggest Parks" : "Florida's Biggest Parks";
-              closeSearchLayers();
-              setQuery("");
-              setSearchMode(true);
-              setHookDetail({ id: "theme-parks-" + attempt.id, theme: "search", title, themeTitle: title, label: title, themeBody: "Verified park cards with one current ticket path, ranked by Wayfind Score.", emoji: "🎢", accent: C.accent, places: parkRows.map((place) => ({ ...place, _searchId: attempt.id, _ownedSearchOnly: true })), sections: null });
-              attempt.finish("results_shown", { status: "ok", count: parkRows.length, result_source: "owned-theme-parks" });
-            }
+      // GUIDE PLACE-INTENT (fix for "guides → app converts 0%", 2026-08-07).
+      // A guide's "Open in Wayfind" declares intent=place: the query names one
+      // specific place, so the area-first rule below must NOT apply — that rule
+      // is what geocoded "Airboat the Everglades headwaters" to Everglades
+      // City and dumped the reader on a generic recentered feed. Resolution
+      // order here is deliberately inverted: POI search near the guide's own
+      // region first, area handling only as the fallback. A query our own
+      // guide data marks as an area (", FL" suffix) skips this and recenters
+      // like any city search — that IS its intent.
+      if (opts && opts.placeIntent && !/,\s*(fl|florida)\s*$/i.test(q)) {
+        const nearGeo = opts.near ? await geoTry(opts.near) : null;
+        const pinned = nearGeo ? { lat: nearGeo.lat, lng: nearGeo.lng } : searchCenter;
+        if (pinned) {
+          const hits = await searchNearbyPlaces(q, pinned, (opts && opts.miles) || 45);
+          if (hits && hits.length > 0) {
+            const sorted = hits.slice().sort((a, b) => (a.distMi ?? 1e12) - (b.distMi ?? 1e12));
+            setQuery("");
+            // Recenter to the guide's region so the feed BEHIND the sheet
+            // matches what the reader was just reading about — not their GPS.
+            if (nearGeo && nearGeo.isArea) goTo(nearGeo);
+            setSearchMode(true);
+            setLoading(false);
+            openDetail(sorted[0]);
+            // Arrival-side proof the bridge works — click-side events on the
+            // static guide page die with the unload; this one cannot.
+            try { logEvent("guide_place_open", sorted[0], { q: q.slice(0, 80), matched: (sorted[0].name || "").slice(0, 80), near: (opts.near || "").slice(0, 40) }); } catch (e) {}
             return;
           }
-          parkUnavailable = !!body?.unavailable || !!body?.error;
-        } catch {
-          if (!current()) return;
-          parkUnavailable = true;
         }
+        // No POI matched — fall through to the standard ladder rather than
+        // dead-ending the deep link.
       }
-      if (!current()) return;
-      const result = await ownedSearch(q, nearGeo || searchCenter);
-      if (!current()) return;
-      const exact = result.matches.filter((item) => item.kind === "place" && item.exactMatch);
-      const explicitPlaces = options.placeIntent ? result.matches.filter((item) => item.kind === "place") : null;
-      const singleExact = result.status === "ok" && (explicitPlaces || result.matches).length === 1 && exact.length === 1;
-      if (area && area.isArea && !exact.length && (result.status !== "unavailable" || result.reason === "place-query-required")) {
-        goTo(area); return;
-      }
-      if (result.cards && result.cards.length && !singleExact && !(explicitPlaces && exact.length)) {
-        closeSearchLayers();
-        setSearchFeed(result.cards);
-        setSearchFeedQuery(q);
-        setSuggestions([]);
-        setSearchFeedback("");
-        setSearchRecovery(false);
-        setSearchMissing(false);
-        if (onMapScreen) {
-          setScreen("map");
-          setMapSearch({ query: q, center: nearGeo || searchCenter, cards: result.cards, constraints: result.constraints || null, ts: Date.now() });
-          setMapSearchOpen(false);
-        } else {
-          setScreen("suggested");
-        }
-        attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: "owned-library" });
-        return;
-      }
-      // Exact identity, not merely one fuzzy result, grants automatic opening.
-      if (singleExact) {
-        if (onMapScreen && exact[0].place && Number.isFinite(exact[0].place.lat) && Number.isFinite(exact[0].place.lng)) {
-          closeSearchLayers();
-          setScreen("map");
-          setMapSearch({
-            query: q,
-            center: nearGeo || searchCenter,
-            cards: result.cards && result.cards.length ? result.cards : [exact[0].place],
-            constraints: result.constraints || null,
-            ts: Date.now(),
-          });
-          setMapPreview(exact[0].place);
-          setMapSearchOpen(false);
-          attempt.finish("results_shown", { status: "ok", count: 1, result_source: "owned-library" });
+      const bo = q.match(/^\s*(?:the\s+)?best\s+of\s+(.{2,40})$/i);
+      if (bo) {
+        const g = await geoTry(bo[1].trim());
+        if (g) {
+          goTo(g);
+          setLoading(false);
+          setTimeout(() => { try { openCurated("today"); } catch (e) {} }, 60);
           return;
         }
-        openSearchPlace(exact[0].place, attempt, options.placeIntent ? "guide_place_search" : "search", nearGeo);
-        if (options.placeIntent) logEvent("guide_place_open", exact[0].place, { q: attempt.meta.q, search_id: attempt.id });
-        return;
       }
-      const choices = (explicitPlaces && exact.length
-        ? [...explicitPlaces, ...localCitySuggestions(q)]
-        : [...localCitySuggestions(q), ...result.matches.filter((item) => item.kind === "place" || (!options.placeIntent && isSafeSearchHref(item.href)))]).slice(0, 8);
-      if (choices.length) {
-        if (onMapScreen && !(typeof mapSearchOpen !== "undefined" && mapSearchOpen)) {
-          setScreen("map");
-          setMapSearch({ query: q, center: nearGeo || searchCenter, cards: [], constraints: result.constraints || null, ts: Date.now() });
-          setMapSearchOpen(false);
-          attempt.finish("empty", { status: "empty", count: 0, reason: result.reason || "not_in_library", result_source: "owned-inventory" });
+
+      // (1) CITY / AREA -- always wins, always recenters, always reloads the feed.
+      const area = await geoTry(q);
+      if (area && area.isArea) { goTo(area); return; }
+
+      // (2) NEARBY BUSINESS / CHAIN -- McDonald's, a specific restaurant, a venue.
+      if (searchCenter) {
+        const nearby = await searchNearbyPlaces(q, searchCenter, (opts && opts.miles) || 20);
+        if (nearby && nearby.length > 0) {
+          setQuery("");
+          if (nearby.length === 1) {
+            // Single match -- open detail directly
+            setSearchMode(true);
+            setLoading(false);
+            openDetail(nearby[0]);
+          } else {
+            // v4.63: multiple matches open in the modern themed sheet -- the
+            // legacy explore screen is retired as a search destination.
+            const sorted = nearby.slice().sort((a, b) => (a.distMi ?? 1e12) - (b.distMi ?? 1e12));
+            setLoading(false);
+            setHookDetail({ id: "search-" + Date.now(), theme: "search", title: `Results for "${q}"`, themeTitle: `Results for "${q}"`, label: q, themeBody: "The closest matches near " + (locName ? locName.split(",")[0] : "this area") + ", ranked for right now.", emoji: "\uD83D\uDD0E", accent: C.accent, places: sorted, sections: null });
+            try { window.scrollTo(0, 0); } catch (e) {}
+          }
           return;
         }
-        setSuggestions(choices.map((item) => ({ ...item, _searchAttempt: attempt })));
-        setSearchFeedback("Choose the place or city you meant below.");
-        attempt.finish("choices_shown", { status: "ok", count: choices.length, result_source: "owned-library" });
-        return;
       }
-      const outcome = result.status === "unavailable" || parkUnavailable ? "unavailable" : "empty";
-      setSearchMissing(outcome === "empty");
-      setSearchFeedback(searchFailureMessage(outcome === "unavailable" ? { ...result, status: "unavailable" } : result));
-      setSearchRecovery(true);
-      if (onMapScreen) {
-        setScreen("map");
-        setMapSearch({ query: q, center: nearGeo || searchCenter, cards: [], constraints: result.constraints || null, ts: Date.now() });
-        setMapSearchOpen(false);
-      }
-      attempt.finish(outcome, { status: outcome, count: 0, reason: parkUnavailable ? "source_unavailable" : (result.reason || "not_in_library"), result_source: "owned-inventory" });
+
+      // (3) A non-area geocode (street address, landmark) still beats a dead end.
+      if (area) { goTo(area); return; }
+      setErr("Nothing found. Try a restaurant name, chain, or city.");
     } catch {
-      if (!current()) return;
-      setSearchFeedback(searchFailureMessage(null));
-      setSearchRecovery(true);
-      attempt.finish("unavailable", { status: "unavailable", count: 0, reason: "request_failed", result_source: "owned-inventory" });
-    } finally {
-      if (current()) setSearchBusy(false);
-    }
+      setErr("Search failed. Try again.");
+    } finally { setLoading(false); }
   }
 
   function saveToList(listId) {
@@ -9883,7 +7953,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       return { ...prev, [listId]: { ...l, places: has ? l.places.filter((p) => p.id !== target.id) : [...l.places, target] } };
     });
     if (wasAdd) {
-      loadTrips().then((m) => m.filePlaceIntoTrips({ p: target, trips, setTrips, autoOrder: itineraryFlags.autoOrder, src: "list_save", logEvent })).catch(() => {});
+      try {
+        const meta = Trips.tripMetaForPlace(target);
+        const already = trips[meta.key] && trips[meta.key].items.some((it) => it.id === target.id);
+        if (!already) {
+          if (!trips[meta.key]) logEvent("trip_create", null, { key: meta.key, city: meta.city, state: meta.state });
+          logEvent("stop_add", target, { key: meta.key, city: meta.city, state: meta.state, src: "list_save" });
+        }
+      } catch (e) {}
+      setTrips((prev) => Trips.addPlaceToTrips(prev, target, Date.now()));
     }
     setSaveTarget(null);
   }
@@ -9897,20 +7975,26 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // same reason unsaving does not remove a stop.
   function isOnTrip(p) {
     if (!p || !p.id) return false;
-    for (const k in trips) {
-      const items = trips[k] && trips[k].items;
-      if (items && items.some((it) => it.id === p.id)) return true;
-    }
-    return false;
+    try {
+      const meta = Trips.tripMetaForPlace(p);
+      const t = trips[meta.key];
+      return !!(t && t.items && t.items.some((it) => it.id === p.id));
+    } catch (e) { return false; }
   }
-  function addToItinerary(p, src = "card_itinerary") {
+  function addToItinerary(p) {
     if (!p || !p.id) return;
     if (isOnTrip(p)) { showToast("Already on your itinerary"); return; }
-    loadTrips().then((m) => m.filePlaceIntoTrips({ p, trips, setTrips, autoOrder: itineraryFlags.autoOrder, src, isCardItinerary: true, logEvent, showToast })).catch(() => {});
+    try {
+      const meta = Trips.tripMetaForPlace(p);
+      if (!trips[meta.key]) { try { logEvent("trip_create", null, { key: meta.key, city: meta.city, state: meta.state }); } catch (e) {} }
+      try { logEvent("stop_add", p, { key: meta.key, city: meta.city, state: meta.state, src: "card_itinerary" }); } catch (e) {}
+    } catch (e) {}
+    setTrips((prev) => Trips.addPlaceToTrips(prev, p, Date.now()));
+    showToast("🗓️ Added to your itinerary");
   }
 
   // One-tap save straight to Favorites from a card heart.
-  function quickSaveFavorite(p, extra) {
+  function quickSaveFavorite(p) {
     if (!p) return;
     const fav = lists.favorites || { id: "favorites", name: "Favorites", emoji: "❤️", places: [] };
     const has = fav.places.some((x) => x.id === p.id);
@@ -9921,11 +8005,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       return { ...prev, favorites: { ...f, places: h ? f.places.filter((x) => x.id !== p.id) : [...f.places, p] } };
     });
     showToast(has ? "Removed from Favorites" : "❤️ Saved to Favorites");
-    if (!has) { logEvent("save", p, extra); offerAccountAfterSave("favorite"); }
+    if (!has) { logEvent("save", p); offerAccountAfterSave("favorite"); }
     // Auto-file into the city trip on save only. Unsaving from Favorites must
     // not remove it from a trip: the trip is an independent, curated plan.
     if (!has) {
-      loadTrips().then((m) => m.filePlaceIntoTrips({ p, trips: tripsRef.current, setTrips, autoOrder: itineraryFlags.autoOrder, src: "quick_save", logEvent })).catch(() => {});
+      try {
+        const meta = Trips.tripMetaForPlace(p);
+        const already = trips[meta.key] && trips[meta.key].items.some((it) => it.id === p.id);
+        if (!already) {
+          if (!trips[meta.key]) logEvent("trip_create", null, { key: meta.key, city: meta.city, state: meta.state });
+          logEvent("stop_add", p, { key: meta.key, city: meta.city, state: meta.state, src: "quick_save" });
+        }
+      } catch (e) {}
+      setTrips((prev) => Trips.addPlaceToTrips(prev, p, Date.now()));
     }
     if (supabase && user) {
       if (has) {
@@ -10050,25 +8142,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     if (pls.length) saveHookList(h, pls);
   }
   const isSaved = (id) => Object.values(lists).some((l) => l.places.some((p) => p.id === id));
-  // Same questions against the CURRENT state, for async continuations (deep-link replay).
-  const isSavedNow = (id) => Object.values(listsRef.current || {}).some((l) => l && Array.isArray(l.places) && l.places.some((p) => p.id === id));
-  const isLikedNow = (id) => !!(likedRef.current && likedRef.current[id]);
-  const isDislikedNow = (id) => !!(dislikedRef.current && dislikedRef.current[id]);
-  // Links SET a state; they never toggle it off. State is read from refs: the
-  // prompt can be tapped long after the render whose closure opened it.
-  function applyLinkAction(place, action, extra) {
-    if (!place || !place.id) return;
-    if (action === "save") { if (!isSavedNow(place.id)) quickSaveFavorite(place, extra); }
-    else if (action === "like") { if (!isLikedNow(place.id)) toggleLike({ stopPropagation() {} }, place, extra); }
-    else if (action === "dislike") { if (!isDislikedNow(place.id)) toggleDislike({ stopPropagation() {} }, place, extra); }
-  }
-  function confirmLinkAction(e) {
-    const pending = linkActionPrompt;
-    setLinkActionPrompt(null);
-    if (!pending) return;
-    if (!humanConfirmed(e, { userAgent: navigator.userAgent, webdriver: navigator.webdriver })) return;
-    applyLinkAction(pending.place, pending.action, deepLinkEventProps("human", pending.action));
-  }
 
   function createList() {
     if (!requireAuth("Sign up free to build a list and open it from any device.")) return;
@@ -10119,8 +8192,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // code, so the URL is clean and unfurls into a rich preview. Without it we
   // fall back to the long self-contained link.
   async function buildListShareUrl(places, title) {
-    const shareMod = await import("../lib/itineraryShare.js");
-    const payload = shareMod.encodeList(places);
+    const payload = encodeList(places);
     const n = (places || []).length;
     const names = (places || []).map((p) => p && p.name).filter(Boolean);
     const sub = names.slice(0, 2).join(", ") + (names.length > 2 ? " and " + (names.length - 2) + " more" : "");
@@ -10134,23 +8206,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     if (payload) return originUrl(`/s/${payload}?${q}`);
     return originUrl("/");
-  }
-  async function shareItinerary(trip) {
-    if (!itineraryFlags.share || !trip || !trip.items || !trip.items.length) return;
-    let payload = "";
-    try {
-      const { encodeItineraryShare } = await import("../lib/itineraryShare.js");
-      payload = encodeItineraryShare(trip);
-    } catch (e) {}
-    if (!payload) { showToast("Couldn't share that trip"); return; }
-    // Snapshots live in the link itself. shared_lists has no owner column,
-    // so it cannot safely support private itinerary cleanup or revocation.
-    const title = (trip.city || "Trip") + (trip.state ? ", " + trip.state : "");
-    const q = "t=" + encodeURIComponent(title + " itinerary") + "&n=" + trip.items.length;
-    const url = originUrl("/s/" + encodeURIComponent(payload) + "?" + q);
-    shareLink("Wayfind trip: " + title, url, () => showToast("Private link copied"), title + "\nPrivate link — anyone with it can view this trip.", () => {
-      try { logEvent("itinerary_shared", null, { key: trip.key, n: trip.items.length, visibility: "private" }); } catch (e) {}
-    });
   }
   async function shareList(places, title) {
     if (!places || !places.length) return;
@@ -10167,7 +8222,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       return originUrl("/c?d=" + b64);
     } catch { return originUrl("/coupons"); }
   }
-  function shareCoupon(c) {
+  async function shareCoupon(c) {
     if (!c) return;
     const url = couponShareUrl(c);
     // v6.99 (owner): the share text SELLS — value first, in one line, same
@@ -10181,11 +8236,46 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     if (c.expires) lines.push("Valid through " + String(c.expires).slice(0, 10));
     lines.push("Grab it on Wayfind:");
     const fallback = () => shareLink((c.business ? c.business + " — " : "") + (c.title || "Wayfind coupon"), url, () => showToast("Link copied"), lines.join("\n"), () => { try { logEvent("coupon_share", null, { id: c.id }); } catch (e) {} });
-    // Text first. The URL keeps the existing deal OG preview; fetching a PNG
-    // before sharing would spend the original tap’s transient activation.
+    // v6.99 (owner): "I want the actual card to be sent as a text message."
+    // Web Share Level 2: fetch the /api/og coupon card and hand the PNG to the
+    // native sheet, so Messages shows THE CARD, not a bare link. Every failure
+    // (no canShare, fetch miss, file share unsupported) falls to the existing
+    // text/link ladder; a user closing the sheet (AbortError) shares nothing —
+    // never punished with a surprise clipboard write. Native (Capacitor) keeps
+    // its own sheet: nativeShare has no file lane.
+    try {
+      if (!isNative() && v && typeof navigator !== "undefined" && navigator.canShare && navigator.share) {
+        const qs = new URLSearchParams({ kind: "coupon", pay: String(v.pay), get: String(v.get), pct: String(v.pct), biz: c.business || "", what: v.what || "", exp: c.expires ? String(c.expires).slice(0, 10) : "" });
+        const r = await fetch("/api/og?" + qs.toString());
+        if (r.ok) {
+          const file = new File([await r.blob()], "wayfind-deal.png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], text: lines.join("\n") + "\n" + url });
+            try { logEvent("coupon_share", null, { id: c.id, path: "card_image" }); } catch (e) {}
+            return;
+          }
+        }
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; }
     fallback();
   }
 
+  if (keyMissing) {
+    return (
+      <div style={shell}>
+        <div style={{ ...wrap, alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
+          <div>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>🔑</div>
+            <h2 style={{ color: C.text, margin: "0 0 8px" }}>Almost there</h2>
+            <p style={{ color: C.light, maxWidth: 360, lineHeight: 1.6 }}>
+              Add your Google Maps API key as an environment variable named{" "}
+              <code style={{ color: C.accent }}>NEXT_PUBLIC_GOOGLE_MAPS_KEY</code> in Vercel, then redeploy.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const subs = SUBFILTERS[cat] || [];
   const vibes = VIBES[cat] || [];
@@ -10196,149 +8286,42 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // reachable through the "See all" chip, so the registry is still one source of
   // truth without flooding the home row.
   const HOME_CHIPS = ["gem", "family", "entertainment", "stays", "shows", "value", "budget", "instagram", "outdoor", "bestof"].filter((k) => EXPERIENCES[k]);
-  // Detail sheets, search typing and save feedback update this parent too.
-  // Re-ranking its unchanged inventory synchronously on every such update
-  // blocks the tap. Reuse the browse result until an actual ranking input
-  // changes; keep time-sensitive meal/weather rules fresh on the next render.
-  // A recovery begun in another search must not update this browse inventory.
-  const browseEnrichmentScope = [cat, sub, vibe, center?.lat, center?.lng, searchMode].join("|");
-  const browseEnrichmentScopeRef = useRef(browseEnrichmentScope);
-  browseEnrichmentScopeRef.current = browseEnrichmentScope;
-  const onBrowsePlaceEnriched = (source, patch) => {
-    setPlaces((current) => browseEnrichmentScopeRef.current === browseEnrichmentScope
-      ? mergeBrowseEnrichment(current, source, patch) : current);
-  };
-  // The async trend decorator mutates existing rows. Its completion is a real
-  // ranking input even when the places array and current minute are unchanged.
-  const [trendTick, setTrendTick] = useState(0);
-  const browseMinute = Math.floor(Date.now() / 60000);
-  const view = useMemo(() => {
-    const _viewCtx = condCtxFromNow(nowContext({ weather }));
-    const _mealPool = cat === "food" ? mealGate(places, sub) : places;
-    // v4.25: every sort mode is real on the browse feed, the distance limit
-    // applies to all of them, and the near-first rule survives ranking.
-    const _distFiltered = [..._mealPool].filter((p) => sliderMi >= 60 || p.distMi == null || p.distMi <= sliderMi);
-    // 2026-09-28 (owner: "0.7 miles, then 15 miles, then 0.9 miles"): dedupe
-    // BEFORE ordering. Brand collapse writes the surviving branch into the first
-    // branch's slot, so sorting first let a far flagship inherit a near branch's
-    // position. The explicit sort is now the last ordering step, and "Closest
-    // first" keeps a chain's NEAREST branch. Locked by test-sort-modes.
-    const _dedupedPool = dedupePlaces(dealsOnly ? _distFiltered.filter((p) => offers[p.id]) : _distFiltered, !searchMode, sortBy === "near" ? nearestBranch : betterPlace);
-    let viewBase;
-    if (comparatorFor(sortBy)) {
-      // near: distance ascending · rated: v6.42 shared Top-rated comparator
-      // (displayed Wayfind Score, locked by test-top-rated) · price: low → high.
-      viewBase = sortPlacesBy(_dedupedPool, sortBy);
-    } else {
-      viewBase = Ranking.rankByConditions(_dedupedPool, _viewCtx, (p) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_LAST, faveTier: faveTier(p), featured: featuredBoost(p), evidence: creatorEvidenceTerm(p), trend: p.trending ? TRENDING_BONUS : 0 }));
-      // Near-first rule: with 5+ options inside 12 miles, nothing past 20 may outrank them.
-      const _nc = viewBase.filter((p) => p && p.distMi != null && p.distMi <= 12).length;
-      if (_nc >= 5) viewBase = [...viewBase.filter((p) => !(p.distMi != null && p.distMi > 20)), ...viewBase.filter((p) => p.distMi != null && p.distMi > 20)];
-    }
-    // v8.48 — THE COUNT AND THE CARDS MUST BE THE SAME LIST (live incident,
-    // 2026-08-25, owner: "all of the menus are showing empty when we have sooo
-    // many place cards"). PlaceCard has refused rows with no rating signal since
-    // v6.39 (`if (!cardComplete(p)) return null`), but this list was never gated
-    // on the same rule — so a pool of unrenderable rows produced a feed that
-    // counted 21 spots, rendered none, and printed "That's all 21 spots" under
-    // the blank. FREE MODE made that pool the common case (its Pro field mask
-    // omits the Enterprise-billed rating/userRatingCount), which is why the
-    // symptom was site-wide and looked like a total outage rather than thin data.
-    //
-    // Gating HERE, at the one place the browse pool is finalised, makes the
-    // failure honest on every surface that reads `view`: the result count, the
-    // "That's all N" line, the beach-conditions rows and the map all describe the
-    // cards actually on screen, and an empty pool now falls into the real
-    // "Nothing here right now" branch with a widen/relax action instead of
-    // rendering a silent void. A data regression can still lose places; it can no
-    // longer look like a broken page.
-    const view = viewBase.filter(cardComplete);
-    return view;
-  }, [places, cat, sub, sliderMi, dealsOnly, offers, searchMode, sortBy, weather, browseMinute, trendTick]);
-  // 2026-10-06 (richer cards): ask /api/known-for for the cards the user can actually
-  // SEE first. loadBlurbs only ever requested the first 40 ids of the UNSORTED fetch
-  // order, so the top-ranked rows often got no why line. Keyed on the sorted ids.
-  const _viewTopIds = view.slice(0, 40).map((p) => p.id).join(",");
-  useEffect(() => { if (_viewTopIds) fetchKnownFor(_viewTopIds.split(",")); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const _viewCtx = condCtxFromNow(nowContext({ weather }));
+  const _mealPool = cat === "food" ? mealGate(places, sub) : places;
+  // v4.25: every sort mode is real on the browse feed, the distance limit
+  // applies to all of them, and the near-first rule survives ranking.
+  const _distFiltered = [..._mealPool].filter((p) => sliderMi >= 60 || p.distMi == null || p.distMi <= sliderMi);
+  let viewBase;
+  if (sortBy === "near") {
+    viewBase = _distFiltered.sort((a, b) => (a.distMi ?? 1e12) - (b.distMi ?? 1e12));
+  } else if (sortBy === "rated") {
+    // v6.30 (owner): "Top rated" ranks purely by the displayed Wayfind Score,
+    // highest first, so the badges read in order — the score IS the model
+    // output. Distance has its own "Closest first" sort; reviews break ties.
+    viewBase = _distFiltered.sort(Ranking.byTopRated); // v6.42: THE shared Top-rated comparator (locked by test-top-rated)
+  } else if (sortBy === "price") {
+    viewBase = _distFiltered.sort((a, b) => (((a.price_level ?? a.priceLevel ?? 9)) - ((b.price_level ?? b.priceLevel ?? 9))) || ((b.rating || 0) - (a.rating || 0)));
+  } else {
+    viewBase = Ranking.rankByConditions(_distFiltered, _viewCtx, (p) => placeScore({ quality: p.wfScore, unratedBase: UNRATED_LAST, faveTier: faveTier(p), featured: featuredBoost(p), evidence: hasCreatorVideoAt(p) ? CREATOR_VIDEO_BONUS : 0, trend: p.trending ? TRENDING_BONUS : 0 }));
+    // Near-first rule: with 5+ options inside 12 miles, nothing past 20 may outrank them.
+    const _nc = viewBase.filter((p) => p && p.distMi != null && p.distMi <= 12).length;
+    if (_nc >= 5) viewBase = [...viewBase.filter((p) => !(p.distMi != null && p.distMi > 20)), ...viewBase.filter((p) => p.distMi != null && p.distMi > 20)];
+  }
+  const view = dedupePlaces(dealsOnly ? viewBase.filter((p) => offers[p.id]) : viewBase, !searchMode);
   // Consolidate the FULL ranked pool before selecting the hero. Doing this
   // after removing the hero stranded its children as peer recommendations:
   // SeaWorld could become the hero while Bayside Stadium survived below as if
   // it were an independently visitable destination. The parent keeps its
   // original rank and carries its in-park highlights into both card and detail.
-  const consolidatedView = useMemo(() => {
+  const consolidatedView = (() => {
     try { return consolidateDestinations(view).places; }
     catch (e) { return view; }
-  }, [view]);
+  })();
   // Explore now opens on a single standout, just like the home screen. Prefer a
   // place you can actually go to now; the rest of the ranked list follows below.
-  // The hero sits directly under the sort control, so under an explicit sort
-  // it is simply row 1 — picking "the first open one" put a 15 mi card above
-  // a 0.4 mi one. Open-now still wins exact ties (lib/sortModes.js).
-  const exHero = (!loading && consolidatedView.length > 0) ? (comparatorFor(sortBy) ? consolidatedView[0] : (consolidatedView.find((p) => liveOpen(p) === true) || consolidatedView[0])) : null;
+  const exHero = (!loading && consolidatedView.length > 0) ? (consolidatedView.find((p) => liveOpen(p) === true) || consolidatedView[0]) : null;
   const exHeroSl = exHero ? scoreLabel(exHero.wfScore) : null;
   const restView = exHero ? consolidatedView.filter((p) => p && p.id !== exHero.id) : consolidatedView;
-
-  // 2026-09-23 — can the "Wayfind 5 more spots" control ask the SERVER for
-  // another page? Only when the last inv=1 read's meta still matches this
-  // exact cat/sub/center (a category/location change already re-ran the
-  // fetch effect above and overwrote invMoreRef with fresh — or cleared —
-  // meta, so a stale "yes" from a different query can never leak through).
-  const invMoreCanContinue = !!(invMoreRef.current && invMoreRef.current.hasMore
-    && invMoreRef.current.cat === cat && invMoreRef.current.sub === sub
-    && invMoreRef.current.centerKey === (center ? `${center.lat},${center.lng}` : null));
-  // The SAME control's server continuation. Once every already-loaded row is
-  // revealed (restView.length <= visibleCount) and the route said hasMore,
-  // this fetches the next page instead of the list quietly ending at 400 —
-  // same URL shape, same mapInventoryRow normalization, same dedupe-by-id;
-  // appended places then run through the SAME view/restView pipeline above
-  // (ranking, dedupePlaces, cardComplete) as the first page. No new UI
-  // element: this only changes what the existing button's onClick does once
-  // it runs out of already-loaded rows to reveal.
-  const loadMoreInventory = async () => {
-    const meta = invMoreRef.current;
-    const centerKey = center ? `${center.lat},${center.lng}` : null;
-    if (invMoreLoadingRef.current || !meta || !meta.hasMore || meta.cat !== cat || meta.sub !== sub || meta.centerKey !== centerKey) {
-      setVisibleCount((c) => c + 5);
-      return;
-    }
-    invMoreLoadingRef.current = true;
-    try {
-      const r = await fetch(`/api/places/search?q=inventory&lat=${center.lat.toFixed(4)}&lng=${center.lng.toFixed(4)}&radius=${meta.m}&n=400&cat=${encodeURIComponent(cat)}&inv=1${sub && sub !== "all" ? `&sub=${encodeURIComponent(sub)}` : ""}&schema=${INV_LIST_SCHEMA}&offset=${meta.offset}`);
-      // 2026-09-23 (fix round, item 5) — a FAILED continuation page (the route
-      // now answers 503 + no-store) must not be read as "the next page is
-      // empty" — leave hasMore/offset untouched so another tap retries it.
-      if (!r.ok) return;
-      const j = await r.json();
-      // 2026-09-23 (fix round, item 6a) — RE-CHECK AFTER THE AWAIT. The guard
-      // above only proves the query matched when this fetch STARTED; a
-      // category/location change mid-flight re-runs the fetch effect, which
-      // overwrites invMoreRef.current with a DIFFERENT query's meta (see
-      // _invAll, above). Writing THIS page's rows into `places` under a now-
-      // different cat/sub/center would silently mix two queries' results —
-      // the stale-async race the audit flagged — so drop it instead.
-      const liveMeta = invMoreRef.current;
-      const stillCurrent = liveMeta && liveMeta.cat === meta.cat && liveMeta.sub === meta.sub && liveMeta.centerKey === meta.centerKey && liveMeta.m === meta.m;
-      if (!stillCurrent) return;
-      const raw = Array.isArray(j.places) ? j.places : [];
-      const mapped = raw.map((x) => mapInventoryRow(x, center)).filter((p) => p && p.name);
-      invMoreRef.current = { ...liveMeta, hasMore: !!j.hasMore, offset: nextPageOffset(j, meta.offset, raw.length) };
-      setPlaces((prev) => {
-        const seen = new Set((prev || []).map((p) => p && p.id));
-        const add = mapped.filter((p) => p && p.id && !seen.has(p.id));
-        if (!add.length) return prev;
-        // 2026-09-23 (fix round, item 3) — tell the setVisibleCount(5) reset
-        // effect that THIS `places` change is an append, not a new result set,
-        // so it does not collapse the list it was just asked to grow.
-        invAppendingRef.current = true;
-        return [...prev, ...add];
-      });
-    } catch (e) {
-      // best-effort — leave hasMore as-is so another tap can retry the page
-    } finally {
-      invMoreLoadingRef.current = false;
-      setVisibleCount((c) => c + 5);
-    }
-  };
 
   // 2026-08-08: THE UNIFIED TREND SIGNAL on the home pool (lib/trendSignal.js
   // — real foot traffic + major-event proximity, never a paid input).
@@ -10348,66 +8331,47 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // it, displayedWfScore shows it (shown == sorted), and the card renders the
   // 🔥 reason. The tick only forces that re-render once decoration lands;
   // everything fails soft to "nothing trends".
-  // Same IDs can have new row objects after hours/member enrichment. Decorate
-  // those current objects, and cancel the completion of any abandoned pool.
-  const _trendEvents = foryouEvents && foryouEvents.length ? foryouEvents : events;
+  const [, setTrendTick] = useState(0);
+  const _trendIdsKey = (places || []).slice(0, 150).map((p) => p && p.id).join(",");
   useEffect(() => {
     const pool = (places || []).slice(0, 150).filter((p) => p && p.id);
     if (!pool.length) return;
     let dead = false;
     (async () => {
       try {
-        await attachTrendSignals(pool, { events: _trendEvents || [] });
+        await attachTrendSignals(pool, { events: (foryouEvents && foryouEvents.length ? foryouEvents : events) || [] });
         if (!dead) setTrendTick((t) => t + 1);
       } catch (e) {}
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [places, _trendEvents]);
+  }, [_trendIdsKey]);
 
   // v6.57: one batched read of water quality + popularity for every beach
   // card currently on screen, instead of a fetch per card. Both signals are
   // DB-backed (wf_beach_water / wf_place_popularity_scored) and safely
   // batchable via .in(); live wind/wave/red-tide stay in the detail sheet
   // only (those are single-point upstream APIs with no batch mode).
-  // v8.19 (owner, fifth report): the water read is GEO-based now. The old
-  // .in(place_id) join only lit the ~32 exact sampled ids while the same
-  // physical beach exists under many Google place_ids — which is why "the
-  // water quality" kept not appearing however fresh the samples were. The
-  // wf_beach_water_geo view carries station coordinates; each on-screen
-  // beach card takes its exact row when one exists, else the nearest
-  // sampled station within 1.5mi (lib/waterStations.js — never a guess,
-  // never a neighbor town's reading).
-  const _beachRows = view.filter((p) => p && p.id && isBeach(p)).slice(0, 80);
-  const _beachIds = Array.from(new Set(_beachRows.map((p) => p.id)));
+  const _beachIds = Array.from(new Set(view.filter((p) => p && p.id && isBeach(p)).map((p) => p.id))).slice(0, 80);
   useEffect(() => {
     if (!_beachIds.length || !supabase) return;
     let dead = false;
     (async () => {
       try {
-        const lats = _beachRows.map((p) => Number(p.lat)).filter(Number.isFinite);
-        const lngs = _beachRows.map((p) => Number(p.lng)).filter(Number.isFinite);
-        const pad = 0.05; // ~3.5mi — covers NEAR_STATION_MI with margin
-        const wqQ = lats.length
-          ? supabase.from("wf_beach_water_geo").select("beach_place_id,result,advisory,sampled_at,lat,lng")
-              .gte("lat", Math.min(...lats) - pad).lte("lat", Math.max(...lats) + pad)
-              .gte("lng", Math.min(...lngs) - pad).lte("lng", Math.max(...lngs) + pad)
-          : supabase.from("wf_beach_water").select("beach_place_id,result,advisory,sampled_at").in("beach_place_id", _beachIds);
         const [{ data: wq }, { data: pop }] = await Promise.all([
-          wqQ,
+          supabase.from("wf_beach_water").select("beach_place_id,result,advisory,sampled_at").in("beach_place_id", _beachIds),
           supabase.from("wf_place_popularity_scored").select("place_id,tier2_popularity").in("place_id", _beachIds),
         ]);
         if (dead) return;
         const next = {};
-        const matched = waterForBeaches(_beachRows, wq || []);
-        Object.keys(matched).forEach((id) => { next[id] = { ...(next[id] || {}), water: matched[id] }; });
+        (wq || []).forEach((r) => { next[r.beach_place_id] = { ...(next[r.beach_place_id] || {}), water: { result: r.result, advisory: r.advisory, sampled_at: r.sampled_at } }; });
         (pop || []).forEach((r) => { next[r.place_id] = { ...(next[r.place_id] || {}), popularityPct: r.tier2_popularity }; });
         setBeachSignals((prev) => ({ ...prev, ...next }));
       } catch (e) {}
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [_beachIds.join(","), supabaseReady]);
+  }, [_beachIds.join(",")]);
 
 
   const exploreList = (
@@ -10464,7 +8428,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   {exHero.reviews != null && <span style={{ fontSize: 12, color: C.muted }}>· {exHero.reviews.toLocaleString()} reviews</span>}
                   {open === true && <span style={{ fontSize: 12, fontWeight: 700, color: C.green }}>· Open now</span>}
                   {open === false && <span style={{ fontSize: 12, fontWeight: 700, color: exHero.nextOpen && exHero.nextOpen.today ? C.gold : C.red }}>· {exHero.nextOpen && exHero.nextOpen.today ? exHero.nextOpen.label : "Closed"}</span>}
-                  <PlaceDistance place={exHero} prefix="· " style={{ fontSize: 12, color: C.muted }} />
+                  {exHero.distMi != null && <span style={{ fontSize: 12, color: C.muted }}>· {exHero.distMi.toFixed(1)} mi</span>}
                 </div>
                 {blurbLine(blurbs[exHero.id]) && <div style={{ fontSize: 13.5, color: C.light, lineHeight: 1.5, marginTop: 10 }}><span style={{ color: C.accent, fontWeight: 800 }}>Why: </span>{blurbLine(blurbs[exHero.id])}</div>}
               </div>
@@ -10473,22 +8437,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         );
       })()}
       {err && <div style={{ color: C.red, fontSize: 13, padding: "4px 2px 12px" }}>{err} <span onClick={() => setFeedRetry((t) => t + 1)} style={{ color: C.accent, fontWeight: 800, cursor: "pointer", marginLeft: 6 }}>Retry ↻</span></div>}
-      {!loading && !err && view.length === 0 && (() => {
-        // Outside coverage: the shared Florida city options (renderCoverageGap).
-        if (feedGap) return renderCoverageGap();
-        return (
-          <div style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><NavIcon name={cat} color={C.muted} size={38} /></div>
-            <strong style={{ display: "block", color: C.light }}>Nothing here yet</strong>
-            <span style={{ fontSize: 13 }}>We're adding great spots near you. Try another category, or search a bigger city nearby for the full list.</span>
-          </div>
-        );
-      })()}
-      <div className="wf-place-card-list">
+      {!loading && !err && view.length === 0 && (
+        <div style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><NavIcon name={cat} color={C.muted} size={38} /></div>
+          <strong style={{ display: "block", color: C.light }}>Nothing here yet</strong>
+          <span style={{ fontSize: 13 }}>We're adding great spots near you. Try another category, or search a bigger city nearby for the full list.</span>
+        </div>
+      )}
       {restView.slice(0, 3).map((p, i) => (
-        <PlaceCard key={p.id} p={p} onPlaceEnriched={onBrowsePlaceEnriched} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
+        <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
       ))}
-      </div>
       {restView.length > 3 && hookCards.length > 0 && (
         <HooksBanner hooks={hookCards} likedIds={hookLikes} totalLiked={hookLikes.size} onOpen={openHook} onLike={onHookHeart} allPlaces={[...(suggested || []), ...places].filter(Boolean)} isDesktop={isDesktop} />
       )}
@@ -10496,27 +8454,33 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       {renderUniqueFinds()}
       {homeRolling && (
         <>
-          <style dangerouslySetInnerHTML={styleHtml("@keyframes wfDiceSpin{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.14)}100%{transform:rotate(360deg) scale(1)}}")} />
+          <style dangerouslySetInnerHTML={{ __html: "@keyframes wfDiceSpin{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.14)}100%{transform:rotate(360deg) scale(1)}}" }} />
           <div style={{ position: "fixed", bottom: "calc(84px + env(safe-area-inset-bottom))", right: 16, zIndex: 60, pointerEvents: "none", width: 62, height: 62, borderRadius: 16, background: "linear-gradient(135deg, #7C3AED, #4C1D95)", boxShadow: "0 10px 30px rgba(124,58,237,.55)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, animation: "wfDiceSpin .7s linear infinite" }}>{homeDiceFace}</div>
         </>
       )}
-      <div className="wf-place-card-list">
       {restView.slice(3, visibleCount).map((p, i) => (
-        <PlaceCard key={p.id} p={p} onPlaceEnriched={onBrowsePlaceEnriched} rank={i + 4} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
+        <PlaceCard key={p.id} p={p} rank={i + 4} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
       ))}
-      </div>
-      {!loading && (restView.length > visibleCount || invMoreCanContinue) && (
-        <MoreSpotsButton onClick={() => { if (restView.length > visibleCount) setVisibleCount((c) => c + 5); else loadMoreInventory(); }} />
+      {!loading && restView.length > visibleCount && (
+        <div style={{ padding: "2px 2px 10px" }}>
+          <div style={{ height: 1, background: C.border, margin: "0 0 12px" }} />
+          <button onClick={() => setVisibleCount((c) => c + 5)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 14, border: "none", background: "linear-gradient(180deg, #FB923C 0%, #F97316 52%, #EA580C 100%)", color: "#fff", fontSize: 14.5, fontWeight: 800, cursor: "pointer", boxShadow: "0 4px 14px rgba(249,115,22,.4)" }}>
+            Wayfind 5 more spots
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </button>
+          <div style={{ textAlign: "center", fontSize: 11.5, color: C.muted, marginTop: 9 }}>More spots worth your time nearby</div>
+        </div>
       )}
     </>
   );
 
-  // G1: warm every extracted screen chunk so the first tap on the dice, Saved,
-  // Itinerary, Coupons, or Events rarely waits on the network. 2026-11-13: one
-  // chunk at a time, after the first screen's data burst, never all 17 in the
-  // same idle slice as the feed's own fetches (lib/chunkWarmup.js has the
-  // measurement; scripts/test-chunk-warmup.mjs locks it).
-  useEffect(() => warmChunksInSequence(SCREEN_LOADERS), []);
+  // G1: fetch every extracted screen chunk at first idle, so the first tap on
+  // the dice, Saved, Itinerary, Coupons, or Events never waits on the network.
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
+    const h = idle(() => SCREEN_LOADERS.forEach((load) => { try { load().catch(() => {}); } catch (e) {} }));
+    return () => { try { (window.cancelIdleCallback || clearTimeout)(h); } catch (e) {} };
+  }, []);
 
   // G1: the one ctx bag handed to the extracted screens. Every hook stays in
   // PageInner — screens are render-only and read state/callbacks/module
@@ -10529,17 +8493,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // surprise
     surprisePick, surprisePool, surpriseLoading, setSurprisePick, rerollSurprise, surpriseWhy,
     // coupons
-    cpnOffers, cpnOffersStatus, locResolved, pickCouponCenter, recenterToMe, savedCoupons, clipCoupon, toggleSaveCoupon, copyCouponCode, shareCoupon, walletOpen, setWalletOpen, couponHandoff,
+    cpnOffers, savedCoupons, clipCoupon, toggleSaveCoupon, copyCouponCode, shareCoupon, walletOpen, setWalletOpen, couponHandoff,
     // saved
-    activeList, setActiveList, sysFolder, setSysFolder, setNewListOpen, user, setAuthOpen, signOutUser, deleteAccountUser, lists, setListMenu, likedItems, dislikedItems, sharedItems, shareList, deleteList, rollDice,
+    activeList, setActiveList, sysFolder, setSysFolder, setNewListOpen, user, setAuthOpen, signOutUser, lists, setListMenu, likedItems, dislikedItems, sharedItems, shareList, deleteList, rollDice,
     // personalization (v6.56): the taste consent + entry point live at the
     // bottom of Favorites, not on the home feed — and only for signed-in
     // users, which is why nothing here needs the auth primitives: the
     // Favorites render site already walls the whole screen.
     personalize, setConsent, setTasteOpen, tasteVecState,
     // itinerary
-    activeTrip, setActiveTrip, trips, setTrips, tripNoteEdit, setTripNoteEdit, tripMoveFor, setTripMoveFor, sub, openBrowse, reservations, removeRes, saveResConf,
-    itineraryFlags, shareTrip: shareItinerary, sharedItinerary, setSharedItinerary,
+    activeTrip, setActiveTrip, trips, setTrips, tripNoteEdit, setTripNoteEdit, tripMoveFor, setTripMoveFor, sub, pickBrowse, reservations, removeRes, saveResConf,
     // shared list
     sharedList, setSharedList,
     // events
@@ -10548,29 +8511,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // sheets (G2): drag-to-dismiss handlers shared by every sheet
     sheetDragStart, sheetDragMove, sheetDragEnd,
     // hookDetail sheet
-    hookDetail, setHookDetail, hookLikes, suggested, places, offers, isDesktop, hkSort, setHkSort, hkMi, setHkMi, hkDeals, setHkDeals, weather, cityNow, dedupePlaces, placesForHook, pickReason, isNightNow, toggleHookLike, saveHookList, setMapListOverride, setMapListSession, setScopeOpen, chooseThanksgivingLocation, listShareUrl, shareLink, showToast, buildListShareUrl, whyFirst, Critter, SortControl, openCurated,
+    hookDetail, setHookDetail, hookLikes, suggested, places, offers, isDesktop, hkSort, setHkSort, hkMi, setHkMi, hkDeals, setHkDeals, weather, cityNow, dedupePlaces, placesForHook, pickReason, isNightNow, toggleHookLike, saveHookList, setMapListOverride, listShareUrl, shareLink, showToast, buildListShareUrl, whyFirst, Critter, SortControl, openCurated,
     // place-suggestion flow (v6.53) — user-submitted places, stored pending review
     sugOpen, setSugOpen, sugQuery, setSugQuery, onSugQueryChange, sugSuggestions, setSugSuggestions, sugPicked, setSugPicked, sugNote, setSugNote, sugBusy, sugDone, pickSugSuggestion, submitPlaceSuggestion,
     // account sheet
     accountOpen, setAccountOpen, wfShowDiag, BUILD_ID,
     // menu sheet (6 sub-states incl. weather)
-    menuSheet, setMenuSheet, pickCat, openSurprise, libraryEvents, primaryCategory, foryouEvents, whyNow, searchRadius, setPendingRadius, setRadiusSheet, rollLunchPick, homeRolling, homeDiceFace, rollHistory, lunchAttemptsUsed, INTENTS, intent, setIntent, moonImgName, weatherAdvisory, wayfindWeatherTake, uvLabel, shareWeather,
+    menuSheet, setMenuSheet, pickCat, openSurprise, libraryEvents, primaryCategory, foryouEvents, whyNow, searchRadius, setPendingRadius, setRadiusSheet, rollHomePick, homeRolling, homeDiceFace, rollHistory, INTENTS, intent, setIntent, moonImgName, weatherAdvisory, wayfindWeatherTake, uvLabel, shareWeather,
     // auth + password-recovery sheets
     authOpen, authMode, setAuthMode, isStandalone, signInWithProvider, authEmail, setAuthEmail, authPassword, setAuthPassword, passwordAuth, authSending, resetSending, sendPasswordReset, recoveryOpen, setRecoveryOpen, newPw, setNewPw, newPw2, setNewPw2, pwSaving, saveNewPassword, authReady,
     // detail sheet (G3)
-    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides: railMenu && Array.isArray(railMenu.guides) ? railMenu.guides : null, placeKind, isBeach, beachSignals, isSharedPlaceArrival: !!initialPlaceId, isOnTrip, addToItinerary,
+    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, placeKind, isBeach, beachSignals, weather,
     // social find sheet (v6.93) — the "bookshelf" of curated creator-video
     // places: the place+video the user tapped in from, every other nearby
     // find (for the "more near you" strip), and the region-availability list
     // for the "not here yet" recommendation mode.
-    //
-    // v9 (2026-09-02, WO9) — videoHeroPlaces/socialFindRegions/
-    // socialFindByCity/socialFindStats no longer precomputed here; the sheet
-    // derives them itself from `screen` (added below) plus center/suggested/
-    // places/locName/dedupePlaces, all already passed through ctx elsewhere.
-    socialFind, setSocialFind, screen,
+    socialFind, setSocialFind, videoHeroPlaces, socialFindRegions, socialFindByCity, socialFindStats,
     // map screen (G4)
-    mapMode, setMapMode, mapBrowse, setMapBrowse, mapPool, mapListOverride, searchMode, map3D, setMap3D, mapRetryKey, setMapRetryKey, mapDefaultAppliedRef, categoryChosenRef, cat, setCat, setSub, setVibe, sortBy, deviceLoc, locApprox, mapCameraRef, mapSearch, setMapSearch, mapCatRev, mapUrlLens, setMapUrlLens, mapUrlPlaceId, setMapUrlPlaceId, searchMapArea, mapFocus, setMapFocus, setMapSearchOpen, mapDate, setMapDate, mapPreview, setMapPreview, mapDrawer, setMapDrawer, eventPreview, setEventPreview, view, featuredBoost, MapView, Hol,
+    mapMode, setMapMode, mapBrowse, setMapBrowse, mapPool, mapListOverride, map3D, setMap3D, mapRetryKey, setMapRetryKey, mapDefaultAppliedRef, cat, setCat, setSub, setVibe, sortBy, deviceLoc, searchMapArea, mapFocus, setMapFocus, setMapSearchOpen, mapDate, setMapDate, mapPreview, setMapPreview, mapDrawer, setMapDrawer, eventPreview, setEventPreview, view, featuredBoost, MapView, Hol, recenterToMe,
     // experience badge screen (G4)
     activeBadge, setActiveBadge, EXPERIENCES, expPlaces, expMi, setExpMi, expSort, setExpSort, expTours, expLoading, momentPicks, setBrowseCat, ViatorRail, intentScopeLabel,
     // intro overlay (G4) — the 3.2s auto-show timer stays in PageInner, flips introOpen
@@ -10583,11 +8541,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // of them ends up forgetting a setter and leaving a stale list open behind
   // the new screen.
   const goDestination = (id, active) => {
-    // v8.41 — a destination is a DIFFERENT PLACE, so any landing still settling
-    // on the feed's results has been overruled and must let go of the scroll
-    // (this function does its own scroll-to-top two lines down). Without this
-    // the two would both be steering for the rest of the landing's ceiling.
-    cancelLanding();
     if (id === "home" && active) { setBrowseCat(null); setMoodPick(null); setSub("all"); }
     setActiveList(null); setSysFolder(null); setListMenu(null); setRenamingList(null);
     setActiveTrip(null); setTripNoteEdit(null); setTripMoveFor(null); setMapListOverride(null);
@@ -10596,243 +8549,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     try { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0 }); window.scrollTo(0, 0); } catch (e) {}
   };
 
-  // The wordmark is a deliberate fresh-home action. Back/Forward restores a
-  // reader's place; tapping the brand returns to the top-level poster shelf.
-  // Keep those contracts separate so position memory never turns the logo into
-  // a no-op at the footer or reopens a poster the reader meant to leave.
-  const returnHomeTop = () => {
-    cancelLanding();
-    cancelPositionRestore.current?.();
-    cancelPositionRestore.current = null;
-    posRestore.current = null;
-    browseReturn.current = null;
-    setActiveList(null); setSysFolder(null); setListMenu(null); setRenamingList(null);
-    setActiveTrip(null); setTripNoteEdit(null); setTripMoveFor(null); setMapListOverride(null);
-    setNavShortcuts(false);
-    try {
-      sessionStorage.removeItem("wf_poster_position");
-      const entryKey = positionEntryKey();
-      const saved = JSON.parse(sessionStorage.getItem("wf_pos_entry_" + entryKey) || sessionStorage.getItem("wf_pos") || "null");
-      if (saved && typeof saved === "object") {
-        const home = { ...saved, screen: "suggested", cat: "food", browseCat: null, browseReturn: null, sub: "all", vibe: "all", top: 0, anchor: null, horizontal: [], poster: null, ts: Date.now() };
-        sessionStorage.setItem("wf_pos", JSON.stringify(home));
-        sessionStorage.setItem("wf_pos_entry_" + entryKey, JSON.stringify(home));
-      }
-    } catch {}
-    try { window.dispatchEvent(new Event("wf:home")); } catch {}
-    openSuggested();
-    try { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, left: 0, behavior: "auto" }); } catch {}
-  };
-
   // v8.2 — THE RAIL BAND, as one named expression, because it no longer renders
   // inside .wf-col-main and a band that spans the page should not be indented
   // three levels into a column it has left. Every prop is unchanged and every
   // prop is still server data — test-first-screen reads exactly this block to
   // prove it.
-  // v8.87 — THE EVENTS RAIL WAS BUILT, RANKED, MONETIZED, AND RENDERED FOR
-  // NOBODY. Owner, 2026-08-28, by voice: "we don't even have an events, uh,
-  // rail. Like, we gotta develop an events rail. for, like, concerts and
-  // tickets."
-  //
-  // He was right about the surface and wrong only about the cause. Every part
-  // of it exists and has for a year: the nine-provider feed
-  // (app/api/events/route.js), the owner's own best-first ranking
-  // (lib/frontEvents.js bestFirst — "I want to display the best events"),
-  // EventRailCard with its save / like / dislike / share / category wiring, and
-  // EV_RAIL_MIN_H reserving its exact measured height so the skeleton swap
-  // moves nothing. What did not exist was a single JSX reference. `const
-  // eventsRailSlot = …` was computed inside the `screen === "suggested"` IIFE
-  // and then dropped on the floor — grep found the identifier exactly twice in
-  // 12k lines: the declaration, and a comment claiming it renders "as section
-  // nine of BestNearby". It renders in no section at all.
-  //
-  // THIS IS THE §"REACHABILITY IS TRANSITIVE" TRAP IN CLAUDE.md, in its purest
-  // form: the code is present, correct, imported, type-checked, bundled and
-  // dead. `next build` cannot see it — an expression that is never rendered is
-  // legal JavaScript — and no guard asked whether the value was USED.
-  //
-  // So it moves OUT to the component body, where the consumer is, and is handed
-  // to <DaypartRail> as the events tile's drop. That also answers the second
-  // half of the owner's message: v8.86 made `events` LEAD the afternoon, and a
-  // tile that leads a band must open something. Until now it navigated away to
-  // the events screen; now it opens concerts and tickets in place, and the
-  // navigation survives as the "See every event" button inside the drop.
-  //
-  // scripts/check-events-rail-renders.mjs fails the build if it goes dark
-  // again — it asserts the value reaches JSX, not merely that it is declared.
-  // v7.06 — THE EVENTS RAIL, built ONCE and handed to the menu (owner,
-  // 2026-08-09: "i also want to add events into this list"). Same
-  // pipeline it has always run — dedupeEvents, the owner's
-  // frontPageEvents chain, the disliked filter — and the same
-  // EventRailCard. It renders as section nine of BestNearby instead of
-  // as a separate heading below the promo deck.
-  //
-  // The RESERVE travels with it: EV_RAIL_MIN_H is the floor here now,
-  // and the loading state renders the same box, so the skeleton -> live
-  // swap inside the menu moves nothing.
-  // A THUNK, not a node. The rail is behind a tap, so building 24
-  // EventRailCards on every render of a 12k-line component would be work done
-  // for a drop that is closed — and it is what would make `eventsSlot` a
-  // CONTENT prop under scripts/test-first-screen.mjs's rule rather than a
-  // callable read only inside the drop, alongside memberSignalsFor and
-  // applyMemberSignal. Nothing here is allocated until the events tile opens.
-  // Specialty selectors travel with the lazy poster that needs them. Keeping
-  // this dependency out of home's eager imports protects first-load JS.
-  const eventsRailSlot = (mode = "events", selectPosterEvents = null) => {
-    if (foryouEvents === null) {
-      if (["night-out", "date-night", "summer-sports", "today-entertainment", "trending"].includes(mode)) return { pending: true, byRail: {} };
-      return (
-        <div className="wf-rail wf-rail-events" aria-hidden="true" role="status" aria-busy="true" style={{ minHeight: EV_RAIL_MIN_H, overflow: "hidden" }}>
-          <PlaceCardSkeleton count={2} as="div" />
-        </div>
-      );
-    }
-    const evs = dedupeEvents(foryouEvents || [], true);
-    const usable = evs.filter((e) => e && e.dest);
-    const fp = frontPageEvents(usable, eventBucket);
-    // v6.69 (owner: "I want to display the best events"). bestFirst
-    // ranks by stature then imminence; RAIL_CHAIN's category order is
-    // still what the events TAB runs. See lib/frontEvents.js.
-    const shown = bestFirst(fp.usable, eventBucket, fp.featured).filter((e) => eventSignals.disliked[e.id] !== true).slice(0, 24);
-    const renderEventCard = (e, rank, ticketSurface = "home_events") => (
-      <EventRailCard onLog={logEvent}
-        key={e.id}
-        event={e}
-        rank={rank}
-        ticketSurface={ticketSurface}
-        relativeLabel={eventWhenLabel(e)}
-        saved={!!savedEvents[e.id]}
-        liked={eventSignals.liked[e.id] === true}
-        disliked={eventSignals.disliked[e.id] === true}
-        onSave={() => saveEventItem(e)}
-        onLike={() => toggleEventSignal(e, "liked")}
-        onDislike={() => toggleEventSignal(e, "disliked")}
-        onCategory={(bucket) => { try { logEvent("event_category_open", null, { bucket, src: "rail_chip" }); } catch (er) {} setEventCat(bucket === "community" ? "local" : bucket); setScreen("events"); }}
-        onCopied={() => showToast("Event link copied")}
-      />
-    );
-    const posterSurface = (modeName, railId) => {
-      if (modeName === "night-out") return "night_out_" + railId;
-      if (modeName === "date-night") return "date_night_" + railId;
-      if (modeName === "summer-sports") return "summer_" + railId;
-      if (modeName === "today-entertainment") return "today_" + railId;
-      if (modeName === "trending") return "trending_" + railId;
-      return "home_events_" + railId;
-    };
-    if (["night-out", "date-night", "summer-sports", "today-entertainment", "trending"].includes(mode)) {
-      const rows = typeof selectPosterEvents === "function" ? selectPosterEvents(fp.usable.filter((event) => eventSignals.disliked[event.id] !== true), { mode, center, bucketOf: eventBucket }) : {};
-      const posterPool = fp.usable.filter((event) => eventSignals.disliked[event.id] !== true);
-      return {
-        pending: false,
-        failed: foryouEventsFailed,
-        byRail: Object.fromEntries(Object.entries(rows).map(([id, events]) => [
-          id, events.map((event, index) => renderEventCard(event, index + 1, posterSurface(mode, id))),
-        ])),
-        // Trending's "Coming up nearby" lead renders as the SAME event card
-        // (photo, dates, ticket button) instead of a line of text (owner,
-        // 2026-11-27). Looked up by the curated slug; null when this feed
-        // does not hold the event, and the caller then links to its page.
-        leadCard: mode === "trending" ? (slug) => {
-          const event = slug ? posterPool.find((row) => row && row.curatedSlug === slug && row.dest) : null;
-          return event ? { id: event.id, node: renderEventCard(event, 1, posterSurface(mode, "lead")) } : null;
-        } : undefined,
-      };
-    }
-    if (!shown.length) return null;
-    // v8.93 (owner, 2026-08-30): "events itself may need to have multiple rails
-    // — also start with concert, then theater, than comedy, then sports."
-    //
-    // ONE rail of 24 mixed rows made the reader do the sorting: a symphony, a
-    // roller derby and an open mic in the same horizontal scroll, with nothing
-    // saying which was which until they read each card. These are not degrees
-    // of one thing, they are four different evenings, so they get four rails
-    // in HIS order — which is also descending by how far ahead people plan.
-    //
-    // EVERYTHING STILL SHOWS. The four named buckets come first, in order;
-    // whatever falls outside them (community, family, film, markets, a
-    // business calendar) keeps its own rail at the end rather than being
-    // dropped, because a civic event nobody bucketed is still on tonight. An
-    // empty bucket renders nothing at all — the empty-rail law.
-    const EVENT_RAIL_ORDER = [
-      { key: "concerts", title: "Concerts & live music" },
-      { key: "theater", title: "Theater & the arts" },
-      { key: "comedy", title: "Comedy" },
-      { key: "sports", title: "Sports" },
-    ];
-    const named = new Set(EVENT_RAIL_ORDER.map((r) => r.key));
-    const groups = EVENT_RAIL_ORDER
-      .map((r) => ({ ...r, rows: shown.filter((e) => eventBucket(e) === r.key) }))
-      .concat([{ key: "more", title: "Also happening", rows: shown.filter((e) => !named.has(eventBucket(e))) }])
-      .filter((g) => g.rows.length);
-    const eventRail = (g) => (
-      <div key={g.key} style={{ marginBottom: 6 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 800, color: "#E7EDF6", margin: "10px 0 4px" }}>{g.title}</div>
-        <RailNav railId={"events-" + g.key} count={g.rows.length} unit={g.title.toLowerCase() + " near you"} />
-        <div className={"wf-rail wf-rail-events"} data-rail={"events-" + g.key} tabIndex={0} role="region" aria-label={g.title} style={{ minHeight: EV_RAIL_MIN_H }}>
-          {g.rows.map((e, i) => renderEventCard(e, i + 1, "home_events_" + g.key))}
-        </div>
-        {g.rows.length > 1 ? <RailDots railId={"events-" + g.key} count={g.rows.length} /> : null}
-      </div>
-    );
-    return (
-      <>
-        {/* v7.09 (owner, 2026-08-09) is still in force: "on the last menu the
-            Happening near you should be named Events near you." The four
-            bucket rails below are a subdivision of that section, not a
-            replacement for it, so the section keeps his name and the total —
-            and each rail then says which evening it is. */}
-        <h3 className="wf-events-railhd" style={{ margin: "2px 0 10px", fontSize: 15, fontWeight: 800, color: "#9AA7C0" }}>
-          Events near you <span style={{ fontWeight: 600, opacity: 0.75 }}>· {shown.length}</span>
-        </h3>
-        {groups.map((g) => eventRail(g))}
-        <button type="button" className="wf-railsec-more" onClick={() => { try { logEvent("events_see_all", null, { src: "menu_rail", shown: shown.length, rails: groups.map((g) => g.key).join(",") }); } catch (er) {} setScreen("events"); }}>
-          {"See every event \u2192"}
-        </button>
-      </>
-    );
-  };
-
-  // First-paint rails origin. `center` stays null until GPS / manual / geo
-  // — that is still the visitor location. DaypartRail only needs a POINT so
-  // /api/rails can start before locResolved (owner iPhone, 2026-08-29: rails
-  // was 200 in 0.44s while the client sat on LOAD_PENDING). When a real
-  // center arrives, firstPaintRailOrigin returns it and the rail refetches.
-  const inlineRail = readInlineRailHints();
-  const railCenter = {
-    ...firstPaintRailOrigin({ resolved: center, locResolved, prime: inlineRail.prime, stored: inlineRail.stored }),
-    // A denied GPS and refused IP lookup can adopt the seed to start search.
-    // Keep serving that bootstrap path without giving its pin a local brief.
-    hasLocalOrigin: Boolean(locResolved && center && (
-      !isSeedCenter(center) || manualRef.current || (deviceLoc?.lat === center.lat && deviceLoc?.lng === center.lng)
-    )),
-  };
-
-  // Live event poster tiles (Sporting Events, Concerts). They ride the
-  // ordinary poster rail below at the same size as every other poster, and
-  // read ONLY the canonical active location that the location selector
-  // drives -- no separate location state, no independent geolocation.
-  const livePosterTiles = useLivePosterTiles({ center: railCenter || center, city: locName });
-
-  const suggestedView = useMemo(() => {
-    const list = suggested || [];
-    const affinities = computeAffinities(signals);
-    // Phase 2: fold the DURABLE per-user taste vector into the category
-    // weights so preference persists across sessions, not just this one.
-    const _vec = tasteVecRef.current || tasteVecState || {};
-    if (_vec.category) for (const [k, v] of Object.entries(_vec.category)) affinities.catW[k] = (affinities.catW[k] || 0) + v * 0.4;
-    affinities.tagW = { ..._vec.tag };
-    const activeSignals = signals.filter((s) => s.action === "like" || s.action === "dislike");
-    const hasTaste = hasLearnedTaste(_vec, activeSignals.length);
-    const personalized = personalize === "on" && hasTaste;
-    const displayList = dedupePlaces(personalized ? applyAffinity(list, affinities) : list, true);
-    return { personalized, displayList };
-  }, [suggested, signals, personalize, tasteVecState]);
-
   const railMenuBand = railMenu ? (
     <div className="wf-fullbleed">
       <DaypartRail
         rails={RAILS}
-        livePosters={livePosterTiles}
         places={railMenu.places}
         thin={railMenu.thin}
         guides={railMenu.guides}
@@ -10842,99 +8567,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         lat={railMenu.lat}
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
-        center={railCenter}
-        // v8.46 — the drop names the reader's own town in its honest-empty
-        // copy, and can hand them the one-tap GPS fix. `recenterToMe` is also
-        // the SELF-HEAL for a stored pin whose label and coordinates disagree:
-        // it clears wf_center and re-asks the device.
-        locName={locName}
-        onRecenter={recenterToMe}
-        onBrowseCreators={() => setSocialFind({ library: true })}
-        // Coconut Grove sponsor tile — geo-gated (sponsorRailNear returns null
-        // outside the 20mi gate), pinned to the front of the amazon rail, opens
-        // the curated partner sheet on tap. Only when location has resolved.
-        sponsor={locResolved && center ? sponsorRailNear(center.lat, center.lng) : null}
-        // v8.69 — the PAID place card at the front of its own rail's drop.
-        // Resolved in the sponsor effect above (geo gate + flight window +
-        // live Wayfind Score), null for every reader outside the bought radius.
-        sponsorCard={railSponsorCard}
-        onOpenPartner={(pid) => { const c = partnerCollectionById(pid); if (c) openPartnerCollection(c); }}
+        center={locResolved ? center : null}
         onCoverage={setRailsCoverage}
-        // Night Out requests the dated inventory as ten exclusive buckets;
-        // Date Night still requests the complete legacy event surface.
-        eventsSlot={eventsRailSlot}
         isSaved={isSaved}
         isOnTrip={isOnTrip}
         onSave={(e, p) => { try { quickSaveFavorite(p); } catch (er) {} }}
         onItinerary={(e, p) => { try { addToItinerary(p); } catch (er) {} }}
-        liked={liked}
-        disliked={disliked}
         // v8.17 — a rail card opens the detail SHEET in place instead of a
         // full /p/{id} navigation, so Back closes the sheet and the reader
         // lands exactly where they were: rail still open, scroll intact.
         // (The owner's "everything is gone when I go back" bug.)
         onOpenPlace={(p) => { try { openDetail(p, "rail_menu"); } catch (er) {} }}
-        initialRail={initialRail}
-        // v8.23 — the rail card's share goes through THE share function, not a
-        // second one. shareLink() already solves the ordering that makes this
-        // work on iOS (the native sheet must be the first activation-consuming
-        // call in the tap — v4.07), prefers the Capacitor sheet inside the app
-        // shell, and falls back to the clipboard everywhere else.
-        //
-        // It returns TRUE when a sheet opened. Deliberately NO onCopied toast
-        // here: the card shows "Link copied" on itself, which is both more
-        // located and stops the two toasts this had in its first draft.
-        // v8.28 — every action the card can render is wired here. Without a
-        // handler IconicPlaceCard falls back to <a href="/p/<id>?action=like">,
-        // which is why liking from the rail opened the detail page instead of
-        // registering the like (owner, 2026-08-20). scripts/check-card-actions.mjs
-        // now fails the build if any card surface leaves one dangling.
-        // v8.29.6 — ONE onLike here, not two. The merge of PR #888 and this
-        // branch left <DaypartRail> carrying onLike and onDislike twice; JSX
-        // takes the last silently, so a duplicate is how a working handler is
-        // replaced without a diff that looks wrong. `liked`/`disliked` (the
-        // maps) and isLiked/isDisliked (the predicates) both stay — the rail
-        // reads whichever it was given, and the two thumb surfaces inside it
-        // ask in different shapes.
-        isLiked={(id) => !!liked[id]}
-        isDisliked={(id) => !!disliked[id]}
-        onLike={(e, p) => { try { toggleLike(e, p); } catch (er) {} }}
-        onDislike={(e, p) => { try { toggleDislike(e, p); } catch (er) {} }}
-        memberSignalsFor={(list) => fetchMemberSignals(supabase, list)}
-        applyMemberSignal={withMemberSignal}
-        // v8.30.1 — THE PLACE CARD'S SHARE, which was never wired (owner,
-        // 2026-08-22, screenshot: "the share button on the amazon rail place
-        // cards are not working"). `onShareRail` directly below is the TILE's
-        // share and has worked since v8.23; the CARD's share prop was simply
-        // never passed, so IconicPlaceCard's `if (onShare)` was false and every
-        // Share button in every rail drop was a live-looking no-op. On iOS the
-        // second, harder tap then produced the text-selection callout over the
-        // word "Share" instead of a sheet.
-        //
-        // Same shareLink() as everywhere else: it owns the iOS ordering (the
-        // native sheet must be the first activation-consuming call in the tap
-        // — v4.07), prefers the Capacitor sheet inside the app shell, and falls
-        // back to the clipboard. The rail hands over the reader's real city and
-        // the card's sourced hook, so this link unfurls with both instead of
-        // the bare "restaurant · 4.6★" the share audit measured (S2).
-        onShare={(p, ctx) => {
-          if (!p || !p.id) return;
-          try { logEvent("share", p, { kind: "rail_place_card" }); } catch (er) {}
-          try {
-            shareLink(
-              p.name,
-              placeShareUrl(p, (ctx && ctx.city) || "", (ctx && ctx.hook) || ""),
-              () => showToast("Link copied"),
-              fallShareLine("Check out " + p.name + " on Wayfind", p.id, siteTodayStr()),
-              () => { try { giveawayMark(p.id); addShared(p); } catch (er) {} },
-              { placeId: p.id, city: (ctx && ctx.city) || "" },
-            );
-          } catch (er) {}
-        }}
-        onShareRail={(intent) => {
-          try { return shareLink(intent.title, intent.url, null, intent.text); }
-          catch (e) { return false; }
-        }}
       />
     </div>
   ) : null;
@@ -10960,28 +8603,30 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       onTonight={() => { try { logEvent("discovery_tile", null, { tile: "Perfect for tonight", chip: "Tonight" }); } catch (e) {} goIntent("/tonight"); }}
       onDrive={() => { try { logEvent("discovery_tile", null, { tile: "Worth the drive", chip: "Drive" }); } catch (e) {} goIntent("/worth-the-drive"); }}
       onBudget={() => { try { logEvent("discovery_tile", null, { tile: "Big fun, small budget", chip: "Bargains" }); } catch (e) {} goIntent("/budget"); }}
-      onSurprise={() => { try { logEvent("discovery_tile", null, { tile: "Surprise me", chip: "Lunch in My City", experience: "lunch_in_my_city" }); } catch (e) {} setMenuSheet("pick"); }}
+      onSurprise={() => { try { logEvent("discovery_tile", null, { tile: "Surprise me", chip: "Surprise" }); } catch (e) {} setMenuSheet("pick"); }}
     />
   );
 
-  const activitiesParkRail = browseCat === "attractions" && (!sub || sub === "all" || sub === "themeparks") &&
-    <ThemeParkRail mode={resolveMetro(locName) === "orlando" ? "orlando" : "flagship"} onOpenPlace={(place) => openDetail(place, "theme_park_activities")} isSaved={isSaved} isOnTrip={isOnTrip} liked={liked} disliked={disliked} onSave={(event, place) => quickSaveFavorite(place)} onItinerary={(event, place) => addToItinerary(place)} onLike={(event, place) => toggleLike(event, place)} onDislike={(event, place) => toggleDislike(event, place)} onShare={(place) => shareLink(place.name + " — found on Wayfind", originUrl("/p/" + encodeURIComponent(place.id)), () => showToast("Link copied"))} />;
-
   return (
-    <div className="wf-xmas-canvas" style={shell}>
-    <div className="wf-shell" style={{ ...wrap, maxWidth: undefined }} data-wf-own-theme={screen === "map" ? "map" : undefined}>
-      <style dangerouslySetInnerHTML={styleHtml(`@keyframes wfpulse{0%,100%{transform:scale(.8);opacity:.45}50%{transform:scale(1.08);opacity:1}}@keyframes wfdot{0%,80%,100%{opacity:.25}40%{opacity:1}}@keyframes wfbob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}${WF_LAYOUT_CSS}${WF_SEARCH_CSS}${WF_PLACE_CARD_CSS}${WF_TASTE_CSS}${WF_RAIL_SECTION_CSS}${WF_RAIL_COLLAPSED_CSS}${WF_ASIDE_CSS}${WF_RAIL_MENU_CSS}`)} />
+    <div style={shell}>
+    <div className="wf-shell" style={{ ...wrap, maxWidth: undefined }}>
+      <style dangerouslySetInnerHTML={{ __html: `@keyframes wfpulse{0%,100%{transform:scale(.8);opacity:.45}50%{transform:scale(1.08);opacity:1}}@keyframes wfdot{0%,80%,100%{opacity:.25}40%{opacity:1}}@keyframes wfbob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}${WF_LAYOUT_CSS}${WF_SEARCH_CSS}${WF_PLACE_CARD_CSS}${WF_TASTE_CSS}${WF_RAIL_SECTION_CSS}${WF_RAIL_COLLAPSED_CSS}${WF_ASIDE_CSS}${WF_RAIL_MENU_CSS}` }} />
       {/* Header */}
       <div className="wf-topbar" style={{ background: "#040810", borderBottom: `1px solid ${C.border}`, padding: screen === "map" ? "8px 12px" : "12px 14px", paddingTop: screen === "map" ? "max(8px, env(safe-area-inset-top))" : "max(12px, env(safe-area-inset-top))", flexShrink: 0, position: "relative", zIndex: 20 }}>
         {screen !== "map" && (
         <div className="wf-topbar-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-            {/* The owner-supplied original artwork renders as one complete image.
-                The logo remains the home control after Home leaves the menu. */}
-            <button type="button" className={`wf-wordmark${activeSeasonalMark() ? " is-seasonal" : ""}`} aria-label="Wayfind home" onClick={returnHomeTop} style={{ padding: 0, border: 0, background: "transparent", color: "inherit", font: "inherit" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            {/* v6.54 (spec 4): code wordmark — the orange dot is the TITTLE of the
+                i (the PNG master bakes the pin after the d, which reads as a
+                period). The PNG stays
+                canonical for OG cards where it sits on its own dark band. */}
+            {/* THE LOGO (owner, 2026-07-22): the OFFICIAL asset, not a text lookalike.
+                Allowed here because the header background IS the logo's baked
+                #040810 — the one placement the brand rule sanctions in-app. */}
+            <div className="wf-wordmark" role="img" aria-label="wayfind" onClick={openSuggested}>
               <span className="wf-wordmark-text" aria-hidden="true" />
               <span className="wf-wordmark-pin" aria-hidden="true" />
-            </button>
+            </div>
             {/* The location used to sit HERE, and could not fit. Measured on
                 production at 390px: the row is 362px, the wordmark sprite is a
                 fixed 154px, and the weather (71px) and Sign in (86px) are both
@@ -10992,7 +8637,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 "Parrish, FL" is a SHORT name — "St. Petersburg, FL" needs 118px.
                 A variable-length city cannot share this row, so it gets its own
                 (see below) where any name fits. Locked by check-home-location. */}
-
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
             {weather && (weather.feels != null || weather.temp != null) && (
@@ -11008,7 +8652,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             {supabase && (user ? (
               <button onClick={() => setAccountOpen(true)} aria-label="Account" title={user.email || "Signed in"} style={{ flexShrink: 0, width: 40, height: 40, borderRadius: "50%", border: `1px solid ${C.border}`, background: C.card, color: C.accent, fontSize: 14, fontWeight: 800, cursor: "pointer", textTransform: "uppercase" }}>{(user.email || "?").slice(0, 1)}</button>
             ) : (
-              <button className="wf-signin-button" onClick={() => setAuthOpen(true, "header")} aria-label="Sign in" title="Sign in" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.light, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /></svg>Sign in</button>
+              <button className="wf-signin-button" onClick={() => setAuthOpen(true)} aria-label="Sign in" title="Sign in" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.light, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /></svg>Sign in</button>
             ))}
           </div>
         </div>
@@ -11047,62 +8691,18 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             navOpenCat={navOpenCat}
             onNavOpen={(id, label) => {
               setNavOpenCat(id);
-              // v8.22 (owner: "when I click the submenu from another screen it
-              // does not take me to the place cards"). The tabs render on
-              // every non-map screen, but the browse feed only exists on
-              // "suggested" — picking a category from Coupons/Events/Saved
-              // set the state and left the reader staring at the old screen.
-              // Pop back to the feed (and restore "/" in history so Back
-              // still returns to the standalone screen).
-              //
               // Same near-me search the map starts on category tap. Opening the
               // tray used to leave browseCat/cat untouched, so Shopping → All
               // on home showed empty organic while the map listed 15 places.
-              //
-              // v8.41 — both of those, and the landing below, are now openBrowse.
-              // v8.41 (owner, 2026-08-23, screenshot of the homepage with Stays
-              // underlined and the amazon rail still filling the screen: "when i
-              // click on stays the page does not go to the area where the place
-              // cards are displayed ... this is something that was happening in
-              // other areas of the menu").
-              //
-              // v8.11 gave the SUB-CHIPS a jump-to-results and never gave the
-              // TABS one, so the first half of the reader's journey — the tap
-              // that actually chooses the category — answered with a tray of
-              // chips and a page that had not moved. The tab row lives in the
-              // header, OUTSIDE the scrolling box, so landing on the results
-              // keeps the tabs and the open tray on screen the whole time: the
-              // reader lands on their places with the controls still under
-              // their thumb.
-              //
-              // Only when a category is OPENED. Closing the tray (id === null)
-              // leaves the feed exactly as it is, so there is nothing to land on
-              // and moving the page would be a lie about what just happened.
-              // INP 2026-10-27: setNavOpenCat above is the cheap state that paints
-              // the tapped tab; the feed swap behind openBrowse is the expensive
-              // render, so it runs as a transition and cannot hold up that paint.
-              startTransition(() => { openBrowse(id); });
+              if (id && browseCat !== id) { setMoodPick(id); setBrowseCat(id); setCat(id); setSub("all"); setVibe("all"); }
               try { logEvent("intent_chip", null, { intent: label, layer: 1, src: "nav_open", opened: !!id }); } catch (e) {}
             }}
             onNavSub={(catId, subId, subLabel) => {
-              // v8.22 — same screen-pop as onNavOpen above: a sub-filter tap
-              // from Coupons/Events/Saved must land the reader on the place
-              // cards it just filtered, not leave them on the old screen.
-              // INP 2026-10-27: the whole sub-filter state change re-renders the
-              // feed, so it runs as one transition (same updates, same batch,
-              // just interruptible) and the tap paints without waiting on it.
-              startTransition(() => {
-              if (screen !== "suggested") {
-                setScreen("suggested");
-                try { if (SCREEN_PATH[screen]) window.history.pushState({ wf: "screen" }, "", "/"); } catch (e) {}
-              }
               // THE CHOICE THAT ACTS. Same two setters the feed has always
               // used, so a place filtered here is the same list the browse
               // view produced before the tabs moved into the nav.
-              categoryChosenRef.current = true;
               if (browseCat !== catId) pickBrowse(catId);
               setSub(subId);
-              });
               // v8.10 (owner, 2026-08-18: "the submenu also goes away — i want
               // the submenu to remain open"). The tray STAYS: the pick
               // highlights in place (aria-pressed) and the reader can hop
@@ -11110,23 +8710,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               // unchanged — tapping the category tab again closes it.
               try { logEvent("intent_chip", null, { intent: subLabel, layer: 2, src: "nav_sub", cat: catId }); } catch (e) {}
               // v8.11 (owner, 2026-08-18: "make the page jump to the area of
-              // the menu when the menu and submenu are selected"). Land on
-              // where the FILTERED RESULTS start, not on the top of the page —
+              // the menu when the menu and submenu are selected"). Scroll to
+              // where the FILTERED RESULTS start, not to the top of the page —
               // top:0 parked the reader on the header band with the answer
-              // below the fold.
-              //
-              // v8.41 — THIS WAS MEASURED AND VERIFIED DEAD IN PRODUCTION, not
-              // suspected. Instrumenting Element.prototype.scrollTo on
-              // gowayfind.com and tapping a sub-chip logged exactly ONE call,
-              // `scrollTo({top:0})` — the reset effect — and nothing else. Two
-              // reasons, both fixed by routing through the one landing:
-              //   (a) the reset effect fires on the same `sub` change and, being
-              //       an effect rather than a frame callback, ran AFTER this and
-              //       cancelled the smooth scroll it had just started;
-              //   (b) it measured the anchor in a SINGLE frame, before the
-              //       blocks above it unmounted and before the picks arrived, so
-              //       even when it survived it aimed at a stale offset.
-              landOnBrowse();
+              // below the fold. rAF because pickBrowse just flipped the
+              // branch and the anchor mounts on the next frame. Vertical
+              // scrollTo only — check-no-sideways-scroll bans inline-axis
+              // movement, and this must never cause any.
+              try {
+                requestAnimationFrame(() => {
+                  const sc = scrollRef.current, el = browseAnchorRef.current;
+                  if (sc && el) {
+                    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 10;
+                    sc.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                  } else if (sc) {
+                    sc.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                });
+              } catch (e) {}
             }} />
         )}
         {wxOpen && weather && Array.isArray(weather.hourly) && weather.hourly.length > 0 && (
@@ -11135,7 +8736,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               <span style={{ fontSize: 12, fontWeight: 800, color: C.accent, letterSpacing: "0.5px", textTransform: "uppercase" }}>Next 18 hours</span>
               <span style={{ fontSize: 11, color: C.muted }}>Feels-like · every 3h</span>
             </div>
-            <div style={{ display: "flex", gap: 4, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "0 6px" }}>
+            <div style={{ display: "flex", gap: 4, overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", padding: "0 6px" }}>
               {weather.hourly.map((h, idx) => {
                 // v5.01: the "Now" tile must reflect the sky RIGHT NOW — the
                 // hourly block's is_day flag describes when the block STARTED
@@ -11162,7 +8763,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             suggestions dropdown raised the search row's stacking context.
             Same mechanism, both dropdowns. */}
         {(screen !== "map" || mapSearchOpen) && (
-        <div className={"wf-search-row has-scope" + (suggestions.length || scopeOpen ? " is-suggesting" : "")} aria-busy={searchBusy} style={{ display: "flex", gap: 0, position: "relative", zIndex: suggestions.length || scopeOpen ? 40 : undefined }}>
+        <div className={"wf-search-row" + (screen !== "map" ? " has-scope" : "") + (suggestions.length || scopeOpen ? " is-suggesting" : "")} style={{ display: "flex", gap: 0, position: "relative", zIndex: suggestions.length || scopeOpen ? 40 : undefined }}>
           {/* v8.14 — THE LOCATION CONTROL (owner, 2026-08-18: "instead of
               those categories there, which is weird, I want that place to show
               the previous location and to house the current-location feature
@@ -11179,33 +8780,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 one tap to re-rank the whole feed around any of them —
                 best-to-worst ordering is the global score rule, unchanged.
               Styling reuses .wf-scope / .wf-scope-menu wholesale: same slot,
-              same premium chrome, different — and now honest — job.
-              v8.19 — rendered on EVERY screen, map included: the crosshair
-              is gone (owner), so this control is the one recenter. */}
-          {(
+              same premium chrome, different — and now honest — job. */}
+          {screen !== "map" && (
             <div className="wf-scope-wrap">
               <button type="button" className="wf-scope" aria-haspopup="listbox" aria-expanded={scopeOpen} onClick={() => setScopeOpen((v) => !v)} title="Location — ranked around this point" aria-label={"Location: " + (cityNow || "not set") + ". Open to use your precise current location or a previous one."}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6.6-5.4-6.6-10.2A6.6 6.6 0 0 1 12 4.2a6.6 6.6 0 0 1 6.6 6.6C18.6 15.6 12 21 12 21Z" /><circle cx="12" cy="10.8" r="2.3" /></svg>
-                <span className="wf-scope-city">{cityNow || "Location"}</span>
+                <span style={{ maxWidth: 92, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cityNow || "Location"}</span>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               {scopeOpen && (
                 <ul className="wf-scope-menu" role="listbox" aria-label="Choose the location to rank around">
-                  {/* v8.19 (owner: "I don't like the color of the Use current
-                      location, and I also don't like the little symbol …
-                      make it one line, simplify, make it nice and premium").
-                      One line, two words, a real navigation glyph instead of
-                      the ◎ dingbat, white — and the menu surface itself got
-                      the premium treatment (blur, entrance animation, a
-                      RECENT group label) in .wf-scope-menu. */}
-                  <li className="wf-scope-cur" role="option" aria-selected={false}
-                      onMouseDown={(e) => { e.preventDefault(); setThanksgivingLocationReturn((pending) => pending ? { ...pending, awaitCurrent: true } : pending); setScopeOpen(false); recenterToMe(); }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
-                    Current location
+                  <li role="option" aria-selected={false} style={{ color: "#FFC58F", fontWeight: 800 }}
+                      onMouseDown={(e) => { e.preventDefault(); setScopeOpen(false); recenterToMe(); }}>
+                    ◎ Use current location
                   </li>
-                  {recentLocs.some((r) => r && r.loc && isFinite(r.lat) && isFinite(r.lng) && (!locName || r.loc.split(",")[0] !== locName.split(",")[0])) && (
-                    <li className="wf-scope-label" role="presentation" aria-hidden="true">Recent</li>
-                  )}
                   {recentLocs.filter((r) => r && r.loc && isFinite(r.lat) && isFinite(r.lng) && (!locName || r.loc.split(",")[0] !== locName.split(",")[0])).slice(0, 5).map((r) => (
                     <li key={r.loc + r.ts} role="option" aria-selected={false}
                         onMouseDown={(e) => {
@@ -11226,7 +8814,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               )}
             </div>
           )}
-          <div className="wf-search-field">
+          <div style={{ flex: 1, position: "relative" }}>
             <span className="wf-search-icon" style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", opacity: 0.9, display: "inline-flex", zIndex: 1 }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.2 4.2" /></svg></span>
             {/* v5.63 (audit P4): a real combobox — the input owns the listbox
                 (aria-controls), announces its expanded state and the active
@@ -11234,13 +8822,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 navigation (Down/Up move the highlight, Enter selects it,
                 Escape closes without selecting). */}
             <input
-              ref={searchInputRef}
               value={query}
               onChange={(e) => { onQueryChange(e.target.value); setSugIdx(-1); }}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown" && suggestions.length) { e.preventDefault(); setSugIdx((i) => (i + 1) % suggestions.length); }
                 else if (e.key === "ArrowUp" && suggestions.length) { e.preventDefault(); setSugIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1)); }
-                else if (e.key === "Escape") { if (suggestions.length || searchBusy) { e.preventDefault(); cancelMainSearch(); setSuggestions([]); setSugIdx(-1); setSearchFeedback(""); } }
+                else if (e.key === "Escape") { if (suggestions.length) { e.preventDefault(); setSuggestions([]); setSugIdx(-1); } }
                 else if (e.key === "Enter") {
                   // v6.60 (owner, 2026-07-25): Enter used to auto-pick
                   // suggestions[0] whenever the dropdown was open, even though
@@ -11257,15 +8844,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   else submitSearch();
                 }
               }}
-              onBlur={(e) => { if (e.relatedTarget?.closest(".wf-search-row")) return; setTimeout(() => { setSuggestions([]); setSugIdx(-1); }, 150); if (screen === "map") setTimeout(() => setMapSearchOpen(false), 220); }}
+              onBlur={() => { setTimeout(() => { setSuggestions([]); setSugIdx(-1); }, 150); if (screen === "map") setTimeout(() => setMapSearchOpen(false), 220); }}
               role="combobox" aria-expanded={suggestions.length > 0} aria-controls="wf-suggestions" aria-autocomplete="list"
               aria-activedescendant={sugIdx >= 0 ? `wf-sug-${sugIdx}` : undefined}
               aria-label="Search a place or city" placeholder="Search a place or city"
-              className="wf-search-input" style={{ width: "100%", boxSizing: "border-box", height: 48, padding: "0 46px 0 38px", background: C.card, border: `1.5px solid ${C.border}`, borderRight: "none", borderRadius: "14px 0 0 14px", color: C.text, fontSize: 16, outline: "none" }}
+              className="wf-search-input" style={{ width: "100%", boxSizing: "border-box", height: 48, padding: "0 14px 0 38px", background: C.card, border: `1.5px solid ${C.border}`, borderRight: "none", borderRadius: "14px 0 0 14px", color: C.text, fontSize: 16, outline: "none" }}
             />
-            {!!query && <button type="button" className="wf-search-clear" aria-label="Clear search" title="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={clearSearch}>×</button>}
             {suggestions.length > 0 && (
-              <ul id="wf-suggestions" role="listbox" aria-label="Search suggestions" style={{ listStyle: "none", margin: 0, padding: 0, position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, maxHeight: "min(55vh, 360px)", overflowY: "auto", boxShadow: "0 10px 30px rgba(0,0,0,.5)", zIndex: 80 }}>
+              <ul id="wf-suggestions" role="listbox" aria-label="Search suggestions" style={{ listStyle: "none", margin: 0, padding: 0, position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,.5)", zIndex: 80 }}>
                 {suggestions.map((s, i) => (
                   <li
                     key={i}
@@ -11279,7 +8865,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     <span style={{ color: s.kind === "place" ? C.accent : C.muted, fontSize: 16 }}>{s.kind === "place" ? iconForPlace({ name: s.text, types: s.types || [] }) : "📍"}</span>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.text}</div>
-                      <div style={{ fontSize: 11, color: C.muted, marginTop: 2, lineHeight: 1.4 }}>{s.kind === "place" ? s.secondary : (s.secondary || "Explore this city")}</div>
+                      {s.kind === "place" && <div style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>Go to this place</div>}
                     </div>
                   </li>
                 ))}
@@ -11288,7 +8874,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             {/* Live region: announce the highlighted suggestion to screen readers. */}
             <div aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{sugIdx >= 0 && suggestions[sugIdx] ? `${suggestions[sugIdx].text}, ${sugIdx + 1} of ${suggestions.length}` : ""}</div>
           </div>
-          <button type="button" className="wf-search-submit" onMouseDown={(e) => e.preventDefault()} onClick={submitSearch} aria-label="Search" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 54, height: 48, background: C.accent, border: "none", borderRadius: "0 14px 14px 0", color: "#0D1117", fontSize: 22, fontWeight: 800, cursor: "pointer" }}>{searchBusy ? <span className="wf-search-spinner" aria-hidden="true" /> : "→"}</button>
+          <button className="wf-search-submit" onClick={submitSearch} aria-label="Search" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 54, height: 48, background: C.accent, border: "none", borderRadius: "0 14px 14px 0", color: "#0D1117", fontSize: 22, fontWeight: 800, cursor: "pointer" }}>→</button>
           {/* v5.7x: "Take a chance" moved off the home-menu list and onto an
               icon button beside search — same visual weight as the sparkle
               "Find my vibe" button in the header. */}
@@ -11300,51 +8886,53 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               search since that is where the owner asked for it (it also
               shows on the map's own floating search row when opened, via
               the shared `screen !== "map" || mapSearchOpen` gate above). */}
-          {/* v8.19 (owner, on a screenshot of the crosshair beside the search
-              arrow: "get rid of this icon … we already put the location
-              inside of the search field"). The crosshair is GONE on every
-              screen. v8.17 had kept it on the map because the scope control
-              was hidden there; the scope control now renders on the map's
-              floating search row too, so "Current location" is the one
-              recenter everywhere and nothing is orphaned. */}
+          {/* v8.17 (owner: "once the current location button in the search
+              field is working, remove the [crosshair] icon"). The scope
+              control's "Use current location" IS this button's job now, so
+              on every non-map screen the crosshair is a duplicate. The MAP's
+              floating search row keeps it: the scope control is hidden there
+              (`screen !== "map"`), so on the map this stays the only
+              recenter — removing it there would orphan the capability. */}
+          {screen === "map" ? (
+          <button className="wf-locate-button" onClick={recenterToMe} aria-label="Near me — recenter to your current location" title="Near me" style={{ flexShrink: 0, width: 40, height: 40, alignSelf: "center", marginLeft: 8, borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.accent, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+          </button>
+          ) : null}
           {/* The once-ever flag gates the AUTO-show only. This button opens the
               sheet on demand, forever, and must never consult introSeen(). */}
         </div>
         )}
-        {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
-        {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
-        {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRecoveryNear ? { placeIntent: true, near: searchRecoveryNear } : undefined)}>Try again</button>
-          <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
-        </div>}
-        {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>
-          <CommunityFooter key={query + searchRecoveryNear} compact recommendation initialPlace={[query.trim(), searchRecoveryNear].filter(Boolean).join(", ")} path="/search" loc={locName || ""} build={BUILD_ID} userId={user?.id || null} />
-        </div>}
-        {cityTransition && <div key={cityTransition.id} className="wf-city-transition" role="status" aria-live="polite"><span aria-hidden="true">✓</span> {cityTransition.text}</div>}
-        {/* Personal destinations lead; Feedback ends the scrollable menu.
-            Shortcuts stays anchored at the right edge on every viewport. */}
+        {/* v8.2 ROW C — THE DESTINATIONS, AT THE TOP (public/lab/menu.html
+            `.dests`). The same six targets the bottom bar has always carried,
+            mapped from the one WF_DESTINATIONS list so the two bars cannot
+            disagree, plus the Shortcuts opener that reveals the shortcut row as
+            a panel.
+
+            THE BOTTOM BAR STAYS (owner's call, 2026-08-15). Most Wayfind traffic
+            is mobile and thumb-reach navigation is what those readers already
+            use; a top row that scrolls out of the viewport is not a replacement
+            for it. So this row is additive on a phone and is the primary nav on
+            a desk, where there is no thumb and the bottom bar is a floating pill
+            in the corner of the eye. */}
         {screen !== "map" && (
-          <div className="wf-dest-row" style={suggestions.length ? { pointerEvents: "none" } : undefined}>
-            <nav className="wf-dests" ref={destsRef} {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations">
-              {WF_DESTINATIONS.map((d) => {
-                const active = d.id === screen;
-                return (
-                  <a key={d.id} className={"wf-dest" + (active ? " is-on" : "")} href={d.href} aria-current={active ? "page" : undefined}
-                     onClick={(e) => { e.preventDefault(); goDestination(d.id, active); }}>
-                    <NavIcon name={d.icon} color="currentColor" size={17} strokeWidth={1.8} />
-                    <span>{d.label}</span>
-                  </a>
-                );
-              })}
-              <CommunityFooter key={screen} compact navigation path={screen === "suggested" ? "/" : "/" + screen} loc={locName || ""} build={BUILD_ID} userId={user?.id || null} />
-            </nav>
+          <nav className="wf-dests" {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations" style={suggestions.length ? { pointerEvents: "none" } : undefined}>
             <button type="button" className={"wf-dest wf-dest-opener" + (navShortcuts ? " is-on" : "")}
                     aria-expanded={navShortcuts} aria-controls="wf-scpanel"
                     onClick={() => setNavShortcuts((v) => !v)}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
               <span>Shortcuts</span>
             </button>
-          </div>
+            {WF_DESTINATIONS.map((d) => {
+              const active = (d.id === "home" && (screen === "suggested" || screen === "explore" || screen === "experience" || screen === "surprise")) || d.id === screen;
+              return (
+                <a key={d.id} className={"wf-dest" + (active ? " is-on" : "")} href={d.href} aria-current={active ? "page" : undefined}
+                   onClick={(e) => { e.preventDefault(); goDestination(d.id, active); }}>
+                  <NavIcon name={d.icon} color="currentColor" size={17} strokeWidth={1.8} />
+                  <span>{d.label}</span>
+                </a>
+              );
+            })}
+          </nav>
         )}
         {/* The shortcut row, as a panel (public/lab/menu.html: body.scopen
             .scpanel). This is the SAME <DiscoveryMenu> that used to sit in the
@@ -11360,7 +8948,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             now sits at the BOTTOM of Favorites, behind sign-in, where someone
             has already opted into having a profile at all. See Saved.js. */}
         {screen === "suggested" && FEATURED_AREAS.length > 0 && (
-        <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 9, overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 9, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, flexShrink: 0 }}>Explore other areas:</span>
           {FEATURED_AREAS.map((a) => (
             <button key={a.name} onClick={() => jumpToArea(a)} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 11px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.light, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
@@ -11399,10 +8987,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           gets a desktop-only padding-bottom bump in css.js rather than
           raising the flat mobile value, which would add dead space on phones
           that don't need it. */}
-      <div ref={scrollRef} className="wf-scrollarea" data-analytics-page={screen} data-analytics-overlay={detail ? "place" : undefined} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overscrollBehavior: "contain", overflowX: "hidden", overflowY: screen === "map" ? "hidden" : "auto", padding: screen === "map" ? 0 : "7px 12px calc(28px + env(safe-area-inset-bottom))" }}>
+      <div ref={scrollRef} className="wf-scrollarea" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: screen === "map" ? "hidden" : "auto", padding: screen === "map" ? 0 : "7px 12px calc(28px + env(safe-area-inset-bottom))" }}>
         <>
             {screen === "explore" && <div className="wf-explore">{exploreList}</div>}
-            <MapErrorBoundary>{screen === "map" && <MapScreen key={mapListSession} ctx={ctx} />}</MapErrorBoundary>
+            <MapErrorBoundary>{screen === "map" && <MapScreen ctx={ctx} />}</MapErrorBoundary>
           </>
 
         {/* v6.56 (owner, screenshot + "remove the item on image 2 ... put the
@@ -11432,29 +9020,29 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             deliberate placement; it simply has no render site on "/" — the
             same treatment HomeAside and BestNearby received. */}
         {screen === "suggested" && (() => {
-          // INP: direct /p/{id} landing: skip the whole feed subtree until released.
-          if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
-          if (searchFeed && searchFeed.length) {
-            return (
-              <div className="wf-cols">
-                <div className="wf-col-main">
-                  <div style={{ padding: "10px 2px 6px" }}>
-                    <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
-                      <button type="button" onClick={() => { setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
-                    </div>
-                  </div>
-                  <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => (
-                      <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => { if (p.href && isSafeSearchHref(p.href)) { window.location.assign(p.href); return; } openDetail(p); }} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={p.line || blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          }
-          const { personalized, displayList } = suggestedView;
+          const list = suggested || [];
+          const affinities = computeAffinities(signals);
+          // Phase 2: fold the DURABLE per-user taste vector into the category
+          // weights so preference persists across sessions, not just this one.
+          // (category namespace matches catW; the visible Score is untouched.)
+          const _vec = tasteVecRef.current || {};
+          if (_vec.category) for (const [k, v] of Object.entries(_vec.category)) affinities.catW[k] = (affinities.catW[k] || 0) + v * 0.4;
+          // 2026-08-07: the durable TAG dims ride along too — they are the
+          // discriminating signal within a category and were previously
+          // learned-but-never-applied (the dead-toggle root cause).
+          affinities.tagW = { ..._vec.tag };
+          const activeSignals = signals.filter((s) => s.action === "like" || s.action === "dislike");
+          // Personalize only after explicit opt-in or an explicit reaction.
+          // Without that, the feed is pure moment/Score order. The gate lives
+          // in lib/taste.js (hasLearnedTaste) so the test suite can CALL it —
+          // and it counts every dimension applyAffinity consumes, not just
+          // category (the mismatch that made the toggle read as dead).
+          const hasTaste = hasLearnedTaste(_vec, activeSignals.length);
+          // The setting and reset controls are available in Favorites before
+          // sign-in. Signing in syncs the same private vector; it is not a
+          // prerequisite for on-device recommendations.
+          const personalized = personalize === "on" && hasTaste;
+          const displayList = dedupePlaces(personalized ? applyAffinity(list, affinities) : list, true);
           const likeCount = Object.keys(liked).length;
           const h = siteHourFloat();
           const part = BUCKET_PHRASE[bucketForHour(h)];
@@ -11508,17 +9096,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           const heroHook = heroPick ? hookCards.find((hk) => hk && hk.placeId === heroPick.id) : null;
           const sectionHooks = hookCards.filter((hk) => hk && hk.id !== "top5" && (!heroHook || hk.id !== heroHook.id)).slice(0, 5);
           const sectionHookIds = new Set(sectionHooks.map((hk) => hk.id));
-          // v8.87 — `picksHook` DELETED, computed and never rendered. It was a
-          // fallback twin of the `top5` hook card built ~7,000 lines up (the
-          // Wayfind Picks entry into the top-10 sheet, id "top5", theme "best"),
-          // written so the entry "works whether or not AI hooks are present" —
-          // and then never referenced, so it worked in neither case. The live
-          // door is real and reachable: hookCards emits top5 whenever the feed
-          // has five scored places, and `sectionHooks` one line above filters it
-          // out precisely because the HERO already carries it. No surface is
-          // lost by removing this; the same sweep that found the dead events
-          // rail found this, and scripts/check-events-rail-renders.mjs keeps
-          // both classes from coming back.
+          // Wayfind Picks hero hook — the single entry into the curated top 10 sheet.
+          // Built from the live feed so it works whether or not AI hooks are present.
+          const picksHook = (() => {
+            const bs = [...displayList].filter(Boolean).sort((a, b) => (b.wfScore || 0) - (a.wfScore || 0));
+            if (bs.length < 5) return null;
+            const cityN = locName ? locName.split(",")[0] : "this area";
+            return {
+              id: "top5", accent: C.accent, emoji: "🧭", label: "Wayfind Picks",
+              theme: "best", placeId: bs[0].id, highlightWord: "top 10",
+              hook: `The top 10 near ${cityN} right now`,
+              subtitle: "Ten spots worth your time, ranked",
+              cta: "See the top 10 →",
+              themeTitle: `Wayfind Picks · Top 10 in ${cityN}`,
+              themeBody: `The ten highest-scoring spots near you, ranked by the Wayfind Score, which weights each rating by how many people stand behind it. No ads, no paid placement, just what consistently earns it. Anything past 10 miles is flagged so you can weigh the drive.`,
+            };
+          })();
           const heroReason = heroPick ? ((heroHook && heroHook.hook) ? heroHook.hook : blurbLine(blurbs[heroPick.id])) : "";
           const heroIsGem = !!(heroPick && heroGemTrue && heroPick.id === heroGemTrue.id && (!heroTop || heroGemTrue.id !== heroTop.id));
           // Honest hero badge: only say "start here" when the place is genuinely open now.
@@ -11544,8 +9137,77 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             // number carries the bump, the why-line says so, first.
             if (heroPick.trending && heroPick.trend_reason) heroWhy.unshift("🔥 " + heroPick.trend_reason);
           }
-          // 2026-09-28: the unused feedList*/homeFeed chain that sat here re-sorted
-          // the whole pool on every render and was never rendered (dead since v8).
+          const feedList0 = heroPick ? displayList.filter((p) => p && p.id !== heroPick.id) : displayList;
+          // v4.24 near-first rule: with 5+ options inside 12 miles, nothing past
+          // 20 miles may outrank them. Sparse areas (fewer than 5 close) exempt.
+          const _nearCount = feedList0.filter((p) => p && p.distMi != null && p.distMi <= 12).length;
+          const feedList0P = _nearCount >= 5 ? feedList0.slice().sort((a, b) => (((a.distMi != null && a.distMi > 20) ? 1 : 0) - ((b.distMi != null && b.distMi > 20) ? 1 : 0))) : feedList0;
+          const feedListS = sortBy === "rated" ? feedList0P.slice().sort(Ranking.byTopRated) : sortBy === "price" ? feedList0P.slice().sort((a, b) => (((a.price_level ?? a.priceLevel ?? 9)) - ((b.price_level ?? b.priceLevel ?? 9))) || ((b.rating || 0) - (a.rating || 0))) : feedList0P;
+          const feedListN = sortBy === "near" ? feedListS.filter((p) => p && (sliderMi >= 60 || p.distMi == null || p.distMi <= sliderMi)) : feedListS;
+          const feedList = dealsOnly ? feedListN.filter((p) => offers[p.id]) : feedListN;
+          // Trust fix (v4.3): closed places no longer hold the top slots. Sort by the
+          // chosen order first (score for Best, distance for Closest), then stably push
+          // open-now to the top, unknown-status next, opens-later below that, and closed
+          // last. Closed spots still appear, just never in the most valuable positions.
+          const homeOpenRank = (p) => !p ? 4 : p.openNow === true ? 0 : p.openNow == null ? 1 : (p.nextOpen && p.nextOpen.today) ? 2 : 3;
+          const homeBaseSorted = sortBy === "near" ? [...feedList].sort((a, b) => (a.distMi ?? 1e12) - (b.distMi ?? 1e12)) : [...feedList];
+          const homeFeed = homeBaseSorted.sort((a, b) => homeOpenRank(a) - homeOpenRank(b));
+          // v7.06 — THE EVENTS RAIL, built ONCE and handed to the menu (owner,
+          // 2026-08-09: "i also want to add events into this list"). Same
+          // pipeline it has always run — dedupeEvents, the owner's
+          // frontPageEvents chain, the disliked filter — and the same
+          // EventRailCard. It renders as section nine of BestNearby instead of
+          // as a separate heading below the promo deck.
+          //
+          // The RESERVE travels with it: EV_RAIL_MIN_H is the floor here now,
+          // and the loading state renders the same box, so the skeleton -> live
+          // swap inside the menu moves nothing.
+          const eventsRailSlot = (() => {
+            if (foryouEvents === null) {
+              return (
+                <div className="wf-rail wf-rail-events" aria-hidden="true" role="status" aria-busy="true" style={{ minHeight: EV_RAIL_MIN_H, overflow: "hidden" }}>
+                  {[0, 1].map((i) => (
+                    <div key={i} className="wf-sk" style={{ width: "100%", height: EV_RAIL_MIN_H, borderRadius: 17, flexShrink: 0, opacity: 1 - i * 0.22 }} />
+                  ))}
+                </div>
+              );
+            }
+            const evs = dedupeEvents(foryouEvents || [], true);
+            const usable = evs.filter((e) => e && e.dest);
+            const fp = frontPageEvents(usable, eventBucket);
+            // v6.69 (owner: "I want to display the best events"). bestFirst
+            // ranks by stature then imminence; RAIL_CHAIN's category order is
+            // still what the events TAB runs. See lib/frontEvents.js.
+            const shown = bestFirst(fp.usable, eventBucket, fp.featured).filter((e) => eventSignals.disliked[e.id] !== true).slice(0, 24);
+            if (!shown.length) return null;
+            return (
+              <>
+                <RailNav railId="events" count={shown.length} unit="events near you" />
+                <div className="wf-rail wf-rail-events" data-rail="events" tabIndex={0} role="region" aria-label="Events near you" style={{ minHeight: EV_RAIL_MIN_H }}>
+                  {shown.map((e, i) => (
+                    <EventRailCard
+                      key={e.id}
+                      event={e}
+                      rank={i + 1}
+                      relativeLabel={eventWhenLabel(e)}
+                      saved={!!savedEvents[e.id]}
+                      liked={eventSignals.liked[e.id] === true}
+                      disliked={eventSignals.disliked[e.id] === true}
+                      onSave={() => saveEventItem(e)}
+                      onLike={() => toggleEventSignal(e, "liked")}
+                      onDislike={() => toggleEventSignal(e, "disliked")}
+                      onCategory={(bucket) => { try { logEvent("event_category_open", null, { bucket, src: "rail_chip" }); } catch (er) {} setEventCat(bucket === "community" ? "local" : bucket); setScreen("events"); }}
+                      onCopied={() => showToast("Event link copied")}
+                    />
+                  ))}
+                </div>
+                <RailDots railId="events" count={shown.length} />
+                <button type="button" className="wf-railsec-more" onClick={() => { try { logEvent("events_see_all", null, { src: "menu_rail", shown: shown.length }); } catch (er) {} setScreen("events"); }}>
+                  {"See every event \u2192"}
+                </button>
+              </>
+            );
+          })();
           return (
             <>
             {/* v8.2 — THE BAND RUNS EDGE TO EDGE (owner, 2026-08-15; lab:
@@ -11563,37 +9225,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             {railMenuBand}
             <div className="wf-cols">
               <div className="wf-col-main">
-              {/* v8.43 — THE PAID SPONSOR CARD, first in the column.
-                  Wayfind's first direct advertiser bought this slot, and a
-                  bought slot that nobody scrolls to is worth nothing to them or
-                  to us — so it leads the column rather than being buried where
-                  house inventory usually goes.
-
-                  IT IS SAFE THERE FOR ONE REASON: `sponsoredPick` is non-null
-                  ONLY inside the advertiser's own bought radius
-                  (lib/sponsoredPlaces.js, 15mi for Rio Body Wax Gastonia,
-                  pinned by scripts/check-sponsored-places.mjs). Every other
-                  reader on the planet renders nothing here and the rail band
-                  above is still the first thing they see, so
-                  check-home-answer-first's invariant is untouched.
-
-                  The disclosure is inside the card, twice, and the Wayfind
-                  Score it shows is recomputed by the same formula as every
-                  unpaid card. Money buys the position, never the number. */}
-              {!browseCat && sponsoredPick ? (
-                <SponsoredPlaceCard pick={sponsoredPick} onLog={(a, p, extra) => { try { logEvent(a, p, extra); } catch (e) {} }}
-                  saved={sponsoredPick.placeId ? isSaved(sponsoredPick.placeId) : undefined}
-                  liked={sponsoredPick.placeId ? !!liked[sponsoredPick.placeId] : undefined}
-                  disliked={sponsoredPick.placeId ? !!disliked[sponsoredPick.placeId] : undefined}
-                  onSave={(p) => quickSaveFavorite(p)}
-                  onLike={(e, p) => toggleLike(e || { stopPropagation() {} }, p)}
-                  onDislike={(e, p) => toggleDislike(e || { stopPropagation() {} }, p)}
-                  onShare={(p) => {
-                    if (!p || !p.id) return;
-                    try { logEvent("share", p, { kind: "sponsored_place_card" }); } catch (er) {}
-                    try { shareLink(p.name, placeShareUrl(p, "", ""), () => showToast("Link copied"), fallShareLine("Check out " + p.name + " on Wayfind", p.id, siteTodayStr()), () => { try { giveawayMark(p.id); addShared(p); } catch (er) {} }, { placeId: p.id }); } catch (er) {}
-                  }} />
-              ) : null}
               {/* v6.62 (2026-08-08, owner: "add this to the top of the page"),
                   REVERSES v6.97's "MOVED BELOW THE ANSWER" call below. The six
                   categories are back to being the first thing on the page,
@@ -11753,58 +9384,74 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   opposite direction, which is the same defect
                   scripts/test-first-screen.mjs was written for.
 
-                  AND THE ZERO-EVENTS FALLBACK IS GONE TOO (owner, 2026-09-09).
-                  It used to live here: a card reading "Nothing strong tonight
-                  nearby" over three intent chips (Date night / Rainy day /
-                  Hidden gems). The owner asked for it off the main page, and
-                  nothing is lost by it — Date night and Hidden gems are two of
-                  the fifteen cards in <DaypartRail> at the top of this column,
-                  and "it's raining (or too hot)" is a vibe chip in the picker
-                  (VIBES, `rainy`, which sets spec.indoorOnly). So the reader
-                  with an empty night still has those doors; what they no longer
-                  get is a card announcing the emptiness above them.
-
-                  scripts/test-first-screen.mjs asserted this block's presence
-                  for two releases and now asserts its ABSENCE, so it cannot
-                  drift back in unnoticed. `openRainy` went with it — that card
-                  was its only caller, and lib/categories.js's
-                  `{ id: "rainy", act: { type: "sheet", sheet: "rainy" } }` is
-                  not wired to anything (no reader of `act.sheet` exists), so
-                  keeping the helper would have left a function nothing could
-                  reach.
+                  What survives is the honest zero-events fallback below: it
+                  was never the deck, and it offers something the rail cannot —
+                  an alternative intent when tonight is empty.
 
                   Every legacy *_hero_open event still fires from the rail
                   (lib/dayparts.js LEGACY_HERO_EVENT) for one release, so no
                   dashboard flatlines at cutover. */}
-                      {!browseCat && <HomeAffiliateActivityRail
-                        items={homeAffiliateItems}
-                        stagedCards
-                        contentId={cityNow}
-                        onLog={(action, place, extra) => { try { logEvent(action, place, extra); } catch (e) {} }}
-                      />}
-                      {!browseCat && <ThemeParkRail
-                        mode="flagship"
-                        stagedCards
-                        onOpenPlace={(place) => openDetail(place, "theme_park_rail")}
-                        isSaved={isSaved}
-                        isOnTrip={isOnTrip}
-                        liked={liked}
-                        disliked={disliked}
-                        onSave={(event, place) => { try { quickSaveFavorite(place); } catch (error) {} }}
-                        onItinerary={(event, place) => { try { addToItinerary(place); } catch (error) {} }}
-                        onLike={(event, place) => { try { toggleLike(event, place); } catch (error) {} }}
-                        onDislike={(event, place) => { try { toggleDislike(event, place); } catch (error) {} }}
-                        onShare={(place) => shareLink(place.name + " — found on Wayfind", originUrl("/p/" + encodeURIComponent(place.id)), () => showToast("Link copied"), null, () => { try { addShared(place); giveawayMark(place.id); } catch (error) {} })}
-                      />}
+              {!browseCat && Array.isArray(foryouEvents) && foryouEvents.length === 0 && (
+                <div style={{ marginBottom: 10, boxSizing: "border-box" }}>
+                  {/* v8: no minHeight here any more. EV_SECTION_MIN_H reserved
+                      248px for the promo deck this block used to sit above;
+                      with the deck gone that reserve is 248px of empty column —
+                      the same class of defect (a reserve that does not match
+                      what renders) that scripts/test-first-screen.mjs exists to
+                      catch, just pointing the other way. This block is a card
+                      and three chips, and it reserves itself. */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="ticket" size={17} color={C.accent} />Events near you</div>
+                  </div>
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: "12px 15px" }}>
+                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Nothing strong tonight nearby. Try one of these instead.</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button onClick={() => { try { logEvent("intent_chip", null, { intent: "Date night", src: "events_empty" }); } catch (e) {} openExperience("romantic"); }} style={{ padding: "8px 14px", borderRadius: 999, background: C.adim, border: `1px solid ${C.accent}`, color: C.accent, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Date night</button>
+                      <button onClick={() => { try { logEvent("intent_chip", null, { intent: "Rainy day", src: "events_empty" }); } catch (e) {} openRainy(); }} style={{ padding: "8px 14px", borderRadius: 999, background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Rainy day</button>
+                      <button onClick={() => { try { logEvent("intent_chip", null, { intent: "Hidden gems", src: "events_empty" }); } catch (e) {} openExperience("gem"); }} style={{ padding: "8px 14px", borderRadius: 999, background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Hidden gems</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+                      {/* v6.61 (owner #3) / v6.92 hour-aware: ONE tasteful bookable card
+                          near the homepage top. homeExp.url is Viator's own product_url,
+                          rendered VERBATIM (pid intact) — never hand-built, never routed
+                          through the resolver. The fetch effect above already drops any
+                          item missing pid=, so an unattributed link can never reach here. */}
+                      {!browseCat && homeExp && (
+                        <ViatorCommerceLink
+                          t={homeExp}
+                          surface="home_bookable_card"
+                          contentId={cityNow}
+                          rank={1}
+                          onClick={(e, clickId) => { try { logEvent("tickets_out", null, { kind: "home_bookable", code: homeExp.code, click_id: clickId }); } catch (er) {} }}
+                          style={{ display: "flex", gap: 12, alignItems: "stretch", background: C.card, border: `1px solid ${C.border}`, borderRadius: RADII.card, overflow: "hidden", textDecoration: "none", color: "inherit", marginBottom: 14, boxShadow: SHADOW.card }}
+                        >
+                          <div style={{ position: "relative", width: 108, flexShrink: 0, background: "#10141d" }}>
+                            <img src={homeExp.image} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                            {homeExp.sellingOut ? <span style={{ position: "absolute", top: 6, left: 6, fontSize: 9, fontWeight: 800, letterSpacing: ".3px", textTransform: "uppercase", color: "#FF8A3D", background: "rgba(13,17,23,.82)", borderRadius: RADII.chip, padding: "2px 7px" }}>🔥 Selling out</span> : null}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0, padding: "11px 13px 12px", display: "flex", flexDirection: "column" }}>
+                            <div style={{ ...TYPE.eyebrow, color: C.light, marginBottom: 4 }}>✨ Make a day of it</div>
+                            {/* minHeight = exactly the two lines WebkitLineClamp allows, so a
+                                short pick and a long pick occupy the same box (see
+                                HOME_EXP_TITLE_MIN_H — this card refreshes on the hour under
+                                an idle reader and must not move the feed when it does). */}
+                            <div style={{ fontSize: HOME_EXP_TITLE_FS, fontWeight: 750, color: C.text, lineHeight: HOME_EXP_TITLE_LH, minHeight: HOME_EXP_TITLE_MIN_H, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{homeExp.title}</div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "auto", paddingTop: 8 }}>
+                              {homeExp.rating > 0 && homeExp.reviews > 0 ? <PlaceScoreChip p={{ rating: homeExp.rating, reviews: homeExp.reviews }} size={12} /> : null}
+                              {homeExp.fromPrice != null ? <span style={{ fontSize: 12, color: C.green, fontWeight: 700 }}>from ${homeExp.fromPrice}</span> : null}
+                              <span style={{ marginLeft: "auto", minHeight: TARGET, display: "inline-flex", alignItems: "center", background: C.accent, color: "#0D1117", borderRadius: RADII.chip, padding: "6px 13px", fontSize: 11.5, fontWeight: 800 }}>Book ↗</span>
+                            </div>
+                          </div>
+                        </ViatorCommerceLink>
+                      )}
               {/* v6.97 — THE MISSING BRIDGE (owner's own note on the mockup). The
                   guides pull real traffic from Google every month and every reader
                   dead-ends there, because nothing on the home screen has ever linked
                   to one. Renders only where a guide genuinely covers the reader's
                   area — see LOCAL_EDIT_RADIUS_MI — so "local" stays a fact. */}
-              {!browseCat && <ThisWeekEvents events={thisWeekEvents} guide={thisWeekGuide} />}
               {!browseCat && <LocalEdit center={locResolved ? center : null} guides={localEditGuides} onLog={(a, p, extra) => { try { logEvent(a, p, extra); } catch (e) {} }} />}
-              {/* Weekly email signup: server-rendered markup from app/page.js (no client code). */}
-              {!browseCat && newsletterSlot}
               {a2hs && (
                 <div style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 10, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "10px 12px" }}>
                   <img src="/icon-192.png" alt="" width={34} height={34} style={{ borderRadius: 8 }} />
@@ -11817,48 +9464,35 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 </div>
               )}
               {/* v6.22: when a category is being browsed from the mood menu, the feed under the weather becomes that category's ranked places. No navigation, the same PlaceCard used everywhere else. */}
-              {/* v8.41 — scrollMarginTop is the landing's breathing room, and it
-                  lives HERE rather than as a "-10" inside the scroll call: the
-                  same reason .wf8-menusec carries one (check-shell-scroll pins
-                  it). An offset that describes a layout belongs to the layout,
-                  or it goes stale the moment the layout changes. */}
               {browseCat && (
-                <div ref={browseAnchorRef} style={{ marginBottom: 16, scrollMarginTop: 10 }}>
+                <div ref={browseAnchorRef} style={{ marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-                    <div onClick={closeBrowse} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, color: C.accent, fontWeight: 800, fontSize: 14, cursor: "pointer", padding: "8px 15px" }}>‹ Back</div>
+                    <div onClick={() => { setBrowseCat(null); setMoodPick(null); setSub("all"); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, color: C.accent, fontWeight: 800, fontSize: 14, cursor: "pointer", padding: "8px 15px" }}>‹ Back</div>
                     {browseCat !== "attractions" && <SortControl sortBy={sortBy} onSort={(k) => setSortBy(k)} mi={sliderMi} onMi={(m) => { autoRadiusRef.current = false; setSliderMi(m); const mm = Math.round(m * 1609.34); if (mm > (searchRadius || 0)) setSearchRadius(mm); }} where={locName ? locName.split(",")[0] : ""} dealsAvailable={Object.keys(offers).length > 0} dealsOnly={dealsOnly} onDeals={setDealsOnly} />}
                   </div>
-                  {(() => { const _cm = resolveMetro(locName); return _cm ? <AreaInsight onLog={logEvent} metro={_cm} cat={browseCat} town={locName ? locName.split(",")[0] : null} center={center} onFind={(q) => submitSearch(q, { miles: 45 })} /> : null; })()}
+                  {(() => { const _cm = Culture.resolveMetro(locName); return _cm ? <AreaInsight metro={_cm} cat={browseCat} town={locName ? locName.split(",")[0] : null} center={center} onFind={(q) => submitSearch(q, { miles: 45 })} /> : null; })()}
                   {/* v6.47 (owner via Cowork spec): the attractions browse is ONE ranked
                       list (wf_things_to_do) — the stacked Viator rail + Bookable
                       Experiences chips are gone from this page; tours interleave and
                       earn their rank. Family keeps its bookable rail. */}
-                  {browseCat === "family" && <ThemeParkRail mode="family" familyContext={{ lat: center?.lat, lng: center?.lng, radiusMi: sliderMi, ready: !!center }} onOpenPlace={(place) => openDetail(place, "theme_park_family")} isSaved={isSaved} isOnTrip={isOnTrip} liked={liked} disliked={disliked} onSave={(event, place) => quickSaveFavorite(place)} onItinerary={(event, place) => addToItinerary(place)} onLike={(event, place) => toggleLike(event, place)} onDislike={(event, place) => toggleDislike(event, place)} onShare={(place) => shareLink(place.name + " — found on Wayfind", originUrl("/p/" + encodeURIComponent(place.id)), () => showToast("Link copied"))} />}
-                  {sub === "themeparks" && activitiesParkRail}
-                  {browseCat === "family" && center && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="family" sub={sub} initialExperiences={!sub || sub === "all" ? (browseTours?.key === browseTourKey ? browseTours.items : null) : undefined} categories={["attractions"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "attractions" && center && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="attractions" sub={sub} initialExperiences={!sub || sub === "all" ? (browseTours?.key === browseTourKey ? browseTours.items : null) : undefined} categories={["attractions", "more"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "hotels" && center && view.length > 0 && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="hotels" sub={sub} categories={["stays"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "hotels" && center && view.length > 0 && <TripConnections center={center} mode="attractions" onOpenPlace={openDetail} />}
+                  {browseCat === "family" && center && <UnifiedBrowseCommerceRail cat="family" sub="all" initialExperiences={browseTours} categories={["attractions"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
+                  {browseCat === "attractions" && center && <UnifiedBrowseCommerceRail cat="attractions" sub={sub} includeExperiences={!!(sub && sub !== "all")} categories={["attractions", "more"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
+                  {browseCat === "hotels" && center && view.length > 0 && <UnifiedBrowseCommerceRail cat="hotels" sub="all" categories={["stays"]} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
                   {/* 2026-08-04 (owner: "I want every single Viator deeplink option showing up
                       on my sheets... if it's for food give me food tours... I want this done
-                      everywhere") wired Food to the derived `food` concept in
-                      lib/experienceConcepts.js via lib/browseCommerceMap. 2026-09-07 REVERSED
-                      that for Food specifically (owner, live repro at Tampa: a wine-tasting
-                      tour and a Riverwalk walking food tour rendered ABOVE the restaurant
-                      results under Dinner) — see lib/browseCommerceMap.js NO_TOUR_COMMERCE for
-                      the measured evidence and exactly where the line sits. The component below
-                      still mounts (so a future genuinely restaurant-specific offer has
-                      somewhere to render), but `plan.noExperiences` inside it now hard-stops
-                      both the table read and the live-search fallback for every Food sub-chip —
-                      this is a category-level rule, not a per-daypart patch, so Breakfast,
-                      Cafés, Lunch and Quick bites are covered by the same line, not a second
-                      copy of it. Nightlife/Shopping/Beach are unaffected: only Food declares
-                      NO_TOUR_COMMERCE. Ranking is unchanged for every category that still
-                      sells experiences: rankExperiences, highest score first. */}
-                  {browseCat === "food" && center && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="food" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "nightlife" && center && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="nightlife" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "shopping" && center && view.length > 0 && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="shopping" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
-                  {browseCat === "beach" && center && <UnifiedBrowseCommerceRail places={view} key={[browseCat, sub, center.lat, center.lng].join(":")} cat="beach" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} onLog={logEvent} />}
+                      everywhere"). Food, Nightlife, Shopping and Beach had NO bookable rail at
+                      all — the rail mounted on three of seven browse categories. Food was the
+                      sharpest gap: 35 food tours across 11 markets sat in wf_experiences and
+                      could not surface under a food heading, because the harvest tags them
+                      `private`/`historical` and nothing could ask for "food". They now ride the
+                      derived concepts in lib/experienceConcepts.js via lib/browseCommerceMap.
+                      Each passes its OWN category so the chip map cannot cross-resolve — "all"
+                      exists in all seven categories and "family" is both a sub-chip and a
+                      category. Ranking is unchanged: rankExperiences, highest score first. */}
+                  {browseCat === "food" && center && <UnifiedBrowseCommerceRail cat="food" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
+                  {browseCat === "nightlife" && center && <UnifiedBrowseCommerceRail cat="nightlife" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
+                  {browseCat === "shopping" && center && view.length > 0 && <UnifiedBrowseCommerceRail cat="shopping" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
+                  {browseCat === "beach" && center && <UnifiedBrowseCommerceRail cat="beach" sub={sub} onSave={saveMonetizedItem} lat={center.lat} lng={center.lng} city={locName ? locName.split(",")[0] : ""} region={locName && locName.split(",").length > 1 ? locName.split(",").pop().trim() : ""} />}
                   {/* The two NATIONAL categories. They had no render path at all, so both
                       rows sat dark since 2026-07-22 despite being live attributed CJ links —
                       built, working, and earning nothing for want of a mount. Placed beside
@@ -11866,42 +9500,31 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                       next to hotels, a movie ticket next to things to do. Both are
                       scope='national', so geoFilterDeals keeps them for every user and
                       orderDealsByScope holds them below the local inventory. */}
-                  {browseCat === "attractions" && (sub === "all" || !sub) && <ThingsToDoList center={center} city={cityNow} weather={weather} onOpenPlace={(p) => openDetail(p, "ttd")} onLog={(a, p, extra) => { try { logEvent(a, p, extra); } catch (e) {} }} blurbs={blurbs} loadBlurbs={loadBlurbs} onSave={(p) => { try { quickSaveFavorite(p); } catch (e) {} }} liked={liked} disliked={disliked} onLike={(e, p) => { try { toggleLike(e, p); } catch (er) {} }} onDislike={(e, p) => { try { toggleDislike(e, p); } catch (er) {} }} onShare={(r) => { try { const offer = r.product_code || r.code; const path = offer ? commerceHref({ provider: "viator", offerId: offer, surface: "ttd_share", contentId: cityNow }) : Aff.experienceGoUrl(r.title, cityNow, "attractions", r.id, { surface: "ttd_share", contentId: cityNow }); const u = r.kind === "experience" && path ? originUrl(path) : originUrl("/p/" + encodeURIComponent(r.id)); const subject = r.kind === "experience" ? { groupId: experienceGroupId(String(offer || r.id || "")) } : { placeId: r.place_id || r.id }; shareLink(r.title + " — found on Wayfind", u, () => showToast("Link copied"), null, null, subject); } catch (e) {} }} />}
-                  {(!sub || sub === "all") && activitiesParkRail}
+                  {browseCat === "attractions" && (sub === "all" || !sub) && <ThingsToDoList center={center} city={cityNow} weather={weather} onOpenPlace={(p) => openDetail(p, "ttd")} onLog={(a, p, extra) => { try { logEvent(a, p, extra); } catch (e) {} }} blurbs={blurbs} loadBlurbs={loadBlurbs} onSave={(p) => { try { quickSaveFavorite(p); } catch (e) {} }} liked={liked} disliked={disliked} onLike={(e, p) => { try { toggleLike(e, p); } catch (er) {} }} onDislike={(e, p) => { try { toggleDislike(e, p); } catch (er) {} }} onShare={(r) => { try { const offer = r.product_code || r.code; const path = offer ? commerceHref({ provider: "viator", offerId: offer, surface: "ttd_share", contentId: cityNow }) : Aff.experienceGoUrl(r.title, cityNow, "attractions", r.id, { surface: "ttd_share", contentId: cityNow }); const u = r.kind === "experience" && path ? originUrl(path) : originUrl("/p/" + encodeURIComponent(r.id)); shareLink(r.title + " — found on Wayfind", u, () => showToast("Link copied")); } catch (e) {} }} />}
                   {/* v6.43 (sparse-category honesty): while the query lands, show card-shaped
                       skeletons so the feed visibly COMPLETES instead of a spinner over a
                       list that silently shrinks (Family 60->13 mid-render read as frozen). */}
                   {loading ? (
-                    <div className="wf-place-card-list" style={{ marginTop: 2 }} aria-busy="true" aria-label="Finding the best spots">
-                      <PlaceCardSkeleton count={5} as="div" />
+                    <div style={{ marginTop: 2 }} aria-busy="true" aria-label="Finding the best spots">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="wf-skeleton" style={{ height: 96, borderRadius: 16, marginBottom: 12 }} aria-hidden="true" />
+                      ))}
                     </div>
-                  ) : view.length === 0 && feedGap ? (
-                    renderCoverageGap()
                   ) : view.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "40px 24px", color: C.muted }}>
                       <div style={{ display: "inline-flex", animation: "wfbob 1.4s ease-in-out infinite", marginBottom: 10 }}><Critter size={46} /></div>
-                      <strong style={{ display: "block", color: C.light }}>{hasSearchCenter(center) ? "Nothing here right now" : "Choose a location"}</strong>
-                      <span style={{ fontSize: 13 }}>{hasSearchCenter(center) ? "Try another category — or widen your search; the best spots are often a few miles out." : "Search a city above or use the Location button."}</span>
+                      <strong style={{ display: "block", color: C.light }}>Nothing here right now</strong>
+                      <span style={{ fontSize: 13 }}>Try another category — or widen your search; the best spots are often a few miles out.</span>
                     </div>
                   ) : (
                     <>
-                      <div className="wf-place-card-list">
                       {view.map((p, i) => (
-                        <PlaceCard key={p.id} p={p} onPlaceEnriched={onBrowsePlaceEnriched} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
+                        <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => openDetail(p)} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
                       ))}
-                      </div>
-                      {/* 2026-09-23 (fix round, item 1) — a capped first page is only
-                          "all of them" when the route agrees there is no more. This
-                          main browse surface used to print "That's all N spots" even
-                          when invMoreCanContinue was true (rows 401+ unreachable),
-                          making the line false. Render the SAME MoreSpotsButton (see
-                          its one definition above PageInner) here too when the
-                          server says there is a next page, and only claim
-                          completeness once there truly is none — no design change,
-                          same button, same end-of-feed copy either way. */}
-                      {invMoreCanContinue ? (
-                        <MoreSpotsButton onClick={loadMoreInventory} />
-                      ) : (() => {
+                      {/* End-of-feed honesty: name the count + the city so a short list reads
+                          as complete, not broken. When sparse (<8) offer a real next step —
+                          relax the sub-filter if one is on, else widen the search radius. */}
+                      {(() => {
                         const _lbl = ((Cats.CATEGORY_TILES.find((t) => t.id === browseCat) || {}).label || "").toLowerCase();
                         const _city = locName ? locName.split(",")[0] : "this area";
                         const _canRelax = sub && sub !== "all";
@@ -11925,20 +9548,106 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   )}
                 </div>
               )}
-              {/* The former hero cards are retired; location and seasonal promotions remain. */}
+              {/* v6.21: the single hero is now the experience hero below (random themed curated list, the shareable anchor). The old place hero was removed to keep one hero. */}
+              {/* Wayfind Picks now renders as the first hook card inside the "Worth a look" section below, matching the editorial cards. */}
+              {/* "Worth a look near you": Wayfind Picks first, editorial hooks in the middle, Roll the Dice last. Same hook-card shape, different accent colors, so they blend. */}
               {!browseCat && (suggested && suggested.length > 0) && (() => {
-                // The former hero/dice cards are retired. Their badge scans,
-                // seven theme sorts, condition ranking and hook storage writes
-                // produced no rendered card, yet ran behind every detail update.
-                // The live promos below only need the original photo eligibility:
-                // merge the same pools, retaining the first row for each ID.
+                const shareHook = (hk, pl) => { if (!pl) return; askShareIntent({ name: pl.name, city: locName, id: pl.id, kind: placeKinds(pl), onPlain: () => shareLink(pl.name, placeShareUrl(pl, locName, blurbLine(blurbs[pl.id])), () => showToast("Link copied"), "Check out " + pl.name + " on Wayfind", () => { try { logEvent("share", pl, { kind: "hook" }); } catch (e) {} giveawayMark(pl.id); addShared(pl); }), onInvite: (u, t) => shareLink("A question for you", u, null, t, () => { try { logEvent("share", pl, { kind: "invite", from: "hook" }); } catch (e) {} giveawayMark(pl.id); addShared(pl); }) }); };
+                // v5.11: the dice card rotates the TAKE A CHANCE bank; the
+                // classic line "I want to take a chance." stays as variant zero
+                // and the fallback (PROTECTED copy, check-ux).
+                const _bkChance = pickHook("chance", null);
+                if (_bkChance) heroImpression("chance", _bkChance.variant, _bkChance.text);
+                const diceHook = { id: "dice-roll", accent: C.purple, emoji: "🎲", label: "Take a chance", hook: _bkChance ? _bkChance.text : "I want to take a chance.", _hookVar: _bkChance ? _bkChance.variant : null, highlightWord: _bkChance ? "" : "chance", subtitle: "Roll it — Wayfind lands you somewhere great nearby", cta: "🎲 Roll the dice →" };
+                // One experience hero anchors the feed. The curated list it opens is the shareable anchor.
+                const THEME_ORDER = ["gem", "family", "bestof", "entertainment", "stays", "shows", "budget"];
+                const THEME_COLOR = { gem: C.teal, family: C.green, bestof: C.gold, entertainment: C.purple, stays: C.blue, shows: C.pink, budget: C.gold };
+                const expPool = [];
                 const seenPool = new Set();
-                const hasPromoPhoto = [displayList, suggested, places].some((pool) =>
-                  (pool || []).some((p) => {
-                    if (!p || !p.id || seenPool.has(p.id)) return false;
-                    seenPool.add(p.id);
-                    return !!p.photo;
-                  }));
+                for (const p of [...(displayList || []), ...(suggested || []), ...(places || [])]) { if (p && p.id && !seenPool.has(p.id)) { seenPool.add(p.id); expPool.push(p); } }
+                const poolKeys = new Map();
+                expPool.forEach((p) => { try { poolKeys.set(p.id, new Set(experienceBadges(p, null, 99).map((b) => b.key))); } catch (er) { poolKeys.set(p.id, new Set()); } });
+                const matchesExp = (p, key) => { const e = EXPERIENCES[key]; if (!e) return false; if (e.filter) { try { return !!e.filter(p); } catch (er) { return false; } } const ks = poolKeys.get(p.id); return ks ? ks.has(key) : false; };
+                const avail = [];
+                const usedHeroIds = new Set();
+                for (const key of THEME_ORDER) { const e = EXPERIENCES[key]; if (!e) continue; const match = expPool.filter((p) => p && p.photo && matchesExp(p, key) && !usedHeroIds.has(p.id)).sort((a, b) => (b.wfScore || 0) - (a.wfScore || 0))[0]; if (match) { avail.push({ key, place: match, e }); usedHeroIds.add(match.id); } }
+                // v4.46: the revenue themes always render as hero cards. When the local
+                // pool has no matching place (it is food-heavy), a place-less hero card
+                // still shows — HookSolo falls back to the accent gradient — and tapping
+                // it opens the wide-radius experience search (Orlando attractions,
+                // hotels, shows). These are the surfaces that carry affiliate links.
+                const GUARANTEED = ["family", "entertainment", "stays", "shows", "budget"];
+                for (const key of GUARANTEED) { if (!avail.some((a) => a.key === key) && EXPERIENCES[key]) avail.push({ key, place: null, e: EXPERIENCES[key] }); }
+                { const _ord = new Map(THEME_ORDER.map((k, i) => [k, i])); avail.sort((a, b) => (_ord.get(a.key) ?? 99) - (_ord.get(b.key) ?? 99)); }
+                // v6.25: the hero is now the single best move for right now, ranked by
+                // quality + distance + today's weather + the time of day (see lib/ranking.js),
+                // so a stormy afternoon stops opening on an outdoor pick. The themed
+                // experiences (gems, value, waterfront...) all move into the stack below.
+                const condCtx = { weather, hour: h, isWeekend: [0, 6].includes(new Date().getDay()) };
+                const heroPhotoPool = expPool.filter((p) => p && p.photo);
+                const heroCandidates = heroPhotoPool.filter((p) => p.openNow !== false);
+                const condRanked = Ranking.rankByConditions(heroCandidates.length ? heroCandidates : heroPhotoPool, condCtx);
+                const heroPlace = condRanked[0] || null;
+                const cityHero = locName ? locName.split(",")[0] : "this area";
+                const heroHook = heroPlace ? {
+                  id: "top10now", accent: C.accent, emoji: "🧭", label: "Your Next Move",
+                  theme: "best", placeId: heroPlace.id, highlightWord: "top 10", _ctx: condCtx,
+                  hook: Ranking.heroReason(heroPlace, condCtx),
+                  subtitle: "The best move near " + cityHero + " right now, ranked",
+                  cta: "See the top 10 →",
+                  metaLine: Tags.requiresParkAdmission(heroPlace.types) ? "May require park admission" : null,
+                  themeTitle: "Wayfind Picks · Top 10 near " + cityHero,
+                  themeBody: "The ten best spots near you for right now, ranked by quality, distance, today's weather, and the time of day. Rain pushes indoor picks up, clear skies favor the outdoors, and anything closed drops down. No ads, no paid placement.",
+                } : null;
+                const restExp = avail.filter((a) => !heroPlace || !a.place || a.place.id !== heroPlace.id);
+                const themeEng = {};
+                try { hookLikes.forEach((id) => { if (typeof id === "string" && id.indexOf("exp-") === 0) { const t = id.slice(4); themeEng[t] = (themeEng[t] || 0) + 1; } }); } catch (e) {}
+                restExp.sort((a, b) => ((themeEng[b.key] || 0) - (themeEng[a.key] || 0)) || (THEME_ORDER.indexOf(a.key) - THEME_ORDER.indexOf(b.key)));
+                const mkHook = (a) => {
+                  if (!a.place) {
+                    const m = revenueExpMeta(a.key, cityHero) || { hook: a.e.lead || a.e.title, hl: "", sub: a.e.lead || "", cta: "Explore \u2192" };
+                    // v5.09 persuasion engine: rotate the hook bank (random,
+                    // never the same line twice in a row) with live tokens;
+                    // fall back to the static meta hook when no bank exists.
+                    // Live context for data-gated lines: a "4.9★" claim needs a
+                    // real 4.9★ place in the pool; "[mins] minutes away" uses the
+                    // actual nearest top-rated spot (~2 min/mile local driving).
+                    const _hh = siteHourFloat();
+                    const _nearTop = expPool.filter((p) => p && p.rating >= 4.5 && (p.reviews || 0) >= 100 && p.distMi != null).sort((x, y) => x.distMi - y.distMi)[0];
+                    const bk = pickHook(a.key, {
+                      temp: weather && weather.temp,
+                      time: _hh < 12 ? "morning" : _hh < 17 ? "afternoon" : _hh < 21 ? "golden hour" : "late",
+                      night: _hh >= 16 || _hh < 4, day: _hh >= 8 && _hh < 16,
+                      top49: expPool.some((p) => p && p.rating >= 4.9 && (p.reviews || 0) >= 15),
+                      mins: _nearTop && _nearTop.distMi <= 15 ? Math.max(4, Math.round(_nearTop.distMi * 2)) : null,
+                    });
+                    if (bk) heroImpression(a.key, bk.variant, bk.text);
+                    return { id: "exp-" + a.key, accent: THEME_COLOR[a.key] || m.accent || C.accent, emoji: a.e.icon, label: cityFix(a.e.label), theme: a.key, fetchKey: a.key, highlightWord: bk ? "" : m.hl, hook: bk ? bk.text : m.hook, _hookVar: bk ? bk.variant : null, subtitle: m.sub, cta: m.cta, metaLine: null, themeTitle: cityFix(a.e.title), themeBody: a.e.lead, places: null };
+                  }
+                  const t = themedHook(a.key, a.place);
+                  const members = placesForHook({ theme: a.key, placeId: a.place.id }, expPool);
+                  const cnt = members.length;
+                  const avg = Dining.avgCostForTwo(members);
+                  const meta = [cnt > 1 ? cnt + " spots" : null, avg ? avg.text : null].filter(Boolean).join("  ·  ");
+                  return { id: "exp-" + a.key, accent: THEME_COLOR[a.key] || C.accent, emoji: a.e.icon, label: cityFix(a.e.label), theme: a.key, placeId: a.place.id, highlightWord: t.hl, hook: cityFix(t.hook), subtitle: cityFix(t.sub), cta: cnt > 1 ? ("See all " + cnt + " →") : cityFix(t.cta), metaLine: meta || null, themeTitle: cityFix(a.e.title), themeBody: a.e.lead };
+                };
+                const dicePhotos = expPool.filter((p) => p && p.photo).slice(0, 4).map((p) => p.photo);
+                // v4.67: revenue hero cards show real nearby photos, not flat
+                // gradients. Each theme pulls its own kind of place; thin
+                // matches fall back to the best-rated photos around.
+                const EXP_COLLAGE_RX = { family: /amusement|aquarium|zoo|bowling|mini_golf|water_park|playground|park/, entertainment: /amusement|tourist|museum|bowling|theater|theatre|aquarium|zoo|attraction/, shows: /performing|theater|theatre|concert|stadium|night_club|movie/, budget: /park|beach|museum|tourist|amusement|trail/, bestof: null, gem: null };
+                const expCollage = (key) => {
+                  try {
+                    const rx = EXP_COLLAGE_RX[key];
+                    const byScore = (a, b) => (b.wfScore || 0) - (a.wfScore || 0);
+                    let pool2 = expPool.filter((p) => p && p.photo);
+                    if (key === "stays") pool2 = pool2.filter((p) => isTrueLodging(p));
+                    else if (rx) pool2 = pool2.filter((p) => rx.test(((p.types || []).join(" ") + " " + (p.name || "")).toLowerCase()));
+                    let out2 = pool2.sort(byScore).slice(0, 4).map((p) => p.photo);
+                    if (out2.length < 2) return []; // no themed photos nearby: gradient beats a lie
+                    return out2;
+                  } catch (e) { return []; }
+                };
                 return (
                   <div style={{ marginBottom: 16 }}>
                     {locApprox && !locBannerGone && (
@@ -11951,63 +9660,37 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                         </div>
                       </div>
                     )}
-                    {hasPromoPhoto && (<>
+                    {heroPlace && (<>
                       {/* "Best move right now" section removed (owner 2026-07-17). The giveaway / World Cup / holiday promo cards below are separate features and stay. */}
-                      {gwPop && (giveawayLive() || giveawaySoon()) && (() => {
-                        /* v8.56.17 — owner-supplied giveaway card (2026-09-15): photo
-                           hero, gold-rimmed dark card, two-step "Share 3 → You're
-                           entered" strip, one full-width CTA. The entry mechanics,
-                           snooze/once-a-day rules and analytics events are unchanged. */
-                        const gwGold = "linear-gradient(180deg, #FFD27A 0%, #F2A93B 100%)";
-                        const gwDone = gwCount >= 3;
-                        const gwShared = Math.min(gwCount, 3);
-                        const gwArrow = (<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>);
-                        let gwCta;
-                        if (!giveawayLive()) gwCta = { label: "Opens July 4", disabled: true };
-                        else if (!user) gwCta = { label: gwCount > 0 ? "Sign in to lock your entry" : "Sign in to enter", go: () => { gwPopClose("cta"); setAuthOpen(true, "giveaway"); try { logEvent("giveaway_pop_signin"); } catch (e) {} } };
-                        else if (gwDone) gwCta = { label: "Keep exploring", go: () => gwPopClose("entered") };
-                        else gwCta = { label: gwShared > 0 ? "Share " + (3 - gwShared) + " more to enter" : "Find a place to share", go: () => { gwPopClose("browse"); openBrowse("food"); try { logEvent("giveaway_pop_browse"); } catch (e) {} } };
-                        return (
-                        <div onClick={() => gwPopClose("x")} style={{ position: "fixed", inset: 0, zIndex: 88, background: "rgba(0,0,0,.66)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
-                          <div ref={gwPopDlgRef} role="dialog" aria-modal="true" aria-labelledby="wf-gw-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: "none", width: "100%", maxWidth: 400, maxHeight: "calc(100dvh - 36px)", overflowY: "auto", borderRadius: 26, background: "#141414", border: "2px solid #E9A53F", boxShadow: "0 24px 60px rgba(0,0,0,.6)", position: "relative" }}>
-                            <div style={{ position: "relative", aspectRatio: "980 / 550", background: "#1f2a22" }}>
-                              <img src="/brand/giveaway-hilton-orlando-hero.jpg" alt="Resort pool and palm trees at Hilton Orlando" width={980} height={550} decoding="async" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
-                              <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: "46%", background: "linear-gradient(180deg, rgba(20,20,20,0) 0%, rgba(20,20,20,.72) 58%, #141414 100%)" }} />
-                              <button onClick={() => gwPopClose("x")} aria-label="Close giveaway" style={{ position: "absolute", top: 10, right: 10, width: 44, height: 44, borderRadius: "50%", background: "rgba(14,14,14,.88)", border: "2px solid #E9A53F", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14" /><path d="M19 5L5 19" /></svg>
-                              </button>
+                      {gwPop && (giveawayLive() || giveawaySoon()) && (
+                        <div onClick={() => gwPopClose("x")} style={{ position: "fixed", inset: 0, zIndex: 88, background: "rgba(0,0,0,.62)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
+                          <div ref={gwPopDlgRef} role="dialog" aria-modal="true" aria-label="Wayfind giveaway" tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: "none", width: "100%", maxWidth: 400, borderRadius: 20, padding: "18px 17px 16px", background: "linear-gradient(135deg, #1B1405 0%, #2A1F08 60%, #1B1405 100%)", border: "1px solid rgba(232,184,75,.55)", boxShadow: "0 24px 60px rgba(0,0,0,.6)", position: "relative", overflow: "hidden" }}>
+                            <style dangerouslySetInnerHTML={{ __html: "@keyframes wfGold{0%,100%{opacity:.5}50%{opacity:1}}" }} />
+                            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, background: "#E8B84B", animation: "wfGold 2.8s ease-in-out infinite" }} />
+                            <button onClick={() => gwPopClose("x")} aria-label="Close" style={{ position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: "50%", background: "rgba(0,0,0,.4)", border: "1px solid rgba(232,184,75,.4)", color: "#F2D48A", fontSize: 15, fontWeight: 700, cursor: "pointer", lineHeight: 1 }}>×</button>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, paddingRight: 34 }}>
+                              <span style={{ fontSize: 22, filter: "drop-shadow(0 0 8px rgba(232,184,75,.6))" }}>🏆</span>
+                              <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "1px", color: "#F2D48A", textTransform: "uppercase" }}>Wayfind giveaway · Annual</span>
                             </div>
-                            <div style={{ position: "relative", marginTop: -30, padding: "0 20px 18px" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "2.6px", color: "#F2B24A", textTransform: "uppercase", whiteSpace: "nowrap" }}>Wayfind giveaway</span>
-                                <span aria-hidden="true" style={{ flex: "0 1 70px", height: 1.5, background: "#E9A53F", opacity: 0.85 }} />
-                              </div>
-                              <h2 id="wf-gw-title" style={{ margin: "8px 0 0", fontSize: "clamp(24px, 7.4vw, 29px)", fontWeight: 850, color: "#FFFFFF", lineHeight: 1.08, letterSpacing: "-0.6px" }}>
-                                Win a 3-night stay<br />at <span style={{ background: gwGold, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent" }}>Hilton Orlando</span>
-                              </h2>
-                              <p style={{ margin: "8px 0 0", fontSize: 14, color: "#EDEDED", lineHeight: 1.4 }}>Share any 3 places or lists on Wayfind by Oct 31 to enter.</p>
-                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 14, padding: "12px clamp(10px, 3vw, 14px)", borderRadius: 14, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.03)" }}>
-                                <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B24A" style={{ flexShrink: 0 }} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8" /></svg>
-                                  <span style={{ fontSize: "clamp(12px, 3.5vw, 15px)", fontWeight: 800, color: "#fff", whiteSpace: "nowrap" }}>{user && gwShared > 0 && !gwDone ? gwShared + " of 3" : "Share 3"}</span>
-                                </span>
-                                <span aria-hidden="true" style={{ color: "#F2B24A", display: "flex", flexShrink: 0 }}>{gwArrow}</span>
-                                <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10" fill={gwDone ? "#F2B24A" : "none"} stroke="#F2B24A" strokeWidth="1.8" /><path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke={gwDone ? "#141414" : "#F2B24A"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                                  <span style={{ fontSize: "clamp(12px, 3.5vw, 15px)", fontWeight: 800, color: gwDone ? "#F2B24A" : "#fff", whiteSpace: "nowrap" }}>You're entered</span>
-                                </span>
-                              </div>
-                              <button onClick={gwCta.go} disabled={!!gwCta.disabled} style={{ marginTop: 12, width: "100%", minHeight: 52, padding: "12px 16px", borderRadius: 14, background: gwGold, border: "none", color: "#16110A", fontSize: 17, fontWeight: 850, cursor: gwCta.disabled ? "default" : "pointer", opacity: gwCta.disabled ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxShadow: "0 6px 18px rgba(242,169,59,.28)" }}>
-                                {gwCta.label}{!gwCta.disabled && gwArrow}
-                              </button>
-                              <div style={{ textAlign: "center", marginTop: 12 }}>
-                                <button onClick={() => { setGwOpen(true); try { logEvent("giveaway_pop_rules"); } catch (e) {} }} style={{ padding: "6px 8px", background: "transparent", border: "none", color: "#F2B24A", fontSize: 14, fontWeight: 700, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>How it works</button>
-                              </div>
+                            <div style={{ fontSize: 21, fontWeight: 800, color: "#FFFFFF", lineHeight: 1.15, letterSpacing: "-0.3px" }}>Win a 3-night stay at Hilton Orlando</div>
+                            <div style={{ fontSize: 12.5, color: "#E8D5A4", marginTop: 6, lineHeight: 1.5 }}>Share any 3 places or lists from Wayfind. One winner, drawn Nov 1. That is the whole entry.</div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 13, flexWrap: "wrap" }}>
+                              {!giveawayLive() ? (
+                                <span style={{ display: "inline-flex", alignItems: "center", padding: "8px 14px", borderRadius: 999, background: "rgba(232,184,75,.14)", border: "1px solid rgba(232,184,75,.55)", color: "#F2D48A", fontSize: 12.5, fontWeight: 800 }}>Opens July 4</span>
+                              ) : user ? (
+                                <span style={{ display: "inline-flex", alignItems: "center", padding: "8px 14px", borderRadius: 999, background: gwCount >= 3 ? "#E8B84B" : "rgba(232,184,75,.14)", border: "1px solid rgba(232,184,75,.55)", color: gwCount >= 3 ? "#1B1405" : "#F2D48A", fontSize: 12.5, fontWeight: 800 }}>{gwCount >= 3 ? "You're entered ✓" : Math.min(gwCount, 3) + " of 3 shared"}</span>
+                              ) : (
+                                <button onClick={() => { gwPopClose("cta"); setAuthOpen(true); }} style={{ padding: "8px 14px", borderRadius: 999, background: "#E8B84B", border: "none", color: "#1B1405", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>{gwCount > 0 ? "Sign in to lock your entry" : "Sign in to enter"}</button>
+                              )}
+                              <button onClick={() => { gwPopClose("browse"); pickBrowse("food"); try { logEvent("giveaway_pop_browse"); } catch (e) {} }} style={{ padding: "8px 14px", borderRadius: 999, background: "transparent", border: "1px solid rgba(232,184,75,.45)", color: "#F2D48A", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Find a place to share ›</button>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12 }}>
+                              <button onClick={() => setGwOpen(true)} style={{ padding: 0, background: "transparent", border: "none", color: "#B99B4E", fontSize: 11.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>How it works</button>
+                              <button onClick={() => gwPopClose("later")} style={{ padding: 0, background: "transparent", border: "none", color: "#B99B4E", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Keep exploring</button>
                             </div>
                           </div>
                         </div>
-                        );
-                      })()}
+                      )}
                       {gwOpen && (
                         <div onClick={() => setGwOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "flex-end" }}>
                           <div ref={gwRulesDlgRef} role="dialog" aria-modal="true" aria-label="Giveaway official rules" tabIndex={-1} onClick={(e) => e.stopPropagation()} style={{ outline: "none", background: C.panel, borderRadius: "18px 18px 0 0", width: "100%", maxHeight: "82vh", overflowY: "auto", padding: "18px 18px calc(20px + env(safe-area-inset-bottom))" }}>
@@ -12020,26 +9703,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                         </div>
                       )}
                       {renderWorldCupCard(true)}
-                      {/* The Coconut Grove sponsor now lives in the amazon rail
-                          (DaypartRail sponsor tile), not here — see sponsorRail
-                          + onOpenPartner below. */}
-                      {(() => { const _h = Hol.activeHoliday(new Date()); if (!_h) return null;
-                        /* v8.57 — A PROMO MAY NOT PROMISE A TOWN IT HAS NOTHING IN.
-                           Hol.activeHoliday() is pure date math: true for every visitor
-                           on earth for the 28 days before every federal holiday. It says
-                           nothing about whether THIS centre has a single qualifying place.
-                           Owner session 2026-09-04, centre = Hoffman, NJ (zero inventory):
-                           every rail rendered its honest empty state and this card still
-                           read "The best of Labor Day weekend in Hoffman, NJ / Top picks
-                           for the holiday, near you". openHoliday() already knew — it bails
-                           with "Nothing found ... nearby yet" — but only AFTER the promise
-                           and the tap. The check now runs before the paint, from the one
-                           definition in lib/promoLocation.js. */
-                        if (!locationPromoAllowed({ coverage: railsCoverage })) return null;
-                        const _c = Hol.themeFor(_h.key); const _ct = Hol.contentFor(_h.key, _h.name); return (
-                        <div className="wf-hol-cv" style={{ borderRadius: 18, padding: "18px 16px 16px", marginBottom: 12, background: _c.grad, border: `1px solid ${_c.border}`, boxShadow: "0 10px 28px rgba(0,0,0,.42)", position: "relative", overflow: "hidden" }}>
+                      {(() => { const _h = Hol.activeHoliday(new Date()); if (!_h) return null; const _c = Hol.themeFor(_h.key); const _ct = Hol.contentFor(_h.key, _h.name); return (
+                        <div style={{ borderRadius: 18, padding: "18px 16px 16px", marginBottom: 12, background: _c.grad, border: `1px solid ${_c.border}`, boxShadow: "0 10px 28px rgba(0,0,0,.42)", position: "relative", overflow: "hidden" }}>
                           <button type="button" className="wf-holiday-open" onClick={() => openHoliday(_h)} aria-label={_ct.headline(locName)} style={{ position: "absolute", inset: 0, zIndex: 1, opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
-                          <style dangerouslySetInnerHTML={styleHtml("@keyframes wfBurst{0%{transform:scale(.15);opacity:.95}70%{opacity:.4}100%{transform:scale(1);opacity:0}}@keyframes wfGlow{0%,100%{opacity:.55}50%{opacity:1}}@keyframes wfTwinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}@keyframes wfSweep{0%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}")} />
+                          <style dangerouslySetInnerHTML={{ __html: "@keyframes wfBurst{0%{transform:scale(.15);opacity:.95}70%{opacity:.4}100%{transform:scale(1);opacity:0}}@keyframes wfGlow{0%,100%{opacity:.55}50%{opacity:1}}@keyframes wfTwinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}@keyframes wfSweep{0%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}" }} />
                           <span style={{ position: "absolute", top: -18, right: 26, width: 120, height: 120, borderRadius: "50%", border: "2px solid #FFD166", opacity: 0, animation: "wfBurst 2.4s ease-out infinite", pointerEvents: "none" }} />
                           <span style={{ position: "absolute", top: 14, right: 96, width: 76, height: 76, borderRadius: "50%", border: "2px solid #FF6B6B", opacity: 0, animation: "wfBurst 2.4s ease-out .8s infinite", pointerEvents: "none" }} />
                           <span style={{ position: "absolute", top: -6, right: 150, width: 54, height: 54, borderRadius: "50%", border: "1.5px solid #7EA6FF", opacity: 0, animation: "wfBurst 2.4s ease-out 1.5s infinite", pointerEvents: "none" }} />
@@ -12059,7 +9726,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                         </div>
                       ); })()}
                       
-                      {/* The retired hero body stays absent; live promos retain their existing eligibility. */}
+                      {/* "Best move right now" hero body removed (owner 2026-07-17); it was already disabled. heroHook kept (harmless, unused). */}
                     </>)}
                     {/* v5.66: the "More ways to explore" image cards + the Take-a-chance card are now folded into the single iOS-style list menu above — destinations + analytics preserved, no photos. */}
                   </div>
@@ -12067,27 +9734,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               })()}
               {/* v3.7: mobile inline "You are exploring" card removed — it duplicated the 📍 This area tile sheet. Data is unchanged; it now loads only when the tile is opened. */}
               {/* v4.1: standalone "Happening at the library" card removed from home — this content now lives in the Community tile sheet (menuSheet === "community"). libraryEvents state and fetch are unchanged. */}
-              {/* v5.35 / Move 3: inline ranked feed ("Finding the best options for" / "ranked by real reviews, not ads") was removed from home; DaypartRail renders its own PlaceCardSkeletons, so no 62vh ghost loader sits above CommunityFooter when !browseCat. */}
+              {/* v5.35 hydration: the moment phrase ("Friday evening") comes
+                  from post-mount state — the SSR'd shell can be up to an hour
+                  old (ISR), so computing it at render made server and client
+                  disagree (this was the live React 418/423). Both sides render
+                  the generic line first; the moment arrives one paint later. */}
+              {!browseCat && suggested === null && <div style={{ minHeight: "62vh" }}><Loader label={bootMoment ? `Finding the best options for ${bootMoment} near ${locName ? locName.split(",")[0] : "this area"}…` : "Finding the best options…"} sub={`open now first · within ${DEFAULT_RADIUS_MI} miles · ranked by real reviews, not ads`} pad="8px 2px" /></div>}
               {/* Wayfind Picks list removed from home: the ranked list now lives behind the Wayfind Picks hero card above, which opens the curated top 10 sheet. */}
               {/* Roll the Dice now renders as the last hook card inside the "Worth a look" section above, matching the editorial cards. */}
               {/* Inline ranked feed removed from home: browsing the full ranked list now happens inside the Wayfind Picks sheet, the Nearby tile, search, and categories. */}
               <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.border}`, textAlign: "center" }}>
               <div style={{ height: 24 }} />
-                {/* Community strip — Instagram, the creator call, and in-app
-                    feedback (to the DB, never email). Placed HERE, the one
-                    below-content area a phone user reaches on "/" (the layout
-                    footer is veiled here), and NOT in the side nav — owner's ask.
-                    Pinned by scripts/check-community-footer.mjs. */}
-                <CommunityFooter path="/" loc={locName || ""} build={BUILD_ID} userId={(user && user.id) || null} />
-                <div style={{ height: 18 }} />
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, marginBottom: 7 }}>
                   <a href="/privacy" style={{ fontSize: 12, fontWeight: 700, color: C.muted, textDecoration: "none" }}>Privacy</a>
                   <span style={{ color: C.border }}>·</span>
                   <a href="/terms" style={{ fontSize: 12, fontWeight: 700, color: C.muted, textDecoration: "none" }}>Terms</a>
                 </div>
-                <div style={{ fontSize: 13, color: "#E6EDF3", lineHeight: 1.45, maxWidth: 420, margin: "0 auto" }}>Some links on this page are affiliate links. We may earn a commission if you book through them. It never changes our rankings.</div>
-                <PoweredByStrip compact />
-                <div onClick={() => { try { window.__wfv = (window.__wfv || 0) + 1; clearTimeout(window.__wfvT); window.__wfvT = setTimeout(() => { window.__wfv = 0; }, 2200); if (window.__wfv >= 5) { window.__wfv = 0; wfShowDiag(); } } catch (e) {} }} style={{ fontSize: 11, color: C.muted, opacity: 0.6, marginTop: 12, textAlign: "center", cursor: "pointer" }}>Wayfind · {BUILD_ID}</div>
+                <div style={{ fontSize: 10.5, color: C.muted, opacity: 0.8, lineHeight: 1.5, maxWidth: 320, margin: "0 auto" }}>Some links, including tickets and tours, are affiliate links. Wayfind may earn a commission at no extra cost to you.</div>
+                <div onClick={() => { try { window.__wfv = (window.__wfv || 0) + 1; clearTimeout(window.__wfvT); window.__wfvT = setTimeout(() => { window.__wfv = 0; }, 2200); if (window.__wfv >= 5) { window.__wfv = 0; wfShowDiag(); } } catch (e) {} }} style={{ fontSize: 11, color: C.muted, opacity: 0.6, marginTop: 10, textAlign: "center", cursor: "pointer" }}>Wayfind · {BUILD_ID}</div>
               </div>
               <div style={{ height: 20 }} />
               </div>
@@ -12105,15 +9769,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             It stays usable before sign-in; the screen offers sign-in only as
             optional cloud sync. Itinerary remains account-backed. */}
         {screen === "saved" && <SavedScreen ctx={ctx} />}
-        {screen === "itinerary" && (authReady && !user && !hasLocalGuestTrip ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true, "auth_wall")} onBuildTrip={() => { setAuthOpen(false); try { const detail = { surface: "itinerary_auth_wall" }; window.__wfPendingPlannerOpen = detail; window.dispatchEvent(new CustomEvent("wf:planner-open", { detail })); } catch {} }} detail={itineraryFlags.sync ? "Sign in to plan trips. Your trips sync across your devices." : "Sign in to plan trips and build itineraries."} /> : <ItineraryScreen ctx={ctx} />)}
+        {screen === "itinerary" && (authReady && !user ? <AuthWall label="your Itinerary" onSignIn={() => setAuthOpen(true)} /> : <ItineraryScreen ctx={ctx} />)}
 
         {screen === "shared" && sharedList && <SharedScreen ctx={ctx} />}
-        {screen === "shared" && sharedItinerary && !sharedList && <SharedItineraryScreen ctx={ctx} />}
         {screen === "events" && <EventsScreen ctx={ctx} />}
       </div>
 
       {/* Roll the dice */}
-      <style dangerouslySetInnerHTML={styleHtml("@keyframes wfroll{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}")} />
+      <style dangerouslySetInnerHTML={{ __html: "@keyframes wfroll{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}" }} />
       {rolling && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(13,17,23,.88)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
           <div style={{ fontSize: 92, lineHeight: 1, animation: "wfroll 0.5s linear infinite" }}>{diceFace}</div>
@@ -12238,7 +9901,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
       {/* Hook editorial page — full-screen themed experience, not a sheet */}
       {cuisineSheet && (() => {
-        const cs = cuisineSheet; const list = cs.list || cuisineList(cs.label);
+        const cs = cuisineSheet; const list = cs.list || [];
         return (
           <div onClick={() => setCuisineSheet(null)} style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(0,0,0,.62)", backdropFilter: "blur(3px)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <div onClick={(e) => e.stopPropagation()} style={{ background: "#0D1117", width: "100%", maxWidth: 640, maxHeight: "82vh", overflowY: "auto", borderRadius: "20px 20px 0 0", border: `1px solid ${C.border}`, padding: "16px 16px 28px" }}>
@@ -12257,7 +9920,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                       <PlaceScoreChip p={p} size={12} />
                       {(() => { const c = Dining.costForTwo(p); return c.listed ? <span style={{ color: C.green, fontWeight: 700 }}>{c.tier || "$$"}</span> : (p.price ? <span style={{ color: C.green, fontWeight: 700 }}>{p.price}</span> : null); })()}
                       {(() => { const lo = liveOpen(p); return lo === true ? <span style={{ color: C.green, fontWeight: 700 }}>Open</span> : lo === false ? <span style={{ color: C.red, fontWeight: 700 }}>Closed</span> : null; })()}
-                      <PlaceDistance place={p} style={{ color: C.muted }} />
+                      {p.distMi != null && <span style={{ color: C.muted }}>{p.distMi.toFixed(1)} mi</span>}
                     </div>
                   </div>
                   <span style={{ color: C.muted, fontSize: 16, flexShrink: 0 }}>›</span>
@@ -12269,20 +9932,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       })()}
       {hookDetail && <HookDetailSheet ctx={ctx} />}
 
-      {linkActionPrompt && linkActionPrompt.place ? (
-        <div role="dialog" aria-label={deepLinkPromptLabel(linkActionPrompt.action, linkActionPrompt.place.name)} data-deep-link-prompt={linkActionPrompt.action} style={{ position: "fixed", bottom: 132, left: "50%", transform: "translateX(-50%)", zIndex: 1100, background: C.text, color: C.bg, fontSize: 13, fontWeight: 700, padding: "10px 18px", borderRadius: 999, boxShadow: "0 8px 24px rgba(0,0,0,.4)", display: "flex", alignItems: "center", gap: 12, maxWidth: "calc(100vw - 32px)" }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{deepLinkPromptLabel(linkActionPrompt.action, linkActionPrompt.place.name)}</span>
-          <button type="button" data-deep-link-confirm onClick={confirmLinkAction} style={{ background: "transparent", border: "none", color: C.accent, fontWeight: 800, fontSize: 13, cursor: "pointer", padding: 0 }}>{linkActionPrompt.action === "save" ? "Save" : "Yes"}</button>
-          <button type="button" aria-label="Dismiss" onClick={() => setLinkActionPrompt(null)} style={{ background: "transparent", border: "none", color: C.bg, opacity: 0.7, fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0 }}>Not now</button>
-        </div>
-      ) : null}
-
       {/* Copied toast */}
       {toast && (
-        <div style={{ position: "fixed", bottom: 84, left: "50%", transform: "translateX(-50%)", zIndex: 1100, background: C.text, color: C.bg, fontSize: 13, fontWeight: 700, padding: "10px 18px", borderRadius: 999, boxShadow: "0 8px 24px rgba(0,0,0,.4)", display: "flex", alignItems: "center", gap: 10 }}>
-          <span>{toast}</span>
-          {toastAction ? <button type="button" onClick={() => { const run = toastAction.run; setToast(""); setToastAction(null); try { run(); } catch (e) {} }} style={{ background: "transparent", border: "none", color: C.accent, fontWeight: 800, fontSize: 13, cursor: "pointer", padding: 0 }}>Undo</button> : null}
-        </div>
+        <div style={{ position: "fixed", bottom: 84, left: "50%", transform: "translateX(-50%)", zIndex: 1100, background: C.text, color: C.bg, fontSize: 13, fontWeight: 700, padding: "10px 18px", borderRadius: 999, boxShadow: "0 8px 24px rgba(0,0,0,.4)" }}>{toast}</div>
       )}
 
       {/* Full-screen photo viewer — pages through the whole gallery (v6.43) */}
@@ -12307,7 +9959,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             onTouchMove={lightboxTouchMove}
             onTouchEnd={lightboxTouchEnd}
             onTouchCancel={lightboxTouchEnd}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.92)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, touchAction: "pan-y pinch-zoom", overflow: "hidden" }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.92)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, touchAction: "pan-y", overflow: "hidden" }}
           >
             <img
               src={lightbox}
@@ -12324,35 +9976,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               </>
             )}
             <div style={{ position: "absolute", bottom: "max(20px, calc(env(safe-area-inset-bottom) + 12px))", left: 0, right: 0, textAlign: "center", pointerEvents: "none" }}>
-              {(() => {
-                // #1188 — SOURCE-AWARE, not hardcoded. The old version said
-                // "· via Google" for every photo whose per-photo author string
-                // was empty — correct for an actual Google photo with no named
-                // author, but ALSO exactly the shape a NON-Google single-photo
-                // source leaves behind: app/api/outdoors/route.js sets a
-                // place-level detail.photoAttr ("NPS", "Recreation.gov") but
-                // never a per-photo detail.photoAttrs[] entry, so those cards'
-                // lightbox falsely credited Google. A free Wikimedia photo
-                // (lib/freePhoto.js) would leave the identical shape. The tell
-                // is the ARRAY itself, not one entry in it: Google's own
-                // normalize (lib/google.js) always populates photoAttrs with
-                // one slot per photo (even a "" slot for an unnamed Google
-                // author); a source that never populated the array at all is
-                // never Google, so this only claims Google when there is
-                // actual per-photo evidence for it.
-                // Kept as the literal `detail.photoAttrs[lightboxIndex]` shape
-                // (test-lightbox-paging.mjs asserts on exactly this text) —
-                // the per-photo lookup that keeps a paging viewer's credit on
-                // the photo actually on screen.
-                // Google/permitted/licensed credit comes ONLY from the live JSON for the image on screen.
-                const liveCredit = liveCreditFor(detail, lightbox);
-                if (liveCredit) return <div style={{ marginBottom: 3 }}><PhotoCredit credit={liveCredit} style={{ color: "rgba(255,255,255,.85)" }} /></div>;
-                const oi = detail && Array.isArray(detail.photos) ? detail.photos.indexOf(lightbox) : -1;
-                const by = oi >= 0 && Array.isArray(detail.photoAttrs) ? (detail.photoAttrs[oi] || "") : "";
-                const singleSourceAttr = detail && Array.isArray(detail.photoAttrs) && detail.photoAttrs.length === 0 ? (detail.photoAttr || "") : "";
-                const label = by === "Wayfind" ? "Photo: Wayfind" : singleSourceAttr ? "Photo: " + singleSourceAttr : "";
-                return label ? <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, marginBottom: 3 }}>{label}</div> : null;
-              })()}
+              {(() => { const by = lightboxIndex >= 0 && detail && Array.isArray(detail.photoAttrs) ? (detail.photoAttrs[lightboxIndex] || "") : ""; return <div style={{ color: "rgba(255,255,255,.85)", fontSize: 11.5, fontWeight: 600, marginBottom: 3 }}>{by === "Wayfind" ? "Photo: Wayfind" : by ? "Photo: " + by + " · via Google" : "Photo via Google"}</div>; })()}
               {canPage && <div aria-live="polite" style={{ color: "rgba(255,255,255,.92)", fontSize: 12.5, fontWeight: 700, marginBottom: 3 }}>{lightboxIndex + 1} / {total}</div>}
               <div style={{ color: "rgba(255,255,255,.6)", fontSize: 12 }}>{canPage ? "Swipe to browse · tap to close" : "Tap anywhere to close"}</div>
             </div>
@@ -12377,7 +10001,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               <Grabber />
               <div className="wf-taste-body">
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 4 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                     <span className="wf-taste-mark" aria-hidden="true">✦</span>
                     <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-.015em", color: C.text }}>Your taste</div>
                   </div>
@@ -12537,10 +10161,8 @@ function SwipeRow({ children, onDelete }) {
 // /api/experiences — a DB read, so the distance rungs reach 90/120mi with NO
 // per-mile Google Places cost (unlike the place-search radius, which stays 60mi
 // to protect against the Places bill). Ships DARK (renders null) until the
-// migration + cron populate the table. Every card href goes through our own
-// /api/viator/go via lib/affiliates.viatorProductGoUrl (2026-09-10 — it used to
-// be viatorDirectUrl, i.e. a live partner href in crawlable DOM), and the
-// section carries the FTC commission
+// migration + cron populate the table. Every card href is pid-wrapped through
+// lib/affiliates.viatorDirectUrl, and the section carries the FTC commission
 // disclosure proximate to the earning cards — test-experiences-v3 locks both.
 // Default 30mi = the user's home market only (honest "near you"); the rungs
 // widen EXPLICITLY (60→90→120 reaches Orlando from Sarasota). Every card also
@@ -12592,7 +10214,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
         <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>Bookable experiences</span>
         <span style={{ fontSize: 9.5, color: C.muted }}>via Viator</span>
       </div>
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 6, marginBottom: 4 }}>
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6, marginBottom: 4 }}>
         {chips.map((c) => {
           const on = c.key === cat;
           return (
@@ -12609,9 +10231,9 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
         ))}
       </div>
       {busy && !st.items.length ? (
-        <div aria-busy="true" style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain" }}>
+        <div aria-busy="true" style={{ display: "flex", gap: 10, overflowX: "auto" }}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="wf-sk" style={{ flex: "0 0 200px", height: 150, borderRadius: 12 }} aria-hidden="true" />
+            <div key={i} className="wf-skeleton" style={{ flex: "0 0 200px", height: 150, borderRadius: 12 }} aria-hidden="true" />
           ))}
         </div>
       ) : st.items.length === 0 ? (
@@ -12619,12 +10241,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 10 }}>
           {st.items.map((t) => {
-            // 2026-09-10 (affiliate deep-link audit, owner P0): was
-            // Aff.viatorDirectUrl(t.url) — a raw monetized partner href in the
-            // DOM. Routed through our own redirect for the same reasons as the
-            // culture rail above. Null still means UNATTRIBUTABLE, so the row
-            // suppression immediately below is unchanged.
-            const href = Aff.viatorProductGoUrl(t.url, t.city, cat, "exp_rail");
+            const href = Aff.viatorDirectUrl(t.url);
             // v6.79 (AGENTS.md §6b): null means UNATTRIBUTABLE, so suppress the row entirely. Rendering <a> with href={null} would be a dead link that looks clickable — worse than the untracked one it replaced.
             if (!href) return null;
             return (
@@ -12646,6 +10263,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
           })}
         </div>
       )}
+      <div style={{ fontSize: 10.5, color: C.muted, marginTop: 9, lineHeight: 1.4 }}>Wayfind may earn a commission when you book through this link, at no extra cost to you. It never changes our scores or rankings.</div>
       {st.hasMore ? (
         <button onClick={loadMore} disabled={more} style={{ width: "100%", marginTop: 10, padding: "11px 0", borderRadius: 12, border: `1px solid ${C.accent}`, background: C.adim, color: C.accent, fontSize: 13.5, fontWeight: 800, cursor: more ? "default" : "pointer", opacity: more ? 0.6 : 1 }}>{more ? "Loading…" : "Show more experiences"}</button>
       ) : null}
@@ -12657,8 +10275,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
 // v6.56 (owner): the PERMANENT bookable-experiences rail on Things to do —
 // "All" shows top trending; each sub-menu shows experiences themed to it
 // (lib/experiencesData catalog keys). Every href is affiliate-wrapped via
-// viatorProductGoUrl — our own /api/viator/go, which re-applies the ONE
-// tracking builder server-side. Fails soft to no rail.
+// viatorDirectUrl (the ONE tracking builder). Fails soft to no rail.
 // 2026-08-02 — the chip -> inventory decision moved OUT of this file into
 // lib/browseCommerceMap.js, so a guard can import and CALL it instead of
 // regexing a literal out of a 9,500-line client component. See that file for
@@ -12675,7 +10292,163 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
 // One commerce rail per browse surface. It combines verified Viator inventory
 // and network deals before rendering, so provider boundaries never become
 // separate visual sections. Cards without real artwork fail closed.
+function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub, includeExperiences = true, initialExperiences, categories = [], lat, lng, onSave, city, region }) {
+  const plan = chipCommerce(browseCat, sub || "all");
+  const cat = plan.catalogParam;
+  const [experiences, setExperiences] = useState(() => Array.isArray(initialExperiences) ? initialExperiences : null);
+  const [deals, setDeals] = useState(null);
 
+  useEffect(() => {
+    if (Array.isArray(initialExperiences)) { setExperiences(initialExperiences); return; }
+    if (!includeExperiences || !Number.isFinite(lat) || !Number.isFinite(lng)) { setExperiences([]); return; }
+    let dead = false;
+    const searchText = chipSearchQuery(browseCat, sub || "all", city);
+    const liveSearch = async () => {
+      // GATED ON `city`, deliberately. With no known city this must
+      // never fall back to Florida markets for an out-of-region visitor —
+      // that is the regression test-experiences-location exists to hold.
+      // `region` rides along for the same reason: the anti-foreign filter in
+      // /api/viator/tours returns 0 tours without it.
+      if (!city) return [];
+      try {
+        const live = await fetch("/api/viator/tours?q=" + encodeURIComponent(searchText) + "&region=" + encodeURIComponent(region || city) + "&lat=" + encodeURIComponent(lat) + "&lng=" + encodeURIComponent(lng) + "&intent=" + encodeURIComponent(sub || "all")).then((r) => (r.ok ? r.json() : null));
+        return rankExperiences(live && Array.isArray(live.items) ? live.items : []).slice(0, 12);
+      } catch (e) { return []; }
+    };
+    // cat === null means NOTHING in wf_experiences belongs under this chip.
+    // Going straight to search is the honest path; hitting the table would only
+    // ask a question whose only correct answer is "none".
+    if (cat === null) {
+      liveSearch().then((rows) => { if (!dead) setExperiences(rows); });
+      return () => { dead = true; };
+    }
+    const q = new URLSearchParams({ lat: String(lat), lng: String(lng), mi: "60", cat, limit: "12", page: "0" });
+    fetch("/api/experiences?" + q.toString()).then((r) => (r.ok ? r.json() : null), () => null).then(async (res) => {
+      if (dead) return;
+      let rows = rankExperiences(res && Array.isArray(res.items) ? res.items : []).slice(0, 12);
+      if (!rows.length) rows = await liveSearch();
+      setExperiences(rows);
+    });
+    return () => { dead = true; };
+  }, [initialExperiences, includeExperiences, cat, browseCat, sub, lat, lng, city, region]);
+
+  useEffect(() => {
+    if (!categories.length || !Number.isFinite(lat) || !Number.isFinite(lng)) { setDeals([]); return; }
+    let dead = false;
+    const geo = "&lat=" + lat.toFixed(3) + "&lng=" + lng.toFixed(3);
+    Promise.all(categories.map((category) => fetch("/api/deals?category=" + encodeURIComponent(category) + geo).then((r) => (r.ok ? r.json() : null), () => null))).then((payloads) => {
+      if (dead) return;
+      const rows = [];
+      for (const payload of payloads) for (const rail of (payload && Array.isArray(payload.rails) ? payload.rails : [])) for (const deal of (Array.isArray(rail.items) ? rail.items : [])) rows.push(deal);
+      setDeals(rows);
+    });
+    return () => { dead = true; };
+  }, [categories.join("|"), lat, lng]);
+
+  // v6.90 — owner: "make sure they are displayed by rating and discount,
+  // point based on the activity time of today." Same small, capped, order-
+  // only bonuses as IntentPartnerPick.js's evidenceScore, kept in sync so the
+  // two mixed-provider rails behave consistently — see
+  // lib/experienceNowRank.js. Rating/quality10 stays the base term; unrated
+  // deals keep the exact -1 sentinel (sorts last, untouched by any bonus).
+  const nowHour = siteHourFloat();
+  const cards = useMemo(() => {
+    const rows = [];
+    for (const t of (Array.isArray(experiences) ? experiences : [])) {
+      if (!t?.image || !(t.code || t.product_code)) continue;
+      const offerId = t.code || t.product_code;
+      // THE WAYFIND SCORE, not a second opinion (owner: "they are not being
+      // displayed by highest to lowest score", 2026-08-05).
+      //
+      // rankExperiences() had already ordered these correctly — by
+      // experienceWayfindScore, the Bayesian blend that weights review DEPTH.
+      // This line then re-sorted them by `rating * 2 + log10(reviews)`, where
+      // reviews contribute at most 0.4, so rating dominates and the correct
+      // order was destroyed immediately after being computed. Measured:
+      //
+      //   4.7 with 2000 reviews  ->  Score 94, railBase 9.73  (shown 3rd)
+      //   5.0 with 3 reviews     ->  Score 79, railBase 10.06 (shown 1st)
+      //
+      // A 5.0 from three people outranked a 4.7 from two thousand. Divided by
+      // 10 so the 0-100 Score shares the 0-10 scale the deal rows and the
+      // capped bonuses already use — the bonuses stay proportionally what they
+      // were, and merit still decides the order.
+      const base = experienceWayfindScore(t) / 10;
+      // chipAffinityBonus is ORDER-ONLY and capped at 0.5 on the same ~0-10
+      // scale as `base`. It exists because every Food sub-chip draws from one
+      // pool of food tours — Viator sells no "dessert catalogue" — so Dessert
+      // used to render the identical list as Food/All. This lets a chocolate
+      // tour edge past an EQUALLY-rated generic food tour under Dessert without
+      // ever leapfrogging a clearly better one, which is what keeps the owner's
+      // "ranked from highest score" true.
+      rows.push({ key: `viator:${offerId}`, provider: "viator", merchant: "Viator", offerId, title: t.title, image: t.image, rating: Number(t.rating || 0), reviews: Number(t.reviews || 0), price: t.fromPrice ? `from $${Math.round(t.fromPrice)}` : "", duration: t.duration || "", score: base + timeOfDayBonus(String(t.title || ""), nowHour) + chipAffinityBonus(browseCat, sub || "all", t.title), kind: "experience" });
+    }
+    for (const d of (Array.isArray(deals) ? deals : [])) {
+      const image = d.image || (d.photoRef ? "/api/photo?ref=" + encodeURIComponent(d.photoRef) + "&w=600" : "");
+      if (!image || !d.id) continue;
+      const dBase = Number(d.quality10 || 0);
+      const discountText = d.discount || d.badge || "";
+      const dScore = dBase > 0 ? dBase + discountDepthBonus(discountText) + timeOfDayBonus(String(d.title || "") + " " + discountText, nowHour) : -1;
+      // ATTRIBUTION, not cosmetics. lib/dealsData.js shapes every row with
+      // surface:"deal_rail" baked into the href, because that is where deals
+      // were first served. Rendering that href here reported every browse-rail
+      // deal click as an intent-rail click, so the two surfaces could not be
+      // told apart in any revenue comparison. Same provider, same offer id,
+      // same redirect — only the surface tag differs, and it is now the tag of
+      // the rail that actually rendered it. Falls back to the server's href if
+      // the row somehow lacks a provider, so a re-tag can never lose the link.
+      const dealHref = commerceHref({ provider: d.provider, offerId: d.id, surface: "browse_partner_rail", contentId: sub || "all" }) || d.href;
+      rows.push({ key: `${d.provider || "deal"}:${d.id}`, provider: d.provider, merchant: d.providerLabel || "Verified partner", offerId: d.id, title: d.title, image, discount: discountText, score: dScore, href: dealHref, kind: "deal" });
+    }
+    const seen = new Set();
+    return rows.filter((row) => { const name = String(row.title || "").toLowerCase(); if (seen.has(name)) return false; seen.add(name); return true; }).sort((a, b) => b.score - a.score);
+  }, [experiences, deals, nowHour, sub, browseCat]);
+
+  if (!cards.length) return null;
+  // The heading NAMES THE FILTER. It used to read "Bookable highlights near
+  // {city}" — byte-identical to IntentPartnerPick's heading on the intent
+  // pages, so two rails with different inventory, different ranking and
+  // different providers were indistinguishable to a user and to anyone reading
+  // a screenshot. Naming the active chip also makes a mismatch self-evident:
+  // "Spa & wellness — bookable near Sarasota" over a dolphin cruise is a bug
+  // you can SEE, where the old generic heading hid exactly that.
+  const chipLabel = (() => {
+    if (!sub || sub === "all") return null;
+    const hit = ((SUBFILTERS[browseCat] || SUBFILTERS.attractions) || []).find((x) => x && x.id === sub);
+    return hit ? hit.label : null;
+  })();
+  return (
+    <aside data-unified-browse-commerce-rail style={{ margin: "2px 0 14px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>{chipLabel ? `${chipLabel} — bookable near ${city || "you"}` : `Bookable near ${city || "you"}`}</span>
+        <span style={{ fontSize: 9.5, color: C.muted }}>Verified partners</span>
+      </div>
+      <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, scrollSnapType: "x proximity" }}>
+        {cards.map((card) => {
+          const href = card.kind === "experience" ? commerceHref({ provider: "viator", offerId: card.offerId, surface: "browse_partner_rail", contentId: sub || "all" }) : card.href;
+          if (!href) return null;
+          return (
+            <a key={card.key} href={href} target="_blank" rel="sponsored nofollow noopener" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || href; try { logEvent("tickets_out", null, { kind: "unified_browse_rail", provider: card.provider, id: card.offerId }); } catch (er) {} openExternal(live); }} style={{ flex: "0 0 200px", scrollSnapAlign: "start", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}>
+              <div style={{ position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
+                <img src={card.image} alt="" loading="lazy" onError={(e) => { const root = e.currentTarget.closest("a"); if (root) root.style.display = "none"; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <span style={{ position: "absolute", top: 7, right: 7, padding: "3px 7px", borderRadius: 999, background: "rgba(7,12,20,.82)", border: "1px solid rgba(255,255,255,.24)", color: "#fff", fontSize: 8.5, fontWeight: 800 }}>via {card.merchant}</span>
+              </div>
+              <div style={{ padding: "8px 10px" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{card.title}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 4, flexWrap: "wrap" }}>
+                  {card.rating > 0 && card.reviews > 0 ? <PlaceScoreChip p={{ rating: card.rating, reviews: card.reviews }} size={12} /> : null}
+                  <span style={{ fontSize: 11, fontWeight: card.discount ? 800 : 500, color: card.discount ? "#7DD3A8" : C.muted }}>{card.discount || card.price}{card.duration ? ` · ${card.duration}` : ""}</span>
+                  <button aria-label={"Save " + card.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { onSave && onSave({ item_type: card.kind, item_id: card.offerId, item_title: card.title, item_image: card.image, item_url: href, provider: card.provider }); } catch (er) {} }} style={{ marginLeft: "auto", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>♡</button>
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 10, color: C.muted, marginTop: 7, lineHeight: 1.4 }}>Wayfind may earn a commission when you book through these links, at no extra cost to you. It never changes our scores or rankings.</div>
+    </aside>
+  );
+}
 
 
 // Undercover Tourist discount-ticket / theme-park-hotel deal rail (CJ, PID
@@ -12689,7 +10462,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
 // check-unified-commerce-rail already forbade mounting it) — same 200px card, same
 // <img> height 86 object-fit cover, same title clamp, same disclosure footer —
 // the two rails should read as one visual system, not two different eras of UI.
-function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
+function UTDealsRail({ category, onSave, lat, lng }) {
   const [rails, setRails] = useState(null);
   useEffect(() => {
     let dead = false;
@@ -12711,29 +10484,24 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
         <div key={rail.subcategory} style={{ margin: "2px 0 14px" }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
             <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>{rail.label}</span>
-            <span style={{ fontSize: 9.5, color: C.muted }}>Wayfind pick · Undercover Tourist</span>
+            <span style={{ fontSize: 9.5, color: C.muted }}>via Undercover Tourist</span>
           </div>
-          <div style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", paddingBottom: 4 }}>
+          <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4 }}>
             {rail.items.map((d) => (
-              <a key={d.id} href={d.href} target="_blank" rel="sponsored nofollow noopener" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || d.href; try { onLog("tickets_out", null, { kind: "ut_deal_rail", category, provider: d.provider, id: d.id }); } catch (er) {} openExternal(_live); }} style={{ flex: "0 0 210px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", position: "relative" }}>
-                <div style={{ position: "relative", overflow: "hidden", width: "100%", height: 96, background: d.image ? `center/cover no-repeat url(${d.image})` : (d.gradient || "linear-gradient(135deg,#1b2735,#2c3e50)"), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", padding: 7 }}>
-                  {/* A Google venue photo is a credited <img> (CardPhoto -> credited lane), never a CSS background-image of /api/photo. */}
-                  {!d.image && d.photoRef ? <CardPhoto inLink src={`/api/photo?ref=${encodeURIComponent(d.photoRef)}&g=2&w=600`} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
-                  {d.badge ? <span style={{ position: "relative", zIndex: 9, fontSize: 9.5, fontWeight: 800, color: "#0D1117", background: "rgba(255,255,255,.92)", borderRadius: 999, padding: "2px 8px" }}>{d.badge}</span> : null}
+              <a key={d.id} href={d.href} target="_blank" rel="sponsored nofollow noopener" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || d.href; try { logEvent("tickets_out", null, { kind: "ut_deal_rail", category, provider: d.provider, id: d.id }); } catch (er) {} openExternal(_live); }} style={{ flex: "0 0 210px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", position: "relative" }}>
+                <div style={{ width: "100%", height: 96, background: d.image ? `center/cover no-repeat url(${d.image})` : d.photoRef ? `center/cover no-repeat url(/api/photo?ref=${encodeURIComponent(d.photoRef)}&w=600)` : (d.gradient || "linear-gradient(135deg,#1b2735,#2c3e50)"), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", padding: 7 }}>
+                  {d.badge ? <span style={{ fontSize: 9.5, fontWeight: 800, color: "#0D1117", background: "rgba(255,255,255,.92)", borderRadius: 999, padding: "2px 8px" }}>{d.badge}</span> : null}
                 </div>
                 <div style={{ padding: "8px 10px" }}>
                   <div style={{ fontSize: 12.5, fontWeight: 750, color: C.text, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{d.title}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
-                    {/* v8.22 — same rule as the browse rail: a place-matched
-                        deal shows the Wayfind score its rank already uses. */}
-                    {d.quality10 != null && Number(d.quality10) > 0 ? <PlaceScoreChip p={{ governed_score: Math.round(Number(d.quality10) * 10) }} size={11} /> : null}
                     {d.discount ? <span style={{ fontSize: 11, fontWeight: 800, color: "#7DD3A8" }}>{d.discount}</span> : null}
                     <span style={{ display: "inline-flex", alignItems: "center", background: C.accent, color: "#0D1117", borderRadius: 999, padding: "3px 9px", fontSize: 11, fontWeight: 800 }}>{cta}</span>
                   </div>
                   <div style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                     <AffiliateChip provider={d.provider} label={d.providerLabel} />
                     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                      <button aria-label={"Save " + d.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { onSave && onSave({ item_type: "deal", item_id: d.id, item_title: d.title, item_image: d.image || (d.photoRef ? "/api/photo?ref=" + encodeURIComponent(d.photoRef) + "&g=2&w=240" : null), item_url: d.href, provider: d.provider }); } catch (er) {} }} style={{ display: "inline-flex", alignItems: "center", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, fontWeight: 700, padding: "3px 9px", cursor: "pointer" }}>♡</button>
+                      <button aria-label={"Save " + d.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { onSave && onSave({ item_type: "deal", item_id: d.id, item_title: d.title, item_image: d.image || (d.photoRef ? "/api/photo?ref=" + encodeURIComponent(d.photoRef) + "&w=240" : null), item_url: d.href, provider: d.provider }); } catch (er) {} }} style={{ display: "inline-flex", alignItems: "center", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, fontWeight: 700, padding: "3px 9px", cursor: "pointer" }}>♡</button>
                       <button aria-label={"Share " + d.title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); try { shareLink(d.title, d.href, null, "Discount tickets on Wayfind"); } catch (er) {} }} style={{ display: "inline-flex", alignItems: "center", border: `1px solid ${C.border}`, background: "transparent", borderRadius: 999, color: C.light, fontSize: 12, fontWeight: 700, padding: "3px 9px", cursor: "pointer" }}>↗</button>
                     </div>
                   </div>
@@ -12741,6 +10509,7 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
               </a>
             ))}
           </div>
+          <div style={{ fontSize: 10, color: C.muted, marginTop: 7, lineHeight: 1.4 }}>Wayfind may earn a commission when you book through this link, at no extra cost to you. It never changes our scores or rankings.</div>
         </div>
       ))}
     </>
@@ -12758,28 +10527,20 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
 // (gated on Aff.isTicketyPlace so it only appears on ticketed venues, never free
 // parks/beaches). The /go route still upgrades to the exact product at click time when
 // one clears the geo-gated resolver; otherwise it's an honest Viator search.
-function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched }) {
-  const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
+function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city }) {
   // v6.86: vision-scored, people-free card photo — must run BEFORE the
   // cardComplete early return below (rules of hooks: this hook must run on
   // every render, even for a card that ultimately renders nothing).
   const cardPhoto = useBestPhoto(p && p.photo, p && p.photos);
-  // 2026-09-28 (owner: "a lot of the places don't have pictures"): a Google-id
-  // row with no photo ref — or whose ref dies — gets the SAME place-scoped
-  // ladder landing cards already use (lib/placePhoto.cardImageSrc):
-  // /api/photo?place=<id> tries the permanent vault / Commons lane and the
-  // same-place cache before any metered spend, and 404s to the monogram when
-  // nothing exists. Never another place's photo. Locked by
-  // scripts/test-card-photo-fallback.mjs.
-  const cardPlaceSrc = ownedPlacePhotoSrc(p && p.id);
-  const cardPrimarySrc = cardPhoto || (p && p.photo) || cardPlaceSrc;
-  // v8.49.1 (owner, 2026-08-25, Family → Kids at Parrish): Kids Empire and
-  // Intense Escape both painted the same beach-sunset stock scene. That was
-  // rung 3 of the photo ladder — /api/market-photo keyed on category+city —
-  // so every photoless Activities card in one town reused one Pexels image.
-  // House cards now use the venue's own photo or the branded monogram.
-  // Never another place's photo. The Coupons market-level cards still use
-  // the stock rung; they are not a venue card.
+  // v8.13.3 (owner: "I don't want any of the place cards not to have an
+  // image"). Rung 3 of the photo ladder — a city+category stock scene via the
+  // cached /api/market-photo route, fetched ONLY when the venue-truthful
+  // rungs (photo / photos / Google-twin heal below) came up empty. Must run
+  // before the early return (rules of hooks). See components/marketPhoto.js.
+  const cardMarketFallback = useMarketPhotoFallback(
+    (p && (p.photo || p.photos)) ? null : marketPhotoQuery(p && (p.primaryCategory || p.category), (p && p.city) || city)
+  );
+  if (!cardComplete(p)) return null; // v6.39 GLOBAL guardrail: an incomplete card renders NOTHING (scripts/test-card-gate.mjs)
   // v4.89 — photo fix. Non-Google (Foursquare) entries often arrive without a
   // photo reference, so cards fell back to the logo. When a card renders
   // photoless, resolve its Google twin once (findPlace is cached ~8 days) and
@@ -12788,38 +10549,15 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   useEffect(() => {
     if (!p || p.photo || !/^(fsq|osm|ridb|nps):/.test(String(p.id || "")) || p._noPhoto) return;
     let c = false;
-    const source = { ...p };
     findPlace(p.name, { lat: p.lat, lng: p.lng }).then((g) => {
       const ok = g && g.photo && (_wfNorm(g.name).includes(_wfNorm(p.name)) || _wfNorm(p.name).includes(_wfNorm(g.name)));
       if (c) return;
-      if (ok) {
-        const patch = { photo: g.photo, photos: g.photos || [], photoAttr: g.photoAttr || "" };
-        // Photos do not affect ranking and keep their existing local update.
-        if (!p.photo || p.photo === source.photo) Object.assign(p, patch);
-        if (g.oh) {
-          const hours = { oh: g.oh, openNow: g.openNow, utcOffset: g.utcOffset,
-            hoursAsOf: g.hoursAsOf != null ? g.hoursAsOf : source.hoursAsOf };
-          if (onPlaceEnriched) {
-            if (!sameHealedHours(source, hours)) onPlaceEnriched(source, { ...patch, ...hours });
-          } else Object.assign(p, hours); // Other card surfaces retain their own update path.
-        }
-        _photoBump((x) => x + 1);
-      }
+      if (ok) { p.photo = g.photo; p.photos = g.photos || []; p.photoAttr = g.photoAttr || ""; if (g.oh) { p.oh = g.oh; p.openNow = g.openNow; p.utcOffset = g.utcOffset; if (g.hoursAsOf != null) p.hoursAsOf = g.hoursAsOf; /* v6.34: the freshness stamp travels with the bundle */ } _photoBump((x) => x + 1); }
       else p._noPhoto = true; // remember the miss so we never refetch
     }).catch(() => {});
     return () => { c = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p && p.id, p && p.lat, p && p.lng]);
-  const cardProduct = usePlaceProduct(p && p.id);
-  // Reservation entry (lib/reserveCapability.js): restaurants and bars only; a verified Viator product keeps the card's one money action.
-  const reserveEntry = useReserveEntry(p);
-  const ReserveSlot = reserveEntry && !(cardProduct && cardProduct.url) ? reserveEntry.Slot : null;
-  const tapIntent = useCardTapIntent();
-  // THE GATE COMES LAST. Every hook above runs on every render; `cardComplete`
-  // reads p.photo, which the heal effect above writes, so this gate genuinely
-  // flips mid-life. A hook below it would change React's hook count on that
-  // render and unmount the feed (2026-08-21; scripts/check-hook-order.mjs).
-  if (!cardComplete(p) && !searchEditorialCard(p)) return null; // v6.39 GLOBAL guardrail: an incomplete place renders NOTHING. A guide or event page may render with the score hidden (scripts/test-card-gate.mjs)
+  }, [p && p.id]);
   // v5.99 / v6.96: the "Creator video" badge is shown whenever a place HAS a
   // renderable creator video. Until v6.96 that was the same set as "got the
   // boost"; a quality floor now makes the boosted set a subset. The invariant
@@ -12839,29 +10577,9 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // the owner saw pill-less cards under Breakfast/Cafés. Same engine, same
   // evidence discipline, capped at 3; the two ranking DISCLOSURES stay first.
   // check-collection-look §8 now asserts this render too.
-  // 2026-10-06 (richer cards): cap 4, deterministic, highest value first (lib/cardChips.js):
-  // disclosures, cuisine, meal, other earned tags, value, reputation. Price is in the meta row.
-  const _engine = experienceBadges(p, selectedBadge, 99);
-  const _pcatEarly = primaryCategory(p);
-  const _chipCuisine = (_pcatEarly === "Food" || _pcatEarly === "Nightlife") ? Dining.cuisineOf(p) : null;
-  const _chipKeys = _engine.map((b) => b.key);
-  const badges = arrangeChips({
-    disclosures: [...(hasCreatorVideo(p) ? ["creatorvideo"] : []), ...(featuredBoost(p) > 0 ? ["featured"] : [])],
-    cuisine: _chipCuisine,
-    meal: mealKeyFromTags(p.tags, (k) => Tags.filterAllowed(Tags.resolveIdentity(p.types || [], !!p._event), [k]).shown.length > 0),
-    engineKeys: _chipKeys,
-    selectedKey: selectedBadge,
-  }).map((c) => c.kind === "cuisine" ? { key: "cuisine", icon: "🍴", label: _chipCuisine }
-    // Owner, 2026-10-29: a cindy.selects video carries its own score term, so
-    // the disclosure names it (she is Wayfind's own creator series).
-    : c.key === "creatorvideo" ? { key: "creatorvideo", icon: "👤", label: hasFeaturedCreatorVideoAt(p) ? "Cindy Selects pick" : "Creator pick" }
-    : c.key === "featured" ? { key: "featured", icon: "🏅", label: "Featured" }
-    : { key: c.key, icon: EXPERIENCES[c.key].icon, label: EXPERIENCES[c.key].label });
-  // The chip discloses the ranking signal. CreatorCardMark uses the same
-  // curated credit, adding a play cue only for an eligible in-app video.
-  let cardCreatorVideos = [];
-  try { cardCreatorVideos = creatorVideosFor(p) || []; } catch (e) { cardCreatorVideos = []; }
+  const badges = [...(hasCreatorVideo(p) ? [{ key: "creatorvideo", icon: "🎬", label: "Creator video" }] : []), ...(featuredBoost(p) > 0 ? [{ key: "featured", icon: "🏅", label: "Featured" }] : []), ...experienceBadges(p, selectedBadge, 3)];
   const pcat = primaryCategory(p);
+  const m = rank ? medal(rank) : null;
   // v6.87 (owner): the rank-summary sentence ("Our #1 pick — 4.8★ · 1.4k
   // reviews, and it holds up.") is GONE — rating, reviews, rank, price,
   // status and distance already render elsewhere on this card, and
@@ -12896,21 +10614,23 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const knownForHook = !curatedHook && typeof line === "string" ? editorialLine(line, p.name) : "";
   const aiSummary = !curatedHook && !knownForHook && line && typeof line === "object" && line.card_line_1 && line.card_line_2 ? line : null;
   const offer = OFFERS[p.id];
+  const cardProduct = usePlaceProduct(p && p.id);
   // v6.27 GLOBAL RULE: the Wayfind Score (Bayesian, 0–10) is THE headline number
   // on every card. Invalid/missing wfScore -> null -> no badge (never a fake 0);
   // killswitch restores the old layout.
   // v6.40: a rated card ALWAYS carries the Wayfind Score badge. Rows that
   // arrived from ANY source (inventory serve, skeleton index, imports) without
-  // a precomputed wfScore get it here from the same formula the ranking uses.
-  // A place with no rating never reaches this line. A guide or event page
-  // may: it has no rating, so this stays null and the badge stays hidden.
+  // a precomputed wfScore get it here from the same formula the ranking uses —
+  // cardComplete above already refused rows with no rating signals at all, so
+  // past this line a Score is always computable and always shown.
   if (p.wfScore == null && Number(p.rating) > 0) p.wfScore = wayfindScore(Number(p.rating), Number(p.reviews != null ? p.reviews : p.userRatingCount) || 0);
   // v7.00 — creator evidence is now VISIBLE on the card, not just in the sort.
   // displayedWfScore() inherits the 4.2*/30-review floor and the 15% cap and
   // clamps at 100; see the comment at its declaration for why the clamp is the
   // whole fix rather than a nicety.
   const dispScore = SCORE_BADGE_OFF ? null : toDisplayScore(displayedWfScore(p));
-  const cardCuisine = Dining.cuisineOf(p);
+  const cardInitials = String(p.name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  const cardCuisine = Dining.cuisineLabel(p);
   const cardShowsCuisine = (pcat === "Food" || pcat === "Nightlife") && cardCuisine;
   const cardPrimaryLabel = cardShowsCuisine ? cardCuisine : pcat;
   const cardCuisineCanTap = !!(cardShowsCuisine && onCuisineTap);
@@ -12931,47 +10651,52 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // One credential slot, never a second curator badge. An owner like promotes
   // this existing award to the quieter curator treatment; the rank number and
   // Wayfind Score already communicate placement elsewhere on the card.
-  // Owner 2026-08-25: TOP {CATEGORY} PICK + rank, never BEST … PICK, never
-  // a gold trophy. Category is the section (Food / Activities), not cuisine
-  // — cuisine stays a chip. lib/topPickAward.js is the only composer.
-  // An EARNED, dated Wayfind award (lib/wayfindAwards.js) takes the one
-  // credential slot first; the live rank chip only fills it otherwise.
-  const cardAward = wayfindAwardFor(p) || (isCuratorPick
+  const cardAward = isCuratorPick
     ? { rank: cardRank, label: "Wayfind curator's pick", curator: true }
-    : topPickAward({ category: pcat, rank: cardRank }));
+    : cardRank >= 1 && cardRank <= 3
+    ? {
+        rank: cardRank,
+        label: cardRank === 1
+          ? `Best ${cardPrimaryLabel || "local"} pick`
+          : `Top ${cardPrimaryLabel || "local"} pick`,
+      }
+    : null;
   return (
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary) ? " is-no-take" : ""}${ReserveSlot || (cardProduct && cardProduct.url) ? " has-cta" : ""}`} style={{ position: "relative" }}>
-      <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
-      {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
-          not in front of the image." The score badge is a direct child of the
-          CARD, anchored to its top-right corner by the shared
-          .wf-place-card-score rule in css.js — it never rides the photo
-          (#965/#958 superseded) and never crowds the title row (v6.34
-          superseded). Rank stays on the photo. The ✦ PICK seal (v8.17)
-          stays gone; check-pick-medallion.mjs still bans it. */}
-      {dispScore != null && <div className="wf-place-card-score"><WayfindScoreBadge score={dispScore} /></div>}
-      <div className="wf-place-card-layout" style={{ position: "relative", zIndex: 1, pointerEvents: "none" }}>
-        <div className="wf-place-card-media">
-          <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
-            placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
-          {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
-          <AwardSticker award={cardAward} />
-        </div>
-        <div className="wf-place-card-content" style={{ position: "relative" }}>
-          <div className="wf-place-card-title-row">
+    <div className={`wf-place-card${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}`} style={{ position: "relative", background: C.card, border: `1px solid ${liked ? "rgba(34,197,94,.45)" : disliked ? "rgba(239,68,68,.3)" : C.border}`, borderRadius: 14, marginBottom: 12, overflow: "hidden" }}>
+      <button type="button" className="wf-place-card-open" onClick={onDetail} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
+      {/* v6.34: the badge lives IN the title row (flex), not floated over it.
+          The old absolute top-right overlay cleared long titles with a magic
+          paddingRight (88px) that was ~17px narrower than the badge, so titles
+          and wrapped meta chips rendered under it — "the score sits on top of
+          letters". In-flow, nothing can ever overlap it. */}
+      {/* v8.17 (owner, 2026-08-19, on a screenshot of the ✦ PICK seal:
+          "what is this pick badge on the picture, it looks like a bug").
+          The v6.48 medallion is REMOVED — two owner calls in opposite
+          directions, this is the later one. Curation still shows through the
+          award band and the editorial hook line; nothing overlays the photo.
+          check-pick-medallion.mjs is inverted, not deleted. */}
+      <div className="wf-place-card-layout" style={{ display: "flex", position: "relative", zIndex: 1, pointerEvents: "none" }}>
+        {(p.photo || cardMarketFallback)
+          ? <FallbackImg src={cardPhoto || p.photo || cardMarketFallback} icon={iconForPlace(p)} style={{ width: 96, height: "auto", minHeight: 96, objectFit: "cover", flexShrink: 0 }} />
+          : <div className="wf-place-card-monogram" aria-hidden="true">{cardInitials}</div>}
+        <div className="wf-place-card-content" style={{ padding: "12px 12px", flex: 1, minWidth: 0, position: "relative" }}>
+          <div className="wf-place-card-title-row" style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+            {rank && (m
+              ? <div className="wf-place-card-rank" style={{ width: 24, height: 24, borderRadius: "50%", background: m.color, color: "#0D1117", fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{rank}</div>
+              : <div className="wf-place-card-rank" style={{ width: 28, textAlign: "center", color: C.muted, fontSize: 13, fontWeight: 800, flexShrink: 0 }}>#{rank}</div>
+            )}
             <div className="wf-place-card-heading">
-              {pcat && (cardCuisineCanTap
-                ? <button type="button" className="wf-place-card-category is-tappable" style={{ pointerEvents: "auto" }} onClick={(e) => { e.stopPropagation(); onCuisineTap(cardCuisine, p); }}>{pcat} ›</button>
-                : <span className="wf-place-card-category">{pcat || cardPrimaryLabel}</span>
+              {cardPrimaryLabel && (cardCuisineCanTap
+                ? <button type="button" className="wf-place-card-category is-tappable" style={{ pointerEvents: "auto" }} onClick={(e) => { e.stopPropagation(); onCuisineTap(cardCuisine, p); }}>{cardPrimaryLabel} ›</button>
+                : <span className="wf-place-card-category">{cardPrimaryLabel}</span>
               )}
-              <AwardListRank award={cardAward} rank={rank} />
-              <div className="wf-place-card-name">{p.name}</div>
-              {(() => { const where = storedPlaceHeader(p); return where ? <div className="wf-place-card-where">{where}</div> : null; })()}
+              <div className="wf-place-card-name" style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.3, flex: 1, minWidth: 0, paddingRight: 4 }}>{p.name}</div>
             </div>
+            {dispScore != null && <div className="wf-place-card-score" style={{ flexShrink: 0, marginLeft: "auto", filter: "drop-shadow(0 6px 14px rgba(0,0,0,.5))" }}><WayfindScoreBadge score={dispScore} /></div>}
           </div>
-          <div className="wf-place-card-meta">
+          <div className="wf-place-card-meta" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: "7px 0 6px" }}>
             {offer && <span style={{ fontSize: 11, fontWeight: 800, color: "#0D1117", background: C.accent, borderRadius: 999, padding: "2px 8px" }}>{offerLabel(offer)}</span>}
-            {!offer && (() => { const cpn = couponForPlace(p); /* Identity-first, location-safe deal lookup shared with every other place-card renderer. */ return cpn ? <span className="wf-place-card-deal" title={cpn.title}>🏷️ Deal</span> : null; })()}
+            {!offer && (() => { const cpn = couponForPlaceName(p.name); /* v6.17: owner-curated coupon pill — same slot as Supabase offers; placeholder chip until the badge logo lands */ return cpn ? <span title={cpn.title} style={{ fontSize: 11, fontWeight: 800, color: "#0D1117", background: C.accent, borderRadius: 999, padding: "2px 8px" }}>🏷️ Deal</span> : null; })()}
             {/* v6.48: the "★ Wayfind Pick" chip that used to sit HERE is now the
                 34px champagne medallion over the thumbnail (see the
                 isWayfindPick block at the top of this card). v6.56 had already
@@ -12994,14 +10719,14 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
             ); })()}
             {p.priceNum != null ? <PriceMeter level={p.priceNum} word /> : (p.price && <span style={{ fontSize: 13, color: C.green, fontWeight: 700 }}>{p.price}</span>)}
             {(() => { const lo = liveOpen(p); /* v4.67: hours-computed, never stale cache */ return lo != null ? <span style={{ fontSize: 11, fontWeight: 600, color: lo ? C.green : C.red }}>{lo ? "Open" : "Closed"}</span> : null; })()}
-            <PlaceDistance place={p} prefix="· " style={{ fontSize: 12, color: C.muted }} />
+            {p.distMi != null && <span style={{ fontSize: 12, color: C.muted }}>· {p.distMi.toFixed(1)} mi</span>}
           </div>
           {/* v6.57: beach signals — a "Trending" flame from the popularity cron
               (wf_place_popularity_scored) and a water-quality read
               (wf_beach_water), both batched once per screen (see the
               `beachSignals` effect near `restView`) rather than per card. */}
           {((p.trending && p.trend_reason) || (isBeach(p) && beachSignal && beachSignal.water)) && (
-            <div className="wf-place-card-signals">
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 7 }}>
               {/* 2026-08-08: the 🔥 is the UNIFIED trend signal (lib/trendSignal.js)
                   and the mandatory disclosure for the +0.6 trending component the
                   chip's displayedWfScore now carries. All categories, one meaning
@@ -13010,33 +10735,25 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 800, color: "#FB923C", background: "rgba(251,146,60,.12)", border: "1px solid rgba(251,146,60,.4)", borderRadius: 999, padding: "3px 9px" }} title={"Trending — " + p.trend_reason}>🔥 {p.trend_reason}</span>
               )}
               {isBeach(p) && beachSignal && beachSignal.water && (() => {
-                // v8.19 — plain language + the sample date (owner: "I need
-                // the water quality to be accurate … tell the first-time
-                // user what it means"). One vocabulary, lib/beachChip.js
-                // WATER_PLAIN, everywhere water renders.
                 const w = beachSignal.water;
-                const key = waterQualityKey(w);
-                if (!key) return null;
-                const when = sampledShort(w.sampled_at);
-                return <span style={{ fontSize: 11, fontWeight: 700, color: WATER_TONE[key] }} title={when ? `FL Healthy Beaches sample, ${when}` : undefined}>🌊 {WATER_PLAIN[key]}{when ? ` · ${when}` : ""}</span>;
+                const wq = w.advisory ? { t: "Advisory", c: C.red } : w.result === "Good" ? { t: "Water: Good", c: C.green } : w.result === "Moderate" ? { t: "Water: Moderate", c: "#E8B84B" } : w.result ? { t: "Water: Poor", c: C.red } : null;
+                return wq ? <span style={{ fontSize: 11, fontWeight: 700, color: wq.c }}>🏖️ {wq.t}</span> : null;
               })()}
             </div>
           )}
-          {cardAward && cardAward.wayfindAward && <AwardBand award={cardAward} />}
-          {cardAward && !cardAward.wayfindAward && (
-            <div className={`wf-place-card-award${cardAward.wayfindAward ? " is-wayfind-award" : cardAward.curator ? " is-curator" : ` is-rank-${cardAward.rank}`}`} aria-label={cardAward.wayfindAward ? cardAward.ariaLabel : cardAward.curator ? "Personally selected by Wayfind's curator" : `Wayfind ranked this the number ${cardAward.rank} ${pcat || "local"} option`}>
-              <span className="wf-place-card-award-icon" aria-hidden="true">{cardAward.curator ? "✦" : cardAward.icon}</span>
+          {cardAward && (
+            <div className={`wf-place-card-award${cardAward.curator ? " is-curator" : ` is-rank-${cardAward.rank}`}`} aria-label={cardAward.curator ? "Personally selected by Wayfind's curator" : `Wayfind ranked this the number ${cardAward.rank} ${cardPrimaryLabel || "local"} option`}>
+              <span className="wf-place-card-award-icon" aria-hidden="true">
+                {cardAward.curator
+                  ? "✦"
+                  : cardAward.rank === 1
+                  ? <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4h8v3a4 4 0 0 1-8 0V4Z" /><path d="M8 6H5v1a3 3 0 0 0 3 3" /><path d="M16 6h3v1a3 3 0 0 1-3 3" /><path d="M12 11v4" /><path d="M9 20h6" /><path d="M10 15h4v5h-4z" /></svg>
+                  : cardAward.rank}
+              </span>
               <span>{cardAward.label}</span>
             </div>
           )}
-          {/* 2026-10-08 (owner: "the cut off food card chip"). This lane wears up to
-              4 chips (lib/cardChips.js), ordered highest value first. On a narrow
-              card the 4th landed half off the edge of the swipe strip. wf-chip-fit
-              (css.js) wraps the lane and crops it to ONE row, so a chip that does
-              not fit drops out WHOLE and the lowest value chip is the one that
-              goes. Scoped to this card only: IconicPlaceCard keeps its swipe lane
-              because its LAST pill is the partner ticket link. */}
-          <div className="wf-place-card-highlights wf-chip-fit">
+          <div className="wf-place-card-highlights" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 7 }}>
             {badges.map((b) => (
               <button key={b.key} onClick={(e) => {
                 e.stopPropagation();
@@ -13044,19 +10761,19 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 // happened"). ROOT CAUSE: openExperience() no-ops on any key
                 // absent from EXPERIENCES, and "creatorvideo" is a score
                 // DISCLOSURE, not an experience — so the tap died silently.
-                // The chip opens place details, including any available posts.
+                // The honest destination for that chip is the place's own
+                // detail, where the creator video actually plays.
                 if (b.key === "creatorvideo") { if (onDetail) onDetail(); return; }
-                if (b.key === "cuisine") { if (onCuisineTap) onCuisineTap(b.label, p); return; }
                 if (onBadge) onBadge(b.key);
-              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>
+              }} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 700, color: C.accent, background: C.adim, border: `1px solid ${C.accent}`, borderRadius: 999, padding: "3px 9px", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>
             ))}
-            {Array.isArray(p._children) && p._children.length ? <span>+{p._children.length} inside</span> : null}
-            {(() => { const _prov = cardAffiliateProvider(p); return (_prov || AFFILIATE_AUDIT) ? <AffiliateChip provider={_prov} /> : null; })()}
           </div>
-          {(curatedHook || knownForHook) ? (
-            <div className="wf-place-card-take">{curatedHook || knownForHook}</div>
+          {curatedHook ? (
+            <div className="wf-place-card-take" style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45 }}>{curatedHook}</div>
+          ) : knownForHook ? (
+            <div className="wf-place-card-take" style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45 }}>{knownForHook}</div>
           ) : aiSummary ? (
-            <div className="wf-place-card-take">
+            <div className="wf-place-card-take" style={{ fontSize: 12.5, color: C.light, lineHeight: 1.45 }}>
               <div>{aiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{aiSummary.card_line_2}</div>
             </div>
@@ -13074,74 +10791,55 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               (Book on Viator) that the sheet cards never do; css.js adds a
               :has(.wf-place-card-book) 5-column variant so that case stays
               consistent too, rather than breaking under the 4-column grid. */}
-          {/* v8.34 — the creator credit sits directly above the bottom
-              interactive band (CTA + actions), matching IconicPlaceCard and
-              RailCard so all three renderers share one locked slot order. */}
-          <CreatorCardMark videos={cardCreatorVideos} />
-          {/* v8.57 (owner, 2026-09-22: "make sure our hotel place card are wire
-              to the affiliate so we can generate revenue"). Rendered inside the
-              shared .wf-place-card-cta slot ABOVE .wf-place-card-actions (same
-              position as EventStayCards and ReserveSlot) so it never gets
-              clipped below the fixed 268px card edge. */}
-          {isTrueLodging(p) ? (
-            <div className="wf-place-card-cta" style={{ pointerEvents: "auto" }} onClick={(e) => e.stopPropagation()}>
-              <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} />
-            </div>
-          ) : null}
-          {!isTrueLodging(p) && ReserveSlot ? <ReserveSlot place={p} surface="browse_card" lane={reserveEntry.lane} /> : null}
-          <div className="wf-place-card-actions wf-sheet-card-actions" style={{ pointerEvents: "auto" }}>
-            {cardProduct && cardProduct.url && placeProductCode(cardProduct.url) && (
+          <div className="wf-place-card-actions wf-sheet-card-actions" style={{ marginTop: 9, pointerEvents: "auto" }}>
+            {cardProduct && cardProduct.url && (
               <ViatorCommerceLink
                 className="wf-place-card-book"
-                // Partner deep-link audit (2026-11-25): t={p} carried no product
-                // code, so this verified "Book" fell to ViatorCommerceLink's
-                // search mode (intent=search on the place name). The verified
-                // product URL + its own code now take the exact ?product= path.
-                t={{ ...p, code: placeProductCode(cardProduct.url) }}
-                exactProductUrl={cardProduct.url}
+                t={p}
                 city={city}
                 surface="place_card"
                 rank={rank}
                 onClick={(e) => { e.stopPropagation(); try { logEventAnon("tickets_out", p, { src: "place_card" }); } catch (er) {} }}
-              >{/* v8.23 (owner, on Robinson Preserve: "not sure why robinson
-                  preserve has a book it with viator link"). The product behind
-                  this button IS verified (wf_place_products rn=1) — but on a
-                  free-entry place, "Book on Viator" read like an admission
-                  fee. The label now names WHAT the verified product books,
-                  derived from the product's own title — never invented; falls
-                  back to the generic label when the title names no activity. */}
-              {spookyOverFall(p, siteDay) ? <span className="wf-spooky-ghost" aria-hidden="true">{"\u{1F47B}"}</span> : null}{(() => {
-                // Spooky cards: the ghost REPLACES the leading activity emoji (never two icons).
-                const spookyBook = !!spookyOverFall(p, siteDay);
-                const lab = (l) => (spookyBook ? l.replace(/^\S+\s/, "") : l);
-                const t = String((cardProduct && cardProduct.title) || "");
-                if (/jet ?ski|waverunner/i.test(t)) return lab("🌊 Book a jet ski tour ↗");
-                if (/kayak/i.test(t)) return lab("🛶 Book a kayak tour ↗");
-                if (/paddle/i.test(t)) return lab("🏄 Book a paddle tour ↗");
-                if (/cruise|boat/i.test(t)) return lab("🚤 Book a cruise ↗");
-                if (/tour|safari|walk/i.test(t)) return lab("🎟️ Book a tour ↗");
-                return "Book on Viator ↗";
-              })()}</ViatorCommerceLink>
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, background: C.adim, border: `1.5px solid ${C.accent}`, borderRadius: 999, color: C.accent, fontSize: 12, fontWeight: 800, padding: "5px 12px", textDecoration: "none", cursor: "pointer" }}
+              >Book on Viator ↗</ViatorCommerceLink>
             )}
-            {/* 2026-09-23 — the icon used to be a literal "♡"/"♥" character.
-                That codepoint sits outside every common UI sans font, so the
-                browser silently substituted a fallback font for just that
-                glyph — a font-cache-race width flake against this row's
-                fixed-width grid track (scripts/check-place-card-standard.mjs,
-                see the HeartIcon comment in IconicPlaceCard.js for the full
-                story). An <svg> has no glyph to substitute; same drawing as
-                IconicPlaceCard's HeartIcon and RailCard's/ThingsToDoList's
-                HeartGlyph, so it is one drawing across the app, not four
-                that almost match. */}
-            <button className={`wf-place-card-save${saved ? " is-active" : ""}`} onClick={(e) => { e.stopPropagation(); onSave(); }}><svg className="wf-save-heart" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 20.2c-.3 0-.6-.1-.8-.3-1.6-1.3-7.7-6.5-7.7-11 0-3 2.3-5.2 5.1-5.2 1.5 0 2.9.7 3.4 1.8.5-1.1 1.9-1.8 3.4-1.8 2.8 0 5.1 2.2 5.1 5.2 0 4.5-6.1 9.7-7.7 11-.2.2-.5.3-.8.3Z" /></svg>{saved ? "Saved" : "Save"}</button>
+            <button className={`wf-place-card-save${saved ? " is-active" : ""}`} onClick={(e) => { e.stopPropagation(); onSave(); }} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: saved ? C.accent : "transparent", border: `1.5px solid ${saved ? C.accent : C.border}`, borderRadius: 999, color: saved ? "#0D1117" : C.light, fontSize: 12, fontWeight: 700, padding: "5px 12px", cursor: "pointer" }}>{saved ? "♥ Saved" : "♡ Save"}</button>
             {onLike && (
-              <button className={`wf-place-card-like${liked ? " is-active" : ""}`} onClick={onLike} aria-label={liked ? "Remove like" : "Like this place"} aria-pressed={liked} title={liked ? "Remove like" : "Like this place"}><svg viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 10v10H4V10h4Z" /><path d="M8 18h8.5a2 2 0 0 0 1.9-1.4l1.3-4a2 2 0 0 0-1.9-2.6H14l.6-3.1A2.4 2.4 0 0 0 12.2 4L8 10v8Z" /></svg></button>
+              <button className={`wf-place-card-like${liked ? " is-active" : ""}`} onClick={onLike} aria-label={liked ? "Remove like" : "Like this place"} aria-pressed={liked} title={liked ? "Remove like" : "Like this place"} style={{ display: "inline-flex", alignItems: "center", background: liked ? "rgba(34,197,94,.15)" : "transparent", border: `1.5px solid ${liked ? C.green : C.border}`, borderRadius: 999, color: liked ? C.green : C.muted, padding: "5px 11px", cursor: "pointer" }}><svg viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 10v10H4V10h4Z" /><path d="M8 18h8.5a2 2 0 0 0 1.9-1.4l1.3-4a2 2 0 0 0-1.9-2.6H14l.6-3.1A2.4 2.4 0 0 0 12.2 4L8 10v8Z" /></svg></button>
             )}
             {onDislike && (
-              <button className={`wf-place-card-dislike${disliked ? " is-active" : ""}`} onClick={onDislike} aria-label={disliked ? "Remove dislike" : "Not for me"} aria-pressed={disliked} title={disliked ? "Remove dislike" : "Not for me"}><svg viewBox="0 0 24 24" fill={disliked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4v10H4V4h4Z" /><path d="M8 6h8.5a2 2 0 0 1 1.9 1.4l1.3 4a2 2 0 0 1-1.9 2.6H14l.6 3.1a2.4 2.4 0 0 1-2.4 2.9L8 14V6Z" /></svg></button>
+              <button className={`wf-place-card-dislike${disliked ? " is-active" : ""}`} onClick={onDislike} aria-label={disliked ? "Remove dislike" : "Not for me"} aria-pressed={disliked} title={disliked ? "Remove dislike" : "Not for me"} style={{ display: "inline-flex", alignItems: "center", background: disliked ? "rgba(239,68,68,.12)" : "transparent", border: `1.5px solid ${disliked ? C.red : C.border}`, borderRadius: 999, color: disliked ? C.red : C.muted, padding: "5px 11px", cursor: "pointer" }}><svg viewBox="0 0 24 24" fill={disliked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4v10H4V4h4Z" /><path d="M8 6h8.5a2 2 0 0 1 1.9 1.4l1.3 4a2 2 0 0 1-1.9 2.6H14l.6 3.1a2.4 2.4 0 0 1-2.4 2.9L8 14V6Z" /></svg></button>
             )}
-            <button className="wf-place-card-share" onClick={(e) => { e.stopPropagation(); logEventAnon("share", p, { kind: "place_card" }); try { onShareCard && onShareCard(p); } catch (er) {} askShareIntent({ name: p.name, city: "", id: p.id, kind: placeKinds(p), onInvite: (u, t) => shareLink("A question for you", u, null, t, () => { try { logEventAnon("share", p, { kind: "invite", from: "place_card" }); } catch (er) {} }), onPlain: () => shareLink(p.name, placeShareUrl(p, "", ""), () => { try { if (typeof window !== "undefined") { const _t = document.createElement("div"); _t.textContent = "Link copied"; _t.style.cssText = "position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#161B22;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:99999;border:1px solid #30363D;box-shadow:0 6px 24px rgba(0,0,0,.5)"; document.body.appendChild(_t); setTimeout(() => { try { document.body.removeChild(_t); } catch(e){} }, 1600); } } catch (e) {} }, fallShareLine("Check out " + p.name + " on Wayfind", p.id, siteTodayStr())) }); }}>↗ Share</button>
+            <button className="wf-place-card-share" onClick={(e) => { e.stopPropagation(); logEventAnon("share", p, { kind: "place_card" }); try { onShareCard && onShareCard(p); } catch (er) {} askShareIntent({ name: p.name, city: "", id: p.id, kind: placeKinds(p), onInvite: (u, t) => shareLink("A question for you", u, null, t, () => { try { logEventAnon("share", p, { kind: "invite", from: "place_card" }); } catch (er) {} }), onPlain: () => shareLink(p.name, placeShareUrl(p, "", ""), () => { try { if (typeof window !== "undefined") { const _t = document.createElement("div"); _t.textContent = "Link copied"; _t.style.cssText = "position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#161B22;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:99999;border:1px solid #30363D;box-shadow:0 6px 24px rgba(0,0,0,.5)"; document.body.appendChild(_t); setTimeout(() => { try { document.body.removeChild(_t); } catch(e){} }, 1600); } } catch (e) {} }, "Check out " + p.name + " on Wayfind") }); }} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: `1.5px solid ${C.border}`, borderRadius: 999, color: C.light, fontSize: 12, fontWeight: 700, padding: "5px 12px", cursor: "pointer" }}>↗ Share</button>
           </div>
+          {/* Restored 2026-07-25: the per-card affiliate disclosure (spec Sec.2,
+              shipped v6.67) was dropped from the homepage in the design-release-01
+              rewrite -- lib/cardAffiliate.js + AffiliateChip.js were untouched and
+              still work, only this render call was lost. Owner-audit mode
+              (NEXT_PUBLIC_WF_SHOW_AFFILIATE_AUDIT=1) still surfaces coverage gaps;
+              production hides an absent chip, so this is a pure disclosure add. */}
+          {(() => { const _prov = cardAffiliateProvider(p); return (_prov || AFFILIATE_AUDIT) ? <div style={{ marginTop: 8 }}><AffiliateChip provider={_prov} /></div> : null; })()}
+          {/* What's inside. Rides and in-park venues used to occupy their own
+              cards, so one theme park could fill half the feed and a visitor had
+              to scroll past four rows describing the same place. They live here
+              now: a ride is not somewhere you can go, it is a REASON to pick the
+              park. Tapping one opens the park (that is the bookable thing), so
+              this adds decision detail without adding dead ends. */}
+          {Array.isArray(p._children) && p._children.length ? (
+            <div style={{ marginTop: 10, paddingTop: 9, borderTop: `1px solid ${C.border}` }}>
+              <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".5px", textTransform: "uppercase", color: C.muted, marginBottom: 7 }}>
+                Top rated inside
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {p._children.slice(0, 6).map((c) => (
+                  <span key={c.id || c.name} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 999, padding: "5px 10px", fontSize: 12, fontWeight: 600, color: C.light, maxWidth: "100%" }}>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 150 }}>{c.name}</span>
+                    {c.rating != null ? <span style={{ color: C.gold, fontWeight: 800, flexShrink: 0 }}>{c.rating}{"\u2605"}</span> : null}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -13154,7 +10852,7 @@ const wstat = { flexShrink: 0, whiteSpace: "nowrap", fontSize: 12, fontWeight: 7
 // anything. Both the skeleton and the live rail read these same constants —
 // that is the whole point; do not hardcode either number twice.
 const EV_HERO_H = 248; // Owner visual refinement: restore a taller, more cinematic hero while preserving the shared loading/live geometry.   // the featured hero <a> height
-const EV_RAIL_MIN_H = PLACE_CARD_HEIGHT_PX; // Loading and loaded cards share the global geometry contract.
+const EV_RAIL_MIN_H = 245; // v7.03: measured on PRODUCTION at 390 and 1024 with the real webfonts loaded (243 / 245) — the first pass measured 236 in a harness with system fonts, which under-reserved by 7px. Same number .wf-rail-events pins in css.js.
 // ALL THREE rail states (loading / empty / populated) reserve this same floor.
 // Measured 2026-07-21: without it, a sparse market where events resolve to []
 // collapsed the ~312px skeleton into a ~130px empty state and yanked the feed
@@ -13169,6 +10867,9 @@ const EV_RAIL_MIN_H = PLACE_CARD_HEIGHT_PX; // Loading and loaded cards share th
 // makes the card's height identical for every possible pick — the content can
 // change, the box cannot. Derived, not hardcoded, so editing the type below
 // cannot silently un-reserve it.
+const HOME_EXP_TITLE_FS = 13.5;
+const HOME_EXP_TITLE_LH = 1.35;
+const HOME_EXP_TITLE_MIN_H = HOME_EXP_TITLE_FS * HOME_EXP_TITLE_LH * 2; // exactly two lines
 // WF_LAYOUT_CSS lives in app/components/css.js (July 2026 decomposition).
 // Re-declaring it here renders the shell stylesheet — and the wordmark — twice.
 
@@ -13179,10 +10880,10 @@ const EV_RAIL_MIN_H = PLACE_CARD_HEIGHT_PX; // Loading and loaded cards share th
 const shell = { background: C.bg, height: "100dvh", minHeight: "100dvh", display: "flex", justifyContent: "center" };
 const wrap = { background: C.bg, color: C.text, height: "100dvh", width: "100%", maxWidth: 480, fontFamily: "var(--wf-sans)", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative", touchAction: "pan-y", overscrollBehavior: "none" };
 
-export default function Page({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, newsletterSlot = null }) {
+export default function Page({ initialEvents = null, localEditGuides = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null }) {
   return (
     <ErrorBoundary>
-      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} newsletterSlot={newsletterSlot} />
+      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} />
     </ErrorBoundary>
   );
 }

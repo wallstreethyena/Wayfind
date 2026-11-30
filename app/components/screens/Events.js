@@ -2,22 +2,57 @@
 // Extracted from app/home.js (G1, July 2026 decomposition). EventArt and
 // EventCard move too (this screen is their only consumer); the event helpers
 // they use stay in home.js — other surfaces share them — and arrive via ctx.
-import { useEffect, useRef, useState } from "react";
-import { C } from "../kit";
-import { resolveMetro } from "../../../lib/culture";
-import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
-import { eventPriceFact } from "../../../lib/eventPriceFact.js";
-import { fallSkinLive } from "../../../lib/fallSkin.js";
-import { isSpookyCard, sayHalloween, withSpookyChip } from "../../../lib/spookySkin.js";
-import { rankIntentEvents } from "../../../lib/eventPopularity.js";
-import { useDeviceLocation } from "../PlaceDistance.js";
-import { distanceMiles } from "../../../lib/deviceDistance.js";
-import { spookySkinLive } from "../../../lib/spookySkin.js";
-import { siteTodayStr } from "../../../lib/siteTime";
+import { useState } from "react";
+import { C, Icon, PlaceScoreChip, TARGET } from "../kit";
+import * as Culture from "../../../lib/culture";
+import { eventCategoryArt } from "../../../lib/eventCategoryArt";
 import { rankExperiences } from "../../../lib/experiencesData";
-import { partnerTicketLabel } from "../../../lib/partnerCopy";
-import { railClickContext } from "../../../lib/posterTickets.js";
-import RailCard, { RailDots, RailNav } from "../RailCard";
+import ViatorCommerceLink from "../ViatorCommerceLink";
+
+function EventArt({ e, seg, height, ctx }) {
+  const { eventUseImage, eventBucket } = ctx;
+  const [failedImage, setFailedImage] = useState("");
+  const acc = (seg && seg.color) || C.accent;
+  const categoryImage = eventCategoryArt(eventBucket(e), e);
+  const providerImage = eventUseImage(e) ? e.image : "";
+  const image = providerImage && failedImage !== providerImage
+    ? providerImage
+    : (categoryImage && failedImage !== categoryImage ? categoryImage : "");
+  const usingCategoryImage = image === categoryImage;
+  if (image) {
+    return <div style={{ position: "relative", width: "100%", height, overflow: "hidden" }}>
+      <img src={image} alt="" loading="lazy" draggable={false} onError={() => setFailedImage(image)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: usingCategoryImage ? "saturate(.82) contrast(.96)" : "none" }} />
+      {usingCategoryImage ? <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(5,9,15,.08),rgba(5,9,15,.52))" }} /> : null}
+    </div>;
+  }
+  return (
+    <div style={{ width: "100%", height, position: "relative", overflow: "hidden", background: `linear-gradient(135deg, ${acc}30 0%, #131A24 56%, #0D1117 100%)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ position: "absolute", top: -24, right: -24, width: 110, height: 110, borderRadius: "50%", background: `radial-gradient(circle, ${acc}33 0%, transparent 70%)`, pointerEvents: "none" }} />
+      <Icon name={(seg && seg.iconName) || "ticket"} size={38} color={acc} strokeWidth={1.6} style={{ opacity: 0.92 }} />
+      <div style={{ position: "absolute", bottom: 7, left: 10, fontSize: 9.5, fontWeight: 800, letterSpacing: "0.7px", textTransform: "uppercase", color: acc, opacity: 0.92 }}>{seg ? seg.short : "Event"}</div>
+    </div>
+  );
+}
+
+function TourArt({ src, height = 96 }) {
+  const fallback = eventCategoryArt("tours");
+  const [providerFailed, setProviderFailed] = useState(false);
+  const image = src && !providerFailed ? src : fallback;
+  const usingFallback = image === fallback;
+  return (
+    <div style={{ position: "relative", height, overflow: "hidden" }}>
+      <img
+        src={image}
+        alt=""
+        loading="lazy"
+        draggable={false}
+        onError={() => { if (!usingFallback) setProviderFailed(true); }}
+        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: usingFallback ? "saturate(.82) contrast(.96)" : "none" }}
+      />
+      {usingFallback ? <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(5,9,15,.08),rgba(5,9,15,.5))" }} /> : null}
+    </div>
+  );
+}
 // Events pipeline integrity, Phase 2 (EVENTS_PIPELINE_DIAGNOSIS.md): the
 // title, image, and body are ONE semantic link to the event's resolved
 // primary destination (e.dest, computed server-side -- internal detail
@@ -27,7 +62,7 @@ import RailCard, { RailDots, RailNav } from "../RailCard";
 // destination never renders (the API already excludes it; the guard here
 // is belt-and-braces for stale client state).
 function EventCard({ e, onVenue, ctx }) {
-  const { formatEventDate, eventCategory, recurrenceLabel, cleanVenueName, ticketUrl, logEvent, openExternal } = ctx;
+  const { formatEventDate, eventCategory, recurrenceLabel, cleanVenueName, ticketUrl, logEvent } = ctx;
   if (!e || !e.dest) return null;
   const f = formatEventDate(e.date, e.time);
   const seg = eventCategory(e);
@@ -37,298 +72,279 @@ function EventCard({ e, onVenue, ctx }) {
   const href = internal ? e.dest : ticketUrl(e.dest, { surface: "events_grid_card", offerId: e.id });
   const externalTickets = internal && e.url ? ticketUrl(e.url, { surface: "events_grid_tickets", offerId: e.id }) : null;
   const actionHref = externalTickets || href;
-  const actionSurface = externalTickets ? "events_grid_tickets" : "events_grid_card";
-  const ticketClick = railClickContext(actionHref, actionSurface, e.id);
   const actionExternal = Boolean(externalTickets || !internal);
-  const actionLabel = e.ticketVia ? partnerTicketLabel(e.ticketVia, { product: e.ticketProduct, arrow: false, card: true }) : e.ticketed ? "Get tickets" : (internal ? "Explore event" : "Official details");
-  // Fall events (flagged server-side by app/api/events) never wear generic
-  // stock category art: their photo is the event's own or its venue's owned
-  // photo. They also get the fall card skin and no "Official details" /
-  // "Plan your visit" second button; affiliate/ticket CTAs stay.
-  const fall = !!e.isFall;
-  const fallSkin = fall && fallSkinLive(siteTodayStr());
-  const spookyCard = { id: e.id, name: e.name, category: e.category, subcategory: e.subcategory, tags: e.tags };
-  const spooky = fallSkin && isSpookyCard(spookyCard, siteTodayStr());
-  const venueChips = venue && onVenue ? [{ key: "venue", icon: "📍", label: venue, onClick: onVenue }] : [];
-  // No stock photography stands in for an event (owner, 2026-10-08): an event
-  // shows its own image (organizer photo, or a labelled venue photo) or a
-  // designed category tile from lib/eventPlaceholder.js.
-  const image = ctx.eventUseImage(e) || fall ? (e.thumb || e.image || "") : "";
-  const placeholder = eventPlaceholder(ctx.eventBucket(e), e, siteTodayStr());
-  const hasCta = !fall || !!e.ticketVia || !!e.ticketed;
-  return <RailCard
-    photo={image}
-    photoAttr={e.photoAttr}
-    photoAttrHref={e.photoAttrHref}
-    visitFacts={e.visitFacts || null}
-    planningHref={internal && !fall ? e.dest : null}
-    className={fallSkin ? "wf-fall-card" : undefined}
-    spooky={spooky}
-    placeholder={placeholder}
-    title={e.name}
-    eyebrow={spooky && sayHalloween(spookyCard) ? "Halloween event" : seg.short}
-    when={{ label: (rec || f.wd || f.mo || "Event").toUpperCase(), value: f.time || `${f.mo} ${f.day}`, tone: "later" }}
-    facts={[venue || null, eventPriceFact(e), e.source ? `via ${e.source}` : null].filter(Boolean)}
-    chips={spooky ? withSpookyChip(venueChips) : venueChips}
-    href={href}
-    external={!internal}
-    actionItem={{ id: e.id, type: "event", title: e.name, image, url: href, provider: e.source || null }}
-    cta={hasCta ? { label: `${actionLabel} ↗`, href: actionHref, external: actionExternal, sponsored: !!e.ticketVia || !!ticketClick, disclose: !!ticketClick, commerce: ticketClick, onClick: () => { try { logEvent(e.ticketed ? "ticket" : "event_open", null, { id: e.id, kind: e.destKind, src: "events_grid_cta" }); } catch {} } } : undefined}
-    ariaLabel={`Open ${e.name}`}
-    onOpen={() => {
-      try { logEvent("event_open", null, { id: e.id, kind: e.destKind, src: "events_grid" }); } catch {}
-      if (typeof window !== "undefined") internal ? window.location.assign(href) : openExternal(href);
-    }}
-  />;
-}
-
-// Categories are always-visible rails. The only dropdown decision is ordering.
-const EVENT_FILTERS = [
-  { key: "christmas", label: "Christmas and holiday events", match: (e) => e.christmas === true },
-  { key: "concerts", label: "Concerts", bucket: "concerts" },
-  { key: "comedy", label: "Comedy", bucket: "comedy" },
-  { key: "theater", label: "Theater", bucket: "theater" },
-  { key: "sports", label: "Sports", bucket: "sports" },
-  { key: "local", label: "Local events", bucket: "community" },
-  { key: "business", label: "Business events", bucket: "business" },
-];
-const FALL_FILTER = { key: "fall", label: "Fall events", match: (e) => e.fallTheme === true };
-export function eventFiltersFor(seasonLive) { return seasonLive ? [FALL_FILTER, ...EVENT_FILTERS] : EVENT_FILTERS; }
-export function filterMatches(f, e, eventBucket) { return f.match ? f.match(e) : eventBucket(e) === f.bucket; }
-export function halloweenChipFor(chips, todayStr, seasonLive) {
-  if (!seasonLive || typeof todayStr !== "string" || todayStr.length !== 10) return null;
-  const value = todayStr.slice(0, 4) + "-10-31";
-  if (todayStr > value || (chips || []).some((c) => c.value === value)) return null;
-  return { value, top: "Halloween", day: 31, label: "Halloween, Oct 31" };
-}
-
-// RUNNING EVENTS AND THE DAY STRIP (2026-10-08). A season-long event that
-// opened before today is still on: it belongs under Today and every later day
-// of its run, but only when it is open every day. A select-nights run (haunts,
-// ghost tours) is never claimed for a specific day it may be dark; it stays
-// under All with its own schedule on the card.
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-// A run with a verified day list (Armature Fall Fest: Oct 10, 11, 24, 25)
-// belongs under exactly those days: never the days between its weekends.
-function occurrenceList(e) {
-  return e && Array.isArray(e.occurrences) && e.occurrences.length ? e.occurrences : null;
-}
-export function eventLastDay(e) {
-  const occ = occurrenceList(e);
-  if (occ) return occ[occ.length - 1];
-  const start = String((e && e.date) || "");
-  const end = String((e && e.endDate) || "");
-  return ISO_DAY.test(end) && end > start ? end : start;
-}
-// A curated row carries its note's day rule (lib/scheduleNoteDays.js compactDayRule, read
-// on the server): weekdays it runs, dates it is closed, or "restricted" when the note says
-// it is not open every day without naming the days. Inlined here so the client never ships
-// the note parser. Keep in step with compactRuleAllows in that module.
-function dayRuleAllows(e, day) {
-  const r = e && e.dayRule;
-  if (!r) return true;
-  if (r.k === "l") return Array.isArray(r.days) && r.days.includes(day);
-  if (Array.isArray(r.x) && r.x.includes(day)) return false;
-  if (r.k === "r") return day === e.date;
-  if (r.k === "w") {
-    const [y, m, d] = day.split("-").map(Number);
-    return Array.isArray(r.d) && r.d.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
-  }
-  return true;
-}
-export function eventRunsOn(e, day) {
-  if (!e || !day) return false;
-  const occ = occurrenceList(e);
-  if (occ) return occ.includes(day);
-  if (e.dayRule) return !!e.date && e.date <= day && eventLastDay(e) >= day && dayRuleAllows(e, day);
-  if (e.date === day) return true;
-  if (e.selectNights) return false;
-  return !!e.date && e.date < day && eventLastDay(e) >= day;
-}
-// The day an event belongs to in "soonest first": its start, or today while a
-// run that began earlier is still going.
-export function effectiveEventDate(e, today) {
-  if (!e || !e.date) return "9999-12-31";
-  const occ = occurrenceList(e);
-  if (occ) return occ.find((d) => d >= today) || occ[occ.length - 1];
-  if (e.date < today && eventLastDay(e) >= today) {
-    if (!e.dayRule) return today;
-    // A running event with a day rule sorts to its next real day (two weeks ahead at most).
-    const [y, m, d] = today.split("-").map(Number);
-    for (let i = 0; i < 14; i++) {
-      const t = new Date(Date.UTC(y, m - 1, d + i));
-      const day = t.getUTCFullYear() + "-" + String(t.getUTCMonth() + 1).padStart(2, "0") + "-" + String(t.getUTCDate()).padStart(2, "0");
-      if (day > eventLastDay(e)) break;
-      if (dayRuleAllows(e, day)) return day;
-    }
-    return eventLastDay(e);
-  }
-  return e.date;
-}
-// One ordering for every event list on this screen: soonest day first; within
-// a day, events inside the feed's own radius before the wider curated reach,
-// one-off dates before runs that are merely still open, then start time, then
-// distance. Nothing is dropped here; this only orders.
-export const EVENTS_NEAR_MI = 25;
-export function sortEventsForList(list, { today, distMi = () => Infinity, nearMi = EVENTS_NEAR_MI } = {}) {
-  const key = (e) => {
-    const d = distMi(e);
-    return [effectiveEventDate(e, today), Number.isFinite(d) && d <= nearMi ? 0 : 1, e.date < today ? 1 : 0, String(e.time || "99"), Number.isFinite(d) ? d : 1e9];
-  };
-  return (list || []).map((e) => [key(e), e]).sort((a, b) => {
-    for (let i = 0; i < a[0].length; i++) {
-      if (a[0][i] < b[0][i]) return -1;
-      if (a[0][i] > b[0][i]) return 1;
-    }
-    return 0;
-  }).map((x) => x[1]);
-}
-
-// RENDER THE LIST IN PAGES (2026-10-08). With the whole fall season in the
-// feed, the Fall and Halloween rail held ~180 cards, every one mounted at once
-// (each with its own live clock): measured on a 4x throttled 390px phone, the
-// first event card took 10.5 to 11.8 s and the main thread spent ~6.5 s in long
-// tasks. The rail now mounts EVENTS_PAGE cards and adds the next page when its
-// "More" tile scrolls into view (or is tapped). Nothing is filtered out: the
-// counts, the day strip and the order all come from the full list, and every
-// event is one swipe further along.
-export const EVENTS_PAGE = 24;
-export function pageOfEvents(list, visible) {
-  const all = Array.isArray(list) ? list : [];
-  const n = Math.max(EVENTS_PAGE, Math.min(all.length, Number(visible) || EVENTS_PAGE));
-  return { items: all.slice(0, n), remaining: Math.max(0, all.length - n), total: all.length };
-}
-function RailMore({ remaining, onMore }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const io = new IntersectionObserver((entries) => { if (entries.some((x) => x.isIntersecting)) onMore(); }, { rootMargin: "0px 400px 0px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [onMore]);
+  const actionLabel = e.ticketed ? "Get tickets" : (internal ? "Explore event" : "Official details");
   return (
-    <button ref={ref} type="button" onClick={onMore} className="wf-events-more" aria-label={`Show ${Math.min(remaining, EVENTS_PAGE)} more events`} style={{ flex: "0 0 auto", alignSelf: "stretch", minWidth: 120, borderRadius: 18, border: `1px dashed ${C.border}`, background: "transparent", color: C.light, fontSize: 13, fontWeight: 800, cursor: "pointer", padding: "0 16px" }}>
-      {`+${remaining} more`}
-    </button>
+    <div style={{ display: "flex", flexDirection: "column", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
+      <a
+        href={href}
+        {...(internal ? {} : { target: "_blank", rel: "noreferrer" })}
+        onClick={() => { try { logEvent("event_open", null, { id: e.id, kind: e.destKind, src: "events_grid" }); } catch (er) {} }}
+        style={{ display: "flex", flexDirection: "column", textDecoration: "none", color: "inherit" }}
+      >
+        <div style={{ position: "relative" }}>
+          <EventArt ctx={ctx} e={e} seg={seg} height={120} />
+          <div style={{ position: "absolute", top: 8, left: 8, background: "rgba(13,17,23,.85)", borderRadius: 8, padding: "3px 7px", textAlign: "center", minWidth: 36, backdropFilter: "blur(3px)" }}>
+            <div style={{ fontSize: 9, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.5px" }}>{f.mo}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: "#fff", lineHeight: 1 }}>{f.day}</div>
+          </div>
+          {(e.segment || e.genre) && <div style={{ position: "absolute", top: 8, right: 8, background: "rgba(13,17,23,.85)", color: seg.color, borderRadius: 999, padding: "3px 8px", fontSize: 10, fontWeight: 800, backdropFilter: "blur(3px)", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon name={seg.iconName || "ticket"} size={11} color={seg.color} />{seg.short}</div>}
+        </div>
+        <div style={{ padding: "10px 11px 0", minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{e.name}</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 5, alignItems: "center" }}>
+            {rec
+              ? <span style={{ fontSize: 10, fontWeight: 800, color: C.light, background: C.adim, borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap" }}>↻ {rec}</span>
+              : (f.wd && <span style={{ fontSize: 11, color: C.muted }}>{f.wd}</span>)}
+            {f.time && <span style={{ fontSize: 11, color: C.muted }}>{rec ? "" : "· "}{f.time}</span>}
+          </div>
+          {e.price && <div style={{ fontSize: 11.5, fontWeight: 700, color: C.green, marginTop: 4 }}>{e.price}</div>}
+        </div>
+      </a>
+      <div style={{ padding: "0 11px 11px", display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+        {venue && (
+          <button onClick={() => onVenue && onVenue()} style={{ textAlign: "left", background: "transparent", border: "none", padding: 0, marginTop: 4, fontSize: 11.5, fontWeight: 700, color: C.light, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>📍 {venue} ›</button>
+        )}
+        <div style={{ marginTop: "auto", paddingTop: 10 }}>
+          <a
+            href={actionHref}
+            {...(actionExternal ? { target: "_blank", rel: "noreferrer" } : {})}
+            onClick={() => { try { logEvent(e.ticketed ? "ticket" : "event_open", null, { id: e.id, kind: e.destKind, src: "events_grid_cta" }); } catch (er) {} }}
+            style={{ minHeight: 38, borderRadius: 10, background: e.ticketed ? C.accent : C.panel, border: `1px solid ${e.ticketed ? C.accent : C.border}`, color: e.ticketed ? "#0D1117" : C.light, textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 850 }}
+          >
+            {actionLabel} <span aria-hidden="true">↗</span>
+          </a>
+          {e.source && <div style={{ marginTop: 6, textAlign: "center", fontSize: 9, color: C.muted, fontWeight: 600 }}>Availability from {e.source}</div>}
+        </div>
+      </div>
+    </div>
   );
 }
 
-// Venue-local calendar weeks run Monday through Sunday, keeping the whole
-// weekend together. Dates are ET calendar strings; UTC math avoids DST shifts.
-function eventWeek(day) {
-  if (!ISO_DAY.test(day)) return Infinity;
-  const [y, m, d] = day.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getTime() - ((date.getUTCDay() + 6) % 7) * 86400000;
-}
-// Best: upcoming weeks first, demand/quality within a week, then next date.
-// Apply the order to the full inventory before paging; never remove a row.
-export function orderEventRail(rows, { sort = "best", today, distMi = () => Infinity, eventBucket } = {}) {
-  const anchor = today || siteTodayStr();
-  const chronological = sortEventsForList(rows, { today: anchor, distMi });
-  if (sort !== "distance") {
-    const dates = new Map(chronological.map((e) => [e, effectiveEventDate(e, anchor)]));
-    const weeks = new Map(chronological.map((e) => [e, eventWeek(dates.get(e))]));
-    return rankIntentEvents(chronological, eventBucket, { dateOf: (e) => dates.get(e) })
-      .sort((a, b) => weeks.get(a) - weeks.get(b) || 0);
-  }
-  return chronological.sort((a, b) => {
-    const da = distMi(a), db = distMi(b);
-    return (Number.isFinite(da) ? da : Infinity) - (Number.isFinite(db) ? db : Infinity) || 0;
-  });
-}
-export function expandedEventRails(rows, { today, eventDate = "all", eventBucket, dedupeEvents, sort = "best", distMi } = {}) {
-  const all = (rows || []).filter((e) => e && e.dest);
-  const dated = eventDate === "all" ? all : all.filter((e) => eventRunsOn(e, eventDate));
-  const remaining = new Set(dated);
-  const defs = eventFiltersFor(fallSkinLive(today));
-  // Seasonal rails lead, but do not duplicate those events in Local events.
-  defs.sort((a, b) => (a.key === "christmas" ? -1 : b.key === "christmas" ? 1 : 0));
-  return defs.map((f) => {
-    const matching = dated.filter((e) => remaining.has(e) && filterMatches(f, e, eventBucket));
-    matching.forEach((e) => remaining.delete(e));
-    return { ...f, items: orderEventRail(dedupeEvents(matching, eventDate === "all"), { sort, today, distMi, eventBucket }) };
-  }).filter((rail) => rail.items.length > 0);
-}
-function EventRail({ id, title, description, items, ctx }) {
-  const [visible, setVisible] = useState(EVENTS_PAGE);
-  const page = pageOfEvents(items, visible);
-  const showMore = () => setVisible((n) => n + EVENTS_PAGE);
-  return <section aria-label={title} style={{ marginBottom: 22 }}>
-    <div style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: C.text }}>{title}</h2>
-      {description ? <div style={{ marginTop: 3, fontSize: 11.5, lineHeight: 1.45, color: C.muted }}>{description}</div> : null}
-    </div>
-    <RailNav railId={id} count={items.length} total={items.length} loaded={page.items.length} unit="events" />
-    <div className="wf-rail" data-rail={id} role="region" tabIndex={0} aria-label={title}>
-      {page.items.map((e) => <EventCard key={e.id} e={e} onVenue={() => ctx.openVenue(e)} ctx={ctx} />)}
-      {page.remaining > 0 ? <RailMore remaining={page.remaining} onMore={showMore} /> : null}
-    </div>
-    <RailDots railId={id} count={page.items.length} />
-  </section>;
-}
+// v6.20 — the ONE events filter (owner direction, image 3 style): a single
+// dropdown pill, not a chip row. Categories only — Concerts is the marquee
+// default; "Local events" merges the old Near me + Community civic feed;
+// "Business events" is a new source (venues that publish an RSS/iCal/API feed),
+// shown with an honest empty state until those feeds are configured.
+const EVENT_FILTERS = [
+  // v6.34 — owner ask: the affiliate inventory gets its own category so
+  // EVERYTHING bookable shows as the main list, not only the pinned rail.
+  // bucket:null — tours are not events; the count/render special-case on key.
+  { key: "tours", label: "Local tours", icon: "🎟️", bucket: null },
+  { key: "concerts", label: "Concerts", icon: "🎵", bucket: "concerts" },
+  { key: "comedy", label: "Comedy", icon: "😂", bucket: "comedy" },
+  { key: "theater", label: "Theater", icon: "🎭", bucket: "theater" },
+  { key: "sports", label: "Sports", icon: "⚾", bucket: "sports" },
+  { key: "local", label: "Local events", icon: "🏘️", bucket: "community" },
+  { key: "business", label: "Business events", icon: "💼", bucket: "business" },
+];
+// The category we land on when the user hasn't picked one: the best-paying
+// category that actually has events (ticketed first), then the local feed.
+const DEFAULT_PRIORITY = ["concerts", "sports", "comedy", "theater", "local"];
+
 export default function EventsScreen({ ctx }) {
-  const { events, eventDate, setEventDate, locName, center, submitSearch, eventsLoading, eventsUnavailable, eventsError, loadEvents, dedupeEvents, AreaInsight, Loader, eventsTours, eventBucket, ViatorRail } = ctx;
+  const { events, eventCat, setEventCat, eventDate, setEventDate, locName, center, submitSearch, eventsLoading, eventsUnavailable, eventsError, loadEvents, openVenue, dedupeEvents, AreaInsight, Loader, eventsTours, eventBucket, ViatorRail } = ctx;
+  const all = events || [];
   const [filterOpen, setFilterOpen] = useState(false);
-  const [sort, setSort] = useState("best");
-  const device = useDeviceLocation();
-  const origin = device || center;
-  const distMi = (e) => distanceMiles(origin, e) ?? Infinity;
-  const todayStr = siteTodayStr();
-  const all = (events || []).filter((e) => e && e.dest);
-  const rails = expandedEventRails(all, { today: todayStr, eventDate, eventBucket, dedupeEvents, sort, distMi });
-  const curated = all.filter((e) => e.curated && e.dest && (eventDate === "all" || eventRunsOn(e, eventDate)));
-  const plannable = orderEventRail(dedupeEvents(curated, eventDate === "all"), { sort, today: todayStr, distMi, eventBucket });
-  const countFor = (dateVal) => dedupeEvents(all.filter((e) => eventRunsOn(e, dateVal)), false).length;
-  const allCount = dedupeEvents(all, true).length;
-  const tours = rankExperiences(eventsTours);
-  const orderedTours = sort === "distance" ? [...tours].sort((a, b) => distMi(a) - distMi(b) || 0) : tours;
-  const eventDateChips = [];
-  const [year, month, day] = todayStr.split("-").map(Number);
-  for (let i = 0; i < 8; i++) {
-    const d = new Date(Date.UTC(year, month - 1, day + i));
-    eventDateChips.push({ value: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`, top: i === 0 ? "Today" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()], day: d.getUTCDate() });
+  // v6.20 — geo distance so ties break by proximity.
+  const distMi = (e) => { if (!center || e == null || e.lat == null || e.lng == null) return Infinity; const R = 3958.8, t = (d) => (d * Math.PI) / 180; const s = Math.sin(t(e.lat - center.lat) / 2) ** 2 + Math.cos(t(center.lat)) * Math.cos(t(e.lat)) * Math.sin(t(e.lng - center.lng) / 2) ** 2; return R * 2 * Math.asin(Math.sqrt(s)); };
+  const countForFilter = (f) => all.filter((e) => eventBucket(e) === f.bucket).length;
+  // Resolve the active filter. A real category the user picked is respected even
+  // when empty; the "auto" default (and any legacy tours/all/community value)
+  // resolves to the best populated category so the page never lands empty.
+  const isRealKey = EVENT_FILTERS.some((f) => f.key === eventCat);
+  let activeKey = eventCat;
+  if (!isRealKey) {
+    activeKey = DEFAULT_PRIORITY.find((k) => { const f = EVENT_FILTERS.find((x) => x.key === k); return f && countForFilter(f) > 0; }) || "local";
   }
-  const seasonLive = spookySkinLive(todayStr);
-  const halloweenChip = halloweenChipFor(eventDateChips, siteTodayStr(), seasonLive);
-  if (halloweenChip) eventDateChips.push(halloweenChip);
+  const activeFilter = EVENT_FILTERS.find((f) => f.key === activeKey) || EVENT_FILTERS[0];
+  const isBusiness = activeFilter.key === "business";
+  const isTours = activeFilter.key === "tours"; // v6.34 — affiliate list view
+  const catBase = all.filter((e) => eventBucket(e) === activeFilter.bucket);
+  const countFor = (dateVal) => dedupeEvents(catBase.filter((e) => e.date === dateVal), false).length;
+  const allCount = dedupeEvents(catBase, true).length;
+  let shown = catBase;
+  if (eventDate !== "all") shown = shown.filter((e) => e.date === eventDate);
+  shown = dedupeEvents(shown, eventDate === "all");
+  // What's coming up, nearest-when first; proximity breaks ties.
+  shown = shown.slice().sort((a, b) => (String(a.date || "9999").localeCompare(String(b.date || "9999"))) || (String(a.time || "99").localeCompare(String(b.time || "99"))) || (distMi(a) - distMi(b)));
+  // Defensive at the render boundary: the source normally arrives ranked,
+  // but this screen owns both the compact rail and the full Local tours grid.
+  // Sorting here keeps both views honest even if a caller/API changes order.
+  const tours = rankExperiences(eventsTours);
+  const eventDateChips = [];
+  const enow = new Date();
+  // Keep the first decision compact. A four-week strip made the most useful
+  // dates feel buried; eight days covers the immediate planning window while
+  // "Any" still exposes the complete inventory.
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(enow.getFullYear(), enow.getMonth(), enow.getDate() + i);
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    eventDateChips.push({ value, top: i === 0 ? "Today" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()], day: d.getDate() });
+  }
   const dchip = (on) => ({ flexShrink: 0, minWidth: 46, padding: "6px 9px", borderRadius: 12, border: `1px solid ${on ? C.light : C.border}`, cursor: "pointer", textAlign: "center", background: on ? C.light : C.panel, color: on ? "#0D1117" : C.light, fontWeight: 700 });
-  const orderDescription = sort === "distance" ? (device ? "Closest to your current location first" : "Closest to your selected area first") : "Upcoming weeks first. Popularity and quality within each week";
-  return <div style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
-    <div style={{ paddingTop: 4, marginBottom: 12 }}>
-      <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, margin: 0 }}>Events near you</h1>
-      {(() => { const metro = resolveMetro(locName); return metro ? <div style={{ marginTop: 10 }}><AreaInsight metro={metro} cat="events" town={locName ? locName.split(",")[0] : null} center={center} onFind={(q) => submitSearch(q, { miles: 45 })} /></div> : null; })()}
-      <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4 }}>Holiday plans, concerts, comedy, theater, sports and local discoveries. Every category, ready to browse.</div>
+  const businessEmpty = (
+    <div style={{ textAlign: "center", padding: "40px 24px", color: C.muted }}>
+      <div style={{ fontSize: 40, marginBottom: 12 }}>💼</div>
+      <strong style={{ display: "block", color: C.light }}>No business events yet</strong>
+      <span style={{ fontSize: 13, lineHeight: 1.5 }}>We&apos;re onboarding local businesses that publish a public calendar (RSS, iCal, or API). When they do, their events show up here — never invented.</span>
     </div>
-    <div style={{ position: "relative", marginBottom: 14 }}>
-      <button type="button" aria-label="Sort events" onClick={() => setFilterOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={filterOpen} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round"><path d="M3 6h18M6 12h12M10 18h4" /></svg>
-        {sort === "best" ? "Best" : "Distance"}<span style={{ fontSize: 10, color: C.muted }}>{filterOpen ? "▲" : "▼"}</span>
-      </button>
-      {filterOpen && <>
-        <div onClick={() => setFilterOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-        <div role="listbox" aria-label="Event order" style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, zIndex: 41, width: 220, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 16, padding: 8 }}>
-          {[{ key: "best", label: "Best" }, { key: "distance", label: "Distance" }].map((option) => <button type="button" key={option.key} role="option" aria-selected={sort === option.key} onClick={() => { setSort(option.key); setFilterOpen(false); }} style={{ display: "block", width: "100%", padding: "12px", borderRadius: 10, border: 0, background: sort === option.key ? "rgba(249,115,22,.12)" : "transparent", color: C.text, textAlign: "left", fontWeight: 700, cursor: "pointer" }}>{option.label}</button>)}
-        </div>
-      </>}
-    </div>
-    {allCount > 0 && <div style={{ marginBottom: 18 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 7, fontSize: 11, color: C.muted }}><span>Choose a day</span><span>{allCount} upcoming</span></div>
-      <div style={{ display: "flex", gap: 6, overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", paddingBottom: 4 }}>
-        <button type="button" aria-label="Show events on any date" onClick={() => setEventDate("all")} style={dchip(eventDate === "all")}><div>Any</div><div>All</div><div style={{ fontSize: 10 }}>{allCount}</div></button>
-        {eventDateChips.map((d) => <button type="button" key={d.value} aria-label={`Show events ${d.top} ${d.day}`} onClick={() => setEventDate(d.value)} style={dchip(eventDate === d.value)}><div style={{ fontSize: 10 }}>{d.top}</div><div>{d.day}</div><div style={{ fontSize: 10 }}>{countFor(d.value) || " "}</div></button>)}
+  );
+  return (
+    <div>
+      <div style={{ paddingTop: 4, marginBottom: 12 }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, margin: 0 }}>Events near you</h1>
+        {(() => { const _cm = Culture.resolveMetro(locName); return _cm ? <div style={{ marginTop: 10 }}><AreaInsight metro={_cm} cat={"events"} town={locName ? locName.split(",")[0] : null} center={center} onFind={(q) => submitSearch(q, { miles: 45 })} /></div> : null; })()}
+        <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>Bookable tours, concerts, comedy, theater, sports, and local happenings near you</div>
       </div>
-    </div>}
-    {eventsLoading && <Loader label="Finding plans" pad="8px 2px" />}
-    {plannable.length > 0 && <EventRail key={`planning|${sort}|${eventDate}`} id="events-worth-planning" title="Worth planning for" description={`${orderDescription}. Verified dates worth putting in your calendar.`} items={plannable} ctx={ctx} />}
-    {rails.map((rail) => <EventRail key={`${rail.key}|${sort}|${eventDate}`} id={`events-${rail.key}`} title={rail.label} description={`${orderDescription}. Includes dated events up to 60 mi away.`} items={rail.items} ctx={ctx} />)}
-    {!eventsLoading && eventsError && <div role="status" style={{ padding: "20px 2px", color: C.muted }}>Some events couldn&apos;t load. <button type="button" onClick={loadEvents}>Refresh events</button></div>}
-    {!eventsLoading && !eventsError && rails.length === 0 && <div style={{ padding: "24px 2px", color: C.muted }}>{eventDate !== "all" ? "No events on this day. Choose Any to browse upcoming plans." : eventsUnavailable ? "Local events are unavailable right now. Try refreshing events." : "No upcoming events in this area yet."}</div>}
-    {eventsTours === null ? <Loader label="Finding bookable experiences" pad="6px 2px" /> : orderedTours.length > 0 ? <section aria-label="Local tours" style={{ marginBottom: 16 }}>
-      <h2 style={{ fontSize: 16, color: C.text }}>Local tours</h2>
-      <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 8 }}>Everything bookable near you · {tours.length}. Available dates shown when booking.</div>
-      <ViatorRail title="Bookable experiences near you" items={orderedTours} query={locName ? locName.split(",")[0] : ""} theme="events-tours" preserveOrder={sort === "distance"} />
-    </section> : <ViatorRail title="Bookable experiences near you" items={[]} query={locName ? locName.split(",")[0] : ""} theme="events-tours" providerState="zero_candidates" />}
-  </div>;
+
+      {/* v6.26 — the events category filter, ABOVE the bookable-experiences
+          rail (owner direction) and styled to match the app's SortControl
+          ("≡ Top rated ▾"): outlined orange pill + sliders icon + chevron. */}
+      <div style={{ position: "relative", marginBottom: 14 }}>
+        <button onClick={() => setFilterOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={filterOpen} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 16px", borderRadius: 999, background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 14, fontWeight: 800, cursor: "pointer" }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M6 12h12M10 18h4" /></svg>
+          <span>{activeFilter.label}</span>
+          <span style={{ fontSize: 10, color: C.muted, transform: filterOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>{"▼"}</span>
+        </button>
+        {filterOpen && (
+          <>
+            <div onClick={() => setFilterOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
+            <div role="listbox" style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, zIndex: 41, width: 292, background: "#161B22", border: `1px solid ${C.border}`, borderRadius: 16, boxShadow: "0 16px 44px rgba(0,0,0,.55)", padding: 10 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "1px", color: C.muted, textTransform: "uppercase", padding: "4px 8px 6px" }}>Category</div>
+              {EVENT_FILTERS.map((f) => { const on = f.key === activeFilter.key; const n = f.key === "tours" ? tours.length : countForFilter(f); return (
+                <button key={f.key} role="option" aria-selected={on} onClick={() => { setEventCat(f.key); setFilterOpen(false); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 8px", borderRadius: 10, border: "none", background: on ? "rgba(249,115,22,.12)" : "transparent", cursor: "pointer", textAlign: "left" }}>
+                  <span style={{ width: 17, height: 17, borderRadius: "50%", border: `2px solid ${on ? C.light : C.border}`, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{on ? <span style={{ width: 8, height: 8, borderRadius: "50%", background: C.accent }} /> : null}</span>
+                  <span style={{ fontSize: 16 }}>{f.icon}</span>
+                  <span style={{ flex: 1, fontSize: 13.5, fontWeight: on ? 800 : 600, color: on ? C.text : C.light }}>{f.label}</span>
+                  {n > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, color: on ? C.light : C.muted }}>{n}</span>}
+                </button>
+              ); })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Dates are a navigation decision, so they belong before inventory. */}
+      {!isBusiness && !isTours && !eventsLoading && !eventsUnavailable && !eventsError && allCount > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 7 }}>
+            <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".8px", textTransform: "uppercase", color: C.muted }}>Choose a day</span>
+            <span style={{ fontSize: 10.5, color: C.muted }}>{allCount} upcoming</span>
+          </div>
+          <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, WebkitOverflowScrolling: "touch" }}>
+            <button aria-label="Show events on any date" onClick={() => setEventDate("all")} style={dchip(eventDate === "all")}><div style={{ fontSize: 10, opacity: 0.85 }}>Any</div><div style={{ fontSize: 14 }}>All</div><div style={{ fontSize: 9, opacity: 0.75, height: 11 }}>{allCount}</div></button>
+            {eventDateChips.map((d) => { const count = countFor(d.value); return (
+              <button key={d.value} aria-label={`Show events ${d.top} ${d.day}`} onClick={() => setEventDate(d.value)} style={dchip(eventDate === d.value)}>
+                <div style={{ fontSize: 10, opacity: 0.85 }}>{d.top}</div>
+                <div style={{ fontSize: 14 }}>{d.day}</div>
+                <div style={{ fontSize: 9, opacity: 0.75, height: 11 }}>{count > 0 ? count : ""}</div>
+              </button>
+            ); })}
+          </div>
+        </div>
+      )}
+
+      {/* v6.20 — the bookable-experiences (Viator) rail; pinned on every
+          event-category view, after the controls so it never blocks browsing. */}
+      {/* v6.34: when the Local-tours CATEGORY is selected, the main area below
+          owns the full affiliate list — don't double-render the pinned rail. */}
+      {!isTours && (eventsTours === null ? (
+        <Loader label="Finding bookable experiences" pad="6px 2px" />
+      ) : tours.length > 0 ? (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>Make more of the day</div>
+            <div style={{ marginTop: 2, fontSize: 11.5, lineHeight: 1.45, color: C.muted }}>Highly rated tours and activities near {String(locName || "you").split(",")[0]} when the event is only one part of the plan.</div>
+          </div>
+          <ViatorRail title="Bookable experiences near you" items={tours} theme="events-tours" />
+        </div>
+      ) : null)}
+      {isTours && (
+        eventsTours === null ? <Loader label="Finding bookable experiences" pad="8px 2px" /> :
+        tours.length > 0 ? (
+          <div style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+            {/* v6.42 (owner): the Local-tours category owns the page — the FULL
+                bookable list, every card a paid affiliate link. The old render
+                repainted the same 3-card rail and zeroed the date chips, which
+                read as "nothing appears" (reproduced live). */}
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: ".4px" }}>Everything bookable near you · {tours.length}</span>
+              <span style={{ fontSize: 9.5, color: C.muted }}>via Viator</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+              {tours.map((t, i) => (
+                <ViatorCommerceLink
+                  key={t.code || t.url}
+                  t={t}
+                  surface="events_tours_grid"
+                  rank={i + 1}
+                  style={{ display: "block", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", textDecoration: "none", position: "relative" }}
+                >
+                  {/* v6.44: badge rides ONLY on Viator's own demand flag as passed
+                      through by the API route (t.sellingFast) — never a computed guess. */}
+                  {t.sellingFast ? <span style={{ position: "absolute", top: 6, left: 6, zIndex: 1, background: "#B33A2B", color: "#fff", fontSize: 9.5, fontWeight: 800, letterSpacing: ".4px", textTransform: "uppercase", borderRadius: 999, padding: "3px 8px" }}>Selling fast</span> : null}
+                  <TourArt src={t.image} />
+                  <div style={{ padding: "9px 11px" }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: C.text, lineHeight: 1.3, minHeight: 33, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.title}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 4, flexWrap: "wrap" }}>
+                      {t.rating > 0 && t.reviews > 0 ? <PlaceScoreChip p={{ rating: t.rating, reviews: t.reviews }} size={11} /> : <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted }}>New</span>}
+                      {t.duration ? <span style={{ fontSize: 11, color: C.muted }}>{t.duration}</span> : null}
+                    </div>
+                    <div style={{ marginTop: 8, display: "inline-block", background: C.accent, color: "#0D1117", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 800 }}>{t.fromPrice ? `Book from $${t.fromPrice}` : "Book now"} ↗</div>
+                  </div>
+                </ViatorCommerceLink>
+              ))}
+            </div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>Tours &amp; activities are affiliate links; Wayfind may earn a commission at no cost to you. It never changes what we recommend.</div>
+          </div>
+        ) : <div style={{ color: C.muted, fontSize: 13, padding: "8px 2px" }}>No bookable tours are loading right now — check back shortly.</div>
+      )}
+
+      {/* Event grid for the selected category (Business events flow through the
+          same path — a distinct source, shown only when its feeds return real
+          events; otherwise the honest empty state below). */}
+      {!isTours && eventsLoading && <Loader label="Finding plans" pad="8px 2px" />}
+      {!isTours && !eventsLoading && eventsUnavailable && !isBusiness && <div style={{ color: C.muted, fontSize: 13, padding: "8px 2px" }}>Local events aren&apos;t turned on for your area yet — but the bookable experiences above always work.</div>}
+      {!eventsLoading && (eventsUnavailable ? isBusiness : true) && !eventsError && shown.length > 0 && (
+        <section aria-label={`${activeFilter.label} events`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 9 }}>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>{activeFilter.label} worth planning around</div>
+              <div style={{ marginTop: 2, fontSize: 10.5, color: C.muted }}>Soonest first · tap a card for the full story</div>
+            </div>
+            <span style={{ fontSize: 11, fontWeight: 750, color: C.muted }}>{shown.length}</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+            {shown.map((e) => <EventCard key={e.id} e={e} onVenue={() => openVenue(e)} ctx={ctx} />)}
+          </div>
+        </section>
+      )}
+      {!isTours && !eventsLoading && !eventsError && shown.length === 0 && (
+        isBusiness
+          ? businessEmpty
+          : eventsUnavailable
+            ? null
+            : all.length === 0
+              ? <div style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
+                  <div style={{ fontSize: 40, marginBottom: 12 }}>🎟️</div>
+                  <strong style={{ display: "block", color: C.light }}>No events in your area yet</strong>
+                  <span style={{ fontSize: 13 }}>We&apos;re still expanding Wayfind events to your area. Check back soon.</span>
+                </div>
+              : <div style={{ textAlign: "center", padding: "32px 24px", color: C.muted }}>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>📅</div>
+                  <strong style={{ display: "block", color: C.light }}>Nothing in {activeFilter.label.toLowerCase()} {eventDate === "all" ? "right now" : "on this day"}</strong>
+                  <span style={{ fontSize: 13 }}>Try another category or choose Local tours for bookable plans nearby.</span>
+                </div>
+      )}
+      {!eventsLoading && eventsError && !isBusiness && (
+        <div style={{ textAlign: "center", padding: "40px 24px", color: C.muted }}>
+          <div style={{ fontSize: 40, marginBottom: 12 }}>🎟️</div>
+          <strong style={{ display: "block", color: C.light }}>No events to show right now</strong>
+          <span style={{ fontSize: 13 }}>Check back in a little while.</span>
+          <div onClick={loadEvents} style={{ marginTop: 12, color: C.muted, fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Refresh ↻</div>
+        </div>
+      )}
+    </div>
+  );
 }

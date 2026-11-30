@@ -20,7 +20,6 @@
 import { readFileSync } from "fs";
 import { currentSeason, seasonQueries, seasonalFit, SEASON_META, SEASONS } from "../lib/seasons.js";
 import { siteAnchorDate } from "../lib/siteTime.js";
-import { DAYPARTS, DAYPART_IDS } from "../lib/dayparts.js";
 
 let pass = 0;
 const fail = (m) => { console.error("test-seasonal-picks: FAIL — " + m); process.exit(1); };
@@ -69,19 +68,7 @@ for (const s of SEASONS) {
 
 // --- app/home.js: wiring -----------------------------------------------------
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-const daypartRail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
-const railsSource = readFileSync(new URL("../lib/rails.js", import.meta.url), "utf8");
 ok(/import \{ currentSeason, seasonQueries, seasonalFit, SEASON_META \} from "\.\.\/lib\/seasons"/.test(home), "home.js imports the season helpers from lib/seasons — logic lives there, not re-implemented inline");
-
-// A normal click opens all ten rails in the homepage drop. The href remains
-// for crawlers, sharing and modifier-clicks, exactly like the other posters.
-ok(/id: "season"[\s\S]{0,420}href: "\/summer-picks"[\s\S]{0,100}list: true/.test(railsSource)
-  && !/id: "season"[\s\S]{0,420}opensPage: true/.test(railsSource),
-  "Summer Picks opens inline while retaining its crawlable destination href");
-ok(/id === "datenight" \|\| id === "season"[\s\S]{0,220}dateNightIntentHref\(/.test(daypartRail),
-  "Summer Picks carries the current city and coordinates in its modifier-click/share href");
-ok(/SummerIntentRails/.test(daypartRail) && /selRail\.id === "season"/.test(daypartRail),
-  "Summer Picks mounts its ten-rail answer inside the homepage drop");
 
 // 1. The EXPERIENCES entry exists and is wired for ranking "on top of
 //    rating" — a boost function, not a hardcoded reorder, and a query set
@@ -183,7 +170,7 @@ ok(/heroImage: heroImageOverride \|\| heroImage \|\| \(sm && sm\.heroImage\) \|\
   const rails = readFileSync(new URL("../lib/rails.js", import.meta.url), "utf8");
   const season = (rails.match(/\{ id: "season"[\s\S]*?\},/) || [""])[0];
   ok(season.length > 0, "the seasonal card still exists on the homepage, as a rail");
-  ok(/href: "\/summer-picks"/.test(season), "the Summer Picks rail routes to its ten-rail destination page");
+  ok(/href: "\/seasonal"/.test(season), "the seasonal rail routes to the /seasonal LIST PAGE (the /family + /date-night template)");
   ok(!home.includes('openExpSheet("seasonal")'), "…and the old sheet path is gone, not merely bypassed — one destination, no dead branch");
   ok(!/window\.location\.assign\("\/seasonal"/.test(home), "the old assign()-based seasonal hero is back — a crawler cannot follow it");
   ok(!/function seasonalHeroSlide/.test(home), "the seasonal hero slide helper is back alongside the rail — that is the seasonal card on the page twice");
@@ -239,76 +226,12 @@ ok(/floor:\s*\{\s*rating:\s*4(\.0)?\s*,/.test(intentPagesSrc),
 // LocalPlanHeroCard went with the slide it existed to render (its photo-less
 // gradient fallback, added in v6.52 for exactly this card, has no caller now).
 {
-  ok(DAYPART_IDS.length === 4, `all four bands exist (found ${DAYPART_IDS.length})`);
-  ok([...DAYPART_IDS].sort().join(",") === "afternoon,lunch,morning,night",
-    `positive control: the four bands were identified BY NAME (found ${DAYPART_IDS.join(",")})`);
-  const bands = DAYPART_IDS.map((b) => [b, DAYPARTS[b].order]);
-  for (const [band, o] of bands) {
+  const dayparts = readFileSync(new URL("../lib/dayparts.js", import.meta.url), "utf8");
+  const orders = [...dayparts.matchAll(/order: \[([^\]]+)\]/g)].map((m) => m[1].replace(/['\s]/g, "").split(","));
+  ok(orders.length === 4, `all four bands declare an order (found ${orders.length})`);
+  for (const o of orders) {
     ok(o.filter((id) => id === "season").length === 1, "seasonal appears exactly once per band — never twice, never missing");
-    // v8.23.2 — REVERSAL, dated, and the fifth time this order has been revised
-    // (v6.55, v6.59, v6.61, v6.94, now). WAS: ok(o[0] === "season"), from v6.55
-    // — "place it at the top... where the user sees it right away".
-    //
-    // That instruction was given when this was a hand-built HeroRail, before the
-    // daypart engine existed and before the tile grew to --wf8-tw:
-    // min(76vw,340px) — a phone now shows about 1.3 tiles. "At the top where the
-    // user sees it right away" turned into "the only card a phone user ever
-    // sees, at every hour of the day", which silently cancelled the entire
-    // four-band rotation: the engine reordered fifteen of seventeen rails and a
-    // reader could not perceive one of them.
-    //
-    // Owner, 2026-08-19, on the live rail: "the placement of the cards are not
-    // getting updated based on the time of day, can you check to see if it is
-    // broken?" — then, given the trade explicitly, chose the band's own axis to
-    // lead with seasonal holding third.
-    //
-    // The v6.55 intent SURVIVES: third of seventeen is still "right away" on
-    // desktop (~3.4 tiles visible) and one short swipe on a phone. What it no
-    // longer does is spend the one slot that carries the time-of-day signal.
-    ok(o[0] === "augtober", "Fall in Florida owns the first seasonal position throughout the day");
-    // v8.93 — THIRD BECAME FOURTH in the tonight-led bands, and the assertion
-    // follows the reason rather than the number. Owner, 2026-08-30: "make sure
-    // that the Date Night card is next to Tonight's Move, to the right of
-    // Tonight's Move." Tonight is what is ON and Date Night is who you are
-    // going with; side by side they are the whole evening in two tiles, which
-    // is worth one slot from trending and one from season.
-    //
-    // What the rule has always protected is intact and is what is asserted:
-    // seasonal never leads (above), it is never adrift (it sits in the first
-    // FOUR of twenty in every band), and it is PREDICTABLE — the same index in
-    // both tonight-led bands, so a reader who learns where it is keeps being
-    // right. "Exactly index 2" was one expression of that, not the rule.
-    // Christmas in Florida (2026-10-08) sits directly behind Fall, so the
-    // ceiling moves from index 4 to 5; the rule (never leads, never adrift) is unchanged.
-    // Halloween (owner, 2026-10-14) sits right of Fall in every band, so it moves from 5 to 6 in the static order.
-    ok(o.indexOf("season") >= 1 && o.indexOf("season") <= 6,
-      `${band}: Summer Picks stays in the first seven behind Fall, Halloween and Christmas (found ${o.indexOf("season") + 1})`);
-  }
-  // PREDICTABLE, proven across the bands rather than asserted per band: the two
-  // tonight-led bands must agree with each other, or "where seasonal lives"
-  // becomes a thing the reader has to re-learn at 5:30pm.
-  {
-    const a = DAYPARTS.afternoon.order.indexOf("season");
-    const n = DAYPARTS.night.order.indexOf("season");
-    ok(a === n, `afternoon and night place seasonal identically (afternoon ${a + 1}, night ${n + 1})`);
-    // v8.93.1 — the owner moved slot two to trending later the same night
-    // ("I want the position of this to be to the right of Tonight's Move",
-    // about the new TRENDING NEAR YOU poster), with Date Night immediately
-    // after it. The three read as one thought in order: what is on, what
-    // people are actually doing, and who you are going with.
-    // Owner, 2026-10-08: the Christmas poster is 3rd in the afternoon and 2nd
-    // at night, so the two bands differ only in where christmas sits.
-    const HEAD = {
-      afternoon: ["augtober", "halloween", "tonight", "christmas", "trending", "datenight"],
-      night: ["augtober", "halloween", "christmas", "tonight", "trending", "datenight"],
-    };
-    for (const b of ["afternoon", "night"]) {
-      ok(DAYPARTS[b].order.slice(0, 6).join(",") === HEAD[b].join(","),
-        `${b} opens ${HEAD[b].join(" → ")} (got ${DAYPARTS[b].order.slice(0, 6).join(" → ")})`);
-    }
-    const noXmas = (b) => DAYPARTS[b].order.filter((id) => id !== "christmas").join(",");
-    ok(noXmas("afternoon") === noXmas("night"),
-      "…and apart from the Christmas slot both tonight-led bands are the same list, so the trio cannot drift between them");
+    ok(o[0] === "season", "seasonal LEADS every band (owner, v6.55: \"place it at the top... where the user sees it right away\")");
   }
   ok(!/function LocalPlanHeroCard\(/.test(home), "LocalPlanHeroCard is back without the slide it rendered");
   ok(!/<HeroRail>/.test(home), "the hero rail is back alongside the daypart rail");
@@ -316,19 +239,17 @@ ok(/floor:\s*\{\s*rating:\s*4(\.0)?\s*,/.test(intentPagesSrc),
 // v8: the five sibling slides this checked for are five RAILS now, each with
 // its own owned artwork. The assertion it was making — "adding the seasonal
 // gradient fallback must not have quietly dropped a real photo from any
-// existing slide" — is asserted at the source instead: every active rail's art files
+// existing slide" — is asserted at the source instead: every rail's art files
 // must exist on disk, in every region, in every format, which
-// scripts/check-rail-routes.mjs proves. Places You'd Never Find was explicitly
-// consolidated into Today's Best Options, so it must no longer appear as a
-// separate homepage poster; its standalone destination remains untouched.
+// scripts/check-rail-routes.mjs proves for all fifteen. Naming the five here
+// keeps the original intent: none of them may vanish.
 {
   const rails = readFileSync(new URL("../lib/rails.js", import.meta.url), "utf8");
-  for (const id of ["beach", "today", "datenight", "family", "trending"]) {
+  for (const id of ["beach", "gems", "datenight", "family", "trending"]) {
     ok(new RegExp(`id: "${id}"`).test(rails), `the "${id}" card is still on the homepage, as a rail`);
     const def = (rails.match(new RegExp(`\\{ id: "${id}"[\\s\\S]*?\\},`)) || [""])[0];
     ok(/art: "/.test(def), `the "${id}" rail still supplies real owned artwork`);
   }
-  ok(!/id: "gems"/.test(rails), "the old Places You'd Never Find homepage poster is consolidated, not duplicated");
 }
 
 // v6.97 — the DEFAULT currentSeason() reads the ET-anchored calendar day, so
@@ -345,4 +266,4 @@ ok(/floor:\s*\{\s*rating:\s*4(\.0)?\s*,/.test(intentPagesSrc),
   ok(currentSeason() === currentSeason(siteAnchorDate()), "default agrees with the ET-anchored day right now");
 }
 
-console.log(`test-seasonal-picks: OK — ${pass} assertions (Fall in Florida leads every band exactly once; the daypart axis remains second; ranking is rating plus a bounded seasonal nudge, never a replacement)`);
+console.log(`test-seasonal-picks: OK — ${pass} assertions (season logic pure + tested; seasonal leads every daypart band exactly once; ranking is rating + a bounded seasonal nudge, never a replacement)`);

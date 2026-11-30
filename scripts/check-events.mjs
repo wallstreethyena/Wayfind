@@ -3,10 +3,6 @@
 // scans the event surfaces for the banned pattern.
 import { eventWhenLabel } from "../lib/eventTime.js";
 import { readFileSync, existsSync } from "fs";
-import { fileURLToPath } from "url";
-import { loadComponent } from "./lib/jsxLoad.mjs";
-import { curatedToFeedEvent } from "../lib/curatedEvents.js";
-import { fallSkinLive } from "../lib/fallSkin.js";
 
 let failed = 0;
 const fail = (m) => { failed++; console.error("check-events: FAIL — " + m); };
@@ -62,34 +58,15 @@ if (!/const \[eventCat, setEventCat\] = useState\("auto"\)/.test(home)) fail("Ev
 if (!home.includes("const EVENT_BUCKETS")) fail("EVENT_BUCKETS taxonomy missing");
 for (const b of ["concerts", "comedy", "theater", "sports", "community"]) if (!new RegExp('key: "' + b + '"').test(home)) fail("missing bucket: " + b);
 if (!home.includes('return "community"')) fail("eventBucket must collapse everything else into Community");
-// Owner 2026-11-05 supersedes category dropdown/default: every category is a
-// rail, and the dropdown offers ordering only. Runtime coverage is in
-// test-events-expanded-rails.mjs; these checks retain the taxonomy contract.
-for (const k of ["concerts", "comedy", "theater", "sports", "local", "business"]) if (!new RegExp('key: "' + k + '"').test(ev)) fail("missing visible rail: " + k);
-if (!ev.includes('label: "Local events"')) fail("Events must retain Local events");
-if (!ev.includes('label: "Business events"')) fail("Events must retain Business events");
-if (ev.includes('setEventCat(f.key)')) fail("category dropdown must not hide event rails");
-if (!ev.includes('aria-label="Sort events"') || !ev.includes('label: "Best"') || !ev.includes('label: "Distance"')) fail("the dropdown must offer Best and Distance");
-const REPO = fileURLToPath(new URL("..", import.meta.url));
-const evMod = await loadComponent(fileURLToPath(new URL("../app/components/screens/Events.js", import.meta.url)), REPO);
-const bucketOf = (e) => e.segment === "Concert" ? "concerts" : "community";
-const concert = { id: "c1", segment: "Concert", fall: false };
-const fallRow = { id: "f1", segment: "Halloween", fallTheme: true };
-const seasonOnly = { id: "s1", segment: "Theater", fallTheme: false };
-const fallF = evMod.eventFiltersFor(true).find((f) => f.key === "fall");
-if (!evMod.filterMatches(fallF, fallRow, bucketOf) || evMod.filterMatches(fallF, concert, bucketOf) || evMod.filterMatches(fallF, seasonOnly, bucketOf)) fail("fall rail must still match theme, never just a season tag");
-if (evMod.eventFiltersFor(false).some((f) => f.key === "fall")) fail("fall rail stays season gated");
-if (ev.includes('label: "Fall and Halloween"')) fail("fall heading must not advertise Halloween through Thanksgiving");
-// The feed row carries the flag (boolean) from the same isFallEvent law.
-const baseRow = { event_id: "x1", slug: "x1", start_date: "2026-10-31", event_name: "Test" };
-eq(curatedToFeedEvent({ ...baseRow, category: "halloween", tags: ["halloween"] })?.fall, true, "curatedToFeedEvent flags a tagged fall row");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Jazz Night", category: "music" })?.fall, false, "curatedToFeedEvent flags a non-fall row false (boolean)");
-eq(curatedToFeedEvent({ ...baseRow, category: "halloween", tags: ["halloween"] })?.fallTheme, true, "a Halloween-tagged row carries fallTheme true");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Holiday Lights in Largo Central Park", category: "holiday", tags: ["festival", "holiday", "fall"] })?.fallTheme, false, "holiday lights tagged fall are not Fall and Halloween");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Dear Evan Hansen at Manatee Performing Arts Center", category: "arts", subcategory: "theatre", tags: ["theatre", "musical", "fall"] })?.fallTheme, false, "a musical running in October is not Fall and Halloween");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Big Mama's Collard Greens Fest", category: "food", subcategory: "food-festival", tags: ["festival", "food", "fall"] })?.fallTheme, false, "a food festival with only the season tag is not Fall and Halloween");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Hunsader Farms Pumpkin Festival", category: "seasonal", tags: ["fall"] })?.fallTheme, true, "a pumpkin festival is Fall and Halloween by its name");
-eq(curatedToFeedEvent({ ...baseRow, event_name: "Celtoberfest", category: "festival", subcategory: "fall-festival", tags: ["fall"] })?.fallTheme, true, "a fall festival subcategory counts");
+// The dropdown filter (not chips): every category present, Business + Local.
+if (!ev.includes("const EVENT_FILTERS")) fail("Events must define the EVENT_FILTERS dropdown categories");
+for (const k of ["concerts", "comedy", "theater", "sports", "local", "business"]) if (!new RegExp('key: "' + k + '"').test(ev)) fail("Events filter dropdown missing category: " + k);
+if (!ev.includes('label: "Local events"')) fail("Events must merge Near me + Community into 'Local events'");
+if (!ev.includes('label: "Business events"')) fail("Events must offer the Business events source");
+if (!ev.includes("No business events yet")) fail("Business events must show an honest empty state (never fabricated)");
+if (ev.includes("🎟️ Tours") || ev.includes("📍 Near me")) fail("the old Tours/Near me chip row must be gone (replaced by the dropdown filter)");
+if (!ev.includes('aria-haspopup="listbox"')) fail("the category filter must be a dropdown button, not a chip row");
+if (!ev.includes('ViatorRail title="Bookable experiences near you"')) fail("the Viator tours rail must be pinned on top of the Events view");
 
 if (failed) process.exit(1);
-console.log("check-events: OK — same-day labels reflect the real hour (9:30 AM = 'This morning', not 'Tonight'); expanded category rails, theme-based fall rail, Best/Distance sorting");
+console.log("check-events: OK — same-day labels reflect the real hour (9:30 AM = 'This morning', not 'Tonight')");

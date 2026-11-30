@@ -18,14 +18,11 @@
 // scripts/test-todays-best.mjs locks the contract.
 import { cloneElement, isValidElement, useCallback, useState, useRef, useEffect } from "react";
 import { reasonLine } from "../../lib/reasonLine";
-import { C, TYPE, RADII, SHADOW, FOCUS, TARGET, Icon, NavIcon, directionsUrl, PlaceScoreChip } from "./kit";
+import { C, CHAMPAGNE, TYPE, RADII, SHADOW, FOCUS, TARGET, Icon, NavIcon, directionsUrl, PlaceScoreChip } from "./kit";
 import { fetchTodaysBest, fetchThingsToDo, tbPhotoUrl, byVisibleScore, daypartCompose, mealCompose, NEAR_RADIUS_MI, WIDEN_RADIUS_MI } from "../../lib/todaysBest.js";
 import { SERVICE_RX } from "../../lib/placeFilter.js";
 // v7.04 — the Top 40 rail renders the SAME card every other rail renders.
 import RailCard, { RailNav, RailDots } from "./RailCard";
-import CardPhoto from "./CardPhoto.js";
-import { usePlaceDistance } from "./PlaceDistance.js";
-import { formatDistanceMiles } from "../../lib/deviceDistance.js";
 // v7.05 — the four intent rails (hidden gems / tonight / worth the drive /
 // big fun small budget) render the SAME card from the SAME engine their
 // destination pages use. See IntentRail.js for why this is the real list and
@@ -34,13 +31,9 @@ import IntentRailBody from "./IntentRail";
 import { applyCollapsedAttr, DEFAULT_COLLAPSED_RAILS, isCollapsed, markRailsReady, nextCollapsed, readCollapsed, writeCollapsed } from "../../lib/railCollapse";
 import { toDisplayScore } from "../../lib/score.js";
 import { placePartnerPick } from "../../lib/placePartnerPicks.js";
-import { usePinQuarantine } from "../../lib/pinQuarantine.js";
 import { nowSubline } from "../../lib/intentPages.js";
 import { LOAD_FAILED, LOAD_PENDING, canClaim, isFailed, settleLoad } from "../../lib/loadState.js";
 import { couponForPlace } from "../../lib/coupons.js";
-import { existingTypeSignals } from "../../lib/placeCategory.js";
-import { shareCard as fallbackShareCard } from "../../lib/cardActions.js";
-import { styleHtml } from "../../lib/styleHtml.js";
 
 // THE CHIP HAS TO STATE THE OFFER (v7.41). Owner, 2026-08-12: "we dont offer
 // the coupon on the place card or tell the user there is a coupon or
@@ -66,19 +59,16 @@ import { supabase } from "../../lib/supabase.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 // v6.72: one source for the hour, the bucket and the outdoor gate.
 import { nowContext } from "../../lib/nowContext.js";
-import { gateOutdoor, coarseCat } from "../../lib/ranking.js";
-import { topPickAward } from "../../lib/topPickAward.js";
-import { wayfindAwardFor } from "../../lib/wayfindAwards.js";
-import { PLACE_CARD_HEIGHT_PX } from "../../lib/placeCardStandard.js";
+import { gateOutdoor } from "../../lib/ranking.js";
 // v7.06 — ONE editorial-line implementation, shared by every place surface.
 import { toHookLine } from "../../lib/editorialHook.js";
 import useEditorialHooks from "./useEditorialHooks";
 import useMissingPlacePhotos from "./useMissingPlacePhotos";
 import { recommendationIds, uniqueRecommendations } from "../../lib/recommendationDedupe.js";
-import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 
 // Owner: "a little lighter, almost black" — one step off the page's #040810.
 const CARD_BG = "#0B0E15";
+const MEDAL = [CHAMPAGNE.base, "#C7CCD6", "#B8804A"]; // gold, silver, bronze
 
 const fmtDur = (m) => (m == null ? null : m >= 60 ? (m % 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m / 60 + "h") : m + "m");
 
@@ -89,11 +79,13 @@ const fmtDur = (m) => (m == null ? null : m >= 60 ? (m % 60 ? Math.floor(m / 60)
 // Behaviour is unchanged: proven by CALLING both implementations across the
 // apostrophe, abbreviation, placeholder and cap cases before the move.
 
-// Rank mark: the house card's dark circle + number. Gold trophies were the
-// rejected BEST … PICK chrome (owner, 2026-08-25).
+// Rank medal: top three only — a trophy in gold, silver, bronze.
 function Medal({ i }) {
+  if (i > 2) return <span style={{ width: 20, textAlign: "center", fontSize: 12, fontWeight: 800, color: C.muted, flexShrink: 0 }}>{i + 1}</span>;
   return (
-    <span aria-label={"Ranked #" + (i + 1)} style={{ width: 20, height: 20, borderRadius: "50%", background: "#334155", color: "#F8FAFC", fontSize: 11, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
+    <span style={{ width: 20, display: "inline-flex", justifyContent: "center", flexShrink: 0 }} aria-label={"Ranked #" + (i + 1)}>
+      <Icon name="trophy" size={15} color={MEDAL[i]} strokeWidth={2.2} />
+    </span>
   );
 }
 
@@ -112,7 +104,7 @@ function Row({ i, thumb, title, why, meta, badge, trailing, onClick, href, whyOn
     <>
       <Medal i={i} />
       <div style={{ width: 46, height: 46, borderRadius: 9, overflow: "hidden", flexShrink: 0, background: C.card }}>
-        {thumb && <CardPhoto inLink src={thumb} alt="" compact style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+        {thumb && <img src={thumb} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
@@ -313,8 +305,9 @@ function top40OpenNow(r, statusOf) {
   const st = statusOf(r);
   return st.open !== false;
 }
-// Loading and live rails reserve the canonical card body height.
-const TOP40_CARD_H = PLACE_CARD_HEIGHT_PX;
+// Matches the events rail's floor so the two read as one system; measured the
+// same way (a real render at 390 and 1024 with the shipped webfonts).
+const TOP40_CARD_H = 224;
 const compactReviews = (n) => (Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0));
 // wf_best_picks returns Google's raw primary_type ("mexican_restaurant").
 // Title-cased with the underscores gone, it is the card's eyebrow — the same
@@ -404,16 +397,6 @@ export const DEFAULT_SECTION = "best";
 // Exploding Near You is open on arrival; every path beneath it is closed until
 // the reader chooses it. The closed set persists in lib/railCollapse.js, so a
 // deliberate reader preference still wins on later visits.
-function BeachConditionsFacts({ beach }) {
-  const distanceLabel = formatDistanceMiles(usePlaceDistance(beach));
-  return <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
-    {[distanceLabel !== null ? distanceLabel + " mi" : null,
-      isFinite(beach.waterTempF) ? "water " + Math.round(beach.waterTempF) + "°" : null,
-      isFinite(beach.waveHeightFt) ? "waves " + beach.waveHeightFt + " ft" : null,
-      ...(beach.reasons || []).slice(0, 1)].filter(Boolean).join(" · ")}
-  </div>;
-}
-
 export default function BestNearby({
   center, weather, events, videoPlaces, city, creatorSlot, eventsSlot, onOpenPlace, onLog,
   isSaved, liked, disliked, onSave, onLike, onDislike, onShare, onExperience, onFindSimilar,
@@ -433,15 +416,6 @@ export default function BestNearby({
   // them. `toggle` still closes it, so the accordion is not being deleted —
   // its default is being inverted.
   const [open, setOpen] = useState(DEFAULT_SECTION);
-  // LIVE QUARANTINE (2026-09-10). A pinned product that dies in the
-  // catalogue must stop painting a Book button without waiting for a
-  // deploy. The snapshot is always a usable catalog and quarantines
-  // nothing until the server has named a specific code dead, so passing
-  // it is unconditionally safe. See lib/pinQuarantine.js.
-  // Declared here, ABOVE every early return: it is a hook, and an exit
-  // above it would move React's hook count between renders — the exact
-  // failure scripts/check-hook-order.mjs exists for.
-  const pinQ = usePinQuarantine();
   // v7.05: `open` no longer means "the only section that is open" — the
   // collapsed set below decides that. It is now the section the reader last
   // acted on, which is what the headline describes and what the mount fetch
@@ -925,7 +899,7 @@ export default function BestNearby({
     { id: "quickbite", label: "The 30-Minute Break", sub: "Half the break dies deciding. The best quick, counter-serve food near you — already ranked.", emoji: "⚡", line: true, intent: "quick-bite", href: "/quick-bite", unit: "quick bites" },
     { id: "todo", label: "What Should We Do Today?", sub: "Ends the 'I don't know, you pick' spiral: real plans, ranked for right now.", icon: "attractions" },
     { id: "gems", label: "Places You'd Never Find", sub: "Loved by the few who've found them, missed by the big lists — and near you.", icon: "gem", line: true, intent: "hidden-gems", href: "/hidden-gems", unit: "hidden gems" },
-    { id: "creators", label: "Creators Pick", sub: "Creator posts, matched to places near you.", icon: "film", line: true, slot: "creators" },
+    { id: "creators", label: "Locals Know", sub: "Not a listicle: creators who actually went, matched to places near you.", icon: "film", line: true, slot: "creators" },
     { id: "tonight", label: "Tonight's Move", sub: "Plans that fit tonight's hours — not somebody's reheated weekend list.", icon: "ticket", line: true, intent: "tonight", href: "/tonight", unit: "picks for tonight" },
     { id: "drive", label: "Worth the Drive", sub: "An hour in the car has to earn itself. These are the ones that do.", icon: "car", line: true, intent: "worth-the-drive", href: "/worth-the-drive", unit: "day trips" },
     { id: "events", label: "Events Near You", sub: "Stop finding out the day after: concerts, shows and one-nighters near you.", icon: "ticket", line: true, slot: "events" },
@@ -960,7 +934,7 @@ export default function BestNearby({
           ))}
         </div>
       ) : (
-        <div style={{ padding: "8px 2px 2px", fontSize: 12.5, color: C.muted }}>No creator posts linked near you yet — they appear here the moment one is.</div>
+        <div style={{ padding: "8px 2px 2px", fontSize: 12.5, color: C.muted }}>No creator videos linked near you yet — they appear here the moment one is.</div>
       )}
       {d.report ? (
         <div style={{ fontSize: 13.5, color: C.text, lineHeight: 1.55, padding: "8px 2px 4px", borderTop: "1px solid rgba(255,255,255,.06)" }}>{d.report}</div>
@@ -970,7 +944,12 @@ export default function BestNearby({
           <NavIcon name="beach" size={20} strokeWidth={1.6} color={C.blue} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{STATUS_LABEL[d.beach.status] || "Beach nearby"} · {d.beach.name}</div>
-            <BeachConditionsFacts beach={d.beach} />
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
+              {[isFinite(d.beach.distance_mi) ? d.beach.distance_mi.toFixed(1) + " mi" : null,
+                isFinite(d.beach.waterTempF) ? "water " + Math.round(d.beach.waterTempF) + "°" : null,
+                isFinite(d.beach.waveHeightFt) ? "waves " + d.beach.waveHeightFt + " ft" : null,
+                ...(d.beach.reasons || []).slice(0, 1)].filter(Boolean).join(" · ")}
+            </div>
           </div>
         </div>
       ) : null}
@@ -992,7 +971,7 @@ export default function BestNearby({
 
   return (
     <section aria-label="Best nearby" style={{ position: "relative", overflow: "hidden", background: "linear-gradient(145deg, #101722 0%, #0A0E15 72%)", border: "1px solid #293442", borderRadius: 19, padding: "4px 14px", marginBottom: 12, boxShadow: "inset 0 1px 0 rgba(255,255,255,.045), 0 12px 30px rgba(0,0,0,.2)" }}>
-      <style dangerouslySetInnerHTML={styleHtml(`.wf-bn-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}`)} />
+      <style dangerouslySetInnerHTML={{ __html: `.wf-bn-focus:focus-visible{outline:${FOCUS.outline};outline-offset:${FOCUS.outlineOffset}}` }} />
       {/* ── "Exploding Trends Near You" REMOVED (owner, 2026-08-16: "FIX IT
           OR REMOVE IT"). It could not be fixed from code. Measured the same
           day, on the live page and against the database:
@@ -1062,7 +1041,7 @@ export default function BestNearby({
                 // is an exact normalized-name match against nine curated rows,
                 // so this is null on almost every card and never a guessed
                 // ticket link for a venue we have not confirmed sells one.
-                const partner = placePartnerPick(p, pinQ);
+                const partner = placePartnerPick(p);
                 const coupon = couponForPlace(p);
                 // The SAME facts row the food cards carry (owner, 2026-08-09:
                 // "we don't have much information like the ones from the
@@ -1076,6 +1055,7 @@ export default function BestNearby({
                   p.reviews ? compactReviews(p.reviews) + " reviews" : null,
                   priceLabel(p.price_level != null ? p.price_level : p.priceLevel),
                   st.open === true ? "Open" : st.open === false ? "Closed" : null,
+                  isFinite(p.distance_mi) ? (p.distance_mi < 10 ? p.distance_mi.toFixed(1) : Math.round(p.distance_mi)) + " mi" : null,
                   // The trend bump is DISCLOSED wherever it is applied — the
                   // same rule the rows below follow with <TrendReason>.
                   p.trending && p.trend_reason ? "🔥 " + p.trend_reason : null,
@@ -1096,14 +1076,14 @@ export default function BestNearby({
                 // `primary_type` rather than the `types` array it expects, so
                 // the row is adapted, never fabricated — a row with no type
                 // simply yields fewer tags.
-                const tagged = { ...p, types: existingTypeSignals(p), priceLevel: p.price_level != null ? p.price_level : p.priceLevel };
+                const tagged = { ...p, types: Array.isArray(p.types) ? p.types : (p.primary_type ? [p.primary_type] : []), priceLevel: p.price_level != null ? p.price_level : p.priceLevel };
                 // v7.15 (owner, 2026-08-11): decorative experience-tag
                 // bubbles are gone site-wide. Only disclosures and money
                 // remain: creator video (score disclosure) and Deal.
                 const chips = [
                   // byVisibleScore stamps creator_video when it applied the
                   // +0.2, so this label and the score can never disagree.
-                  p.creator_video ? { key: "creatorvideo", icon: "🎬", label: "Creator post" } : null,
+                  p.creator_video ? { key: "creatorvideo", icon: "🎬", label: "Creator video" } : null,
                   coupon ? { key: "deal", icon: "🏷️", label: couponChipLabel(coupon) } : null,
                 ].filter(Boolean).slice(0, 4);
                 return (
@@ -1115,10 +1095,10 @@ export default function BestNearby({
                     rank={i + 1}
                     score={toDisplayScore(p.governed_score)}
                     facts={facts}
-                    award={topPickAward({ category: coarseCat(tagged) || prettyType(p.primary_type), rank: i + 1 })}
+                    award={i < 3 ? { tone: i + 1, icon: i === 0 ? "🏆" : String(i + 1), label: i === 0 ? "Top pick near you" : "Top " + (i + 1) + " near you" } : null}
                     chips={chips}
                     cta={partner ? {
-                      label: partnerTicketLabel(partner.merchant, { card: true, product: partner.product }),
+                      label: "🎟️ Tickets via " + partner.merchant + " ↗",
                       href: commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "top40_rail", contentId: p.place_id }),
                       external: true,
                       onClick: (e) => {
@@ -1130,14 +1110,15 @@ export default function BestNearby({
                     } : null}
                     take={toHookLine(hooks[p.place_id], p.name)}
                     ariaLabel={"Open " + p.name}
-                    place={{ id: p.place_id || p.id, name: p.name, lat: p.lat, lng: p.lng, rating: p.rating, reviews: p.reviews, photo: cardPhoto(p, 640) }}
                     onOpen={() => { try { onLog && onLog("best_nearby_detail", { id: p.place_id, name: p.name }, { rail: "top40", pos: i + 1 }); } catch (e) {} openPlace(p); }}
-                    onShare={() => { const pid = p.place_id || p.id; try { onLog && onLog("share", null, { id: pid, kind: "top40_card" }); } catch (e) {} if (onShare) { try { onShare({ id: pid, name: p.name }); } catch (e) {} } else { try { fallbackShareCard({ id: p.place_id || p.id, name: p.name }, { surface: "top40_card" }); } catch (e) {} } }}
+                    onShare={() => { try { onLog && onLog("share", null, { id: p.place_id, kind: "top40_card" }); } catch (e) {} }}
                   />
                 );
               })}
             </div>
+            {/* Proximate disclosure, because a ticket CTA can appear above. */}
             <RailDots railId="top40" count={list.length} />
+            <div style={{ marginTop: 7, fontSize: 10, color: "#6F7C8D" }}>Ticket links are affiliate links; Wayfind may earn a commission. Ranking never changes.</div>
           </div>
         );
         })();
@@ -1223,18 +1204,18 @@ export default function BestNearby({
                     <div className={"wf-rail wf-rail-" + sdef.id} data-rail={sdef.id} tabIndex={0} role="region" aria-label={sdef.label} style={{ minHeight: TOP40_CARD_H }}>
                     {sdef.id === "eat"
                       ? list.map((p, i) => {
-                          const tagged = { ...p, types: existingTypeSignals(p), priceLevel: p.price_level != null ? p.price_level : p.priceLevel };
+                          const tagged = { ...p, types: Array.isArray(p.types) ? p.types : (p.primary_type ? [p.primary_type] : []), priceLevel: p.price_level != null ? p.price_level : p.priceLevel };
                           const coupon = couponForPlace(p);
                           return (
                           <RailCard key={p.place_id} rank={i + 1}
                             photo={cardPhoto(p, 480)} title={p.name} eyebrow={prettyType(p.primary_type)}
                             score={toDisplayScore(p.governed_score)}
-                            award={wayfindAwardFor(p) || topPickAward({ category: coarseCat(tagged) || "Food", rank: i + 1 })}
                             take={toHookLine(hooks[p.place_id], p.name)}
                             badge={<>{p.trending ? <Flame reason={p.trend_reason} /> : null}<TrendReason r={p} /></>}
                             facts={[
                               p.reviews ? compactReviews(p.reviews) + " reviews" : null,
                               priceLabel(p.price_level != null ? p.price_level : p.priceLevel),
+                              isFinite(p.distance_mi) ? (p.distance_mi < 10 ? p.distance_mi.toFixed(1) : Math.round(p.distance_mi)) + " mi" : null,
                             ].filter(Boolean)}
                             chips={[
                               // v7.15: no tag bubbles; Deal only.
@@ -1245,18 +1226,16 @@ export default function BestNearby({
                             liked={!!(liked && liked[p.place_id])}
                             disliked={!!(disliked && disliked[p.place_id])}
                             onOpen={() => openPlace({ id: p.place_id, name: p.name, lat: p.lat, lng: p.lng, rating: p.rating, reviews: p.reviews, photo: cardPhoto(p, 640) })}
-                            place={{ id: p.place_id, name: p.name, lat: p.lat, lng: p.lng, rating: p.rating, reviews: p.reviews, photo: cardPhoto(p, 640) }}
-                            onSave={onSave ? (e) => onSave(e, { id: p.place_id, name: p.name, lat: p.lat, lng: p.lng, rating: p.rating, reviews: p.reviews, photo: cardPhoto(p, 640) }) : undefined}
-                            onLike={onLike ? (e) => onLike(e, { id: p.place_id, name: p.name, rating: p.rating, reviews: p.reviews }) : undefined}
-                            onDislike={onDislike ? (e) => onDislike(e, { id: p.place_id, name: p.name, rating: p.rating, reviews: p.reviews }) : undefined}
-                            onShare={() => { if (onShare) onShare({ id: p.place_id || p.id, name: p.name }); }}
+                            onSave={(e) => { if (onSave) onSave(e, { id: p.place_id, name: p.name, lat: p.lat, lng: p.lng, rating: p.rating, reviews: p.reviews, photo: cardPhoto(p, 640) }); }}
+                            onLike={(e) => { if (onLike) onLike(e, { id: p.place_id, name: p.name, rating: p.rating, reviews: p.reviews }); }}
+                            onDislike={(e) => { if (onDislike) onDislike(e, { id: p.place_id, name: p.name, rating: p.rating, reviews: p.reviews }); }}
+                            onShare={() => { if (onShare) onShare({ id: p.place_id, name: p.name }); }}
                           />
                           );
                         })
                       : list.map((r, i) => r.kind === "experience" ? (
                           <RailCard key={r.id} rank={i + 1}
                             photo={r.image_url || null} title={r.title} eyebrow="Tour"
-                            actionItem={{ id: r.id, type: "experience", title: r.title, image: r.image_url || null, url: r.booking_url || "", provider: "viator" }}
                             score={toDisplayScore(r.governed_score)}
                             take={reasonLine([r.subtitle])}
                             badge={r.selling_out ? <SellingFast /> : null}
@@ -1273,21 +1252,20 @@ export default function BestNearby({
                           <RailCard key={r.id} rank={i + 1}
                             photo={cardPhoto(r, 480)} title={r.title} eyebrow={prettyType(r.category)}
                             score={toDisplayScore(r.governed_score)}
-                            award={topPickAward({ category: r.category === "beach" ? "Activities" : (prettyType(r.category) || "Activities"), rank: i + 1 })}
                             take={toHookLine(hooks[r.id], r.title)}
                             badge={<>{r.trending ? <Flame reason={r.trend_reason} /> : null}<TrendReason r={r} /></>}
                             facts={[
                               r.reviews ? compactReviews(r.reviews) + " reviews" : null,
+                              isFinite(r.distance_mi) ? (r.distance_mi < 10 ? r.distance_mi.toFixed(1) : Math.round(r.distance_mi)) + " mi" : null,
                             ].filter(Boolean)}
                             ariaLabel={"Open " + r.title}
-                            place={{ id: r.id, name: r.title, lat: r.lat, lng: r.lng, rating: r.rating, reviews: r.reviews, photo: cardPhoto(r, 640) }}
                             saved={!!(isSaved && isSaved({ id: r.id }))}
                             liked={!!(liked && liked[r.id])}
                             disliked={!!(disliked && disliked[r.id])}
                             onOpen={() => openPlace({ id: r.id, name: r.title, category: r.category, rating: r.rating, reviews: r.reviews, photo: cardPhoto(r, 640) })}
-                            onSave={onSave ? (e) => onSave(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews, photo: cardPhoto(r, 640) }) : undefined}
-                            onLike={onLike ? (e) => onLike(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews }) : undefined}
-                            onDislike={onDislike ? (e) => onDislike(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews }) : undefined}
+                            onSave={(e) => { if (onSave) onSave(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews, photo: cardPhoto(r, 640) }); }}
+                            onLike={(e) => { if (onLike) onLike(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews }); }}
+                            onDislike={(e) => { if (onDislike) onDislike(e, { id: r.id, name: r.title, rating: r.rating, reviews: r.reviews }); }}
                             onShare={() => { if (onShare) onShare({ id: r.id, name: r.title }); }}
                           />                        ))}
                     </div>
@@ -1302,6 +1280,9 @@ export default function BestNearby({
                       onClick={() => { try { onLog && onLog("best_nearby_more", null, { section: sdef.id, shown: list.length }); } catch (e) {} }}>
                       {"Search past these " + list.length + " \u2192"}
                     </a>
+                    {sdef.id === "todo" && list.some((r) => r.kind === "experience") ? (
+                      <div style={{ fontSize: 11, color: C.muted, marginTop: 6, lineHeight: 1.4 }}>Tours &amp; activities are affiliate links; Wayfind may earn a commission at no cost to you. It never changes what we recommend.</div>
+                    ) : null}
                   </>
                 ) : Array.isArray(data) ? (
                   <div style={{ padding: "8px 2px 10px", fontSize: 12.5, color: C.muted }}>Nothing strong here right now.</div>

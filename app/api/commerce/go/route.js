@@ -22,36 +22,27 @@
 // data we already control, defending against a poisoned row rather than a
 // crafted request.
 //
-// Travelpayouts sub_id is allowed only on a verified tp.st mapping, after the
-// exact opaque token is durably stored. Other providers preserve their existing
-// tracking rules. If attribution storage fails, the validated classic affiliate
-// URL remains usable and no unjoinable provider token leaves Wayfind.
+// NO sub_id ON THE OUTBOUND LINK (owner, 2026-07-29). The click_id is minted and
+// recorded on OUR side only. lib/travelpayouts.js documents why an unverified
+// extra param is how silent mis-attribution starts; this route keeps that
+// discipline while still making every click attributable in PostHog.
 //
-// FAIL-SOFT. Destination failures emit provider_redirect_failed and return to
-// Wayfind. A Travelpayouts measurement-only failure uses the already validated
-// classic affiliate link and records the degraded resolver path.
+// FAIL-SOFT. Any failure emits provider_redirect_failed with a reason AND the
+// fallback taken, then sends the user somewhere real on our own site. A user who
+// clicked "book" never lands on an error page.
 export const runtime = "nodejs";
 
-import { countryFromHeaders, gpcFromHeaders } from "../../../../lib/adConsentRegion.js";
-import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js";
 import { randomUUID } from "node:crypto";
 // Explicit .js extensions: scripts/check-commerce-redirect.mjs imports this route
 // under raw node ESM to drive the real handler, and node will not resolve an
 // extensionless specifier. Next resolves both, so this costs nothing and is what
 // makes the route executable by a guard.
-import { captureServerInBackground, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
-import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
+import { captureServer, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
+import { commercePayload, rankBucket } from "../../../../lib/commerce.js";
 import { PROVIDERS, FALLBACK, resolveOffer } from "../../../../lib/commerceProviders.js";
-import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
-import { viatorCampaign, viatorPageHint } from "../../../../lib/affiliates.js";
-import { attributedTravelpayoutsDestination } from "../../../../lib/travelpayoutsAttribution.js";
-import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
-import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
-import { ensureDurableClippEvidenceHydrated } from "../../../../lib/clippDurableStore.js";
-import { EVENT_UNAVAILABLE_HEADER, noSaleEvent, unavailableDestination } from "../../../../lib/ticketAvailability.js";
+import { isCrawler } from "../../../../lib/crawler.js";
 
-const ATTRIBUTED_TP = new Set(["tiqets", "klook", "gocity"]);
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(req) {
   const sp = new URL(req.url).searchParams;
@@ -60,49 +51,23 @@ export async function GET(req) {
   const surface = String(sp.get("surface") || "").trim();
   const contentId = String(sp.get("content") || "").trim();
   const rank = sp.get("rank");
-  // Page the click came from, for the Viator campaign tag only. Explicit
-  // `page` param first (guide links send no Referer: rel="noreferrer"), then a
-  // SAME-HOST Referer pathname, then a surface fallback for noreferrer place
-  // clicks. viatorPageKey() reduces it to [a-z0-9-]; it never reaches anything
-  // but that tag.
-  const refererPath = (() => {
-    try {
-      const ref = new URL(req.headers.get("referer") || "");
-      const self = new URL(req.url);
-      const ours = (h) => h === self.hostname || h === "gowayfind.com" || h === "www.gowayfind.com";
-      return ours(ref.hostname) ? ref.pathname : "";
-    } catch { return ""; }
-  })();
-  const pageHint = viatorPageHint({ page: sp.get("page"), refererPath, surface });
-  // Same sanitizer as /api/viator/go. UUID_LIKE dropped the documented
-  // mintClickId fallback (`wf-…`) and reminted, so a human same-tab Book
-  // hop could not join provider_redirect_started.
-  const clickId = sanitizeClientClickId(sp.get("click_id")) || randomUUID();
-  // The visitor's PostHog id when the cookie is present; otherwise the click id,
-  // sent personless so a cookie-less click never becomes a new "visitor".
-  const cookieDistinctId = distinctIdFromCookies(req.headers.get("cookie"));
-  const distinctId = cookieDistinctId || clickId;
+  const clickIdFromClient = String(sp.get("click_id") || "").trim();
+
+  const clickId = UUID_LIKE.test(clickIdFromClient) ? clickIdFromClient : randomUUID();
+  const distinctId = distinctIdFromCookies(req.headers.get("cookie")) || clickId;
 
   const base = {
     provider, offer_id: offerId, surface, content_id: contentId,
     click_id: clickId, rank_bucket: rankBucket(rank),
   };
 
-  // "human" until a gate below says otherwise; stamped on every redirect event.
-  // Our own verifier scripts (WayfindVerify UA, bare node fetch) and synthetic
-  // monitors still get the real redirect; only the class changes so zero click rows write.
-  const synthTraffic = classifySyntheticTraffic(req);
-  let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
-  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const emit = (event, extra) => {
     // commercePayload enforces the field whitelist, so nothing outside the
     // schema can leave here even if a caller passes it.
-    const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
+    const props = commercePayload(event, { ...base, ...(extra || {}) });
     // Deliberately NOT awaited: a slow analytics POST must not delay the user's
     // redirect. Errors are swallowed inside captureServer.
-    // Visitor UA/IP attach inside captureServer (after the whitelist). Passing
-    // them through commercePayload would drop them.
-    captureServerInBackground(event, { distinctId, properties: props, headers: req.headers, personless: !cookieDistinctId });
+    captureServer(event, { distinctId, properties: props });
   };
 
   const fail = (reason) => {
@@ -116,7 +81,7 @@ export async function GET(req) {
       status: 302,
       headers: {
         Location: new URL(FALLBACK, req.url).toString(),
-        ...noStoreHeaders(),
+        "Cache-Control": "no-store, max-age=0",
         "Referrer-Policy": "no-referrer",
       },
     });
@@ -124,54 +89,10 @@ export async function GET(req) {
 
   // Refuse crawlers BEFORE resolving anything: no partner URL is even looked up,
   // so there is no path from an automated request to a CJ click.
-  if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
-
-  // Prefetch / QA opt-in / burst (lib/redirectTrafficClass.js): decided BEFORE
-  // any partner URL is resolved. Humans fall straight through, unchanged.
-  const traffic = await gateRedirectTraffic(req, {
-    offerKey: provider + ":" + offerId,
-    siteLocation: new URL(FALLBACK, req.url).toString(),
-    emitRefused: (extra) => emit("provider_redirect_refused", extra),
-  });
-  if (traffic.response) return traffic.response;
+  if (isCrawler(req.headers.get("user-agent"))) return fail("crawler-refused");
 
   if (!provider || !offerId) return fail("missing-provider-or-offer");
   if (!PROVIDERS[provider]) return fail("unknown-provider");
-
-  // The explicitly enabled local preview reads the public production catalog.
-  // Resolve its offer IDs against that same source, not placeholder local DB
-  // credentials. Keep the destination fixed to our own tracked resolver.
-  if (process.env.WAYFIND_PREVIEW_PUBLIC_EVENTS === "1" && !process.env.VERCEL) {
-    const previewDestination = new URL("https://www.gowayfind.com/api/commerce/go");
-    for (const [key, value] of Object.entries({ provider, offer: offerId, surface, content: contentId, click_id: clickId, page: sp.get("page") || "" })) {
-      if (value) previewDestination.searchParams.set(key, value);
-    }
-    return new Response(null, { status: 302, headers: {
-      Location: previewDestination.toString(),
-      ...noStoreHeaders(),
-      "Referrer-Policy": "no-referrer",
-    } });
-  }
-
-  // AVAILABILITY (owner rule 2026-11-04; enforced here 2026-11-19). A click for
-  // an event wf_events marks sold out, off sale, cancelled or postponed never
-  // reaches a partner checkout, even from a cached page or a guide whose
-  // button was built before the status changed. The visitor lands on our own
-  // event page, which says so and offers available alternatives. A failed
-  // status read returns no entry, so ordinary clicks are never blocked by it.
-  if (contentId) {
-    const unavailable = await noSaleEvent(contentId, { timeoutMs: 1200 });
-    const dest = unavailableDestination(unavailable);
-    if (dest) {
-      try { emit("provider_redirect_refused", { refusal_class: "unavailable", refusal_reason: "event_" + unavailable.kind }); } catch {}
-      return new Response(null, { status: 302, headers: {
-        Location: new URL(dest, req.url).toString(),
-        [EVENT_UNAVAILABLE_HEADER]: "1",
-        ...noStoreHeaders(),
-        "Referrer-Policy": "no-referrer",
-      } });
-    }
-  }
 
   // The surface rides along as the provider's tracking sub-id, where the
   // network supports one (CityPASS/CJ today; every other provider ignores it).
@@ -179,80 +100,19 @@ export async function GET(req) {
   // emit — never the destination, never the host allowlist — and
   // cityPassTrackedUrl re-sanitises it to [\w.:-]{0,40} before it reaches a
   // URL, so a crafted surface cannot shape the outbound link.
-  // Viator: wf-<page>-<placement>-<offer> in the documented `campaign` param,
-  // so a partner-reported booking can be tied to the page, placement and offer
-  // that produced it (see lib/affiliates.js). No click token, no utm/gclid.
-  if (provider === "clipp") {
-    try { await ensureDurableClippEvidenceHydrated(); } catch {}
-  }
-  const campaign = provider === "viator" ? viatorCampaign({ page: pageHint, surface, offerId }) : null;
-  const evalNow = process.env.WF_COMMERCE_TEST_NOW ? new Date(process.env.WF_COMMERCE_TEST_NOW) : new Date();
-  const { dest, sourceUrl, error } = await resolveOffer(provider, offerId, { subId: surface, campaign, now: evalNow });
+  const { dest, error } = await resolveOffer(provider, offerId, { subId: surface });
   if (error || !dest) return fail(error || "unresolved");
 
-  let finalDest = dest;
-  let resolverPath = null;
-  if (ATTRIBUTED_TP.has(provider) && trafficClass === "human") {
-    let attributed;
-    try {
-      attributed = await attributedTravelpayoutsDestination({
-        provider, offerId, destinationUrl: sourceUrl, surface, contentId,
-        clientClickId: clickId, trafficClass,
-      }, { headers: req.headers });
-    } catch {
-      attributed = { error: "attribution-exception" };
-    }
-    if (attributed.dest) {
-      finalDest = attributed.dest;
-      resolverPath = "travelpayouts-attributed";
-    } else {
-      resolverPath = attributed.error === "mapping-missing"
-        ? "travelpayouts-unattributed-mapping-missing"
-        : "travelpayouts-unattributed-error";
-      try {
-        console.warn(JSON.stringify({
-          tag: "travelpayouts_attribution_failed", provider, offerId,
-          reason: attributed.error || "unknown",
-        }));
-      } catch {}
-    }
-  } else if (provider === "viator" && trafficClass === "human") {
-    try {
-      const attributed = await attributedViatorDestination({
-        offerId,
-        destinationUrl: dest,
-        pageHint,
-        surface,
-        contentId,
-        clientClickId: clickId,
-        cookieHeader: req.headers.get("cookie") || "",
-        visitorCountry: countryFromHeaders(req.headers),
-        gpc: gpcFromHeaders(req.headers),
-        distinctId: cookieDistinctId || null,
-        trafficClass,
-      }, { headers: req.headers });
-      if (attributed && attributed.url) {
-        finalDest = attributed.url;
-        resolverPath = "viator-attributed";
-      }
-    } catch {}
-  }
-
-  try { emit("provider_redirect_started", resolverPath ? { resolver_path: resolverPath } : undefined); } catch {}
+  try { emit("provider_redirect_started"); } catch {}
   return new Response(null, {
     status: 302,
     headers: {
-      Location: finalDest,
+      Location: dest,
       // A redirect that carries a click_id must never be cached — a cached 302
       // would hand every later user the FIRST user's click_id and collapse
       // attribution to one person.
-      ...noStoreHeaders(),
+      "Cache-Control": "no-store, max-age=0",
       "Referrer-Policy": "no-referrer",
     },
   });
-}
-
-// HEAD is never a click (link checkers, unfurlers): 204, no event, no partner.
-export async function HEAD() {
-  return headResponse();
 }

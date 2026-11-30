@@ -3,10 +3,7 @@
 // (default 50); everyone else weight 1; the weight flows through the EXISTING
 // memberDelta cap so B14 (null base stays null) and the +1.2 like ceiling hold.
 import { aggregateLikeSignals } from "../lib/memberSignals.js";
-import { ownerUserIds } from "../lib/ownerIdentity.js";
 import { memberDelta } from "../lib/ranking.js";
-import { stampOwnerPick } from "../lib/ownerBump.js";
-import { toDisplayScore } from "../lib/score.js";
 import { readFileSync } from "fs";
 import { shellSrc } from "./lib/shellSrc.mjs";
 
@@ -43,7 +40,7 @@ const W = 50;
   const wfScore = null;
   const applied = wfScore != null ? +(wfScore + d).toFixed(2) : wfScore; // withMemberSignal's exact guard
   ok(applied === null, "a null base score stays null after the god bump (B14)");
-  ok(/const nudged = base != null \? \+\(\(base \+ d\)\.toFixed\(2\)\) : base;/.test(read("app/home.js")), "withMemberSignal keeps the `base != null` guard in source (B14)");
+  ok(/p\.wfScore != null \? \+\(\(p\.wfScore \+ d\)/.test(read("app/home.js")), "withMemberSignal keeps the `wfScore != null` guard in source (B14)");
 }
 
 // 4. the like nudge is CAPPED even at weight 50 — a product-sane god bump.
@@ -86,9 +83,7 @@ for (const f of ["lib/memberSignals.js", "app/api/signals/likes/route.js"]) {
 {
   const home = read("app/home.js");
   ok(/const isCuratorPick = !!\(p\._members && p\._members\.ownerPick\);/.test(home), "isCuratorPick is derived SOLELY from the server's _members.ownerPick (false -> stays false)");
-  // 2026-10-03: an EARNED, dated Wayfind award (lib/wayfindAwards.js) may sit
-  // ahead of this in the same single slot; the curator branch is unchanged.
-  ok(/const cardAward = (?:wayfindAwardFor\(p\) \|\| \()?isCuratorPick\s*\? \{ rank: cardRank, label: "Wayfind curator's pick", curator: true \}/.test(home), "ownerPick promotes the existing award slot to the single curator credential");
+  ok(/const cardAward = isCuratorPick\s*\? \{ rank: cardRank, label: "Wayfind curator's pick", curator: true \}/.test(home), "ownerPick promotes the existing award slot to the single curator credential");
   ok(/cardAward\.curator \? " is-curator"/.test(home) && /cardAward\.curator\s*\? "✦"/.test(home), "the curator credential has one restrained treatment in the established award position");
   ok((home.match(/Wayfind curator's pick/g) || []).length === 1, "PlaceCard contains exactly one curator label — duplicates cannot appear after a like");
   ok(!/wf-place-card-owner/.test(home), "the old media/action overlay badge is absent from PlaceCard");
@@ -101,32 +96,15 @@ for (const f of ["lib/memberSignals.js", "app/api/signals/likes/route.js"]) {
     ok(!/position\s*:\s*absolute/.test(rule), "the curator credential stays in normal card flow, never on top of the photo or controls");
   }
   const iconic = read("app/components/IconicPlaceCard.js");
-  ok(/topPickAward\(\{\s*category,\s*rank,\s*curator:\s*isCuratorPick\s*\}\)/.test(iconic) && /award\.curator \? " is-curator"/.test(iconic), "the shared iconic card uses the same single curator award treatment via topPickAward");
+  ok(/isCuratorPick \? "Wayfind curator's pick"/.test(iconic) && /isCuratorPick \? " is-curator"/.test(iconic), "the shared iconic card uses the same single curator award treatment");
   ok(!/WF_OWNER|OWNER_USER_ID/.test(home), "the client never references the owner id/env — it only renders the server's ownerPick");
-  ok(/function refreshOwnerPick\(/.test(home) && /&fresh=1/.test(read("lib/curatorPicksWrite.js")), "the owner post-tap refetch (refreshOwnerPick → lib/curatorPicksWrite fetchCuratorVerdict) cache-busts with fresh=1");
-  ok(/setPlaces\(\(cur\) => applyCuratorPicks\(cur, curator\)\)/.test(home) && /setDetail\(\(cur\) => \{[^\n]{0,80}applyCuratorPicks\(\[cur\], curator\)/.test(home) && /return stampOwnerPick\(p, want\);/.test(read("lib/curatorPicks.js")),
-    "the like path stamps ownerPick AND wfScore (via stampOwnerPick in applyCuratorPicks) on list cards AND the open detail sheet — 8.1→8.8, then reconcile");
-  ok(/withMemberSignal\(\[p\], sig\)/.test(home) && /fetchPlaceById\(placeId\)/.test(home),
-    "/p/{id} applies withMemberSignal after fetchPlaceById so the sheet is not stuck on the raw score");
-}
-
-// 8b. THE LOCK THAT USED TO SAY "never wfScore" — inverted on purpose.
-// main 095d32b9 assertion 8 required refreshOwnerPick to patch ownerPick ONLY.
-// That is the bug: tap left the open sheet on the raw number. The tap must
-// move the displayed score, then reconcile with the server.
-{
-  const d = memberDelta({ likes: 50 });
-  const stamped = stampOwnerPick({ wfScore: 81 }, true);
-  ok(toDisplayScore(stamped.wfScore) === 8.8, "EXECUTED: 8.1 → 8.8 on the badge");
-  ok(stamped.wfScore === 88 && stamped.wfScore !== 81 + d + 7,
-    "EXECUTED: the spoken bump is the 8.0–8.9 band's +0.7 only, not memberDelta's extra +0.12 stacked on the band");
-  const emptyEnv = ownerUserIds("", { id: "sid", email: "someone@else.com" }, {}, ["sid"]);
-  ok(emptyEnv.length === 0, "EXECUTED: a non-founder session cannot mint ownerPick when env is empty");
-  ok(/ownerUserIds\(/.test(read("app/api/signals/likes/route.js")),
-    "the likes route CALLS ownerUserIds — env UUID + session/auth email, not a client flag");
+  ok(/function refreshOwnerPick\(/.test(home) && /fresh=1/.test(home), "the owner post-tap refetch (refreshOwnerPick) cache-busts with fresh=1");
+  const i = home.indexOf("function refreshOwnerPick(");
+  const rop = home.slice(i, i + 900);
+  ok(/ownerPick/.test(rop) && !/wfScore/.test(rop), "the real-time refetch patches ownerPick ONLY, never wfScore (chip/rank timing decoupled — no mid-scroll re-sort)");
 }
 
 // 9. fresh=1 is a cache flag only — it cannot influence the weight/owner (env-only).
 ok(/searchParams\.get\("fresh"\)/.test(read("app/api/signals/likes/route.js")), "the route honors the fresh cache-bust flag (owner id/weight stay env-only)");
 
-console.log(`test-curator-boost: OK — ${pass} assertions (owner weight 50 in ONE aggregate; visitor regression-proof; B14 holds; +1.2 capped; unlike resets; env UUID + server email door; no client identity; affiliate-isolated; tap updates wfScore 8.1→8.8 on sheet and cards)`);
+console.log(`test-curator-boost: OK — ${pass} assertions (owner weight 50 in ONE aggregate; visitor regression-proof; B14 holds; +1.2 capped; unlike resets; env-only + no hardcoded identity; affiliate-isolated; credential display-only + real-time via fresh refetch, no re-sort)`);

@@ -1,495 +1,280 @@
-// app/ask/style.js — Wayfind's Chibi Elf date-invite world.
+// app/ask/style.js — the pixel world (v7.27).
 //
-// Styled around Wayfind's Chibi Elf mascot (Official Mascot Bible palette):
-// twilight-lavender sky (#1B1030 -> #5E2479) with Govee Neon Pink (#FF2A85),
-// Rosy Blush (#FF7597), Springs Cyan (#00F5D4), and Wayfind Gold (#FFD166)
-// accents, soft glowing aura portrait frame, and accessible pill controls.
+// Matched to the owner's reference capture, frame by frame: a magenta sky with
+// a dither at the top, three banks of chunky pixel cloud, a hot-pink skyline on
+// the horizon, crimson pixel type with a white outline, and a bevelled YES.
+//
+// This page does NOT look like the rest of Wayfind, and that is deliberate. It
+// is opened inside a private conversation by someone who has never heard of us,
+// at the one moment they are being asked a personal question. A dark product UI
+// with an orange CTA reads there as an advert interrupting something private.
+// Wayfind's mark appears once, at the end, after the yes — where it reads as
+// "somebody arranged this for you" rather than as a banner.
+//
+// NOTHING HERE IS AN IMAGE. Owner: "I don't want to use any AI generated image,
+// it looks fake." Every cloud, every sparkle, the skyline and the whole cast are
+// drawn — CSS boxes and SVG rects on a grid. That is also why the page opens
+// instantly in a text thread: the entire world is a few kilobytes of markup.
+//
+// Exported as a string so the page inlines it: one request, no stylesheet round
+// trip, because the whole thing must paint before the person decides to bother.
 export const ASK_CSS = `
-.wfx{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;
-  font-family:var(--wf-sans),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  background:
-    radial-gradient(circle at 50% 16%,rgba(255,117,151,.32),transparent 54%),
-    radial-gradient(circle at 84% 22%,rgba(0,245,212,.15),transparent 46%),
-    radial-gradient(circle at 16% 74%,rgba(255,42,133,.24),transparent 52%),
-    linear-gradient(180deg,#1B1030 0%,#2B174C 38%,#441D68 72%,#5E2479 100%)}
-.wfx *{box-sizing:border-box}
-.wfx button:focus-visible,.wfx a:focus-visible,.wfx input:focus-visible{
-  outline:3px solid #00F5D4;outline-offset:3px}
+@font-face{font-family:Pixelify;font-style:normal;font-weight:400;font-display:block;
+  src:url(/fonts/pixelify-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Pixelify;font-style:normal;font-weight:700;font-display:block;
+  src:url(/fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}
 
-.wfx-dither{position:absolute;left:0;right:0;top:0;height:38%;pointer-events:none;opacity:.45;
-  background-image:radial-gradient(circle,rgba(255,255,255,.28) 1px,transparent 1.5px),
-    radial-gradient(circle,rgba(255,209,102,.22) 1px,transparent 1.5px);
-  background-size:36px 36px,54px 54px;background-position:0 0,18px 18px;
+.wfx{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  font-family:Pixelify,ui-monospace,monospace;
+  background:linear-gradient(180deg,#E07AD0 0%,#DD66C2 34%,#DA51B0 62%,#D63C9E 100%)}
+.wfx *{box-sizing:border-box}
+
+/* The dither. The reference fades a checkerboard out of the top of the sky —
+   two pixels of a lighter magenta on a 8px grid, masked to the upper third. It
+   is what makes a flat CSS gradient read as a 16-bit sky instead of a gradient. */
+.wfx-dither{position:absolute;left:0;right:0;top:0;height:34%;pointer-events:none;opacity:.34;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.18) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.18) 75%),
+    linear-gradient(45deg,rgba(255,255,255,.18) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.18) 75%);
+  background-size:10px 10px;background-position:0 0,5px 5px;
   -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 100%);
   mask-image:linear-gradient(180deg,#000 0%,transparent 100%)}
 
+/* Clouds and skyline. Stepped boxes, never border-radius: a rounded cloud in a
+   pixel scene is the one thing that gives the whole illusion away. */
 .wfx-scene{position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none}
-.wfx-cloud{position:absolute;display:block;filter:blur(0.5px);pointer-events:none}
-.wfx-cloud i{position:absolute;display:block;border-radius:999px}
-.wfx-sky1 i{background:rgba(255,214,238,.16)}
-.wfx-sky2 i{background:rgba(213,194,255,.14)}
-.wfx-sky3 i{background:rgba(255,117,151,.12)}
-.wfx-ground{position:absolute;left:0;right:0;bottom:0;height:24%;
-  background:linear-gradient(180deg,rgba(255,42,133,.14) 0%,rgba(27,16,48,.55) 100%)}
-.wfx-skyline{position:absolute;left:0;right:0;bottom:22%;height:2px;
-  background:linear-gradient(90deg,transparent 0%,rgba(255,117,151,.35) 25%,rgba(0,245,212,.3) 50%,rgba(255,209,102,.35) 75%,transparent 100%)}
+.wfx-cloud{position:absolute;display:block}
+.wfx-cloud i{position:absolute;display:block}
+.wfx-sky1 i{background:#F6DCF0}.wfx-sky2 i{background:#F1CBE8}.wfx-sky3 i{background:#EAB8DF}
+.wfx-ground{position:absolute;left:0;right:0;bottom:0;height:26%;
+  background:linear-gradient(180deg,#DF4EA4 0%,#D63C97 100%)}
+.wfx-skyline{position:absolute;left:0;right:0;bottom:22%;height:26px;
+  background-image:repeating-linear-gradient(90deg,#C82E82 0 6px,transparent 6px 14px,#C82E82 14px 24px,transparent 24px 30px,#C82E82 30px 34px,transparent 34px 46px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 40%);mask-image:linear-gradient(180deg,transparent 0,#000 40%)}
 
-/* Four-pointed star sparkles */
+/* Sparkles are four-pointed pixel crosses, drawn with two bars. */
 .wfx-sparkle{position:absolute;width:14px;height:14px;pointer-events:none;
-  background:#FFD166;
-  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
-  animation:wfxTwinkle 2.2s ease-in-out infinite}
-.wfx-sparkle:nth-child(even){background:#00F5D4}
-.wfx-sparkle:nth-child(3n){background:#FF7597}
-@keyframes wfxTwinkle{0%,100%{transform:scale(.45) rotate(-8deg);opacity:.35}50%{transform:scale(1.08) rotate(8deg);opacity:.95}}
+  animation:wfxTwinkle 1.6s steps(3,end) infinite}
+.wfx-sparkle:before,.wfx-sparkle:after{content:"";position:absolute;background:#FBD9F2}
+.wfx-sparkle:before{left:5px;top:0;width:4px;height:14px}
+.wfx-sparkle:after{left:0;top:5px;width:14px;height:4px}
+@keyframes wfxTwinkle{0%,100%{transform:scale(.45);opacity:.35}50%{transform:scale(1);opacity:.95}}
 
-.wfx-heart{position:absolute;pointer-events:none;animation:wfxFloat 5.6s ease-in-out infinite;opacity:.92;
-  filter:drop-shadow(0 4px 10px rgba(255,42,133,.35))}
-@keyframes wfxFloat{0%{transform:translateY(0) scale(.85);opacity:0}
-  16%{opacity:.92}84%{opacity:.92}100%{transform:translateY(-290px) scale(1.08);opacity:0}}
+.wfx-heart{position:absolute;animation:wfxFloat 5s linear infinite;opacity:.95}
+@keyframes wfxFloat{0%{transform:translateY(0) scale(.9);opacity:0}
+  14%{opacity:.95}86%{opacity:.95}100%{transform:translateY(-300px) scale(1.05);opacity:0}}
 
-/* Single scroll authority inside fixed parent — scrollbar hidden so no ugly vertical bar splits the card */
-.wfx-stage{position:relative;z-index:3;width:100%;max-width:440px;padding:22px 20px 36px;
+/* ONE HEIGHT AUTHORITY, NOT TWO. This was max-height:100dvh inside a parent
+   that is position:fixed;inset:0. On iOS those are different numbers — the
+   fixed box is pinned while dvh tracks the toolbar collapsing as you scroll —
+   so the scroll container resized underneath the thumb mid-scroll and the
+   content jumped. 100% of the fixed parent is the same number all the way
+   down. overscroll-behavior stops the scroll chaining out to the page and
+   dragging the whole thing with it. */
+.wfx-stage{position:relative;z-index:3;width:100%;max-width:430px;padding:20px 20px 28px;
   display:flex;flex-direction:column;align-items:center;text-align:center;
-  max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-  scrollbar-width:none;-ms-overflow-style:none}
-.wfx-stage::-webkit-scrollbar{width:0;height:0;display:none}
+  max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 
-/* Hide the global bottom Santa dock on /ask so Santa lives right inside the invitation experience */
-.wf-sd,.wfp-so{display:none!important}
+/* THE FRAME. Two chunky pixel rings around a near-black plate, with a notched
+   corner on each side — the reference's frame, rebuilt in box-shadow so it
+   costs nothing and scales with the art. */
+.wfx-portrait{position:relative;display:flex;align-items:center;justify-content:center;
+  background:#140C18;image-rendering:pixelated;
+  box-shadow:0 0 0 5px #C0246A,0 0 0 10px #FFF3FB,0 0 0 15px #A8175A,0 16px 0 rgba(120,16,70,.32);
+  animation:wfxBob 2.2s steps(4,end) infinite}
+.wfx-portrait:before,.wfx-portrait:after{content:"";position:absolute;width:9px;height:9px;background:#E8459E}
+.wfx-portrait:before{left:-3px;top:-3px;box-shadow:calc(100% + 6px) 0 0 #E8459E}
+.wfx-portrait:after{left:-3px;bottom:-3px;box-shadow:calc(100% + 6px) 0 0 #E8459E}
+@keyframes wfxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 
-/* Multi-ring glowing Elf hero medallion stage */
-.wfx-portrait{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  border-radius:48px;
-  background:
-    radial-gradient(circle at 50% 38%,rgba(255,140,175,.46),rgba(196,162,255,.26) 54%,rgba(24,14,44,.9) 100%);
-  border:2.5px solid rgba(255,255,255,.42);
-  box-shadow:
-    0 22px 54px rgba(10,4,24,.58),
-    0 0 0 7px rgba(255,117,151,.18),
-    0 0 36px rgba(255,117,151,.28),
-    inset 0 2px 0 rgba(255,255,255,.45);
-  animation:wfxBob 2.4s ease-in-out infinite}
-.wfx-portrait:before,.wfx-portrait:after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;
-  background:#FFD166;
-  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
-  animation:wfcStarWink 1.4s ease-in-out infinite}
-.wfx-portrait:before{right:10px;top:10px}
-.wfx-portrait:after{left:10px;bottom:10px;background:#00F5D4;animation-delay:.5s}
-@keyframes wfxBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.018)}}
+/* TYPE. Crimson with a hard white outline and a deep shadow under it — the
+   reference's exact treatment. The outline is four offsets rather than a blur,
+   because a blurred pixel letter is a smudge. */
+.wfx-h1{margin:26px 0 0;font-weight:700;line-height:1.3;color:#5E0A2C;letter-spacing:2px;
+  font-size:clamp(27px,7.6vw,35px);
+  text-shadow:3px 0 0 #FFF6FB,-3px 0 0 #FFF6FB,0 3px 0 #FFF6FB,0 -3px 0 #FFF6FB,
+    3px 3px 0 #FFF6FB,-3px 3px 0 #FFF6FB,3px -3px 0 #FFF6FB,-3px -3px 0 #FFF6FB,
+    0 8px 0 rgba(94,10,44,.34);
+  animation:wfxPop .38s steps(4,end)}
+@keyframes wfxPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
 
-.wfx-h1{margin:20px 0 0;font-weight:850;line-height:1.18;color:#FFFFFF;letter-spacing:-.02em;
-  font-size:clamp(26px,7vw,35px);max-width:100%;overflow-wrap:anywhere;
-  text-shadow:0 4px 18px rgba(15,6,32,.55);
-  animation:wfxPop .34s cubic-bezier(.2,1.4,.3,1)}
-@keyframes wfxPop{0%{transform:scale(.86);opacity:0}100%{transform:scale(1);opacity:1}}
+.wfx-sub{margin:14px 0 0;color:#FFF6FB;font-size:16px;letter-spacing:1px;
+  text-shadow:0 2px 0 #7E1038,2px 0 0 rgba(94,10,44,.45),-2px 0 0 rgba(94,10,44,.45)}
 
-.wfx-sub{margin:10px 0 0;color:#F5E6FF;font-size:15.5px;font-weight:650;letter-spacing:.01em;line-height:1.45;
-  max-width:100%;overflow-wrap:anywhere;
-  text-shadow:0 2px 10px rgba(15,6,32,.45)}
+.wfx-row{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:26px;min-height:108px}
 
-.wfx-plan-preview{width:100%;max-width:368px;margin-top:14px;padding:12px 16px;border-radius:18px;
-  background:rgba(24,14,44,.78);backdrop-filter:blur(12px);
-  border:1.5px solid rgba(255,255,255,.24);color:#F5E6FF;
-  font-size:14.5px;font-weight:650;line-height:1.5;text-align:center;
-  overflow-wrap:anywhere;box-shadow:0 10px 26px rgba(12,5,26,.36)}
-.wfx-plan-preview strong{color:#FFD166;font-weight:800}
-.wfx-plan-note{margin-top:5px;color:#D5C2FF;font-size:13.5px;font-weight:600;font-style:italic}
+/* THE YES. Bevelled and notched at the corners like a 16-bit menu button, and
+   it grows with REAL LAYOUT — font-size and padding, not transform:scale().
+   scale() does not reflow, so at the second No it grew straight over the top of
+   the No button and the person could no longer press the thing they were
+   reaching for, which turns a joke into a trick. */
+.wfx-yes{position:relative;border:0;cursor:pointer;font-family:inherit;font-weight:700;color:#FFFFFF;
+  background:#E8236E;letter-spacing:2px;
+  padding:calc(14px * var(--s,1)) calc(30px * var(--s,1));
+  font-size:calc(26px * var(--s,1));
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),
+    calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
+  box-shadow:inset 0 0 0 5px #FFF6FB,inset 0 0 0 9px #C0165A,0 8px 0 #8E0F3E;
+  text-shadow:0 3px 0 rgba(120,10,55,.55);
+  transition:font-size .3s steps(5,end),padding .3s steps(5,end)}
+.wfx-yes:active{transform:translateY(4px)}
+.wfx-no{border:0;cursor:pointer;font-family:inherit;font-weight:400;color:#B01F4A;background:#FFF6FB;
+  padding:calc(9px * var(--n,1)) calc(18px * var(--n,1));font-size:calc(16px * var(--n,1));
+  box-shadow:inset 0 0 0 3px #E27BB8,0 5px 0 rgba(140,20,70,.3);
+  transition:font-size .3s steps(5,end),padding .3s steps(5,end)}
+.wfx-plea{margin-top:18px;color:#FFF6FB;font-size:16px;letter-spacing:.8px;min-height:22px;
+  text-shadow:0 2px 0 #7E1038,2px 0 0 rgba(94,10,44,.45),-2px 0 0 rgba(94,10,44,.45);
+  animation:wfxPop .24s steps(3,end)}
 
-.wfx-alert{width:100%;max-width:368px;margin-top:12px;padding:11px 15px;border-radius:15px;
-  background:rgba(255,209,102,.15);border:1.5px solid rgba(255,209,102,.52);
-  color:#FFE8A3;font-size:13.5px;font-weight:650;line-height:1.45;text-align:center}
-
-.wfx-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;min-height:64px;flex-wrap:wrap;width:100%}
-
-/* Growing YES and shrinking No — layout-driven so YES expands naturally without overlapping No */
-.wfx-yes{position:relative;border:2.5px solid #FFFFFF;cursor:pointer;font-family:inherit;font-weight:850;color:#FFFFFF;
-  background:linear-gradient(135deg,#FF2A85 0%,#FF5E9E 100%);
-  letter-spacing:.04em;border-radius:999px;
-  padding:calc(14px * var(--s,1)) calc(32px * var(--s,1));
-  font-size:calc(20px * var(--s,1));
-  box-shadow:0 6px 0 #9E1152,0 14px 32px rgba(255,42,133,.52),inset 0 2px 0 rgba(255,255,255,.45);
-  text-shadow:0 2px 4px rgba(120,10,55,.45);
-  animation:wfxYesPulse 1.5s ease-in-out infinite;
-  transition:padding .22s cubic-bezier(.2,1.4,.3,1),font-size .22s cubic-bezier(.2,1.4,.3,1),transform .12s ease,filter .15s ease}
-.wfx-yes:hover{filter:brightness(1.08)}
-.wfx-yes:active{transform:translateY(3px)}
-@keyframes wfxYesPulse{0%,100%{box-shadow:0 6px 0 #9E1152,0 14px 32px rgba(255,42,133,.48),inset 0 2px 0 rgba(255,255,255,.45)}
-  50%{box-shadow:0 6px 0 #9E1152,0 18px 42px rgba(255,42,133,.74),0 0 0 5px rgba(255,209,102,.22),inset 0 2px 0 rgba(255,255,255,.55)}}
-
-.wfx-no{border:2px solid rgba(255,228,242,.55);cursor:pointer;font-family:inherit;font-weight:800;
-  color:#FFFFFF;background:rgba(26,15,46,.74);backdrop-filter:blur(10px);
-  border-radius:999px;
-  padding:calc(12px * var(--n,1)) calc(24px * var(--n,1));
-  font-size:calc(17px * var(--n,1));
-  box-shadow:0 6px 18px rgba(15,6,32,.34);
-  transition:padding .22s cubic-bezier(.2,1.4,.3,1),font-size .22s cubic-bezier(.2,1.4,.3,1),transform .12s ease,background .15s ease,border-color .15s ease}
-.wfx-no:hover{background:rgba(44,26,74,.88);border-color:#FFFFFF}
-.wfx-no:active{transform:translateY(2px)}
-
-/* Witty comic speech bubble above the Elf when No is pressed */
-.wfx-bubble{position:relative;margin:0 0 10px;padding:7px 14px;border-radius:999px;
-  background:#FFFFFF;color:#23143B;font-size:13px;font-weight:850;letter-spacing:.01em;
-  border:2.5px solid #23143B;
-  box-shadow:0 6px 18px rgba(12,5,26,.42),0 0 0 3px rgba(255,42,133,.28);
-  animation:wfxPop .26s cubic-bezier(.2,1.4,.3,1)}
-.wfx-bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;
-  width:10px;height:10px;background:#FFFFFF;border-right:2.5px solid #23143B;border-bottom:2.5px solid #23143B;
-  transform:rotate(45deg)}
-
-.wfx-plea{margin-top:12px;color:#FFD166;font-size:15px;font-weight:750;letter-spacing:.01em;min-height:22px;
-  text-shadow:0 2px 10px rgba(15,6,32,.55);
-  animation:wfxPop .24s cubic-bezier(.2,1.4,.3,1)}
-
-.wfx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:20px}
-.wfx-chip{border:1.5px solid rgba(255,255,255,.22);cursor:pointer;font-family:inherit;font-weight:750;
-  color:#FFFFFF;background:rgba(26,15,46,.72);backdrop-filter:blur(12px);
-  border-radius:18px;padding:14px 10px;font-size:15px;letter-spacing:.01em;line-height:1.3;min-height:58px;
+.wfx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:24px}
+/* COLUMN, NOT ROW. The chip was display:flex with the default row direction,
+   which turns the "their idea" tag from a block underneath the label into a
+   flex ITEM beside it — the sender's suggestion rendered as "DinnerTHEIR IDEA",
+   two typefaces jammed together on the one chip that has to read as chosen. */
+.wfx-chip{border:0;cursor:pointer;font-family:inherit;font-weight:400;color:#6E0B33;background:#FFF6FB;
+  padding:14px 8px;font-size:14px;letter-spacing:1px;line-height:1.3;min-height:54px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  box-shadow:0 8px 20px rgba(12,5,26,.32);
-  transition:transform .12s ease,border-color .15s ease,background .15s ease}
-.wfx-chip:active{transform:translateY(2px)}
-.wfx-chip:hover{border-color:rgba(255,117,151,.65);background:rgba(40,22,68,.84)}
-.wfx-chip[aria-pressed="true"]{background:linear-gradient(135deg,#FF2A85 0%,#FF5E9E 100%);color:#FFFFFF;
-  border-color:#FFFFFF;
-  box-shadow:0 5px 0 #9E1152,0 12px 26px rgba(255,42,133,.42)}
+  box-shadow:inset 0 0 0 4px #E8236E,0 5px 0 rgba(140,20,70,.3);
+  transition:transform .1s steps(2,end)}
+.wfx-chip:active{transform:translateY(3px)}
+.wfx-chip[aria-pressed="true"]{background:#E8236E;color:#FFF6FB;
+  box-shadow:inset 0 0 0 4px #FFF6FB,inset 0 0 0 7px #C0165A,0 5px 0 #8E0F3E}
 
-.wfx-tag{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:999px;
-  font-size:10px;font-weight:800;letter-spacing:.06em;color:#0A0A0B;background:#00F5D4;
+.wfx-tag{display:block;margin-top:4px;font-size:10px;letter-spacing:1px;color:#E8236E;
   text-transform:uppercase}
-.wfx-chip[aria-pressed="true"] .wfx-tag{background:#FFD166;color:#1E1233}
+.wfx-chip[aria-pressed="true"] .wfx-tag{color:#FFD9EC}
 
-.wfx-cal{width:100%;margin-top:16px;background:rgba(24,14,44,.82);backdrop-filter:blur(14px);
-  border:1.5px solid rgba(255,255,255,.22);border-radius:22px;padding:16px 14px 18px;
-  box-shadow:0 14px 34px rgba(12,5,26,.42)}
+.wfx-cal{width:100%;margin-top:20px;background:#FFF6FB;padding:14px 12px 16px;
+  box-shadow:inset 0 0 0 4px #E8236E,0 8px 0 rgba(140,20,70,.3)}
 .wfx-calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;
-  color:#FFFFFF;font-weight:800;font-size:16px;letter-spacing:.01em}
-.wfx-calnav{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#FFFFFF;
-  border-radius:999px;font-family:inherit;font-size:16px;font-weight:800;
-  cursor:pointer;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+  color:#6E0B33;font-weight:700;font-size:16px;letter-spacing:1px}
+.wfx-calnav{border:0;background:transparent;color:#B01F4A;font-family:inherit;font-size:20px;
+  cursor:pointer;padding:0 12px;line-height:1}
 .wfx-calnav[disabled]{opacity:.25;cursor:default}
-.wfx-caldays,.wfx-calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.wfx-caldays div{color:#D5C2FF;font-size:11.5px;font-weight:750;padding-bottom:4px}
-.wfx-day{border:1px solid transparent;background:rgba(255,255,255,.08);color:#FFFFFF;
-  border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;
-  padding:9px 0;cursor:pointer;transition:all .14s ease}
-.wfx-day:hover:not([disabled]){border-color:rgba(255,117,151,.6);background:rgba(255,255,255,.15)}
-.wfx-day[disabled]{background:transparent;color:rgba(213,194,255,.28);cursor:default}
-.wfx-day[aria-pressed="true"]{background:linear-gradient(135deg,#FF2A85 0%,#FF5E9E 100%);
-  color:#FFFFFF;border-color:#FFFFFF;box-shadow:0 4px 12px rgba(255,42,133,.45)}
+.wfx-caldays,.wfx-calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wfx-caldays div{color:#C4658F;font-size:11px;padding-bottom:4px}
+.wfx-day{border:0;background:#FBE6F3;color:#5E0A2C;font-family:inherit;font-size:14px;
+  padding:8px 0;cursor:pointer}
+.wfx-day[disabled]{background:transparent;color:#DCA9C6;cursor:default}
+.wfx-day[aria-pressed="true"]{background:#E8236E;color:#FFF6FB;box-shadow:inset 0 0 0 2px #FFF6FB}
 
-.wfx-field{display:block;width:100%;margin-top:12px;padding:13px 16px;font-family:inherit;
-  font-size:16px;font-weight:650;color:#FFFFFF;background:rgba(24,14,44,.78);
-  border:1.5px solid rgba(255,255,255,.24);border-radius:16px;outline:none;
-  box-shadow:0 6px 18px rgba(12,5,26,.28)}
-.wfx-field::placeholder{color:rgba(213,194,255,.68)}
-.wfx-field:focus{border-color:#FF7597;box-shadow:0 0 0 3px rgba(255,117,151,.25)}
+.wfx-field{display:block;width:100%;margin-top:12px;padding:13px 14px;font-family:inherit;
+  font-size:16px;letter-spacing:.5px;color:#5E0A2C;background:#FFF6FB;border:0;outline:none;
+  box-shadow:inset 0 0 0 4px #E8236E}
+.wfx-field::placeholder{color:#C4658F}
+.wfx-field:focus{box-shadow:inset 0 0 0 4px #B01F4A}
 
-.wfx-go{width:100%;margin-top:16px;border:2px solid #FFFFFF;cursor:pointer;font-family:inherit;font-weight:850;color:#FFFFFF;
-  background:linear-gradient(135deg,#FF2A85 0%,#FF5E9E 100%);
-  border-radius:999px;min-height:50px;padding:13px 24px;font-size:16px;letter-spacing:.04em;
-  box-shadow:0 5px 0 #9E1152,0 12px 28px rgba(255,42,133,.42)}
-.wfx-go[disabled]{background:rgba(255,255,255,.14);color:rgba(255,255,255,.45);
-  border-color:rgba(255,255,255,.18);box-shadow:none;cursor:default}
-.wfx-go2{margin-top:12px;background:rgba(255,255,255,.12);color:#FFFFFF;
-  border:1.5px solid rgba(255,255,255,.32);box-shadow:0 6px 18px rgba(12,5,26,.32)}
+.wfx-go{margin-top:22px;border:0;cursor:pointer;font-family:inherit;font-weight:700;color:#FFFFFF;
+  background:#E8236E;padding:14px 28px;font-size:19px;letter-spacing:2px;
+  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),
+    calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+  box-shadow:inset 0 0 0 4px #FFF6FB,inset 0 0 0 7px #C0165A,0 7px 0 #8E0F3E}
+.wfx-go[disabled]{background:#C88BB0;box-shadow:inset 0 0 0 4px #FFF6FB,inset 0 0 0 7px #A87696,0 7px 0 #8E6480;cursor:default}
+.wfx-go2{margin-top:12px;background:#FFF6FB;color:#B01F4A;
+  box-shadow:inset 0 0 0 4px #E8236E,0 7px 0 rgba(140,20,70,.35)}
 
-.wfx-pivots{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-width:380px;margin-top:14px;
-  animation:wfxPop .26s cubic-bezier(.2,1.4,.3,1)}
-.wfx-pivot-btn{border:1.5px solid rgba(255,255,255,.32);cursor:pointer;font-family:inherit;font-weight:750;
-  color:#F5E6FF;background:rgba(26,15,46,.82);backdrop-filter:blur(10px);
-  border-radius:999px;min-height:44px;padding:10px 16px;font-size:14px;letter-spacing:.01em;
-  box-shadow:0 6px 16px rgba(12,5,26,.34);transition:transform .12s ease,border-color .15s ease,background .15s ease}
-.wfx-pivot-btn:hover{border-color:#00F5D4;background:rgba(44,26,74,.92);color:#FFFFFF}
-.wfx-pivot-btn:active{transform:translateY(2px)}
-.wfx-pivot-decline{border-color:rgba(255,117,151,.42);color:#FFD6E7}
+.wfx-quiet{margin-top:18px;border:0;background:transparent;color:#FFF6FB;font-family:inherit;
+  font-size:15px;letter-spacing:.6px;cursor:pointer;text-decoration:underline;
+  text-shadow:0 2px 0 #7E1038}
 
-.wfx-toolkit{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:12px}
-.wfx-tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  border:1.5px solid rgba(255,255,255,.24);cursor:pointer;font-family:inherit;font-weight:750;
-  color:#FFFFFF;background:rgba(26,15,46,.78);backdrop-filter:blur(10px);
-  border-radius:14px;min-height:42px;padding:8px 10px;font-size:13px;line-height:1.25;
-  text-decoration:none;text-align:center;box-shadow:0 6px 16px rgba(12,5,26,.3);
-  transition:transform .12s ease,border-color .15s ease,background .15s ease}
-.wfx-tool-btn:hover{border-color:#00F5D4;background:rgba(40,22,68,.9)}
-.wfx-tool-btn:active{transform:translateY(2px)}
-.wfx-tool-btn-full{grid-column:1 / -1}
-.wfx-tool-saved{border-color:#00F5D4;background:rgba(0,245,212,.16);color:#00F5D4}
+.wfx-card{width:100%;margin-top:22px;background:#FFF6FB;padding:16px 18px;color:#5E0A2C;
+  font-size:15px;line-height:1.9;letter-spacing:.6px;text-align:left;
+  box-shadow:inset 0 0 0 4px #E8236E,0 8px 0 rgba(140,20,70,.3)}
+.wfx-card b{color:#C0165A;font-weight:700}
 
-.wfx-quiet{display:inline-block;margin-top:12px;border:0;background:transparent;color:#FFD166;font-family:inherit;
-  font-size:14.5px;font-weight:750;letter-spacing:.01em;cursor:pointer;text-decoration:underline;
-  text-underline-offset:4px;text-shadow:0 2px 8px rgba(12,5,26,.5)}
+.wfx-mark{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:8px;
+  color:#FFF0F8;font-size:13px;letter-spacing:1.4px;text-shadow:0 2px 0 #7E1038}
 
-/* Unified luxury plan card — one cohesive surface for the plan, Santa call status, and smart spot/day/vibe switcher */
-.wfx-card{width:100%;margin-top:12px;background:rgba(18,11,34,.88);backdrop-filter:blur(16px);
-  border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:13px 15px;color:#F5E6FF;
-  font-size:14px;font-weight:600;line-height:1.45;text-align:left;overflow-wrap:anywhere;
-  box-shadow:0 16px 38px rgba(8,3,20,.52),inset 0 1px 0 rgba(255,255,255,.14)}
-.wfx-card b{color:#FFD166;font-weight:800}
-.wfx-card-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
-  border-bottom:1px solid rgba(255,255,255,.08)}
-.wfx-card-row:last-child{border-bottom:0;padding-bottom:2px}
-.wfx-card-row:first-child{padding-top:2px}
-.wfx-row-meta{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.wfx-row-k{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#B8A1E3}
-.wfx-row-v{font-size:14.5px;font-weight:750;color:#FFFFFF;line-height:1.3}
-.wfx-row-sub{font-size:12px;font-weight:600;color:#D5C2FF}
-.wfx-edit-pill{flex-shrink:0;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
-  color:#F5E6FF;border-radius:999px;padding:5px 12px;font-family:inherit;font-size:12px;font-weight:750;
-  cursor:pointer;letter-spacing:.01em;transition:all .14s ease}
-.wfx-edit-pill:hover,.wfx-edit-pill[aria-pressed="true"]{background:rgba(0,245,212,.18);color:#00F5D4;border-color:rgba(0,245,212,.55)}
-
-/* ── WAYFIND SANTA AI DATE CONCIERGE & SMART SPOT RECOMMENDER ─────────── */
-.wfx-santa-box{width:100%;margin-top:10px;border-radius:18px;padding:11px 13px;
-  background:rgba(24,14,44,.86);backdrop-filter:blur(14px);
-  border:1px solid rgba(255,209,102,.32);
-  box-shadow:0 12px 28px rgba(8,3,20,.42),inset 0 1px 0 rgba(255,255,255,.12);
-  text-align:left}
-.wfx-santa-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.wfx-santa-head-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-.wfx-santa-ava{position:relative;flex-shrink:0;width:42px;height:42px;border-radius:13px;
-  background:radial-gradient(circle at 50% 35%,rgba(255,107,107,.32),rgba(36,18,62,.92));
-  border:1px solid rgba(255,209,102,.5);display:flex;align-items:center;justify-content:center;
-  overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.3)}
-.wfx-santa-badge{display:inline-flex;align-items:center;gap:4px;
-  color:#FFD166;font-size:10.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
-.wfx-santa-msg{margin-top:1px;color:#F5E6FF;font-size:12.5px;font-weight:650;line-height:1.3}
-.wfx-santa-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
-.wfx-santa-tab{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
-  color:#F5E6FF;border-radius:11px;padding:7px 8px;font-family:inherit;font-size:12px;font-weight:750;
-  cursor:pointer;transition:all .14s ease;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wfx-santa-tab:hover,.wfx-santa-tab[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.18);color:#FFFFFF}
-
-/* Smart Spot Suggestions List inside Santa AI */
-.wfx-spot-panel{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.1)}
-.wfx-spot-caption{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#FFD166;margin-bottom:6px}
-.wfx-spot-list{display:flex;flex-direction:column;gap:6px}
-.wfx-spot-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
-  padding:8px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
-  background:rgba(255,255,255,.05);color:#FFFFFF;font-family:inherit;text-align:left;cursor:pointer;
-  transition:all .14s ease}
-.wfx-spot-item:hover,.wfx-spot-item[aria-pressed="true"]{border-color:#00F5D4;background:rgba(0,245,212,.12)}
-.wfx-spot-name{font-size:13.5px;font-weight:800;color:#FFFFFF;line-height:1.25}
-.wfx-spot-hook{font-size:11.5px;font-weight:600;color:#D5C2FF;line-height:1.25;margin-top:1px}
-.wfx-spot-pick{flex-shrink:0;font-size:11.5px;font-weight:850;color:#00F5D4;padding:3px 9px;
-  border-radius:999px;background:rgba(0,245,212,.14);border:1px solid rgba(0,245,212,.4)}
-
-.wfx-santa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.wfx-santa-chip{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
-  color:#F5E6FF;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:12px;font-weight:750;
-  cursor:pointer;transition:all .14s ease;text-align:center}
-.wfx-santa-chip:hover,.wfx-santa-chip[aria-pressed="true"]{border-color:#FFD166;background:rgba(255,209,102,.2);color:#FFFFFF}
-.wfx-santa-input-row{display:flex;gap:6px;margin-top:8px}
-.wfx-santa-input{flex:1;min-width:0;padding:8px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.22);
-  background:rgba(12,7,24,.88);color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:650;outline:none}
-.wfx-santa-input::placeholder{color:rgba(213,194,255,.55)}
-.wfx-santa-input:focus{border-color:#FFD166}
-.wfx-santa-send{flex-shrink:0;border:1px solid #FFD166;background:linear-gradient(135deg,#E8343F 0%,#FF6B6B 100%);
-  color:#FFFFFF;border-radius:10px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:850;
-  cursor:pointer;letter-spacing:.02em}
-
-/* Warm Comic Speech Bubble above the Santa & Elf Phone-Call Theatre Stage */
-.wfx-santa-bubble{position:relative;max-width:360px;margin:0 0 12px;padding:10px 16px;
-  border-radius:20px;background:#FFF8FF;border:3px solid #23143B;
-  color:#23143B;font-size:13.5px;font-weight:800;line-height:1.38;text-align:center;
-  box-shadow:0 10px 26px rgba(15,6,32,.48),0 0 0 4px rgba(255,209,102,.32);
-  animation:wfxBubblePop .34s cubic-bezier(.22,1.5,.36,1)}
-.wfx-santa-bubble:after{content:"";position:absolute;left:50%;bottom:-10px;width:14px;height:14px;
-  background:#FFF8FF;border-right:3px solid #23143B;border-bottom:3px solid #23143B;
-  transform:translateX(-50%) rotate(45deg)}
-.wfx-santa-bubble b{color:#D81B60;font-weight:900}
-.wfx-santa-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;margin-bottom:4px;
-  border-radius:999px;background:#FFE8A3;border:1.5px solid #23143B;
-  color:#23143B;font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
-
-.wfx-mark{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;
-  color:#D5C2FF;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-shadow:0 2px 8px rgba(12,5,26,.5)}
-
+/* THE BURST. Pressing YES is the whole point of the page, and until now it was
+   the least eventful tap on it — the frame simply changed. Fourteen hearts fly
+   out of the button. It costs nothing, it lasts 700ms, and it is the moment
+   people screenshot. Each heart gets its angle and distance from a custom
+   property so one keyframe serves all of them. */
 .wfx-burst{position:fixed;left:0;top:0;width:0;height:0;z-index:99999;pointer-events:none}
 .wfx-burst i{position:absolute;left:0;top:0;display:block;
-  animation:wfxBurst .75s cubic-bezier(.16,.9,.36,1) forwards}
+  animation:wfxBurst .72s cubic-bezier(.16,.9,.36,1) forwards}
 @keyframes wfxBurst{
   0%{transform:translate(-50%,-50%) rotate(0) scale(.4);opacity:0}
   18%{opacity:1}
-  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(1.08);opacity:0}}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(1);opacity:0}}
 
-/* ── ELF MOTION RHYTHMS & ARTICULATED SUB-PARTS ────────────────────────── */
-.wfc{overflow:visible;transform-origin:50% 88%}
-.wfc-hop{animation:wfcHop .72s cubic-bezier(.34,1.56,.64,1) infinite}
-.wfc-bounce{animation:wfcBounce .54s cubic-bezier(.34,1.56,.64,1) infinite}
-.wfc-wobble{animation:wfcWobble .62s ease-in-out infinite}
-.wfc-shiver{animation:wfcShiver .15s ease-in-out infinite}
-.wfc-slump{animation:wfcSlump .95s ease-in-out infinite}
-.wfc-tremble{animation:wfcTremble .13s ease-in-out infinite}
-@keyframes wfcHop{
-  0%,100%{transform:translateY(0) scale(1.03,.97)}
-  45%{transform:translateY(-9%) scale(.97,1.05) rotate(-1.5deg)}
-  75%{transform:translateY(-2%) scale(1.01,.99) rotate(1.5deg)}}
-@keyframes wfcBounce{
-  0%,100%{transform:translateY(0) scale(1.05,.95)}
-  48%{transform:translateY(-12%) scale(.95,1.07)}}
-@keyframes wfcWobble{
-  0%,100%{transform:rotate(-5deg) translateY(0)}
-  50%{transform:rotate(5deg) translateY(-4%)}}
-@keyframes wfcShiver{
-  0%,100%{transform:translateX(-2.4%) rotate(-1.5deg)}
-  50%{transform:translateX(2.4%) rotate(1.5deg)}}
-@keyframes wfcSlump{
-  0%,100%{transform:translateY(3%) scale(1.03,.96) rotate(-2deg)}
-  50%{transform:translateY(8%) scale(1.06,.93) rotate(2deg)}}
-@keyframes wfcTremble{
-  0%,100%{transform:translate(-2%,3%) scale(1.02,.97)}
-  50%{transform:translate(2%,3%) scale(.98,1.02)}}
+/* ── THE CAST ─────────────────────────────────────────────────────────────
+   Fast and looping, per the owner. Sub-second cycles on purpose: at 1.5s a
+   kawaii idle reads as a slow shrug, and this page has about two seconds to be
+   charming before the person decides whether to answer. steps() rather than
+   ease, because pixel art that eases between frames looks like smooth vector
+   art wearing a costume.
 
-/* Articulated bell, ears, arms, star-wink, pleading hands, held props, and Santa phone */
-.wfc-bell{animation:wfcBellSwing .68s ease-in-out infinite}
-.wfc-earL{animation:wfcEarL .72s ease-in-out infinite}
-.wfc-earR{animation:wfcEarR .72s ease-in-out infinite}
-.wfc-armL{animation:wfcArmL .68s ease-in-out infinite}
-.wfc-armR{animation:wfcArmR .68s ease-in-out infinite}
-.wfc-starwink{animation:wfcStarWink .9s ease-in-out infinite}
-.wfc-plead-hands{animation:wfcPlead .42s ease-in-out infinite}
-.wfc-prop-pop{animation:wfcPropBounce .65s cubic-bezier(.34,1.56,.64,1) infinite}
-.wfc-santa-phone{animation:wfcPhoneRock .48s ease-in-out infinite}
-.wfc-phone-wave1{animation:wfcWavePulse .8s ease-out infinite}
-.wfc-phone-wave2{animation:wfcWavePulse .8s ease-out .25s infinite}
+   One rhythm per rung. They are all fast, but not the SAME fast — hopeful hops,
+   worried wobbles, crying trembles, heartbroken slumps. Reusing one loop across
+   six moods is how a mood ladder turns back into a single drawing. */
+.wfc{overflow:visible;transform-origin:50% 92%;image-rendering:pixelated}
+.wfc-hop{animation:wfcHop .5s steps(4,end) infinite}
+.wfc-bounce{animation:wfcHop .36s steps(4,end) infinite}
+.wfc-wobble{animation:wfcWobble .44s steps(4,end) infinite}
+.wfc-shiver{animation:wfcShiver .12s steps(2,end) infinite}
+.wfc-slump{animation:wfcSlump .8s steps(4,end) infinite}
+.wfc-tremble{animation:wfcTremble .1s steps(2,end) infinite}
+@keyframes wfcHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8%)}}
+@keyframes wfcWobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes wfcShiver{0%,100%{transform:translateX(-1.4%)}50%{transform:translateX(1.4%)}}
+@keyframes wfcSlump{0%,100%{transform:translateY(3%)}50%{transform:translateY(6%)}}
+@keyframes wfcTremble{0%,100%{transform:translate(-1%,3%)}50%{transform:translate(1%,3%)}}
 
-/* Expressive facial sub-parts & special effects (eye catchlights, brows, tear pools, waterfalls, mouths, boots, shades) */
-.wfc-blush{animation:wfcBlushPulse 1.6s ease-in-out infinite}
-.wfc-browL{transform-box:fill-box;transform-origin:center;animation:wfcBrowL 1.1s ease-in-out infinite}
-.wfc-browR{transform-box:fill-box;transform-origin:center;animation:wfcBrowR 1.1s ease-in-out infinite}
-.wfc-mood-worried .wfc-browL,.wfc-mood-teary .wfc-browL,.wfc-mood-crying .wfc-browL,
-.wfc-mood-heartbroken .wfc-browL,.wfc-mood-curled .wfc-browL{animation:wfcBrowQuiver .36s ease-in-out infinite}
-.wfc-mood-worried .wfc-browR,.wfc-mood-teary .wfc-browR,.wfc-mood-crying .wfc-browR,
-.wfc-mood-heartbroken .wfc-browR,.wfc-mood-curled .wfc-browR{animation:wfcBrowQuiver .36s ease-in-out .18s infinite}
-.wfc-eye-shine{transform-box:fill-box;transform-origin:center;animation:wfcEyeShimmer .75s ease-in-out infinite}
-.wfc-mood-teary .wfc-eye-shine,.wfc-mood-heartbroken .wfc-eye-shine,.wfc-mood-curled .wfc-eye-shine{
-  animation:wfcEyeQuiver .28s ease-in-out infinite}
-.wfc-tear-pool{transform-box:fill-box;transform-origin:50% 100%;animation:wfcTearWell .82s ease-in-out infinite}
-.wfc-stream{stroke-dasharray:8 6;animation:wfcWaterfall .42s linear infinite}
-.wfc-splashL{transform-box:fill-box;transform-origin:100% 50%;animation:wfcSplashL .52s ease-out infinite}
-.wfc-splashR{transform-box:fill-box;transform-origin:0% 50%;animation:wfcSplashR .52s ease-out .15s infinite}
-.wfc-mouth-joy{transform-box:fill-box;transform-origin:50% 20%;animation:wfcMouthJoy .64s ease-in-out infinite}
-.wfc-mouth-gasp{transform-box:fill-box;transform-origin:center;animation:wfcMouthGasp .55s ease-in-out infinite}
-.wfc-mouth-quiver{transform-box:fill-box;transform-origin:center;animation:wfcMouthQuiver .26s ease-in-out infinite}
-.wfc-mouth-wail{transform-box:fill-box;transform-origin:50% 40%;animation:wfcMouthWail .38s ease-in-out infinite}
-.wfc-bootL{animation:wfcBootL .68s ease-in-out infinite}
-.wfc-bootR{animation:wfcBootR .68s ease-in-out .34s infinite}
-.wfc-mood-crying .wfc-bootL,.wfc-mood-teary .wfc-bootL{animation:wfcBootKickL .28s ease-in-out infinite}
-.wfc-mood-crying .wfc-bootR,.wfc-mood-teary .wfc-bootR{animation:wfcBootKickR .28s ease-in-out .14s infinite}
-.wfc-shades{transform-box:fill-box;transform-origin:center;animation:wfcShadesBounce 1.2s ease-in-out infinite}
-.wfc-fx-shock{transform-box:fill-box;transform-origin:0% 100%;animation:wfcShockPulse .48s ease-in-out infinite}
+.wfc-xheart{animation:wfcPulse .4s steps(3,end) infinite}
+.wfc-xsweat{animation:wfcSweat .66s steps(5,end) infinite}
+.wfc-xbreak{animation:wfcBreak .7s steps(3,end) infinite}
+.wfc-tear1{animation:wfcDrop .56s steps(6,end) infinite}
+.wfc-tear2{animation:wfcDrop .56s steps(6,end) .28s infinite}
+@keyframes wfcPulse{0%,100%{transform:scale(.82)}50%{transform:scale(1.2)}}
+@keyframes wfcDrop{0%{transform:translateY(0);opacity:0}18%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+@keyframes wfcSweat{0%{transform:translateY(0);opacity:0}28%{opacity:1}100%{transform:translateY(13px);opacity:0}}
+@keyframes wfcBreak{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 
-@keyframes wfcBlushPulse{0%,100%{opacity:.78}50%{opacity:1}}
-@keyframes wfcBrowL{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2px) rotate(-4deg)}}
-@keyframes wfcBrowR{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2px) rotate(4deg)}}
-@keyframes wfcBrowQuiver{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1.8px) rotate(3deg)}}
-@keyframes wfcEyeShimmer{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-@keyframes wfcEyeQuiver{0%,100%{transform:translate(-.7px,-.5px) scale(.96)}50%{transform:translate(.8px,.6px) scale(1.14)}}
-@keyframes wfcTearWell{0%,100%{transform:scaleY(.88) translateY(0);opacity:.82}50%{transform:scaleY(1.24) translateY(-1px);opacity:1}}
-@keyframes wfcWaterfall{0%{stroke-dashoffset:0}100%{stroke-dashoffset:-28}}
-@keyframes wfcSplashL{0%{transform:translate(2px,0) scale(.6);opacity:0}35%{opacity:1}100%{transform:translate(-9px,-6px) scale(1.18);opacity:0}}
-@keyframes wfcSplashR{0%{transform:translate(-2px,0) scale(.6);opacity:0}35%{opacity:1}100%{transform:translate(9px,-6px) scale(1.18);opacity:0}}
-@keyframes wfcMouthJoy{0%,100%{transform:scale(1)}50%{transform:scale(1.08,1.15)}}
-@keyframes wfcMouthGasp{0%,100%{transform:scale(.92)}50%{transform:scale(1.18)}}
-@keyframes wfcMouthQuiver{0%,100%{transform:translateX(-1px) scaleY(.94)}50%{transform:translateX(1px) scaleY(1.12)}}
-@keyframes wfcMouthWail{0%,100%{transform:scale(.94,.88)}50%{transform:scale(1.08,1.16)}}
-@keyframes wfcBootL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-8deg) translateY(-2px)}}
-@keyframes wfcBootR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(8deg) translateY(-2px)}}
-@keyframes wfcBootKickL{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(14deg) translateY(-3px)}}
-@keyframes wfcBootKickR{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-14deg) translateY(-3px)}}
-@keyframes wfcShadesBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes wfcShockPulse{0%,100%{transform:scale(.86);opacity:.6}50%{transform:scale(1.18);opacity:1}}
+/* EAGER. Owner: "make the little guy seem excited but also track the mouse,
+   anxious about the decision, shaking, literally bouncing off the walls with
+   excitement, but cute."
 
-@keyframes wfcPropBounce{
-  0%,100%{transform:translate(176px,112px) translateY(0) rotate(-4deg) scale(1)}
-  50%{transform:translate(176px,112px) translateY(-6px) rotate(6deg) scale(1.08)}}
-@keyframes wfcPhoneRock{
-  0%,100%{transform:rotate(-5deg) translateY(0)}
-  50%{transform:rotate(6deg) translateY(-3px)}}
-@keyframes wfcWavePulse{
-  0%{opacity:.2;transform:translateX(0) scale(.92)}
-  50%{opacity:1;transform:translateX(3px) scale(1.06)}
-  100%{opacity:.15;transform:translateX(6px) scale(1.12)}}
+   Three layers, deliberately: the mood's own loop keeps running underneath, a
+   fidget vibrates on top at a speed set by how long they have been deliberating,
+   and the lean tips the whole body a single pixel cell after the pointer. Capped
+   at one cell on purpose — a smooth 12px slide in a pixel scene is what gives
+   the illusion away, and "cute" and "seizure" are about four pixels apart.
 
-.wfc-mood-worried .wfc-earL,.wfc-mood-teary .wfc-earL,.wfc-mood-crying .wfc-earL,
-.wfc-mood-heartbroken .wfc-earL,.wfc-mood-curled .wfc-earL{animation:wfcEarDroopL .85s ease-in-out infinite}
-.wfc-mood-worried .wfc-earR,.wfc-mood-teary .wfc-earR,.wfc-mood-crying .wfc-earR,
-.wfc-mood-heartbroken .wfc-earR,.wfc-mood-curled .wfc-earR{animation:wfcEarDroopR .85s ease-in-out infinite}
+   THE JUMPING LIVED HERE. The duration used to come from a custom property the
+   page rewrote every 900ms, and the lean was interpolated INSIDE the keyframes.
+   Both mutate a running animation, which the engine answers by restarting it —
+   so the cat snapped about thirteen times on the activity screen, which is what
+   the owner saw as "jumping all over the place".
 
-@keyframes wfcBellSwing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
-@keyframes wfcEarL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(8deg) translateY(-1px)}}
-@keyframes wfcEarR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-8deg) translateY(-1px)}}
-@keyframes wfcEarDroopL{0%,100%{transform:rotate(-8deg) translateY(2px)}50%{transform:rotate(-14deg) translateY(4px)}}
-@keyframes wfcEarDroopR{0%,100%{transform:rotate(8deg) translateY(2px)}50%{transform:rotate(14deg) translateY(4px)}}
-@keyframes wfcArmL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg) translateY(-2px)}}
-@keyframes wfcArmR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(18deg) translateY(-3px)}}
-@keyframes wfcStarWink{0%,100%{transform:scale(.85) rotate(-12deg)}50%{transform:scale(1.22) rotate(18deg)}}
-@keyframes wfcPlead{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}}
-
-.wfc-xheart{animation:wfcPulse .58s ease-in-out infinite}
-.wfc-xsweat{animation:wfcSweat .75s ease-in-out infinite}
-.wfc-xbreak{animation:wfcBreak .62s ease-in-out infinite}
-.wfc-tear1{animation:wfcDrop .64s ease-in infinite}
-.wfc-tear2{animation:wfcDrop .64s ease-in .32s infinite}
-@keyframes wfcPulse{0%,100%{transform:scale(.86) translateY(0)}50%{transform:scale(1.2) translateY(-5px)}}
-@keyframes wfcDrop{0%{transform:translateY(0) scale(.75);opacity:0}22%{opacity:1}100%{transform:translateY(28px) scale(1.05);opacity:0}}
-@keyframes wfcSweat{0%{transform:translateY(0);opacity:0}28%{opacity:1}100%{transform:translateY(18px);opacity:0}}
-@keyframes wfcBreak{0%,100%{transform:rotate(-9deg) scale(.96)}50%{transform:rotate(9deg) scale(1.08)}}
-
-.wfc-lean{display:inline-flex;translate:var(--lean,0) var(--liftv,0);transition:translate .12s ease-out}
-.wfc-eager{will-change:transform;animation:wfcEager .44s ease-in-out infinite}
+   Now: the lean is the standalone 'translate' property on the wrapper, which
+   composes with the animated 'transform' instead of being part of it, so a
+   pointer move is a composited nudge and touches no animation. The speed is
+   three static classes, so it changes at most twice — and the SVG underneath
+   keeps its own mood loop, which the old single-element version silently
+   overrode. */
+.wfc-lean{display:inline-flex;translate:var(--lean,0) var(--liftv,0)}
+.wfc-eager{will-change:transform;animation:wfcEager .44s steps(2,end) infinite}
 .wfc-fid2{animation-duration:.3s}
 .wfc-fid3{animation-duration:.2s}
 @keyframes wfcEager{
-  0%{transform:translate(-1.5px,0)}
-  50%{transform:translate(1.5px,-3px)}
-  100%{transform:translate(-1.5px,0)}}
+  0%{transform:translate(-1px,0)}
+  50%{transform:translate(1px,-2px)}
+  100%{transform:translate(-1px,0)}}
 
-/* Two Elves snuggling cheek-to-cheek with staggered floating hearts */
+/* THE HUG. They lean in, squeeze, and a heart pops between them — on a loop,
+   because a hug that happens once is a picture. */
 .wfc-couple{position:relative;display:flex;align-items:flex-end;justify-content:center}
-.wfc-hugL{animation:wfcHugL .58s cubic-bezier(.34,1.56,.64,1) infinite;margin-right:-9%;transform-origin:80% 88%}
-.wfc-hugR{animation:wfcHugR .58s cubic-bezier(.34,1.56,.64,1) infinite;margin-left:-9%;transform-origin:20% 88%}
-@keyframes wfcHugL{
-  0%,100%{transform:translateX(0) translateY(0) rotate(-3deg) scale(1.02,.98)}
-  50%{transform:translateX(6%) translateY(-5%) rotate(4deg) scale(.98,1.04)}}
-@keyframes wfcHugR{
-  0%,100%{transform:translateX(0) translateY(0) rotate(3deg) scale(1.02,.98)}
-  50%{transform:translateX(-6%) translateY(-5%) rotate(-4deg) scale(.98,1.04)}}
-.wfc-heart{position:absolute;top:-10%;left:50%;margin-left:-12px;z-index:3;
-  animation:wfcCoupleHeart .56s ease-in-out infinite}
-.wfc-heart-smL{position:absolute;top:4%;left:14%;z-index:2;
-  animation:wfcSideHeartL 1.1s ease-in-out infinite}
-.wfc-heart-smR{position:absolute;top:2%;right:14%;z-index:2;
-  animation:wfcSideHeartR 1.1s ease-in-out .35s infinite}
-@keyframes wfcCoupleHeart{0%,100%{transform:scale(.88) translateY(0)}50%{transform:scale(1.26) translateY(-6px)}}
-@keyframes wfcSideHeartL{0%,100%{transform:translate(0,0) rotate(-14deg) scale(.78);opacity:.65}
-  50%{transform:translate(-4px,-8px) rotate(-6deg) scale(1.08);opacity:1}}
-@keyframes wfcSideHeartR{0%,100%{transform:translate(0,0) rotate(14deg) scale(.78);opacity:.65}
-  50%{transform:translate(4px,-8px) rotate(6deg) scale(1.08);opacity:1}}
-
-.boo-c,.boo-s-back{display:none!important}
-.wfx-paused *,.wfx-paused *:before,.wfx-paused *:after{animation-play-state:paused!important}
-
-@media (max-height: 520px){
-  .wfx{align-items:flex-start}
-  .wfx-stage{padding:8px 16px 14px}
-  .wfx-portrait{transform:scale(.72);margin:-18px 0 -14px}
-  .wfx-h1{margin-top:6px;font-size:clamp(20px,4.8vw,25px)}
-  .wfx-sub{margin-top:4px;font-size:14px}
-  .wfx-plan-preview{margin-top:8px;padding:8px 12px;font-size:13.5px}
-  .wfx-row{margin-top:10px;min-height:48px}
-}
+.wfc-hugL{animation:wfcHugL .44s steps(4,end) infinite;margin-right:-18%;transform-origin:80% 90%}
+.wfc-hugR{animation:wfcHugR .44s steps(4,end) infinite;margin-left:-18%;transform-origin:20% 90%}
+@keyframes wfcHugL{0%,100%{transform:translateX(0)}50%{transform:translateX(7%)}}
+@keyframes wfcHugR{0%,100%{transform:translateX(0)}50%{transform:translateX(-7%)}}
+.wfc-heart{position:absolute;top:-14%;left:50%;margin-left:-8px;z-index:2;
+  animation:wfcPulse .4s steps(3,end) infinite}
 
 @media (prefers-reduced-motion: reduce){
-  .wfx-portrait,.wfx-portrait:before,.wfx-portrait:after,.wfx-heart,.wfx-sparkle,.wfx-h1,.wfx-plea,.wfx-bubble,.wfx-yes,.wfx-call-ring,
-  .wfc,.wfc-eager,.wfc-hugL,.wfc-hugR,.wfc-heart,.wfc-heart-smL,.wfc-heart-smR,
-  .wfc-bell,.wfc-earL,.wfc-earR,.wfc-armL,.wfc-armR,.wfc-starwink,.wfc-plead-hands,
-  .wfc-blush,.wfc-browL,.wfc-browR,.wfc-eye-shine,.wfc-tear-pool,.wfc-stream,.wfc-splashL,.wfc-splashR,
-  .wfc-mouth-joy,.wfc-mouth-gasp,.wfc-mouth-quiver,.wfc-mouth-wail,.wfc-bootL,.wfc-bootR,.wfc-shades,.wfc-fx-shock,
-  .wfc-prop-pop,.wfc-santa-phone,.wfc-phone-wave1,.wfc-phone-wave2,
+  .wfx-portrait,.wfx-heart,.wfx-sparkle,.wfx-h1,.wfx-plea,
+  .wfc,.wfc-eager,.wfc-hugL,.wfc-hugR,.wfc-heart,
   .wfc-xheart,.wfc-xsweat,.wfc-xbreak,.wfc-tear1,.wfc-tear2{animation:none}
-  .wfx-yes,.wfx-no,.wfc-lean{transition:none}
+  .wfx-yes,.wfx-no{transition:none}
 }
 `;
-

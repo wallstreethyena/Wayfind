@@ -1,22 +1,5 @@
 "use client";
-import { encodeInvite, decodeInvite, invitePath, inviteShareText, activityForPlace } from "../../lib/dateInvite";
-// v8.46 — the pairing law. wf_center is shared state; every reader validates.
-import { centerAgreesWithLabel } from "../../lib/locationHonesty";
-import { shareOut } from "../../lib/shareOut.js";
-// Re-exported so pages that need the share chooser only on tap (Live Trips'
-// Invite friends) can load it through this module's existing lazy chunk.
-// A separate import("lib/shareOut.js") from another route makes the bundler
-// regroup the shared share/attribution code and copy ~3KB into the homepage's
-// first-load bundle (measured 2026-11-27); this chunk is already async.
-export { shareOut };
-import { beginShareFlow } from "../../lib/shareAttribution.js";
-import { groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
-import { captureOrQueue } from "../../lib/browserAnalytics";
-
-const trackSheet = (event, props) => {
-  try { if (typeof window !== "undefined") captureOrQueue(window, event, props || {}); } catch (e) {}
-};
-
+import { encodeInvite, invitePath, inviteShareText, smsHref, activityForPlace } from "../../lib/dateInvite";
 
 // app/components/shareIntentSheet.js — the question, callable from anywhere (v7.28).
 //
@@ -42,12 +25,10 @@ const trackSheet = (event, props) => {
 // module-scope helpers in home.js that are not components and have no tree.
 
 const ID = "wf-share-intent";
-let activeIntentClose = null;
 
 function el(tag, style, text) {
   const n = document.createElement(tag);
-  // The sheet mounts outside page-scoped resets; padding belongs inside widths.
-  if (style) n.setAttribute("style", "box-sizing:border-box;" + style);
+  if (style) n.setAttribute("style", style);
   if (text != null) n.textContent = text;
   return n;
 }
@@ -63,8 +44,8 @@ function el(tag, style, text) {
  *                               recipient builds cannot contradict it later
  * @param {Function} o.onPlain   share exactly as before
  * @param {Function} o.onInvite  (absoluteUrl, text, {to, key}) => share the invite.
- *                               MUST RETURN TRUTHY IF VISIBLE SHARE UI OPENED.
- *                               That return value is the only way this
+ *                               MUST RETURN TRUTHY IF IT OPENED A NATIVE SHARE
+ *                               SHEET. That return value is the only way this
  *                               sheet can know whether anything visible happened
  *                               — see showReady() below for why guessing fails.
  */
@@ -73,10 +54,6 @@ export function askShareIntent(o) {
   // Server, or a browser too old for this: never swallow the share.
   if (typeof document === "undefined") { try { opt.onPlain && opt.onPlain(); } catch (e) {} return; }
 
-  if (activeIntentClose) activeIntentClose();
-  // Share attribution v2: the sheet opening IS the deliberate share_opened.
-  try { beginShareFlow(window, { surface: "intent_sheet", kind: opt.kind || (opt.id ? "place" : "") }); } catch (e) {}
-  const returnFocus = document.activeElement;
   const prior = document.getElementById(ID);
   if (prior) { try { prior.remove(); } catch (e) {} }
 
@@ -101,67 +78,33 @@ export function askShareIntent(o) {
       st.id = anim;
       st.textContent = "@keyframes wfSiUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}"
         + "@keyframes wfSiFade{from{opacity:0}to{opacity:1}}"
-        + "@media (prefers-reduced-motion: reduce){#" + ID + " *{animation:none!important}}"
-        + "@media (min-width:720px){#" + ID + "{align-items:center!important;padding:24px}#" + ID + ">div:nth-child(2){border-radius:16px;border:1px solid #30363D}}";
+        + "@media (prefers-reduced-motion: reduce){#" + ID + " *{animation:none!important}}";
       (document.head || document.body).appendChild(st);
     }
   } catch (e) {}
 
   const scrim = el("div", "position:absolute;inset:0;background:rgba(3,6,10,.62);animation:wfSiFade .18s ease-out");
   const card = el("div",
-    "position:relative;width:100%;min-width:0;max-width:520px;background:#0D1218;border-top:1px solid #30363D;" +
+    "position:relative;width:100%;max-width:520px;background:#0D1218;border-top:1px solid #30363D;" +
     "border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));" +
-    "box-shadow:0 -18px 48px rgba(0,0,0,.55);animation:wfSiUp .22s cubic-bezier(.22,.61,.36,1);max-height:min(90dvh,100%);overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere");
+    "box-shadow:0 -18px 48px rgba(0,0,0,.55);animation:wfSiUp .22s cubic-bezier(.22,.61,.36,1)");
 
-  // Follow the visible window during keyboard resizing and Safari panning.
-  // Bounding the overlay also keeps tall content scrollable above the keyboard.
-  const viewport = typeof window !== "undefined" ? window.visualViewport : null;
-  const fitViewport = () => {
-    if (!viewport) return;
-    Object.assign(wrap.style, {
-      top: viewport.offsetTop + "px", left: viewport.offsetLeft + "px",
-      width: viewport.width + "px", height: viewport.height + "px",
-      right: "auto", bottom: "auto",
-    });
-  };
-
-  const preview = placeSharePreview(opt.id, name, opt.city);
-  if (preview) {
-    const img = el("img", "display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:12px;margin-bottom:14px");
-    img.src = preview;
-    img.alt = name ? "Share preview for " + name : "Wayfind place share preview";
-    // /api/og/hero owns licensed real-photo resolution and honest typography.
-    // A failed preview never blocks the share or substitutes invented imagery.
-    img.addEventListener("error", () => { try { img.remove(); } catch {} });
-    card.appendChild(img);
-  }
   card.appendChild(el("div", "font-size:16px;font-weight:800;color:#E6EDF3;margin-bottom:3px",
     name ? "Share " + name : "Share this"));
   card.appendChild(el("div", "font-size:13px;color:#8B98A9;margin-bottom:14px", "Who is this for?"));
 
   const close = () => {
-    viewport?.removeEventListener("resize", fitViewport);
-    viewport?.removeEventListener("scroll", fitViewport);
     try { wrap.dispatchEvent(new Event("wf-si-close")); } catch (e) {}
     try { wrap.remove(); } catch (e) {}
     document.removeEventListener("keydown", onKey);
-    if (activeIntentClose === close) activeIntentClose = null;
-    try { returnFocus?.focus?.({ preventScroll: true }); } catch {}
   };
-  const onKey = (e) => {
-    if (e.key === "Escape") { e.preventDefault(); close(); return; }
-    if (e.key !== "Tab") return;
-    const items = Array.from(card.querySelectorAll?.("button,input") || []);
-    const first = items[0], last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
 
   // NOTHING ASYNC BETWEEN THE TAP AND THE SHARE.
   const act = (fn) => (e) => {
     e.preventDefault(); e.stopPropagation();
+    try { fn(); } catch (err) {}
     close();
-    try { runShareChoice(fn); } catch (err) {}
   };
 
   const button = (primary, title, sub, onTap, keepOpen) => {
@@ -184,16 +127,78 @@ export function askShareIntent(o) {
     return b;
   };
 
-  // A caller reporting no visible handoff gets the same explicit choices.
-  // Never silently copy, claim delivery, or open a second composer underneath
-  // a native sheet. More share options owns its own fresh user gesture.
+  // No legacy textarea fallback on purpose: navigator.clipboard is present on
+  // every https browser this ships to, and the link is on screen to be selected
+  // by hand if it ever is not. A hidden textarea is also the exact thing the
+  // one-field rule forbids on this sheet.
+  const copyNow = (url, btn) => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        const pr = navigator.clipboard.writeText(url);
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (e) {}
+    try { if (btn && btn._wfLabel) btn._wfLabel.textContent = "Copied — go paste it"; } catch (e) {}
+  };
+
+  // NO SHARE SHEET IS COMING — SO WRITE THE TEXT AND SAY SO.
+  //
+  // Owner, 2026-08-12, twice: "i hit send invite and nothing happens", then
+  // "it still said invite copied instead of automatically sending the text."
+  //
+  // Both are the same defect. On a laptop there is no OS share sheet, so
+  // shareLink() fell through to a quiet clipboard write and the overlay closed:
+  // nothing was broken and nothing was visible, which is the same thing to the
+  // person holding the mouse — on the one tap in this product they are actually
+  // nervous about. And a clipboard write is not a send. It is homework.
+  //
+  // So the invite goes out as a REAL message: sms:?&body= hands macOS, iOS and
+  // Android a composed text with the invite already written in it, and all that
+  // is left is choosing the person and pressing send. The panel underneath is
+  // the honest fallback — we cannot observe whether the OS took the handoff, so
+  // it says what we did, shows the link, and keeps it on the clipboard.
+  //
+  // WE ARE TOLD WHICH CASE THIS IS, WE DO NOT SNIFF. The obvious version tests
+  // navigator.share here, and it is wrong: shareLink() decides with
+  // `touchDevice && navigator.share` while the two intent clients decide with
+  // navigator.share alone. On desktop Safari — which has navigator.share and is
+  // not a touch device — a sheet that guessed would be wrong for one of them
+  // every time. onInvite returns whether it opened something, and a caller that
+  // returns nothing lands here, which is the safe way to be wrong.
   const showReady = (url, who, text) => {
-    const how = shareOut({ title: who ? "Invite for " + who : "Your invite", url, text });
-    if (how !== "failed") { close(); return; }
+    // The handoff first, while the tap is still warm. Unhandled schemes are a
+    // no-op in every browser this ships to, so the worst case is the panel.
+    try {
+      if (typeof window !== "undefined" && window.location) window.location.href = smsHref(url, text);
+    } catch (e) {}
+    copyNow(url); // silent safety net — the panel promises this below
+
     card.textContent = "";
-    card.appendChild(el("div", "color:#E6EDF3;font-size:14px", "Couldn’t open share options. You can select this invite link:"));
-    card.appendChild(el("div", "color:#8B98A9;overflow-wrap:anywhere;user-select:all", url));
-    card.appendChild(button(false, "Done", "", () => {}));
+    card.appendChild(el("div", "font-size:16px;font-weight:800;color:#E6EDF3;margin-bottom:3px",
+      who ? "Off to " + who + " 💌" : "Your invite is written 💌"));
+    card.appendChild(el("div", "font-size:13px;color:#8B98A9;margin-bottom:12px",
+      "We started the text for you — all that’s left is hitting send. If nothing " +
+      "popped open, it’s copied, so paste it into a message and it works the same."));
+
+    // ONE LINE, ELLIPSED. The payload is the invite, so the URL is 140+
+    // characters of base64 and wrapping it turns the panel into a wall of
+    // gibberish. user-select:all still selects the WHOLE string on one click,
+    // clipped or not, so nothing is lost by not showing all of it.
+    card.appendChild(el("div",
+      "display:block;width:100%;padding:12px 14px;margin-bottom:10px;border-radius:12px;" +
+      "background:rgba(255,255,255,.045);border:1px solid #30363D;color:#8B98A9;" +
+      "font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;" +
+      "text-overflow:ellipsis;user-select:all;-webkit-user-select:all", url));
+
+    const copyBtn = button(true, "Copy the link again", "", () => copyNow(url, copyBtn), true);
+    card.appendChild(copyBtn);
+
+    const done = el("button",
+      "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
+      "font-size:13px;font-weight:700;cursor:pointer", "Done");
+    done.addEventListener("click", act(() => {}));
+    card.appendChild(done);
+    try { copyBtn.focus({ preventScroll: true }); } catch (e) {}
   };
 
   // The plain share is FIRST and primary. Sharing already worked in one tap, and
@@ -209,24 +214,13 @@ export function askShareIntent(o) {
   //
   // It is skippable in one tap, it never blocks, and pressing Enter sends.
   const askWho = () => {
-    const surface = opt.surface || (opt.directInvite ? "direct" : "share_sheet");
-    trackSheet("ask_invite_started", {
-      surface,
-      has_place: Boolean(name),
-      has_when: Boolean(opt.when || opt.eventDate),
-      city: opt.city || "",
-    });
     card.textContent = "";
     card.appendChild(el("div", "font-size:16px;font-weight:800;color:#E6EDF3;margin-bottom:3px", "Who are you asking?"));
-    const contextBits = [name, opt.when || opt.eventDate || "", opt.city || ""].filter(Boolean);
-    if (contextBits.length) {
-      card.appendChild(el("div", "font-size:12px;font-weight:700;color:#F97316;margin-bottom:4px", contextBits.join(" · ")));
-    }
     card.appendChild(el("div", "font-size:13px;color:#8B98A9;margin-bottom:14px",
       "Just a first name. It goes on their invite, and it comes back with their answer."));
 
     const input = el("input",
-      "display:block;width:100%;min-width:0;max-width:100%;padding:13px 15px;margin-bottom:10px;border-radius:12px;" +
+      "display:block;width:100%;padding:13px 15px;margin-bottom:10px;border-radius:12px;" +
       "background:rgba(255,255,255,.045);border:1px solid #30363D;color:#E6EDF3;" +
       "font-size:16px;font-weight:700;outline:none");
     input.setAttribute("type", "text");
@@ -252,33 +246,13 @@ export function askShareIntent(o) {
       // tap of the whole flow land on real places instead of "Nothing near you
       // clears the bar" — and it costs the callers nothing, so a share button
       // added later cannot forget it.
-      let geo = opt.geo || "";
-      if (!geo) {
-        try {
-          const c = JSON.parse(window.localStorage.getItem("wf_center") || "null");
-          // v8.46 — THE PAIRING LAW, and it matters MORE here than anywhere else:
-          // these coordinates are baked into a link a friend opens, permanently,
-          // with no session of their own to self-correct from. A stored pair whose
-          // label and point contradict each other would ship the recipient a
-          // ranking origin in the wrong state under this invite's city name.
-          // Sending no geo at all is honest — the recipient's own location
-          // resolves on arrival — and a lie is not.
-          if (c && isFinite(c.lat) && isFinite(c.lng) && centerAgreesWithLabel({ lat: c.lat, lng: c.lng }, c.loc)) {
-            geo = c.lat + "," + c.lng;
-          }
-        } catch (e) {}
-      }
-      const code = encodeInvite({ place: name, city: opt.city, id: opt.id, to: who, kind: opt.kind, when: opt.when, eventDate: opt.eventDate, surface, geo });
-      if (!code) { opt.onPlain && opt.onPlain(); close(); return; }
+      let geo = "";
       try {
-        const decodedKey = (decodeInvite(code) || {}).key;
-        if (decodedKey && typeof window !== "undefined" && window.localStorage) {
-          const prev = JSON.parse(window.localStorage.getItem("wf_invite_sent_v1") || "[]");
-          const list = (Array.isArray(prev) ? prev : []).filter((x) => x && x.k && x.k !== decodedKey).slice(-49);
-          list.push({ k: decodedKey, ts: Date.now() });
-          window.localStorage.setItem("wf_invite_sent_v1", JSON.stringify(list));
-        }
+        const c = JSON.parse(window.localStorage.getItem("wf_center") || "null");
+        if (c && isFinite(c.lat) && isFinite(c.lng)) geo = c.lat + "," + c.lng;
       } catch (e) {}
+      const code = encodeInvite({ place: name, city: opt.city, id: opt.id, to: who, kind: opt.kind, geo });
+      if (!code) { opt.onPlain && opt.onPlain(); close(); return; }
       // The LIVE origin, not a constant: a preview deployment then shares a link
       // that opens on the preview instead of bouncing to production.
       const origin = (typeof window !== "undefined" && window.location && window.location.origin)
@@ -287,22 +261,9 @@ export function askShareIntent(o) {
       // Seeded off THIS invite, so the same link always carries the same line —
       // and never "Open this", which is not a sentence a person types.
       const text = inviteShareText({ place: name, city: opt.city, from: who }, who);
-      close();
       let opened = false;
-      try { opened = !!runShareChoice(() => opt.onInvite && opt.onInvite(url, text, { to: who, key: code })); } catch (err) {}
-      trackSheet("ask_invite_created", {
-        surface,
-        has_place: Boolean(name),
-        has_to: Boolean(who),
-        has_when: Boolean(opt.when || opt.eventDate),
-        city: opt.city || "",
-      });
-      trackSheet("ask_invite_shared", {
-        surface,
-        transport: opened ? "native" : "chooser",
-        has_to: Boolean(who),
-      });
-      if (opened) { close(); return; } // the chosen transport has visible UI
+      try { opened = !!(opt.onInvite && opt.onInvite(url, text, { to: who, key: code })); } catch (err) {}
+      if (opened) { close(); return; } // the OS sheet is up — get out of its way
       showReady(url, who, text);
     };
 
@@ -321,25 +282,39 @@ export function askShareIntent(o) {
       e.preventDefault();
       try { send(input.value); } catch (err) {}
     });
-    // Keep keyboard focus in the user gesture; viewport events contain the panel.
+    // preventScroll:true was the bug. It tells the browser NOT to bring the
+    // focused element into view — which is right for a panel that is already on
+    // screen and wrong the moment iOS raises the keyboard over the bottom of
+    // the viewport, because the field it just focused is now underneath it. The
+    // caret blinks somewhere the person cannot see, and the sheet reads as
+    // dead.
+    //
+    // visualViewport is the only thing that knows how tall the keyboard is:
+    // window.innerHeight does not change when it opens. We lift the sheet by
+    // the difference so the field lands above it, and put it back on close.
+    const lift = () => {
+      try {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        const under = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        card.style.transform = under > 24 ? "translateY(-" + Math.round(under) + "px)" : "";
+      } catch (e) {}
+    };
     try {
       input.focus();
-      window.requestAnimationFrame(() => { if (activeIntentClose === close) fitViewport(); });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", lift);
+        wrap.addEventListener("wf-si-close", () => {
+          try { window.visualViewport.removeEventListener("resize", lift); } catch (e) {}
+        });
+      }
+      // One frame later, because the keyboard has not started animating yet.
+      window.requestAnimationFrame(() => { lift(); try { card.scrollIntoView({ block: "end" }); } catch (e) {} });
     } catch (e) {}
   };
 
   card.appendChild(button(false, "I’m asking someone out",
-    "Write a little invite they can answer", askWho, true));
-
-  // groupId is a Group Vote-only subject (a tour's "vx_" key). It never feeds
-  // the invite or preview above, which only understand inventory place ids.
-  // A card that is one place (it has place kinds, or says so) but sent no id
-  // still opens the vote searching that name, never a blank picker. Events
-  // without a venue id keep the plain picker: their title is not a place.
-  const singleSubject = Boolean(opt.kind || opt.groupSearch);
-  const groupHref = groupPlanHref(opt.groupId || opt.id, name, undefined, singleSubject ? name : "");
-  if (groupHref) card.appendChild(button(false, "Group Vote",
-    "Friends vote on the spot and day", () => { window.location.href = groupHref; }));
+    "We’ll send a little invite instead — and help them say yes", askWho, true));
 
   const cancel = el("button",
     "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
@@ -352,19 +327,5 @@ export function askShareIntent(o) {
   wrap.appendChild(card);
   document.body.appendChild(wrap);
   document.addEventListener("keydown", onKey);
-  activeIntentClose = close;
-  viewport?.addEventListener("resize", fitViewport);
-  viewport?.addEventListener("scroll", fitViewport);
-  fitViewport();
-  if (opt.directInvite || opt.startInInvite) {
-    trackSheet("ask_invite_cta_clicked", {
-      surface: opt.surface || "direct",
-      has_place: Boolean(name),
-      has_when: Boolean(opt.when || opt.eventDate),
-      city: opt.city || "",
-    });
-    askWho();
-    return;
-  }
   try { card.querySelector("button").focus({ preventScroll: true }); } catch (e) {}
 }

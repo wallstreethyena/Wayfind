@@ -21,13 +21,9 @@
  * over the resolver's source would pass on a label built at runtime.
  */
 import { GUIDES } from "../lib/guides.js";
-import { guidePrimaryCta, guideIntent, pickVenueLabel, paintGuideCta } from "../lib/guideCta.js";
+import { guidePrimaryCta, guideIntent, pickVenueLabel } from "../lib/guideCta.js";
 import { couponForPlaceName } from "../lib/coupons.js";
 import { siteTodayStr } from "../lib/siteTime.js";
-import { viatorProductGoUrl } from "../lib/affiliates.js";
-import { isSearchAsBookHref } from "../lib/viatorDenylist.js";
-import { credentialedEnv } from "./lib/guardEnv.mjs";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -84,22 +80,7 @@ for (const [cta, want, why] of EXACT_FIXTURES) {
 ok(EXACT_FIXTURES.some(([c]) => exactLabelIsHonest(c)) && EXACT_FIXTURES.some(([c]) => !exactLabelIsHonest(c)),
   "PROBE BROKEN: the exact-label rule must be capable of both answers");
 
-let monetized = 0, tours = 0, deals = 0, searches = 0, curatedGoWraps = 0;
-
-const GATORLAND_PRODUCT =
-  "https://www.viator.com/tours/Orlando/Gatorland-General-Admission-Ticket/d663-3458ENTRY";
-const gatorPicks = (GUIDES["gatorland-vs-wild-florida"] && GUIDES["gatorland-vs-wild-florida"].picks) || [];
-ok(gatorPicks[0] && gatorPicks[0].viatorUrl === GATORLAND_PRODUCT,
-  "Gatorland landing product must stay d663-3458ENTRY — do not invent a SKU");
-ok(gatorPicks.map((p) => p && p.name).join("|") ===
-  "Gatorland: the classic park|Wild Florida: the airboat experience|The verdict",
-  "Gatorland vs Wild Florida ranking must stay Gatorland, then Wild Florida, then the verdict");
-ok(!((GUIDES["swim-with-manatees-crystal-river"] || {}).picks || []).some((p) => p && p.viatorUrl),
-  "Crystal River manatee guide must not gain a guessed product");
-ok(!((GUIDES["winter-park-scenic-boat-tour"] || {}).picks || []).some((p) => p && p.viatorUrl),
-  "Winter Park scenic boat must not gain a guessed product");
-ok(!/awin/i.test(JSON.stringify(GUIDES["gatorland-vs-wild-florida"] || {})),
-  "Gatorland guide must not grow an Awin path");
+let monetized = 0, tours = 0, deals = 0, searches = 0;
 
 for (const slug of slugs) {
   const cta = guidePrimaryCta(GUIDES[slug], today);
@@ -115,36 +96,27 @@ for (const slug of slugs) {
     tours++;
     if (!cta.exact) searches++;
 
-    // 2. Search-as-Book is not Book. A tour CTA may only paint when the dest
-    //    is an exact product. intent=search / searchResults / q= without a
-    //    product code is the Crystal River leak — hide, do not relabel.
-    ok(cta.exact === true,
-      `${slug}: a painted tour CTA must be exact — search dests do not paint as Book (got exact=${cta.exact} href=${cta.href})`);
-    ok(!isSearchAsBookHref(cta.href),
-      `${slug}: painted tour href is search-as-Book (${cta.href}) — hide the CTA`);
-    ok(paintGuideCta(cta) === cta || paintGuideCta(cta).kind === "tour",
-      `${slug}: paintGuideCta must keep an exact tour`);
+    // 2. THE HONESTY RULE. A search must never be labelled as tickets for a
+    //    named place. This is the exact string that shipped and did not convert.
+    ok(!/tickets|book now/i.test(cta.label) || cta.exact,
+      `${slug}: a SEARCH destination is labelled "${cta.label}" — a label may only promise tickets when cta.exact is true`);
 
-    ok(exactLabelIsHonest(cta),
-      `${slug}: an exact CTA must name what it opens — the product title, or the VENUE from the pick, or nothing at all — got "${cta.label}"`);
-    const pick = (GUIDES[slug].picks || []).find((p) => p && p.name === cta.place);
-    if (pick && pick.viatorUrl) {
-      curatedGoWraps++;
-      ok(typeof cta.href === "string" && cta.href.startsWith("/api/viator/go?"),
-        `${slug}: a curated exact product must go through /api/viator/go, not a bare partner URL (got ${cta.href})`);
-      const u = new URL("https://x.test" + cta.href);
-      ok(u.searchParams.get("product") === pick.viatorUrl,
-        `${slug}: /go must carry the curated product, not a different SKU (got ${u.searchParams.get("product")})`);
-      const built = viatorProductGoUrl(pick.viatorUrl, GUIDES[slug].region || "Orlando", "guide", "guide");
-      ok(cta.href === built,
-        `${slug}: href must be the existing go builder output, not a hand-rolled path`);
+    // 3. A search label names the REGION (what it really searches), an exact
+    //    label names the PLACE (what it really opens).
+    if (cta.exact) {
+      // Name what the click OPENS. When a product resolved, that is the PRODUCT
+      // title — a resolved product is often a related experience rather than the
+      // pick itself (Winter Park Scenic Boat Tour resolves to a kayak tour on
+      // the same lake chain), so naming the pick would over-promise exactly the
+      // way the old label did.
+      ok(exactLabelIsHonest(cta),
+        `${slug}: an exact CTA must name what it opens — the product title, or the VENUE from the pick, or nothing at all — got "${cta.label}"`);
+    } else {
+      const region = GUIDES[slug].region || "Orlando";
+      ok(cta.label.includes(region),
+        `${slug}: a search CTA must name the region it searches, got "${cta.label}"`);
     }
   }
-
-  ok(!isSearchAsBookHref(cta.href),
-    `${slug}: no painted CTA may be a search dest (got ${cta.href})`);
-  ok(paintGuideCta(cta).href == null || !isSearchAsBookHref(paintGuideCta(cta).href),
-    `${slug}: paintGuideCta must hide search-as-Book`);
 
   // 4. A monetized CTA always has an href; a non-monetized one never claims to earn.
   if (cta.monetized) ok(!!cta.href, `${slug}: a monetized CTA must have an href`);
@@ -156,15 +128,9 @@ const labels = slugs.map((s) => guidePrimaryCta(GUIDES[s], today).label).filter(
 ok(!labels.some((l) => /^Check tours & tickets$/.test(l)),
   "the generic 'Check tours & tickets' label must no longer be produced for any guide");
 
-// Positive control: Gatorland still paints an exact tour. Search dests must
-// not paint — that is the Crystal River leak. A floor of "several tour CTAs"
-// would force us to invent SKUs for bookQuery-only guides.
-ok(tours >= 1, `PROBE BROKEN: expected at least the Gatorland exact tour CTA, got ${tours}`);
-ok(searches === 0, `search-as-Book must not paint — got ${searches} inexact tour CTAs`);
-ok(guideIntent(GUIDES["swim-with-manatees-crystal-river"]) === "tour",
-  "Crystal River stays tour-intent (bookQuery is still editorial; it just must not paint as Book)");
-ok(guidePrimaryCta(GUIDES["swim-with-manatees-crystal-river"], today).kind !== "tour",
-  "Crystal River must not paint a tour Book CTA without an exact product");
+// Positive control: the assertions above ran against real tour guides. If the
+// registry ever stops producing them, the honesty rule silently tests nothing.
+ok(tours >= 5, `PROBE BROKEN: expected several tour-intent guides to exercise the honesty rule, got ${tours}`);
 
 // 6. THE TOUR DEAL RUNG, asserted on the invariant rather than on a count.
 //    `deals >= 1` was the first version of this and it was decoration: removing
@@ -230,77 +196,20 @@ for (const slug of slugs) {
 //     and is weaker than a call — stated plainly so it reads as weaker.
 const cta_src = readFileSync(REPO + "lib/guideCta.js", "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-ok(/const\s+venue\s*=\s*pickVenueLabel\(/.test(cta_src),
+ok(/const\s+venue\s*=\s*exact\s*\?\s*pickVenueLabel\(/.test(cta_src),
   "the exact branch must derive its name through pickVenueLabel");
-ok(/if\s*\(\s*!exact\s*\|\|\s*isSearchAsBookHref\(href\)\s*\)\s*continue/.test(cta_src),
-  "the tour rung must skip search dests — search-as-Book is not Book");
 ok(!/See tickets for \$\{p\.name\}/.test(cta_src),
   "the exact label must never interpolate the raw pick name — that is the shipped bug");
 ok(/See tickets & availability/.test(cta_src),
   "an unnameable venue must fall back to a label that names nothing");
-ok(/viatorProductGoUrl\s*\(\s*p\.viatorUrl/.test(cta_src),
-  "a curated viatorUrl must be handed to viatorProductGoUrl — weaker than the CALL above, stated as weaker");
-
-// THE WRAP, CALLED in a child with an EXPLICIT stub PID. Bare, this process
-// never enters the exact branch (affiliates reads the PID at module load), so
-// the in-loop wrap assertions would be decoration here. The child forces the
-// stub — the ambient shell never decides the verdict.
-const WRAP_PROBE = `
-import { GUIDES } from "./lib/guides.js";
-import { guidePrimaryCta } from "./lib/guideCta.js";
-import { viatorProductGoUrl } from "./lib/affiliates.js";
-import { siteTodayStr } from "./lib/siteTime.js";
-const PRODUCT = "https://www.viator.com/tours/Orlando/Gatorland-General-Admission-Ticket/d663-3458ENTRY";
-const cta = guidePrimaryCta(GUIDES["gatorland-vs-wild-florida"], siteTodayStr());
-const built = viatorProductGoUrl(PRODUCT, "Orlando", "guide", "guide");
-if (!cta || cta.kind !== "tour" || !cta.exact) { console.log("NOT_EXACT"); process.exit(2); }
-if (typeof cta.href !== "string" || !cta.href.startsWith("/api/viator/go?")) { console.log("HREF=" + cta.href); process.exit(3); }
-const u = new URL("https://x.test" + cta.href);
-if (u.searchParams.get("product") !== PRODUCT) { console.log("PRODUCT=" + u.searchParams.get("product")); process.exit(4); }
-if (cta.href !== built) { console.log("NOT_BUILDER"); process.exit(5); }
-console.log("OK");
-`;
-const wrapChild = spawnSync(process.execPath, ["--input-type=module", "-e", WRAP_PROBE], {
-  cwd: REPO,
-  env: credentialedEnv({ ...process.env }),
-  encoding: "utf8",
-});
-ok(wrapChild.status === 0 && String(wrapChild.stdout || "").trim().split("\n").pop() === "OK",
-  `Gatorland exact CTA must wrap through the go builder with d663-3458ENTRY (status=${wrapChild.status} out=${String(wrapChild.stdout || "").trim()} err=${String(wrapChild.stderr || "").slice(0, 200)})`);
 
 // 7. The events must carry `exact`, or none of this is readable.
-//
-// commerce_cta_clicked is deliberately EXCLUDED here (2026-09-22 double-count
-// fix): it fires through lib/commerce.emitCommerce, whose commercePayload()
-// whitelists CONTEXT_FIELDS and silently drops anything else — "exact" is not
-// in that list and never will be, the same as HubConversion's commerce leg
-// (lib/hubConversion.hubCommerceProps carries no exact either). Before the
-// fix, GuideConversion ALSO called track("commerce_cta_clicked", { exact,
-// ... }) straight to window.posthog.capture with no whitelist, which is what
-// let this assertion pass — but that call was the double-fire bug itself
-// (same event name from track() AND emitCommerce() on one click; proven in
-// production via paired click_ids on swim-with-manatees-crystal-river and
-// things-to-do-sarasota, 2026-08-19/20). The click's product event is now
-// named guide_cta_clicked (mirrors HubConversion's guide_cta_clicked), and
-// THAT is the literal-field, unwhitelisted event this invariant belongs on.
 const conv = readFileSync(REPO + "app/guides/[slug]/GuideConversion.js", "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-ok(/isSearchAsBookHref\(\s*cta\.href\s*\)/.test(conv),
-  "GuideConversion must hide search-as-Book at paint time — belt on the resolver");
-for (const ev of ["commerce_impression", "guide_cta_clicked"]) {
+for (const ev of ["commerce_impression", "commerce_cta_clicked"]) {
   const m = new RegExp(`track\\(\\s*["']${ev}["'][\\s\\S]{0,320}?\\)`).exec(conv);
   ok(m && /exact:\s*!!cta\.exact/.test(m[0]),
     `${ev} must carry exact: !!cta.exact — without it a search and a product are the same row`);
-}
-// And the money event must NOT carry it — the whitelist dropping it silently
-// is correct behaviour, but a regression that fed emitCommerce a field named
-// "exact" would still show the CTA is leaking product-distinguishing data
-// onto the schema-checked commerce surface, which lib/commerce.js's own
-// CONTEXT_FIELDS contract forbids.
-{
-  const m = /emitCommerce\(\s*["']commerce_cta_clicked["'][\s\S]{0,320}?\)/.exec(conv);
-  ok(m && !/\bexact\s*:/.test(m[0]),
-    "commerce_cta_clicked (emitCommerce) must NOT carry exact — CONTEXT_FIELDS has no such key and never should");
 }
 
 if (fail.length) {
@@ -310,8 +219,7 @@ if (fail.length) {
 }
 console.log(
   `check-guide-cta-honesty: OK — ${pass} assertions across ${slugs.length} guides ` +
-  `(${monetized} monetized, ${tours} exact tour paints, ${searches} search-as-Book paints, ${deals} live deals); ` +
-  `every CTA carries a boolean exact, search dests do not paint as Book, ` +
-  `exact labels name the place, events carry exact; ` +
-  `curated exact products wrap through /api/viator/go (${curatedGoWraps} wrap(s) this pass)`
+  `(${monetized} monetized, ${tours} tour-intent of which ${searches} are searches, ${deals} live deals); ` +
+  `every CTA carries a boolean exact, no search is labelled as tickets, ` +
+  `search labels name the region and exact labels name the place, events carry exact`
 );

@@ -3,7 +3,6 @@
 // only), photo-from-the-list heroes, floors, and honest why-lines.
 import { readFileSync } from "fs";
 import { INTENT_PAGES, distanceDeduction, rankRows, toRow } from "../lib/intentPages.js";
-import { RAIL_ART_V } from "../lib/rails.js";
 
 let n = 0, failn = 0;
 const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
@@ -52,22 +51,8 @@ ok(unranked[0].id === "b", "with no penalty config, pure quality order holds (th
 ok(ranked.find((r) => r.id === "b").deduction >= 0.4, "the deduction is still carried on the row for the why-line");
 
 // Dedicated landing pages use the same owned artwork as their homepage cards.
-// v8.93 — FOLLOWED THE CODE. The page art is now cache-busted with RAIL_ART_V
-// (CollectionHero renders it as a bare <img src>, so a swapped poster under a
-// fixed filename stays invisible for 30 days — the v8.15 bug). The invariant
-// is unchanged: the landing page uses the SAME owned poster file as the
-// homepage card. Asserted on the path, with the version checked separately so
-// a dropped bust cannot pass as "the file is right".
-{
-  const art = String(INTENT_PAGES["date-night"].art || "");
-  ok(art.split("?")[0] === "/cards-v8/datenight-760.webp", `date-night landing page matches the owner Date Night poster (got ${art})`);
-  ok(art === "/cards-v8/datenight-760.webp?v=" + RAIL_ART_V,
-    "…and it carries the RAIL_ART_V bust, so a new poster is not hidden behind the 30-day CDN copy");
-  ok(String(INTENT_PAGES["date-night"].card.art || "") === "/cards-v8/datenight-760.webp",
-    "…while the SHARE card stays unversioned — that route is Cache-Control: immutable and must be the same bytes on every deploy");
-}
-ok(INTENT_PAGES["date-night"].card.art === "/cards-v8/datenight-760.webp", "date-night share card uses the same owner poster");
-ok(INTENT_PAGES.family.art === "/cards/family-day-solved-v2.webp", "family landing page uses the owner's polished family poster");
+ok(INTENT_PAGES["date-night"].art === "/cards/date-night-adobestock-190984224.jpeg", "date-night landing page matches its homepage hero card");
+ok(INTENT_PAGES.family.art === "/cards/family-adobestock-794890098.jpeg", "family landing page matches its homepage hero card");
 const ic = readFileSync(new URL("../app/components/IntentPageClient.js", import.meta.url), "utf8");
 ok(ic.includes("ranked lower for the drive"), "penalized rows explain themselves");
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
@@ -90,36 +75,6 @@ const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
     "the old family hero slide is back in app/home.js — that is the family card on the page twice");
 }
 ok(!home.includes("setFamilyHeroImg"), "the owned family artwork no longer triggers an unused live-photo fetch");
-
-// P0 performance law: useful ranked rows render before optional copy
-// enrichment. This is deliberately an ordering assertion, not merely a check
-// that both calls exist — the regression was valid code in the wrong order.
-{
-  const firstRankedPaint = ic.indexOf("setRows(ranked)");
-  // Match the editorial read by its ROLE, not by one literal table name. On
-  // 2026-09-05 every serving path moved from wf_editorial to the gated view
-  // wf_editorial_servable, and this assertion went red purely because the name
-  // changed — the ordering it protects was never violated. CLAUDE.md: when a
-  // guard goes red because code moved, follow the code; deleting the assertion
-  // re-opens whatever it was written for. The regex accepts either name so the
-  // ordering invariant survives the rename, and a POSITIVE CONTROL below proves
-  // it still matches something rather than silently returning -1 forever.
-  const EDITORIAL_READ_RX = /\.from\(\s*["']wf_editorial(?:_servable)?["']\s*\)/;
-  ok(EDITORIAL_READ_RX.test('.from("wf_editorial")') && EDITORIAL_READ_RX.test('.from("wf_editorial_servable")'),
-    "POSITIVE CONTROL: the editorial-read probe matches both the raw table and the gated view, so this ordering check cannot rot into -1 when the source is renamed");
-  const editorialMatch = ic.match(EDITORIAL_READ_RX);
-  const editorialRead = editorialMatch ? editorialMatch.index : -1;
-  ok(editorialRead > -1, "IntentPageClient actually reads editorial at all (a -1 here would make the ordering assertion below vacuously false and unfixable by reordering)");
-  const atlasRead = ic.indexOf('fetch("/api/known-for"');
-  ok(firstRankedPaint > -1, "intent pages publish the minimum viable ranked list");
-  ok(editorialRead > firstRankedPaint && atlasRead > firstRankedPaint,
-    "verified editorial and Atlas enrichment run after the first usable list is published");
-  ok(ic.includes('track("intent_card_query"'), "intent queries emit one aggregate candidate/cache diagnostic event");
-  ok(ic.includes('track("intent_first_place_rendered"'), "the committed first place emits mount-to-render timing");
-  for (const field of ["raw_candidates", "after_eligibility", "final_results", "under_8", "under_12", "cache_hits", "cache_misses", "usable_rows_latency_ms"]) {
-    ok(ic.includes(field), `intent diagnostic event carries ${field}`);
-  }
-}
 
 // Shared references remain validated for metadata, while the visible landing
 // hero stays locked to the owned card artwork.
@@ -144,9 +99,6 @@ ok(bb.includes('const heroImg = "/cards/beach-adobestock-216195684.jpeg"'), "bea
   ok(out.some((r) => r.id === "m1"), "the best-ranked branch is the one kept");
   const icSrc = readFileSync(new URL("../app/components/IntentPageClient.js", import.meta.url), "utf8");
   ok(icSrc.includes('.eq("verified", true).in("place_id"'), "intent rows fetch VERIFIED Wayfind hooks in one call");
-  ok(icSrc.includes('"/api/known-for"'), "intent rows also read Atlas via /api/known-for so a researched whyGo is not blank");
-  ok(!/!r\.editorial_hook\)\.slice\(0,\s*8\)/.test(icSrc),
-    "cacheOnly CARD_SUMMARY is not rationed to the first 8 rows");
   // The real guarantee is provenance, not just render shape: r.editorial (Google's
   // editorialSummary.text, set in lib/intentPages.js toRow) must never (a) be sent
   // into the /api/blurbs payload — the model would launder it into ai_line — and

@@ -22,18 +22,15 @@
 // brand accent (#F97316) instead of a near-duplicate orange, and more
 // consistent vertical rhythm so the eye has fewer places to stop.
 import { useEffect, useRef, useState } from "react";
-import CardPhoto from "../CardPhoto.js";
 import { parseCouponValue } from "../../../lib/couponValue";
-import { COUPONS, couponIsLive, applyOfferHealthSnapshot } from "../../../lib/coupons";
+import { COUPONS, couponIsLive } from "../../../lib/coupons";
 import { siteTodayStr } from "../../../lib/siteTime";
 import { emitCommerce, rankBucket, mintClickId } from "../../../lib/commerce";
 import { useCommerceImpression } from "../useCommerceImpression";
 import {
   dealTiers, dealSeal, dealEndsLabel, dealProofPoint, dealDisclosure,
-  dealScope, coveredMetros, metroLabel, auditHiddenOffers, areaStateFor, AREA_PATIENCE_MS,
-  dealsByArea, STATEWIDE_PER_AREA,
+  dealScope,
 } from "../../../lib/dealSheet";
-import { nearestMetro } from "../../../lib/orderInFeatured";
 
 const COUPON_CARD_EXPERIMENT = "coupon_wallet_v2";
 
@@ -111,23 +108,13 @@ function CouponCard({ c, position, ctx }) {
   // our cached same-origin /api/photo proxy — never a partner or merchant
   // host); otherwise the row's explicit category icon. Data-driven both ways —
   // nothing here is inferred from intents, same rule as dealArtwork.
-  // v8.19 (owner: "the coupons were fetching images — not sure what
-  // happened"). A stored photo REF expires (the v8.17 lesson); the venue's
-  // placeId doesn't. Ref still first (zero extra lookups while fresh), then
-  // the placeId path (/api/photo?place= → current first photo, 24h-cached
-  // details) — which also gives the static registry rows (Ringling, LECOM,
-  // Mote…) a venue thumb for the first time via their new venuePlaceId.
-  const thumbPid = [c.venuePlaceId, c.placeId].find((v) => typeof v === "string" && /^[A-Za-z0-9_-]{10,}$/.test(v)) || null;
   const thumbPhoto = typeof c.venuePhotoRef === "string" && /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(c.venuePhotoRef)
     ? // v7.15 (owner: "the images for the coupons look very pixalated") —
       // the tile renders ~250px wide at full card height, object-fit cover,
       // so a 160px source was upscaled ~3x on retina. 560 covers 2x DPR of
       // the rendered box; /api/photo caches per (ref,w) so cost is one
       // upstream fetch per venue, same as before.
-      "/api/photo?ref=" + encodeURIComponent(c.venuePhotoRef) + "&g=2&w=560"
-    : thumbPid
-    ? "/api/photo?place=" + encodeURIComponent(thumbPid) + "&g=2&w=560"
-    : null;
+      "/api/photo?ref=" + encodeURIComponent(c.venuePhotoRef) + "&w=560" : null;
   const thumbIcon = !thumbPhoto && typeof c.icon === "string" && c.icon ? c.icon : null;
   // Market-level fallback (v1.00, 2026-08-08): only asked for when this row
   // has neither a venue photo nor an icon — see useMarketPhoto above.
@@ -172,10 +159,10 @@ function CouponCard({ c, position, ctx }) {
               market-level rows only), else the explicit category emoji on the
               place-card monogram surface. */}
           {(effectiveThumb || thumbIcon) ? (
-            <div style={{ position: "relative", minWidth: 0, height: "100%", overflow: "hidden", display: "grid", placeItems: "center", background: "radial-gradient(circle at 35% 24%,rgba(255,121,24,.18),transparent 35%),linear-gradient(155deg,#192230,#0D131E 72%)", boxShadow: "inset -1px 0 rgba(159,177,203,.1)" }}>
+            <div aria-hidden="true" style={{ minWidth: 0, height: "100%", overflow: "hidden", display: "grid", placeItems: "center", background: "radial-gradient(circle at 35% 24%,rgba(255,121,24,.18),transparent 35%),linear-gradient(155deg,#192230,#0D131E 72%)", boxShadow: "inset -1px 0 rgba(159,177,203,.1)" }}>
               {effectiveThumb
-                ? <CardPhoto inLink src={effectiveThumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                : <span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>{thumbIcon}</span>}
+                ? <img src={effectiveThumb} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                : <span style={{ fontSize: 30, lineHeight: 1 }}>{thumbIcon}</span>}
             </div>
           ) : null}
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column", padding: "13px 14px 12px" }}>
@@ -222,7 +209,6 @@ function CouponCard({ c, position, ctx }) {
           {c.url ? (
             <a
               href={c.url} target="_blank" rel="noreferrer sponsored nofollow"
-              data-commerce-owner="CouponCard"
               onClick={(e) => {
                 e.preventDefault();
                 const clickId = mintClickId();
@@ -249,73 +235,8 @@ function CouponCard({ c, position, ctx }) {
   );
 }
 
-// Where the deals are being shown for, and how the visitor can change it. The
-// metro list comes from coveredMetros() (the registry nearestMetro resolves
-// against), and a pick goes through ctx.pickCouponCenter, the home.js manual-pin
-// path, so there is no second source of truth for location.
-function AreaBar({ state, metroName, ctx, open, setOpen, asked, setAsked }) {
-  const metros = coveredMetros();
-  const chip = (m) => (
-    <button key={m.key} type="button" onClick={() => { try { ctx.pickCouponCenter({ lat: m.lat, lng: m.lng, label: m.label }); } catch (e) {} setOpen(false); }}
-      aria-label={"Show deals in " + m.label}
-      style={{ minHeight: 38, padding: "0 13px", borderRadius: 999, border: `1px solid ${metroName === m.label ? "rgba(249,115,22,.75)" : T.border}`, background: metroName === m.label ? "rgba(249,115,22,.14)" : "#0b1320", color: metroName === m.label ? "#ffa25f" : T.light, fontSize: 12.5, fontWeight: 850, cursor: "pointer" }}>{m.label}</button>
-  );
-  if (state === "loading") return null;
-  if (state === "known") {
-    return (
-      <div data-area-state="known" style={{ marginTop: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <span style={{ minWidth: 0, color: T.light, fontSize: 12.5, fontWeight: 700 }}>Showing deals for {metroName}</span>
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={!!open} aria-label="Change area" style={{ flexShrink: 0, minHeight: 32, padding: "0 11px", borderRadius: 999, border: `1px solid ${T.border}`, background: T.panel, color: "#ffa25f", fontSize: 11.5, fontWeight: 900, cursor: "pointer" }}>Change</button>
-        </div>
-        {open ? <div data-area-picker="metros" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>{metros.map(chip)}</div> : null}
-      </div>
-    );
-  }
-  const outside = state === "outside";
-  return (
-    <div data-area-state={state} role="group" aria-label="Choose your area" style={{ marginTop: 14, padding: "14px 14px 15px", borderRadius: 14, border: `1px solid ${T.border}`, background: T.panel }}>
-      <strong style={{ display: "block", color: T.text, fontSize: 14 }}>{outside ? "Pick an area to see local deals" : "Where should we look for deals?"}</strong>
-      <span style={{ display: "block", marginTop: 5, color: T.muted, fontSize: 12.5, lineHeight: 1.5 }}>
-        {outside
-          ? "Your location is outside the areas where Wayfind has local deals. Below are live deals across Florida, listed by area. Choose one to see only that area."
-          : "We do not know your area yet. Below are live deals across Florida, listed by area. Choose yours to see only that area, or share your location."}
-      </span>
-      <div data-area-picker="metros" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 11 }}>{metros.map(chip)}</div>
-      <button type="button" onClick={() => { setAsked(true); try { ctx.recenterToMe && ctx.recenterToMe(); } catch (e) {} }} style={{ marginTop: 11, minHeight: 40, padding: "0 16px", borderRadius: 10, border: "1px solid rgba(249,115,22,.65)", background: "rgba(249,115,22,.14)", color: "#ffa25f", fontSize: 12.5, fontWeight: 900, cursor: "pointer" }}>Use my location</button>
-      {asked ? <span role="status" style={{ display: "block", marginTop: 8, color: T.hint, fontSize: 11.5, lineHeight: 1.45 }}>Waiting for your device. If nothing changes, location may be blocked, so pick an area above.</span> : null}
-    </div>
-  );
-}
-
 export default function CouponsScreen({ ctx }) {
   const { cpnOffers, center, savedCoupons, walletOpen, setWalletOpen, couponHandoff, user, setAuthOpen } = ctx;
-  const [, setHealthRev] = useState(0);
-  useEffect(() => {
-    if (typeof fetch !== "function") return undefined;
-    let cancelled = false;
-    fetch("/api/offers/health", { cache: "no-store" })
-      .then((r) => (r && r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data || !data.ok) return;
-        applyOfferHealthSnapshot(data);
-        setHealthRev((v) => v + 1);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [askedLoc, setAskedLoc] = useState(false);
-  // Patience: once the screen has waited AREA_PATIENCE_MS with no center, an
-  // unresolved location is treated as unknown so the picker appears (a visitor
-  // who denied location while the IP lookup failed otherwise never leaves
-  // "Finding your area"). See areaStateFor in lib/dealSheet.js.
-  const [waitedMs, setWaitedMs] = useState(0);
-  useEffect(() => {
-    if (center || ctx.locResolved) return undefined;
-    const t = setTimeout(() => setWaitedMs(AREA_PATIENCE_MS), AREA_PATIENCE_MS);
-    return () => clearTimeout(t);
-  }, [center, ctx.locResolved]);
   const today = siteTodayStr();
   const all = [...new Map([...COUPONS, ...(Array.isArray(cpnOffers) ? cpnOffers : [])].map((c) => [c.id, c])).values()];
   const { featured, ledger } = dealTiers(all, today, center);
@@ -326,41 +247,17 @@ export default function CouponsScreen({ ctx }) {
     .filter((c) => c && couponIsLive(c, today));
   const visibleCount = featured.length + ledger.length;
 
-  // What we honestly know about the viewer's area. Four facts, never invented:
-  //   loading  : no center yet AND location has not finished resolving
-  //   unknown  : location resolved to nothing usable (denied, blocked, failed)
-  //   outside  : a real location, but outside every covered metro
-  //   known    : inside a covered metro (a manual pick lands here too)
-  const centerKnown = !!(center && isFinite(center.lat) && isFinite(center.lng));
-  const metroKey = centerKnown ? nearestMetro(center.lat, center.lng) : null;
-  const metroName = metroLabel(metroKey);
-  const areaState = areaStateFor({ metroKey, centerKnown, locResolved: ctx.locResolved, waitedMs });
-  const offersLoading = ctx.cpnOffersStatus === "loading";
-  const partnerHidden = ctx.cpnOffersStatus === "failed" || auditHiddenOffers(all, today, metroKey).length > 0;
-  const where = metroName ? " in " + metroName : "";
-  // STATEWIDE (owner decision 2026-10-29): location unknown or outside every
-  // covered metro -> every live, placed Florida deal, grouped under the heading
-  // of the area it is good in (plus nationwide offers first). Never framed as
-  // nearby; dealTiers() stays the proximity sheet for a known area.
-  const statewide = areaState === "unknown" || areaState === "outside";
-  const areaGroups = statewide ? dealsByArea(all, today) : [];
-  const statewideCount = areaGroups.reduce((n, g) => n + g.deals.length, 0);
-  const [expandedAreas, setExpandedAreas] = useState({});
-  const shownCount = statewide ? statewideCount : visibleCount;
-
   return (
     <div style={{ width: "100%", maxWidth: "100%", minWidth: 0, overflowX: "clip", boxSizing: "border-box" }}>
       <header style={{ padding: "12px 4px 3px", textAlign: "left" }}>
         <div style={{ color: T.orange, fontSize: 10, fontWeight: 900, letterSpacing: ".2em", textTransform: "uppercase" }}>Wayfind coupons</div>
         <h1 style={{ margin: "7px 0 0", color: T.text, fontSize: 30, lineHeight: 1.06, letterSpacing: "-.8px", fontWeight: 900 }}>Clip it now.<br />Find it later.</h1>
         <p style={{ margin: "9px 0 0", maxWidth: 390, color: T.muted, fontSize: 13, lineHeight: 1.5 }}>Verified local savings and partner offers, kept together so you can use them when the moment is right.</p>
-        {statewide && statewideCount > 0
-          ? <p data-coupon-mode="statewide" style={{ margin: "8px 0 0", color: T.hint, fontSize: 11, fontWeight: 700 }}>{statewideCount} verified {statewideCount === 1 ? "offer" : "offers"} across Florida, by area · no ads, ever</p>
-          : visibleCount > 0 ? <p style={{ margin: "8px 0 0", color: T.hint, fontSize: 11, fontWeight: 700 }}>{visibleCount} verified {metroName ? "" : "nationwide "}{visibleCount === 1 ? "offer" : "offers"}{where} · no ads, ever</p> : null}
+        {visibleCount > 0 ? <p style={{ margin: "8px 0 0", color: T.hint, fontSize: 11, fontWeight: 700 }}>{visibleCount} verified {visibleCount === 1 ? "offer" : "offers"} near you · no ads, ever</p> : null}
       </header>
 
       <nav aria-label="Coupon views" style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: "16px 0 2px" }}>
-        <button onClick={() => setWalletOpen(false)} aria-pressed={!walletOpen} style={{ minWidth: 0, height: 46, borderRadius: 12, border: `1px solid ${!walletOpen ? "rgba(249,115,22,.7)" : T.border}`, background: !walletOpen ? "rgba(249,115,22,.13)" : T.panel, color: !walletOpen ? "#ffa25f" : T.light, fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>All deals · {shownCount}</button>
+        <button onClick={() => setWalletOpen(false)} aria-pressed={!walletOpen} style={{ minWidth: 0, height: 46, borderRadius: 12, border: `1px solid ${!walletOpen ? "rgba(249,115,22,.7)" : T.border}`, background: !walletOpen ? "rgba(249,115,22,.13)" : T.panel, color: !walletOpen ? "#ffa25f" : T.light, fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>All deals · {visibleCount}</button>
         <button onClick={() => setWalletOpen(true)} aria-pressed={!!walletOpen} aria-label="Tap to open your wallet" style={{ minWidth: 0, height: 46, borderRadius: 12, border: `1px solid ${walletOpen ? "rgba(249,115,22,.7)" : T.border}`, background: walletOpen ? "rgba(249,115,22,.13)" : T.panel, color: walletOpen ? "#ffa25f" : T.light, fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>Clipped · {clipped.length}</button>
       </nav>
 
@@ -392,79 +289,35 @@ export default function CouponsScreen({ ctx }) {
         )
       ) : (
         <>
-          <AreaBar state={areaState} metroName={metroName} ctx={ctx} open={pickerOpen} setOpen={setPickerOpen} asked={askedLoc} setAsked={setAskedLoc} />
-          {partnerHidden ? (
-            <p data-deals-note="partner-unavailable" role="status" style={{ margin: "12px 0 0", padding: "9px 12px", borderRadius: 10, border: `1px solid ${T.border}`, background: T.bg, color: T.muted, fontSize: 11.5, lineHeight: 1.45 }}>Some partner offers are temporarily unavailable. They will return when they are checked again.</p>
-          ) : null}
-          {statewide ? (() => {
-            // Position = rank in the FULL grouped list, so expanding one area never
-            // shifts another card's rank_bucket (which would re-arm its impression).
-            let offset = 0;
-            return areaGroups.map((g) => {
-              const base = offset;
-              offset += g.deals.length;
-              const open = !!expandedAreas[g.metro];
-              const everywhere = g.metro === "everywhere";
-              const shown = everywhere || open ? g.deals : g.deals.slice(0, STATEWIDE_PER_AREA);
-              return (
-                <section key={g.metro} data-deal-area={g.metro} aria-label={everywhere ? "Deals good anywhere" : "Deals in " + g.label}>
-                  <TierHead title={everywhere ? "Good anywhere" : g.label} count={g.deals.length} hint={everywhere ? "Valid nationwide" : "Deals in this area"} tone="gold" />
-                  <div style={{ display: "grid", gap: 10, width: "100%", minWidth: 0 }}>
-                    {shown.map((c, i) => <CouponCard key={c.id} c={c} position={base + i + 1} ctx={ctx} />)}
-                  </div>
-                  {!everywhere && g.deals.length > STATEWIDE_PER_AREA ? (
-                    <button type="button" data-see-all={g.metro} aria-expanded={open} onClick={() => setExpandedAreas({ ...expandedAreas, [g.metro]: !open })}
-                      style={{ marginTop: 10, width: "100%", minHeight: 40, borderRadius: 10, border: `1px solid ${T.border}`, background: T.panel, color: "#ffa25f", fontSize: 12.5, fontWeight: 900, cursor: "pointer" }}>
-                      {open ? "Show fewer " + g.label + " deals" : "See all " + g.deals.length + " " + g.label + " deals"}
-                    </button>
-                  ) : null}
-                </section>
-              );
-            });
-          })() : null}
-
-          {!statewide && featured.length > 0 ? (
+          {featured.length > 0 ? (
             <section aria-label="Partner savings">
-              <TierHead title={"Partner savings" + where} count={featured.length} hint="May earn commission" tone="gold" />
+              <TierHead title="Partner savings" count={featured.length} hint="May earn commission" tone="gold" />
               <div style={{ display: "grid", gap: 10, width: "100%", minWidth: 0 }}>
                 {featured.map((c, i) => <CouponCard key={c.id} c={c} position={i + 1} ctx={ctx} />)}
               </div>
             </section>
           ) : null}
 
-          {!statewide && ledger.length > 0 ? (
+          {ledger.length > 0 ? (
             <section aria-label="Free and local offers">
-              <TierHead title={"Free & local" + where} count={ledger.length} hint="No commission" tone="green" />
+              <TierHead title="Free & local" count={ledger.length} hint="No commission" tone="green" />
               <div style={{ display: "grid", gap: 10, width: "100%", minWidth: 0 }}>
                 {ledger.map((c, i) => <CouponCard key={c.id} c={c} position={featured.length + i + 1} ctx={ctx} />)}
               </div>
             </section>
           ) : null}
 
-          {shownCount === 0 ? (() => {
-            // Exactly one reason, chosen from what the code actually knows.
-            const reason = areaState === "loading" ? "locating"
-              : offersLoading ? "offers-loading"
-              : areaState === "known" ? "metro-empty"
-              : "needs-area";
-            const copy = {
-              "locating": ["Finding your area", "Looking for deals near you. This takes a moment."],
-              "offers-loading": ["Loading deals", "Checking the latest offers now."],
-              "metro-empty": ["No verified deals in " + metroName + " right now", "Offers that are good anywhere show here when they exist. New local deals land here as soon as they are verified."],
-              "needs-area": ["Choose an area to see deals", "Local deals are tied to where you are. Pick an area above and they will show up here."],
-            }[reason];
-            return (
-              <div data-deals-state={reason} style={{ textAlign: "center", padding: "44px 24px", color: T.hint }}>
-                <div style={{ fontSize: 38, marginBottom: 10 }}>🏷</div>
-                <strong style={{ display: "block", color: T.light, marginBottom: 5, fontSize: 14 }}>{copy[0]}</strong>
-                <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>{copy[1]} Wayfind only publishes offers it can verify and redeem.</span>
-              </div>
-            );
-          })() : null}
+          {visibleCount === 0 ? (
+            <div style={{ textAlign: "center", padding: "44px 24px", color: T.hint }}>
+              <div style={{ fontSize: 38, marginBottom: 10 }}>🏷</div>
+              <strong style={{ display: "block", color: T.light, marginBottom: 5, fontSize: 14 }}>New local deals land here</strong>
+              <span style={{ fontSize: 12.5, lineHeight: 1.5 }}>Wayfind only publishes offers it can verify and redeem.</span>
+            </div>
+          ) : null}
         </>
       )}
 
-      {shownCount > 0 ? (
+      {visibleCount > 0 ? (
         <p style={{ color: T.hint, fontSize: 10.5, textAlign: "center", margin: "24px 10px 0", lineHeight: 1.6 }}>Every offer is checked at its source and removed when it expires. Partner cards are labeled; commissions never change your price or Wayfind rankings.</p>
       ) : null}
     </div>

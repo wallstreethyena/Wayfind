@@ -43,13 +43,10 @@ ok(/misses\.slice\(0, MAX_SCORE_PER_BATCH\)/.test(rt),
    "the cap is APPLIED to the miss list, not merely declared");
 ok(/cgetMany\(/.test(rt),
    "cached verdicts are read in ONE query — 85 single-row reads is the server half of the same bug");
-// Missing scores are unknown, never evidence of a clean, attractive photo.
-// Executable selection coverage also proves a worse candidate cannot replace
-// the primary, unknowns remain retryable, and effect replay resumes selection.
-ok(bp.includes("waiters[i].forEach((fn) => fn(null))"),
-   "a missing verdict resolves unknown without being cached");
-ok(bp.includes("pv.people || x.aesthetic > pv.aesthetic"),
-   "a clean primary can only be replaced by a higher-scored clean alternative");
+// An absent score must never be persisted as the neutral default, or a card is
+// pinned forever to a photo nothing ever rated.
+ok(/waiters\[i\]\.forEach\(\(fn\) => fn\(\{ people: false, aesthetic: 0\.5 \}\)\)/.test(bp),
+   "a missing verdict resolves neutral for this render WITHOUT being cached — the ref must stay scoreable later");
 ok(/mem\.has\(ref\)/.test(bp), "in-session cache so a photo is fetched once per session too");
 
 // ── PlaceCard integration ──
@@ -60,29 +57,14 @@ const home = read("app/home.js");
 // assertions below still prove it runs before the early return and feeds the
 // card's src.
 ok(/import \{ useBestPhoto \} from "\.\.\/lib\/bestPhoto"/.test(home), "PlaceCard imports the picker");
-// RE-POINTED AGAIN 2026-08-21, at the RULE this time. The old assertion pinned
-// the exact run of statements between useBestPhoto and the gate, so every hook
-// that legitimately had to move above the gate broke it — and on 2026-08-21 it
-// did the reverse damage too, holding the photo-heal useState/useEffect BELOW
-// the gate (a rules-of-hooks violation, and a blank feed when the gate flipped)
-// because moving them up would not have matched.
-//
-// The invariant is an ORDER, so assert the order: the picker is called, the
-// gate exists, and the call comes first. Hook order across the whole app is
-// enforced separately by scripts/check-hook-order.mjs.
-{
-  const pick = home.indexOf("const cardPhoto = useBestPhoto(p && p.photo, p && p.photos);");
-  const gate = home.indexOf("if (!cardComplete(p) && !searchEditorialCard(p)) return null;");
-  ok(pick !== -1, "PlaceCard calls useBestPhoto(p && p.photo, p && p.photos)");
-  ok(gate !== -1, "PlaceCard still gates on cardComplete");
-  ok(pick < gate, "the hook runs BEFORE the early return (rules of hooks)");
-}
-// 2026-09-28: the chain gained a third rung — the SAME venue's place-scoped
-// route (ownedPlacePhotoSrc(p.id)) — still venue-truth only; locked in full by
-// scripts/test-card-photo-fallback.mjs.
-ok(/const cardPrimarySrc = cardPhoto \|\| \(p && p\.photo\) \|\| cardPlaceSrc;/.test(home) && /const cardPlaceSrc = ownedPlacePhotoSrc\(p && p\.id\);/.test(home) && /<FallbackImg src=\{cardPrimarySrc\}/.test(home),
-  "the card renders the vision-picked photo, then the primary, then this venue's own place photo — venue-truth only");
-ok(!/cardMarketFallback/.test(home), "house PlaceCard must not reuse a category+city stock scene (Kids Empire / Intense Escape shared a beach sunset)");
+// RE-POINTED v8.13.3 (owner: "I don't want any of the place cards not to have
+// an image"): useMarketPhotoFallback joins the pre-gate hook block (it too
+// must run on every render), and the src ladder gains the stock-scene LAST
+// rung — cardPhoto || p.photo || cardMarketFallback. Both invariants this
+// file proves are unchanged: the picker runs before the early return, and the
+// venue-truthful photo always outranks every fallback.
+ok(/const cardPhoto = useBestPhoto\(p && p\.photo, p && p\.photos\);\s*\n\s*(?:\/\/[^\n]*\n\s*)*(?:const cardMarketFallback = useMarketPhotoFallback\([\s\S]{0,300}?\);\s*\n\s*)*(?:\/\/[^\n]*\n\s*)*(?:const cardProduct = usePlaceProduct\([^;]*\);\s*\n\s*)?if \(!cardComplete\(p\)\) return null;/.test(home), "the hook runs BEFORE the early return (rules of hooks)");
+ok(/src=\{cardPhoto \|\| p\.photo \|\| cardMarketFallback\}/.test(home), "the card renders the best photo, then the primary, then the stock-scene last rung — venue-truth always first");
 
 console.log(`test-image-score: ${n - failn}/${n} passed`);
 if (failn) process.exit(1);

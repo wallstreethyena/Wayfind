@@ -21,7 +21,6 @@ import { readFileSync } from "fs";
 // REAL behavioural import — lib/geoAreaTypes is dependency-free on purpose so
 // this cannot silently degrade into a no-op the way importing lib/google did.
 import { isAreaResult, GEO_AREA_TYPES } from "../lib/geoAreaTypes.js";
-import { knownCityGeocode } from "../lib/knownCityGeocode.js";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -29,12 +28,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 let fails = 0;
 const ok = (c, m) => { if (!c) { console.error("test-city-search: FAIL — " + m); fails++; } };
 
-// ── owned city identity is local and never invokes a browser provider ───────
+// ── the geocoder exposes area-ness, and prefers a real area hit ──────────────
 const g = readFileSync(join(ROOT, "lib/google.js"), "utf8");
-ok(/from "\.\/knownCityGeocode\.js"/.test(g), "lib/google sources owned-city identity from the pure module");
-ok(/return knownCityGeocode\(query\)/.test(g), "geocodeCity returns the owned-city result with its isArea flag");
-ok(!/Geocoder|importLibrary\("geocoding"\)/.test(g), "city fallback cannot spend through the browser Google SDK");
-ok(knownCityGeocode("Sarasota")?.isArea === true, "a supported city resolves as an area without a provider");
+ok(/from "\.\/geoAreaTypes"/.test(g), "lib/google sources the predicate from the pure, testable module");
+ok(/isArea:\s*isAreaResult\(types\)/.test(g), "geocodeCity returns an isArea flag");
+ok(/results\.find\(\(x\) => isAreaResult\(x\.types\)\) \|\| results\[0\]/.test(g),
+   "geocodeCity prefers an AREA result over Google's biased first result");
 for (const t of ["locality", "administrative_area_level_1", "neighborhood", "postal_code"]) {
   ok(GEO_AREA_TYPES.includes(t), `area types include ${t}`);
 }
@@ -55,17 +54,17 @@ const home = readFileSync(join(ROOT, "app/home.js"), "utf8");
 
 // ── 1) ORDER: area resolution must come BEFORE the nearby-business search ────
 const iArea = home.indexOf("const area = await geoTry(q);");
-const iNearby = home.indexOf("const result = await ownedSearch(q, nearGeo || searchCenter);");
+const iNearby = home.indexOf("const nearby = await searchNearbyPlaces(q, searchCenter");
 ok(iArea > 0, "submitSearch resolves an area via geoTry");
-ok(iNearby > 0, "submitSearch supports free owned-business search (McDonald's etc)");
+ok(iNearby > 0, "submitSearch still supports nearby-business search (McDonald's etc)");
 ok(iArea < iNearby, "AREA resolution runs BEFORE the nearby-business search (the actual bug)");
-ok(/if \(area && area\.isArea && !options\.placeIntent\) \{ goTo\(area\); return; \}/.test(home),
-   "a normal city search short-circuits straight to recentering; explicit place searches can open their exact sheet");
+ok(/if \(area && area\.isArea\) \{ goTo\(area\); return; \}/.test(home),
+   "a real city short-circuits straight to recentering");
 
 // ── the recenter helper actually moves the app (center + name + exits search) ─
-ok(/function goToSearchCity\(g, attempt\) \{[\s\S]{0,500}setCenter\(g\)/.test(home), "goTo sets the center");
-ok(/function goToSearchCity\(g, attempt\) \{[\s\S]{0,500}setLocName\(/.test(home), "goTo updates the location name");
-ok(/function goToSearchCity\(g, attempt\) \{[\s\S]{0,500}setSearchMode\(false\)/.test(home), "goTo leaves search mode so the feed shows");
+ok(/const goTo = \(g\) => \{[\s\S]{0,320}setCenter\(g\)/.test(home), "goTo sets the center");
+ok(/const goTo = \(g\) => \{[\s\S]{0,320}setLocName\(/.test(home), "goTo updates the location name");
+ok(/const goTo = \(g\) => \{[\s\S]{0,320}setSearchMode\(false\)/.test(home), "goTo leaves search mode so the feed shows");
 
 // ── 2) ENTER must not auto-pick an unhighlighted suggestion ──────────────────
 ok(!/pickSuggestion\(suggestions\[sugIdx >= 0 \? sugIdx : 0\]\)/.test(home),
@@ -91,4 +90,4 @@ ok(/const searchCenter = \(userPickedLocation && center\)/.test(home),
 }
 
 if (fails) process.exit(1);
-console.log("test-city-search: OK — city searches recenter the feed, Enter is deterministic and search follows the chosen location");
+console.log("test-city-search: OK — a city always recenters the feed; Enter is deterministic; search follows the chosen location");
