@@ -316,10 +316,10 @@ const paidGeminiProbe = (env) => {
     if (kind === "carbon_tokens") body.generationConfig.maxOutputTokens = 3201;
     if (kind === "carbon_candidates") body.generationConfig.candidateCount = 2;
     if (kind === "carbon_tools") body.tools = [{ googleSearch: {} }];
-    if (kind === "strip_sampling") {
+    if (kind === "strip_sampling" || kind === "strip_minimal") {
       body.generationConfig.temperature = 0;
       body.generationConfig.topP = 0.9;
-      body.generationConfig.thinkingConfig = { thinkingLevel: "minimal", thinkingBudget: 0 };
+      body.generationConfig.thinkingConfig = { thinkingLevel: kind === "strip_minimal" ? "minimal" : "low", thinkingBudget: 0 };
     }
     const lane = carbon && kind !== "carbon_default" ? { ...CARBON_EDITORIAL_LANE } : undefined;
     if (kind === "carbon_cap") lane.cap++;
@@ -356,7 +356,7 @@ const gemOk = paidGeminiProbe({ ...gemEnv, WAYFIND_GATE: "open", LEDGER: "true" 
 ok(
   gemOk.status === 200 && gemOk.calls.length === 2
   && /wf_spend_take$/.test(gemOk.calls[0].target)
-  && gemOk.calls[1].target === "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+  && gemOk.calls[1].target === "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent"
   && !gemOk.calls[1].target.includes("AIza")
   && gemOk.calls[1].init.headers["x-goog-api-key"] === "AIzaTestKeyValue0000000000000000000000"
   && gemOk.calls[1].init.redirect === "error"
@@ -373,9 +373,17 @@ ok(
   stripped.status === 200
   && !("temperature" in strippedBody.generationConfig)
   && !("topP" in strippedBody.generationConfig)
-  && strippedBody.generationConfig.thinkingConfig.thinkingLevel === "MINIMAL"
+  && strippedBody.generationConfig.thinkingConfig.thinkingLevel === "low"
   && !("thinkingBudget" in strippedBody.generationConfig.thinkingConfig),
-  "paid Gemini: Gemini 3 requests drop sampling params and thinkingBudget, and send the documented thinking level"
+  "paid Gemini: Gemini 4 requests drop sampling params and thinkingBudget, and keep thinking level low"
+);
+const strippedMinimal = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "strip_minimal", WAYFIND_GATE: "open", LEDGER: "true" });
+const minimalBody = strippedMinimal.calls.length === 2 ? JSON.parse(strippedMinimal.calls[1].init.body) : {};
+ok(
+  strippedMinimal.status === 200
+  && !("thinkingLevel" in (minimalBody.generationConfig?.thinkingConfig || {}))
+  && !("thinkingBudget" in (minimalBody.generationConfig?.thinkingConfig || {})),
+  "paid Gemini: Hydrogen drops minimal because that level is rejected"
 );
 const gem404 = paidGeminiProbe({ ...gemEnv, PROBE_KIND: "provider_404", WAYFIND_GATE: "open", LEDGER: "true" });
 const refundBody = gem404.calls.length === 3 ? JSON.parse(gem404.calls[2].init.body) : {};
