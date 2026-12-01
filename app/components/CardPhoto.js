@@ -6,6 +6,7 @@ import PhotoCreditLink from "./PhotoCreditLink.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { cardPhotoRequest, fetchCardPhoto, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
 import { isRepresentativePlacePhotoUrl } from "../../lib/imageHostPolicy.js";
+import { upgradePartnerImageUrl } from "../../lib/partnerImageUrl.js";
 import { MAX_ATTEMPTS, RETRY_DELAY_MS, peekPlacePhoto, photoAnswerStatus } from "../../lib/photoAnswers.js";
 
 const control = { background: "#101820", color: "#fff", border: "1px solid #64748b", borderRadius: 6, cursor: "pointer", pointerEvents: "auto" };
@@ -89,7 +90,8 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
 // never a broken glyph): pending = quiet tile, no photo / refused / network / decode
 // error = "Photo not available" tile. `fallbackIcon` / `fallbackCategory` only choose
 // the tile's art; they never reach the <img>.
-export default function CardPhoto({ src, alt = "", onError, onLoad, onClick, style, compact = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+  const src = upgradePartnerImageUrl(srcProp);
   // Linked cards remain read-only. Retained Google answers keep their exact
   // credit through a separate control without changing card geometry.
   const blocked = isRepresentativePlacePhotoUrl(typeof src === "string" ? src : "");
