@@ -73,10 +73,12 @@ const veil = compile(read("app/components/ProofVeil.js"), { react: React });
 const deps = {
   react: React,
   "./home": { default: Home },
+  "./homeHeading.module.css": { default: { heading: "fixture-home-heading" } },
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
   // Weekly email signup: a static server form passed into <Home> as markup; no data read.
   "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
   "../lib/siteTime": siteTime,
+  "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),
   "./components/ProofVeil": veil,
   "../lib/locationHonesty": { homeProofCopy: () => ({ kicker: "Example", heading: "Fixture proof", sub: "Verified control" }) },
   "../lib/landing": { rankedFor: (...args) => { proofCalls.push(args); return proofLookup(); }, whyLine: place => `About ${place.name}` },
