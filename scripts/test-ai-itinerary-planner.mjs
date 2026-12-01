@@ -342,6 +342,13 @@ delete process.env.SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// Pin the daily forecast so the planner contract stays independent of the network.
+let forecastDates = [];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (url, ...args) => String(url).startsWith("https://api.open-meteo.com/v1/forecast?")
+  ? Promise.resolve(Response.json({ daily: { time: forecastDates, precipitation_probability_max: [85], apparent_temperature_max: [74] } }))
+  : originalFetch(url, ...args);
+
 // ── 0. Action Contract, Entitlement Seam, Privacy Analytics, & Proactive Cap ──
 {
   const expectedActions = [
@@ -465,6 +472,18 @@ let orlandoCatalog = {};
   );
   ok(planRes.status === 200 && planRes.json.ok === true && planRes.json.mode === "propose_trip", "Scenario 1: /api/planner returns a proposed multi-day trip");
   const { proposedPlan, candidateCatalog } = planRes.json;
+  forecastDates = ["2026-11-20"];
+  const weatherTurn = await postPlanner({ voice: "santa", proposedPlan, message: "Will it rain Friday?" });
+  ok(weatherTurn.json.reply.includes("85%") && weatherTurn.json.reply.includes("Nov 20") && !weatherTurn.json.proposedPlan,
+    "A weather question answers for the selected draft day without revising it");
+  const nextDay = await postPlanner({ voice: "santa", proposedPlan, message: "And Saturday?",
+    conversationHistory: [{ role: "assistant", text: weatherTurn.json.reply }] });
+  ok(nextDay.json.reply.includes("Nov 21") && nextDay.json.reply.includes("don’t have a forecast") && !nextDay.json.reply.includes("85%"),
+    "A follow-up keeps the weather topic and never borrows Friday’s reading for Saturday");
+  const discussion = await postPlanner({ voice: "santa", proposedPlan, message: "Why that stop on Friday?" });
+  ok(discussion.json.mode === "clarify" && !discussion.json.proposedPlan,
+    "Asking about a stop cannot mutate the draft when the model is unavailable");
+  forecastDates = [];
   orlandoCatalog = candidateCatalog || {};
 
   ok(proposedPlan.city === "Orlando" && proposedPlan.state === "FL", "Scenario 1: destination parsed as Orlando, FL");
