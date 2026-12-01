@@ -40,6 +40,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   SPONSORED_PLACES, SPONSORED_DEFAULT_RADIUS_MI, sponsoredPlacesNear, sponsoredPlaceNear,
@@ -637,13 +638,15 @@ if (mob) {
       badge: React.createElement("span", { className: "wf-sponsor-chip" }, mob.label),
     })
   );
-  const cLane = control.indexOf("wf-place-card-highlights");
-  const cChip = control.indexOf("wf-sponsor-chip");
-  const cPill = control.indexOf("<button", cLane);
-  ok(cPill !== -1 && cPill < control.indexOf("wf-place-card-actions"),
-    "CONTROL: the control place really does render decorative pills in the lane (without this the order check proves nothing)");
-  ok(cChip > cLane && cChip < cPill,
-    "…and the disclosure renders FIRST in the lane, ahead of every decorative pill, so the one-row clamp trims decoration instead");
+  const { document } = new JSDOM(control).window;
+  const lane = document.querySelector(".wf-place-card-highlights");
+  const children = [...(lane?.children || [])];
+  const disclosureIndex = children.findIndex((child) => child.matches(".wf-sponsor-chip"));
+  const firstPillIndex = children.findIndex((child) => child.matches("a[href][data-experience-chip], button"));
+  ok(firstPillIndex >= 0,
+    "CONTROL: the control place really does render experience pills in the lane (without this the order check proves nothing)");
+  ok(disclosureIndex >= 0 && disclosureIndex < firstPillIndex,
+    "…and the disclosure precedes every experience pill, so the one-row clamp trims decoration instead");
   ok(!/wf-place-card-rank/.test(markup), "the paid card renders NO rank chip");
   ok(!/wf-place-card-award/.test(markup), "…and NO top-pick band");
   ok(markup.includes(mob.railHref), "the card links to the destination the placement bought");
