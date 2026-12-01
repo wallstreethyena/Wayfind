@@ -27,6 +27,7 @@ import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useLocalSantaVoice } from "./santaSpeech.js";
 import { useDialogFocus } from "./kit.js";
 import { plannerPersona, plannerVoiceForCharacter, pickLine, stopEmoji, sortStopsByTime } from "../../lib/plannerPersona.js";
+import { outingReservationPrefill, sanitizePlannerOuting, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
 import {
   collectPlannerArrival,
   loadPlannerThread,
@@ -198,6 +199,7 @@ export function serializeDraftForRevision(proposedPlan) {
 export function shouldResetPlannerSession(prevMeta, nextOpenDetail) {
   if (nextOpenDetail?.resetSession === true) return true;
   if (!prevMeta) return false;
+  if (prevMeta.voice && nextOpenDetail?.voice && prevMeta.voice !== nextOpenDetail.voice) return true;
 
   const prevAuth = prevMeta.authUserId ?? null;
   const nextAuth = nextOpenDetail?.authUserId ?? null;
@@ -432,6 +434,7 @@ export default function WayfindPlannerSheet() {
   const inputRef = useRef(null);
   const audioButtonRef = useRef(null);
   const openFocusRef = useRef(null);
+  const firstAnswerClock = useRef(null);
   const santaUtteranceRef = useRef(null);
   const proposedRef = useRef(null);
   proposedRef.current = proposedPlan;
@@ -450,6 +453,8 @@ export default function WayfindPlannerSheet() {
   const savingRef = useRef(false);
   const submittingRef = useRef(false);
   const recentRef = useRef([]);
+  const outingRef = useRef(null);
+  const sessionGenerationRef = useRef(0);
   const lastScrolledPlan = useRef(null);
   const messagesRef = useRef([]);
   messagesRef.current = messages;
@@ -457,6 +462,7 @@ export default function WayfindPlannerSheet() {
     authUserId: readCurrentAuthUserId(),
     activeTripKey: null,
     city: null,
+    voice: null,
   });
 
   // The phone keyboard shrinks the visual viewport, not the layout one: size the
@@ -501,10 +507,15 @@ export default function WayfindPlannerSheet() {
   };
 
   const resetSession = useCallback(() => {
+    sessionGenerationRef.current += 1;
+    outingRef.current = null;
+    recentRef.current = [];
+    submittingRef.current = false;
     messagesRef.current = [];
     proposedRef.current = null;
     candidateCatalogRef.current = {};
     draftHistoryRef.current = [];
+    firstAnswerClock.current = null;
     planStateRef.current = "draft";
     changedStopIdsRef.current = [];
     savedRef.current = null;
@@ -517,10 +528,10 @@ export default function WayfindPlannerSheet() {
     conciergeRef.current = null;
     pendingPickRef.current = null;
     pendingPicksRef.current = null;
+    awaitingAreaRef.current = null;
     pendingTicketSearchRef.current = "";
     santaDiscoveryRef.current = null;
     selectedReserveRef.current = false;
-    awaitingAreaRef.current = null;
     reserveSnapRef.current = { items: [], busy: false, renderCard: null };
     reserveSeenRef.current = new Set();
     reserveActiveRef.current = false;
@@ -572,12 +583,26 @@ export default function WayfindPlannerSheet() {
     setMessages((prev) => [...prev.filter((message) => !prior || message.santaIntake !== prior.entryKey), ...entries]);
   }, [areaFor]);
 
+  const recordFirstAnswer = useCallback((clock, mode, host) => {
+    if (!clock || clock !== firstAnswerClock.current || clock.answered) return;
+    clock.answered = true;
+    trackPlannerEvent(PLANNER_EVENTS.FIRST_ANSWER, {
+      voice: host, mode, elapsed_ms: Math.round(performance.now() - clock.start),
+    });
+  }, []);
+
   /** Hand a table request (or a "find me a restaurant") to the one concierge, in this thread. */
   const routeToReserve = useCallback((text, routed, { showUser, voice: voiceOverride }) => {
     const v = voiceOverride || voiceRef.current || "wayfind";
     const p = plannerPersona(v);
-    const details = (routed && routed.details) || {};
-    const clean = (routed && routed.text) || text;
+    const stated = (routed && routed.details) || {};
+    const words = (routed && routed.text) || text;
+    const today = siteTodayStr();
+    const heldIntent = v === "santa" ? santaDiscoveryRef.current?.intent : null;
+    const continuing = reserveActiveRef.current && conciergeRef.current;
+    const rememberedOuting = v === "santa" && !continuing && !heldIntent ? outingRef.current : null;
+    const details = rememberedOuting ? { ...stated, ...outingReservationPrefill(rememberedOuting, stated, words, today) } : stated;
+    const clean = rememberedOuting ? withOutingReservationPrefill(words, stated, rememberedOuting, today) : words;
     const seedPl = seedPlaceRef.current && seedPlaceRef.current.id && seedPlaceRef.current.name ? { id: String(seedPlaceRef.current.id), name: String(seedPlaceRef.current.name) } : null;
     const named = Boolean(details.venue || details.again);
     if (v === "santa" && !named && (routed.kind === "find_food" || (!seedPl && !selectedReserveRef.current))) {
@@ -603,10 +628,9 @@ export default function WayfindPlannerSheet() {
       trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "reserve_find", voice: v, has_active_trip: false });
       return;
     }
-    const heldIntent = v === "santa" ? santaDiscoveryRef.current?.intent : null;
     const initialMessage = heldIntent ? santaReservePrompt(clean, heldIntent, {
       ...details,
-      datePhrase: weekdayIsAmbiguous(clean, siteTodayStr()),
+      datePhrase: weekdayIsAmbiguous(clean, today),
     }) : clean;
     santaDiscoveryRef.current = null;
     selectedReserveRef.current = true;
@@ -631,19 +655,24 @@ export default function WayfindPlannerSheet() {
   }, [areaFor, showSantaTables]);
 
   /** A restaurant tapped in the thread: start or continue the one booking with it. Not a booking yet. */
-  const pickRestaurant = useCallback((pick, intent = null, entryKey = null) => {
+  const pickRestaurant = useCallback((pick, pickedIntent = null, entryKey = null) => {
     if (!pick || !pick.placeId) return;
     if (entryKey != null && santaDiscoveryRef.current?.entryKey !== entryKey) return;
     // Tapped while Santa is still answering: hold the tap and apply it the moment he is done (never dropped,
     // never a second request in flight).
-    if (reserveSnapRef.current.busy) { pendingPickRef.current = { pick, intent, entryKey }; return; }
+    if (reserveSnapRef.current.busy) { pendingPickRef.current = { pick, intent: pickedIntent, entryKey }; return; }
     reserveActiveRef.current = true;
+    trackPlannerEvent(PLANNER_EVENTS.TABLE_CHECK, { voice: voiceRef.current, surface: "restaurant_pick" });
     selectedReserveRef.current = true;
     santaDiscoveryRef.current = null;
     setMessages((prev) => [...prev, { role: "user", text: pick.name }]);
+    const remembered = pick.fromRecommendation && voiceRef.current === "santa"
+      ? outingReservationPrefill(outingRef.current, pickedIntent, "", siteTodayStr()) : null;
+    const intent = remembered?.date || remembered?.partySize ? { ...pickedIntent, ...remembered } : pickedIntent;
     if (conciergeRef.current) conciergeRef.current.choose(pick, intent);
     else {
-      const initialMessage = intent ? santaReservePrompt("I'd like a table", intent) : lastReserveTextRef.current || ("A table at " + pick.name);
+      const initialMessage = intent ? santaReservePrompt("I'd like a table", intent)
+        : (!pick.fromRecommendation && lastReserveTextRef.current) || ("A table at " + pick.name);
       setReserveSeed({ initialMessage, initialPlace: { id: pick.placeId, name: pick.name }, k: Date.now() });
     }
   }, []);
@@ -658,7 +687,15 @@ export default function WayfindPlannerSheet() {
     reserveSnapRef.current = { ...snap, placeKnown: items.some((it) => it && it.card && ["times", "confirm", "request", "handoff", "booked", "requested", "phone_request", "phone_outcome"].includes(it.card.type)) || prev.placeKnown };
     const fresh = items.filter((it) => it && !reserveSeenRef.current.has(it.id));
     if (fresh.length) {
-      for (const it of fresh) reserveSeenRef.current.add(it.id);
+      for (const it of fresh) {
+        reserveSeenRef.current.add(it.id);
+        if (it.card?.type === "booked" && it.card.booking?.status === "confirmed") {
+          trackPlannerEvent(PLANNER_EVENTS.TABLE_CONFIRMED, { voice: voiceRef.current, surface: "concierge" });
+        }
+        if (it.card?.type === "times" || it.card?.type === "handoff") {
+          recordFirstAnswer(firstAnswerClock.current, it.card.type, voiceRef.current);
+        }
+      }
       const picks = !snap.busy && pendingPicksRef.current ? pendingPicksRef.current : null;
       if (picks) pendingPicksRef.current = null;
       setMessages((m) => [...m, ...fresh.map((it) => ({ role: "reserve", rid: it.id })), ...(picks ? [picks] : [])]);
@@ -667,9 +704,12 @@ export default function WayfindPlannerSheet() {
     if (!snap.busy && pendingPickRef.current) {
       const held = pendingPickRef.current;
       pendingPickRef.current = null;
-      window.setTimeout(() => pickRef.current && pickRef.current(held.pick, held.intent, held.entryKey), 0);
+      const sessionGeneration = sessionGenerationRef.current;
+      window.setTimeout(() => {
+        if (sessionGenerationRef.current === sessionGeneration) pickRef.current?.(held.pick, held.intent, held.entryKey);
+      }, 0);
     }
-  }, []);
+  }, [recordFirstAnswer]);
 
   // Sign in from inside the thread: the sheet steps aside for the site's sign in, then comes back to the same thread.
   useEffect(() => {
@@ -709,8 +749,10 @@ export default function WayfindPlannerSheet() {
     if (!text || loading) return;
     if (submittingRef.current) return;
     if (reserveSnapRef.current.busy) return; // one request chain at a time
+    const sessionGeneration = sessionGenerationRef.current;
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);
+    const answerClock = firstAnswerClock.current ??= { start: performance.now(), answered: false };
     const pendingTicketSearch = pendingTicketSearchRef.current;
     pendingTicketSearchRef.current = "";
     const ticketCity = pendingTicketSearch && text.split(/\s+/).length <= 5 && !TRIP_WORDS.test(text) &&
@@ -785,6 +827,7 @@ export default function WayfindPlannerSheet() {
       if (!Object.keys(snap).length && readCurrentAuthUserId()) {
         // Signed in but the synced trips may still be landing: wait once before calling it empty.
         await new Promise((r) => window.setTimeout(r, 1200));
+        if (sessionGenerationRef.current !== sessionGeneration) return;
         snap = readStoredTripsSnapshot();
       }
       const pick = resolveOrganizeTrip(snap, tripKeyGiven && snap[tripKeyGiven] ? tripKeyGiven : null);
@@ -867,7 +910,9 @@ export default function WayfindPlannerSheet() {
         });
         if (!response.ok) throw new Error("Christmas picks unavailable");
         const result = await response.json();
+        if (sessionGenerationRef.current !== sessionGeneration) return;
         if (typeof result.reply !== "string" || !Array.isArray(result.cards)) throw new Error("Invalid Christmas picks");
+        if (result.cards.length) recordFirstAnswer(answerClock, "ticket_picks", effVoice);
         if (result.needsArea) pendingTicketSearchRef.current = ticketRequest;
         const picks = result.cards.map((card) => ({ ...card, statusLabel: card.timing, take: card.priceLabel }));
         setMessages((prev) => [...prev, { role: "assistant", text: result.reply }, ...(picks.length ? [{ role: "recs", picks }] : [])]);
@@ -886,6 +931,7 @@ export default function WayfindPlannerSheet() {
           activeTrip: currentActiveTrip,
           seedPlace: effSeed,
           recent: recentRef.current,
+          ...(effVoice === "santa" ? { outing: outingRef.current } : {}),
           conversationHistory: buildBoundedConversationHistory(messagesRef.current),
           proposedPlan: !currentActiveTrip && !savedRef.current && proposedRef.current
             ? serializeDraftForRevision(proposedRef.current)
@@ -893,6 +939,7 @@ export default function WayfindPlannerSheet() {
         }),
       });
       const data = await res.json().catch(() => null);
+      if (sessionGenerationRef.current !== sessionGeneration) return;
       if (!res.ok || !data || !data.ok) {
         if (proposedRef.current && !savedRef.current) {
           setPlanState("revision_failed");
@@ -907,6 +954,13 @@ export default function WayfindPlannerSheet() {
         ]);
         return;
       }
+      if (effVoice === "santa" && Object.hasOwn(data, "outing")) outingRef.current = sanitizePlannerOuting(data.outing);
+
+      if (["propose_trip", "revise_plan", "empty_inventory", "recommend"].includes(data.mode)) {
+        recordFirstAnswer(answerClock, data.mode, effVoice);
+      } else if (data.answerKind === "weather" || data.answerKind === "budget") {
+        recordFirstAnswer(answerClock, data.answerKind, effVoice);
+      }
 
       if (data.mode === "reserve") {
         // The server's reader says this is a table: same dispatcher, the visitor's bubble is already shown.
@@ -917,7 +971,7 @@ export default function WayfindPlannerSheet() {
       const organizing = data.mode === "edit_trip" && Array.isArray(data.actions) && data.actions.some((a) => a && a.type === "OPTIMIZE_DAY" && a.organizeIntoDays);
       if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found." }]);
 
-      if (data.mode === "recommend" && Array.isArray(data.picks) && data.picks.length) {
+      if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
         setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null }]);
         trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "recommend", voice: effVoice, has_active_trip: false });
       }
@@ -1007,6 +1061,7 @@ export default function WayfindPlannerSheet() {
         }
       }
     } catch {
+      if (sessionGenerationRef.current !== sessionGeneration) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -1015,11 +1070,13 @@ export default function WayfindPlannerSheet() {
         },
       ]);
     } finally {
-      submittingRef.current = false;
+      if (sessionGenerationRef.current === sessionGeneration) {
+        setLoading(false);
+        submittingRef.current = false;
+      }
       if (timeoutId != null) window.clearTimeout(timeoutId);
-      setLoading(false);
     }
-  }, [activeTripKey, areaFor, contextCity, loading, pathname, seedPlace, surface, voice, routeToReserve, showSantaTables]);
+  }, [activeTripKey, areaFor, contextCity, loading, pathname, seedPlace, surface, voice, routeToReserve, showSantaTables, recordFirstAnswer]);
   submitRef.current = submitPlannerPrompt;
 
   // Handle visitor session isolation / auth reset
@@ -1087,6 +1144,7 @@ export default function WayfindPlannerSheet() {
         ...detail,
         authUserId: currentAuthId,
         city: resolvedCity,
+        voice: nextVoice,
         prompt: detail.prompt || (detail.build ? "build" : ""),
       });
       if (reset) resetSession();
@@ -1109,6 +1167,7 @@ export default function WayfindPlannerSheet() {
         authUserId: currentAuthId,
         activeTripKey: nextTripKey,
         city: resolvedCity,
+        voice: nextVoice,
       };
 
       setVoice(nextVoice);
@@ -1133,17 +1192,22 @@ export default function WayfindPlannerSheet() {
         seedPlace: detail.seedPlace || null,
         activeTripKey: nextTripKey,
       };
+      const openGeneration = sessionGenerationRef.current;
+      const submitOpenedPrompt = () => {
+        if (sessionGenerationRef.current === openGeneration) submitPlannerPrompt(decision.submitPrompt, turnOpts);
+      };
       if (Array.isArray(detail.chooseTrips) && detail.chooseTrips.length > 1 && detail.choosePrompt) {
         const v = plannerPersona(nextVoice);
         setMessages((prev) => [...prev, { role: "user", text: String(detail.choosePrompt) }, { role: "assistant", text: v.whichTrip }, { role: "tripchoice", trips: detail.chooseTrips.slice(0, 6), prompt: String(detail.choosePrompt) }]);
       } else if (decision.mode === "keep") {
         // The thread is already on screen. Reopening Itinerary resumes it.
       } else if (decision.mode === "resume") {
+        outingRef.current = decision.outing;
         setMessages(decision.messages);
         if (decision.proposedPlan) setProposedPlan(decision.proposedPlan);
         setDraft("");
       } else if (decision.mode === "prompt") {
-        window.setTimeout(() => submitPlannerPrompt(decision.submitPrompt, turnOpts), 20);
+        window.setTimeout(submitOpenedPrompt, 20);
       } else {
         const openSanta = nextVoice === "santa" && decision.mode === "greet" &&
           !detail.city && !detail.startDate && !detail.endDate && !detail.activity && !detail.activeTripKey && !detail.seedPlace;
@@ -1152,7 +1216,7 @@ export default function WayfindPlannerSheet() {
         setMessages([{ role: "assistant", text }]);
         setDraft(decision.draft || "");
         if (decision.mode === "build" && decision.submitPrompt) {
-          window.setTimeout(() => submitPlannerPrompt(decision.submitPrompt, turnOpts), 20);
+          window.setTimeout(submitOpenedPrompt, 20);
         }
       }
     };
@@ -1171,12 +1235,13 @@ export default function WayfindPlannerSheet() {
   // resumes the same conversation instead of the stock hello.
   useEffect(() => {
     const packed = packPlannerThread({
-      authUserId: readCurrentAuthUserId(),
+      authUserId: sessionMetaRef.current.authUserId,
       voice,
       activeTripKey,
       city: contextCity,
       messages,
       proposedPlan,
+      outing: outingRef.current,
       now: Date.now(),
     });
     if (!packed) return;
@@ -1359,7 +1424,8 @@ export default function WayfindPlannerSheet() {
       return it && rsnap.renderCard ? <div data-wf-thread-reserve="1">{rsnap.renderCard(it, i)}</div> : null;
     }
     if (m.role === "recs") {
-      return <PlannerRecs picks={m.picks} planPrompt={m.planPrompt} disabled={busyNow} onBook={pickRestaurant} onPlan={(prompt) => submitPlannerPrompt(prompt)} />;
+      return <PlannerRecs picks={m.picks} planPrompt={m.planPrompt} disabled={busyNow}
+        onBook={(pick) => pickRestaurant({ ...pick, fromRecommendation: true })} onPlan={(prompt) => submitPlannerPrompt(prompt)} />;
     }
     if (m.role === "picks") {
       return (
