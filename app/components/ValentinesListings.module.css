@@ -1,4 +1,10 @@
 .block { margin-top: 24px; }
+.tourDescriptions { max-width: 68ch; }
+.tourDescriptions summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+.tourDescriptions summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tourDescriptions dl { margin: 0; }
+.tourDescriptions dt { font-weight: 700; }
+.tourDescriptions dd { margin: 0 0 12px; }
 .faq { max-width: 780px; }
 .faq h3 { margin: 22px 0 6px; font-size: 18px; line-height: 1.35; color: #fff; }
 .faq p { margin: 0; color: inherit; font-size: 16px; line-height: 1.65; }

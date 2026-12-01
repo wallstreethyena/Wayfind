@@ -147,6 +147,18 @@ ok(bookings.every((link, i) => {
     && facts.includes(`${expected.rating.toFixed(1)} ★ (${expected.reviews.toLocaleString("en-US")} reviews on Viator)`)
     && card.querySelector("img")?.getAttribute("src") === expected.image?.src;
 }), "shared cards retain the tour photos, names, descriptions, and Viator facts");
+const experienceRail = document.querySelector('[data-rail="vday-tampa-bay-experiences"]');
+const descriptions = experienceRail.parentElement.querySelectorAll(":scope > details");
+ok(descriptions.length === 1 && !descriptions[0].open
+  && descriptions[0].firstElementChild.matches("summary")
+  && descriptions[0].firstElementChild.textContent === "Tour descriptions",
+  "each booking rail keeps full tour copy behind one native disclosure");
+const entries = [...descriptions[0].querySelectorAll("dl > div")];
+const expectedDescriptions = tb.filter((card) => card.pitch);
+ok(entries.length === expectedDescriptions.length && entries.every((entry, i) =>
+  entry.querySelector("dt").textContent === expectedDescriptions[i].name
+  && entry.querySelector("dd").textContent === expectedDescriptions[i].pitch),
+  "the tour descriptions disclosure renders the full copy in booking order");
 ok([...document.querySelectorAll("#vday-listings p")].some((p) =>
   p.textContent.includes("links may earn Wayfind a commission")), "the listing keeps its visible affiliate disclosure");
 

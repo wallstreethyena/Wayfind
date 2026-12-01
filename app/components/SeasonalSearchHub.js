@@ -23,7 +23,7 @@ export function seasonalSearchMetadata(slug) {
 }
 
 // A hub with listings above the planning guide supplies its own page frame.
-export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, facts }) {
+export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, facts, className }) {
   const hub = seasonalSearchHub(slug);
   if (!hub) throw new Error("Unknown seasonal search hub: " + slug);
   const sections = seasonalSearchSections(hub, today);
@@ -70,7 +70,7 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnl
       ] }
     ]
   };
-  const content = <div data-seasonal-search={slug}>
+  const content = <div className={className} data-seasonal-search={slug}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
     <SeasonalSearchNav />
     <article id="plan" className={styles.seasonalPlan}>

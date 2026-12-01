@@ -31,6 +31,7 @@ function ExperienceCard({ card, surface }) {
 function ValentinesExperienceRail({ cards, surface, regionId, headingLevel }) {
   const railId = `vday-${regionId}-experiences`;
   const hasMultiple = cards.length > 1;
+  const descriptions = cards.filter((card) => card.pitch);
   return <section className={styles.block}>
     <RailHeading title="Book a date" id={`${railId}-title`} headingLevel={headingLevel}>
       {hasMultiple ? <RailNav railId={railId} count={cards.length} loaded={cards.length} unit="experiences" /> : null}
@@ -40,6 +41,13 @@ function ValentinesExperienceRail({ cards, surface, regionId, headingLevel }) {
       {cards.map((card) => <ExperienceCard key={card.key} card={card} surface={surface} />)}
     </div>
     {hasMultiple ? <RailDots railId={railId} count={cards.length} /> : null}
+    {descriptions.length ? <details className={styles.tourDescriptions}>
+      <summary>Tour descriptions</summary>
+      <dl>{descriptions.map((card) => <div key={card.key}>
+        <dt>{card.name}</dt>
+        <dd>{card.pitch}</dd>
+      </div>)}</dl>
+    </details> : null}
   </section>;
 }
 
