@@ -15,6 +15,8 @@ import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
 import { christmasPlanKey } from "../lib/christmasPlan.js";
+import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
+import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
 import { isNewYearsPath, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
 
 let n = 0;
@@ -90,6 +92,59 @@ ok(nyeDaypartCounts(tampaBay).late === tampaBay.filter((r) => matchesNyeWhen(r, 
   "the scoped tab count is the number of matching rows");
 ok(!matchesNyeWhen({ name: "Midnight Countdown", time: "00:00", daypart: "late" }, "late"),
   "a title or clock value alone cannot stand in for an explicitly confirmed midnight milestone");
+
+const coastalListings = [
+  ["sarasota-pineapple-drop-2026", "13:00", "day", "2026-12-31T13:00:00-05:00", "2027-01-01T01:00:00-05:00"],
+  ["panama-city-beach-ball-drop-2026", "16:00", "day", "2026-12-31T16:00:00-06:00", "2027-01-01"],
+  ["baytowne-countdown-2026", "18:00", "evening", "2026-12-31T18:00:00-06:00", "2027-01-01T01:00:00-06:00"],
+];
+const fallbackModel = nyeModel([], tonight, modelOptions);
+for (const [id, time, daypart, start, end] of coastalListings) {
+  const browseRow = fallbackRows.find((entry) => entry.id === id);
+  const listing = fallbackModel.all.find((entry) => entry.id === id);
+  ok(browseRow?.time === time && matchesNyeWhen(browseRow, daypart) && matchesNyeWhen(browseRow, "late"),
+    id + " belongs in its start-time tab and the existing Midnight tab");
+  ok(listing?.jsonLd.startDate === start && listing.jsonLd.endDate === end,
+    id + " keeps its Dec 31 local start and the Jan 1 rollover in schema");
+}
+const baytowne = fallbackRows.find((r) => r.id === "baytowne-countdown-2026");
+ok(baytowne?.price?.kind === "free" && baytowne.family && /8 p\.m\. and midnight Central/.test(baytowne.pitch)
+  && /guests 20 and younger need a legal guardian/.test(baytowne.pitch),
+  "Baytowne shows free entry, two fireworks times and the after-10 guardian rule while staying family eligible");
+
+const storedPcb = {
+  ...curatedPier, event_id: "curated-pcb", slug: "new-years-eve-beach-ball-drop-2026",
+  event_name: "New Year's Eve Beach Ball Drop", city: "Panama City Beach", venue: "Pier Park",
+  end_time: "00:15:00", timezone: "America/Chicago",
+  official_event_url: "https://www.visitpanamacitybeach.com/events/holiday-events/new-years-eve/",
+};
+const curatedReader = {
+  from() { return this; }, select() { return this; }, in() { return this; }, order() { return this; },
+  eq() { return this; }, abortSignal() { return this; }, retry() { return this; },
+  async range() { return { data: [storedPcb, curatedPier], error: null }; },
+  async maybeSingle() { return { data: storedPcb, error: null }; },
+};
+const reviewedList = await fetchCuratedEvents({ db: curatedReader, signal: null });
+const reviewedPcb = await fetchCuratedEventBySlug(storedPcb.slug, { db: curatedReader });
+const reviewedBrowse = displayedRows(reviewedList);
+const pcb = reviewedBrowse.find((entry) => entry.id === storedPcb.event_id);
+ok(pcb?.time === "16:00" && /4pm Central/.test(pcb.when) && matchesNyeWhen(pcb, "late")
+  && !reviewedBrowse.some((entry) => entry.id === "panama-city-beach-ball-drop-2026"),
+  "the curated PCB listing stays on its existing ID, shows 4 p.m. Central and takes the fallback's place in Midnight");
+ok(reviewedPcb?.start_time === "16:00" && reviewedPcb.end_date === "2027-01-01"
+  && eventJsonLd(reviewedPcb).endDate === "2027-01-01T00:15:00-06:00"
+  && reviewedList.find((entry) => entry.event_id === curatedPier.event_id)?.start_time === "20:00:00",
+  "the detail reader corrects PCB alone and preserves its after-midnight end and the other edition's start");
+const nowMs = modelOptions.now.getTime();
+const pcbAlarm = resolveReminder(pcb?.remind, NYE_DATE, "2h", { nowMs, today: tonight });
+const pcbIcs = pcbAlarm.ok && buildReminderIcs({
+  facts: pcb.remind, night: NYE_DATE, alarmMs: pcbAlarm.alarmMs,
+  siteUrl: "https://www.gowayfind.com", uid: "a".repeat(64) + "@gowayfind.com", nowMs,
+});
+ok(pcb?.remind?.start_date === NYE_DATE && pcb.remind.start_time === "16:00"
+  && pcb.remind.tz === "America/Chicago" && pcbIcs && pcbIcs.includes("DTSTART;TZID=America/Chicago:20261231T160000")
+  && pcbIcs.includes("TRIGGER;VALUE=DATE-TIME:20261231T200000Z"),
+  "PCB's reminder targets the corrected Dec 31 4 p.m. Central start");
 
 // 3. Nearest first.
 const near = [
