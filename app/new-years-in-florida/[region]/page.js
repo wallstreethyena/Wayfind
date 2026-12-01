@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
-import GuideArticleHero from "../../components/GuideArticleHero";
+import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { NyeCardGrid, NyeListingNote } from "../../components/NewYearsEveListings";
@@ -36,8 +36,6 @@ export function generateMetadata({ params }) {
   };
 }
 
-const LINK = { color: "#fde68a", display: "inline-flex", alignItems: "center", minHeight: 44 };
-
 // A plain summary built only from the listings below (no outside claims).
 function summary(region, cards) {
   const free = cards.filter((c) => c.price === "Free");
@@ -69,26 +67,30 @@ export default async function Page({ params }) {
     { "@type": "ListItem", position: 3, name: "New Year's Eve in " + region.label, item: url },
   ] };
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
-  return <div className={styles.page} data-nye-region={region.id}>
+  return <>
     <CommerceClickBeacon surface="nye_hub" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
-    <GuideArticleHero title={view.title} description={summary(region, view.cards)} category="New Year's Eve" region={region.label} image={hero}
+    <SeasonalEditorialPage title={view.title} summary={summary(region, view.cards)} region={region.label} image={hero}
+      facts={{ when: `December 31, ${model.year}`, cost: "Prices vary by event", audience: "People looking for a local countdown or celebration" }}
       backHref={NYE_HUB_PATH} backLabel="All of Florida" jumpHref="#nye-listings" jumpLabel="See Dec 31 plans"
-      actions={<ShareButton url={shareUrl} title={view.title} text={view.description} tone="dark" event="page_share" meta={{ surface: "nye_region", region: region.id }} />} />
-    <section id="nye-listings" className={styles.section} aria-labelledby="nye-h">
-      <div className={styles.sectionHead}><h2 id="nye-h">Dec 31 plans in {region.place}</h2><span>{view.count} plans</span></div>
-      <NyeCardGrid cards={view.cards} />
-      <NyeListingNote />
-    </section>
-    <section className={styles.section} aria-labelledby="nye-more">
-      <div className={styles.sectionHead}><h2 id="nye-more">Plan the rest of the night</h2></div>
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
-        {view.blog ? <li><a href={view.blog.href} style={LINK}>{view.blog.label}</a></li> : null}
-        {model.year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026" style={LINK}>Florida New Year&rsquo;s Eve 2026 guide: early countdowns and fireworks</a></li> : null}
-        <li><a href={NYE_HUB_PATH} style={LINK}>New Year&rsquo;s Eve across Florida</a></li>
-        {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>New Year&rsquo;s Eve in {r.label}</a></li>)}
-      </ul>
-    </section>
-  </div>;
+      actions={<ShareButton url={shareUrl} title={view.title} text={view.description} tone="dark" event="page_share" meta={{ surface: "nye_region", region: region.id }} />}>
+      <div data-nye-region={region.id}>
+        <section id="nye-listings" className={styles.section} aria-labelledby="nye-h">
+          <div className={styles.sectionHead}><h2 id="nye-h">Dec 31 plans in {region.place}</h2><span>{view.count} plans</span></div>
+          <NyeCardGrid cards={view.cards} />
+          <NyeListingNote />
+        </section>
+        <section className={styles.section} aria-labelledby="nye-more">
+          <div className={styles.sectionHead}><h2 id="nye-more">Plan the rest of the night</h2></div>
+          <ul className={styles.relatedLinks}>
+            {view.blog ? <li><a href={view.blog.href}>{view.blog.label}</a></li> : null}
+            {model.year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026">Florida New Year&rsquo;s Eve 2026 guide: early countdowns and fireworks</a></li> : null}
+            <li><a href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida</a></li>
+            {others.map((r) => <li key={r.id}><a href={r.path}>New Year&rsquo;s Eve in {r.label}</a></li>)}
+          </ul>
+        </section>
+      </div>
+    </SeasonalEditorialPage>
+  </>;
 }

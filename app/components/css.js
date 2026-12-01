@@ -526,7 +526,7 @@ ${HAS_CTA(".wf-place-card-take", ":has(.wf-place-card-award)")} {display:none!im
 
 .wf-rail-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-family:var(--wf-sans,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)}
 .wf-rail-heading-copy{flex:1 1 160px;min-width:0}
-.wf-rail-heading h2{margin:0;font-family:inherit;font-size:18px;line-height:1.25;font-weight:850;letter-spacing:normal;color:#F8FAFC;overflow-wrap:anywhere}
+.wf-rail-heading h3,.wf-rail-heading h2{margin:0;font-family:inherit;font-size:18px;line-height:1.25;font-weight:850;letter-spacing:normal;color:#F8FAFC;overflow-wrap:anywhere}
 .wf-rail-heading-controls{flex:0 1 132px;min-width:0;margin-left:auto}
 .wf-rail-heading-controls:empty{display:none}
 .wf-rail-heading .wf-rail-nav{margin:0;align-items:flex-end;flex-direction:column-reverse;gap:4px;text-align:right}

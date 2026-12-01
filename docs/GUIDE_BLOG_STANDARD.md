@@ -21,9 +21,11 @@ or restyling a guide or blog.
 | `/florida-events/[slug]` | Renders `EditorialStandard` and passes its existing `EventDetailShell` as `overview`, plus `EventWhere`. |
 | `/guides/[slug]` | Renders `EditorialStandard` directly. This is every data-backed guide, including `/guides/tampa-restaurants` and `/guides/river-of-lights-tampa-2026`. |
 | Dedicated guides (`app/guides/<slug>/page.js`) | Render `GuideStandardShell`, which renders `EditorialStandard`. Custom maps and modules stay as children. |
+| Seasonal planning guides | Fall, New Year's Eve, Valentine's Day, Spring Break, and Christmas topic guides render `SeasonalEditorialPage` within the same frame. The statewide and regional listings render inside it. |
 | `/blog` | Permanent redirect to `blog.gowayfind.com`. There is no `app/blog` in this repo. Blog articles published here are guides. |
 
 The `/guides` index is a directory, not an article, and does not use the article frame.
+The statewide Christmas and Halloween ticket pages have dedicated browse flows. Their topic guides and individual event pages use the editorial frame.
 
 ## Required sections
 

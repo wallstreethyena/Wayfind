@@ -1,60 +1,8 @@
 .frame {
   width: min(100%, 960px);
   margin-inline: auto;
-  padding: 0 16px 30px;
+  padding: 16px 16px 30px;
   box-sizing: border-box;
-}
-.header {
-  min-height: 66px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid rgb(246 204 134 / 25%);
-}
-.brand, .home {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.brand img {
-  display: block;
-  width: 126px;
-  max-width: 100%;
-  height: auto;
-}
-.home {
-  gap: 7px;
-  color: #ffe6b1;
-  font-size: 14px;
-  font-weight: 720;
-  text-decoration: none;
-}
-.home:hover { text-decoration: underline; text-underline-offset: 4px; }
-.intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 21px 0 15px;
-}
-.intro h1 {
-  max-width: 24ch;
-  margin: 0;
-  color: #fff9ee;
-  font-size: clamp(25px, 5vw, 44px);
-  font-weight: 790;
-  letter-spacing: -.028em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-.intro p {
-  max-width: 64ch;
-  margin: 8px 0 0;
-  color: #e6e0e6;
-  font-size: 15px;
-  line-height: 1.5;
 }
 .feature { margin: 4px 0 22px; }
 .feature h2, .regionNav h2, .more h2 {
@@ -110,9 +58,6 @@
 .more a { color: #ffe6b1; text-underline-offset: 3px; }
 .frame a:focus-visible, .frame button:focus-visible { outline: 2px solid #ffe6b1; outline-offset: 3px; }
 @media (max-width: 520px) {
-  .header { min-height: 58px; }
-  .brand img { width: 111px; }
-  .intro { padding: 14px 0 12px; gap: 8px; }
   .feature { margin-bottom: 15px; }
 }
 

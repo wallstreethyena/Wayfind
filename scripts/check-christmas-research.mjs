@@ -204,7 +204,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   ok(christmasBrowsePage(listings, parseChristmasBrowseQuery({ q: "nutcracker" }), TODAY).total >= 10, "search by name works");
   const json = JSON.stringify(christmasBrowsePage(listings, parseChristmasBrowseQuery({}), TODAY));
   ok(!/evidence_quote|coord_source|other_sources/.test(json), "the browse JSON sends only card fields, never the research working notes");
-  ok(/browse=\{/.test(read("app/christmas-in-florida/page.js")) && /<ChristmasBrowse /.test(read("app/christmas-in-florida/page.js")) && /\{browse \? /.test(read("app/components/SeasonalSearchHub.js")), "the hub page server renders the browse (static)");
+  const hubPage = read("app/christmas-in-florida/page.js");
+  const ticketShell = read("app/components/ChristmasTickets.js");
+  ok(/<ChristmasTickets\b[\s\S]*?\bbrowse=\{<>[\s\S]*?<ChristmasBrowse\b/.test(hubPage)
+    && /data-ticket-grid="">\{browse\}<\/div>/.test(ticketShell), "the hub passes server-rendered browse into the ticket shell (static)");
   ok(/"@type": "ItemList"/.test(read("app/christmas-in-florida/page.js")), "the browse carries an ItemList of events (static)");
 }
 
