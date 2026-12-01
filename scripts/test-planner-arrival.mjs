@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { addStopToStoredTrips } from "../lib/itineraryAdd.js";
 import { encodeInvite, decodeInvite, inviteItineraryStop } from "../lib/dateInvite.js";
 import { mergeTripMaps, readMergedTripStores } from "../lib/trips.js";
+import { isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting, withOutingReservationPrefill } from "../lib/plannerOuting.js";
 import {
   itineraryArrivalDetail,
   itineraryHandoffQuery,
@@ -217,6 +218,43 @@ const gps = collectPlannerArrival({
 });
 ok(!gps.city, "an automatic center is not claimed as a city they chose");
 
+// Session constraints live separately from the shortened transcript.
+const outingToday = "2026-11-27";
+let outing = null;
+for (const message of ["Tonight in Parrish, for two people, indoors", "Under $30 each", "Another joke",
+  "Tell me a Christmas joke", "Thanks", "Actually, tomorrow"]) {
+  outing = updatePlannerOuting(outing, message, { today: outingToday });
+}
+ok(outing.city === "Parrish" && outing.startDate === "2026-11-28" && outing.endDate === outing.startDate
+  && outing.partySize === 2 && outing.budgetPerPerson === 30 && outing.dayPart === null,
+  "A date change keeps the destination, party, and budget after the original messages are gone");
+ok(outing.preferences.interests.includes("indoors") && !outing.preferences.interests.includes("christmas"),
+  "A joke leaves the outing's indoor preference intact and adds no holiday constraint");
+ok(isPlannerOutingDateReply("And Saturday?") && !isPlannerOutingDateCorrection("And Saturday?")
+  && isPlannerOutingDateCorrection("Actually, tomorrow"), "A calendar correction is distinct from a forecast follow-up");
+
+const revisedOuting = updatePlannerOuting(outing, "Actually outdoors; we’re four now and up to $40 each", { today: outingToday });
+ok(revisedOuting.partySize === 4 && revisedOuting.budgetPerPerson === 40 && revisedOuting.preferences.interests.includes("outdoors")
+  && !revisedOuting.preferences.interests.includes("indoors"), "New party, budget, and outdoor preferences replace older ones");
+ok(!updatePlannerOuting(outing, "No longer indoors", { today: outingToday }).preferences.interests.includes("indoors"),
+  "A visitor can withdraw an indoor preference without adding a new one");
+ok(updatePlannerOuting(outing, "Actually $25–$35 per person", { today: outingToday }).budgetPerPerson === 30,
+  "A price range is never silently saved as one per-person cap");
+ok(updatePlannerOuting(null, "40", { today: outingToday }) === null
+  && updatePlannerOuting(outing, "40", { today: outingToday, confirmedBudget: 40 }).budgetPerPerson === 40,
+  "A bare amount only becomes a budget when it answers a price question");
+const dirtyOuting = sanitizePlannerOuting({ city: "Parrish", startDate: "2026-02-30", budgetPerPerson: "50", partySize: 101,
+  email: "someone@example.com", preferences: { interests: ["indoors", "my name"], note: "secret" } }, outingToday);
+ok(dirtyOuting.startDate === null && dirtyOuting.budgetPerPerson === null && dirtyOuting.partySize === null
+  && dirtyOuting.preferences.interests.length === 1 && !JSON.stringify(dirtyOuting).includes("secret")
+  && !Object.hasOwn(dirtyOuting, "email"), "The outing validates its constraints and has no transcript or contact fields");
+ok(withOutingReservationPrefill("A table at The Granary", {}, outing, outingToday) === "A table at The Granary on 2026-11-28 for 2",
+  "A picked restaurant's booking prompt carries the selected day and party");
+ok(withOutingReservationPrefill("Book Ulele tomorrow for 4", { date: "2026-11-28", partySize: 4 }, outing, outingToday) === "Book Ulele tomorrow for 4",
+  "Explicit reservation terms take precedence");
+ok(withOutingReservationPrefill("Book Ulele", {}, { ...outing, endDate: "2026-11-29" }, outingToday) === "Book Ulele for 2",
+  "An outing date range leaves the reservation date unspecified");
+
 // Reopening resumes. A different account does not inherit the thread.
 const thread = packPlannerThread({
   authUserId: null,
@@ -228,6 +266,7 @@ const thread = packPlannerThread({
     { role: "user", text: "Build my day in Tampa on Nov 28." },
   ],
   proposedPlan: { title: "Tampa", city: "Tampa", days: [{ date: "2026-11-28", label: "Sat", stops: [{ id: "ulele", name: "Ulele" }] }] },
+  outing: { ...outing, city: "Tampa", transcript: "do not save this transcript" },
   now: NOW,
 });
 ok(thread && thread.messages.length === 2 && thread.proposedPlan.days[0].stops[0].name === "Ulele", "a thread with a visitor line is stored with its plan");
@@ -248,6 +287,12 @@ const resumed = resolvePlannerOpen({
   now: NOW,
 });
 ok(resumed.mode === "resume" && resumed.messages[1].text.includes("Tampa"), "the same city opened again resumes the thread instead of planning a second time");
+ok(resumed.outing?.city === "Tampa" && resumed.outing.partySize === 2 && resumed.outing.budgetPerPerson === 30
+  && !Object.hasOwn(resumed.outing, "transcript"), "Resuming the same tab restores only the normalized outing");
+const resetOuting = resolvePlannerOpen({
+  voice: "santa", reset: true, storedThread: thread, inMemoryMessages: thread.messages, authUserId: null, arrival, detail: {}, now: NOW,
+});
+ok(resetOuting.mode === "greet" && !resetOuting.outing, "Starting a new session drops the previous outing");
 const kept = resolvePlannerOpen({
   voice: "santa",
   reset: false,
