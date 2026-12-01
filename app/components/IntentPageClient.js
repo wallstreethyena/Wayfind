@@ -163,8 +163,7 @@ export default function IntentPageClient({ intent }) {
     if (!wasSaved) { try { track("save", { place_id: p.id, intent }); } catch (er) {} try { recordLikeEvent("save", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("save", p, { supabase, user }); } catch (er) {} }
   }
 
-  // Preserve a valid shared photo reference for link metadata, while the
-  // visible landing-page hero stays locked to the matching homepage card.
+  // Preserve a valid shared photo reference for link metadata.
   const passedRef = useMemo(() => {
     const v = sp.get("img") || "";
     return PHOTO_REF.test(v) ? v : null;
