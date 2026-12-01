@@ -117,7 +117,7 @@ import { landingSkipsDefaultPoster } from "../../lib/searchDeepLink.js";
 import { HOME_SHELF_ATTR } from "../../lib/homeLanding.js";
 import { siteHourFloat, tzForPoint } from "../../lib/nowContext.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { useSiteToday } from "../../lib/siteDayClock.js";
+import { useNewYearsPosterYear, useSiteToday } from "../../lib/siteDayClock.js";
 import { railOnPosterTrack } from "../../lib/posterSeasons.js";
 import { firstDropPosterId, posterSeasonLive } from "../../lib/posterSeasons.js";
 import { railArt, railArtSrcSet, railArtFallback, railTint, RAIL_ART_SIZES, railArtSize } from "../../lib/rails.js";
@@ -476,6 +476,7 @@ export default function DaypartRail({
   initialRail = null,
 }) {
   const siteDay = useSiteToday(); // re-renders at midnight Eastern
+  const newYear = useNewYearsPosterYear();
   const raysPoster = useRaysWorldSeriesPoster(siteDay);
   const [daypart, setDaypart] = useState(initialDaypart);
   // THE RAIL FOLLOWS THE READER. Server props are the flagship metro's ranking
@@ -586,8 +587,8 @@ export default function DaypartRail({
   }, [daypart, rails, sponsor, livePosters, siteDay, raysPoster]);
   const visiblePosterIds = useMemo(() => order.filter((id) => {
     const r = railById.get(id);
-    return railOnPosterTrack(r, siteDay) && !(raysPoster && isRaysLivePoster(r));
-  }), [order, railById, siteDay, raysPoster]);
+    return railOnPosterTrack(r, siteDay) && (id !== "newyear" || newYear != null) && !(raysPoster && isRaysLivePoster(r));
+  }), [order, railById, siteDay, raysPoster, newYear]);
   const featuredPosterId = firstDropPosterId(visiblePosterIds, (id) => railById.get(id));
   const fallPosterLive = posterSeasonLive("augtober", siteDay);
   const initialPosterId = initialRail && railById.has(initialRail) && (initialRail !== "augtober" || fallPosterLive) ? initialRail : null;
@@ -1835,7 +1836,7 @@ export default function DaypartRail({
                 const r = railById.get(id);
                 if (!r) return null;
                 if (r.artStale || r.retiredInto) return null;
-                const base = railArt(r, shown.region);
+                const base = id === "newyear" && newYear === 2027 ? "newyear-2027" : railArt(r, shown.region);
                 const railDest = railHref(r, shown.region, shown.citySlug);
                 // These four posters own qualified in-place answers, while
                 // their registry hrefs are broad category fallbacks. A normal

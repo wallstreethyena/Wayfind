@@ -9,6 +9,7 @@ import {
   NYE_DATE, NYE_MIN_REGION_EVENTS, NYE_REGIONS, NYE_RESEARCHED_2026, NYE_TICKETED_2026, isNyeCuratedRow,
   nyeItemListSchema, nyeModel, nyeRegionForCity, nyeRegionPageIds,
 } from "../lib/newYearsEve.js";
+import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 
 let n = 0;
@@ -94,13 +95,34 @@ ok(!full.regions.find((r) => r.id === "southwest").hasPage, "an area with no lis
 ok(nyeRegionPageIds(nyeModel([], "2027-01-02", { now: new Date("2027-01-02T15:00:00Z") })).length === 0, "region pages retire after New Year's Day");
 ok(new Set(NYE_REGIONS.flatMap((r) => r.cities)).size === NYE_REGIONS.flatMap((r) => r.cities).length, "no city is in two regions");
 
+function railsMatchEdition() {
+  const rails = nyeThemedRails(full.all);
+  const tampaFireworks = full.all.find((card) => card.id === "tampa-riverwalk-nye-2026");
+  const nextEdition = nyeModel([row({ start_date: "2027-12-31" }), row()], "2027-11-30", { now: new Date("2027-11-30T23:00:00Z") });
+  const featured = [
+    ["downtown", "sarasota-pineapple-drop-2026"], ["beach", "seaside-countdown-2026"],
+    ["spectacles", "seaworld-orlando-nye-2026"], ["family", "clearwater-sunset-to-sparkle-2026"],
+    ["nightlife", "thornton-park-nye-2026"], ["food", "selby-gardens-nye-gala-2026"],
+    ["drops", "key-west-conch-drop-2026"], ["concerts", "eternal-nye-orlando-2026"],
+  ];
+  return rails.length === featured.length && rails.every((rail, index) => (
+    rail.id === featured[index][0] && rail.cards[0]?.id === featured[index][1] && rail.cards.length >= 3
+    && new Set(rail.cards.map((card) => card.key)).size === rail.cards.length
+  )) && tampaFireworks?.when.includes("Midnight")
+    && tampaFireworks.jsonLd.startDate === "2027-01-01T00:00:00-05:00"
+    && nextEdition.all.length === 1 && nextEdition.all[0].when.startsWith("Fri, Dec 31")
+    && nyeThemedRails([]).length === 0;
+}
+
 // 5. Schema list.
 const list = nyeItemListSchema(full.all, { siteUrl: "https://www.gowayfind.com", name: "x", url: "https://www.gowayfind.com/new-years-in-florida" });
 ok(list.numberOfItems === full.all.length && list.itemListElement.every((li) => li.item["@type"] === "Event" && !li.item["@context"]), "ItemList wraps one Event per listing");
 
 // 6. Wiring: both routes exist, render per request, and the sitemap lists region pages.
 const hub = readFileSync(new URL("../app/new-years-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsEveListings[\s/>]/.test(hub), "the hub renders the listings per request");
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsEveListings[\s/>]/.test(hub)
+  && /<NewYearsEveRails rails=\{rails\}/.test(hub) && railsMatchEdition(),
+  "the statewide page renders all eight populated category rails and its area listings from the correct dated edition");
 const regionPage = new URL("../app/new-years-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(regionPage), "the region route exists");
 const rp = readFileSync(regionPage, "utf8");

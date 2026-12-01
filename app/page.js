@@ -9,6 +9,7 @@
 import NewsletterSignup from "./components/NewsletterSignup";
 import { Suspense } from "react";
 import Home from "./home";
+import { newYearsPosterYear } from "../lib/posterSeasons.js";
 import SiteDaySeed from "./components/SiteDaySeed";
 import { siteTodayStr } from "../lib/siteTime";
 import ProofVeil from "./components/ProofVeil";
@@ -191,7 +192,7 @@ export default async function Page() {
     : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
-      <SiteDaySeed day={siteTodayStr()} />
+      <SiteDaySeed day={siteTodayStr()} posterYear={newYearsPosterYear()} />
       {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
           form passed in as markup, so the home feed shows it under "This week"
           without adding its code to the homepage bundle. Anything rendered
