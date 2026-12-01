@@ -5,7 +5,7 @@
 // No network: pure functions plus an injected inventory fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sameOutingSpot, distinctOutingSpots, premiumGroupOption, recommendGroupOptions, GROUP_OPTION_MIN_SCORE, ERRAND_TYPES } from "../lib/groupPlanCandidates.js";
+import { sameOutingSpot, distinctOutingSpots, premiumGroupOption, recommendGroupOptions, GROUP_OPTION_MIN_SCORE, ERRAND_TYPES, NOT_AN_OUTING_TYPES } from "../lib/groupPlanCandidates.js";
 
 let n = 0;
 const ok = (v, m) => { assert.ok(v, m); n++; };
@@ -57,6 +57,10 @@ ok(!sameOutingSpot({ id: "m1", name: "Main Street At Lakewood Ranch", lat: 27.40
   const grocer = { ...mk("g0", "Fresh Market", "grocery_store", -82.45) };
   ok(recommendGroupOptions(grocer, [mk("g", "Detwiler's Farm Market", "grocery_store", -82.40)], [], {}).places.length === 1, "a grocery run still gets other grocers");
   ok(ERRAND_TYPES.has("liquor_store") && !ERRAND_TYPES.has("shopping_mall"), "errand list covers errands only");
+  const vend = { ...mk("v", "Game Time Vending", "store", -82.43), googleTypes: ["atm", "supplier", "manufacturer", "store", "finance"] };
+  const shop = { ...mk("d", "Descent Into Gaming", "store", -82.44), googleTypes: ["toy_store", "store"] };
+  eq(recommendGroupOptions(mall, [vend, shop], [], { maxPlaces: 6 }).places.map((p) => p.id), ["d"], "a vending supplier with ATM types is not a group outing");
+  ok(NOT_AN_OUTING_TYPES.has("supplier") && !NOT_AN_OUTING_TYPES.has("store"), "only business-to-business and money-desk types are dropped");
 }
 // Premium bar: 9.0+ and a real photo.
 eq(GROUP_OPTION_MIN_SCORE, 90, "9.0 floor");
