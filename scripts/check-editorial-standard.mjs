@@ -57,12 +57,22 @@ for (const name of dedicated) {
 ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides are the blog articles in this repo");
 
 for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
-  const variants = ["page.js", "[region]/page.js"];
+  const variants = route === "new-years-in-florida" ? ["[region]/page.js"] : ["page.js", "[region]/page.js"];
   for (const variant of variants) {
     const rel = `app/${route}/${variant}`;
     ok(/<SeasonalEditorialPage[\s>]/.test(strip(read(rel))), `${rel} uses the shared editorial frame`);
   }
 }
+const nyeHub = strip(read("app/new-years-in-florida/page.js"));
+const nyeBrowse = nyeHub.indexOf("<NewYearsHolidayBrowse ");
+ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
+  && /<NewYearsHeader\s*\/>/.test(nyeHub)
+  && /href="\/">Go to Wayfind/.test(nyeHub)
+  && /<ShareButton[\s>]/.test(nyeHub)
+  && /<FeaturedTickets[\s>]/.test(nyeHub)
+  && nyeBrowse !== -1 && nyeHub.indexOf("<SeasonalSearchHub ") > nyeBrowse
+  && /<SeasonalSearchHub[^>]*\bseoOnly\b/.test(nyeHub)
+  && !/<SeasonalEditorialPage[\s>]/.test(nyeHub), "the statewide New Year's Eve ticket page uses its holiday frame, with plans before the guide content");
 ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/christmas-in-florida/[topic]/page.js"))), "Christmas topic guides use the shared editorial frame");
 ok(/<SeasonalSearchHub[\s>]/.test(strip(read("app/fall-in-florida/page.js")))
   && /<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "the fall guide uses the shared editorial frame through SeasonalSearchHub");
