@@ -1952,6 +1952,9 @@ node scripts/test-owned-editorial-review.mjs
 # disposition, and local_press is descriptive-only (press-operational-claim).
 node scripts/test-owned-editorial-rules.mjs
 node scripts/check-guide-editorial.mjs
+# Guide heroes preload whatever URL the img names. Heavy reviewed originals
+# must ship a committed <=160KB derivative or the phone headline waits on them.
+node scripts/check-guide-hero-lcp.mjs
 
 # Every guide and blog article renders through ONE premium editorial standard
 # (docs/design/guide-visual-standard.md): the shared GuideFigure is the only
