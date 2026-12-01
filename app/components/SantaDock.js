@@ -58,15 +58,16 @@ function isGuidePath(p) {
 }
 
 /** The page-specific journey alongside the conversation. */
-export const NYE_PICKS_PROMPT = "Give me 3 New Year's Eve plans in Florida for December 31, with the time and how to get tickets";
 export function santaAction(path, guideTitle) {
   if (isChristmasPath(path)) {
     return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: SANTA_TICKET_PROMPT, dest: "santa-chat" };
   }
-  // The New Year's Eve hub (owner 2026-12-01): his button asks the finder for
-  // picks from that night, the way the Christmas page asks for Christmas picks.
+  // The New Year's Eve hub (owner 2026-12-01). His button takes the visitor to
+  // the page's own top picks with tickets. It does not ask the chat: the finder
+  // answered "3 New Year's picks" with a generic day itinerary instead of that
+  // night's events, so the button points at the real listings.
   if (isNewYearsPath(path)) {
-    return { kind: "ask", label: "Get 3 New Year's picks", short: "Get 3 picks", prompt: NYE_PICKS_PROMPT, dest: "santa-finder" };
+    return { kind: "link", label: "See top New Year's picks", short: "Top picks", href: "/new-years-in-florida#nye-ticket-heading", dest: "/new-years-in-florida#nye-ticket-heading" };
   }
   if (isGuidePath(path)) {
     const t = String(guideTitle || "").replace(/\s+/g, " ").trim().slice(0, 90);
@@ -79,7 +80,7 @@ export function santaAction(path, guideTitle) {
 export function santaMessage(path, firstOfSession) {
   if (firstOfSession) return HOST_LINE;
   if (isChristmasPath(path)) return "Want a shortlist? I can pull 3 Christmas picks with tickets.";
-  if (isNewYearsPath(path)) return "Planning December 31? I can pull 3 New Year's picks.";
+  if (isNewYearsPath(path)) return "Planning December 31? Start with the top picks with tickets.";
   if (isGuidePath(path)) return "Enjoying this guide? I can pull a few picks like it.";
   return "";
 }
@@ -89,7 +90,7 @@ export function santaMessage(path, firstOfSession) {
 export const SHORT_LINES = {
   [HOST_LINE]: "Wayfind handles your next plan.",
   "Want a shortlist? I can pull 3 Christmas picks with tickets.": "Want 3 Christmas picks?",
-  "Planning December 31? I can pull 3 New Year's picks.": "Want 3 New Year's picks?",
+  "Planning December 31? Start with the top picks with tickets.": "See the top picks?",
   "Enjoying this guide? I can pull a few picks like it.": "Want picks like this?",
 };
 export function shortMessage(line) {

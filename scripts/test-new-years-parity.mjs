@@ -124,7 +124,7 @@ const ask = read("app/components/NewYearsAskSanta.js");
 const hubSrc = read("app/new-years-in-florida/page.js");
 ok(/wf:boo-open/.test(ask) && /santaHosts = santaSeasonOpen\(model\.today\) && pickCharacter\(NYE_HUB_PATH, model\.today\) === "santa"/.test(hubSrc) && /\{santaHosts \? <NewYearsAskSanta/.test(hubSrc), "the Ask Santa button opens the companion and renders only while his season is open");
 const dock = read("app/components/SantaDock.js");
-ok(/isNewYearsPath\(path\)\)\s*\{\s*return \{ kind: "ask", label: "Get 3 New Year's picks"/.test(dock) && /dest: "santa-finder"/.test(dock), "the dock asks the finder for New Year's picks on the hub");
+ok(/isNewYearsPath\(path\)\)\s*\{\s*return \{ kind: "link", label: "See top New Year's picks"[^}]*href: "\/new-years-in-florida#nye-ticket-heading"/.test(dock), "the dock sends the visitor to the hub's real top picks, not a chat answer");
 
 // 6. Page and browse wiring.
 const hub = read("app/new-years-in-florida/page.js");
