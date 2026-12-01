@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// scripts/test-santa-smart-picks.mjs — Santa reads plain asks like a person would (owner 2026-12-01: asked
+// "Something to eat mear by that is quick bite" from Parrish and got an 18.1 mile seafood restaurant first, a brunch
+// room with no hours and a sit-down Italian place: "the intelligent definitely is not intelligent").
+//
+// Root causes locked here:
+//   1. the Wayfind Score (stored 0 to 100) was ranked raw, so open now (+2), distance and weather could never move a
+//      pick; it is read out of 10 now (qualityOutOfTen)
+//   2. "quick bite" had no meaning; it is a subject ranked on quick-service identity (lib/quickService.js)
+//   3. "near by" / "mear by" was not read as near; typos are fixed and near walks out in 5, 10, 15 mile rings
+//   4. an unknown-hours place could fill a slot an open place should have had; confirmed open always comes first
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readAsk, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, qualityOutOfTen, isQuickPick, choosePicks, STATUS_LABEL } from "../lib/plannerRecommend.js";
+import { nearFoodIdentity, nearFoodRow, nearFoodRows } from "../lib/plannerNearFood.js";
+
+let count = 0;
+const ok = (v, m) => { assert.ok(v, m); count += 1; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); count += 1; };
+
+// ---- 1. reading the words --------------------------------------------------------------------------------
+const GABE = "Something to eat mear by that is quick bite";
+eq(normalizeAskText(GABE), "Something to eat nearby that is quick bite", "mear by is near by");
+eq(readAsk(GABE), { kind: "picks", count: 3, countGiven: false, subject: "quick" }, "Gabe's ask is three quick bites");
+eq(askedModifiers(GABE), { near: true, cheap: false, quick: true, late: false }, "and it is a near ask");
+eq(readAsk("grab and go lunch").subject, "quick", "grab and go lunch is quick");
+eq(readAsk("quik bite neer me").subject, "quick", "typos still find quick");
+eq(readAsk("quick coffee near me").subject, "coffee", "quick coffee stays coffee");
+eq(readAsk("coffee near me").subject, "coffee", "coffee near me is coffee");
+eq(readAsk("resturants in Sarasota").subject, "food", "a misspelled restaurant is still food");
+eq(readAsk("a diner near me").subject, "food", "a real word (diner) is never rewritten");
+ok(askedModifiers("cheap eats Sarasota").cheap && readAsk("cheap eats Sarasota").subject === "food", "cheap eats is cheap food");
+ok(askedModifiers("food open late near me").late, "open late is late");
+for (const t of ["near me", "nearby", "near by", "close by", "closest", "nearest", "around here", "close to me", "walking distance"]) {
+  ok(askedModifiers(`tacos ${t}`).near, `"${t}" is near`);
+}
+ok(!askedModifiers("tacos in Tampa").near, "a named city is not near");
+
+// ---- 2. the score scale ----------------------------------------------------------------------------------
+eq(qualityOutOfTen({ wfScore: 88 }), 8.8, "a 0 to 100 score reads out of 10");
+eq(qualityOutOfTen({ wfScore: 8.8 }), 8.8, "an out-of-10 score stays");
+eq(qualityOutOfTen({ rating: 4.5 }), 9, "a rating doubles");
+eq(qualityOutOfTen({ wfScore: null }), 6, "no score is neutral");
+
+// ---- 3. quick-service identity ---------------------------------------------------------------------------
+const P = (o) => ({ itemType: "place", hoursVerifiedAt: "2026-11-20T00:00:00Z", hoursSource: "google", ...o });
+ok(isQuickPick(P({ name: "P J's Sandwich Shop", primaryType: "restaurant", tags: ["restaurant"] })), "a sandwich shop name is quick");
+ok(isQuickPick(P({ name: "Chipotle", primaryType: "fast_food_restaurant", tags: ["fast_food_restaurant"] })), "fast food is quick");
+ok(isQuickPick(P({ name: "Daily Grind", type: "coffee shop", tags: ["coffee shop"] })), "a coffee shop is quick");
+ok(!isQuickPick(P({ name: "Tide Tables Restaurant and Marina", primaryType: "seafood_restaurant", tags: ["seafood_restaurant", "meal_takeaway"] })), "a sit-down seafood room with takeout is not quick");
+ok(!isQuickPick(P({ name: "Restaurant iDalia", primaryType: "italian_restaurant", tags: ["italian_restaurant"] })), "a sit-down Italian room is not quick");
+ok(!isQuickPick(P({ name: "Tacos Steakhouse", primaryType: "steak_house", tags: ["steak_house"] })), "a steakhouse is never quick");
+
+// ---- 4. the Parrish case, end to end through the ranker --------------------------------------------------
+// Tuesday Dec 1 2026, 12:58 PM Eastern, 69 and rainy: the moment in the owner's screenshot.
+const NOW = Date.parse("2026-12-01T17:58:00Z");
+const PARRISH = { name: "Parrish", lat: 27.587, lng: -82.425 };
+const week = (span) => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => `${d}: ${span}`);
+const at = (mi) => ({ lat: PARRISH.lat + mi / 69, lng: PARRISH.lng });
+const tide = P({ id: "tide", name: "Tide Tables Restaurant and Marina", primaryType: "seafood_restaurant", type: "seafood_restaurant", tags: ["seafood_restaurant", "restaurant"], wfScore: 92, weekdayDescriptions: week("11:00 AM – 9:00 PM"), ...at(18.1) });
+const granary = P({ id: "granary", name: "The Granary Breakfast & Lunch Restaurant", primaryType: "brunch_restaurant", type: "brunch_restaurant", tags: ["brunch_restaurant"], wfScore: 90, weekdayDescriptions: null, hoursVerifiedAt: null, ...at(7.7) });
+const idalia = P({ id: "idalia", name: "Restaurant iDalia", primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], wfScore: 89, weekdayDescriptions: null, hoursVerifiedAt: null, ...at(0.9) });
+const sub = P({ id: "sub", name: "Parrish Subs & Deli", primaryType: "sandwich_shop", type: "sandwich_shop", tags: ["sandwich_shop"], wfScore: 84, weekdayDescriptions: week("10:00 AM – 8:00 PM"), ...at(1.2) });
+const taco = P({ id: "taco", name: "Taqueria El Sol", primaryType: "mexican_restaurant", type: "mexican_restaurant", tags: ["mexican_restaurant"], wfScore: 86, weekdayDescriptions: week("11:00 AM – 9:00 PM"), ...at(3.4) });
+const cafe = P({ id: "cafe", name: "Morning Cup", primaryType: "coffee_shop", type: "coffee_shop", tags: ["coffee_shop"], wfScore: 80, weekdayDescriptions: week("6:00 AM – 3:00 PM"), ...at(2.0) });
+const farQuick = P({ id: "far", name: "Lakeside Burgers Drive-In", primaryType: "fast_food_restaurant", type: "fast_food_restaurant", tags: ["fast_food_restaurant"], wfScore: 95, weekdayDescriptions: week("10:00 AM – 10:00 PM"), ...at(14) });
+const unknownQuick = P({ id: "unk", name: "Corner Bagels", primaryType: "bagel_shop", type: "bagel_shop", tags: ["bagel_shop"], wfScore: 93, weekdayDescriptions: null, hoursVerifiedAt: null, ...at(0.5) });
+const closedQuick = P({ id: "shut", name: "Night Owl Donuts", primaryType: "donut_shop", type: "donut_shop", tags: ["donut_shop"], wfScore: 90, weekdayDescriptions: week("9:00 PM – 6:00 AM"), ...at(0.4) });
+const pool = [tide, granary, idalia, sub, taco, cafe, farQuick, unknownQuick, closedQuick];
+const opts = { count: 3, subject: "quick", nowMs: NOW, localHour: 12.97, origin: PARRISH, weather: { wet: true, tempF: 69, words: "rainy" }, near: true };
+const quick = rankRecommendations(pool, opts);
+eq(quick.picks.map((p) => p.id), ["sub", "cafe", "taco"], "three close, quick, open places, closest-weighted: " + quick.picks.map((p) => p.name).join(", "));
+ok(quick.picks.every((p) => p.status === "open"), "every pick is confirmed open");
+ok(quick.picks.every((p) => p.distanceMi <= 5), "every pick is within 5 miles");
+ok(!quick.picks.some((p) => ["tide", "granary", "idalia"].includes(p.id)), "none of the three sit-down rooms from the screenshot");
+ok(quick.picks.every((p) => /^Quick service, about \d+(\.\d)? mi away\.$/.test(p.fitReason)), "each card says it is quick and how far: " + quick.picks[0].fitReason);
+eq(quick.closedSkipped, 1, "the overnight donut shop is skipped, never offered");
+const reply = recommendReply({ picks: quick.picks, count: 3, countGiven: false, subject: "quick", areaLabel: "Parrish", localHour: 12.97, dayIndex: 2, weather: { tempF: 69, words: "rainy", wet: true }, near: true });
+ok(reply.startsWith("Here are 3 quick bites near Parrish that are open now."), "the reply names quick bites: " + reply);
+ok(!/leaned indoors/.test(reply), "food is indoors anyway, so no rain line about leaning indoors: " + reply);
+ok(/All within 4 mi\./.test(reply), "and says how close they all are: " + reply);
+ok(!/[—–]/.test(reply), "no dashes");
+
+// Unknown hours fill only after confirmed open places run out, even when the unknown one is closer.
+const thin = rankRecommendations([sub, unknownQuick, farQuick], opts);
+eq(thin.picks.map((p) => p.id), ["sub", "far", "unk"], "confirmed open (even 14 mi) before unknown hours (0.5 mi)");
+eq(thin.picks[2].statusLabel, STATUS_LABEL.unknown, "and unknown hours are said plainly");
+// Nothing beyond 15 miles for a near ask.
+eq(rankRecommendations([tide], { ...opts, subject: "food" }).picks.length, 0, "an 18 mile room is never 'near by'");
+// A plain food ask with no near word: the scale fix alone stops the far room winning on score.
+const plain = rankRecommendations([tide, sub, taco], { count: 1, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH });
+ok(plain.picks[0].id !== "tide", "the 18 mile room no longer wins on a raw 0 to 100 score: " + plain.picks[0].name);
+
+// choosePicks rings, directly.
+const rows = [{ status: "unknown", km: 1 }, { status: "open", km: 20 }, { status: "open", km: 5 }, { status: "open", km: 12 }];
+eq(choosePicks(rows, 3, { close: true }).map((r) => r.km), [5, 12, 20], "rings: 5 mi open, 10 mi open, 15 mi open, then unknown");
+eq(choosePicks(rows, 4, { close: false }).map((r) => r.km), [20, 5, 12, 1], "any ask: confirmed before unknown, in score order");
+
+// Cheap: a known pricey place is out, unknown price stays.
+const pricey = { ...taco, id: "pricey", name: "Bistro Gold", primaryType: "restaurant", type: "restaurant", tags: ["restaurant"], priceNum: 4 };
+eq(rankRecommendations([pricey, sub], { count: 2, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH, cheap: true }).picks.map((p) => p.id), ["sub"], "cheap leaves out a $$$$ room");
+
+// ---- 5. Wayfind's own food rows near the visitor ---------------------------------------------------------
+const id = nearFoodIdentity({ quick: true });
+ok(id({ name: "Parrish Subs", primaryType: "sandwich_shop", types: ["sandwich_shop"], reviews: 120 }), "a quick row with reviews is admitted");
+ok(!id({ name: "Parrish Subs", primaryType: "sandwich_shop", types: ["sandwich_shop"], reviews: 3 }), "too few reviews is refused");
+ok(!id({ name: "Publix", primaryType: "supermarket", types: ["supermarket", "deli", "bakery"], reviews: 900 }), "a supermarket with a deli counter is not a quick bite");
+eq(nearFoodRow({ id: "x", name: "X", priceLevel: 1 }).priceNum, 1, "price level becomes priceNum");
+eq(nearFoodRow({ id: "x", name: "X" }).detailHref, "/p/x", "and links to its Wayfind page");
+eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async () => { throw new Error("down"); } }), [], "a failed read adds nothing and never throws");
+eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: () => new Promise(() => {}), deadlineMs: 20 }), [], "a slow read is cut off");
+eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => ({ places: [{ id: "a", name: "A", priceLevel: 2, radius: o.radiusMi }] }) }))[0].radius, 15, "the read is 15 miles");
+
+// ---- 6. wiring -------------------------------------------------------------------------------------------
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
+ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(route), "the route reads the typo-fixed words");
+ok(/const mods = askedModifiers\(message\)/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader");
+ok(/rankRecommendations\(candidates, \{[\s\S]{0,400}?near, cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
+ok(/closeFood \? nearFoodRows\(area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
+
+console.log(`test-santa-smart-picks: ${count} assertions passed`);
