@@ -17,9 +17,9 @@ import { openWayfindPlanner } from "../../../lib/plannerCompanionBridge";
 import { PLANNER_EVENTS, trackPlannerEvent, isPlannedStopItem } from "../../../lib/plannerAnalytics";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement";
 import { COVERED_CITIES } from "../../../lib/landingCities";
-import { cardComplete, searchEditorialCard } from "../../../lib/score";
+import TripStopRail from "../TripStopRail";
 import { openShareFlow } from "../../../lib/shareFlow";
-import { placeKinds } from "../../../lib/dateInvite";
+import { placeKinds } from "../../../lib/placeKinds";
 import dynamic from "next/dynamic";
 const PublishGuideButton = dynamic(() => import("../PublishGuideButton"), { ssr: false, loading: () => null });
 const Trips = { ...TripCore, ...TripDays };
@@ -94,7 +94,7 @@ function summarizeTripPlanningStatus(trip, todayOpt) {
 }
 
 export default function ItineraryScreen({ ctx }) {
-  const { activeTrip, setActiveTrip, trips, setTrips, tripNoteEdit, setTripNoteEdit, tripMoveFor, setTripMoveFor, sub, logEvent, openBrowse, reservations, removeRes, saveResConf, isSaved, liked, disliked, openDetail, quickSaveFavorite, toggleLike, toggleDislike, addShared, giveawayMark, blurbs, openExperience, openCuisine, PlaceCard, CategoryMenu, StateBadge, shareList, itineraryFlags, shareTrip, user, setAuthOpen, requireAuth } = ctx;
+  const { activeTrip, setActiveTrip, trips, setTrips, tripNoteEdit, setTripNoteEdit, tripMoveFor, setTripMoveFor, sub, logEvent, openBrowse, reservations, removeRes, saveResConf, openDetail, CategoryMenu, StateBadge, shareList, itineraryFlags, shareTrip, user, setAuthOpen, requireAuth } = ctx;
   const mapOn = !!(itineraryFlags && itineraryFlags.map);
   const [RouteMap, setRouteMap] = useState(null);
   const [dateEditFor, setDateEditFor] = useState(null);
@@ -323,7 +323,7 @@ export default function ItineraryScreen({ ctx }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   {user && itineraryFlags && itineraryFlags.sync ? <span style={{ fontSize: 12, color: C.light }}>Synced across devices</span> : null}
-                  <a href="/plan-my-day" style={{
+                  <a href="/plan-my-day?from=trips" style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
@@ -727,7 +727,6 @@ export default function ItineraryScreen({ ctx }) {
               ? grouped.groups
               : grouped.groups.filter((g) => (g.day || "unscheduled") === effectiveDayFilter);
 
-          const tripCtl = { width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: "1px solid " + C.border, background: C.card, color: C.text, fontSize: 15, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" };
           const tripChip = { border: "1px solid " + C.border, background: C.card, color: C.muted, fontSize: 12, fontWeight: 700, padding: "8px 12px", minHeight: 44, borderRadius: 22, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 };
           const focusDateToggle = (stopId) => {
             if (typeof document === "undefined" || !stopId) return;
@@ -1191,8 +1190,8 @@ export default function ItineraryScreen({ ctx }) {
                 </div>
               )}
 
-              {/* Day Navigation Tabs (rendered only when trip has dated stops) */}
-              {grouped.hasDates && (
+              {/* Day tabs are useful only when there is another group to switch to. */}
+              {grouped.hasDates && grouped.groups.length > 1 && (
                 <div
                   role="tablist"
                   aria-label="Trip day filter"
@@ -1359,7 +1358,7 @@ export default function ItineraryScreen({ ctx }) {
                         )}
                       </div>
                     )}
-                    {group.items.map((it, i) => {
+                    <TripStopRail group={group}>{(it, i, slotLabel, inTripOrder) => {
                       const p = it.place;
                       const stopKey = it.id || p.id;
                       const stopDay = Trips.itemDayOf(it);
@@ -1370,17 +1369,16 @@ export default function ItineraryScreen({ ctx }) {
                       const editing = tripNoteEdit === stopKey;
                       const moving = tripMoveFor === stopKey;
                       const dating = dateEditFor === stopKey;
-                      const slotLabel = it.slotLabel || (p && p.slotLabel) || "";
                       const confidence = (p && p.confidence) || "";
                       const confidenceNote = (p && p.confidenceNote) || "";
                       const nextStopInDay =
-                        grouped.hasDates && group.day && i < group.items.length - 1
+                        inTripOrder && grouped.hasDates && group.day && i < group.items.length - 1
                           ? group.items[i + 1]
                           : null;
                       const travelRel = nextStopInDay ? stopTravelRelationship(it, nextStopInDay) : null;
 
                       return (
-                        <div key={stopKey} data-wf-stop-id={stopKey} style={{ marginBottom: 12 }}>
+                        <article key={stopKey} data-wf-stop-id={stopKey} style={{ minWidth: 0, scrollSnapAlign: "start", padding: 14, border: "1px solid " + C.border, borderRadius: 16, background: C.card, display: "flex", flexDirection: "column", gap: 8, overflowWrap: "anywhere" }}>
                           {(slotLabel || confidence) && (
                             <div
                               data-wf-stop-plan-meta={stopKey}
@@ -1416,88 +1414,25 @@ export default function ItineraryScreen({ ctx }) {
                               ) : null}
                             </div>
                           )}
-                          <div style={{ position: "relative", opacity: it.visited ? 0.62 : 1 }}>
-                            <PlaceCard
-                              p={p}
-                              saved={isSaved(p.id)}
-                              liked={!!liked[p.id]}
-                              disliked={!!disliked[p.id]}
-                              onDetail={() => {
-                                if (isPlannedStopItem(it)) {
-                                  trackPlannerEvent(
-                                    PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP,
-                                    { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length },
-                                    { logEvent }
-                                  );
-                                }
-                                openDetail(p);
-                              }}
-                              onSave={() => quickSaveFavorite(p)}
-                              onLike={(e) => toggleLike(e, p)}
-                              onDislike={(e) => toggleDislike(e, p)}
-                              onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }}
-                              line={blurbs[p.id]}
-                              onBadge={openExperience}
-                              onCuisineTap={openCuisine}
-                            />
-                            {typeof window !== "undefined" && !cardComplete(p) && !searchEditorialCard(p) && (
-                              <div
-                                data-wf-unscored-stop-card={p.id}
-                                onClick={() => {
-                                  if (isPlannedStopItem(it)) {
-                                    trackPlannerEvent(
-                                      PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP,
-                                      { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length },
-                                      { logEvent }
-                                    );
-                                  }
-                                  openDetail(p);
-                                }}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" || e.key === " ") {
-                                    e.preventDefault();
-                                    openDetail(p);
-                                  }
-                                }}
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: 12,
-                                  padding: "12px 14px",
-                                  borderRadius: 14,
-                                  background: C.card,
-                                  border: `1px solid ${C.border}`,
-                                  cursor: "pointer",
-                                }}
-                              >
-                                <div style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", flexShrink: 0 }}>
-                                  <SafeImg
-                                    src={railPhotoSrc(p) || ""}
-                                    alt=""
-                                    compact
-                                    category={p.type}
-                                    style={{ width: 64, height: 64, borderRadius: 10, objectFit: "cover", display: "block" }}
-                                  />
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1.3 }}>
-                                    {p.name || "Saved stop"}
-                                  </div>
-                                  <div style={{ fontSize: 12.5, color: C.muted, marginTop: 3 }}>
-                                    {[p.type, p.price, p.address || p.city].filter(Boolean).join(" · ")}
-                                  </div>
-                                </div>
-                                <span style={{ color: C.accent, fontSize: 16, fontWeight: 800, flexShrink: 0 }} aria-hidden="true">›</span>
-                              </div>
-                            )}
-                            {it.visited && <div style={{ position: "absolute", top: 8, left: 8, background: C.accent, color: "#0D1117", fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 20, zIndex: 2 }}>✓ Visited</div>}
-                          </div>
-                          {it.note && !editing && <div style={{ fontSize: 12.5, color: C.light, background: C.card, border: "1px solid " + C.border, borderRadius: 10, padding: "8px 10px", marginTop: 6 }}>📝 {it.note}</div>}
+                          <button type="button" aria-label={`Open ${p.name || "saved stop"}`} onClick={() => {
+                            if (isPlannedStopItem(it)) trackPlannerEvent(PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP, { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length }, { logEvent });
+                            openDetail(p);
+                          }} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 68, padding: 0, background: "transparent", color: C.text, border: 0, textAlign: "left", font: "inherit", cursor: "pointer" }}>
+                            <span style={{ width: 64, height: 64, flexShrink: 0, overflow: "hidden", borderRadius: 10 }}>
+                              <SafeImg src={railPhotoSrc(p) || ""} alt="" category={p.type} compact style={{ width: 64, height: 64, objectFit: "cover", display: "block" }} />
+                            </span>
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <strong style={{ display: "block", fontSize: 17, lineHeight: 1.2 }}>{p.name || "Saved stop"}</strong>
+                              <span style={{ display: "block", marginTop: 4, fontSize: 13, lineHeight: 1.4, color: C.muted }}>{[p.type, p.venue || p.city || t.city].filter(Boolean).join(" · ")}</span>
+                            </span>
+                            <span aria-hidden="true" style={{ color: C.accent }}>›</span>
+                          </button>
+                          {p.hoursNote && <span style={{ fontSize: 12, color: C.muted }}>{p.hoursNote}</span>}
+                          {it.visited && <span style={{ fontSize: 12, color: C.light }}>✓ Visited</span>}
+                          {it.note && !editing && <p style={{ margin: 0, paddingTop: 8, borderTop: "1px solid " + C.border, fontSize: 13, color: C.light, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{it.note}</p>}
                           {editing && (
                             <div style={{ marginTop: 6 }}>
-                              <textarea autoFocus defaultValue={it.note} id={"note_" + stopKey} placeholder="Reservation time, what to order, who to ask for…" style={{ width: "100%", boxSizing: "border-box", minHeight: 60, background: C.card, border: "1px solid " + C.accent, borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 16, resize: "vertical" }} />
+                              <textarea aria-label={`Note for ${p.name || "stop"}`} autoFocus defaultValue={it.note} id={"note_" + stopKey} placeholder="Reservation time, what to order, who to ask for…" style={{ width: "100%", boxSizing: "border-box", minHeight: 60, background: C.card, border: "1px solid " + C.accent, borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 16, resize: "vertical" }} />
                               <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
                                 <button onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to jot trip notes that travel with you.")) return; const el = document.getElementById("note_" + stopKey); const v = el ? el.value : ""; setTrips((prev) => Trips.setNote(prev, t.key, stopKey, (v || "").trim())); setTripNoteEdit(null); }} style={{ background: C.accent, border: "none", color: "#0D1117", fontSize: 12.5, fontWeight: 800, padding: "7px 14px", minHeight: 44, borderRadius: 22, cursor: "pointer" }}>Save note</button>
                                 <button onClick={() => setTripNoteEdit(null)} style={{ background: "transparent", border: "1px solid " + C.border, color: C.muted, fontSize: 12.5, fontWeight: 700, padding: "7px 14px", minHeight: 44, borderRadius: 22, cursor: "pointer" }}>Cancel</button>
@@ -1519,7 +1454,9 @@ export default function ItineraryScreen({ ctx }) {
                             </div>
                           )}
                           {!editing && !moving && (
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                            <details style={{ marginTop: "auto" }}>
+                              <summary aria-label={`More options for ${p.name || "stop"}`} style={{ cursor: "pointer", color: C.light, minHeight: 44, lineHeight: "44px", fontSize: 13, fontWeight: 700 }}>More</summary>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                               <button
                                 id={"wf-date-btn-" + stopKey}
                                 type="button"
@@ -1545,8 +1482,10 @@ export default function ItineraryScreen({ ctx }) {
                                 <Icon name="calendar" size={13} color={stopDay && !stopIsPast ? C.light : C.muted} />
                                 <span>{stopDateLabel}</span>
                               </button>
-                              <button type="button" aria-label={`Move ${p.name || "stop"} earlier`} onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; try { logEvent("stop_reorder", p, { key: t.key, from: i, to: i - 1, dir: -1 }); } catch (e) {} setTrips((prev) => Trips.moveItem(prev, t.key, stopKey, -1, todayOpt)); }} disabled={i === 0} style={{ ...tripCtl, opacity: i === 0 ? 0.35 : 1 }}>↑</button>
-                              <button type="button" aria-label={`Move ${p.name || "stop"} later`} onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; try { logEvent("stop_reorder", p, { key: t.key, from: i, to: i + 1, dir: 1 }); } catch (e) {} setTrips((prev) => Trips.moveItem(prev, t.key, stopKey, 1, todayOpt)); }} disabled={i === group.items.length - 1} style={{ ...tripCtl, opacity: i === group.items.length - 1 ? 0.35 : 1 }}>↓</button>
+                              {inTripOrder && <>
+                              <button type="button" aria-label={`Move ${p.name || "stop"} earlier`} onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; try { logEvent("stop_reorder", p, { key: t.key, from: i, to: i - 1, dir: -1 }); } catch (e) {} setTrips((prev) => Trips.moveItem(prev, t.key, stopKey, -1, todayOpt)); }} disabled={i === 0} style={{ ...tripChip, opacity: i === 0 ? 0.35 : 1 }}>‹ Earlier</button>
+                              <button type="button" aria-label={`Move ${p.name || "stop"} later`} onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; try { logEvent("stop_reorder", p, { key: t.key, from: i, to: i + 1, dir: 1 }); } catch (e) {} setTrips((prev) => Trips.moveItem(prev, t.key, stopKey, 1, todayOpt)); }} disabled={i === group.items.length - 1} style={{ ...tripChip, opacity: i === group.items.length - 1 ? 0.35 : 1 }}>Later ›</button>
+                              </>}
                               <button type="button" onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; try { logEvent("stop_visited", p, { key: t.key, visited: !it.visited }); } catch (e) {} setTrips((prev) => Trips.toggleVisited(prev, t.key, stopKey)); }} style={{ ...tripChip, ...(it.visited ? { background: C.adim, borderColor: C.accent, color: C.light } : {}) }}>{it.visited ? "✓ Visited" : "Mark visited"}</button>
                               <button type="button" onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to jot trip notes that travel with you.")) return; setTripNoteEdit(stopKey); setTripMoveFor(null); setDateEditFor(null); }} style={tripChip}>{it.note ? "Edit note" : "Add note"}</button>
                               <button
@@ -1573,7 +1512,8 @@ export default function ItineraryScreen({ ctx }) {
                               </button>
                               <button type="button" onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; setTripMoveFor(stopKey); setTripNoteEdit(null); setDateEditFor(null); }} style={tripChip}>Move</button>
                               <button type="button" onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to plan your trip and pick up right where you left off, anywhere.")) return; if (typeof window !== "undefined" && window.confirm("Remove this place from the trip? It stays in your Favorites.")) { try { logEvent("stop_remove", p, { key: t.key, remaining: items.length - 1 }); } catch (e) {} setTrips((prev) => Trips.removePlaceFromTrip(prev, t.key, stopKey)); } }} style={{ ...tripChip, color: C.red }}>Remove</button>
-                            </div>
+                              </div>
+                            </details>
                           )}
                           {dating && (
                             <div
@@ -1717,12 +1657,12 @@ export default function ItineraryScreen({ ctx }) {
                                 lineHeight: 1.4,
                               }}
                             >
-                              ↓ {travelRel.label}
+                              Next stop · {travelRel.label}
                             </div>
                           )}
-                        </div>
+                        </article>
                       );
-                    })}
+                    }}</TripStopRail>
                     {grouped.hasDates && group.day && !group.isPast && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
                         <button

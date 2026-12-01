@@ -137,6 +137,7 @@ const nextConfig = {
     // (scripts/check-christmas-research.mjs locks the list).
     "/api/events": ["./data/christmas-2026-research.json"],
     "/api/events/christmas": ["./data/christmas-2026-research.json"],
+    "/api/search": ["./data/christmas-2026-research.json"],
     "/api/christmas/browse": ["./data/christmas-2026-research.json"],
     "/api/christmas/plan-votes": ["./data/christmas-2026-research.json"],
     "/api/cron/affiliate-coverage": ["./data/christmas-2026-research.json"],
@@ -307,11 +308,19 @@ const nextConfig = {
       { source: "/tours", destination: "/things-to-do", permanent: true },
       { source: "/stay", destination: "/things-to-do", permanent: true },
       { source: "/shop", destination: "/things-to-do", permanent: true },
+      // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
+      { source: "/deals", destination: "/coupons", permanent: true },
     ];
-    if (process.env.VERCEL_ENV === "preview") return [...blogRedirects, ...categoryRedirects];
+    // December 1, 2026. One Santa Fest page. The research slug 301s to the
+    // wf_events listing. Fort Pierce /fairgrounds-festival-of-lights-2026 is not here.
+    const eventRedirects = [
+      { source: "/florida-events/tampa-santa-fest-parade-tree-lighting-2026", destination: "/florida-events/tampa-santa-fest-and-tree-lighting-2026", permanent: true },
+    ];
+    const { placeRedirects } = await import("./lib/placePaths.js");
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, ...placeRedirects()];
+    if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
-      ...blogRedirects,
-      ...categoryRedirects,
+      ...publicRedirects,
       {
         source: "/:path((?!api/cron|api/hooks).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],

@@ -5,77 +5,94 @@
 // Book buttons go through /api/commerce/go by product code, never a raw
 // partner URL; event buttons use each event's own ticket action.
 import CommerceClickBeacon from "./CommerceClickBeacon";
-import GuidePhoto from "./GuidePhoto.js";
-import { NyeCardGrid } from "./NewYearsEveListings";
+import RailCard, { RailDots, RailNav } from "./RailCard";
+import RailHeading from "./RailHeading";
+import { NyeCardGrid, nyeStyles } from "./NewYearsEveListings";
 import styles from "./ValentinesListings.module.css";
 
 function ExperienceCard({ card, surface }) {
-  const meta = [card.place, card.duration, card.rating && card.reviews ? `${card.rating.toFixed(1)} ★ (${card.reviews.toLocaleString("en-US")} reviews on Viator)` : ""].filter(Boolean).join(" · ");
-  return <article className={styles.xcard} data-vday-experience={card.id}>
-    <div className={styles.photo}>
-      <GuidePhoto src={card.image ? card.image.src : null} alt={card.image ? card.image.alt : ""} width={400} height={300} loading="lazy"
-        fallbackClassName={styles.noPhoto} fallbackText="Photos on Viator" />
-    </div>
-    <div className={styles.xbody}>
-      <h4 className={styles.xname}>{card.name}</h4>
-      <p className={styles.xmeta}>{meta}</p>
-      {card.pitch ? <p className={styles.xpitch}>{card.pitch}</p> : null}
-      <div className={styles.xfoot}>
-        <span className={styles.xprice}>{card.price}</span>
-        <a className={styles.buy} href={card.href} rel="sponsored noopener" target="_blank" data-commerce-surface={surface} data-vday-book={card.id}>{card.cta}</a>
-      </div>
-    </div>
-  </article>;
+  const photo = card.image?.src || null;
+  const reviews = card.rating && card.reviews
+    ? `${card.rating.toFixed(1)} ★ (${card.reviews.toLocaleString("en-US")} reviews on Viator)`
+    : null;
+  return <RailCard
+    photo={photo}
+    photoAttr={photo ? "Viator" : null}
+    title={card.name}
+    facts={[card.place, card.price, card.duration, reviews]}
+    take={card.pitch}
+    actionItem={{ id: card.id, type: "experience", title: card.name, image: photo, url: card.href, provider: "viator" }}
+    separateActions
+    ctaNode={<a className="wf-place-card-book wf-rail-card-cta" href={card.href} rel="sponsored noopener" target="_blank"
+      aria-label={`See availability for ${card.name} on Viator`} data-commerce-surface={surface} data-vday-book={card.id}>{card.cta}</a>}
+  />;
 }
 
-export function ValentinesExperienceRail({ cards, surface }) {
-  return <div className={styles.rail}>{cards.map((c) => <ExperienceCard key={c.key} card={c} surface={surface} />)}</div>;
+function ValentinesExperienceRail({ cards, surface, regionId, headingLevel }) {
+  const railId = `vday-${regionId}-experiences`;
+  const hasMultiple = cards.length > 1;
+  const descriptions = cards.filter((card) => card.pitch);
+  return <section className={styles.block}>
+    <RailHeading title="Book a date" id={`${railId}-title`} headingLevel={headingLevel}>
+      {hasMultiple ? <RailNav railId={railId} count={cards.length} loaded={cards.length} unit="experiences" /> : null}
+    </RailHeading>
+    <div className={hasMultiple ? "wf-rail" : "wf-rail wf-rail-solo"} data-rail={railId}
+      role="region" aria-labelledby={`${railId}-title`} tabIndex={hasMultiple ? 0 : undefined}>
+      {cards.map((card) => <ExperienceCard key={card.key} card={card} surface={surface} />)}
+    </div>
+    {hasMultiple ? <RailDots railId={railId} count={cards.length} /> : null}
+    {descriptions.length ? <details className={styles.tourDescriptions}>
+      <summary>Tour descriptions</summary>
+      <dl>{descriptions.map((card) => <div key={card.key}>
+        <dt>{card.name}</dt>
+        <dd>{card.pitch}</dd>
+      </div>)}</dl>
+    </details> : null}
+  </section>;
 }
 
-export function ValentinesDinnerLinks({ region }) {
+function ValentinesDinnerLinks({ region }) {
   if (!region.dinner || !region.dinner.length) return null;
-  return <ul className={styles.dinner}>
+  return <ul className={nyeStyles.links}>
     {region.dinner.map((d) => <li key={d.key}><a href={d.href}>{d.label}</a></li>)}
   </ul>;
 }
 
 /** One area's block: what to book, what is on that weekend, where to eat. */
 export function ValentinesRegionBlock({ region, surface, headingLevel = 3 }) {
-  const H = headingLevel === 2 ? "h2" : "h3";
   return <>
-    {region.experiences.length ? <>
-      <H className={styles.sub}>Book a date</H>
-      <ValentinesExperienceRail cards={region.experiences} surface={surface} />
-    </> : null}
-    {region.events.length ? <>
-      <H className={styles.sub}>On Valentine&rsquo;s weekend, Feb 12 to 15</H>
+    {region.experiences.length
+      ? <ValentinesExperienceRail cards={region.experiences} surface={surface} regionId={region.id} headingLevel={headingLevel} />
+      : null}
+    {region.events.length ? <section className={styles.block}>
+      <RailHeading title="On Valentine’s weekend, Feb 12 to 15" headingLevel={headingLevel} />
       <NyeCardGrid cards={region.events} surface={surface} />
-    </> : null}
-    {region.dinner && region.dinner.length ? <>
-      <H className={styles.sub}>Dinner for two</H>
+    </section> : null}
+    {region.dinner?.length ? <section className={styles.block}>
+      <RailHeading title="Dinner for two" headingLevel={headingLevel} />
       <ValentinesDinnerLinks region={region} />
-    </> : null}
+    </section> : null}
   </>;
 }
 
 /** The statewide list: one section per area, with a jump row on top. */
 export default function ValentinesListings({ model, surface, id = "vday-listings" }) {
   const regions = model.regions.filter((r) => r.count > 0);
-  return <div className={styles.wrap} id={id}>
+  return <div className={nyeStyles.wrap} id={id}>
     <CommerceClickBeacon surface={surface} />
-    <nav className={styles.jump} aria-label="Jump to an area">
+    <nav className={nyeStyles.jump} aria-label="Jump to an area">
       {regions.map((r) => <a key={r.id} href={"#vday-" + r.id}>{r.label}<span>{r.count}</span></a>)}
       {model.elsewhere.length ? <a href="#vday-elsewhere">Elsewhere<span>{model.elsewhere.length}</span></a> : null}
     </nav>
-    {regions.map((r) => <section key={r.id} id={"vday-" + r.id} className={styles.region} aria-labelledby={"vday-h-" + r.id}>
-      <div className={styles.regionHead}>
+    {regions.map((r) => <section key={r.id} id={"vday-" + r.id} className={nyeStyles.region} aria-labelledby={"vday-h-" + r.id}>
+      <div className={nyeStyles.regionHead}>
         <h2 id={"vday-h-" + r.id}>Valentine&rsquo;s Day in {r.place}</h2>
         {r.hasPage ? <a href={r.path}>See all {r.label} plans →</a> : null}
       </div>
       <ValentinesRegionBlock region={r} surface={surface} />
     </section>)}
-    {model.elsewhere.length ? <section id="vday-elsewhere" className={styles.region} aria-labelledby="vday-h-elsewhere">
-      <div className={styles.regionHead}><h2 id="vday-h-elsewhere">Elsewhere in Florida on Valentine&rsquo;s weekend</h2></div>
+    {model.elsewhere.length ? <section id="vday-elsewhere" className={nyeStyles.region} aria-labelledby="vday-h-elsewhere">
+      <div className={nyeStyles.regionHead}><h2 id="vday-h-elsewhere">Elsewhere in Florida on Valentine&rsquo;s weekend</h2></div>
       <NyeCardGrid cards={model.elsewhere} surface={surface} />
     </section> : null}
     <ValentinesListingNote />
@@ -83,7 +100,7 @@ export default function ValentinesListings({ model, surface, id = "vday-listings
 }
 
 export function ValentinesListingNote() {
-  return <p className={styles.note}>Event dates come from each organizer&rsquo;s own site; tour prices, lengths and ratings come from Viator and can change. Check the listing before you go. Book and ticket links may earn Wayfind a commission; it never changes what is listed or the order.</p>;
+  return <p className={nyeStyles.note}>Event dates come from each organizer&rsquo;s own site; tour prices, lengths and ratings come from Viator and can change. Check the listing before you go. Book and ticket links may earn Wayfind a commission; it never changes what is listed or the order.</p>;
 }
 
 export function ValentinesFaq({ faq }) {

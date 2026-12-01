@@ -139,6 +139,20 @@ function baseCtx(overrides = {}) {
   ok(!html.includes("data-wf-date-picker"), "inline date picker is hidden until Set date is tapped");
 }
 
+// A scheduled event and an ordinary place use one rail and one card shape.
+{
+  let trips = addPlaceToTrips({}, makePlace("dinner", "Local Kitchen", 27.33, -82.54), 100);
+  trips = addPlaceToTrips(trips, { ...makePlace("show", "Evening performance", 27.32, -82.53), type: "Theater", itemType: "event" }, 200);
+  const trip = trips.fl_sarasota;
+  trip.items = trip.items.map(item => ({ ...item, note: "Note inside " + item.id }));
+  const html = renderToStaticMarkup(createElement(ItineraryScreen, { ctx: baseCtx({ trips }) }));
+  ok(html.includes('data-wf-stop-rail="1"') && html.includes('aria-label="Filter stops"') && html.includes('aria-label="Order stops"'), "mixed stop rail exposes filtering and ordering");
+  for (const id of ["dinner", "show"]) {
+    const card = html.match(new RegExp('<article[^>]*data-wf-stop-id="' + id + '"[\\s\\S]*?</article>'))?.[0];
+    ok(card?.includes("Note inside " + id) && card.includes("<details") && card.indexOf("<details") < card.indexOf("Mark visited"), "note and secondary actions live inside the " + id + " card");
+  }
+}
+
 // ── 2. Dated trip: upcoming first, past labeled 'Past · ...', Unscheduled last ──
 {
   let trips = {};
@@ -429,7 +443,7 @@ function baseCtx(overrides = {}) {
   const renderIndex = (user) => renderToStaticMarkup(
     createElement(ItineraryScreen, { ctx: baseCtx({ activeTrip: null, user }) })
   );
-  const plannerLink = /<a\b[^>]*\bhref="\/plan-my-day"[^>]*>Plan my day\b/;
+  const plannerLink = /<a\b[^>]*\bhref="\/plan-my-day\?from=trips"[^>]*>Plan my day\b/;
   ok(plannerLink.test(renderIndex(null)), "The guest trip index links to Plan my day");
   ok(plannerLink.test(renderIndex({ id: "user-123" })), "The signed-in trip index links to Plan my day");
 }

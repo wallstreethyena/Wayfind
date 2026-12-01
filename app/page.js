@@ -9,6 +9,7 @@
 import NewsletterSignup from "./components/NewsletterSignup";
 import { Suspense } from "react";
 import Home from "./home";
+import { newYearsPosterYear } from "../lib/posterSeasons.js";
 import SiteDaySeed from "./components/SiteDaySeed";
 import { siteTodayStr } from "../lib/siteTime";
 import ProofVeil from "./components/ProofVeil";
@@ -39,6 +40,7 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // cache read and not a bill. See lib/railsData.js for the cost note.
 import { railMenuData } from "../lib/railsData";
 import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
+import styles from "./homeHeading.module.css";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
 // cards (openGraph, twitter) and the default title for other routes stay on
@@ -118,6 +120,20 @@ const S = {
   links: { fontSize: 13.5, color: "#C9D1D9", margin: "12px 0 0" },
 };
 
+function HomeCityLinks() {
+  const cities = ["Sarasota", "Bradenton", "Tampa", "Orlando"];
+  return (
+    <nav aria-labelledby="home-cities-title" style={{ margin: "8px 0 16px" }}>
+      <h2 id="home-cities-title" style={{ fontSize: 16, margin: "0 0 8px" }}>Explore Florida by city</h2>
+      <ul style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", padding: 0, margin: 0, listStyle: "none" }}>
+        {cities.map((city) => (
+          <li key={city}><a style={{ ...S.a, display: "inline-block", padding: "8px 0", textDecoration: "underline" }} href={`/things-to-do/${city.toLowerCase()}`}>{city}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 async function HomeProof() {
   // rankedFor stays so crawlers (and check-seo) still get a real ranked
   // sample. The heading is city-neutral: this ISR document is shared by
@@ -177,18 +193,15 @@ export default async function Page() {
     : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
-      {/* v5.38 a11y/SEO: one descriptive server-rendered H1, always present
-          (the proof block below is conditional on cached data and stays an
-          h2 under it). Visually hidden so the app design is untouched. */}
-      <h1 style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 }}>
-        {HOME_H1}
-      </h1>
-      <SiteDaySeed day={siteTodayStr()} />
+      <SiteDaySeed day={siteTodayStr()} posterYear={newYearsPosterYear()} />
       {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
           form passed in as markup, so the home feed shows it under "This week"
           without adding its code to the homepage bundle. Anything rendered
           after <Home> would show as a loose footer under every app screen. */}
       <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
+        heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
+        cityLinks={<HomeCityLinks />}
+        groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
         newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,

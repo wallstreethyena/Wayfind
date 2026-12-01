@@ -1,6 +1,6 @@
 "use client";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
-import { Component, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
@@ -27,6 +27,7 @@ import { MAP_DEFAULT_CATEGORY } from "../lib/mapExplorer";
 import { nextPageOffset } from "../lib/inventoryPaging";
 import { nearMeQuery, hasSearchCenter } from "../lib/nearMeQuery";
 import { COVERED_CITIES } from "../lib/landingCities.js";
+import { useLocalTrends } from "../lib/useLocalTrends.js";
 // v8.41 — the ONE landing. Every control that swaps the feed under the reader
 // takes them to the results through this, not through its own hand-rolled
 // scroll. See lib/landOnResults.js for the three things a landing has to get
@@ -266,6 +267,7 @@ const ViatorRail = nextDynamic(() => import("./components/ViatorRail"), { ssr: f
 // 11/17 for the picks header, 12/17 for the greeting, 15/4 for date night).
 // All of them are gone; the hour, the bucket and the labels come from here.
 import { nowContext, siteHourFloat, tzForPoint, bucketForHour, mealForHour, greetingForHour, BUCKET_PHRASE } from "../lib/nowContext";
+import { hookSourceSignature } from "../lib/hookSource";
 import { condCtxFromNow } from "../lib/ranking";
 import * as Tags from "../lib/tags";
 import { resolveMetro, CULTURE_TITLES } from "../lib/culture";
@@ -280,6 +282,7 @@ import { locationPromoAllowed } from "../lib/promoLocation.js";
 import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
+import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -373,7 +376,7 @@ const askShareIntent = (o) => {
   // Delegation only: the options (onPlain + onInvite) pass through unchanged.
   import("./components/shareIntentSheet").then(({ askShareIntent: ask }) => ask(o), () => { try { o && o.onPlain && o.onPlain(); } catch (e) {} });
 };
-import { placeKinds } from "../lib/dateInvite";
+import { placeKinds } from "../lib/placeKinds";
 import { isDateRoom } from "../lib/dateRoom.js";
 import { createDetailOpenGate } from "../lib/detailOpenGate.js";
 import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage.js";
@@ -592,6 +595,12 @@ const WF_DESTINATIONS = [
   { id: "events", icon: "events", label: "Events", href: "/events" },
   { id: "coupons", icon: "coupons", label: "Coupons", href: "/coupons" },
   { id: "map", icon: "map", label: "Map", href: "/map" },
+];
+
+const WF_HEADER_DESTINATIONS = [
+  ...WF_DESTINATIONS.slice(0, 1),
+  { id: "group-vote", icon: "family", label: "Group Vote", href: "/group-plans", standalone: true },
+  ...WF_DESTINATIONS.slice(1),
 ];
 
 function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, subsExpanded = true, compact, panelCollapsed = false, onExpandPanel, allActive = false, onAll, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
@@ -3932,7 +3941,7 @@ function MoreSpotsButton({ onClick }) {
   );
 }
 
-function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, newsletterSlot = null }) {
+function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, groupVoteEnabled = false }) {
   const [supabaseReady, setSupabaseReady] = useState(false);
   // PERF 2026-09-08: Supabase is not part of the homepage eager graph. Load it
   // after hydration, then rerun only effects whose dependency lists were
@@ -4249,6 +4258,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [searchRecovery, setSearchRecovery] = useState(false);
   const [searchMissing, setSearchMissing] = useState(false);
   const [searchRecoveryNear, setSearchRecoveryNear] = useState("");
+  const searchRetryOptionsRef = useRef(null);
   const [cityTransition, setCityTransition] = useState(null);
   useEffect(() => {
     if (!cityTransition) return;
@@ -4385,6 +4395,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [mapDrawer, setMapDrawer] = useState(false);
   const [eventPreview, setEventPreview] = useState(null);
   const [weather, setWeather] = useState(null);
+  const [weatherRevision, setWeatherRevision] = useState(0);
+  const weatherRequestedAt = useRef(0);
+  const refreshTrendingWeather = useCallback(() => {
+    // The open poster can refresh the existing reading without polling on
+    // every view or starting another request while the current one runs.
+    const now = Date.now();
+    if (document.hidden || !weatherRequestedAt.current || now - weatherRequestedAt.current < 20 * 60_000) return;
+    weatherRequestedAt.current = now;
+    setWeatherRevision((revision) => revision + 1);
+  }, []);
   // v6.55 perf: the Suggested builder must NOT re-run (3 Google searches +
   // blurbs) every time the weather object resolves. It reads wetness from
   // this ref and only rebuilds when the wet/dry VERDICT actually flips.
@@ -5224,6 +5244,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [authMode, setAuthMode] = useState("signin"); // signin | signup
   userRef.current = user;
   logEventRef.current = logEvent;
+  // Trending Now uses the same local trends request for the city on screen.
+  const localTrends = useLocalTrends({
+    signedIn: !!user,
+    manual: manualRef.current,
+    locName,
+    near: searchRecoveryNear,
+    center,
+    deviceLoc,
+    getAuthHeaders: () => likesAuthHeaders(supabase),
+  });
   // v4.57: Reservations folder. Outbound booking taps auto-log a stub the
   // user can complete with a confirmation number when they return. Affiliate
   // partners never send booking data back, so this is the honest capture.
@@ -5242,8 +5272,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let pending = null;
     try { pending = landingSearchFromSearch(window.location.search); } catch (e) { pending = null; }
     if (!pending) return;
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
-    submitSearch(pending.q, { placeIntent: pending.placeIntent, near: pending.near });
+    if (!pending.catalog) {
+      try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
+    }
+    submitSearch(pending.q, pending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The landing URL's query string, captured during the FIRST RENDER — before
@@ -8755,6 +8787,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (!center) return;
     let cancelled = false;
+    weatherRequestedAt.current = Date.now();
     (async () => {
       try {
         const r = await fetch(`/api/weather?lat=${center.lat}&lng=${center.lng}`);
@@ -8769,6 +8802,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try { if (day && day.sunrise && day.sunrise[0]) sunriseMs = new Date(day.sunrise[0]).getTime(); } catch {}
           try { updated = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch {}
           setWeather({
+            originLat: Number(center.lat),
+            originLng: Number(center.lng),
+            observedAt: Number.isFinite(d?.current?.temperature_2m) && Number.isInteger(d.current.weather_code)
+              ? Date.now() : null,
             temp: Math.round(cur.temperature_2m),
             feels: cur.apparent_temperature != null ? Math.round(cur.apparent_temperature) : null,
             humidity: cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : null,
@@ -8804,7 +8841,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       } catch { if (!cancelled) setWeather(null); }
     })();
     return () => { cancelled = true; };
-  }, [center]);
+  }, [center, weatherRevision]);
 
   // Suggested for Me: one intelligent feed that blends categories using the
   // signals we honestly have now: time of day, today's weather, and what you
@@ -9007,34 +9044,39 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Signature of the place set the hooks are grounded on. Changes whenever the
   // actual places change (a new location search), even if the count is the same,
   // so the AI hook fetch re-runs for the new spot instead of keeping stale cards.
-  const hookSrcSig = ((suggested && suggested.length > 0 ? suggested : places) || []).filter(Boolean).slice(0, 20).map((p) => p && p.id).join("|");
+  const hookSrcSig = hookSourceSignature(((suggested && suggested.length > 0 ? suggested : places) || []).filter(Boolean).slice(0, 20).map((p) => p && p.id));
 
-  // Fetch AI-generated hooks once we have real place data to ground them on.
-  // Falls back to the static generateHooks() output if the API call fails.
+  // Fetch AI-generated hooks once the place list has settled. A streaming
+  // result set used to refire this on every new id. The signature is sorted,
+  // the fetch waits 800ms, and a newer list aborts the request in flight.
   useEffect(() => {
     const src = (suggested && suggested.length > 0 ? suggested : places).filter(Boolean);
-    if (src.length < 3) return;
+    if (src.length < 3) return undefined;
     const _tb = bucketForHour(siteHourFloat()).charAt(0);
     const _hkey = "wf_hooks_v1_" + _tb + "_" + hookSrcSig;
-    try { const raw = localStorage.getItem(_hkey); if (raw) { const o = JSON.parse(raw); if (o && o.t && Date.now() - o.t < 3 * 3600 * 1000 && Array.isArray(o.v) && o.v.length) { setAiHooks(o.v); return; } } } catch (e) {}
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/hooks", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            places: src.slice(0, 20).map((p) => ({ id: p.id, name: p.name, rating: p.rating, reviews: p.reviews, distMi: p.distMi, openNow: p.openNow, price: p.price, type: p.type })),
-            locName, hour: siteHourFloat(),
-            weather: weather ? { temp: weather.temp, label: weather.label } : null,
-            signals: signals.slice(0, 50),
-          }),
-        });
-        const data = await res.json();
-        if (!cancelled && data.hooks && data.hooks.length > 0) { const _nh = data.hooks.map(normalizeHook); setAiHooks(_nh); try { localStorage.setItem(_hkey, JSON.stringify({ t: Date.now(), v: _nh })); } catch (e) {} }
-      } catch { /* fall back to static hooks silently */ }
-    })();
-    return () => { cancelled = true; };
+    try { const raw = localStorage.getItem(_hkey); if (raw) { const o = JSON.parse(raw); if (o && o.t && Date.now() - o.t < 3 * 3600 * 1000 && Array.isArray(o.v) && o.v.length) { setAiHooks(o.v); return undefined; } } } catch (e) {}
+    const HOOK_FETCH_SETTLE_MS = 800;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      (async () => {
+        try {
+          const res = await fetch("/api/hooks", {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              places: src.slice(0, 20).map((p) => ({ id: p.id, name: p.name, rating: p.rating, reviews: p.reviews, distMi: p.distMi, openNow: p.openNow, price: p.price, type: p.type })),
+              locName, hour: siteHourFloat(),
+              weather: weather ? { temp: weather.temp, label: weather.label } : null,
+              signals: signals.slice(0, 50),
+            }),
+          });
+          const data = await res.json();
+          if (!controller.signal.aborted && data.hooks && data.hooks.length > 0) { const _nh = data.hooks.map(normalizeHook); setAiHooks(_nh); try { localStorage.setItem(_hkey, JSON.stringify({ t: Date.now(), v: _nh })); } catch (e) {} }
+        } catch { /* abort or network: keep the static hooks */ }
+      })();
+    }, HOOK_FETCH_SETTLE_MS);
+    return () => { clearTimeout(timer); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hookSrcSig]);
 
@@ -9120,7 +9162,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
   }
 
+  function clearCatalogSearchUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("facet") && !url.searchParams.has("similar")) return;
+    for (const name of ["q", "near", "facet", "similar"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   function clearSearch() {
+    clearCatalogSearchUrl();
     onQueryChange("");
     setSugIdx(-1);
     setScopeOpen(false);
@@ -9149,8 +9199,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return typeof href === "string" && href.charAt(0) === "/" && href.charAt(1) !== "/" && !href.includes("\\") && href.length <= 240;
   }
 
-  async function ownedSearch(q, searchCenter) {
+  async function ownedSearch(q, searchCenter, catalog, near) {
     const params = new URLSearchParams({ q });
+    if (catalog) {
+      for (const facet of catalog.facets || []) params.append("facet", facet);
+      if (catalog.similar) params.set("similar", catalog.similar);
+      if (near) params.set("near", near);
+    }
     if (searchCenter && Number.isFinite(searchCenter.lat) && Number.isFinite(searchCenter.lng)) {
       params.set("lat", String(searchCenter.lat));
       params.set("lng", String(searchCenter.lng));
@@ -9192,14 +9247,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         href: isSafeSearchHref(row.href) ? row.href : null,
         kind: row.kind || "place",
         line: typeof row.line === "string" ? row.line : "",
+        ...(row.experienceProfile ? { experienceProfile: row.experienceProfile } : {}),
+        ...(row.photo ? { photo: row.photo } : {}),
+        ...(typeof data.city === "string" ? { _experienceMarket: data.city } : {}),
       };
       for (const k of [
-        "event_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
+        "event_id", "event_name", "place_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
         "timezone", "schedule_note", "venue_name", "seasonal", "_ownedHoursSource", "hoursState",
       ]) {
         if (typeof row[k] === "string" && row[k]) card[k] = row[k];
       }
-      for (const k of ["overnight", "select_nights", "approx", "is_free", "hoursVerified", "openNow"]) {
+      for (const k of ["overnight", "select_nights", "season_undated", "closing_unannounced", "approx", "is_free", "hoursVerified", "openNow"]) {
         if (typeof row[k] === "boolean") card[k] = row[k];
       }
       for (const k of ["occurrence_dates", "closed_dates", "canceled_dates"]) {
@@ -9589,13 +9647,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const q = (typeof qOverride === "string" ? qOverride : query).trim();
     const options = opts && typeof opts === "object" ? opts : {};
     const submittedRequest = cancelMainSearch();
-    const attempt = createSearchAttempt(logEvent, q, { source: options.placeIntent ? "guide" : "search_box" });
+    const catalog = options.catalog;
+    if (!catalog) clearCatalogSearchUrl();
+    searchRetryOptionsRef.current = options;
+    const attempt = createSearchAttempt(logEvent, q, { source: catalog ? "experience_catalog" : options.placeIntent ? "guide" : "search_box" });
     mainSearchAttemptRef.current = attempt;
     setQuery(q);
     setSearchFeedback("");
     setSearchRecovery(false);
     setSearchMissing(false);
-    const guideNear = options.placeIntent && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
+    const guideNear = (options.placeIntent || catalog) && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
     setSearchRecoveryNear(guideNear);
     setCityTransition(null);
     setSuggestions([]);
@@ -9619,6 +9680,25 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!q) {
         setSearchFeedback("Type a place, city, or street address to search.");
         attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
+        return;
+      }
+      if (catalog) {
+        const result = await ownedSearch(q, searchCenter, catalog, guideNear);
+        if (!current()) return;
+        if (result.cards.length) {
+          closeSearchLayers();
+          setSearchFeed(result.cards);
+          setSearchFeedQuery(catalog.similar ? `More like ${q}` : q);
+          setScreen("suggested");
+          attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: result.source });
+        } else {
+          setSearchFeed(null);
+          const empty = result.status === "empty";
+          setSearchFeedback(empty ? "No matching experiences in this area yet." : searchFailureMessage(result));
+          setSearchRecovery(!empty);
+          setSearchMissing(false);
+          attempt.finish(empty ? "empty" : "unavailable", { status: result.status, count: 0, reason: result.reason || "no_experience_matches", result_source: result.source });
+        }
         return;
       }
       const nearGeo = guideNear ? await geoTry(guideNear) : null;
@@ -10806,6 +10886,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       !isSeedCenter(center) || manualRef.current || (deviceLoc?.lat === center.lat && deviceLoc?.lng === center.lng)
     )),
   };
+  const railWeather = weather?.originLat === railCenter.lat && weather?.originLng === railCenter.lng
+    ? weather : null;
 
   // Live event poster tiles (Sporting Events, Concerts). They ride the
   // ordinary poster rail below at the same size as every other poster, and
@@ -10843,6 +10925,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
         center={railCenter}
+        trendingContext={{ localTrends, weather: railWeather, refreshWeather: refreshTrendingWeather }}
         // v8.46 — the drop names the reader's own town in its honest-empty
         // copy, and can hand them the one-tap GPS fix. `recenterToMe` is also
         // the SELF-HEAL for a stored pin whose label and coordinates disagree:
@@ -11314,7 +11397,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRecoveryNear ? { placeIntent: true, near: searchRecoveryNear } : undefined)}>Try again</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRetryOptionsRef.current)}>Try again</button>
           <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
         </div>}
         {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>
@@ -11325,12 +11408,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             Shortcuts stays anchored at the right edge on every viewport. */}
         {screen !== "map" && (
           <div className="wf-dest-row" style={suggestions.length ? { pointerEvents: "none" } : undefined}>
-            <nav className="wf-dests" ref={destsRef} {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations">
-              {WF_DESTINATIONS.map((d) => {
+            <nav className="wf-dests" ref={destsRef} data-group-vote={groupVoteEnabled ? "" : undefined} {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations">
+              {(groupVoteEnabled ? WF_HEADER_DESTINATIONS : WF_DESTINATIONS).map((d) => {
                 const active = d.id === screen;
                 return (
                   <a key={d.id} className={"wf-dest" + (active ? " is-on" : "")} href={d.href} aria-current={active ? "page" : undefined}
-                     onClick={(e) => { e.preventDefault(); goDestination(d.id, active); }}>
+                     onClick={d.standalone ? undefined : (e) => { e.preventDefault(); goDestination(d.id, active); }}>
                     <NavIcon name={d.icon} color="currentColor" size={17} strokeWidth={1.8} />
                     <span>{d.label}</span>
                   </a>
@@ -11442,11 +11525,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
                       <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
-                      <button type="button" onClick={() => { setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
+                      <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => (
+                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                      <RailCard key={p.id}
+                        title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
+                        facts={[p.address].filter(Boolean)}
+                        chips={eventDiscoveryChips([
+                          { key: "schedule", icon: "🗓️", label: "See schedule" },
+                          ...(p.experienceProfile?.facets.includes("free") ? [{ key: "price", icon: "🎟️", label: "Free" }] : []),
+                          ...(p.experienceProfile?.facets.includes("family") ? [{ key: "family", icon: "👪", label: "Family" }] : []),
+                        ], { ...p, detailHref: p.href, city: p._experienceMarket || p.address })}
+                        actionItem={{ id: `wfc:${p.event_id}`, placeId: p.place_id || "", type: "event", title: p.event_name || p.name, url: p.href }}
+                      />
+                    ) : (
                       <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => { if (p.href && isSafeSearchHref(p.href)) { window.location.assign(p.href); return; } openDetail(p); }} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={p.line || blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
                     ))}
                   </div>
@@ -11560,6 +11654,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
                 Still the FIRST thing in the feed, so the rail leads the page
                 exactly as it did in v8 — see check-home-answer-first. */}
+            {heading}
             {railMenuBand}
             <div className="wf-cols">
               <div className="wf-col-main">
@@ -11804,6 +11899,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               {!browseCat && <ThisWeekEvents events={thisWeekEvents} guide={thisWeekGuide} />}
               {!browseCat && <LocalEdit center={locResolved ? center : null} guides={localEditGuides} onLog={(a, p, extra) => { try { logEvent(a, p, extra); } catch (e) {} }} />}
               {/* Weekly email signup: server-rendered markup from app/page.js (no client code). */}
+              {!browseCat && cityLinks}
               {!browseCat && newsletterSlot}
               {a2hs && (
                 <div style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 10, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "10px 12px" }}>
@@ -12845,6 +12941,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const _pcatEarly = primaryCategory(p);
   const _chipCuisine = (_pcatEarly === "Food" || _pcatEarly === "Nightlife") ? Dining.cuisineOf(p) : null;
   const _chipKeys = _engine.map((b) => b.key);
+  const chipNear = p._experienceMarket || experienceDiscoveryNear(p) || city;
   const badges = arrangeChips({
     disclosures: [...(hasCreatorVideo(p) ? ["creatorvideo"] : []), ...(featuredBoost(p) > 0 ? ["featured"] : [])],
     cuisine: _chipCuisine,
@@ -13037,8 +13134,13 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               goes. Scoped to this card only: IconicPlaceCard keeps its swipe lane
               because its LAST pill is the partner ticket link. */}
           <div className="wf-place-card-highlights wf-chip-fit">
-            {badges.map((b) => (
-              <button key={b.key} onClick={(e) => {
+            {badges.map((b) => {
+              const facet = cardExperienceFacet(b.key, b.label);
+              const href = facet && experienceDiscoveryHref({ facet, near: chipNear });
+              if (href) {
+                return <a key={b.key} href={href} data-experience-chip style={{ pointerEvents: "auto" }} aria-label={`Find more ${b.label} experiences`}>{b.icon} {cityFixM(b.label)} ›</a>;
+              }
+              return <button key={b.key} type="button" onClick={(e) => {
                 e.stopPropagation();
                 // v8.17 (owner: "i clicked on the creator video and nothing
                 // happened"). ROOT CAUSE: openExperience() no-ops on any key
@@ -13048,8 +13150,8 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 if (b.key === "creatorvideo") { if (onDetail) onDetail(); return; }
                 if (b.key === "cuisine") { if (onCuisineTap) onCuisineTap(b.label, p); return; }
                 if (onBadge) onBadge(b.key);
-              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>
-            ))}
+              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>;
+            })}
             {Array.isArray(p._children) && p._children.length ? <span>+{p._children.length} inside</span> : null}
             {(() => { const _prov = cardAffiliateProvider(p); return (_prov || AFFILIATE_AUDIT) ? <AffiliateChip provider={_prov} /> : null; })()}
           </div>
@@ -13179,10 +13281,10 @@ const EV_RAIL_MIN_H = PLACE_CARD_HEIGHT_PX; // Loading and loaded cards share th
 const shell = { background: C.bg, height: "100dvh", minHeight: "100dvh", display: "flex", justifyContent: "center" };
 const wrap = { background: C.bg, color: C.text, height: "100dvh", width: "100%", maxWidth: 480, fontFamily: "var(--wf-sans)", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative", touchAction: "pan-y", overscrollBehavior: "none" };
 
-export default function Page({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, newsletterSlot = null }) {
+export default function Page({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, groupVoteEnabled = false }) {
   return (
     <ErrorBoundary>
-      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} newsletterSlot={newsletterSlot} />
+      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} heading={heading} cityLinks={cityLinks} newsletterSlot={newsletterSlot} groupVoteEnabled={groupVoteEnabled} />
     </ErrorBoundary>
   );
 }

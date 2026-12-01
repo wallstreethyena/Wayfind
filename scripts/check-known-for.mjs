@@ -70,7 +70,7 @@ ok((knownForLine(punctuated) || "").includes("curry. Come"), "an already-punctua
 
 // ---- wiring, asserted on the call not the string ----
 const home = code(readFileSync(new URL("../app/home.js", import.meta.url), "utf8"));
-const api = code(readFileSync(new URL("../app/api/known-for/route.js", import.meta.url), "utf8"));
+const api = code(readFileSync(new URL("../lib/readPlaceCardCopy.js", import.meta.url), "utf8"));
 const lib = code(readFileSync(new URL("../lib/knownFor.js", import.meta.url), "utf8"));
 
 ok(/fetch\("\/api\/known-for"/.test(home), "home.js never calls /api/known-for, so no card can show a known-for line");
@@ -116,13 +116,11 @@ ok(knownForLine(unpublished) === null, "a verified:false row produced a card lin
   globalThis.fetch = async (u) => {
     const url = String(u);
     if (url.includes("wf_editorial_servable")) return respond([{ place_id: "kfA", name: "Alpha Grill", hook: "Hand-cut steaks and a patio over the water.", verified: true, issues: null }]);
-    if (url.includes("editorial_card")) return respond([
+    if (url.includes("wf_inventory") && url.includes("editorial_card")) return respond([
       { place_id: "kfA", name: "Alpha Grill", whyGo: "Card line that must lose to the verified hook.", bestFor: null },
-      { place_id: "kfB", name: "Bravo Cafe", whyGo: "Fresh-pressed Cuban sandwiches with a pond-view patio.", bestFor: "Bestfor line that loses to whyGo." },
-      { place_id: "kfC", name: "Charlie Pub", whyGo: null, bestFor: "A quiet corner pub with live blues on Fridays." },
-    ]);
-    if (url.includes("wf_inventory")) return respond([
-      { place_id: "kfB", editorial: INV }, { place_id: "kfC", editorial: INV }, { place_id: "kfD", editorial: INV },
+      { place_id: "kfB", name: "Bravo Cafe", editorial: INV, whyGo: "Fresh-pressed Cuban sandwiches with a pond-view patio.", bestFor: "Bestfor line that loses to whyGo." },
+      { place_id: "kfC", name: "Charlie Pub", editorial: INV, whyGo: null, bestFor: "A quiet corner pub with live blues on Fridays." },
+      { place_id: "kfD", editorial: INV },
     ]);
     return respond([]);
   };

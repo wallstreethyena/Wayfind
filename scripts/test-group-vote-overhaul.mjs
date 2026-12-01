@@ -358,7 +358,11 @@ const UI = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.
 
   const orgView = { ...organizerPlanView(plan, { now: NOW }), role: "organizer", groupToken: "fixture-group-tok", organizerSmsTail: "99", invites: [] };
   const orgHtml = renderToStaticMarkup(React.createElement(UI.GroupOrganizer, { plan: orgView, onCommand() {}, onDelete() {}, busy: false }));
-  matches(orgHtml, /Send one text to your whole group/, "organizer shows 1-tap group texting");
+  matches(orgHtml, /class="gpo-share-actions".*?>Text the group<\/a>.*?>Copy link<\/button>.*?>Share options<\/button>/s, "organizer shows one primary text action before two secondary actions");
+  matches(orgHtml, /aria-pressed="true">Simple text/, "invite style communicates selection to assistive technology");
+  const messagePreview=orgHtml.match(/<div class="gpo-share-preview">([\s\S]*?)<\/div>/)?.[1]||"";
+  matches(messagePreview, /Voting link included/, "invite preview acknowledges the link without its raw URL");
+  absent(messagePreview, /fixture-group-tok/, "raw voting secret isn't printed in the invite preview");
   matches(orgHtml, /href="sms:\?&amp;body=/, "1-tap text uses sms: URI with prefilled message");
   matches(orgHtml, /Santa’s text \(optional\)/, "organizer offers optional Santa message toggle");
   matches(orgHtml, /Text updates on · ••99/, "organizer sees masked SMS update badge");
@@ -373,7 +377,9 @@ const UI = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.
 {
   const generic = groupVoteModel({});
   eq(generic.tone, "group", "generic group card wears Wayfind group tone");
-  eq(generic.cta, "PICK YOUR PLAN", "generic group card has clear CTA");
+  eq(generic.cta, "OPEN BALLOT", "generic group card has one honest, actionable next step");
+  matches(generic.lines.join(" "), /Pick the spot\. Mark your dates\./, "generic preview explains the two things the group is deciding");
+  matches(generic.foot, /No account needed/i, "generic preview states that a voter does not need an account");
   ok(generic.fitted && footFits(generic.foot), "generic group card fits Archivo plate and foot budget");
   const named = groupVoteModel({ title: "Ulele", loc: "Tampa", n: 3 });
   ok(named.fitted && footFits(named.foot), "named group card fits plate and foot budget");

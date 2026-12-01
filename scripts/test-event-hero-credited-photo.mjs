@@ -240,6 +240,7 @@ catch (e) {
 const compile = (file) => ts.transpileModule(readFileSync(path.join(REPO, file), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const MODULES = {
   styleHtml: "lib/styleHtml.js", imageHostPolicy: "lib/imageHostPolicy.js", placePhoto: "lib/placePhoto.js", photoAnswers: "lib/photoAnswers.js", cardPhotoRequest: "lib/cardPhotoRequest.js", livePhoto: "lib/livePhoto.js",
+  partnerImageUrl: "lib/partnerImageUrl.js",
   EventDetailShell: "app/components/EventDetailShell.js", EventExperienceStyles: "app/components/EventExperienceStyles.js",
   // The shell mounts its real photo-rail controls (counter, dots, tap-to-enlarge viewer) since 2026-11-16.
   PortraitAwareImg: "app/components/PortraitAwareImg.js", portraitPhoto: "lib/portraitPhoto.js",

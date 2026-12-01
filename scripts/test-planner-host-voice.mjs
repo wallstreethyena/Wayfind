@@ -3,7 +3,7 @@
 // stubbed network (zero spend, hermetic) and proves the 2026-11-13 host chat
 // contract:
 //   - a visitor with no city gets ONE in-character model reply (OpenAI for
-//     Santa and Anthropic for the other hosts), cleaned of dashes;
+//     Santa and for the other hosts), cleaned of dashes;
 //   - the shared spend gate blocks both providers when shut, and each host
 //     uses its own metered lane when open;
 //   - when the model is unavailable the reply is a hand written in-character
@@ -14,7 +14,12 @@
 // Every env var this guard depends on is set here, never read from the shell.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { loadComponent } from "./lib/jsxLoad.mjs";
+import { siteTodayStr } from "../lib/siteTime.js";
+import { addCalendarDays } from "../lib/tripDays.js";
+import { DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerPriceReason, readDinnerBudgetTurn, verifiedDinnerMenuPrice } from "../lib/plannerBudget.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
@@ -91,6 +96,66 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
 net.openaiReply = openAiReply("Ho ho ho — a fellow cookie fan! 🍪 Which Florida city, and what dates?");
 net.anthropicReply = claudeReply("Boo! Which city and when?");
 
+// Social turns in the planner neither edit a draft nor send a visitor to checkout.
+{
+  const turn = message => post({ message, voice: "santa" });
+  const joke = (await turn("Tell me a Christmas joke")).json;
+  const next = (await post({ voice: "santa", message: "another joke", conversationHistory: [{ role: "assistant", text: joke.reply }] })).json;
+  ok(joke.reply.includes("reinbrew") && next.reply !== joke.reply && !next.proposedPlan, "Santa responds to an encore with a fresh pun");
+  const budget = (await turn("too expensive")).json;
+  const amount = (await post({ voice: "santa", message: "$30", conversationHistory: [{ role: "assistant", text: budget.reply }] })).json;
+  ok(budget.reply.includes("budget per person") && amount.reply.includes("$30 per person"), "a budget objection and its answer stay in context");
+  const decline = (await turn("no thanks")).json;
+  ok(decline.mode === "clarify" && !decline.reply.includes("?") && !decline.proposedPlan, "a decline ends the pitch");
+  const booking = (await turn("Book a table for two in Tampa tomorrow at 7pm")).json;
+  ok(booking.mode === "reserve" && !/confirmed|booked/i.test(booking.reply), "a table request reaches the booking flow without promising a table");
+}
+
+// A dinner objection carries a per-person budget forward and uses dated menu
+// evidence. A researched menu can be shown even when tonight's hours are unknown.
+{
+  const realNow = Date.now;
+  const today = "2026-11-30";
+  Date.now = () => Date.parse(today + "T22:15:00Z");
+  resetCalls();
+  try {
+    const first = await post({ message: "Too expensive", voice: "santa", outing: { city: "Parrish" } });
+    const history = [{ role: "assistant", text: first.json.reply }];
+    ok(first.json.reply === DINNER_BUDGET_QUESTION && !first.json.answerKind, "a budget objection asks only for the missing per-person amount");
+    const { json: matched } = await post({ message: "$30 each", voice: "santa", outing: { city: "Parrish" }, conversationHistory: history });
+    ok(matched.answerKind === "budget" && matched.outing?.budgetPerPerson === 30 && matched.picks?.length === 1
+      && /Oar & Iron.*Burger.*\$18.*\$30.*before extras/i.test(matched.reply), "the amount is remembered and the actual Parrish menu price explains the pick");
+    ok(matched.picks?.[0]?.cta?.href === "https://www.oarandiron.com/parrish" && matched.picks[0].take === null && !matched.proposedPlan,
+      "the menu CTA opens the exact first-party source without repeating the price or touching the draft");
+    const { json: total } = await post({ message: "$60 total", voice: "santa", outing: { city: "Parrish" }, conversationHistory: history });
+    ok(total.reply === DINNER_BUDGET_QUESTION && total.outing?.budgetPerPerson == null, "a group total does not become a per-person cap");
+    const { json: tonight } = await post({ message: "Dinner under $30 each tonight in Parrish", voice: "santa" });
+    ok(tonight.answerKind === "budget" && (tonight.picks?.[0]?.statusLabel?.startsWith("Listed hours cover ")
+      || /couldn’t verify a remaining time tonight/.test(tonight.reply)), "a dated menu alone cannot verify a time to go tonight");
+    const { json: unknown } = await post({ message: "Dinner under $30 per person in Tampa", voice: "santa" });
+    ok(unknown.answerKind === "budget" && unknown.picks?.length === 0 && /couldn’t verify/.test(unknown.reply), "a city without usable evidence gets an honest unknown");
+    const draft = { city: "Parrish", state: "FL", startDate: "2026-12-01", endDate: "2026-12-01",
+      days: [{ date: "2026-12-01", stops: [{ id: "ChIJZW-6RgAjw4gRDVp3TtAFsaM", slotLabel: "7:00 PM", price: "$9 fabricated" }] }] };
+    const { json: checkedDraft } = await post({ message: "What would dinner cost?", voice: "santa", proposedPlan: draft, outing: { city: "Parrish" } });
+    ok(checkedDraft.answerKind === "budget" && /Oar & Iron.*\$18/.test(checkedDraft.reply) && !checkedDraft.reply.includes("$9")
+      && !checkedDraft.proposedPlan, "a draft question checks its actual stop by verified ID without rewriting the itinerary");
+    ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "dinner pricing uses no model or paid grant");
+    ok(readDinnerBudgetTurn("Orlando Nov 20 to 23, two adults, Christmas and food.") === null
+      && readDinnerBudgetTurn("Dinner under $30 to $40 each").amount === null, "ordinary date ranges stay intact and monetary ranges do not silently become a cap");
+    ok(["$$", "$19", "$70 total", "$15 to $25"].every(price =>
+      !dinnerBudgetPrice({ id: "unverified-restaurant", category: "restaurant", price, priceNum: 1 }, today, 30)), "price tiers, unsourced numbers, totals and ranges do not prove restaurant prices");
+    ok(["total", "shared", "estimate"].every(unit => !verifiedDinnerMenuPrice({
+      checkedOn: today, url: "https://fixture.invalid/menu", items: [{ unit, name: "Pizza", dollars: 20 }],
+    }, today, 30)), "structured menu data still requires the individual main unit");
+    const ferraro = { id: "ChIJVaGvf6gkw4gROjdp7yQzLh4", category: "food" };
+    const price = dinnerBudgetPrice(ferraro, today, 30);
+    ok(price?.dollars === 15 && /online ordering menu.*Dine-in prices may differ/.test(dinnerPriceReason(price, 30))
+      && dinnerBudgetPrice(ferraro, "2027-01-01", 30) === null, "online ordering amounts say so and stale evidence expires");
+  } finally {
+    Date.now = realNow;
+  }
+}
+
 // 2. Shared gate shuts off paid model calls for both hosts. Open mode keeps each on its own provider and ledger.
 {
   resetCalls();
@@ -111,8 +176,9 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
 
   resetCalls();
   const booOpen = await post({ message: "hey boo", voice: "boo" });
-  ok(booOpen.json.source === "claude" && net.openai.length === 0 && net.anthropic === 1
-    && net.ledger.length === 1 && net.ledger[0].p_sku === "anthropic_requests", "Boo still uses exactly one Anthropic call and its own grant when the shared gate is open");
+  ok(booOpen.json.source === "openai" && net.openai.length === 1 && net.anthropic === 0
+    && net.ledger.length === 1 && net.ledger[0].p_sku === "openai_itinerary" && net.ledger[0].p_cap === 500,
+    "Boo uses one OpenAI itinerary grant (cap 500, under $2) and no Claude call");
 }
 
 // 3. Santa still requires a budget and the ledger's permission.
@@ -142,21 +208,39 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
 // 5. Provider failure (billing): one attempt, labelled with the failure kind, no retry.
 {
   resetCalls();
-  net.anthropicReply = () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }), { status: 400, headers: { "content-type": "application/json" } });
+  net.openaiReply = () => new Response(JSON.stringify({ error: { message: "Your credit balance is too low to access the OpenAI API." } }), { status: 400, headers: { "content-type": "application/json" } });
   const r = await post({ message: "hello there", voice: "boo" });
   ok(r.json.source === "deterministic" && /billing|quota|http_error/.test(String(r.json.fallbackReason)), `provider failure: labelled with its kind (got ${r.json.fallbackReason})`);
   ok(plannerPersona("boo").clarifyCity.includes(r.json.reply), "provider failure: Boo answers in Boo's voice");
-  ok(net.anthropic === 1, `provider failure: exactly one attempt, no retry (got ${net.anthropic})`);
+  ok(net.openai.length === 1 && net.anthropic === 0, `provider failure: exactly one OpenAI attempt, no Claude call (got openai ${net.openai.length}, claude ${net.anthropic})`);
 }
 
-// 5b. Boo's billing breaker stops its retries while Santa's provider remains available.
+// 5b. A billing failure opens the shared OpenAI breaker, so neither host retries.
 {
   resetCalls();
   const r = await post({ message: "still there?", voice: "boo" });
-  ok(r.json.fallbackReason === "breaker_open" && net.anthropic === 0, `breaker open: no retry storm, labelled breaker_open (got ${r.json.fallbackReason}, ${net.anthropic} calls)`);
+  ok(r.json.fallbackReason === "breaker_open" && net.openai.length === 0 && net.anthropic === 0, `breaker open: no retry storm, labelled breaker_open (got ${r.json.fallbackReason}, openai ${net.openai.length})`);
   net.openaiReply = openAiReply("Ho ho! Which Florida city, and what dates?");
   const santaOpen = await post({ message: "still there?", voice: "santa" });
-  ok(santaOpen.json.source === "openai" && net.openai.length === 1 && net.anthropic === 0, "Boo's breaker does not block Santa's separate provider");
+  ok(santaOpen.json.source === "deterministic" && santaOpen.json.fallbackReason === "breaker_open" && net.openai.length === 0, "Santa shares the OpenAI account, so the same breaker stops Santa too");
+}
+
+// 5c. Claude check is off unless WAYFIND_PLANNER_CLAUDE_CHECK=on. It can reject
+// a line, and it never rewrites the answer the visitor would have seen.
+{
+  const { resetBreaker } = await import("../lib/providerHealth.js");
+  await resetBreaker("openai");
+  process.env.WAYFIND_PLANNER_CLAUDE_CHECK = "on";
+  resetCalls();
+  net.openaiReply = openAiReply("Which Florida city should I look in for you?");
+  net.anthropicReply = claudeReply("NO");
+  const rejected = await post({ message: "hey there friend", voice: "boo" });
+  ok(rejected.json.source === "deterministic" && rejected.json.fallbackReason === "claude_check" && net.openai.length === 1 && net.anthropic === 1, `optional Claude check can reject an OpenAI line (got ${rejected.json.source}/${rejected.json.fallbackReason}, openai ${net.openai.length}, claude ${net.anthropic})`);
+  delete process.env.WAYFIND_PLANNER_CLAUDE_CHECK;
+  resetCalls();
+  net.openaiReply = openAiReply("Which Florida city should I look in for you?");
+  const plain = await post({ message: "hey there friend", voice: "wayfind" });
+  ok(plain.json.source === "openai" && net.anthropic === 0 && net.openai.length === 1, "with the flag off, the planner does not call Claude");
 }
 
 // 6. Memory: "Tampa please" then "this weekend, two adults, christmas lights" (no
@@ -190,6 +274,11 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
   ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
     "the model cannot describe an unsupported stop or show an invented title in the finished plan");
+  const [system, user] = net.openai[0]?.messages || [];
+  const prompt = user ? JSON.parse(user.content) : {};
+  ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
+    && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
+  "the existing model receives catalog evidence within its prompt budget");
 }
 
 // 7. Known city, no dates phrase that asks for dates -> clarifyDates line, no provider call.
@@ -207,9 +296,50 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   ok(r.json.voice === "wayfind", "unknown voice -> wayfind");
 }
 
+// Vibe picks and named-card similarity go through the same owned catalog as the place-card chips.
+{
+  resetCalls();
+  const dir = mkdtempSync(path.join(tmpdir(), "wf-planner-catalog-"));
+  const fixture = path.join(dir, "catalog.json");
+  delete process.env.SUPABASE_URL;
+  process.env.WAYFIND_SEARCH_CARD_FIXTURE = fixture;
+  const point = { lat: 27.95, lng: -82.46 };
+  const place = (id, name, editorial) => ({
+    place_id: id, name, editorial, ...point, locality: "Tampa", status: "OPERATIONAL",
+    primary_type: "restaurant", google_types: ["restaurant"], category: "food", signals: { rating: 4.8, reviews: 50 },
+  });
+  const day = addCalendarDays(siteTodayStr(), 1);
+  const event = (id, name, free) => ({
+    event_id: id, slug: id, event_name: name, venue: "Tampa Test Hall", city: "Tampa", state: "FL", ...point,
+    category: "family", audience: ["families"], event_status: "scheduled", start_date: day, end_date: day,
+    is_free: free, verification_confidence: "high", source_tier: 1, card_hook: "Official fixture listing",
+  });
+  try {
+    writeFileSync(fixture, JSON.stringify({
+      places: [
+        place("seed-seed", "Atlas Example Grill", "A waterfront setting"),
+        place("roof-match", "Terrace Test Grill", "A rooftop restaurant with a cozy room"),
+        place("water-match", "Bay Test Grill", "A waterfront restaurant with a relaxed room"),
+      ],
+      events: [event("free-test-event", "Free Family Test Event", true), event("paid-test-event", "Paid Family Test Event", false)],
+    }));
+    const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" });
+    ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
+    const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } });
+    ok(similar.json.mode === "recommend" && similar.json.picks?.[0]?.id === "water-match", "a similar request excludes the seed and prioritizes a shared vibe");
+    const events = await post({ message: "Give me two free family events in Tampa tomorrow" });
+    const [pick] = events.json.picks || [];
+    ok(events.json.picks?.length === 1 && pick.id === "event:free-test-event" && pick.name === "Free Family Test Event" && pick.status === "later", "a date-bound event request preserves the event identity and excludes a paid event");
+    ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "ordinary catalog picks use the owned inventory without a model call");
+  } finally {
+    delete process.env.WAYFIND_SEARCH_CARD_FIXTURE;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 globalThis.fetch = realFetch;
 if (fails.length) {
   for (const f of fails) console.error("test-planner-host-voice: FAIL: " + f);
   process.exit(1);
 }
-console.log(`test-planner-host-voice: OK, ${n} assertions (real /api/planner route, network stubbed: separate metered Santa OpenAI and Boo Anthropic paths; fallbacks, memory, and voice normalization)`);
+console.log(`test-planner-host-voice: OK, ${n} assertions (real /api/planner route, network stubbed: OpenAI for Santa and for the other hosts, Claude check off by default; fallbacks, memory, and voice normalization)`);

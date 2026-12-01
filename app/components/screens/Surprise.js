@@ -106,19 +106,13 @@ export default function SurpriseScreen({ ctx }) {
                 backControl={(
                   <button type="button" onClick={() => { setScreen("suggested"); try { window.scrollTo(0, 0); } catch (e) {} }} aria-label="Back" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 13px", borderRadius: 999, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.05)", color: "#CBD5E1", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>← Back</button>
                 )}
-                heroImg={p ? p.photo : null}
-                imageKicker="THE WAYFIND WILD CARD"
-                imageTitle="One good idea beats another endless list."
-                toplineLeft={p ? "YOUR " + period.toUpperCase() + " PICK" : "SURPRISE ME"}
-                toplineRight={period}
                 headlineId="wf-surprise-title"
                 headline={p ? p.name : surpriseLoading ? "Finding something good" : "Nothing to suggest right now"}
-                dekLead={p ? "One decision, already made." : "We will not invent a pick."}
                 dekBody={p ? sSub : surpriseLoading ? "Weighing rating, distance, and what is actually open." : "Try a different area."}
                 actionSlot={p ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <button type="button" aria-label={primaryLabel} onClick={primaryAction} style={{ minHeight: 46, padding: "10px 18px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: C.accent, color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer" }}>{primaryLabel}</button>
-                    <button type="button" aria-label={isSaved(p.id) ? "Saved" : "Save this place"} onClick={() => quickSaveFavorite(p)} style={{ minHeight: 46, padding: "10px 14px", borderRadius: 14, border: "1px solid rgba(17,24,36,.16)", background: isSaved(p.id) ? "#111824" : "transparent", color: isSaved(p.id) ? "#F8F5EE" : "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer" }}>{isSaved(p.id) ? "♥ Saved" : "♡ Save"}</button>
+                    <button type="button" aria-label={isSaved(p.id) ? "Saved" : "Save this place"} onClick={() => quickSaveFavorite(p)} style={{ minHeight: 46, padding: "10px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,.22)", background: isSaved(p.id) ? "#111824" : "transparent", color: "#F1F5F9", fontSize: 12.5, fontWeight: 850, cursor: "pointer" }}>{isSaved(p.id) ? "♥ Saved" : "♡ Save"}</button>
                   </div>
                 ) : null}
                 trustLines={["Chosen from the same evidence as every Wayfind ranking.", "Roll again any time; paid placement never enters the choice."]}

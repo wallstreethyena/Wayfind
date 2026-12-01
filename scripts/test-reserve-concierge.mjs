@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { createReserveHandlers } from "../lib/reserveApi.js";
 import { createReserveRepository } from "../lib/reserveRepository.js";
 import { createProviderRegistry } from "../lib/reserveProviders/index.js";
-import { fallbackParse, parseConciergeOutput, usableAsk, dayWords } from "../lib/reserveConcierge.js";
+import { fallbackParse, parseConciergeOutput, dayWords } from "../lib/reserveConcierge.js";
 import { newManageToken, hashManageToken } from "../lib/reserve.js";
 
 let failed = 0, count = 0;
@@ -221,12 +221,13 @@ const bookBody = (o) => ({ placeId: KITCHEN, partySize: 4, date: "2026-11-12", t
   ok(sent.includes(TODAY) && sent.includes("Wayfind Test Kitchen") && /name yes/.test(sent) && /phone yes/.test(sent), "E: it gets today, the context restaurant and profile booleans only");
   const mapped = JSON.parse(bodies[0]);
   ok(mapped.messages.every((m) => typeof m.content === "string") && !("tools" in mapped), "E: plain extraction request, no tools");
-  // model text is used only to ask for missing info, and only when it is a plain question
-  const asked = await say(harness({ extra: ai(JSON.stringify({ restaurant: "Wayfind Test Kitchen", again: false, date: null, time: null, partySize: 4, note: null, ask: "What day and time would you like?" })) }), "Book Wayfind Test Kitchen for four");
-  ok(asked.body.say === "What day and time would you like?" && asked.body.missing.join() === "date,time" && asked.body.card === null, "E: the model's question is used for missing info: " + asked.body.say);
+  // The model extracts details; the server asks only for missing essentials together.
+  const asked = await say(harness({ extra: ai(JSON.stringify({ restaurant: "Wayfind Test Kitchen", again: false, date: null, time: null, partySize: null, note: null, ask: "Do you have any dietary restrictions or a preferred cuisine?" })) }), "Book Wayfind Test Kitchen");
+  ok(asked.body.say === "Sure, Wayfind Test Kitchen. What day, what time and how many people?" && asked.body.missing.join() === "date,time,partySize" && asked.body.card === null, "E: optional questions give way to one question for the required details: " + asked.body.say);
   const liar = await say(harness({ extra: ai(JSON.stringify({ restaurant: "Wayfind Test Kitchen", again: false, date: null, time: null, partySize: 4, note: null, ask: "Great news, your table is booked and confirmed?" })) }), "Book Wayfind Test Kitchen for four");
   ok(!/booked|confirmed/i.test(liar.body.say) && liar.body.missing.length === 2, "E: a model question that claims a booking is dropped for the server's own: " + liar.body.say);
-  ok(usableAsk("Which day works?") === "Which day works?" && usableAsk("You are booked.") === null && usableAsk("Call 941 555 0100?") === null && usableAsk(null) === null, "E: usableAsk");
+  const serial = await say(harness({ extra: ai(JSON.stringify({ restaurant: "Wayfind Test Kitchen", date: null, time: null, partySize: 4, ask: "What day do you want to go?" })) }), "Book Wayfind Test Kitchen for four");
+  ok(serial.body.say === "Sure, Wayfind Test Kitchen. What day and what time?" && serial.body.missing.join() === "date,time", "E: an incomplete model question cannot split required fields into separate turns");
   // a model that tries to book changes nothing
   const pushy = harness({ extra: ai("Book it now! I booked table 7 for you.") });
   const pr = await say(pushy, "Book Wayfind Test Kitchen tomorrow around 7 for four");
@@ -269,6 +270,19 @@ const bookBody = (o) => ({ placeId: KITCHEN, partySize: 4, date: "2026-11-12", t
 
   // parser
   const p = (t) => fallbackParse(t, TODAY);
+  const delegated = harness({ extra: noAi });
+  const intake = { date: "2026-11-12", time: "21:00", partySize: 2 };
+  for (const phrase of ["u pick", "i sai du pick"]) {
+    const r = await say(delegated, phrase, { state: intake });
+    ok(p(phrase).restaurant === null && /what city or neighborhood/i.test(r.body.say)
+      && r.body.state.date === intake.date && r.body.state.time === intake.time && r.body.state.partySize === 2,
+    `F: “${phrase}” asks only for the area and keeps the booking details`);
+  }
+  ok(!delegated.repository.calls.some((call) => call.n === "searchRestaurants" || call.n === "book"), "F: delegation does not look up a fake restaurant or submit a booking");
+  const shortReply = await say(harness({ extra: noAi }), "2", { state: { ...intake, partySize: null, placeId: KITCHEN } });
+  ok(shortReply.body.card?.type === "times" && shortReply.body.card.partySize === 2 && shortReply.body.state.time === "21:00", "F: a bare party reply after 9pm keeps the chosen date and time");
+  const ambiguous = await say(harness({ extra: noAi }), "2", { state: { date: intake.date, placeId: KITCHEN } });
+  ok(ambiguous.body.missing.join() === "time,partySize" && !ambiguous.body.state.time && !ambiguous.body.state.partySize, "F: an ambiguous bare number does not silently change a booking");
   ok(p("tomorrow").date === "2026-11-12" && p("today").date === TODAY && p("tonight at 8").time === "20:00", "F: parser today, tomorrow, tonight");
   ok(p("Friday").date === "2026-11-13" && p("this Friday").date === "2026-11-13" && p("next Friday").date === "2026-11-20" && p("next Monday").date === "2026-11-16" && p("on Saturday").date === "2026-11-14", "F: parser weekdays and next weekday");
   ok(p("Nov 20").date === "2026-11-20" && p("November 20th").date === "2026-11-20" && p("11/20").date === "2026-11-20" && p("Jan 5").date === "2027-01-05" && p("2026-12-01").date === "2026-12-01", "F: parser calendar dates, past dates roll to next year");
@@ -361,6 +375,10 @@ const bookBody = (o) => ({ placeId: KITCHEN, partySize: 4, date: "2026-11-12", t
   const h = harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn });
   const r = await say(h, "Book Ulele on November 20 at 7 for four");
   ok(r.body.card?.type === "agent_offer" && r.body.card.handoff?.type === "handoff" && r.body.card.consentVersion === "agent-consent-v1", "H: agent offer keeps the handoff card beside it: " + JSON.stringify(r.body.card));
+  const signedOut = await say(harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn }), "Book Ulele on November 20 at 7 for four", { anon: true });
+  const firstTime = await say(harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn, profile: null }), "Book Ulele on November 20 at 7 for four");
+  ok(r.body.card.setup === null && signedOut.body.card?.setup === "signin" && firstTime.body.card?.setup === "profile", "H: booking help has the same sign-in and profile requirements as the start endpoint");
+  ok(signedOut.body.card?.handoff?.url === r.body.card?.handoff?.url && firstTime.body.card?.handoff?.url === r.body.card?.handoff?.url, "H: sign-in and setup leave the exact OpenTable handoff available");
   ok(/\/api\/reserve\/go\?/.test(r.body.card?.handoff?.url || "") && !/booked|available/i.test(r.body.say), "H: the handoff URL is still ours and the sentence does not say booked");
   const sent = bodies.join("\n");
   for (const secret of ["Zebediah", "Quillfeather", "9415550177", "zeb.quill", "example.com", USER]) ok(!sent.includes(secret), `H: the model request never contains ${secret}`);

@@ -342,6 +342,13 @@ delete process.env.SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// Pin the daily forecast so the planner contract stays independent of the network.
+let forecastDates = [];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (url, ...args) => String(url).startsWith("https://api.open-meteo.com/v1/forecast?")
+  ? Promise.resolve(Response.json({ daily: { time: forecastDates, precipitation_probability_max: [85], apparent_temperature_max: [74] } }))
+  : originalFetch(url, ...args);
+
 // ── 0. Action Contract, Entitlement Seam, Privacy Analytics, & Proactive Cap ──
 {
   const expectedActions = [
@@ -465,6 +472,31 @@ let orlandoCatalog = {};
   );
   ok(planRes.status === 200 && planRes.json.ok === true && planRes.json.mode === "propose_trip", "Scenario 1: /api/planner returns a proposed multi-day trip");
   const { proposedPlan, candidateCatalog } = planRes.json;
+  forecastDates = ["2026-11-20"];
+  const weatherOnly = await postPlanner({ voice: "santa", message: "Will it rain in Orlando November 20?" });
+  ok(weatherOnly.json.answerKind === "weather" && weatherOnly.json.reply.includes("85%") && !weatherOnly.json.proposedPlan && !weatherOnly.json.actions,
+    "Weather works without a draft and does not build or edit an itinerary");
+  const weatherCityQuestion = await postPlanner({ voice: "santa", message: "Will it rain November 20?" });
+  const weatherCityAnswer = await postPlanner({ voice: "santa", message: "Orlando", conversationHistory: [
+    { role: "user", text: "Will it rain November 20?" }, { role: "assistant", text: weatherCityQuestion.json.reply },
+  ] });
+  ok(!weatherCityQuestion.json.answerKind && weatherCityAnswer.json.answerKind === "weather" && weatherCityAnswer.json.reply.includes("Nov 20"),
+    "A city-only reply resolves a pending weather question and preserves its original date");
+  const weatherTurn = await postPlanner({ voice: "santa", proposedPlan, message: "Will it rain Friday?" });
+  ok(weatherTurn.json.reply.includes("85%") && weatherTurn.json.reply.includes("Nov 20") && !weatherTurn.json.proposedPlan,
+    "A weather question answers for the selected draft day without revising it");
+  const nextDay = await postPlanner({ voice: "santa", proposedPlan, message: "And Saturday?",
+    conversationHistory: [{ role: "assistant", text: weatherTurn.json.reply }] });
+  ok(nextDay.json.reply.includes("Nov 21") && nextDay.json.reply.includes("don’t have a forecast") && !nextDay.json.reply.includes("85%") && !nextDay.json.answerKind,
+    "A follow-up keeps the weather topic and never borrows Friday’s reading for Saturday");
+  const weatherAck = await postPlanner({ voice: "santa", proposedPlan, message: "yes",
+    conversationHistory: [{ role: "assistant", text: weatherTurn.json.reply }] });
+  ok(weatherAck.json.mode === "clarify" && !weatherAck.json.proposedPlan && !weatherAck.json.actions,
+    "Acknowledging a forecast never applies an unrelated draft edit");
+  const discussion = await postPlanner({ voice: "santa", proposedPlan, message: "Why that stop on Friday?" });
+  ok(discussion.json.mode === "clarify" && !discussion.json.proposedPlan,
+    "Asking about a stop cannot mutate the draft when the model is unavailable");
+  forecastDates = [];
   orlandoCatalog = candidateCatalog || {};
 
   ok(proposedPlan.city === "Orlando" && proposedPlan.state === "FL", "Scenario 1: destination parsed as Orlando, FL");
@@ -1438,14 +1470,8 @@ const workingKey = seededCommit.tripKey;
   );
 }
 
-// ── SCENARIO 10: Real IconicPlaceCard + ItineraryScreen Rendering Across All 7 Card Shapes ──
+// ── SCENARIO 10: Saved-trip rail renders scored places, events and unrated stops ──
 {
-  const iconicMod = await loadComponent(
-    path.join(REPO, "app/components/IconicPlaceCard.js"),
-    REPO
-  );
-  const RealIconicPlaceCard = iconicMod.default;
-
   const shapeCatalog = {
     ChIJ_shape_normal_scored: {
       id: "ChIJ_shape_normal_scored",
@@ -1558,26 +1584,22 @@ const workingKey = seededCommit.tripKey;
     "Scenario 10: seasonal event stop preserves kind='event', _event=true, href, and null wfScore"
   );
 
-  function RealPlaceCardBridge({ p, onDetail }) {
-    return createElement(RealIconicPlaceCard, { place: p, city: p.city || "Orlando", onOpen: onDetail });
-  }
-
   const realCardsHtml = renderToStaticMarkup(
     createElement(ItineraryScreen, {
       ctx: makeItineraryCtx({
         activeTrip: shapeCommit.tripKey,
         trips: shapeCommit.nextTrips,
-        PlaceCard: RealPlaceCardBridge,
       }),
     })
   );
 
   ok(
-    realCardsHtml.includes("Wine Bar George") &&
+    (realCardsHtml.match(/<article[^>]*data-wf-stop-id=/g) || []).length === 4 &&
+      realCardsHtml.includes("Wine Bar George") &&
       realCardsHtml.includes("Dazzling Nights at Harry P. Leu Gardens") &&
       realCardsHtml.includes("Thornton Park Neighborhood Bookshop") &&
       realCardsHtml.includes("The Charles Hosmer Morse Museum of American Art"),
-    "Scenario 10: Real IconicPlaceCard renders normal scored place, seasonal event, unrated place, photoless place, and long place name inside ItineraryScreen"
+    "Scenario 10: saved trip rail renders one card per stop for scored places, seasonal events, unrated places, missing photos, and long names"
   );
   ok(
     !/0\.[02]\s*\/\s*10/.test(realCardsHtml) &&
@@ -2596,6 +2618,29 @@ const workingKey = seededCommit.tripKey;
     ok(result.status === 200 && result.json.mode === "empty_inventory" && !result.json.proposedPlan
       && /couldn't verify any options near Parrish tonight/i.test(result.json.reply) && /tomorrow/i.test(result.json.reply),
     "The real Santa route offers tomorrow when the remaining night in Parrish has no confirmed options");
+    // Send only the bounded transcript and the latest structured outing, like the sheet.
+    let outing;
+    const turns = [];
+    async function continueOuting(message) {
+      const result = await postPlanner({ voice: "santa", message, outing,
+        conversationHistory: turns.slice(-4), recent: turns.filter(t => t.role === "user").slice(-3).map(t => t.text) }, "198.51.100.249");
+      outing = result.json.outing;
+      turns.push({ role: "user", text: message }, { role: "assistant", text: result.json.reply });
+      return result.json;
+    }
+    await continueOuting("Plan tonight in Parrish for two people, indoors");
+    await continueOuting("Under $30 each");
+    await continueOuting("Tell me a Christmas joke");
+    await continueOuting("Another joke");
+    forecastDates = [date];
+    const rainReply = await continueOuting("What if it rains?");
+    ok(rainReply.answerKind === "weather" && rainReply.reply.includes("85%") && !rainReply.proposedPlan,
+      "The Parrish outing answers a weather question without a draft or replaying the first turn");
+    const tomorrow = await continueOuting("Actually, tomorrow");
+    ok(outing?.city === "Parrish" && outing.startDate === "2026-11-28" && outing.partySize === 2 && outing.budgetPerPerson === 30
+      && JSON.stringify(outing.preferences).includes("indoor") && (!tomorrow.proposedPlan || tomorrow.proposedPlan.days.every(day => day.date === outing.startDate)),
+      "A date correction keeps two people, their per-person budget and indoor preference beyond the transcript window");
+    forecastDates = [];
     const retry = await postPlanner({
       voice: "santa",
       message: "tonight",

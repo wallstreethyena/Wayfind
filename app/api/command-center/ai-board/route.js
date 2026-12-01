@@ -12,7 +12,7 @@
 //      this server code, holding the service role, can read or write them.
 // Responses are no-store, private, noindex.
 //
-// GET  -> { ok, lanes, posts, runs, providers }
+// GET  -> { ok, lanes, posts, runs, providers, buzzCompare }
 // POST -> one owner action: decide a proposal, close a claim, post a note to
 //         the AIs, or ask the online AIs for an update now (once per hour).
 // No action here, and nothing an AI writes, changes the site, its data, flags
@@ -26,6 +26,7 @@ import { requireOwner } from "../../../../lib/commandCenter/auth.js";
 import { jsonNoStore } from "../../../../lib/commandCenter/respond.js";
 import { parseOwnerAction } from "../../../../lib/aiBoard/core.js";
 import { readBoard, insertPost, updatePostStatus, providerStatus, runBoardRound } from "../../../../lib/aiBoard/server.js";
+import { readBuzzComparison } from "../../../../lib/grokBuzzRead.js";
 import { sbEnv } from "../../../../lib/serverCache.js";
 
 export async function GET(req, ctx) {
@@ -34,8 +35,12 @@ export async function GET(req, ctx) {
   if (!gate.ok) return jsonNoStore(gate.body, gate.status);
   if (!(opts.deps && opts.deps.sb) && !sbEnv()) return jsonNoStore({ ok: false, reason: "storage_not_configured" }, 503);
   try {
-    const [board, providers] = await Promise.all([readBoard(opts.deps || {}), providerStatus(opts.deps || {})]);
-    return jsonNoStore({ ok: true, ...board, providers, fetchedAt: new Date().toISOString() });
+    const [board, providers, buzzCompare] = await Promise.all([
+      readBoard(opts.deps || {}, { includeDaily: true }),
+      providerStatus(opts.deps || {}),
+      readBuzzComparison(opts.deps || {}).catch(() => null),
+    ]);
+    return jsonNoStore({ ok: true, ...board, providers, buzzCompare: buzzCompare || null, fetchedAt: new Date().toISOString() });
   } catch (e) {
     return jsonNoStore({ ok: false, reason: "board_unavailable" }, 502);
   }

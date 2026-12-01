@@ -52,7 +52,18 @@ ok(/<nav className="wf-dests"\s+ref=\{destsRef\}/.test(home) && /useEdgeFade\(de
 const fadeSrc = stripComments(readFileSync(path.join(ROOT, "app/components/EdgeFade.js"), "utf8"));
 ok(/classList\.add\("wf-edgefade"\)/.test(fadeSrc) && /setAttribute\("data-fade"/.test(fadeSrc), "hook adds wf-edgefade and writes data-fade");
 const labels = [...home.matchAll(/WF_DESTINATIONS = \[([\s\S]*?)\];/g)][0]?.[1].match(/label: "([^"]+)"/g)?.map((m) => m.slice(8, -1)) || [];
-ok(labels.length >= 4 && labels[0] === "Favorites" && labels[1] === "Itinerary" && labels[2] === "Events", "quick bar still leads Favorites, Itinerary, Events (fixture mirrors the real order)");
+ok(labels.length >= 4 && labels[0] === "Favorites" && labels[1] === "Itinerary" && labels[2] === "Events", "shared destinations still start with Favorites, Itinerary and Events");
+const voteLink = home.match(/\{ id: "group-vote", icon: "family", label: "([^"]+)", href: "([^"]+)", standalone: true \}/);
+ok(voteLink?.[1] === "Group Vote" && voteLink[2] === "/group-plans", "Group Vote points to the organizer's saved votes");
+const headerDestinations = home.match(/const WF_HEADER_DESTINATIONS = ([\s\S]*?)function CategoryMenu/)[1];
+ok(/slice\(0, 1\)[\s\S]*"group-vote"[\s\S]*slice\(1\)/.test(headerDestinations), "Group Vote goes next to Itinerary when voting is enabled");
+const quickBar = home.match(/<nav className="wf-dests"[\s\S]*?<\/nav>/)[0];
+ok(quickBar.includes("(groupVoteEnabled ? WF_HEADER_DESTINATIONS : WF_DESTINATIONS).map") && quickBar.includes("d.standalone ? undefined") && quickBar.includes("data-group-vote="), "the header lets the browser open the group vote page directly");
+
+const groupGate = 'groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}';
+for (const entry of ["app/page.js", "app/p/[id]/page.js"]) {
+  ok(readFileSync(path.join(ROOT, entry), "utf8").includes(groupGate), `${entry}: links to Group Vote only when both rollout switches are enabled`);
+}
 
 // ---- real CSS + real card ---------------------------------------------------
 const { edgeFadeState } = await loadComponent(path.join(ROOT, "app/components/EdgeFade.js"), ROOT);
@@ -69,8 +80,8 @@ const cardsHtml = renderToStaticMarkup(React.createElement("div", { className: "
 
 const icon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/></svg>';
 const tabsHtml = `<div class="wf-navtabs wf-edgefade" id="tabs">${CATEGORY_TILES.map((m) => `<a class="wf-navtab" href="#">${icon}<span>${m.label}</span></a>`).join("")}</div>`;
-const destNames = ["Favorites", "Itinerary", "Events", "Coupons", "Map", "Feedback"];
-const destsHtml = `<div class="wf-dest-row"><nav class="wf-dests wf-edgefade" id="dests">${destNames.map((n) => `<a class="wf-dest" href="#">${icon}<span>${n}</span></a>`).join("")}</nav><button class="wf-dest wf-dest-opener">${icon}<span>Shortcuts</span></button></div>`;
+const destNames = [labels[0], voteLink[1], ...labels.slice(1), "Feedback"];
+const destsHtml = `<div class="wf-dest-row"><nav class="wf-dests wf-edgefade" data-group-vote id="dests">${destNames.map((n) => `<a class="wf-dest" href="${n === voteLink[1] ? voteLink[2] : "#"}">${icon}<span>${n}</span></a>`).join("")}</nav><button class="wf-dest wf-dest-opener">${icon}<span>Shortcuts</span></button></div>`;
 
 let chromium = null;
 try { ({ chromium } = await import("playwright")); } catch { try { ({ chromium } = await import("@playwright/test")); } catch {} }
@@ -142,7 +153,7 @@ if (!options) {
       ok(m.rows.tabs.start.length === CATEGORY_TILES.length, `${width}px: probe found all ${CATEGORY_TILES.length} category labels`);
       need(m.rows.tabs.start, tabsNeed).forEach((x) => ok(x.fit, `${width}px: category "${x.t}" is cut off at the row edge (must be fully readable)`));
       ok(m.rows.dests.start.length >= 4, `${width}px: probe found the quick-bar labels`);
-      need(m.rows.dests.start, 3).forEach((x) => ok(x.fit, `${width}px: quick bar "${x.t}" is cut off (Events must not read "Even")`));
+      need(m.rows.dests.start, 3).forEach((x) => ok(x.fit, `${width}px: quick bar "${x.t}" is cut off (the first three shortcuts must be readable)`));
       for (const key of ["tabs", "dests"]) {
         const r = m.rows[key];
         const anyCut = r.start.some((x) => !x.fit);

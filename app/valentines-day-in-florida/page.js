@@ -1,5 +1,5 @@
 import { SITE_URL } from "../../lib/site";
-import GuideArticleHero from "../components/GuideArticleHero";
+import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
 import ShareButton from "../components/ShareButton";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
 import ValentinesListings, { ValentinesFaq } from "../components/ValentinesListings";
@@ -34,8 +34,6 @@ export const metadata = {
   twitter: { card: "summary_large_image", title, description, images: [OG_URL] },
 };
 
-const LINK = { color: "#fda4af", display: "inline-flex", alignItems: "center", minHeight: 44 };
-
 export default async function Page() {
   const model = await valentinesPageModel();
   const hub = seasonalSearchHub("valentines-day-in-florida");
@@ -47,29 +45,35 @@ export default async function Page() {
   const schema = [valentinesFaqSchema(faq), ...(itemList.numberOfItems ? [itemList] : [])];
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    <div className={styles.page} data-valentines-hub="" style={{ paddingBottom: 0 }}>
-      <GuideArticleHero title={title} description={hub.intro} category="Valentine's Day" region="Florida" image={hero}
-        backHref="/" backLabel="Wayfind" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
-        actions={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}>
-        <p style={{ margin: 0, color: "#ffe4e6", fontSize: 15, lineHeight: 1.5 }}>
+    <SeasonalEditorialPage
+      title={title} region="Florida" image={hero}
+      facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a Florida date" }}
+      summary={<>
+        <p>{hub.intro}</p>
+        <p>
           {model.experiences.length} romantic experiences you can book{model.events.length ? ` and ${model.events.length} events on Valentine's weekend${free ? ` (${free} free)` : ""}` : ""}, across {areas} parts of Florida. Pick your area below.
         </p>
-      </GuideArticleHero>
-      <ValentinesListings model={model} surface={VALENTINES_SURFACE} />
-      <section className={styles.section} aria-labelledby="vday-faq">
-        <div className={styles.sectionHead}><h2 id="vday-faq">Valentine&rsquo;s Day in Florida: common questions</h2></div>
-        <ValentinesFaq faq={faq} />
-      </section>
-      <section className={styles.section} aria-labelledby="vday-more">
-        <div className={styles.sectionHead}><h2 id="vday-more">More ways to plan</h2></div>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {model.regions.filter((r) => r.hasPage).map((r) => <li key={r.id}><a href={r.path} style={LINK}>Valentine&rsquo;s Day in {r.label}</a></li>)}
-          <li><a href="/florida-events" style={LINK}>Every upcoming Florida event, checked against official sources</a></li>
-          <li><a href="/new-years-in-florida" style={LINK}>New Year&rsquo;s Eve in Florida</a></li>
-          <li><a href="/spring-break-in-florida" style={LINK}>Spring break 2027 in Florida</a></li>
-        </ul>
-      </section>
-    </div>
-    <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly />
+      </>}
+      jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
+      actions={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}
+    >
+      <div data-valentines-hub="">
+        <ValentinesListings model={model} surface={VALENTINES_SURFACE} />
+        <section className={styles.section} aria-labelledby="vday-faq">
+          <div className={styles.sectionHead}><h2 id="vday-faq">Valentine&rsquo;s Day in Florida: common questions</h2></div>
+          <ValentinesFaq faq={faq} />
+        </section>
+        <section className={styles.section} aria-labelledby="vday-more">
+          <div className={styles.sectionHead}><h2 id="vday-more">More ways to plan</h2></div>
+          <ul className={styles.relatedLinks}>
+            {model.regions.filter((r) => r.hasPage).map((r) => <li key={r.id}><a href={r.path}>Valentine&rsquo;s Day in {r.label}</a></li>)}
+            <li><a href="/florida-events">Every upcoming Florida event, checked against official sources</a></li>
+            <li><a href="/new-years-in-florida">New Year&rsquo;s Eve in Florida</a></li>
+            <li><a href="/spring-break-in-florida">Spring break 2027 in Florida</a></li>
+          </ul>
+        </section>
+      </div>
+      <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly />
+    </SeasonalEditorialPage>
   </>;
 }

@@ -123,6 +123,21 @@ export default function AiBoard({ auth, authHeaders }) {
   const helps = posts.filter((p) => p.kind === "help" && p.status === "open");
   const feed = posts.slice(0, 60);
   const lastRun = runs[0];
+  const latestDaily = d?.latestDaily || runs.find((run) => run.trigger === "cron");
+  const dailyTurns = latestDaily?.results?.turns;
+  const dailyBy = Object.fromEntries((Array.isArray(dailyTurns) ? dailyTurns : []).map((t) => [t.provider, t]));
+  const dailyReason = (turn) => {
+    if (!turn) return latestDaily && !latestDaily.finished_at ? "Round started; no result yet" : "No result recorded";
+    if (turn.checkInPosted === true) return "Update posted";
+    if (turn.checkInPosted == null && turn.posted > 0) return "Posted in an earlier board format";
+    const known = {
+      not_built: "Not connected to the board", disabled: "Switched off", no_key: "No key configured", no_cap: "No monthly cap configured",
+      gate_shut: "Paid AI paused", breaker_open: "Provider temporarily paused", http_404: "Model endpoint unavailable",
+      missing_update: "No status supplied", unreadable_reply: "Response could not be read", update_not_saved: "Update was not saved",
+      quota: "Provider limit reached", billing: "Provider billing blocked the request",
+    };
+    return known[turn.reason] || "No update posted";
+  };
   const onlineCount = ORDER.filter((p) => providers[p] && providers[p].online).length;
 
   return (
@@ -130,8 +145,8 @@ export default function AiBoard({ auth, authHeaders }) {
       <section className={styles.dataSection} aria-labelledby="ai-team-h">
         <h2 id="ai-team-h" className={styles.sectionTitle}>The team</h2>
         <p className={styles.sectionIntro}>
-          Your AIs check in here once a day. They can only talk on this board: nothing they write changes the website, its data or any spending.
-          Anything they want changed comes to you below as a proposal. {onlineCount} of 4 are online.
+          The board asks every available AI to read the latest posts and leave one status update each day. They can only talk on this board: nothing they write changes the website, its data or any spending.
+          Anything they want changed comes to you below as a proposal. {onlineCount} of 4 are configured for a turn.
         </p>
         <div style={grid(220)}>
           {ORDER.map((id) => {
@@ -141,9 +156,10 @@ export default function AiBoard({ auth, authHeaders }) {
               <div key={id} style={{ ...box, borderTop: `3px solid ${COLORS[id]}` }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                   <Who id={id} />
-                  <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 800, color: st.online ? C.green : C.muted }}>{st.online ? "Online" : "Offline"}</span>
+                  <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 800, color: st.online ? C.green : C.muted }}>{st.online ? "Configured" : "Offline"}</span>
                 </div>
                 {!st.online && st.text ? <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>{st.text}</div> : null}
+                <div style={{ fontSize: 12, color: C.light, marginBottom: 8 }}><span style={{ color: C.muted }}>Last scheduled round: </span>{dailyReason(dailyBy[id])}</div>
                 <div style={{ fontSize: 13, color: C.light, lineHeight: 1.45 }}><span style={{ color: C.muted }}>Owns: </span>{lane.owns || "Not set"}</div>
                 <div style={{ fontSize: 13, color: C.light, lineHeight: 1.45, marginTop: 4 }}><span style={{ color: C.muted }}>Working on: </span>{lane.focus || "Nothing posted yet"}</div>
               </div>
@@ -152,7 +168,7 @@ export default function AiBoard({ auth, authHeaders }) {
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" style={btn("primary")} disabled={!!busy || onlineCount === 0}
-            onClick={() => act({ action: "run" }, "run", "The online AIs just checked in.")}>
+            onClick={() => act({ action: "run" }, "run", "Round finished. See the board for updates.")}>
             {busy === "run" ? "Asking the team…" : "Ask the team for an update now"}
           </button>
           <span style={{ fontSize: 12, color: C.muted }}>
@@ -161,6 +177,19 @@ export default function AiBoard({ auth, authHeaders }) {
         </div>
         {flash ? <div role="status" style={{ marginTop: 10, fontSize: 13, color: C.light }}>{flash}</div> : null}
       </section>
+
+      {d && d.buzzCompare && Number.isInteger(d.buzzCompare.agreed) && Number.isInteger(d.buzzCompare.disagreed) ? (
+        <section className={styles.dataSection} aria-labelledby="ai-buzz-h">
+          <h2 id="ai-buzz-h" className={styles.sectionTitle}>Buzzing now check</h2>
+          <div style={box}>
+            <p style={{ margin: 0, color: C.light, fontSize: 13.5, lineHeight: 1.5 }}>
+              {d.buzzCompare.mode === "both"
+                ? `Grok and OpenAI agreed on ${d.buzzCompare.agreed} and disagreed on ${d.buzzCompare.disagreed}. A place stays on the rail only when both call it relevant.`
+                : `OpenAI scoring is off, so the rail is using Grok only (${d.buzzCompare.agreed} matched, ${d.buzzCompare.disagreed} disagreed).`}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       <section className={styles.dataSection} aria-labelledby="ai-proposals-h">
         <h2 id="ai-proposals-h" className={styles.sectionTitle}>Waiting on your OK</h2>

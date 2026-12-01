@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatGroupTimeShort } from "../../lib/groupPlanTime.js";
 import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut } from "../../lib/shareOut.js";
+import { copyShareLink } from "../../lib/shareChooser.js";
 import { SITE_URL } from "../../lib/site.js";
 import { C } from "../components/kit.js";
 import { SantaSvg } from "../components/santaArt.js";
@@ -64,8 +65,15 @@ export const GROUP_ORGANIZER_CSS=`
 .gpo-response-ring{--response:0%;flex:none;width:60px;height:60px;padding:5px;display:grid;place-items:center;background:conic-gradient(var(--gpo-ok) var(--response),var(--gpo-track) 0);border-radius:50%}.gpo-response-ring b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--gp-panel);color:var(--gpo-ok);font-size:17px}
 .gpo-members{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--gp-border)}.gpo-member{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;border:1px solid var(--gp-border);border-radius:99px;background:var(--gp-card);font-size:13px;font-weight:800}.gpo-member.is-replied{border-color:var(--gpo-ok)}.gpo-member>i{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;background:var(--gp-light);color:#040810;font-style:normal;font-size:12px}.gpo-member:nth-child(3n+1)>i{background:var(--gpo-ok)}.gpo-member:nth-child(3n+2)>i{background:var(--gpo-accent)}.gpo-member-name{overflow-wrap:anywhere}.gpo-member-check{color:var(--gpo-ok)}
 .gpo-group-share{padding:16px!important;border:1px solid rgba(249,115,22,.42)!important;border-radius:16px!important;background:linear-gradient(130deg,rgba(249,115,22,.12),var(--gp-card))!important;margin-bottom:20px!important}
-.gpo-share-toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.gpo-share-toggle .gp-button{min-height:40px;padding:8px 14px;font-size:13px}
+.gpo-share-toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.gpo-share-toggle .gp-button{min-height:44px;padding:8px 14px;font-size:13px}
 .gpo-share-preview{margin:10px 0 14px;padding:12px;border:1px solid var(--gp-border);border-radius:12px;background:var(--gp-field);font-size:13px;line-height:1.5;color:var(--gp-light);overflow-wrap:anywhere}
+.gpo-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.gpo-share-actions>.gp-button{min-width:0;min-height:44px;box-sizing:border-box;text-align:center;line-height:1.2;border-radius:12px;padding:10px 8px}
+.gpo-share-actions>.primary,.gpo-share-actions>.gp-field,.gpo-share-actions>.gpo-contact-action{grid-column:1/-1}
+.gpo-share-actions>.primary{min-height:48px;font-size:15px;padding:12px 16px}
+.gpo-share-actions svg{width:16px;height:16px;flex:none}
+.gpo-link-note{display:block;margin-top:6px;color:var(--gp-muted);font-size:12px}
+@media(max-width:360px){.gpo-share-actions>.gp-button:not(.primary) svg{display:none}}
 .gpo-santa-mini{width:20px;height:24px;display:inline-block;flex:none}
 .gpo-ballot>.gpo-invites{padding-top:18px;border-top:1px solid var(--gp-border)}.gpo-invites .gp-row{align-items:flex-start}.gpo-invites .gp-row .gp-button{font-size:13px;flex-shrink:0;padding:10px 13px}.gpo-invites .gpo-circle{width:32px;height:32px;font-size:12px}.gpo-invites .gpo-friend{gap:8px}.gpo-invites .gpo-friend-state{font-size:12px}.gpo-invites .gp-muted{font-size:14px}
 .gpo-ballot>.gpo-results{padding-top:20px;border-top:1px solid var(--gp-border)}.gpo-results h2{font-size:18px;color:var(--gp-text)}.gpo-bars{gap:10px;margin:14px 0 20px}.gpo-vote-result{padding:13px 14px;border:1px solid var(--gp-border);border-radius:14px;background:var(--gp-card)}.gpo-vote-result.is-leading{border:2px solid var(--gpo-accent);padding:12px 13px;background:linear-gradient(115deg,rgba(249,115,22,.14),var(--gp-card))}.gpo-bar-label{font-size:15px;line-height:1.4;margin-bottom:8px}.gpo-bar-label>span:first-child{overflow-wrap:anywhere;min-width:0}.gpo-bar-label>span:last-child{flex-shrink:0;color:var(--gp-light)}.gpo-vote-result.is-leading .gpo-bar-label>span:last-child{color:${C.gold}}.gpo-bar{height:9px}.gpo-bar span{background:var(--gp-light)}.gpo-bar.lead span{background:linear-gradient(90deg,var(--gpo-accent),${C.gold})}
@@ -163,10 +171,10 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride})
   const groupUrl=plan.groupToken?planUrl(plan,plan.groupToken,"group"):"";
   const isSingleFriend=plan.invitees.length===1&&!plan.openGroup;
   const groupBody=groupUrl?groupShareMessage({organizerName:plan.organizerName,places:plan.places,url:groupUrl,santa:useSantaText,single:isSingleFriend}):"";
-  const copyGroupLink=()=>{
+  const copyGroupLink=async()=>{
     if(!groupUrl)return;
-    try{navigator.clipboard?.writeText(groupUrl).then(()=>setNotice("Group vote link copied. Paste it into your group text or DM.")).catch(()=>setNotice("Copy failed. Use More share options below."));}
-    catch{setNotice("Use More share options below to copy the link.");}
+    const copied=await copyShareLink(groupUrl);
+    setNotice(copied?"Group vote link copied. Paste it into your group text or DM.":"Couldn’t copy here. Try Share options.");
   };
   const shareGroupOut=()=>{
     if(!groupUrl)return;
@@ -195,19 +203,21 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride})
       {plan.status==="draft"&&<div className="gpo-summary-grid"><div><h3>When could we go?</h3><ul className="gpo-date-list">{plan.times.map((t)=><li key={t.id}><span aria-hidden="true">◷</span>{formatGroupTimeShort(t,plan.timeZone)}</li>)}</ul></div><div><h3>Your people</h3><ul className="gpo-friends">{plan.invitees.length?plan.invitees.map((slot)=><li key={slot.id}><span className="gpo-friend"><span className="gpo-circle" aria-hidden="true">{initialsOf(slot.name)}</span><span className="gpo-friend-name">{slot.name}</span></span></li>):<li className="gp-note">Anyone with your group link can vote (up to 10 people).</li>}</ul></div></div>}
       <p className="gp-note">Reply by {formatGroupTimeShort(plan.deadline,plan.timeZone)}.{plan.openGroup?" Close voting anytime once your group replies.":" Voting closes earlier if everyone responds."}</p>
     </section>
-    {plan.status==="open"&&groupUrl&&<section className="gp-panel gpo-group-share" aria-label="Send one text to your group">
-      <div className="gp-step">One-tap share · 1 friend or group chat</div>
-      <h2>{isSingleFriend?"Send one text to your friend":"Send one text to your whole group"}</h2>
-      <p className="gp-muted">One link works for everyone. Drop it in a group text or DM — each person taps, types their first name, and votes.</p>
+    {plan.status==="open"&&groupUrl&&<section className="gp-panel gpo-group-share" aria-label="Share the ballot">
+      <div className="gp-step">Group invite</div>
+      <h2>Share the ballot</h2>
+      <p className="gp-muted">Send one link in a text or DM. Friends open it, enter a first name, and vote on the spot and dates.</p>
       <div className="gpo-share-toggle" role="group" aria-label="Invite message style">
-        <button type="button" className={`gp-button${!useSantaText?" is-active":""}`} onClick={()=>setUseSantaText(false)}>Simple text</button>
-        <button type="button" className={`gp-button${useSantaText?" is-active":""}`} onClick={()=>setUseSantaText(true)}><span className="gpo-santa-mini" aria-hidden="true"><SantaSvg face="wink" arm="wave" glow={false}/></span>Santa’s text (optional)</button>
+        <button type="button" className={`gp-button${!useSantaText?" is-active":""}`} aria-pressed={!useSantaText} onClick={()=>setUseSantaText(false)}>Simple text</button>
+        <button type="button" className={`gp-button${useSantaText?" is-active":""}`} aria-pressed={useSantaText} onClick={()=>setUseSantaText(true)}><span className="gpo-santa-mini" aria-hidden="true"><SantaSvg face="wink" arm="wave" glow={false}/></span>Santa’s text (optional)</button>
       </div>
-      <div className="gpo-share-preview">{groupBody}</div>
-      <div className="gp-actions" style={{marginTop:10}}>
+      <div className="gpo-share-preview">{groupBody.slice(0,-groupUrl.length).trim()}
+        <span className="gpo-link-note">Voting link included</span>
+      </div>
+      <div className="gpo-share-actions">
         <GroupTextInvite key={plan.id} body={groupBody} single={isSingleFriend} onNotice={setNotice}/>
-        <button type="button" className="gp-button" onClick={copyGroupLink}>Copy link</button>
-        <button type="button" className="gp-button" onClick={shareGroupOut}>More share options</button>
+        <button type="button" className="gp-button" onClick={copyGroupLink}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copy link</button>
+        <button type="button" className="gp-button" onClick={shareGroupOut}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>Share options</button>
       </div>
     </section>}
     {plan.status==="open"&&groupUrl&&<div className="gq-bar gpo-send-bar"><button type="button" className="gp-button primary gq-send" onClick={shareGroupOut}>Send to group</button></div>}

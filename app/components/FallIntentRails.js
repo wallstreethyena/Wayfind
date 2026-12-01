@@ -29,6 +29,7 @@ import SeasonalMoviesRail from "./SeasonalMoviesRail.js";
 import { withMoviesRail } from "../../lib/moviesRailSlot.js";
 import useEventClock from "./useEventClock.js";
 import { eventVisitStatus, eventRestrictionChips } from "../../lib/eventVisitFacts.js";
+import { eventDiscoveryChips } from "../../lib/experienceDiscoveryHref.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 
@@ -149,6 +150,7 @@ function FallRailSection({ rail, collection, lat, lng, onOpenPlace, onTrack, cit
           const baseChips = isEvent ? (rail.id === "photos"
             ? [...eventChips(card).filter((chip) => chip.key === "schedule"), ...placeChips].slice(0, 4)
             : eventChips(card, { onOpenVenue: card.detailHref || card.officialOnly ? openEventVenue : null })) : placeChips;
+          const chips = spooky && !card.hospitalityEvidence ? withSpookyChip(baseChips) : baseChips;
           // "Halloween event" only when the event's own text says Halloween; otherwise the real rail title stays.
           const eyebrow = spooky && isEvent && sayHalloween(card) ? "Halloween event" : (spooky ? spookyEyebrow(rail.title) : rail.title);
           return <RailCard key={card.id} className="wf-exploding-primary" domRef={index === Math.min(sentinelIndex, items.length - 1) ? sentinelRef : undefined}
@@ -161,7 +163,7 @@ function FallRailSection({ rail, collection, lat, lng, onOpenPlace, onTrack, cit
             creatorVideos={isEvent ? card.creatorReels : undefined}
             title={card.title || card.name} eyebrow={eyebrow} rank={rank} spooky={spooky}
             score={isEvent ? null : toDisplayScore(Number.isFinite(card.governed_score) ? card.governed_score : card.wfScore)} when={isEvent ? card.when : null}
-            facts={facts} chips={spooky && !card.hospitalityEvidence ? withSpookyChip(baseChips) : baseChips}
+            facts={facts} chips={isEvent ? eventDiscoveryChips(chips, card) : chips}
             take={card.hook || (card.shotLocation ? `${card.shotLocation}. ${card.take} ${card.fallReason || ""}`.trim() : card.take) || null} cta={cta}
             href={eventBodyHref} external={eventBodyExternal}
             ariaLabel={`Open ${card.title || card.name}`} onOpen={isEvent ? (card.detailHref || card.officialOnly ? undefined : openEventVenue || undefined) : (place && onOpenPlace ? () => onOpenPlace(place) : undefined)}

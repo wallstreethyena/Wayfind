@@ -139,7 +139,7 @@ for (const s of SURFACES) {
 // ---------------------------------------------------------------------------
 function gitShow(ref, path) {
   try {
-    return execFileSync("git", ["show", `${ref}:${path}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return execFileSync("git", ["show", `${ref}:${path}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 });
   } catch (e) {
     return null;
   }
