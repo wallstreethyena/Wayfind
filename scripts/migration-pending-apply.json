@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "Gabe approval 2026-11-29, buzzing cache #2934",
     "reason": "NOT APPLIED. Private cache table for the Florida buzzing rail. RLS on, no policies, anon and authenticated revoked. Owner applies after review. The page stays hidden until then."
+  },
+  {
+    "file": "supabase/migrations/20261201140000_wf_place_name_requests_anchor.sql",
+    "sha256": "3e0c5ccabde5605fd3446634fbdc4349fb2126cbfab48fb516a2191a36d0051e",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#2916 follow-up: owner category for name requests (owner 2026-11-28 creator intake)",
+    "reason": "NOT APPLIED YET. Additive only: two nullable columns (anchor_category with a check list, anchor_tags) on wf_place_name_requests, which stays service-role only. Applied after merge with the exact file bytes, then replaced by an apply receipt. Rollback: alter table public.wf_place_name_requests drop column anchor_tags, drop column anchor_category."
   }
 ]
