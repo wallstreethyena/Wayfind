@@ -220,6 +220,9 @@ for (const f of assets) {
 if (!routeChunkName) fail("no static/chunks/app/page-*.js in the route's assets");
 const firstLoad = criticalRoutes.find(({ route }) => route === "/").initialJsBytes;
 if (firstLoad < total) fail(`first load ${firstLoad}B is smaller than the "/page" share ${total}B`);
+const pageFiles = new Set(assets.filter((file) => file.endsWith(".js")));
+const layoutOnly = [...new Set(manifest.pages["/layout"])].filter((file) => file.endsWith(".js") && !pageFiles.has(file));
+if (layoutOnly.length && firstLoad === total) fail(`the root layout ships ${layoutOnly.length} JS file(s) of its own, but none were added to first load`);
 
 const kb = (n) => (n / 1024).toFixed(1);
 for (const metric of criticalRoutes) {
