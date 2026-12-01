@@ -2,6 +2,7 @@ import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCovers.js";
 import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
 import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
+import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/experienceDiscoveryHref.js";
 import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
@@ -257,6 +258,11 @@ export default async function CuratedEventPage({ params }) {
   if (!e) await redirectRetiredChristmasEvent(params.slug);
   if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
   if (!e) notFound();
+  const similarHref = e.event_id && !e.christmas_watchlist ? experienceDiscoveryHref({
+    title: e.event_name,
+    similar: `event:${e.event_id}`,
+    near: experienceDiscoveryNear(e),
+  }) : null;
   // Stored why-go blurb for a listing with no hand-written why_go (cache read only).
   const overview = eventOverviewCopy(e, await readWhyGo(e));
 
@@ -420,6 +426,7 @@ export default async function CuratedEventPage({ params }) {
       overview={<EventDetailShell
         soldOut={soldOut}
         title={eventTitleWithYear(e.event_name, e.year)}
+        similarHref={similarHref}
         facts={[
           { label: "When", value: `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}` },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
@@ -431,8 +438,8 @@ export default async function CuratedEventPage({ params }) {
           // A verdict can say "book a November date"; never on a sold out page.
           { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
         ]}
+        scheduleNote={e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
         story={<>
-          {e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
           {overview.hook ? <p style={S.hook} data-editorial-summary="">{overview.hook}</p> : null}
