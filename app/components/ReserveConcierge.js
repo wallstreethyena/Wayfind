@@ -752,11 +752,15 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
   };
 
   // A pick tapped in the chat (or offered by the chat): the same path as a tapped alternative.
-  const choosePick = (p) => {
+  const choosePick = (p, prefill) => {
     if (!p || !p.placeId || busyRef.current) return;
-    convo.current.push({ role: "user", content: p.name || "" });
+    const content = [p.name, prefill?.datePhrase].filter(Boolean).join(" ");
+    convo.current.push({ role: "user", content });
     pid.current = p.placeId;
-    srv.current = Object.assign({}, srv.current, { placeId: p.placeId, restaurantName: p.name, lane: undefined, time: srv.current.time || null });
+    const details = prefill
+      ? { date: prefill.date || null, time: prefill.time || null, partySize: prefill.partySize || null }
+      : { time: srv.current.time || null };
+    srv.current = { ...srv.current, ...details, placeId: p.placeId, restaurantName: p.name, lane: undefined };
     place.current = { id: p.placeId, name: p.name };
     if (!thread) push({ role: "user", text: p.name });
     runTurn();
