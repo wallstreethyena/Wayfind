@@ -2213,7 +2213,7 @@ export default function DetailSheet({ ctx }) {
                 if (!discovery && sim.length === 0) return null;
                 return (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>
+                    {sim.length > 0 && <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>}
                     {discovery && <a href={discovery} style={{ display: "inline-block", marginBottom: 10, fontSize: 13, fontWeight: 800, color: C.accent }}>Explore similar places ›</a>}
                     {sim.map((p) => (
                       <div key={"sim-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
