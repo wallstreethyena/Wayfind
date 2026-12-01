@@ -139,18 +139,22 @@ function baseCtx(overrides = {}) {
   ok(!html.includes("data-wf-date-picker"), "inline date picker is hidden until Set date is tapped");
 }
 
-// A scheduled event and an ordinary place use one rail and one card shape.
+// A scheduled event and an ordinary place share one numbered list and one
+// stop shape (owner-approved simple itinerary, 2026-12-01): stops stay in trip
+// order with a number, the note stays inside its stop, and the extras sit
+// behind that stop's one menu button.
 {
   let trips = addPlaceToTrips({}, makePlace("dinner", "Local Kitchen", 27.33, -82.54), 100);
   trips = addPlaceToTrips(trips, { ...makePlace("show", "Evening performance", 27.32, -82.53), type: "Theater", itemType: "event" }, 200);
   const trip = trips.fl_sarasota;
   trip.items = trip.items.map(item => ({ ...item, note: "Note inside " + item.id }));
   const html = renderToStaticMarkup(createElement(ItineraryScreen, { ctx: baseCtx({ trips }) }));
-  ok(html.includes('data-wf-stop-rail="1"') && html.includes('aria-label="Filter stops"') && html.includes('aria-label="Order stops"'), "mixed stop rail exposes filtering and ordering");
-  for (const id of ["dinner", "show"]) {
-    const card = html.match(new RegExp('<article[^>]*data-wf-stop-id="' + id + '"[\\s\\S]*?</article>'))?.[0];
-    ok(card?.includes("Note inside " + id) && card.includes("<details") && card.indexOf("<details") < card.indexOf("Mark visited"), "note and secondary actions live inside the " + id + " card");
-  }
+  ok(!html.includes('aria-label="Filter stops"') && !html.includes('aria-label="Order stops"'), "mixed stops keep trip order, with no filter or sort controls to break the numbering");
+  ["dinner", "show"].forEach((id, n) => {
+    const stop = html.match(new RegExp('<li[^>]*data-wf-stop-id="' + id + '"[\\s\\S]*?</li>'))?.[0];
+    ok(stop?.includes("Note inside " + id) && stop.includes('data-wf-stop-number="' + (n + 1) + '"') && /aria-label="More for [^"]+"/.test(stop) && !stop.includes("Mark visited"),
+      "the " + id + " stop is numbered " + (n + 1) + ", keeps its note, and puts its extras behind one menu");
+  });
 }
 
 // ── 2. Dated trip: upcoming first, past labeled 'Past · ...', Unscheduled last ──
@@ -509,6 +513,24 @@ function baseCtx(overrides = {}) {
     globalThis.window = saved.window;
     globalThis.document = saved.document;
     dom.window.close();
+  }
+}
+
+// 8. The "Ask someone" invite never shows a placeholder trip name as the city
+//    (owner 2026-11-28 saw "Gatorland · Unsorted"). CALLED, not grepped.
+{
+  const inviteCity = itineraryMod.inviteCity;
+  ok(typeof inviteCity === "function", "inviteCity is exported");
+  if (typeof inviteCity === "function") {
+    ok(inviteCity({ city: "Orlando" }, { city: "Unsorted" }) === "Orlando", "the stop's own city wins over Unsorted");
+    ok(inviteCity({}, { city: "Unsorted" }) === "", "Unsorted is never sent as a city");
+    ok(inviteCity({}, { city: "Shared trip" }) === "", "Shared trip is never sent as a city");
+    ok(inviteCity({}, { city: "Tampa" }) === "Tampa", "a real trip city is kept");
+    ok(inviteCity({ city: "Unsorted" }, { city: "Tampa" }) === "Tampa", "a placeholder on the stop falls back to the trip city");
+    ok(inviteCity(null, null) === "", "no place and no trip gives no city");
+    // Negative control: the pre-fix rule (trip city as is) would have failed.
+    const oldRule = (place, trip) => (trip && trip.city) || "";
+    ok(oldRule({}, { city: "Unsorted" }) === "Unsorted", "control: the old rule did leak Unsorted");
   }
 }
 
