@@ -17,15 +17,16 @@ export async function GET(req) {
   if (!sbEnv()) return jobCannotRun(JOB, "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set");
   try {
     const out = await runBuzzRound();
+    if (!out.ok) return jobFailed(JOB, out.reason || "search_failed", { attempted: 1 });
     const skipped = out.skipped;
     await recordPulse(JOB, {
       attempted: skipped ? 0 : 1,
-      succeeded: out.ok && !skipped ? 1 : 0,
-      failed: out.ok ? 0 : 1,
-      note: skipped ? "skipped: " + skipped : (out.ok ? null : String(out.reason || "failed")),
+      succeeded: skipped ? 0 : 1,
+      failed: 0,
+      note: skipped ? "skipped: " + skipped : null,
     });
     return Response.json({ ok: out.ok, skipped: skipped || null, posted: out.posted || 0, visible: out.visible === true }, { headers: { "cache-control": "no-store" } });
-  } catch (e) {
-    return jobFailed(JOB, "buzz round failed: " + String((e && e.message) || "error").slice(0, 120));
+  } catch {
+    return jobFailed(JOB, "buzz_round_failed", { attempted: 1 });
   }
 }
