@@ -146,6 +146,12 @@ export default function ItineraryScreen({ ctx }) {
     if (!root) return;
     const reduce = prefersReducedMotion();
     let movedEl = null;
+    // Distance lines sit between stops; hide them while stops slide past
+    // each other so the moving text never overlaps, then fade them back.
+    if (!reduce) {
+      root.classList.add("is-moving");
+      setTimeout(() => { try { root.classList.remove("is-moving"); } catch {} }, 460);
+    }
     root.querySelectorAll("[data-wf-stop-id]").forEach((el) => {
       const key = el.getAttribute("data-wf-stop-id");
       if (key === flip.movedKey) {
@@ -175,7 +181,7 @@ export default function ItineraryScreen({ ctx }) {
         try {
           const r = movedEl.getBoundingClientRect();
           const vh = window.innerHeight || 0;
-          if (r.top < 80 || r.top > vh - 160) movedEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+          if (r.top < 80 || r.top > vh - 160) scrollStopIntoView(movedEl, reduce);
         } catch {}
       }, reduce ? 0 : 440);
     }
@@ -1950,10 +1956,12 @@ const ITIN_CSS = `
 .wf-itin-inline-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .wf-itin-trip-pick{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:var(--it-text);font-size:15px;text-align:left;cursor:pointer}
 .wf-itin-trip-pick:hover{background:rgba(255,255,255,.04)}
-.wf-itin-travel{margin-top:14px;font-size:12.5px;color:var(--it-faint);display:flex;align-items:center;gap:6px}
+.wf-itin-travel{margin-top:14px;font-size:12.5px;color:var(--it-faint);display:flex;align-items:center;gap:6px;transition:opacity .2s ease}
+[data-wf-itin-stops].is-moving .wf-itin-travel{opacity:0;transition:none}
 .wf-itin-travel::before{content:"";width:6px;height:6px;border-radius:50%;background:rgba(159,177,203,.45)}
 .wf-itin-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 10px;border-radius:16px;border:1px dashed rgba(159,177,203,.32);background:transparent;color:var(--it-soft);font-size:14px;font-weight:800;cursor:pointer;transition:border-color .15s,color .15s}
 .wf-itin-add:hover{color:var(--it-text);border-color:rgba(203,213,225,.5)}
+.wf-itin-card{border-radius:17px}
 .wf-itin-stop.wf-itin-moved .wf-itin-card{animation:wfItinGlow 1s ease}
 .wf-itin-stop.wf-itin-moved .wf-itin-num{animation:wfItinPop .45s ease}
 .wf-itin-sheet{position:fixed;inset:0;z-index:945;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:wfItinFade .18s ease both}
@@ -2013,4 +2021,21 @@ export function inviteCity(place, trip) {
   if (own && !PLACEHOLDER_TRIP_CITIES.has(own.toLowerCase())) return own;
   const tc = trip && typeof trip.city === "string" ? trip.city.trim() : "";
   return tc && !PLACEHOLDER_TRIP_CITIES.has(tc.toLowerCase()) ? tc : "";
+}
+
+// Keep a moved stop in view by scrolling only the list's own scroll area.
+// scrollIntoView would also scroll the page behind the app and pull the
+// site footer up over the itinerary on phones.
+function scrollStopIntoView(el, reduce) {
+  let box = el.parentElement;
+  while (box && box !== document.body) {
+    const oy = getComputedStyle(box).overflowY;
+    if ((oy === "auto" || oy === "scroll") && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  if (!box || box === document.body) return;
+  const r = el.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  const top = box.scrollTop + (r.top - b.top) - (box.clientHeight - r.height) / 2;
+  box.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
 }
