@@ -37,7 +37,7 @@ export default async function BuzzingPage() {
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
       <ShareButton url={pageShareUrl("/buzzing")} title="Buzzing now in Florida" text="Florida places people are talking about on X." label="Share" />
       {rail.visible ? <BuzzingNowRail items={rail.items} /> : <p>
-        There aren’t enough verified places for a Florida list yet. <a href="/?rail=trending">Explore Trending Now</a>
+        No verified picks to show right now. <a href="/?rail=trending">Explore Trending Now</a>
       </p>}
     </main>
   );
