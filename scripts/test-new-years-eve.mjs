@@ -91,7 +91,7 @@ const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
 ok(pages.includes("orlando") && pages.includes("miami"), "Orlando and Miami have pages without the curated read");
 ok(full.regions.every((r) => r.hasPage === (r.count >= NYE_MIN_REGION_EVENTS)), "hasPage is exactly count >= " + NYE_MIN_REGION_EVENTS);
-ok(!full.regions.find((r) => r.id === "southwest").hasPage, "an area with no listings gets no page");
+ok(!nyeModel([], TODAY, { now: NOW, ticketed: [], researched: [] }).regions.find((r) => r.id === "southwest").hasPage, "an area with no listings gets no page");
 ok(nyeRegionPageIds(nyeModel([], "2027-01-02", { now: new Date("2027-01-02T15:00:00Z") })).length === 0, "region pages retire after New Year's Day");
 ok(new Set(NYE_REGIONS.flatMap((r) => r.cities)).size === NYE_REGIONS.flatMap((r) => r.cities).length, "no city is in two regions");
 
