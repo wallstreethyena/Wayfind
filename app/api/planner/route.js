@@ -51,7 +51,8 @@ import {
 import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js";
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
-import { readAsk, askedWhen, asksToEditPlan, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { nearFoodRows } from "../../../lib/plannerNearFood.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -747,7 +748,9 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   const typed = parsePlannerCity(message);
   const fromContext = contextCity ? parsePlannerCity(contextCity) : null;
   const fromHome = homeCity ? parsePlannerCity(homeCity) : null;
-  const near = /\b(?:near\s+me|nearby|close\s+by|around\s+here|close\s+to\s+me)\b/i.test(message);
+  // "near by", "mear by", "close to me", "nearest": the visitor's own spot (owner 2026-12-01).
+  const mods = askedModifiers(message);
+  const near = mods.near;
   // Where to look: a city typed in the message, then "near me" with the visitor's point, then the page's city,
   // then the city they picked on the site (its point, or its name). Unknown only when none exists.
   const cityArea = (c) => (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { name: c.neighborhood || c.name, lat: c.lat, lng: c.lng, state: c.state || "FL" } : null);
@@ -790,11 +793,16 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     const scopedFacets = subject.food ? [...new Set([...facets.slice(0, 5), "category:food"])] : facets;
     searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }));
   }
-  const [lists, weather] = await Promise.all([
+  // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
+  // so close places are judged on what they are, not on what a text search happened to return.
+  const closeFood = !similar && subject.food && (near || subject.quick);
+  const [lists, weather, nearFood] = await Promise.all([
     Promise.all(searches),
     future ? fetchForecast(area, undefined, 1800).then(days => weatherLean(days, [forecastDate])) : fetchCurrentWeather(area),
+    closeFood ? nearFoodRows(area, { quick: Boolean(subject.quick) }) : Promise.resolve([]),
   ]);
   const rawGroups = [
+    ...(nearFood.length ? [{ sourceKind: "owned_search", items: nearFood }] : []),
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
     ...(similar ? [] : [{ sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() }]),
   ];
@@ -803,8 +811,8 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .map((c) => withVerifiedHours(c, nowMs));
-  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" } : weather, origin: area, when, targetDate, indoors, dayWindow, dates, facets, similar });
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, closedSkipped: ranked.closedSkipped });
+  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" } : weather, origin: area, when, targetDate, indoors, dayWindow, dates, facets, similar, near, cheap: mods.cheap, late: mods.late });
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -995,7 +1003,7 @@ export async function POST(req) {
   // Picks, in exactly the count asked, when the visitor asks for places and not for a plan (owner 2026-11-28).
   // A plan is only built when they ask for one; the reply offers "Turn this into a plan" instead.
   const hasDraftForAsk = hasRawDraft;
-  const requestText = routed.text || message;
+  const requestText = normalizeAskText(routed.text || message);
   const reference = similarExperienceReference(requestText);
   // A reference can itself contain a category word (e.g. "similar to the Tampa
   // Museum of Art"). Only the request's qualifiers are extra requirements.
