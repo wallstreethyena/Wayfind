@@ -1869,7 +1869,7 @@ class StopBoundary extends Component {
 }
 
 const ITIN_CSS = `
-.wf-itin{max-width:780px;--it-card:${C.card};--it-panel:${C.panel};--it-line:${C.border};--it-text:${C.text};--it-soft:${C.light};--it-faint:${C.muted};--it-accent:${C.accent};padding-bottom:28px}
+.wf-itin{max-width:540px;margin:0 auto;--it-card:${C.card};--it-panel:${C.panel};--it-line:${C.border};--it-text:${C.text};--it-soft:${C.light};--it-faint:${C.muted};--it-accent:${C.accent};padding-bottom:28px}
 .wf-itin .wf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wf-itin button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .wf-itin button:focus-visible,.wf-itin-sheet button:focus-visible{outline:2px solid var(--it-accent);outline-offset:2px}
