@@ -433,6 +433,7 @@ function extractCardView(place) {
     }).outputText;
     const MODS = {
       imageHostPolicy: compileCjs("lib/imageHostPolicy.js"),
+      partnerImageUrl: compileCjs("lib/partnerImageUrl.js"),
       placePhoto: compileCjs("lib/placePhoto.js"),
       photoAnswers: compileCjs("lib/photoAnswers.js"),
       cardPhotoRequest: compileCjs("lib/cardPhotoRequest.js"),
