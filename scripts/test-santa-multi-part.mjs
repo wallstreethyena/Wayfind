@@ -135,7 +135,7 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
     const recommendations = PlannerRecs({ picks: dated.picks, planPrompt: dated.planPrompt, onPlan: (prompt) => { submitted = prompt; } });
     const planButton = recommendations.props.children.find((child) => child?.props?.["data-wf-rec-plan"] === "1");
     planButton.props.onClick();
-    eq(submitted, "Plan my day 2026-12-19 in Lakewood Ranch around cheap dinner spots then family friendly fun spot", "the recommendation button submits the chosen day and both steps");
+    eq(submitted, "Plan my day 2026-12-19 in Lakewood Ranch around cheap dinner spots then family friendly fun spots", "the recommendation button submits the chosen day and both steps");
     ok(/Dec 19/.test(dated.reply) && !/open right now|It's Tuesday|70°/.test(dated.reply), "the answer shows the future date without making a current-hours or weather claim");
     eq(modelCalls, 0, "the dated recommendation uses zero paid model calls");
   } finally {

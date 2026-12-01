@@ -914,7 +914,7 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
     ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
     area: first.area,
     context: { ...ctx, weather: wet },
-    planPrompt: first.area?.name && ctx.planDate ? `Plan my day ${ctx.planDate} in ${first.area.name} around ${steps.map(partNoun).join(" then ")}` : null,
+    planPrompt: first.area?.name && ctx.planDate ? `Plan my day ${ctx.planDate} in ${first.area.name} around ${steps.map((step) => partNoun(step)).join(" then ")}` : null,
     metrics: { parts: steps.length, candidateCount: results.reduce((n, r) => n + (r.metrics?.candidateCount || 0), 0) },
     source: "deterministic",
   };
