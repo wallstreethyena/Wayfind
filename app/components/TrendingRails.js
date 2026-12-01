@@ -112,7 +112,7 @@ export default function TrendingRails({
     const url = "/api/buzzing/near?" + new URLSearchParams({ city: buzzTown, fallback: "florida" });
     fetchJsonWithDeadline(url)
       .then((data) => {
-        if (current) setBuzz({ town: buzzTown, items: Array.isArray(data?.items) ? data.items : [], scope: data?.scope });
+        if (current) setBuzz({ town: buzzTown, items: Array.isArray(data?.items) ? data.items : [], scope: data?.scope, reason: data?.reason });
       })
       .catch(() => { if (current) setBuzz({ town: buzzTown, items: [], scope: null }); });
     return () => { current = false; };
@@ -169,13 +169,22 @@ export default function TrendingRails({
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
   const currentBuzz = buzz?.town === buzzTown ? buzz : null;
   const hasBuzz = currentBuzz?.items.length >= 3;
-  if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) return <RailLoading label="Finding what's trending" />;
+  const buzzStatus = !hasBuzz && currentBuzz?.reason === "too_few" ? (
+    <p style={{ color: C.muted, fontSize: 13 }}>
+      <a href="/buzzing" style={{ color: "#FDBA74" }}>Grok · Buzzing across Florida</a>
+      {" · "}Waiting for more verified places on X.
+    </p>
+  ) : null;
+  if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
+    return <>{buzzStatus}<RailLoading label="Finding what's trending" /></>;
+  }
   if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>;
+    return <>{buzzStatus}<p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p></>;
   }
 
   return <>
+    {buzzStatus}
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
