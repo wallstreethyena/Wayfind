@@ -1,5 +1,6 @@
 import RailCard, { RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
+import { railClickContext } from "../../lib/posterTickets.js";
 import { EDITORIAL_CONTEXT_PHOTOS } from "../../lib/editorialContextPhotos.js";
 import pickPhotos from "../../data/guide-pick-photos/florida-new-years-eve-2026.json";
 
@@ -32,6 +33,7 @@ function NYECard({ card, railId, index }) {
   const creditHref = card.photo ? card.photoAttrHref : archive?.creditHref || illustration?.creditHref;
   const ticket = card.ticket;
   const sponsored = ticket?.rel.includes("sponsored") || false;
+  const commerce = sponsored ? railClickContext(ticket.href, "nye_hub", card.id) : null;
   return <RailCard
     title={card.name}
     photo={image}
@@ -45,7 +47,7 @@ function NYECard({ card, railId, index }) {
     external={href?.startsWith("https://")}
     cta={ticket ? {
       href: ticket.href, label: ticket.label, external: ticket.href.startsWith("https://"), sponsored,
-      commerce: sponsored ? { surface: "nye_hub", railId, contentId: card.id, offerId: card.id } : null,
+      commerce,
     } : href ? { href, label: "Event details", external: href.startsWith("https://") } : null}
     disclose={sponsored}
     actionItem={{ id: card.id, type: "event", title: card.name, image: image || null, url: href || "", provider: card.source }}
