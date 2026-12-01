@@ -81,7 +81,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
 
 export default function TrendingRails({
   active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
-  eventsSlot = null, center = null, city = "", onOpenPlace = null,
+  eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
   localTrends = null, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
@@ -97,7 +97,7 @@ export default function TrendingRails({
     now: now == null ? new Date() : new Date(now),
   }), [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
-  const [buzzItems, setBuzzItems] = useState([]);
+  const [buzz, setBuzz] = useState(null);
   const lat = center?.lat;
   const lng = center?.lng;
   const intelUrl = active && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
@@ -107,15 +107,16 @@ export default function TrendingRails({
     if (intelUrl) refreshWeather?.();
   }, [intelUrl, now, refreshWeather]);
   useEffect(() => {
-    setBuzzItems([]);
-    if (!active || !city) return undefined;
+    if (!active) return undefined;
     let current = true;
-    const url = "/api/buzzing/near?" + new URLSearchParams({ city });
+    const url = "/api/buzzing/near?" + new URLSearchParams({ city: buzzTown, fallback: "florida" });
     fetchJsonWithDeadline(url)
-      .then((data) => { if (current) setBuzzItems(Array.isArray(data && data.items) ? data.items : []); })
-      .catch(() => { if (current) setBuzzItems([]); });
+      .then((data) => {
+        if (current) setBuzz({ town: buzzTown, items: Array.isArray(data?.items) ? data.items : [], scope: data?.scope });
+      })
+      .catch(() => { if (current) setBuzz({ town: buzzTown, items: [], scope: null }); });
     return () => { current = false; };
-  }, [active, city]);
+  }, [active, buzzTown]);
 
   useEffect(() => {
     setIntelligence(null);
@@ -166,15 +167,16 @@ export default function TrendingRails({
   // @gowayfind.app (lib/creatorVideos.js, lib/eventSocial.js); the
   // reconciliation monitor checks every such post is on its card.
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
-  const hasBuzz = buzzItems.length >= 3;
-  if (!showLead && !total && !hasBuzz && pending) return <RailLoading label="Finding what's trending" />;
+  const currentBuzz = buzz?.town === buzzTown ? buzz : null;
+  const hasBuzz = currentBuzz?.items.length >= 3;
+  if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) return <RailLoading label="Finding what's trending" />;
   if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
     return <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>;
   }
 
   return <>
-    <BuzzingNearYou items={buzzItems} />
+    <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
         <RailHeading title="Coming up nearby" description={lead.why} />

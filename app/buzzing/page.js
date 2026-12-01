@@ -31,10 +31,14 @@ export default async function BuzzingPage() {
     })),
   } : null;
   return (
-    <main>
+    <main style={{ maxWidth: 1000, margin: "0 auto", padding: "32px 20px" }}>
+      <h1>Buzzing now in Florida</h1>
+      <p>Grok looks for Florida places people are talking about on X. Wayfind matches them to places you can visit.</p>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
       <ShareButton url={pageShareUrl("/buzzing")} title="Buzzing now in Florida" text="Florida places people are talking about on X." label="Share" />
-      <BuzzingNowRail items={rail.items} />
+      {rail.visible ? <BuzzingNowRail items={rail.items} /> : <p>
+        There aren’t enough verified places for a Florida list yet. <a href="/?rail=trending">Explore Trending Now</a>
+      </p>}
     </main>
   );
 }
