@@ -74,6 +74,8 @@ export default async function Page({ params }) {
       <div className={styles.sectionHead}><h2 id="sb-more">More spring break ideas</h2></div>
       <ul style={{ margin: 0, paddingLeft: 18 }}>
         <li><a href={SPRING_BREAK_HUB_PATH} style={LINK}>Spring break across Florida</a></li>
+        {region.id === "sarasota-bradenton" && <li><a href="/guides/sarasota-bradenton-spring-training" style={LINK}>Plan an Orioles or Pirates spring-training day</a></li>}
+        {region.id === "palm-beach" && <li><a href="/guides/jupiter-west-palm-beach-spring-training" style={LINK}>Choose a spring-training ballpark in Palm Beach County</a></li>}
         {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>Spring break in {r.label}</a></li>)}
         <li><a href="/florida-events" style={LINK}>Every upcoming Florida event</a></li>
       </ul>

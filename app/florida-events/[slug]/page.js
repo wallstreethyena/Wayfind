@@ -600,6 +600,9 @@ export default async function CuratedEventPage({ params }) {
         />}
       />}
       between={<>
+      {["childrens-gasparilla-2027", "gasparilla-pirate-fest-2027"].includes(e.slug) && <p>
+        <a style={S.link} href="/guides/tampa-gasparilla-parades-2027">Compare the Gasparilla parade routes, viewing spots and return trips</a>
+      </p>}
       {e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? <EventFieldArticle article={STRAWBERRY_FESTIVAL_ARTICLE} /> : null}
       {/* A Fall card that names a creator must pay that promise off before the
           map and nearby recommendations. The map can be more than a viewport
