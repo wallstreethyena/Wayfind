@@ -88,9 +88,9 @@ function extractCardView(place) {
   const category = catMatch ? catMatch[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").trim() : "";
   const laneMatch = html.match(/class="wf-place-card-highlights"[^>]*>([\s\S]*?)<\/div>/);
   const lane = laneMatch ? laneMatch[1] : "";
-  const chips = [...lane.matchAll(/<(?:button|span)[^>]*>([\s\S]*?)<\/(?:button|span)>/g)].map((m) =>
-    m[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim()
-  );
+  const chips = [...lane.matchAll(/<(button|span|a)([^>]*)>([\s\S]*?)<\/\1>/g)]
+    .filter((match) => match[1] !== "a" || /\bdata-experience-chip=/.test(match[2]))
+    .map((match) => match[3].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim());
   return { html, category, chips };
 }
 
