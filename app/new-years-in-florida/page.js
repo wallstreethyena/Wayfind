@@ -22,16 +22,21 @@ const URL_ = SITE_URL + NYE_HUB_PATH;
 // the title, because a cached title would go stale.
 const title = "New Year's Eve in Florida 2026: Fireworks, Countdowns and Parties";
 const description = "Plan New Year's Eve 2026 in Florida: free fireworks, family countdowns and ticketed parties in Tampa Bay, Orlando, Miami, Jacksonville and the Panhandle, with start times and locations.";
-// Our own share card, titled for this page (the same /api/og card the hub always used).
-const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
+const shareImage = {
+  url: SITE_URL + "/og/florida-new-years-eve-2026.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "Wayfind’s New Year’s Eve in Florida guide for December 31, 2026, with fireworks reflecting over the Gulf.",
+};
 
 export const metadata = {
   title: title + " | Wayfind",
   description,
   alternates: { canonical: URL_ },
   robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
-  openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [{ url: OG_URL, width: 1200, height: 630, alt: title }] },
-  twitter: { card: "summary_large_image", title, description, images: [OG_URL] },
+  openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [shareImage] },
+  twitter: { card: "summary_large_image", title, description, images: [shareImage] },
 };
 
 const LINK = { color: "#fde68a", display: "inline-flex", alignItems: "center", minHeight: 44 };
