@@ -74,7 +74,10 @@ const TOTAL_BUDGET_KB = 489;       // every JS asset for route "/", gzipped.  RA
 // that win and keeps ~30KB of real room, about a month of homepage growth at
 // the Nov 12-28 rate, so ordinary features stop colliding with the gate.
 const budgets = JSON.parse(readFileSync(new URL("../ops/performance-budgets.json", import.meta.url), "utf8"));
-const FIRST_LOAD_BUDGET_KB = budgets.routes["/"].initialJsLimitKiB;
+const FIRST_LOAD_BUDGET_KB = 545;  // Existing homepage ratchet, locked by test-sentry-lazy.
+if (budgets.routes?.["/"]?.initialJsLimitKiB !== FIRST_LOAD_BUDGET_KB) {
+  throw new Error(`The central homepage budget must match the existing ${FIRST_LOAD_BUDGET_KB} KiB ratchet`);
+}
 const WARN_HEADROOM_KB = 2;        // print a loud warning below this. See below.
 const FIRST_LOAD_WARN_HEADROOM_KB = 8; // shout well before the first-load gate turns red.
 // ONE ENFORCED NUMBER (2026-11-28). TOTAL_BUDGET_KB above measures only the

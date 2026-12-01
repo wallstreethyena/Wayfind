@@ -32,7 +32,7 @@ const manifest = {
   },
 };
 
-function fixture(t) {
+function fixture(t, guideLimit = 1) {
   const dir = mkdtempSync(join(tmpdir(), "wayfind-bundle-gate-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   function write(relativePath, value) {
@@ -61,7 +61,7 @@ function fixture(t) {
   const real = JSON.parse(readFileSync(join(repo, budgetPath), "utf8"));
   writeJson(budgetPath, {
     ...real,
-    routes: { "/": real.routes["/"], "/guides/[slug]": { initialJsLimitKiB: 1, initialJsTargetKiB: 1 } },
+    routes: { "/": real.routes["/"], "/guides/[slug]": { initialJsLimitKiB: guideLimit, initialJsTargetKiB: 1 } },
   });
   writeJson(".next/app-build-manifest.json", manifest);
   writeJson(".next/prerender-manifest.json", { routes: { "/": { initialRevalidateSeconds: 3600 } } });
@@ -115,4 +115,24 @@ test("a missing critical-route build entry fails the postbuild process", (t) => 
   const result = build.run();
   assert.equal(result.status, 1, result.stderr || result.stdout);
   assert.match(result.stderr, /missing initial asset entries for \/guides\/\[slug\]/);
+});
+
+test("the central budget cannot raise the existing homepage cap", (t) => {
+  const build = fixture(t);
+  const budget = JSON.parse(readFileSync(join(repo, budgetPath), "utf8"));
+  budget.routes["/"].initialJsLimitKiB = 546;
+  build.writeJson(budgetPath, budget);
+  const result = build.run();
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /central homepage budget must match the existing 545 KiB ratchet/);
+});
+
+test("large shared JavaScript still fails the protected homepage cap", (t) => {
+  const build = fixture(t, null);
+  const payload = Array.from({ length: 20000 }, (_, i) => createHash("sha256").update(String(i)).digest("hex")).join("");
+  build.write(".next/" + sharedAsset, `const fixture = "${payload}";`);
+  const result = build.run();
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+  assert.match(result.stderr, /first load JS .* > budget 545KB/);
+  assert.equal(build.report().routes.find(({ route }) => route === "/").overLimit, true);
 });
