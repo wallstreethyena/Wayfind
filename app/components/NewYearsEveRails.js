@@ -1,4 +1,4 @@
-import RailCard, { RailNav } from "./RailCard";
+import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { railClickContext } from "../../lib/posterTickets.js";
 import { EDITORIAL_CONTEXT_PHOTOS } from "../../lib/editorialContextPhotos.js";
@@ -71,6 +71,7 @@ export default function NewYearsEveRails({ rails }) {
         <div className="wf-rail" data-rail={railId} aria-labelledby={heading}>
           {cards.map((card, index) => <NYECard key={card.key} card={card} railId={id} index={index} />)}
         </div>
+        <RailDots railId={railId} count={cards.length} />
       </section>;
     })}
   </div>;
