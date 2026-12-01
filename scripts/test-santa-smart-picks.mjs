@@ -50,6 +50,10 @@ ok(isQuickPick(P({ name: "Daily Grind", type: "coffee shop", tags: ["coffee shop
 ok(!isQuickPick(P({ name: "Tide Tables Restaurant and Marina", primaryType: "seafood_restaurant", tags: ["seafood_restaurant", "meal_takeaway"] })), "a sit-down seafood room with takeout is not quick");
 ok(!isQuickPick(P({ name: "Restaurant iDalia", primaryType: "italian_restaurant", tags: ["italian_restaurant"] })), "a sit-down Italian room is not quick");
 ok(!isQuickPick(P({ name: "Tacos Steakhouse", primaryType: "steak_house", tags: ["steak_house"] })), "a steakhouse is never quick");
+ok(!isQuickPick(P({ name: "Rocco's Tacos & Tequila Bar", primaryType: "mexican_restaurant", tags: ["mexican_restaurant", "bar"] })), "a tacos and tequila bar is table service, not a quick bite (live Dec 1)");
+ok(isQuickPick(P({ name: "Taqueria El Sol", primaryType: "mexican_restaurant", tags: ["mexican_restaurant"] })), "a taqueria is still quick");
+ok(isQuickPick(P({ name: "Poke Bar", primaryType: "restaurant", tags: ["restaurant"] })), "a poke bar is a counter, still quick");
+ok(isQuickPick(P({ name: "Brew Bar Coffee", primaryType: "coffee_shop", tags: ["coffee_shop"] })), "a quick primary type outranks a bar in the name");
 
 // ---- 4. the Parrish case, end to end through the ranker --------------------------------------------------
 // Tuesday Dec 1 2026, 12:58 PM Eastern, 69 and rainy: the moment in the owner's screenshot.
@@ -110,6 +114,16 @@ eq(nearFoodRow({ id: "x", name: "X" }).detailHref, "/p/x", "and links to its Way
 eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async () => { throw new Error("down"); } }), [], "a failed read adds nothing and never throws");
 eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: () => new Promise(() => {}), deadlineMs: 20 }), [], "a slow read is cut off");
 eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => ({ places: [{ id: "a", name: "A", priceLevel: 2, radius: o.radiusMi }] }) }))[0].radius, 15, "the read is 15 miles");
+
+// ---- 5b. the words above the picks match the picks (live Dec 1: "coffee shops matching Coffee that are open now" over an unknown-hours pick)
+{
+  const mixed = [{ status: "open", distanceMi: 5.5 }, { status: "open", distanceMi: 13.9 }, { status: "unknown", distanceMi: 0.8 }];
+  const said = recommendReply({ picks: mixed, count: 3, subject: "coffee", areaLabel: "Lakewood Ranch", localHour: 16.85, dayIndex: 2, facets: ["coffee"], near: true });
+  ok(!/matching Coffee/i.test(said), "a facet that repeats the subject is not said");
+  ok(!/that are open now/.test(said) && /2 are open now\./.test(said), "only the open ones are called open");
+  const allOpen = recommendReply({ picks: mixed.slice(0, 2), count: 2, subject: "coffee", areaLabel: "Lakewood Ranch", localHour: 16.85, dayIndex: 2, near: true });
+  ok(/coffee shops near Lakewood Ranch that are open now\./.test(allOpen), "when every pick is open the reply says so once");
+}
 
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
