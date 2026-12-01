@@ -1,21 +1,21 @@
 {
   "generatedBy": "scripts/build-guide-photo-license-evidence.mjs",
-  "verifiedAt": "2026-11-30",
+  "verifiedAt": "2026-12-01",
   "rule": "Every photo added by the guide pick-photo pipeline, re-checked at its source. commercialUse is true only for CC0, public domain, CC BY and CC BY-SA (2.0, 2.5, 3.0, 4.0), or a venue website photo owner-authorized on 23 November 2026 for restaurant guide picks; NC and ND never pass.",
   "summary": {
-    "files": 437,
-    "usages": 470,
-    "verified": 437,
+    "files": 439,
+    "usages": 472,
+    "verified": 439,
     "needsReview": [],
     "authorDiffers": [],
     "byLicence": {
+      "venue website photo, owner authorized Nov 23 2026 for guide picks": 26,
       "CC BY-SA 4.0": 99,
       "CC BY-SA 3.0": 85,
       "CC BY 4.0": 24,
       "CC BY 3.0": 22,
       "CC BY 2.0": 104,
       "CC0 1.0 Universal": 27,
-      "venue website photo, owner authorized Nov 23 2026 for guide picks": 24,
       "CC BY-SA 2.0": 42,
       "Unsplash License": 4,
       "Public domain": 4,
@@ -30,6 +30,68 @@
     ]
   },
   "files": [
+    {
+      "src": "/guides/creator-covers/food-update-20261201/amorettes-hot-cocoa-mickey.jpg",
+      "usedBy": [
+        {
+          "slug": "disney-world-holiday-food-guide-2026",
+          "role": "pick",
+          "pick": "Amorette’s Patisserie"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://disneyparksblog.com/wdw/disney-eats-foodie-guide-to-holidays-at-walt-disney-world-resort/",
+        "title": "Walt Disney World",
+        "author": "Walt Disney World",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://disneyparksblog.com/wdw/disney-eats-foodie-guide-to-holidays-at-walt-disney-world-resort/"
+      },
+      "wayfind": {
+        "credit": "Walt Disney World",
+        "creditHref": "https://disneyparksblog.com/wdw/disney-eats-foodie-guide-to-holidays-at-walt-disney-world-resort/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://disneyparksblog.com/wdw/disney-eats-foodie-guide-to-holidays-at-walt-disney-world-resort/",
+        "modificationNotice": "Resized and converted to JPEG; cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-01",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/creator-covers/food-update-20261201/vivoli-affogato.jpg",
+      "usedBy": [
+        {
+          "slug": "disney-world-holiday-food-guide-2026",
+          "role": "pick",
+          "pick": "Vivoli il Gelato"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://vivoliorlando.com/menu/",
+        "title": "Vivoli il Gelato",
+        "author": "Vivoli il Gelato",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://vivoliorlando.com/menu/"
+      },
+      "wayfind": {
+        "credit": "Vivoli il Gelato",
+        "creditHref": "https://vivoliorlando.com/menu/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://vivoliorlando.com/menu/",
+        "modificationNotice": "Embedded metadata removed without changing image pixels; cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-01",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
     {
       "src": "/guides/picks/anna-maria-island-day-trip/anna-maria-island-historical-museum.webp",
       "usedBy": [
