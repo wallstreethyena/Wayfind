@@ -48,7 +48,7 @@ import { attachTrendSignals } from "../../lib/trendSignal";
 import { TRENDING_POPULARITY_THRESHOLD } from "./kit";
 import { canonicalShareUrl } from "../../lib/site";
 import { askShareIntent } from "./shareIntentSheet";
-import { placeKinds } from "../../lib/dateInvite";
+import { placeKinds } from "../../lib/placeKinds";
 import { resolveLocationContext, locationSurface } from "../../lib/locationHonesty";
 import { settleLoad } from "../../lib/loadState.js";
 import dynamic from "next/dynamic";

@@ -28,7 +28,7 @@ import { readLocalLikeState, readLocalSavedState, persistLike, persistDislike, p
 import { useReactionServerSync, rollbackReactionOnError } from "../../lib/useReactionSync";
 import { useCallback } from "react";
 import { askShareIntent } from "./shareIntentSheet";
-import { placeKinds } from "../../lib/dateInvite";
+import { placeKinds } from "../../lib/placeKinds";
 import { settleLoad } from "../../lib/loadState.js";
 // v8.57 — THIS SURFACE PAINTS A SKELETON, SO IT MUST REACH A DECISION.
 // A try/catch (or .catch) only ever sees the failure mode that THROWS. The one

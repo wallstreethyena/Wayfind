@@ -4,6 +4,7 @@
 // Every number is the real metric (rating × review depth through the ONE
 // Bayesian formula); why-lines explain the rank, never invent sand or surf.
 // Live water conditions render client-side for the #1 beach only (compact).
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { BEACH_METROS, rankBeaches, beachWhy, isRankableBeach } from "../../../lib/beaches";
 import { metroCovers } from "../../../lib/metroRegions";
@@ -239,7 +240,7 @@ export default async function BeachesPage({ params }) {
             <p style={{ fontSize: 12.5, color: C.muted }}><b style={{ color: C.text }}>Place pages in this list:</b>{" "}
               {beachNavIds.map((id, i) => (
                 <span key={id}>
-                  <a href={`/places/${encodeURIComponent(id)}`} style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>{beachNavNames.get(id)}</a>
+                  <a href={placePath(id)} style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>{beachNavNames.get(id)}</a>
                   {i < beachNavIds.length - 1 ? " · " : ""}
                 </span>
               ))}

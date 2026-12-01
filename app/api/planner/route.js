@@ -24,6 +24,7 @@ import { siteTodayStr } from "../../../lib/siteTime.js";
 import { fetchCuratedEvents } from "../../../lib/curatedEvents.js";
 import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement.js";
 import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlannerIntent, parsePlannerCity } from "../../../lib/plannerParse.js";
+import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
   plannerInventoryQueries,
@@ -42,14 +43,29 @@ import {
   buildDraftRevisionClaudePrompt,
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
-import { sameDayPlannerWindow } from "../../../lib/plannerSameDay.js";
+import { sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
+import {
+  DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
+  dinnerPriceReason, draftDinnerCandidate, readDinnerBudgetTurn,
+} from "../../../lib/plannerBudget.js";
+import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js";
+import firstPartyLedger from "../../../data/first-party-actions.json";
+import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { readAsk, askedWhen, asksToEditPlan, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
-import { fetchCurrentWeather, fetchForecast, forecastAnswer, tripForecast, weatherLean, leanParsed } from "../../../lib/plannerWeather.js";
+import {
+  fetchCurrentWeather, fetchForecast, fetchOutingForecast, forecastAnswer, forecastDateLabel, forecastForHour,
+  tripForecast, weatherLean, leanParsed, RAIN_LEAN_PCT, HEAT_LEAN_F,
+} from "../../../lib/plannerWeather.js";
+import {
+  indoorWeatherAlternative, isOutingWeatherQuestion, outdoorStopWeatherAnswer, outdoorWeatherStops, outingWeatherDates,
+  outingWeatherWindow, weatherRisk, weatherWindowAnswer,
+} from "../../../lib/plannerWeatherGuidance.js";
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
-import { siteHourFloat, siteDayOfWeek } from "../../../lib/nowContext.js";
+import { siteHourFloat, siteDayOfWeek, tzForPoint } from "../../../lib/nowContext.js";
+import { eventLocalClock } from "../../../lib/eventVisitFacts.js";
 import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
 import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
 import { withGrokBuzzCatalog } from "../../../lib/planMyDay.js";
@@ -332,19 +348,22 @@ function buildSlimCatalog(proposedPlan, candidates, seedPlace = null) {
   return slimCatalog;
 }
 
-async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { point = null, savedPlaces = [] } = {}) {
+async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { point = null, savedPlaces = [], weatherQuestion = false } = {}) {
   const origin = draftParsed.destination
     ? { lat: draftParsed.destination.lat, lng: draftParsed.destination.lng }
     : point;
 
   const baseCity = rawDraft.city || (draftParsed.destination && draftParsed.destination.name) || "Orlando";
   const citySuffix = baseCity ? ` ${baseCity}` : "";
-  const queries = [
+  const queries = weatherQuestion ? [
+    `museum aquarium indoor activities${citySuffix}`,
+    `things to do${citySuffix}`,
+  ] : [
     `restaurants${citySuffix}`,
     `things to do${citySuffix}`,
     `breakfast coffee${citySuffix}`,
   ];
-  if (message) {
+  if (message && !weatherQuestion) {
     if (/\b(?:coffee|cafe|bakery)\b/i.test(message)) {
       queries.unshift(`breakfast coffee${citySuffix}`, `coffee bakery${citySuffix}`);
     }
@@ -412,7 +431,7 @@ async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { p
     Promise.all(searchPromises),
     christmasPromise,
     curatedPromise,
-    buzzRowsFor(draftParsed.destination && draftParsed.destination.name),
+    weatherQuestion ? Promise.resolve([]) : buzzRowsFor(draftParsed.destination && draftParsed.destination.name),
   ]);
 
   const atlasPlaces = isFloridaDest ? getFirstPartyAtlasPlaces() : [];
@@ -625,7 +644,106 @@ function withVerifiedHours(candidate, nowMs) {
   }
 }
 
-async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, facets, reference, seedPlace }) {
+const WEATHER_CITY_QUESTION = "Which city should I check the weather for?";
+const WEATHER_DATE_QUESTION = "Which date should I check the weather for?";
+
+async function answerPlannerWeather({ message, voice, draft, outing, contextCity, point, nowMs, today }) {
+  const explicitCity = parsePlannerCity(message);
+  const draftCity = parsePlannerCity(draft?.city);
+  const nearMe = /\b(?:near me|around here|where i am)\b/i.test(message) && point;
+  const destination = explicitCity || (nearMe && { ...point, name: "Your area" }) ||
+    draftCity || parsePlannerCity(contextCity) || (point && { ...point, name: "Your area" });
+  const response = { mode: "clarify", voice, source: "deterministic" };
+  if (!destination) {
+    const clarificationQuestion = WEATHER_CITY_QUESTION;
+    return { ...response, reply: clarificationQuestion, clarificationQuestion };
+  }
+
+  const now = new Date(nowMs);
+  const timeZone = tzForPoint(destination.lat, destination.lng);
+  const clock = eventLocalClock({ timezone: timeZone }, now);
+  const dates = outingWeatherDates(message, { today: clock?.day || today, draft, outing });
+  if (!dates.length) {
+    const clarificationQuestion = WEATHER_DATE_QUESTION;
+    return { ...response, reply: clarificationQuestion, clarificationQuestion };
+  }
+  const sameCityDraft = draft && draftCity?.slug && draftCity.slug === destination.slug ? draft : null;
+  const [forecast, draftCandidates] = await Promise.all([
+    fetchOutingForecast(destination),
+    sameCityDraft ? gatherDraftRevisionCandidates(sameCityDraft, { destination }, message, { point, weatherQuestion: true }) : [],
+  ]);
+  let known = false;
+  let firstRisk = null;
+  const notes = [];
+  for (const date of dates) {
+    const dayReading = forecast.daily[date];
+    const window = outingWeatherWindow(message, date, clock);
+    if (window) {
+      const answer = weatherWindowAnswer(destination.name, date, forecast.hourly, window);
+      notes.push(answer.reply);
+      known ||= answer.known;
+      if (!firstRisk && answer.riskMinute != null) firstRisk = { date, minute: answer.riskMinute, origin: destination, timeZone };
+    } else {
+      notes.push(forecastAnswer(destination.name, [date], forecast.daily));
+      known ||= dayReading?.rainPct != null || dayReading?.feelsHighF != null;
+      if (!firstRisk && !sameCityDraft && (dayReading?.rainPct >= RAIN_LEAN_PCT || dayReading?.feelsHighF >= HEAT_LEAN_F)) {
+        const daytime = { start: date === clock?.day ? Math.max(clock.minute, 9 * 60) : 9 * 60, end: 22 * 60, label: "during the day" };
+        const { riskMinute } = weatherWindowAnswer(destination.name, date, forecast.hourly, daytime);
+        if (riskMinute != null) firstRisk = { date, minute: riskMinute, origin: destination, timeZone };
+      }
+    }
+  }
+
+  const stops = outdoorWeatherStops(sameCityDraft, draftCandidates, dates, message, clock);
+  const stopForecasts = await Promise.all(stops.map(async stop => {
+    const { hourly } = await fetchOutingForecast(stop.candidate);
+    return forecastForHour(hourly, stop.date, stop.minute);
+  }));
+  let atRiskStop = null;
+  for (const [index, stop] of stops.entries()) {
+    const reading = stopForecasts[index];
+    const answer = outdoorStopWeatherAnswer(stop, reading);
+    notes.push(answer.reply);
+    known ||= answer.known;
+    if (!atRiskStop && weatherRisk(reading)) atRiskStop = stop;
+  }
+  const risk = atRiskStop ? {
+    date: atRiskStop.date, minute: atRiskStop.minute, origin: atRiskStop.candidate,
+    timeZone: tzForPoint(atRiskStop.candidate.lat, atRiskStop.candidate.lng),
+  } : stops.length ? null : firstRisk;
+  let picks;
+  if (risk) {
+    const local = eventLocalClock({ timezone: risk.timeZone }, now);
+    if (risk.date > local?.day || risk.date === local?.day && risk.minute >= local.minute) {
+      const candidates = sameCityDraft ? draftCandidates : buildGroundedCandidatePool([
+        { sourceKind: "owned_search", items: await runOwnedSearchQuery(`museum aquarium indoor activities ${destination.name}`, destination) },
+        { sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() },
+      ], { destination, maxRadiusKm: 18, today });
+      const excluded = new Set((sameCityDraft?.days || []).flatMap(day => day.stops.map(stop => stop.id)));
+      const backup = indoorWeatherAlternative(candidates.map(candidate => withVerifiedHours(candidate, nowMs)), { ...risk, excluded });
+      if (backup) {
+        const { candidate, time } = backup;
+        notes.push(atRiskStop ? `For an indoor backup to ${atRiskStop.candidate.name}, try ${candidate.name}.`
+          : `${candidate.name} is a nearby indoor backup.`);
+        picks = [{
+          id: candidate.id,
+          name: candidate.name,
+          href: candidate.detailHref,
+          type: candidate.type || null,
+          city: candidate.city || null,
+          status: "later",
+          statusLabel: `Verified hours at ${time} on ${forecastDateLabel(risk.date)}`,
+        }];
+      } else {
+        notes.push(atRiskStop ? `I’d keep an indoor backup for ${atRiskStop.candidate.name}. I couldn’t verify a nearby indoor option at that time.`
+          : "I’d keep an indoor backup. I couldn’t verify a nearby option at the affected time.");
+      }
+    }
+  }
+  return { ...response, reply: notes.join(" "), ...(known ? { answerKind: "weather" } : {}), ...(picks ? { picks } : {}) };
+}
+
+async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }) {
   const typed = parsePlannerCity(message);
   const fromContext = contextCity ? parsePlannerCity(contextCity) : null;
   const fromHome = homeCity ? parsePlannerCity(homeCity) : null;
@@ -647,11 +765,23 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   }
   const subject = SUBJECTS.find((x) => x.key === ask.subject) || SUBJECTS[SUBJECTS.length - 1];
   const now = new Date(nowMs);
-  const localHour = siteHourFloat(now);
-  const dayIndex = siteDayOfWeek(now);
-  const today = siteTodayStr(now);
-  const dates = parsePlannerDates(message, today).days || [];
-  const when = dates.length && dates.some((day) => day > today) ? { when: "later" } : askedWhen(message, localHour);
+  const timeZone = tzForPoint(area.lat, area.lng);
+  const localDate = eventLocalClock({ timezone: timeZone }, now)?.day || siteTodayStr(now);
+  const localHour = siteHourFloat(now, timeZone);
+  const dayIndex = siteDayOfWeek(now, timeZone);
+  const requestedDates = parsePlannerDates(message, localDate).days || [];
+  const targetDate = outing?.startDate || resolveTargetDayInTrip(message, null, localDate)
+    || (requestedDates.length === 1 ? requestedDates[0] : null);
+  const dates = requestedDates.length > 1 ? requestedDates : [];
+  const forecastDate = dates.find((date) => date >= localDate) || targetDate;
+  const future = dates.length ? dates.some((date) => date > localDate) : targetDate && targetDate > localDate;
+  const when = future ? { when: "later" } : askedWhen(message, localHour);
+  const indoors = outing?.preferences?.interests?.includes("indoors") || false;
+  const dayPart = /\b(tonight|today)\b/i.exec(message)?.[1].toLowerCase() || outing?.dayPart;
+  const dayWindow = !future && dayPart && sameDayPlannerWindow({
+    raw: dayPart, destination: area,
+    dates: { days: [localDate], startDate: localDate, endDate: localDate },
+  }, localDate, nowMs);
   const queries = [...new Set(subject.q.map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
   if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
   const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
@@ -662,7 +792,7 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   }
   const [lists, weather] = await Promise.all([
     Promise.all(searches),
-    fetchCurrentWeather(area),
+    future ? fetchForecast(area, undefined, 1800).then(days => weatherLean(days, [forecastDate])) : fetchCurrentWeather(area),
   ]);
   const rawGroups = [
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
@@ -671,10 +801,10 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
-  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today })
+  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .map((c) => withVerifiedHours(c, nowMs));
-  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when, dates, facets, similar });
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, facets, similar, closedSkipped: ranked.closedSkipped });
+  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" } : weather, origin: area, when, targetDate, indoors, dayWindow, dates, facets, similar });
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, closedSkipped: ranked.closedSkipped });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -684,10 +814,86 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
     context: { localHour: Math.round(localHour * 100) / 100, dayIndex, weather, when: when.when },
-    planPrompt: area.name && !similar ? `Plan my day today in ${area.name} around ${focus}` : null,
+    planPrompt: area.name && !similar ? `Plan my day ${forecastDate || "today"} in ${area.name} around ${focus}` : null,
     metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped },
     source: "deterministic",
   };
+}
+
+async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
+  const leaf = { voice: "santa", source: "deterministic" };
+  const area = parsePlannerCity(city);
+  if (!area && !dinner) {
+    const intro = amount == null ? "" : `I’ll look for dinner around ${dinnerDollars(amount)} per person. `;
+    return { ...leaf, mode: "clarify", reply: intro + "Which city should I check?" };
+  }
+
+  const cap = amount == null ? null : dinnerDollars(amount);
+  const pricedDinner = dinner && dinnerBudgetPrice(dinner, today, amount);
+  const menuFor = (place) => {
+    const actions = firstPartyActionsForPlace(place.id, today, { places: firstPartyLedger.places, overrides: firstPartyOverrides.places });
+    return dinnerMenuEvidenceUrl(place.id, today) || actions?.menu_url?.url || null;
+  };
+  const pickFor = (place, price, pick = null) => {
+    const menu = price?.url || menuFor(place);
+    const detail = /^ChIJ[A-Za-z0-9_-]+$/.test(place.id) ? "/p/" + encodeURIComponent(place.id) : null;
+    return {
+      ...(pick || { id: place.id, name: place.name, city: place.city, isFood: true }),
+      href: detail || pick?.href || null,
+      take: null,
+      cta: menu ? { href: menu, label: "View menu", rel: "noopener noreferrer" }
+        : detail ? { href: detail, label: "View venue details", rel: "noopener noreferrer" } : null,
+    };
+  };
+
+  if (pricedDinner) {
+    return { ...leaf, mode: "recommend", answerKind: "budget", reply: `At ${dinner.name}, ${dinnerPriceReason(pricedDinner, amount).replace(/^The /, "the ")}`,
+      picks: [pickFor(dinner, pricedDinner)] };
+  }
+
+  const timedAsk = /\b(now|tonight|this evening)\b/i.test(message) ? message : outing?.dayPart;
+  const tonight = /\b(?:tonight|this evening)\b/i.test(timedAsk || "");
+  if (area) {
+    const exactIds = dinnerMenuIds(area.name);
+    const exact = await serveInventoryByPlaceIds(exactIds, area.lat, area.lng, 20_000);
+    const nearby = buildGroundedCandidatePool([
+      { sourceKind: "draft_verified_ids", items: exact },
+      { sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() },
+    ], { destination: area, maxRadiusKm: 20, today });
+    const verified = [...new Map([...candidates, ...nearby]
+      .filter((place) => place.sourceKind !== "user_saved" && place.id !== dinner?.id && dinnerBudgetPrice(place, today, amount))
+      .map((place) => [place.id, place])).values()].map((place) => withVerifiedHours(place, nowMs));
+    const localHour = siteHourFloat(new Date(nowMs), tzForPoint(area.lat, area.lng));
+    const window = tonight && sameDayPlannerWindow({
+      raw: "tonight", destination: area, dates: { startDate: today, endDate: today, days: [today] },
+    }, today, nowMs);
+    const times = tonight ? new Map(verified.map((place) => [place.id, sameDaySlots(place, window)[0]])) : null;
+    const when = !tonight && timedAsk ? askedWhen(timedAsk, localHour) : { when: "later" };
+    const rankOptions = {
+      count: 1, subject: "dinner", nowMs, localHour, origin: area, when, maxKm: 20, targetDate: outing?.startDate,
+    };
+    const ranked = rankRecommendations(verified.filter((place) => !times || times.get(place.id)), rankOptions).picks[0]
+      || (tonight && rankRecommendations(verified, rankOptions).picks[0]);
+    const alternative = ranked && verified.find((place) => place.id === ranked.id);
+    if (alternative) {
+      const price = dinnerBudgetPrice(alternative, today, amount);
+      const prefix = dinner ? `I couldn’t confirm a main${cap ? ` up to ${cap}` : ""} for ${dinner.name}. ` : "";
+      const time = times?.get(alternative.id);
+      const hours = tonight ? time ? `Listed hours cover ${time}` : "Couldn’t verify a remaining time tonight" : null;
+      const noTime = tonight && !time ? "I couldn’t verify a remaining time tonight. " : "";
+      return { ...leaf, mode: "recommend", answerKind: "budget",
+        reply: prefix + noTime + `At ${alternative.name}, ${dinnerPriceReason(price, amount).replace(/^The /, "the ")}`,
+        picks: [pickFor(alternative, price, hours ? { ...ranked, statusLabel: hours } : ranked)] };
+    }
+  }
+
+  const pick = dinner ? pickFor(dinner, null) : null;
+  const where = dinner ? ` at ${dinner.name}` : ` near ${area.name}`;
+  const details = pick?.cta?.label === "View menu" ? " The menu is below so you can check current prices."
+    : pick?.cta ? " Open the venue details to check with the restaurant." : "";
+  const scope = tonight ? " with hours that work tonight" : "";
+  return { ...leaf, mode: "recommend", answerKind: "budget", picks: pick ? [pick] : [],
+    reply: `I couldn’t verify a dinner option${cap ? ` within ${cap} per person` : " with a listed price"}${where}${scope}.${details}` };
 }
 
 export async function POST(req) {
@@ -695,7 +901,6 @@ export async function POST(req) {
   if (!entitlement.allowed) {
     return jsonNoStore({ ok: false, code: "ENTITLEMENT_REQUIRED", entitlement }, 402);
   }
-  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload });
 
   let body = null;
   try {
@@ -712,40 +917,84 @@ export async function POST(req) {
   // The host on the page (Santa, Boo or plain Wayfind) owns the chat's voice.
   const voice = normalizePlannerVoice(body && body.voice);
   const persona = plannerPersona(voice);
-  const dateOnlyReply = /^(?:today|tonight|tomorrow)[.!?]*$/i.test(message);
+  const santaHost = voice === "santa";
+  const dateOnlyReply = santaHost ? isPlannerOutingDateReply(message) : /^(?:today|tonight|tomorrow)[.!?]*$/i.test(message);
   // The city the visitor picked on the site (the location picker, wf_center.loc) is where they are unless the
   // message or the page says otherwise (owner 2026-11-28: "It should know what the user location is").
   const homeCity = typeof body?.homeCity === "string" && body.homeCity.trim() ? body.homeCity.trim().slice(0, 80) : null;
-  const requestedCity = body?.contextCity || (dateOnlyReply ? body?.proposedPlan?.city : null) || homeCity;
-  const contextCity = typeof requestedCity === "string" ? requestedCity.slice(0, 80) : null;
+  const draftCity = dateOnlyReply ? body?.proposedPlan?.city : null;
+  const requestedCity = (santaHost && draftCity) || body?.contextCity || draftCity || homeCity;
+  const pageCity = typeof requestedCity === "string" ? requestedCity.slice(0, 80) : null;
   const point = sanitizePoint(body && body.point);
   const activeTrip = sanitizeActiveTrip(body && body.activeTrip);
   const seedPlace = body && body.seedPlace && typeof body.seedPlace === "object" ? body.seedPlace : null;
   const savedPlaces = Array.isArray(body && body.savedPlaces) ? body.savedPlaces.slice(0, 20) : [];
+  const priorOuting = santaHost ? sanitizePlannerOuting(body?.outing) : null;
   const nowMs = Date.now();
-  const today = siteTodayStr(new Date(nowMs));
+  const now = new Date(nowMs);
+  const outingDestination = santaHost && (parsePlannerCity(message) || parsePlannerCity(priorOuting?.city || pageCity || ""));
+  const outingClock = outingDestination && eventLocalClock({ timezone: tzForPoint(outingDestination.lat, outingDestination.lng) }, now);
+  const today = outingClock?.day || siteTodayStr(now);
 
-  // The visitor's earlier turns this session (client sends at most 3), so the
-  // host remembers what was already said and asks only for what is missing.
+  // The bounded transcript is conversation context. The outing stores the
+  // visitor's confirmed constraints after their original turns fall out of it.
   const recent = Array.isArray(body && body.recent)
     ? body.recent.filter((t) => typeof t === "string").map((t) => t.trim().slice(0, 300)).filter(Boolean).slice(-3)
     : [];
   const conversationHistory = sanitizeConversationHistory(body && body.conversationHistory);
+  const lastAnswer = conversationHistory.filter(turn => turn.role === "assistant").at(-1)?.text || "";
+  const isForecastReply = /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
+  const requestedWeatherCity = lastAnswer === WEATHER_CITY_QUESTION &&
+    message.split(/\s+/).length <= 5 && !isPlannerIntent(message) && parsePlannerCity(message);
+  const priorWeatherQuestion = requestedWeatherCity && conversationHistory.filter(turn => turn.role === "user").at(-1)?.text;
+  const requestedWeatherDate = lastAnswer === WEATHER_DATE_QUESTION && (dateOnlyReply || parsePlannerDates(message, today).days.length > 0);
+  const hasRawDraft = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
+  const weatherQuestion = voice === "santa" && !isPlannerOutingDateCorrection(message)
+    && (requestedWeatherDate || Boolean(requestedWeatherCity) || isOutingWeatherQuestion(message, { isForecastReply, dateOnlyReply }));
+  const replanningDate = dateOnlyReply && hasRawDraft && !weatherQuestion;
+  const socialReply = voice === "santa" ? santaSocialReply(message, conversationHistory) : null;
 
-  if (voice === "santa") {
-    const reply = santaSocialReply(message, conversationHistory);
-    if (reply) return okJson({ mode: "clarify", voice, source: "deterministic", reply });
+  // Reservation details belong to the concierge and do not enter planner memory.
+  const routed = classifySantaMessage(message, { today, hasActiveTrip: Boolean(activeTrip) });
+  const budgetTurn = voice === "santa" && routed.kind !== "reserve" ? readDinnerBudgetTurn(message, conversationHistory) : null;
+  const outing = !santaHost || routed.kind === "reserve" || (socialReply && !budgetTurn) ? sanitizePlannerOuting(priorOuting, today) : updatePlannerOuting(priorOuting, message, {
+    today,
+    contextCity: pageCity,
+    history: [...recent, ...conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text)]
+      .filter((turn) => classifySantaMessage(turn, { today }).kind !== "reserve"),
+    keepDates: (hasRawDraft && !replanningDate) || weatherQuestion,
+    keepCity: weatherQuestion,
+    confirmedBudget: budgetTurn?.amount,
+  });
+  const contextCity = outing?.city || pageCity;
+  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload, ...(santaHost ? { outing } : {}) });
+
+  if (voice === "santa" && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {
+    return okJson({ mode: "clarify", voice, source: "deterministic", reply: "Got it. You can ask for a specific change whenever you’re ready." });
+  }
+
+  if (socialReply && !budgetTurn) return okJson({ mode: "clarify", voice, source: "deterministic", reply: socialReply });
+
+  if (weatherQuestion && routed.kind !== "reserve") {
+    const draft = hasRawDraft ? sanitizeProposedPlanDraft(body.proposedPlan) : null;
+    const weatherMessage = priorWeatherQuestion ? `${message}. ${priorWeatherQuestion}` : message;
+    return okJson(await answerPlannerWeather({ message: weatherMessage, voice, draft, outing, contextCity, point, nowMs, today }));
+  }
+  const dinnerBudget = budgetTurn?.amount ?? (!budgetTurn?.ambiguous ? outing?.budgetPerPerson : null) ?? null;
+  if (budgetTurn?.needsAmount && dinnerBudget == null) {
+    return okJson({ mode: "clarify", voice, source: "deterministic", reply: DINNER_BUDGET_QUESTION });
+  }
+  if (budgetTurn && !hasRawDraft) {
+    return okJson(await answerDinnerBudget({ message, amount: dinnerBudget, city: contextCity || homeCity, outing, nowMs, today }));
   }
 
   // One Santa thread for planning AND tables (owner 2026-11-14). A table request is never answered by the
   // planner model ("I can't book a table from here" was the bug): it goes back to the chat as mode "reserve",
   // and the chat runs it through the existing Reserve concierge (/api/reserve/concierge), where server code
   // picks the provider and a table only ever comes from an explicit tap. No model call, no ledger grant here.
-  const routed = classifySantaMessage(message, { today, hasActiveTrip: Boolean(activeTrip) });
-
   // Picks, in exactly the count asked, when the visitor asks for places and not for a plan (owner 2026-11-28).
   // A plan is only built when they ask for one; the reply offers "Turn this into a plan" instead.
-  const hasDraftForAsk = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
+  const hasDraftForAsk = hasRawDraft;
   const requestText = routed.text || message;
   const reference = similarExperienceReference(requestText);
   // A reference can itself contain a category word (e.g. "similar to the Tampa
@@ -760,11 +1009,11 @@ export async function POST(req) {
   // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
   // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
   // restaurant" swapped a draft's evening stop). The chat keeps the draft on screen for a "recommend" reply.
-  if (ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await recommendPicks({ message, ask, voice, contextCity: typeof body?.contextCity === "string" ? body.contextCity.slice(0, 80) : null, homeCity, point, nowMs, facets, reference, seedPlace }));
+  if (!budgetTurn && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
+    return okJson(await recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }));
   }
 
-  if (routed.kind === "reserve" || routed.kind === "find_food") {
+  if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn)) {
     return okJson({
       mode: "reserve",
       voice,
@@ -776,11 +1025,6 @@ export async function POST(req) {
       fallbackReason: "routed_to_reserve",
     });
   }
-
-  const hasRawDraft = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
-  const lastAnswer = conversationHistory.filter(turn => turn.role === "assistant").at(-1)?.text || "";
-  const isForecastReply = /(?:% chance of rain|feels-like high|don’t have a forecast)/i.test(lastAnswer);
-  const replanningDate = dateOnlyReply && hasRawDraft && !isForecastReply;
 
   if (hasRawDraft && !replanningDate) {
     const rawDraft = sanitizeProposedPlanDraft(body.proposedPlan);
@@ -800,22 +1044,6 @@ export async function POST(req) {
     }
     const forecastPromise = voice === "santa" && destination ? fetchForecast(destination, undefined, 1800) : Promise.resolve({});
     const changesDraft = /\b(swap|move|replace|change|add|remove|reschedule|make|switch|schedule|undo|drop|adjust|revise|edit|skip|include|shift|keep)\b/i.test(message);
-    const weatherSubject = /\b(weather|forecast|rain(?:y|ing)?|temperature|how hot|how cold)\b/i;
-    const dateFollowUp = /^(?:(?:and|what about|how about)\s+)?(?:on\s+)?(?:tomorrow|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)[?!. ]*$/i;
-    const weatherQuestion = !changesDraft && (weatherSubject.test(message) ||
-      (isForecastReply && dateFollowUp.test(message)));
-    if (voice === "santa" && destination && weatherQuestion) {
-      const requested = parsePlannerDates(message, today);
-      const target = resolveTargetDayInTrip(message, rawDraft, today);
-      const dates = requested.explicit && requested.dayCount > 1 ? requested.days :
-        target ? [target] : draftDates;
-      if (dates.every(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)))) {
-        const forecast = await forecastPromise;
-        const reply = forecastAnswer(destination.name, dates, forecast);
-        return okJson({ mode: "clarify", voice, source: "deterministic",
-          reply });
-      }
-    }
     const [candidates, forecast] = await Promise.all([
       gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { point, savedPlaces }),
       forecastPromise,
@@ -829,6 +1057,14 @@ export async function POST(req) {
         rejectedIds: reval.rejectedIds || [],
         errors: reval.errors || [],
       }, 422);
+    }
+
+    if (budgetTurn) {
+      const targetDay = resolveTargetDayInTrip(message, rawDraft, today);
+      const days = reval.draft.days.filter((day) => !targetDay || day.date === targetDay);
+      const dinner = draftDinnerCandidate(days, candidates.filter((place) => place.sourceKind !== "user_saved"), message);
+      return okJson(await answerDinnerBudget({ message, amount: dinnerBudget, city: destination?.name || contextCity,
+        outing, nowMs, today, candidates, dinner }));
     }
 
     const discussion = /^(?:why|what|when|where|how|which|is|are|will|does|do you think|tell me|talk me through)\b/i.test(message);
@@ -977,38 +1213,21 @@ export async function POST(req) {
     });
   }
 
-  let parsed = parsePlannerRequest(message, {
+  const parseRequest = (text) => parsePlannerRequest(text, {
     todayYmd: today,
     activeTrip,
     contextCity,
     seedPlace,
   });
-  if (parsed.clarificationQuestion && recent.length && !activeTrip) {
-    const merged = parsePlannerRequest([...recent, message].join(". "), {
-      todayYmd: today,
-      activeTrip,
-      contextCity,
-      seedPlace,
-    });
-    if (merged.destination && !merged.clarificationQuestion) parsed = merged;
-  }
-
-  if (!hasRawDraft && !activeTrip && conversationHistory.length > 0 && parsed.clarificationQuestion) {
-    const priorUserTexts = conversationHistory
-      .filter((m) => m && m.role === "user")
-      .map((m) => m.text)
-      .filter(Boolean);
-    if (priorUserTexts.length > 0) {
-      const combinedMsg = `${priorUserTexts.join(". ")}. ${message}`.trim();
-      const reParsed = parsePlannerRequest(combinedMsg, {
-        todayYmd: today,
-        activeTrip,
-        contextCity,
-        seedPlace,
-      });
-      if (!reParsed.clarificationQuestion) {
-        parsed = reParsed;
-      }
+  let parsed = applyPlannerOuting(parseRequest(message), outing);
+  if (!santaHost && parsed.clarificationQuestion && !activeTrip) {
+    const priorUserTexts = hasRawDraft ? [] : conversationHistory.filter((turn) => turn.role === "user").map((turn) => turn.text);
+    for (const history of [recent, priorUserTexts]) {
+      if (!history.length) continue;
+      const combined = parseRequest([...history, message].join(". "));
+      if (combined.clarificationQuestion) continue;
+      parsed = combined;
+      break;
     }
   }
 
@@ -1089,7 +1308,7 @@ export async function POST(req) {
     }
   }
 
-  const sameDay = !parsed.edit && sameDayPlannerWindow(parsed, today, nowMs);
+  const sameDay = !parsed.edit && sameDayPlannerWindow({ ...parsed, raw: outing?.dayPart || message }, today, nowMs);
   if (sameDay) {
     const [candidates, dailyForecast] = await Promise.all([
       gatherServerCandidates(parsed, { point, sameDay }),
@@ -1102,7 +1321,9 @@ export async function POST(req) {
   }
 
   // Safe public cache check ONLY when there is no private user trip, raw draft, history, seedPlace, or savedPlaces.
-  const isPublicCacheable = !activeTrip && !hasRawDraft && conversationHistory.length === 0 && !seedPlace && savedPlaces.length === 0;
+  const isPublicCacheable = !activeTrip && !hasRawDraft && !body?.outing && !recent.length
+    && conversationHistory.length === 0 && !seedPlace && savedPlaces.length === 0
+    && outing?.budgetPerPerson == null && outing?.partySize == null;
   const cacheKey = isPublicCacheable
     ? `${voice}:${parsed.destination?.slug || "none"}:${parsed.dates.startDate || ""}:${parsed.dates.endDate || ""}:${message.toLowerCase().replace(/\s+/g, " ").slice(0, 180)}`
     : null;
@@ -1264,6 +1485,9 @@ export async function POST(req) {
     });
   }
 
+  if (outing?.budgetPerPerson != null) {
+    proposedPlan.explanation += ` Your target is ${dinnerDollars(outing.budgetPerPerson)} per person. The total for these stops is still unverified.`;
+  }
   const forecastLean = weatherLean(parsed.forecast, proposedPlan.days.map(day => day.date));
   if (forecastLean?.lean) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
@@ -1292,5 +1516,5 @@ export async function POST(req) {
     writePublicCache(cacheKey, responseBody);
   }
 
-  return jsonNoStore(responseBody);
+  return okJson(responseBody);
 }

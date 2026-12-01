@@ -50,6 +50,15 @@ const readRedirects = (vercelEnv) => JSON.parse(execFileSync(process.execPath, [
 ], { cwd: repoRoot, env: { VERCEL_ENV: vercelEnv }, encoding: "utf8" }));
 const previewRedirects = readRedirects("preview");
 const productionRedirects = readRedirects("production");
+const oldLummusPath = "/places/ChIJ--RbNpK02YgRuBwrQraWUZQ";
+const lummusPath = "/places/lummus-park-miami-beach";
+for (const redirects of [previewRedirects, productionRedirects]) {
+  const oldMatches = redirects.filter((rule) => rule.source === oldLummusPath);
+  if (oldMatches.length !== 1 || oldMatches[0].destination !== lummusPath || oldMatches[0].permanent !== true) {
+    fail("Lummus Park's former URL must redirect directly to the readable canonical in both environments");
+  }
+  if (redirects.some((rule) => rule.source === lummusPath)) fail("Lummus Park's canonical must resolve directly");
+}
 const isVercelHostRedirect = (r) => Array.isArray(r && r.has) && r.has.some((h) => h && h.type === "host" && /vercel/.test(String(h.value)));
 if (previewRedirects.some(isVercelHostRedirect)) fail("PR previews still redirect away from their own deployment");
 if (!productionRedirects.some((r) => isVercelHostRedirect(r) && r.destination === "https://www.gowayfind.com/:path" && r.permanent === true)) fail("production no longer redirects stale *.vercel.app URLs to the canonical domain");

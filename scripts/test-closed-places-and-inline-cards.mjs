@@ -45,6 +45,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { chromium } from "@playwright/test";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { displayHourLines, guideChromeLabel, phoneHref, safeWebsite, websiteHost } from "../lib/placePageFacts.js";
+import { placePath } from "../lib/placePaths.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 register("./lib/placeDataNodeHook.mjs", import.meta.url);
@@ -364,6 +365,7 @@ function extractCardView(place) {
     phoneHref,
     safeWebsite,
     websiteHost,
+    placePath,
   };
   const { PlacePage, PlacesIndexPage } = new Function(
     ...Object.keys(deps),

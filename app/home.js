@@ -376,7 +376,7 @@ const askShareIntent = (o) => {
   // Delegation only: the options (onPlain + onInvite) pass through unchanged.
   import("./components/shareIntentSheet").then(({ askShareIntent: ask }) => ask(o), () => { try { o && o.onPlain && o.onPlain(); } catch (e) {} });
 };
-import { placeKinds } from "../lib/dateInvite";
+import { placeKinds } from "../lib/placeKinds";
 import { isDateRoom } from "../lib/dateRoom.js";
 import { createDetailOpenGate } from "../lib/detailOpenGate.js";
 import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage.js";

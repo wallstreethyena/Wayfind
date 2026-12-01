@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
-import GuideArticleHero from "../../components/GuideArticleHero";
+import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { NyeCardGrid } from "../../components/NewYearsEveListings";
@@ -58,27 +58,31 @@ export default async function Page({ params }) {
     { "@type": "ListItem", position: 3, name: "Spring Break in " + region.label, item: shareUrl },
   ] };
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
-  return <div className={styles.page} data-spring-break-region={region.id}>
-    <CommerceClickBeacon surface={SPRING_BREAK_SURFACE} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
-    <GuideArticleHero title={region.title} description={summary(region, view.cards)} category="Spring break" region={region.label} image={hero}
-      backHref={SPRING_BREAK_HUB_PATH} backLabel="All of Florida" jumpHref="#season-listings" jumpLabel="See spring break events"
-      actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />} />
-    <section id="season-listings" className={styles.section} aria-labelledby="sb-h">
-      <div className={styles.sectionHead}><h2 id="sb-h">Spring break events in {region.place}</h2><span>{view.count} events</span></div>
-      <NyeCardGrid cards={view.cards} surface={SPRING_BREAK_SURFACE} />
-      <p style={{ margin: "12px 0 0", color: "#8b96a3", fontSize: 12.5, lineHeight: 1.5 }}>Dates come from each organizer&rsquo;s own site. Check the event page before you go.</p>
-    </section>
-    <section className={styles.section} aria-labelledby="sb-more">
-      <div className={styles.sectionHead}><h2 id="sb-more">More spring break ideas</h2></div>
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
-        <li><a href={SPRING_BREAK_HUB_PATH} style={LINK}>Spring break across Florida</a></li>
-        {region.id === "sarasota-bradenton" && <li><a href="/guides/sarasota-bradenton-spring-training" style={LINK}>Plan an Orioles or Pirates spring-training day</a></li>}
-        {region.id === "palm-beach" && <li><a href="/guides/jupiter-west-palm-beach-spring-training" style={LINK}>Choose a spring-training ballpark in Palm Beach County</a></li>}
-        {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>Spring break in {r.label}</a></li>)}
-        <li><a href="/florida-events" style={LINK}>Every upcoming Florida event</a></li>
-      </ul>
-    </section>
-  </div>;
+  return <SeasonalEditorialPage title={region.title} summary={summary(region, view.cards)} region={region.label} image={hero}
+    facts={{ when: "March 1 to April 11, 2027", cost: "Varies by event", audience: "Families and spring break visitors" }}
+    backHref={SPRING_BREAK_HUB_PATH} backLabel="All of Florida" jumpHref="#season-listings" jumpLabel="See spring break events"
+    note="Dates come from each organizer's own site. Check the event page before you go. Wayfind may earn a commission when you book through partner links."
+    leading={<>
+      <CommerceClickBeacon surface={SPRING_BREAK_SURFACE} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
+    </>}
+    actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "spring_break_region", region: region.id }} />}>
+    <div data-spring-break-region={region.id}>
+      <section id="season-listings" className={styles.section} aria-labelledby="sb-h">
+        <div className={styles.sectionHead}><h2 id="sb-h">Spring break events in {region.place}</h2><span>{view.count} events</span></div>
+        <NyeCardGrid cards={view.cards} surface={SPRING_BREAK_SURFACE} />
+      </section>
+      <section className={styles.section} aria-labelledby="sb-more">
+        <div className={styles.sectionHead}><h2 id="sb-more">More spring break ideas</h2></div>
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          <li><a href={SPRING_BREAK_HUB_PATH} style={LINK}>Spring break across Florida</a></li>
+          {region.id === "sarasota-bradenton" && <li><a href="/guides/sarasota-bradenton-spring-training" style={LINK}>Plan an Orioles or Pirates spring-training day</a></li>}
+          {region.id === "palm-beach" && <li><a href="/guides/jupiter-west-palm-beach-spring-training" style={LINK}>Choose a spring-training ballpark in Palm Beach County</a></li>}
+          {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>Spring break in {r.label}</a></li>)}
+          <li><a href="/florida-events" style={LINK}>Every upcoming Florida event</a></li>
+        </ul>
+      </section>
+    </div>
+  </SeasonalEditorialPage>;
 }
