@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readAsk, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, qualityOutOfTen, isQuickPick, choosePicks, STATUS_LABEL } from "../lib/plannerRecommend.js";
 import { nearFoodIdentity, nearFoodRow, nearFoodRows } from "../lib/plannerNearFood.js";
+import { sameDaySlots } from "../lib/plannerSameDay.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -143,6 +144,18 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const room = { ...taco, id: "room", name: "Original Flavor 1889", primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], experienceProfile: { facets: ["datenight"] } };
   const got = rankRecommendations([counter, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 18, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
   ok(!got.includes("poke") && got.includes("room"), "a counter is not a date night, the sit-down room is: " + got.join(","));
+}
+
+// ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
+// carries the blanket note "holiday hours may differ"; that note alone must not hide a place on an ordinary day, while
+// the actual holiday still gives no slot.
+{
+  const periods = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ open: { day: d, hour: 11, minute: 0 }, close: { day: d, hour: 22, minute: 0 } }));
+  const place = { id: "pc", name: "Pizza Corner", itemType: "place", lat: 27.4, lng: -82.4, businessStatus: "OPERATIONAL", timezone: "America/New_York",
+    ownedHours: { schema: 1, periods, timezone: "America/New_York", source: "wayfind_editorial_hours", verifiedAt: "2026-11-13T15:00:00.000Z", specialHours: null, specialHoursUncertainty: "holiday_hours_may_differ" } };
+  const tonight = (date) => sameDaySlots(place, { date, earliestMinute: 17 * 60, tonight: true, timeZone: "America/New_York" });
+  eq(tonight("2026-12-01").slice(0, 2), ["5:00 PM", "5:15 PM"], "an ordinary December evening has slots despite the blanket holiday note");
+  eq(tonight("2026-12-25"), [], "Christmas Day still has none: holiday hours are not guessed");
 }
 
 // ---- 6. wiring -------------------------------------------------------------------------------------------
