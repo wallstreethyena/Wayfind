@@ -323,12 +323,9 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // #1188 — the free permanent photo lane's CC credit. Same prop names as
   // RailCard.js; see its JSDoc. Omit for a photo that needs no credit.
   photoAttr = null, photoAttrHref = null,
-  // Stay-card value fix (fix/stay-card-value-copy) — an optional booking CTA
-  // slot rendered INSIDE the card, directly above the Save/Like/Dislike/Share
-  // row. Absent on every surface except EventStayCards, which is the only
-  // caller passing it. A caller that never sets it gets byte-identical output
-  // to before this prop existed.
-  cta = null }) {
+  // Event stays can supply a verified booking action. Event plans can also
+  // supply a detail action for cards without booking and venue-based facts.
+  cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
   const scoredPlace = useCuratedPlace(!cardActionsReadOnly ? place : null) || place;
   const userDistance = usePlaceDistance(place);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
@@ -472,9 +469,12 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
     utcOffset: place.utcOffset != null ? place.utcOffset : place.utcOffsetMinutes,
   });
   const state = status.open === true ? "Open" : status.open === false ? "Closed" : null;
-  const distance = userDistance == null ? null : formatDistanceMiles(userDistance) + " mi";
+  const distance = distanceLabel !== undefined
+    ? distanceLabel
+    : userDistance == null ? null : formatDistanceMiles(userDistance) + " mi";
   const isCuratorPick = scoredPlace._members?.ownerPick === true;
   const facts = [
+    showRating && Number(place.rating) > 0 ? `${Number(place.rating).toFixed(1)}★` : null,
     place.reviews ? compactCount(place.reviews) + " reviews" : null,
     priceLabel(place.priceLevel ?? place.price_level ?? place.priceNum),
     state,
@@ -792,7 +792,11 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
           {/* Stay-card / Reserve CTA lives directly above the Save/Like/Dislike/Share
               row. stopPropagation keeps a tap on the CTA from also opening the
               card's detail sheet. */}
-          {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div> : (ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} /> : null)}
+          {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div>
+            : ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} />
+            : detailActionLabel && cardHref ? (
+              <a className="wf-place-card-book wf-rail-card-cta" href={cardHref} onClick={(e) => { e.stopPropagation(); if (onOpen) { e.preventDefault(); onOpen(place); } }}>{detailActionLabel}</a>
+            ) : null}
           <div className="wf-place-card-actions wf-sheet-card-actions">
             {/* v8.11 (owner, 2026-08-18): DIRECTIONS IS OFF THE CARD FACE —
                 "remove the directions from the place cards; only when the user
