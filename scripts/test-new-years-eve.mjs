@@ -103,6 +103,25 @@ ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
 const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
 ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
 
+const familyRail = nyeThemedRails(m.all).find((rail) => rail.id === "family");
+const familyBrowse = holidayRows.filter((card) => card.family);
+for (const id of ["quantum-countdown-mosi-2026", "brevard-zoo-noon-years-eve-2026"]) {
+  ok(familyRail.cards.some((card) => card.id === id), id + " belongs to the family rail");
+  const card = familyBrowse.find((entry) => entry.id === id);
+  ok(card, id + " also belongs in the Family filter");
+  ok(card.lat === null && card.lng === null, id + " remains list-only without an exact pin");
+}
+const mosi = familyBrowse.find((card) => card.id === "quantum-countdown-mosi-2026");
+const brevard = familyBrowse.find((card) => card.id === "brevard-zoo-noon-years-eve-2026");
+ok(mosi.price?.kind === "note" && mosi.price.text === "$27" && !mosi.isFree, "MOSI shows its published $27 price");
+ok(brevard.price?.kind === "note" && brevard.price.text === "Included with daytime zoo admission" && !brevard.isFree,
+  "Brevard Zoo shows its admission requirement without an invented price");
+ok(familyBrowse.some((card) => card.id === "glazer-downtown-countdown-2026"), "Glazer remains in the Family filter");
+const adultEvent = m.all.find((card) => card.id === "regatta-grove-nye-2026");
+ok(adultEvent?.price === "Ages 21+", "the adult-only control has an explicit age restriction");
+const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["family"], family: true }] });
+ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
+
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
