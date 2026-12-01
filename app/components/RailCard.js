@@ -420,7 +420,7 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
 export default function RailCard({
-  fullFramePhoto = false, photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
+  photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
@@ -559,9 +559,14 @@ export default function RailCard({
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
     ? (placeCardPhotoPosition(place.id, displayedPhoto) || photoPosition) : photoPosition;
-  const shownPhotoStyle = fullFramePhoto
-    ? { objectFit: "contain", objectPosition: "center" }
-    : { objectFit: "cover", objectPosition: shownPhotoPosition };
+  // Owner, 2026-11-30 ("wtf is wrong with these pictures"): a card photo ALWAYS
+  // fills its media slot edge to edge. The old `fullFramePhoto` prop drew the
+  // image with objectFit:contain, so a landscape photo in this tall, narrow
+  // slot shrank to a small centered strip between two empty gray bands, with
+  // the credit floating on the empty band below it. Full-frame display belongs
+  // on the guide page figure, never in a card slot;
+  // scripts/check-card-photo-framing.mjs fails the build if contain returns.
+  const shownPhotoStyle = { objectFit: "cover", objectPosition: shownPhotoPosition };
   if (visitFacts) {
     const photoEvent = usingFallback ? { ...visitFacts, image_is_venue: false, imageIsVenue: false, photoAttr: null, photoAttrHref: null } : visitFacts;
     if (usingFallback) { photoAttr = null; photoAttrHref = null; }
