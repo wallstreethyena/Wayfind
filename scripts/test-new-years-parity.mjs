@@ -2,14 +2,16 @@
 // scripts/test-new-years-parity.mjs — locks the Christmas page features carried
 // onto /new-years-in-florida (owner 2026-12-01: "the new year page needs to look
 // more like the christmas page in functionality"):
-//   1. When to go tabs from each listing's own start time (never a guessed time)
+//   1. When to go tabs from each listing's start or confirmed midnight milestone
 //   2. Remind me facts only for listings with their own /florida-events page
 //   3. Nearest first order that uses only exact pins
 //   4. My New Year's plan: share link, vote key, vote route, middleware guard
 //   5. The host (Santa) on the hub, its button and dock copy
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
-import { nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
+import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
+import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
+import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
 import { christmasPlanKey } from "../lib/christmasPlan.js";
@@ -25,7 +27,7 @@ const read = (rel) => readFileSync(new URL("../" + rel, import.meta.url), "utf8"
 // 1. Part of the day.
 ok(nyeDaypart("09:30") === "day" && nyeDaypart("12:00") === "day" && nyeDaypart("16:59") === "day", "morning and afternoon starts are daytime");
 ok(nyeDaypart("17:00") === "evening" && nyeDaypart("20:59") === "evening", "5 PM to 9 PM is evening");
-ok(nyeDaypart("21:00") === "late" && nyeDaypart("23:30") === "late" && nyeDaypart("00:00") === "late" && nyeDaypart("01:00") === "late", "9 PM on and after midnight is the midnight countdown");
+ok(nyeDaypart("21:00") === "late" && nyeDaypart("23:30") === "late" && nyeDaypart("00:00") === "late" && nyeDaypart("01:00") === "late", "a late start is a fact about entry time");
 ok(nyeDaypart(null) === null && nyeDaypart("") === null && nyeDaypart("TBA") === null && nyeDaypart("25:00") === null, "an unknown or invalid time is never filed under a guessed part of the day");
 
 // 2. Row extras, matched by id (never position).
@@ -45,7 +47,49 @@ ok(!by.b.remind && !by.d.remind && !by.zz.remind, "ticket only and organizer onl
 const past = withNyeRowExtras(rows, cards, { today: "2027-01-02" });
 ok(past.every((r) => !r.remind), "no reminder once the night has passed");
 const counts = nyeDaypartCounts(out);
-ok(counts.all === 5 && counts.day === 1 && counts.evening === 1 && counts.late === 1, "tab counts add up from the rows");
+ok(counts.all === 5 && counts.day === 1 && counts.evening === 1 && counts.late === 0, "late starts without a confirmed midnight milestone don't count in the countdown tab");
+
+const curatedPier = {
+  event_id: "curated-st-pete-pier", slug: "nye-on-the-pier-st-petersburg-2026",
+  event_name: "NYE on the Pier", event_status: "scheduled", start_date: NYE_DATE,
+  end_date: "2027-01-01", start_time: "20:00:00", city: "St. Petersburg", state: "FL",
+  venue: "Spa Beach Park", category: "holiday", subcategory: "nye", source_tier: 2,
+  card_hook: "Fireworks at 9 p.m. and midnight.",
+  is_free: true,
+  official_event_url: "https://stpetepier.org/event/nye-on-the-pier-2/",
+  verification_confidence: "high", link_ok: true, timezone: "America/New_York",
+};
+const tonight = "2026-12-01";
+const modelOptions = { now: new Date("2026-12-01T17:00:00Z") };
+const displayedRows = (curated) => {
+  const model = nyeModel(curated, tonight, modelOptions);
+  return withNyeRowExtras(nyeHolidayTicketRows(model), model.all, { today: tonight });
+};
+const fallbackRows = displayedRows([]);
+const pier = fallbackRows.find((r) => r.id === "st-pete-pier-nye-2026");
+const riverwalk = fallbackRows.find((r) => r.id === "tampa-riverwalk-nye-2026");
+const party = fallbackRows.find((r) => r.id === "tm_vvG1VZ_fhrT2GZ");
+const noon = fallbackRows.find((r) => r.id === "quantum-countdown-mosi-2026");
+const mergedRows = displayedRows([curatedPier]);
+const curated = mergedRows.find((r) => r.id === curatedPier.event_id);
+const tampaBay = fallbackRows.filter((r) => r.regionId === "tampa-bay");
+ok(pier?.time === "20:00" && /8pm/.test(pier.when) && matchesNyeWhen(pier, "evening") && matchesNyeWhen(pier, "late"),
+  "the Pier still shows its 8 p.m. start and its main show qualifies for the shared midnight tab");
+ok(riverwalk?.time === null && /Midnight fireworks/.test(riverwalk.when) && matchesNyeWhen(riverwalk, "late"),
+  "Tampa's public fireworks qualify without copying the VIP start into the listing");
+ok(party?.time === "21:00" && matchesNyeWhen(party, "") && !matchesNyeWhen(party, "late"),
+  "Two Friends starts at 9 p.m. but has no organizer-confirmed midnight countdown");
+ok(noon?.time === "10:00" && matchesNyeWhen(noon, "day") && !matchesNyeWhen(noon, "late"),
+  "the MOSI noon countdown belongs to daytime only");
+ok(curated?.time === "20:00" && matchesNyeWhen(curated, "late")
+  && curated.remind?.start_time === "20:00" && curated.remind?.start_date === NYE_DATE
+  && !mergedRows.some((r) => r.id === pier.id),
+  "the curated Pier inherits verified midnight evidence while using the original start and date for its reminder");
+ok(nyeDaypartCounts(tampaBay).late === tampaBay.filter((r) => matchesNyeWhen(r, "late")).length
+  && nyeDaypartCounts(tampaBay).late >= 2,
+  "the scoped tab count is the number of matching rows");
+ok(!matchesNyeWhen({ name: "Midnight Countdown", time: "00:00", daypart: "late" }, "late"),
+  "a title or clock value alone cannot stand in for an explicitly confirmed midnight milestone");
 
 // 3. Nearest first.
 const near = [
