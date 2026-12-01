@@ -12,6 +12,8 @@ import {
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
+import { NYE_CARD_PHOTOS } from "../lib/newYearsEvePhotoAssets.js";
+import { nyeCardPhoto } from "../lib/newYearsEvePhotos.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -100,6 +102,20 @@ const picks = nyeHolidayFeatured(holidayRows);
 ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
   && picks.every((card) => card.cta.kind === "affiliate" && !card.isFree),
   "featured offers are exact ticketed events across multiple Florida areas");
+ok(picks.every((card) => card.photos.length > 0), "every featured ticket has a reviewed photo");
+const stPetePhoto = nyeCardPhoto({ id: "nye-on-the-pier-st-petersburg-2026", editionPickId: "st-pete-pier-nye-2026" });
+ok(stPetePhoto?.context === "venue" && /Spa Beach/.test(stPetePhoto.alt), "the curated St. Pete Pier listing keeps the reviewed Spa Beach photo");
+const skatePhoto = nyeCardPhoto({ id: "skateworld-tampa-noon-years-eve-2026", rails: ["family"] });
+ok(skatePhoto?.context === "illustration" && /roller skates/.test(skatePhoto.alt), "the skating countdown uses a disclosed skating illustration");
+ok(nyeCardPhoto({ id: "unmatched-food-event", kind: "event" }) === null, "unclassified events do not inherit a random photo");
+for (const photo of Object.values(NYE_CARD_PHOTOS)) {
+  ok(photo.credit && /^https:\/\//.test(photo.creditHref) && /^https:\/\//.test(photo.licenseUrl)
+    && photo.width >= 900 && photo.height >= 700,
+    photo.src + " has a source, license and full-size image");
+  if (photo.src.startsWith("/events/nye-2026/")) {
+    ok(existsSync(new URL("../public" + photo.src, import.meta.url)), photo.src + " exists locally");
+  }
+}
 const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
 ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
 

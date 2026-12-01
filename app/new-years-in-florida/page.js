@@ -88,6 +88,7 @@ export default async function Page() {
   const year = model.year ?? siteTodayParts().y;
   const title = titleFor(year);
   const rows = nyeHolidayTicketRows(model, { curatedRows: model.curatedRows });
+  const photosById = new Map(rows.map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
   const rails = nyeThemedRails(model.all);
   const free = rows.filter((row) => row.isFree).length;
@@ -129,7 +130,7 @@ export default async function Page() {
               <ul>{regionLinks.map((region) => <li key={region.id}><a href={region.path}>{region.label}</a></li>)}</ul>
             </nav>
           ) : null}
-          <NewYearsEveRails rails={rails} />
+          <NewYearsEveRails rails={rails} photosById={photosById} />
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
             <ul>

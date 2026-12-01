@@ -139,6 +139,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               alt={photo.alt}
               width={photo.width}
               height={photo.height}
+              style={photo.position ? { objectPosition: photo.position } : undefined}
               sizes="(min-width: 720px) 470px, 100vw"
               loading={i === 0 && priority ? "eager" : "lazy"}
               fallbackClassName="xm-ph"
@@ -147,6 +148,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               onLoaded={() => onPhotoState?.(photo.src, true)}
             />
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
+            {photo.context === "archive" ? <span className="xm-photo-context">Archive photo</span> : null}
             {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
             {photo.credit ? (
               <p className="xm-credit">
