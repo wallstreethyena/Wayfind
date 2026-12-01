@@ -757,8 +757,8 @@ export default function WayfindPlannerSheet() {
     }
     // A request for restaurant picks ("one place for dinner", "best brunch?") gets exactly the picks asked for,
     // from the server, which knows the city, the time, the weather and who is open now. Booking stays one tap away.
-    const foodPicksRequest = routed.kind === "find_food" && readAsk(routed.text || text).kind === "picks";
-    if (!ticketRequest && (routed.kind === "reserve" || (routed.kind === "find_food" && !foodPicksRequest))) {
+    const findTablesRequest = routed.kind === "find_food" && readAsk(routed.text || text).kind !== "picks";
+    if (!ticketRequest && (routed.kind === "reserve" || findTablesRequest)) {
       setDraft("");
       routeToReserve(text, routed, { showUser: true, voice: effVoice });
       return;
@@ -768,7 +768,7 @@ export default function WayfindPlannerSheet() {
       selectedReserveRef.current = false;
     }
     santaDiscoveryRef.current = null;
-    if (!ticketRequest && effVoice === "santa" && foodPicksRequest) {
+    if (!ticketRequest && effVoice === "santa" && routed.kind === "find_food" && !findTablesRequest) {
       santaDiscoveryRef.current = {
         area: areaFor(text),
         intent: mergeSantaReserveDetails(null, routed.details, text, siteTodayStr()),

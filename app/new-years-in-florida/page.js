@@ -4,6 +4,11 @@ import GuideArticleHero from "../components/GuideArticleHero";
 import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import NewYearsEveListings from "../components/NewYearsEveListings";
+import NewYearsEveRails from "../components/NewYearsEveRails";
+import { WF_PLACE_CARD_CSS } from "../components/css";
+import { styleHtml } from "../../lib/styleHtml.js";
+import { nyeThemedRails } from "../../lib/newYearsEveRails.js";
+import { siteTodayParts } from "../../lib/siteTime.js";
 import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
 import { seasonalSearchHub } from "../../lib/seasonalSearch";
 import { nyePageModel } from "../../lib/newYearsEveData";
@@ -20,51 +25,62 @@ export const dynamic = "force-dynamic";
 const URL_ = SITE_URL + NYE_HUB_PATH;
 // The query people type ("new years eve florida 2026") leads; no counts in
 // the title, because a cached title would go stale.
-const title = "New Year's Eve in Florida 2026: Fireworks, Countdowns and Parties";
-const description = "Plan New Year's Eve 2026 in Florida: free fireworks, family countdowns and ticketed parties in Tampa Bay, Orlando, Miami, Jacksonville and the Panhandle, with start times and locations.";
-// Our own share card, titled for this page (the same /api/og card the hub always used).
-const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
+const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countdowns and Parties`;
+const description = "Plan New Year's Eve in Florida. Find free fireworks, family countdowns and ticketed parties by category and area.";
 
-export const metadata = {
-  title: title + " | Wayfind",
-  description,
-  alternates: { canonical: URL_ },
-  robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
-  openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [{ url: OG_URL, width: 1200, height: 630, alt: title }] },
-  twitter: { card: "summary_large_image", title, description, images: [OG_URL] },
-};
+export function generateMetadata() {
+  const title = titleFor(siteTodayParts().y);
+  const image = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
+  return {
+    title: title + " | Wayfind",
+    description,
+    alternates: { canonical: URL_ },
+    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
+    openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [{ url: image, width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 const LINK = { color: "#fde68a", display: "inline-flex", alignItems: "center", minHeight: 44 };
 
 export default async function Page() {
   const model = await nyePageModel();
+  const title = titleFor(model.year);
+  const rails = nyeThemedRails(model.all);
   const hub = seasonalSearchHub("new-years-in-florida");
   const hero = guideContextPhoto("new-years-in-florida", { name: title }, hub, { topic: "newyear" });
   const free = model.all.filter((c) => c.price === "Free").length;
   const areas = model.regions.filter((r) => r.count > 0).length + (model.elsewhere.length ? 1 : 0);
-  const itemList = nyeItemListSchema(model.all, { siteUrl: SITE_URL, name: "New Year's Eve 2026 events in Florida", url: URL_ });
+  const itemList = nyeItemListSchema(model.all, { siteUrl: SITE_URL, name: title, url: URL_ });
   return <>
+    <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS + `
+      .wf-nye-topics{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}
+      .wf-nye-topics a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #443821;border-radius:999px;color:#fde68a;font-size:13px;text-decoration:none}
+      .wf-nye-topics a:hover,.wf-nye-topics a:focus-visible{border-color:#fde68a}
+      .wf-nye-rail{margin:0 0 28px;scroll-margin-top:24px;min-width:0}
+    `)} />
     {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
     <div className={styles.page} data-nye-hub="" style={{ paddingBottom: 0 }}>
       <GuideArticleHero title={title} description={hub.intro} category="New Year's Eve" region="Florida" image={hero}
-        backHref="/" backLabel="Wayfind" jumpHref="#nye-listings" jumpLabel="See Dec 31 plans"
+        backHref="/" backLabel="Wayfind" jumpHref={rails.length ? "#nye-rails" : model.all.length ? "#nye-listings" : undefined} jumpLabel="See Dec 31 plans"
         actions={<ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: "nye_hub" }} />}>
         {model.all.length ? <p style={{ margin: 0, color: "#f3e7c4", fontSize: 15, lineHeight: 1.5 }}>
-          New Year&rsquo;s Eve is Thursday, Dec 31, 2026. {model.all.length} plans across {areas} parts of Florida{free ? `, ${free} of them free` : ""}. Pick your area below.
+          Find {model.all.length} New Year&rsquo;s Eve plans across {areas} parts of Florida{free ? `, ${free} of them free` : ""}.
         </p> : null}
       </GuideArticleHero>
-      <NewYearsEveListings model={model} />
+      <NewYearsEveRails rails={rails} />
+      {model.all.length ? <NewYearsEveListings model={model} /> : <p>New Year&rsquo;s Eve listings will appear here as organizers confirm their plans.</p>}
       <section className={styles.section} aria-labelledby="nye-more">
         <div className={styles.sectionHead}><h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2></div>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
-          <li><a href="/guides/florida-new-years-eve-2026" style={LINK}>Florida New Year&rsquo;s Eve 2026 guide: early countdowns for kids and the best fireworks</a></li>
+          {model.year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026" style={LINK}>Florida New Year&rsquo;s Eve 2026 guide: early countdowns for kids and the best fireworks</a></li> : null}
           {model.regions.filter((r) => r.blog).map((r) => <li key={r.id}><a href={r.blog.href} style={LINK}>{r.blog.label}</a></li>)}
           <li><a href="/christmas-in-florida" style={LINK}>Christmas in Florida: light shows that run past New Year&rsquo;s</a></li>
-          <li><a href="/valentines-day-in-florida" style={LINK}>Valentine&rsquo;s Day 2027 in Florida: sunset cruises, date ideas and events</a></li>
-          <li><a href="/spring-break-in-florida" style={LINK}>Spring break 2027 in Florida: festivals and events in March</a></li>
+          <li><a href="/valentines-day-in-florida" style={LINK}>Valentine&rsquo;s Day in Florida: sunset cruises, date ideas and events</a></li>
+          <li><a href="/spring-break-in-florida" style={LINK}>Spring break in Florida: festivals and events in March</a></li>
         </ul>
       </section>
     </div>
-    <SeasonalSearchHub slug="new-years-in-florida" seoOnly />
+    {model.year === 2026 ? <SeasonalSearchHub slug="new-years-in-florida" seoOnly /> : null}
   </>;
 }

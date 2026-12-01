@@ -180,8 +180,8 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
 {
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
   ok(/const routed = classifySantaMessage\(text,/.test(sheet) &&
-    /const foodPicksRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind === "picks";/.test(sheet) &&
-    /routed\.kind === "reserve" \|\| \(routed\.kind === "find_food" && !foodPicksRequest\)[\s\S]{0,100}routeToReserve\(text, routed, \{ showUser: true, voice: effVoice \}\)/.test(sheet),
+    /const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks";/.test(sheet) &&
+    /routed\.kind === "reserve" \|\| findTablesRequest[\s\S]{0,100}routeToReserve\(text, routed, \{ showUser: true, voice: effVoice \}\)/.test(sheet),
     "every typed turn goes through the one reader; tables go to Reserve before the planner, and a request for restaurant picks gets exactly the picks asked for (owner 2026-11-28)");
   ok(/data\.mode === "reserve"[\s\S]{0,200}routeToReserve\(/.test(sheet), "a server-side \"reserve\" answer joins the same booking");
   ok(/<ReserveConcierge[\s\S]{0,120}\bthread\b[\s\S]{0,120}controlRef=\{conciergeRef\}[\s\S]{0,80}onSnapshot=\{onReserveSnapshot\}/.test(sheet), "the existing concierge is mounted in thread mode, once");
