@@ -78,7 +78,8 @@ ok(/className="wfp-chip"/.test('<button className="wfp-chip">x</button>'), "posi
 ok(/<b>iMessage<\/b>/.test(sheet), "the thread stamp reads iMessage / Today, like the reference");
 ok(/className="wfp-plan" data-wf-proposed-plan="1"/.test(sheet) && /stopEmoji\(stop, host\)/.test(sheet),
   "the plan is one gray text bubble with an emoji bullet per real stop");
-ok(/placeholder="iMessage"/.test(sheet), "the input is the iMessage pill");
+ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{santaHost \? "Message Santa" : "iMessage"\}/.test(sheet),
+  "the pill names Santa when he hosts the chat and keeps the existing placeholder for other hosts");
 ok(/className="wfp-send" aria-label="Send"/.test(sheet) && /M12 19V5M5 12l7-7 7 7/.test(sheet), "send is a round up arrow");
 ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
 

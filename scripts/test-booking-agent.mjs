@@ -596,7 +596,7 @@ const confirmed = { html: html("confirmation.html") };
   const [r1, r2] = await Promise.all([go(store, slowBrowser), go(store, slowBrowser)]);
   ok(launches === 1 && ((r1.out.ran && !r2.out.ran) || (!r1.out.ran && r2.out.ran)), "concurrent worker claims launch only 1 browser");
 
-  // unknown_after_submit exposes checkUrl while preserving handoffUrl === null
+  // An uncertain submission offers no link that opens a fresh checkout.
   const uStore = createMemoryStore({ status: "on" });
   const uRun = await seedRun(uStore);
   await uStore.updateRun(uRun.id, { status: "opening" }, { expect: "queued" });
@@ -612,7 +612,7 @@ const confirmed = { html: html("confirmation.html") };
   });
   const uRes = await uHandlers.status(new Request(ORIGIN + "/api/reserve/agent/status?id=" + uRun.id, { headers: { origin: ORIGIN } }));
   const uJson = await uRes.json();
-  ok(uRes.status === 200 && uJson.run.handoffUrl === null && typeof uJson.run.checkUrl === "string" && uJson.run.checkUrl.includes("/api/reserve/go"), "unknown_after_submit provides checkUrl and keeps handoffUrl null");
+  ok(uRes.status === 200 && uJson.run.handoffUrl === null && uJson.run.checkUrl === null, "unknown_after_submit provides no new checkout link");
 }
 
 // ---- Defect 4: missing profile, missing/wrong restaurant on confirmation, seating choice refusal ----

@@ -82,11 +82,13 @@ const NEAR_TAMPA = { lat: 27.96, lng: -82.45, loc: "Ybor City", ts: NOW - 60_000
   ok(/area\.source === "unknown"[\s\S]{0,260}awaitingAreaRef\.current = intent;[\s\S]{0,80}text: p\.askCity/.test(sheet), "unknown area: Santa asks for the city and holds the request");
   ok(/role: "picks", k: Date\.now\(\), intent, area \}/.test(sheet), "known area: the picks entry carries the resolved area");
   ok(/if \(area && area\.source !== "unknown"\) \{\s*pendingPicksRef\.current = \{[^}]*\}, area \};/.test(sheet), "reserve picks are queued only with a known area");
-  ok(/if \(awaitingAreaRef\.current\) \{[\s\S]{0,900}area\.source === "message_city"[\s\S]{0,300}role: "picks", k: Date\.now\(\), intent: held, area \}/.test(sheet), "the city answer to Santa's question shows picks for that city (not a new trip)");
+  ok(/if \(!ticketRequest && awaitingAreaRef\.current\) \{[\s\S]{0,900}area\.source === "message_city"[\s\S]{0,300}role: "picks", k: Date\.now\(\), intent: held, area \}/.test(sheet), "the city answer to the restaurant search shows restaurant picks in that city");
   ok(/answer\.kind === "none" && !TRIP_WORDS\.test\(text\) && text\.split\(\/\\s\+\/\)\.length <= 5 \? parsePlannerCity\(text\)/.test(sheet), "only a short city answer counts; 'Plan my Tampa weekend' stays a trip request");
   const { TRIP_WORDS } = await import("../lib/santaIntent.js");
   ok(TRIP_WORDS.test("Plan my Tampa weekend") && !TRIP_WORDS.test("Tampa") && !TRIP_WORDS.test("in St. Pete please"), "trip words split a trip request from a city answer");
-  ok(sheet.indexOf("if (awaitingAreaRef.current) {") > -1 && sheet.indexOf("if (awaitingAreaRef.current) {") < sheet.indexOf("const routed = classifySantaMessage(text, {"), "the city answer is handled before the dispatcher");
+  const ticketArea = sheet.indexOf("const pendingTicketSearch = pendingTicketSearchRef.current;");
+  const restaurantArea = sheet.indexOf("if (!ticketRequest && awaitingAreaRef.current) {");
+  ok(ticketArea >= 0 && restaurantArea > ticketArea && restaurantArea < sheet.indexOf("const routed = classifySantaMessage(text, {"), "ticket and restaurant city answers are handled before the dispatcher");
   ok(/<ReservePicks key=\{m\.k\} intent=\{m\.intent\} area=\{m\.area \|\| null\}/.test(sheet) && !/<ReservePicks key=\{m\.k\}[^>]*point=\{readStoredPoint\(\)\}/.test(sheet), "thread picks search the resolved area, never the raw stored point");
   const picks = read("app/components/ReservePicks.js");
   ok(/const where = area && Number\.isFinite\(area\.lat\) && Number\.isFinite\(area\.lng\) \? area : point;/.test(picks) && /body\.lat = where\.lat; body\.lng = where\.lng;/.test(picks), "ReservePicks posts the area's coordinates");

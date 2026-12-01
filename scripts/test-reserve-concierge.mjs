@@ -361,6 +361,10 @@ const bookBody = (o) => ({ placeId: KITCHEN, partySize: 4, date: "2026-11-12", t
   const h = harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn });
   const r = await say(h, "Book Ulele on November 20 at 7 for four");
   ok(r.body.card?.type === "agent_offer" && r.body.card.handoff?.type === "handoff" && r.body.card.consentVersion === "agent-consent-v1", "H: agent offer keeps the handoff card beside it: " + JSON.stringify(r.body.card));
+  const signedOut = await say(harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn }), "Book Ulele on November 20 at 7 for four", { anon: true });
+  const firstTime = await say(harness({ env: envOn, extra: ai(modelJson), agentSite: siteOn, profile: null }), "Book Ulele on November 20 at 7 for four");
+  ok(r.body.card.setup === null && signedOut.body.card?.setup === "signin" && firstTime.body.card?.setup === "profile", "H: booking help has the same sign-in and profile requirements as the start endpoint");
+  ok(signedOut.body.card?.handoff?.url === r.body.card?.handoff?.url && firstTime.body.card?.handoff?.url === r.body.card?.handoff?.url, "H: sign-in and setup leave the exact OpenTable handoff available");
   ok(/\/api\/reserve\/go\?/.test(r.body.card?.handoff?.url || "") && !/booked|available/i.test(r.body.say), "H: the handoff URL is still ours and the sentence does not say booked");
   const sent = bodies.join("\n");
   for (const secret of ["Zebediah", "Quillfeather", "9415550177", "zeb.quill", "example.com", USER]) ok(!sent.includes(secret), `H: the model request never contains ${secret}`);

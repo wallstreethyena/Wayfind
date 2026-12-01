@@ -24,6 +24,12 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
             {meta ? <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2, overflowWrap: "anywhere" }}>{meta}</div> : null}
             {p.statusLabel ? <div style={{ fontSize: 12.5, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 4 }}>{p.statusLabel}</div> : null}
             {p.take ? <div style={{ fontSize: 13, color: C.light, marginTop: 4, lineHeight: 1.4 }}>{p.take}</div> : null}
+            {p.cta ? (
+              <a href={p.cta.href} rel={p.cta.rel} target="_blank" aria-label={`${p.cta.label}: ${p.name}`}
+                style={{ marginTop: 4, display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800 }}>
+                {p.cta.label}
+              </a>
+            ) : null}
             {p.isFood && onBook ? (
               <button type="button" data-wf-rec-book={p.id} disabled={disabled} onClick={() => onBook({ placeId: p.id, name: p.name })}
                 style={{ marginTop: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.text, borderRadius: 999, padding: "6px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 32 }}>
