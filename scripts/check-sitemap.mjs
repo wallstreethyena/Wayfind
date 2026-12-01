@@ -25,6 +25,7 @@ import assert from "node:assert/strict";
 import { atlasContentUpdated, listPublishReadyAtlasIds, unionIndexedAndAtlasIds } from "../lib/atlasPlaceAllowlist.js";
 import { listGuidePlaceIds } from "../lib/guidePlaceIndex.js";
 import { STANDALONE_GUIDE_INDEX } from "../lib/guideDedicatedRoutes.js";
+import { placeIdForSegment, placePath } from "../lib/placePaths.js";
 
 let pass = 0;
 const fail = (m) => { console.error("check-sitemap: FAIL — " + m); process.exit(1); };
@@ -55,7 +56,13 @@ ok(!sm.includes('"/map"'), "/map hub stays out while it is a thin noindex GoScre
 ok(!sm.includes('"/coupons"'), "/coupons hub stays out while it is a thin noindex GoScreen page (do not invent deals)");
 ok(sm.includes("EVENT_WINDOWS") && sm.includes("/events/${c}/${w}"),
   "durable event window lists remain the events product in the sitemap");
-ok(sm.includes("/places/"), "durable place pages stay in the sitemap (the real /p/ content)");
+ok(/placeIds\.map\(\(id\) => \{\s*const row = \{ url: SITE_URL \+ placePath\(id\) \};/.test(sm),
+  "the sitemap builds detail URLs for eligible place IDs using the public canonical path");
+const lummusId = "ChIJ--RbNpK02YgRuBwrQraWUZQ";
+assert.equal(placePath(lummusId), "/places/lummus-park-miami-beach");
+assert.equal(placeIdForSegment("lummus-park-miami-beach"), lummusId);
+assert.equal(placePath("ChIJ_nonPilot"), "/places/ChIJ_nonPilot");
+assert.equal(placeIdForSegment("unrecognized-place"), "unrecognized-place");
 
 // Atlas publish-ready allowlist size — unrelated to eligibility filtering,
 // this is the raw card count (data/atlas/editorial-cards.json).

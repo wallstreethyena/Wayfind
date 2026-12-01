@@ -1,4 +1,5 @@
 import SeasonalSearchNav from "../../components/SeasonalSearchNav";
+import { placePath } from "../../../lib/placePaths.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
 import GuideVisitPlan, { guideVisitPlan } from "../../components/GuideVisitPlan";
 import { haversineMiles } from "../../../lib/mapLocationTruth.js";
@@ -902,7 +903,7 @@ export default async function GuidePage({ params }) {
   const pickLinks = [];
   const pickUrls = new Set();
   shippingPicks.forEach(({ pick }, i) => {
-    const url = pick.placeId ? SITE_URL + "/places/" + encodeURIComponent(pick.placeId) : pick.eventSlug ? SITE_URL + "/florida-events/" + encodeURIComponent(pick.eventSlug) : guideUrl + "#pick-" + (i + 1);
+    const url = pick.placeId ? SITE_URL + placePath(pick.placeId) : pick.eventSlug ? SITE_URL + "/florida-events/" + encodeURIComponent(pick.eventSlug) : guideUrl + "#pick-" + (i + 1);
     if (pickUrls.has(url)) return;
     pickUrls.add(url);
     pickLinks.push({ name: pick.name, url });
