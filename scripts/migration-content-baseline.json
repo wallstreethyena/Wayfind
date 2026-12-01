@@ -498,5 +498,15 @@
     "kind": "comments-or-whitespace-only",
     "reason": "Production ran this statement on 2026-11-13T10:55:10Z without its 28-line header comment and without a final newline. Verified 2026-11-14: the production text (read back from supabase_migrations.schema_migrations, hash 7b9a23b6) equals this file with the header comment removed and the trailing newline dropped, byte for byte.",
     "reviewed_by": "claude.exe (Wayfind lane), 2026-11-14 canary repair for PR #2490"
+  },
+  {
+    "version": "20261123150000",
+    "name": "wf_inventory_postal_city_seo_places",
+    "file": "20261123150000_wf_inventory_postal_city_seo_places.sql",
+    "ledger_sha256": "8a4b0b31017977a7a8e51c0e11cafebadbe46908f7eb69a646e06d3517bf8e78",
+    "file_sha256": "76bb06be40e60f62b74bd36ddc483ae0d6301879d2cf3534929460bfdebc17dd",
+    "kind": "statement-text-differs",
+    "reason": "Applied 2026-11-25 through apply_migration, which runs in its own transaction, so the ledger stored the two UPDATEs and the DO assertion without the review header and without the begin/commit wrapper. Verified 2026-12-01 by reading supabase_migrations.schema_migrations: that statement equals the committed file from its first update through end $$, byte for byte. The file is unchanged so its existing apply receipt still matches.",
+    "reviewed_by": "cursor (Wayfind lane), canary run 469 on 2026-12-01; production SQL read via schema_migrations, read-only"
   }
 ]
