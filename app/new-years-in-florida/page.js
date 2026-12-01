@@ -1,7 +1,8 @@
 import { SITE_URL } from "../../lib/site";
+import { NORMAL_MARK } from "../../lib/seasonalBrand";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
-import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
+import { styleHtml } from "../../lib/styleHtml";
 import { nyePageModel } from "../../lib/newYearsEveData";
 import { NYE_HUB_PATH, NYE_SURFACE, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
@@ -10,8 +11,8 @@ import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import { TicketCard, TicketCardStyles } from "../components/ChristmasTicketCard";
 import NewYearsHolidayBrowse from "../components/NewYearsHolidayBrowse";
 import NewYearsEveRails from "../components/NewYearsEveRails";
+import { WF_PLACE_CARD_CSS } from "../components/css";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
-import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
 import ShareButton from "../components/ShareButton";
 import styles from "./experience.module.css";
 import theme from "./theme.module.css";
@@ -49,6 +50,21 @@ export function generateMetadata() {
   };
 }
 
+function NewYearsHeader() {
+  return (
+    <header className={styles.header}>
+      <a href="/" className={styles.brand} aria-label="Wayfind home">
+        <picture>
+          <source type="image/avif" srcSet={NORMAL_MARK.avif} />
+          <source type="image/webp" srcSet={NORMAL_MARK.webp} />
+          <img src={NORMAL_MARK.png} width={NORMAL_MARK.width} height={NORMAL_MARK.height} alt="Wayfind" />
+        </picture>
+      </a>
+      <a className={styles.home} href="/">Go to Wayfind <span aria-hidden="true">→</span></a>
+    </header>
+  );
+}
+
 function FeaturedTickets({ rows }) {
   if (!rows.length) return null;
   return (
@@ -71,8 +87,6 @@ export default async function Page() {
   const model = await nyePageModel({ includeCuratedRows: true });
   const year = model.year ?? siteTodayParts().y;
   const title = titleFor(year);
-  const heading = `New Year's Eve in Florida ${year}`;
-  const hero = guideContextPhoto("new-years-in-florida", { name: title }, { title, region: "Florida" }, { topic: "fireworks" });
   const rows = nyeHolidayTicketRows(model, { curatedRows: model.curatedRows });
   const featured = nyeHolidayFeatured(rows);
   const rails = nyeThemedRails(model.all);
@@ -84,27 +98,25 @@ export default async function Page() {
   const itemList = nyeItemListSchema(model.all.slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: URL_ });
 
   return (
-    <SeasonalEditorialPage
-      title={heading}
-      region="Florida"
-      image={hero}
-      facts={{ when: `December 31, ${year}`, cost: "Prices vary by plan", audience: "Families and adults planning New Year's Eve in Florida" }}
-      summary="Fireworks, early family countdowns and parties across Florida on December 31."
-      jumpHref="#nye-listings"
-      jumpLabel="Browse New Year's Eve plans"
-      actions={<ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: NYE_SURFACE }} />}
-      leading={<>
-        <TicketCardStyles />
-        {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
-        <CommerceClickBeacon surface={NYE_SURFACE} />
-      </>}
-    >
-      <div className={theme.page} data-nye-hub="" data-wf-own-theme="">
-        <div className={theme.sky} aria-hidden="true">
-          <span className={theme.sparkles} />
-          {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
-        </div>
-        <div className={`${theme.content} ${styles.frame}`}>
+    <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
+      <TicketCardStyles />
+      {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
+      {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
+      <CommerceClickBeacon surface={NYE_SURFACE} />
+      <div className={theme.sky} aria-hidden="true">
+        <span className={theme.sparkles} />
+        {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
+      </div>
+      <div className={theme.content}>
+        <div className={styles.frame}>
+          <NewYearsHeader />
+          <div className={styles.intro}>
+            <div>
+              <h1>New Year&rsquo;s Eve in Florida {year}</h1>
+              <p>Fireworks, early family countdowns and parties across Florida on December 31.</p>
+            </div>
+            <ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: NYE_SURFACE }} />
+          </div>
           <FeaturedTickets rows={featured} />
           <div className={styles.browseIntro}>
             {rows.length ? <p>{rows.length} {rows.length === 1 ? "plan" : "plans"}{free ? ` · ${free} free` : ""}. Times are local.</p> : null}
@@ -129,8 +141,8 @@ export default async function Page() {
             </ul>
           </section>
         </div>
+        {year === 2026 ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} className={styles.guide} seoOnly /> : null}
       </div>
-      {year === 2026 ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} seoOnly /> : null}
-    </SeasonalEditorialPage>
+    </main>
   );
 }
