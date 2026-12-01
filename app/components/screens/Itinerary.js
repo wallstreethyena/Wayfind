@@ -19,7 +19,7 @@ import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement";
 import { COVERED_CITIES } from "../../../lib/landingCities";
 import { cardComplete, searchEditorialCard } from "../../../lib/score";
 import { openShareFlow } from "../../../lib/shareFlow";
-import { placeKinds } from "../../../lib/dateInvite";
+import { placeKinds } from "../../../lib/placeKinds";
 import dynamic from "next/dynamic";
 const PublishGuideButton = dynamic(() => import("../PublishGuideButton"), { ssr: false, loading: () => null });
 const Trips = { ...TripCore, ...TripDays };
