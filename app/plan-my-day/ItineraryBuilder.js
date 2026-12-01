@@ -200,16 +200,24 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   const entrySource = useRef(null);
   useEffect(() => {
     if (entrySource.current) return;
-    entrySource.current = new URLSearchParams(window.location.search).get("from") === "trips" ? "your_trips" : "other";
+    const from = new URLSearchParams(window.location.search).get("from");
+    entrySource.current = from === "trips" ? "your_trips" : from === "city" ? "city_guide" : "other";
     track("itinerary_builder_opened", { entry_source: entrySource.current });
   }, []);
 
   useEffect(() => { const saved = readStore(); if (saved) setState(saved); }, []);
   useEffect(() => {
     const p = readPrefs();
+    const query = new URLSearchParams(window.location.search);
+    const guideArea = query.get("from") === "city" && areas.find((a) => a.slug === query.get("area"));
+    if (guideArea) {
+      setMode("picks");
+      setArea(guideArea.slug);
+    } else if (p) {
+      if (p.mode === "picks" || p.mode === "notes") setMode(p.mode);
+      if (areas.some((a) => a.slug === p.area)) setArea(p.area);
+    }
     if (!p) return;
-    if (p.mode === "picks" || p.mode === "notes") setMode(p.mode);
-    if (typeof p.area === "string" && areas.some((a) => a.slug === p.area)) setArea(p.area);
     if (typeof p.when === "string" && whens.some((w) => w.id === p.when)) setWhen(p.when);
     if (typeof p.vibe === "string" && vibes.some((v) => v.id === p.vibe)) setVibe(p.vibe);
     if (typeof p.notes === "string") setNotes(p.notes.slice(0, 1200));
@@ -226,13 +234,14 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       const d = await r.json().catch(() => null);
       if (!d || !d.ok) {
         if (mode === "notes" && d?.code === "NEED_CITY") setNotesArea("");
-        setError(d?.message || "Something went wrong. Try again.");
+        const message = d?.message || "Something went wrong. Try again.";
+        setError(d?.excluded?.length ? `${message} Left out to match your preferences: ${d.excluded.join(", ")}.` : message);
         return;
       }
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
-      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
+      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], excluded: d.excluded || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
       try {
         const days = d.itinerary && Array.isArray(d.itinerary.days) ? d.itinerary.days : [];
         track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0), entry_source: entrySource.current });
@@ -275,7 +284,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
     setSaveResult({ plan: it, status: "saved" });
     setState(cur => cur?.itinerary === it ? { ...cur, savedOnce: true } : cur);
     if (result.created && !state.savedOnce) {
-      const entrySource = ["your_trips", "other"].includes(state.entrySource) ? state.entrySource : "unknown";
+      const entrySource = ["your_trips", "city_guide", "other"].includes(state.entrySource) ? state.entrySource : "unknown";
       track("itinerary_saved_to_trips", { entry_source: entrySource });
     }
   };
@@ -348,6 +357,9 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
           {state.unmatched && state.unmatched.length ? (
             <p style={{ color: T.gold, fontSize: 13, margin: "10px 0 0" }}>Not on Wayfind yet, so not added: {state.unmatched.join(", ")}.</p>
           ) : null}
+          {state.excluded?.length > 0 && (
+            <p style={{ color: T.muted, fontSize: 13, margin: "10px 0 0" }}>Left out to match your preferences: {state.excluded.join(", ")}.</p>
+          )}
           {it.days.map((d, i) => (
             <Day key={(d.date || "") + i} day={d} dayIdx={i} pool={state.pool}
               onChange={(nd, removed, takenId) => changeDay(i, nd, removed, takenId)} onAdd={addStop} />

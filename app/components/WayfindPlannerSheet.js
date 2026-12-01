@@ -422,6 +422,7 @@ export default function WayfindPlannerSheet() {
   const savingRef = useRef(false);
   const submittingRef = useRef(false);
   const recentRef = useRef([]);
+  const lastScrolledPlan = useRef(null);
   const messagesRef = useRef([]);
   messagesRef.current = messages;
   const sessionMetaRef = useRef({
@@ -856,8 +857,7 @@ export default function WayfindPlannerSheet() {
           }
         }
       } else if (data.mode === "no_change" || data.revisionStatus === "unchanged") {
-        setPlanState("revision_failed");
-        setRevisionNotice(data.reply || "Could not make that change.");
+        setRevisionNotice(null);
       } else if (data.mode === "empty_inventory" && data.resetDraft) {
         setProposedPlan(null);
         setCandidateCatalog({});
@@ -1140,7 +1140,11 @@ export default function WayfindPlannerSheet() {
   useEffect(() => {
     if (!open || !bodyRef.current) return;
     const planEl = proposedPlan ? bodyRef.current.querySelector('[data-wf-proposed-plan="1"]') : null;
-    if (planEl && !loading) {
+    if (planEl && lastScrolledPlan.current === proposedPlan) {
+      const turns = bodyRef.current.querySelectorAll(".wfp-row, .wfp-tool");
+      turns[turns.length - 1]?.scrollIntoView({ block: "nearest" });
+    } else if (planEl && !loading) {
+      lastScrolledPlan.current = proposedPlan;
       planEl.scrollIntoView({ block: "start" });
     } else {
       bodyRef.current.scrollTop = bodyRef.current.scrollHeight;

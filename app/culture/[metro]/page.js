@@ -10,6 +10,7 @@ import ExploreBridge from "../../components/ExploreBridgeGate";
 import { LANDING_CITIES, rankedFor, whyLine } from "../../../lib/landing";
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
+import ReturnToWayfind from "../../components/ReturnToWayfind";
 import ShareButton from "../../components/ShareButton";
 import { viatorProductGoUrl, experienceGoUrl } from "../../../lib/affiliates";
 import { commerceHref } from "../../../lib/commerce";
@@ -87,6 +88,7 @@ export default async function CulturePage({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: "What " + c.title + " Is Known For", description: "What to eat in " + c.title + ", must-do experiences, and how locals talk.", author: { "@type": "Organization", name: "Wayfind" }, publisher: { "@type": "Organization", name: "WAYFIND LLC", logo: { "@type": "ImageObject", url: SITE_URL + "/icon-512.png" } }, mainEntityOfPage: SITE_URL + "/culture/" + params.metro }) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: c.title, item: SITE_URL + "/culture/" + params.metro }] }) }} />
       <article id="local-edit" style={{ maxWidth: 860, margin: "0 auto", paddingTop: 24 }}>
+      <ReturnToWayfind style={{ ...S.footerLink, display: "inline-flex", alignItems: "center", minHeight: 44 }} />
       <h1 style={S.h1}>What is {c.title} known for?</h1>
       <ExploreBridge city={bridgeCity} picks={bridgePicks} entryPage={"/culture/" + params.metro} pageType="culture" />
       <h2 style={S.h2}>Eat like a local</h2>

@@ -37,26 +37,6 @@ export default function ExperienceScreen({ ctx }) {
           // a liked 9.4 must climb above a 9.2). Raw wfScore omitted the
           // creator/trending/distance terms the chip shows, so it could invert.
           else list = [...list].sort(byTopRated);
-          // The eight home category chips use the beach-inspired editorial
-          // header system while preserving this screen's exact PlaceCard list.
-          // Back and Share remain primary; map and save move directly below the
-          // hero so the headline stays concise.
-          //
-          // EXPERIENCES rows carry no heroImage (app/home.js:880), so the photo
-          // comes from the list itself, falling back to a tour image. A hero
-          // with no photo still renders: the scrim alone reads as a deliberate
-          // dark title block, never as a broken image.
-          //
-          // Sourced from expPlaces (the UNSORTED, UNFILTERED pool), not from
-          // `list`: reading the sorted view would swap the hero photo every time
-          // the user changes sort or drags the radius, which is a full image
-          // reload behind the headline for no informational gain.
-          // v6.72: an EXPERIENCES row MAY now declare a fixed heroImage, and it wins.
-            // Great Outdoors was rendering whatever photo the top result carried,
-            // which surfaced a theme-park MAP rather than a photograph — not a weak
-            // photo, the wrong kind of image. The dynamic chain below is unchanged,
-            // so every row WITHOUT a heroImage behaves exactly as it did.
-            const heroImg = (exp && exp.heroImage) || (((expPlaces || []).find((pp) => pp && pp.photo) || {}).photo) || ((expTours || []).find((t) => t && t.image_url) || {}).image_url || null;
           const listLiked = hookLikes.has("badge-" + activeBadge);
           // The whole result set goes to the map; the map's server read decides which
           // ids have a permitted coordinate (lib/mapAreaData.readMapPlacesByIds).
@@ -70,20 +50,13 @@ export default function ExperienceScreen({ ctx }) {
               <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-experience-editorial"))} />
               <EditorialLandingHero
                 prefix="wf-experience-editorial"
-                heroImg={heroImg}
-                imageKicker={header.imageKicker}
-                imageTitle={header.imageTitle}
-                toplineLeft={header.eyebrow}
-                toplineRight={headerCity}
                 headlineId="wf-experience-title"
                 headline={header.title}
-                dekLead={header.dekLead}
                 dekBody={header.deck}
                 backControl={(
                   <HeroPill ariaLabel="Back" onClick={() => { setActiveBadge(null); setIntent(null); setBrowseCat(null); setScreen("suggested"); try { window.scrollTo(0, 0); } catch (e) {} }}>‹ Back</HeroPill>
                 )}
                 actionSlot={<HeroCta accent={C.accent} ariaLabel="Share list" onClick={shareThisList}>↗ Share this list</HeroCta>}
-                trustLines={[]}
               />
               <div aria-label="List tools" style={{ display: "flex", justifyContent: "flex-end", gap: 8, margin: "0 0 12px" }}>
                 {mappable.length ? (

@@ -61,10 +61,11 @@ const strip = (src) => src
 
 // ── 1. THE ROUTE ASKS THE TABLE THAT HOLDS THE COPY ─────────────────────────
 {
-  const route = strip(readFileSync(join(ROOT, "app/api/known-for/route.js"), "utf8"));
-  ok(/wf_inventory\?select=place_id,editorial/.test(route),
+  const route = strip(readFileSync(join(ROOT, "lib/readPlaceCardCopy.js"), "utf8"));
+  const inventory = strip(readFileSync(join(ROOT, "lib/inventoryCardCopy.js"), "utf8"));
+  ok(route.includes("inventoryCardCopy(stillSilent, url, anon)") && inventory.includes("place_id,editorial,name") && inventory.includes("/rest/v1/wf_inventory?select="),
     "weaker check (source): /api/known-for reads wf_inventory.editorial — the table 2,253 unreachable lines were sitting in (this route is a server handler node cannot invoke here)");
-  ok(/editorial=not\.is\.null/.test(route),
+  ok(/editorial\.not\.is\.null/.test(inventory),
     "…and asks only for rows that HAVE one, rather than fetching the table and filtering in memory");
 
   // PRECEDENCE, which is the whole safety property. `{ ...inv, ...researched }`
@@ -77,13 +78,13 @@ const strip = (src) => src
     "…and the inventory lookup is only asked about ids nothing researched answered — a card we have real copy for never costs a second query");
 
   // A fragment is not a line.
-  ok(/line\.length >= 24/.test(route),
+  ok(/line\.length >= 24/.test(inventory),
     "a too-short inventory value is refused — a card is better silent than half-spoken");
 
   // The tier has to leave the route or nothing downstream can tell them apart.
   ok(/tiers\[id\] = "wayfind"/.test(route) && /tiers\[id\] = "known"/.test(route),
     "the route labels each line with the rung it came from");
-  ok(/return Response\.json\(\{[\s\S]{0,200}tiers,/.test(route),
+  ok(/return \{[\s\S]{0,200}tiers,/.test(route),
     "…and returns those labels to the caller");
 }
 

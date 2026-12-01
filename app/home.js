@@ -596,6 +596,12 @@ const WF_DESTINATIONS = [
   { id: "map", icon: "map", label: "Map", href: "/map" },
 ];
 
+const WF_HEADER_DESTINATIONS = [
+  ...WF_DESTINATIONS.slice(0, 1),
+  { id: "group-vote", icon: "family", label: "Group Vote", href: "/group-plans", standalone: true },
+  ...WF_DESTINATIONS.slice(1),
+];
+
 function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, subsExpanded = true, compact, panelCollapsed = false, onExpandPanel, allActive = false, onAll, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
   const subs = showSubs && activeCat ? (SUBFILTERS[activeCat] || []) : [];
   // Hooks run BEFORE the compact early-return below — a conditional hook here
@@ -3934,7 +3940,7 @@ function MoreSpotsButton({ onClick }) {
   );
 }
 
-function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null }) {
+function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, groupVoteEnabled = false }) {
   const [supabaseReady, setSupabaseReady] = useState(false);
   // PERF 2026-09-08: Supabase is not part of the homepage eager graph. Load it
   // after hydration, then rerun only effects whose dependency lists were
@@ -11416,12 +11422,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             Shortcuts stays anchored at the right edge on every viewport. */}
         {screen !== "map" && (
           <div className="wf-dest-row" style={suggestions.length ? { pointerEvents: "none" } : undefined}>
-            <nav className="wf-dests" ref={destsRef} {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations">
-              {WF_DESTINATIONS.map((d) => {
+            <nav className="wf-dests" ref={destsRef} data-group-vote={groupVoteEnabled ? "" : undefined} {...(suggestions.length ? { className: "wf-dests is-covered" } : null)} aria-label="Destinations">
+              {(groupVoteEnabled ? WF_HEADER_DESTINATIONS : WF_DESTINATIONS).map((d) => {
                 const active = d.id === screen;
                 return (
                   <a key={d.id} className={"wf-dest" + (active ? " is-on" : "")} href={d.href} aria-current={active ? "page" : undefined}
-                     onClick={(e) => { e.preventDefault(); goDestination(d.id, active); }}>
+                     onClick={d.standalone ? undefined : (e) => { e.preventDefault(); goDestination(d.id, active); }}>
                     <NavIcon name={d.icon} color="currentColor" size={17} strokeWidth={1.8} />
                     <span>{d.label}</span>
                   </a>
@@ -13272,10 +13278,10 @@ const EV_RAIL_MIN_H = PLACE_CARD_HEIGHT_PX; // Loading and loaded cards share th
 const shell = { background: C.bg, height: "100dvh", minHeight: "100dvh", display: "flex", justifyContent: "center" };
 const wrap = { background: C.bg, color: C.text, height: "100dvh", width: "100%", maxWidth: 480, fontFamily: "var(--wf-sans)", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative", touchAction: "pan-y", overscrollBehavior: "none" };
 
-export default function Page({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null }) {
+export default function Page({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, groupVoteEnabled = false }) {
   return (
     <ErrorBoundary>
-      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} heading={heading} cityLinks={cityLinks} newsletterSlot={newsletterSlot} />
+      <PageInner initialEvents={initialEvents} localEditGuides={localEditGuides} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} initialPlaceId={initialPlaceId} initialPlaceAction={initialPlaceAction} heading={heading} cityLinks={cityLinks} newsletterSlot={newsletterSlot} groupVoteEnabled={groupVoteEnabled} />
     </ErrorBoundary>
   );
 }

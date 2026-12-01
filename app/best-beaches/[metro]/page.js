@@ -155,10 +155,6 @@ const QUICK_LABEL = {
 const firstSentence = (t) => { const m = String(t || "").match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : (t || null); };
 
 const C = { bg: "#040810", card: "#0B0E15", border: "rgba(255,255,255,.08)", text: "#F1F5F9", muted: "#8b93a1", accent: "#F97316", gold: "#E8C97A", green: "#3ee08a" };
-// The editorial-landing look now lives in app/components/EditorialLandingHero.
-// This page is its REFERENCE IMPLEMENTATION: it keeps the original class
-// prefix so the extraction could be proven byte-identical, and any future
-// surface passes its own prefix instead of copying this markup.
 const BEACH_PREMIUM_CSS = editorialHeroCss();
 
 export default async function BeachesPage({ params }) {
@@ -175,7 +171,6 @@ export default async function BeachesPage({ params }) {
   // after the list. Fail-soft: [] on any Supabase hiccup.
   const eligiblePlaceIds = beaches.length ? new Set(await listIndexedIds()) : new Set();
   const { ids: beachNavIds, names: beachNavNames } = selectEligiblePlaceLinks(beaches, eligiblePlaceIds);
-  const heroImg = "/cards/beach-adobestock-216195684.jpeg";
   const quickPicks = beaches.length
     ? [
         { label: "Best overall:", name: beaches[0].name },
@@ -205,16 +200,10 @@ export default async function BeachesPage({ params }) {
       <style dangerouslySetInnerHTML={styleHtml(BEACH_PREMIUM_CSS + WF_PLACE_CARD_CSS)} />
       <EditorialLandingHero
         backControl={<BackControl fallback="/" />}
-        heroImg={heroImg}
         backHref="/"
         backLabel="Wayfind"
-        imageKicker="The Wayfind coastal edition"
-        imageTitle="The right beach changes the whole day."
-        toplineLeft="The definitive beach ranking"
-        toplineRight={NEAR_LABEL[params.metro] || meta.label}
         headlineId="wf-beach-title"
         headline={<>The Best Beaches Near {NEAR_LABEL[params.metro] || meta.label}</>}
-        dekLead="Stop searching. Start choosing."
         dekBody="This isn’t another list of beaches—it’s the shortlist we’d send a friend, with clear winners, honest tradeoffs, and the right shoreline for the day you actually want."
         quickTitle="Looking for a quick answer?"
         quickPicks={quickPicks}
