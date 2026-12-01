@@ -30,6 +30,7 @@ import { directionsHref } from "../../lib/directions.js";
 import { useEffect, useRef, useState } from "react";
 import { hasPlacePhotoRef, ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { usePhotoSrcFilter } from "./photoPolicyContext";
+import useSavedPlaceCopy from "./useSavedPlaceCopy.js";
 import { toHookLine } from "../../lib/editorialHook.js";
 // v8.29 — THE CARD'S OWN HANDS. Save/Like/Dislike used to fall back to
 // <a href="/p/<id>?action=like"> whenever a caller forgot to wire a handler,
@@ -328,6 +329,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // caller passing it. A caller that never sets it gets byte-identical output
   // to before this prop existed.
   cta = null }) {
+  const savedCopy = useSavedPlaceCopy(surface === "seo_landing" && editorial ? null : place);
   const scoredPlace = useCuratedPlace(!cardActionsReadOnly ? place : null) || place;
   const userDistance = usePlaceDistance(place);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
@@ -509,7 +511,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // (lib/editorialValidator.js already rejected anything generic, a
   // fragment, or card-data-repeating before this ever reached the client).
   // If NEITHER exists, nothing renders in this slot — no template fallback.
-  const take = toHookLine(editorial, place.name);
+  const take = savedCopy?.line || toHookLine(editorial, place.name);
   const validAiSummary = !take && aiSummary && typeof aiSummary === "object" && aiSummary.card_line_1 && aiSummary.card_line_2 ? aiSummary : null;
   const hasTake = !!(take || validAiSummary);
   const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
@@ -780,7 +782,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               the flagship reader, but it is not a verdict and does not get to
               look like one. Same slot, same typography, no bar. */}
           {take ? (
-            <div className={"wf-place-card-take" + (editorialTier === "known" ? " is-known-for" : "")}>{take}</div>
+            <div className={"wf-place-card-take" + ((savedCopy?.tier || editorialTier) === "known" ? " is-known-for" : "")}>{take}</div>
           ) : validAiSummary ? (
             <div className="wf-place-card-take">
               <div>{validAiSummary.card_line_1}</div>

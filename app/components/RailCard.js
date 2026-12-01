@@ -71,6 +71,7 @@ import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import useSavedPlaceCopy from "./useSavedPlaceCopy.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { stayOnRailReaction } from "../../lib/railReaction.js";
 import { safeUrl } from "../../lib/links.js";
@@ -467,6 +468,8 @@ export default function RailCard({
   // (no cta, no ctaNode; a Directions cta is dropped below, so it counts as empty). One primary action per card.
   const reserveEntry = useReserveEntry(ctaNode || (cta && !isDirectionsCta(cta)) ? null : place);
   const ReserveSlot = reserveEntry && reserveEntry.Slot;
+  const savedCopy = useSavedPlaceCopy(place && !actionItem && !visitFacts ? place : null);
+  take = savedCopy?.line || take;
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // Interactive place cards always open the full /p/{id} detail experience.
   // /places/{id} remains the durable SEO document. Normalizing at this shared

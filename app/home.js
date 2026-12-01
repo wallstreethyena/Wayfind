@@ -19,6 +19,7 @@ import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
 import { siteTodayStr } from "../lib/siteTime";
 import { rewardForEvent } from "../lib/heartRewards.js";
+import useSavedPlaceCopy from "./components/useSavedPlaceCopy.js";
 import { useSiteToday } from "../lib/siteDayClock.js";
 import { activeSeasonalMark } from "../lib/seasonalBrand";
 import { lunchRevealCookieValue, lunchRevealCount, lunchRevealLimit } from "../lib/lunchReveal";
@@ -12802,6 +12803,7 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
 // parks/beaches). The /go route still upgrades to the exact product at click time when
 // one clears the geo-gated resolver; otherwise it's an honest Viator search.
 function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched }) {
+  const savedCopy = useSavedPlaceCopy(p);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // v6.86: vision-scored, people-free card photo — must run BEFORE the
   // cardComplete early return below (rules of hooks: this hook must run on
@@ -12916,7 +12918,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // If NEITHER exists, this slot renders NOTHING — no rankReason, no
   // templateBlurb. Good evidence shows sharp copy; weak evidence shows
   // nothing, rather than another line every place of this type could wear.
-  const curatedHook = ((curatedFor(p) || {}).hook) || "";
+  const curatedHook = savedCopy?.line || ((curatedFor(p) || {}).hook) || "";
   // v7.06 — THE DEFECT THIS FIXES. /api/known-for returns a plain STRING per
   // place (lib/knownFor.knownForMap). loadBlurbs merges those strings into
   // `blurbs`, and every PlaceCard call site passes `line={blurbs[p.id]}`. But
