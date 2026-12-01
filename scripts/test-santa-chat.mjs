@@ -29,10 +29,12 @@ import {
   santaReserveIntent,
   santaReserveAnswer,
   santaSmallTalk,
+  santaTicketPicks,
   santaWrapReply,
 } from "../lib/santaChat.js";
 import { boWordCount } from "../lib/boHauntChat.js";
 import { siteTodayStr } from "../lib/siteTime.js";
+import { isSantaHolidayTicketRequest } from "../lib/santaIntent.js";
 
 const root = process.cwd();
 const DASH = /[-–—]/;
@@ -187,6 +189,43 @@ delete process.env.ANTHROPIC_API_KEY; delete process.env.LLM_API_KEY; delete pro
   const { POST: P2 } = await loadComponent(path.join(root, "app/api/santa-chat/route.js"), root);
   const r2 = await (await P2(new Request("https://wayfind.test/api/santa-chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "Italian tonight around 7 for four" }) }))).json();
   ok(r2.source === "reserve" && r2.reserve && r2.reserve.cuisine === "italian" && r2.cards.length === 0 && r2.wrap === false, "the route answers a table request with a reserve intent, no cards and no model call");
+}
+
+// 9. Santa's shared thread: the holiday action must use local Christmas inventory and real links.
+{
+  const prompt = "Show me 3 great Christmas events near me with tickets";
+  ok(isSantaHolidayTicketRequest(prompt), "the dock action selects Christmas inventory");
+  ok(isSantaHolidayTicketRequest("Book tickets for the lights", { holidayPage: true }), "book tickets on the holiday hub is an event request");
+  ok(!isSantaHolidayTicketRequest("Book me a table for four this Christmas", { holidayPage: true }), "a holiday table request still goes to reservations");
+  ok(!isSantaHolidayTicketRequest("Plan my Christmas weekend in Tampa", { holidayPage: true }), "an itinerary request still goes to the planner");
+  ok(!isSantaHolidayTicketRequest("Show me 3 great local events with tickets"), "ordinary event requests keep the planner outside the holiday hub");
+
+  const date = "2026-11-30";
+  const tampa = { lat: 27.9478, lng: -82.4584 };
+  const event = { ...base, ...tampa, start_date: "2026-12-01", end_date: "2026-12-30" };
+  const local = { ...event, id: "tampa-lights", name: "Test Tampa Christmas Lights" };
+  const fixtures = [
+    { ...event, id: "miami-lights", name: "Test Miami Christmas Lights", city: "Miami", lat: 25.7617, lng: -80.1918 },
+    { ...event, id: "local-place", kind: "place", name: "A regular local park" },
+    { ...event, id: "local-no-tickets", url: "", official_ticket_url: "", detailHref: "/florida-events/no-tickets" },
+    { ...event, id: "local-sold-out", ticket_status: "sold_out" },
+    local,
+  ];
+  const options = { today: date, load: async () => fixtures };
+  const unknown = await santaTicketPicks(prompt, null, { today: date, load: () => assert.fail("the city is needed before reading the catalog") });
+  ok(unknown.needsArea && unknown.cards.length === 0 && /Florida city/.test(unknown.reply), "near me without a reliable point asks for a city");
+  const picks = await santaTicketPicks(prompt, tampa, options);
+  assert.deepEqual(picks.cards.map((card) => card.id), [local.id]);
+  ok(picks.cards[0]?.cta.href === local.official_ticket_url && picks.cards[0]?.cta.label === "Official Tickets", "the local Christmas event links its real ticket page");
+  const empty = await santaTicketPicks("Find Christmas tickets near me tomorrow", { lat: 30.42, lng: -87.22 }, options);
+  ok(empty.cards.length === 0 && /didn't find/.test(empty.reply), "no local matches never broadens to another metro");
+
+  const { POST } = await loadComponent(path.join(root, "app/api/santa-chat/route.js"), root);
+  const response = await POST(new Request("https://wayfind.test/api/santa-chat", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "ticket-picks", message: prompt }),
+  }));
+  const data = await response.json();
+  ok(response.ok && data.needsArea && data.cards.length === 0, "the shared ticket mode exposes the location clarification");
 }
 
 console.log("santa chat ok: " + checks + " checks, catalog " + model.events.length + " items (cap " + SANTA_CATALOG_CAP + ")");

@@ -9,7 +9,7 @@ import { RESERVE_LIMITS, getProfile, saveProfile, deleteProfile, cleanPhoneInput
 const EMPTY = { firstName: "", lastName: "", email: "", phone: "", defaultPartySize: 2 };
 export const CONSENT_TEXT = "Save these details and reuse them for future reservations";
 
-export function ReserveProfileView({ onClose }) {
+export function ReserveProfileView({ onClose, onSaved, inline = false }) {
   const [f, setF] = useState(EMPTY);
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState("loading"); // loading | ready | signedout | error
@@ -42,10 +42,11 @@ export function ReserveProfileView({ onClose }) {
     if (f.phone.trim()) { phone = cleanPhoneInput(f.phone); if (!phone) { setError("Add a mobile number with 10 digits, or leave it blank."); return; } }
     const email = f.email.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError("That email does not look right."); return; }
+    if (inline && (!f.lastName.trim() || !email || !phone)) { setError("Add your last name, booking email and mobile number to use booking help."); return; }
     setBusy(true);
     const r = await saveProfile(profileBody(null, { firstName: first, lastName: f.lastName.trim(), preferredEmail: email, mobilePhone: phone, defaultPartySize: f.defaultPartySize, consent: true }));
     setBusy(false);
-    if (r.ok) { setNote("Saved."); if (r.profile) setF((x) => ({ ...x, phone: cleanPhoneInput(r.profile.mobilePhone || "") || phone, email: r.profile.preferredEmail || email })); }
+    if (r.ok) { setNote("Saved."); if (r.profile) setF((x) => ({ ...x, phone: cleanPhoneInput(r.profile.mobilePhone || "") || phone, email: r.profile.preferredEmail || email })); onSaved?.(); }
     else setError(r.message || "We could not save that. Please try again.");
   }
   async function remove() {
@@ -57,8 +58,8 @@ export function ReserveProfileView({ onClose }) {
     else setError(r.message || "We could not delete that. Please try again.");
   }
 
-  return (
-    <Shell title="Booking profile" sub="Used to fill in your reservations" onClose={onClose} titleId="wf-reserve-profile-title">
+  const content = (
+    <>
       {state === "loading" ? <div style={{ fontSize: 14, color: C.muted }}>Loading</div> : null}
       {state === "signedout" ? <div style={{ fontSize: 14, color: C.light }}>Sign in to save your booking details.</div> : null}
       {state === "error" ? <div role="alert" style={errStyle}>We could not load your details. Please try again.</div> : null}
@@ -86,7 +87,7 @@ export function ReserveProfileView({ onClose }) {
           {note ? <div role="status" style={{ color: C.green, fontSize: 14, margin: "8px 0" }}>{note}</div> : null}
           <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
             <button type="submit" style={{ ...mainBtn, opacity: busy ? 0.7 : 1 }} disabled={busy}>Save</button>
-            {asking ? (
+            {inline ? <button type="button" style={quietBtn} disabled={busy} onClick={onClose}>Close profile</button> : asking ? (
               <div style={{ display: "grid", gap: 8 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Delete your saved booking details?</div>
                 <button type="button" data-rp-delete-yes="1" style={mainBtn} disabled={busy} onClick={remove}>Yes, delete them</button>
@@ -96,7 +97,10 @@ export function ReserveProfileView({ onClose }) {
           </div>
         </form>
       ) : null}
-    </Shell>
+    </>
+  );
+  return inline ? <div role="group" aria-label="Booking profile">{content}</div> : (
+    <Shell title="Booking profile" sub="Used to fill in your reservations" onClose={onClose} titleId="wf-reserve-profile-title">{content}</Shell>
   );
 }
 

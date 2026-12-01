@@ -6,7 +6,7 @@
 // makes room for him: html.wf-santa-docked adds the dock's height to the bottom
 // of the document (and of the app's own scroll box), so nothing is ever hidden
 // behind it and he never stands in front of words or controls. His animated
-// silhouette, his message and his one button all stay inside the dock.
+// silhouette, his message and chat actions all stay inside the dock.
 //
 // ONE OWNER. Every gesture goes through act(): one action at a time, each with
 // a fixed length, all timers in one set that is cleared on unmount, and the
@@ -21,6 +21,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
+import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
+import { useLocalSantaVoice } from "./santaSpeech.js";
 import { CHRISTMAS_PATH, isChristmasPath } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
@@ -46,7 +48,6 @@ export const QUIP_GAP = [22000, 30000]; // ms between his idle quips
 export const QUIP_MAX = 3; // idle quips per page (calm, never chatter)
 
 export const HOST_LINE = "I handle the nice list. Wayfind handles your next plan.";
-export const REST_LINE = "Santa, Wayfind's holiday host";
 
 function cleanPath(p) {
   const s = String(p == null ? "/" : p).split(/[?#]/)[0].replace(/\/+$/, "");
@@ -56,12 +57,10 @@ function isGuidePath(p) {
   return /^\/guides\/[^/]+/.test(cleanPath(p));
 }
 
-/** The one action Santa offers on a page. Every destination is a working
- * journey: the Christmas chat returns three picks with ticket buttons, the
- * finder returns real Wayfind places, and the Christmas hub is a real page. */
+/** The page-specific journey alongside the conversation. */
 export function santaAction(path, guideTitle) {
   if (isChristmasPath(path)) {
-    return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: "Show me 3 great Christmas events near me with tickets", dest: "santa-chat" };
+    return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: SANTA_TICKET_PROMPT, dest: "santa-chat" };
   }
   if (isGuidePath(path)) {
     const t = String(guideTitle || "").replace(/\s+/g, " ").trim().slice(0, 90);
@@ -168,18 +167,22 @@ html.wf-santa-docked.wf-has-bottom-nav body{padding-bottom:calc(var(--wf-santa-d
 @media(min-width:1024px){html.wf-santa-docked.wf-has-bottom-nav body{padding-bottom:calc(var(--wf-santa-dock,${DOCK_H_WIDE}px) + 118px + env(safe-area-inset-bottom))}}
 html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 @media(min-width:1024px){html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:118px}}
-.wf-sd{--wf-santa-lift:0px;position:fixed;left:0;right:0;bottom:var(--wf-santa-lift);z-index:930;box-sizing:border-box;padding:0 max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left));background:rgba(10,15,24,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(232,180,138,.28);font-family:var(--wf-sans,system-ui,sans-serif);contain:layout paint}
+.wf-sd{--wf-santa-lift:0px;position:fixed;left:0;right:0;bottom:var(--wf-santa-lift);z-index:930;box-sizing:border-box;padding:0 max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left));background:linear-gradient(105deg,rgba(46,14,24,.98),rgba(18,14,23,.98) 56%,rgba(15,24,23,.98));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(232,180,138,.5);font-family:var(--wf-sans,system-ui,sans-serif);contain:layout paint}
 /* On phones the dock is the persistent entry point. The hero button is
    still available before the dock mounts or when it is disabled. */
 @media(max-width:600px){html.wf-santa-docked [data-santa-ask]{display:none}}
 @media(width > 600px){.wf-sd.is-yield{visibility:hidden;pointer-events:none;transform:translateY(calc(100% + 12px))}}
 .wf-sd.is-in{animation:wf-sd-rise .45s cubic-bezier(.2,.8,.25,1) both}
 @keyframes wf-sd-rise{from{transform:translateY(100%)}to{transform:none}}
-.wf-sd-in{max-width:760px;height:var(--wf-santa-dock);margin:0 auto;display:flex;align-items:center;gap:10px}
-.wf-sd-av{all:unset;box-sizing:border-box;flex:0 0 auto;position:relative;width:54px;height:calc(var(--wf-santa-dock) - 6px);border-radius:14px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.wf-sd-av:focus-visible{outline:2px solid #F97316;outline-offset:2px}
-.wf-sd-av::after{content:"";position:absolute;left:9px;right:9px;bottom:3px;height:6px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(2px)}
-.wf-sd-fig{position:absolute;left:50%;bottom:4px;width:40px;height:53px;margin-left:-20px;z-index:1;transform-origin:50% 100%}
+.wf-sd-in{max-width:760px;height:var(--wf-santa-dock);margin:0 auto;display:flex;align-items:center;gap:12px}
+.wf-sd-chat,.wf-sd-hear{box-sizing:border-box;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap;font:750 14px/1 var(--wf-sans,system-ui,sans-serif)}
+.wf-sd-chat{padding:0 15px 0 4px;border:1px solid #C48667;background:linear-gradient(180deg,#852637,#601925);box-shadow:inset 0 1px rgba(255,221,196,.2);color:#FFF6EA}
+.wf-sd-hear{padding:0 14px;border:1px solid #866555;background:#2D2027;color:#FFE1BF}
+.wf-sd-chat:hover{background:#9B3045}
+.wf-sd-hear:hover{background:#432D36}
+.wf-sd-chat:focus-visible,.wf-sd-hear:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
+.wf-sd-av{display:block;flex:0 0 auto;position:relative;width:40px;height:42px;border-radius:50%;overflow:hidden}
+.wf-sd-fig{position:absolute;left:50%;bottom:0;width:31px;height:40px;margin-left:-15.5px;transform-origin:50% 100%}
 .wf-sd-fig svg .s-body{transform-box:fill-box;transform-origin:50% 100%}
 .wf-sd-fig svg .s-head{transform-box:fill-box;transform-origin:50% 92%}
 .wf-sd-fig svg .s-larm{transform-box:view-box;transform-origin:56px 222px}
@@ -232,13 +235,19 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd-fb{display:grid}
   .wf-sd-msg{-webkit-line-clamp:3;font-size:12.5px;line-height:1.25}
   .wf-sd-in{gap:8px}
+  .wf-sd-chat,.wf-sd-hear{font-size:13px}
+  .wf-sd-chat{padding-right:12px}
+  .wf-sd-hear{padding:0 11px}
+  .wf-sd-av{width:35px}
+  .wf-sd.has-audio .wf-sd-msg{display:none}
+  .wf-sd.has-audio .wf-sd-hear{margin-left:auto}
   .wf-sd-x{display:none}
   .wf-sd-cta{padding:0 13px;font-size:13px}
   .wf-sd-l{display:none}
   .wf-sd-s{display:inline}
   .wf-sd-fb{width:36px;height:36px}
 }
-@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 11px;font-size:12.5px}.wf-sd-msg{font-size:11.5px}.wf-sd-av{width:46px}}
+@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 10px;font-size:12px}.wf-sd-msg{font-size:11.5px}}
 @media(max-width:330px){.wf-sd-msg{-webkit-line-clamp:3;font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
@@ -250,6 +259,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
   const [tight, setTight] = useState(false); // the full line does not fit: say the short one
   const [rise, setRise] = useState(false);
   const [quip, setQuip] = useState(""); // his idle quip at rest, or ""
+  const localVoice = useLocalSantaVoice(isChristmasPath(path));
   const timers = useRef(new Set());
   const actRef = useRef(null);
   const points = useRef(0);
@@ -382,15 +392,17 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
   }, [path]);
 
   const page = cleanPath(path);
+  const christmas = isChristmasPath(page);
   // Read the h1 once per page, not on every blink re-render.
   const action = useMemo(() => {
     const guideTitle = typeof document !== "undefined" && isGuidePath(page) ? ((document.querySelector("h1") || {}).textContent || "") : "";
     return santaAction(page, guideTitle);
   }, [page]);
 
-  const tapSanta = () => {
-    track("santa_dock_open", { path: page, source: "avatar" });
-    if (!doAct("delight", () => onOpen && onOpen("dock"))) { if (onOpen) onOpen("dock"); }
+  const tapSanta = (source) => {
+    track("santa_dock_open", { path: page, source });
+    doAct("delight");
+    onOpen?.(source);
   };
   const runAction = (e) => {
     track("santa_dock_cta_click", { path: page, label: action.label, dest: action.dest });
@@ -412,14 +424,15 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
   return createPortal(
     <DockView
       action={action} msg={msg && tight ? shortMessage(msg) : msg} quip={quip} tight={tight} act={act} face={face} arm={arm} reduced={reduced} rise={rise} yielded={yielded}
-      onTap={tapSanta} onCta={runAction} onDismiss={() => setMsg("")} onFeedback={openFeedback}
+      showAudio={christmas && Boolean(localVoice)} showContext={!christmas}
+      onChat={() => tapSanta("dock-chat")} onHear={() => tapSanta("dock-hear")} onCta={runAction} onDismiss={() => setMsg("")} onFeedback={openFeedback}
     />,
     document.body
   );
 }
 
 /** The dock's markup, pure (no DOM reads), so a guard can render it. */
-export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, onTap, onCta, onDismiss, onFeedback }) {
+export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, showAudio = false, showContext = true, onChat, onHear, onCta, onDismiss, onFeedback }) {
   const label = (
     <>
       <span className="wf-sd-l">{action.label}</span>
@@ -429,24 +442,28 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "")} aria-label="Santa, Wayfind's holiday host" data-santa-dock="">
+      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showAudio ? " has-audio" : "")} aria-label="Santa, Wayfind's holiday host" data-santa-dock="">
         <div className="wf-sd-in">
-          <button type="button" className="wf-sd-av" onClick={onTap} aria-label="Chat with Santa, Wayfind's holiday host" aria-haspopup="dialog">
-            <span className={"wf-sd-fig" + (reduced ? "" : " wf-sd-live")} data-act={act || undefined} aria-hidden="true">
-              <SantaSvg face={face} arm={arm} glow={false} />
+          <button type="button" className="wf-sd-chat" onClick={onChat} aria-haspopup="dialog">
+            <span className="wf-sd-av" aria-hidden="true">
+              <span className={"wf-sd-fig" + (reduced ? "" : " wf-sd-live")} data-act={act || undefined}>
+                <SantaSvg face={face} arm={arm} glow={false} />
+              </span>
             </span>
+            Chat with Santa
           </button>
           <p className={"wf-sd-msg" + (msg ? " is-said" : "")} role="status" aria-live={msg ? "polite" : "off"}>
             {msg
               ? <span key={msg}>{msg}</span>
               : quip
                 ? <span>{tight ? null : <><b>Santa:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
-                : <span><b>Santa</b>, Wayfind&apos;s holiday host</span>}
+                : <span>Wayfind&apos;s holiday host</span>}
           </p>
           {msg ? <button type="button" className="wf-sd-x" aria-label="Dismiss Santa's message" onClick={onDismiss}>{"×"}</button> : null}
-          {action.kind === "link"
-            ? <a className="wf-sd-cta" href={action.href} onClick={onCta} title={action.label}>{label}</a>
-            : <button type="button" className="wf-sd-cta" onClick={onCta} aria-haspopup="dialog" title={action.label}>{label}</button>}
+          {showAudio ? <button type="button" className="wf-sd-hear" onClick={onHear} aria-haspopup="dialog">Hear Santa</button> : null}
+          {showContext && (action.kind === "link"
+            ? <a className="wf-sd-cta wf-sd-context" href={action.href} onClick={onCta} title={action.label}>{label}</a>
+            : <button type="button" className="wf-sd-cta wf-sd-context" onClick={onCta} aria-haspopup="dialog" title={action.label}>{label}</button>)}
           <button type="button" className="wf-sd-fb" onClick={onFeedback} aria-label="Send feedback" title="Feedback">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
           </button>
