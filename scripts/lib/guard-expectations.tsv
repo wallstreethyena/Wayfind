@@ -151,7 +151,7 @@ scripts/check-editorial-read-gate.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	59c
 scripts/check-editorial-retry-state.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	9	1	0	6bb05568998a99289c7b023ca3c9c20eed8e7e3501a2ea63509b24e1d1225210
 scripts/check-editorial-standard.mjs	0	RENDER	blocks-ci-and-deploy	1	-	30	0	0	e256a33b253908fff46aefa2f79cd609faedcd045ff4c0dfded0e43954fc6081
 scripts/check-editorial-stays.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	f1152c9d87d76a4c79838c8e6bd50a9cead875d22c3411af1e4a0a488bc4c504
-scripts/check-editorial-template.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	2	2	653b182abf744e6a63c81f92bdd1bea2ae3a31490b457262a91dd95de6fdc226
+scripts/check-editorial-template.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	17	2	2	65c0a01958d84339abfc81b0e105e4eb6cbcf6e6a1c4d6ddc22cb161ef6a8844
 scripts/check-env-discipline.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Qwen (Engineering)	2	1	0	f96adedd19bd0244f7bdf1262aa6e70cacf9cba0f14f4ff4538d3acdd3fc0324
 scripts/check-env-guard-can-fail.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	23	0	0	5f2bf2b0859ccacf48a2bf31683910a8becaa679b578a95cb67bddf560e3b6b4
 scripts/check-env-placeholders.mjs	1	CALL	blocks-ci-and-deploy	1	Qwen (Engineering)	12	0	0	2222924c217bc3414595c3ab5105aac2808ce85a67ed32418516767c081515bf

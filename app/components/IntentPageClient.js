@@ -163,8 +163,7 @@ export default function IntentPageClient({ intent }) {
     if (!wasSaved) { try { track("save", { place_id: p.id, intent }); } catch (er) {} try { recordLikeEvent("save", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("save", p, { supabase, user }); } catch (er) {} }
   }
 
-  // Preserve a valid shared photo reference for link metadata, while the
-  // visible landing-page hero stays locked to the matching homepage card.
+  // Preserve a valid shared photo reference for link metadata.
   const passedRef = useMemo(() => {
     const v = sp.get("img") || "";
     return PHOTO_REF.test(v) ? v : null;
@@ -639,26 +638,11 @@ export default function IntentPageClient({ intent }) {
     });
   };
 
-  // v8.29.5 (owner, on /worth-the-drive: "there is nothing there" — a hero
-  // panel with a headline, a deck, a rule, then a hand-sized void, then the
-  // Share button). TWO empty slots made that hole. This page passed
-  // trustLines={[]}, which BLANKED the shield line the hero reserves room for;
-  // RankedExperiencePage already ships the right default copy, so the override
-  // was deleting content rather than choosing it, and it is gone. The other
-  // half is the quick-answer grid, which this page has no server data for —
-  // EditorialLandingHero now tightens the whole hero when that block is absent
-  // instead of holding 620px open for something that is never coming.
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
-      eyebrow={header.eyebrow}
       titleTop={header.title}
       subtitle={header.deck}
-      heroImg={def.art}
-      location={loc.city}
-      imageKicker={header.imageKicker}
-      imageTitle={header.imageTitle}
-      dekLead={header.dekLead}
       actionSlot={(
         <button onClick={share} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, padding: "10px 20px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: def.accent, color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer", whiteSpace: "nowrap" }}>
           {copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span>

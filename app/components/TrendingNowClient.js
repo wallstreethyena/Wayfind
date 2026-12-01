@@ -39,8 +39,6 @@ import { settleLoad } from "../../lib/loadState.js";
 // Locked by scripts/check-no-stuck-loading.mjs section 5.
 const TRENDING_NOW_LOAD_TIMEOUT_MS = 12000;
 
-const PHOTO_REF = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
-
 export default function TrendingNowClient() {
   const sp = useSearchParams();
   const [rows, setRows] = useState(null); // null = loading
@@ -122,7 +120,6 @@ export default function TrendingNowClient() {
     if (!wasSaved) { try { track("save", { place_id: p.id, surface: "trending_now" }); } catch (er) {} try { recordLikeEvent("save", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("save", p, { supabase, user }); } catch (er) {} }
   }
 
-  const passedRef = useMemo(() => { const v = sp.get("img") || ""; return PHOTO_REF.test(v) ? v : null; /* eslint-disable-next-line */ }, []);
   const loc = useMemo(() => {
     let lat = parseFloat(sp.get("lat")), lng = parseFloat(sp.get("lng"));
     let city = (sp.get("city") || "").slice(0, 40);
@@ -191,9 +188,6 @@ export default function TrendingNowClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const heroImg = passedRef ? "/api/photo?ref=" + encodeURIComponent(passedRef) + "&g=2&w=800"
-    : (rows && rows[0] && rows[0].photo_ref ? "/api/photo?ref=" + encodeURIComponent(rows[0].photo_ref) + "&g=2&w=800" : null);
-
   const share = () => {
     // Canonical origin — see lib/site.canonicalShareUrl.
     const url = canonicalShareUrl(window.location.href);
@@ -229,18 +223,9 @@ export default function TrendingNowClient() {
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
-      eyebrow="Trending near you"
-      /* v6.90 — owner report: RankedExperiencePage joins titleTop + <br/> +
-         titleBottom with no connecting word, so this rendered "What's
-         drawing people" / "Parrish" with nothing linking the two lines. */
       titleTop="What's drawing people to"
       titleBottom={loc.city}
       subtitle={floridaBrief || ("The places near " + loc.city + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top.")}
-      heroImg={heroImg}
-      location={loc.city}
-      imageKicker="THE WAYFIND LIVE EDITION"
-      imageTitle={"See where " + loc.city + " is moving before the crowd catches up."}
-      dekLead="Follow the signal, not the hype."
       actionSlot={(
         <button onClick={share} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, padding: "10px 20px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: "#FF6B6B", color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer", whiteSpace: "nowrap" }}>
           {copied ? "Link copied" : "Share what's trending"} <span aria-hidden="true">↗</span>
