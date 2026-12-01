@@ -61,3 +61,8 @@
 .page a:focus-visible { outline: 2px solid #f6a36c; outline-offset: 4px; }
 @media (max-width: 920px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .page { padding: 20px 18px 48px; } .header { padding: 24px 0 30px; } .header h1 { font-size: clamp(36px, 10vw, 48px); } .lead { font-size: 16px; } .description { font-size: 16px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .card h3 { font-size: 27px; } .section { margin-top: 32px; } }
+.localPage { max-width: 760px; }
+.localPage :is(section, footer) a { color: #f6a36c; text-underline-offset: 4px; }
+.localStops { padding-inline-start: 24px; }
+.localStops li { margin-block: 0 24px; padding-inline-start: 6px; scroll-margin-top: 24px; }
+.localStops h3, .localStops p { margin: 0 0 6px; }
