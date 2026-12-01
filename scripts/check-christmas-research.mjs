@@ -16,6 +16,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHRISTMAS_RESEARCH_ROWS as RAW } from "../lib/christmasResearch.js";
+import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
   CHRISTMAS_RESEARCH_CORRECTIONS, CHRISTMAS_SEASON_UNDATED_LINE, mergeChristmasResearch, researchPrice, parseSelectNights, parseResearchTimes,
@@ -40,6 +41,21 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
+
+// A seasonal production may offer two curtains, one curtain, or none on consecutive days.
+const carolSlug = "a-christmas-carol-orlando-shakes-2026";
+const carolOn = (date, city = "Orlando") => scheduledPerformancesForDate(city, date).find((show) => show.slug === carolSlug);
+const saturdayCarol = carolOn("2026-12-05");
+ok(saturdayCarol?.startTimes.join(",") === "14:00,19:30" && saturdayCarol.durationMinutes === 110 && saturdayCarol.timezone === "America/New_York",
+  "the box office lists a Saturday matinee and evening curtain with the production's exact runtime");
+ok(saturdayCarol?.id === "event:" + carolSlug && saturdayCarol.href === "/florida-events/" + carolSlug
+  && saturdayCarol.placeId === "ChIJdZyA4pl654gRe829ktxXMOo" && saturdayCarol.venue === "Margeson Theater, Orlando Shakes"
+  && saturdayCarol.sourceUrl === "https://www.orlandoshakes.org/show/carol26/" && new URL(saturdayCarol.scheduleUrl).hostname === "tickets.orlandoshakes.org",
+  "the timed performance points to the published Wayfind event, exact venue, production page and box office");
+ok(carolOn("2026-12-06")?.startTimes.join(",") === "14:00" && carolOn("2026-12-24")?.startTimes.join(",") === "11:00,16:00",
+  "a Sunday matinee and the special Christmas Eve schedule have their own curtain times");
+ok(!carolOn("2026-12-07") && !carolOn("2026-12-26") && !carolOn("2026-12-05", "Winter Park"),
+  "a date inside the season, a different weekend or a neighboring city cannot imply a performance");
 
 // A hermetic stand in for the live wf_events rows: one row per mapped id, named
 // like its research row, with null coordinates (as several live rows are).

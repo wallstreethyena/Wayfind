@@ -68,6 +68,7 @@ import { normalizePlaceCardHref } from "../../lib/placeCardRoute.js";
 import { useCardTapIntent } from "./useCardTapIntent.js";
 import { trendPulseClass } from "../../lib/trendPulse.js";
 import { storedPlaceHeader } from "../../lib/locationHonesty.js";
+import { cardExperienceFacet, experienceDiscoveryHref, experienceDiscoveryNear } from "../../lib/experienceDiscoveryHref.js";
 import { useCuratedPlace } from "../../lib/curatorPicks.js";
 import { useReserveEntry } from "../../lib/reserveClient.js";
 // The button itself rides inside the lazy partners chunk (see lib/reserveClient.js); the hook hands the card that component.
@@ -450,6 +451,8 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 640, !!place.photoNoSpend));
   const samePlacePhotoFallback = stablePlacePhoto && stablePlacePhoto !== primaryPhoto ? stablePlacePhoto : "";
   const expTags = experienceTags(place, CARD_CHIP_CAP);
+  const placeWhere = storedPlaceHeader(place);
+  const experienceNear = expTags.length ? experienceDiscoveryNear(place) : "";
   // Resolve the offer in the shared card itself so every IconicPlaceCard
   // surface (browse, map, saved, guides and intent pages) gets the same
   // location-safe deal marker. couponForPlace is identity-first and fails
@@ -641,7 +644,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               <span className="wf-place-card-category">{category}</span>
               <AwardListRank award={award} rank={rank} />
               <a className="wf-place-card-name" href={cardHref} onClick={onOpen ? (e) => { e.preventDefault(); e.stopPropagation(); onOpen(place); } : undefined} style={{ display: "block", color: "#F8F5EE", textDecoration: "none" }}>{place.name}</a>
-              {(() => { const where = storedPlaceHeader(place); return where ? <div className="wf-place-card-where">{where}</div> : null; })()}
+              {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
           </div>
 
@@ -672,20 +675,8 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               in css.js carries the nowrap/scroll/fade treatment. */}
           <div className="wf-place-card-highlights-wrap">
           <div className="wf-place-card-highlights" ref={laneRef}>
-            {/* v6.89 (owner: "I need the cards to look like the cards from the
-                main menu"): real experience-tag chips, computed by
-                experienceTags() above from data this row actually carries —
-                see that function's header comment for exactly what it can and
-                cannot ground. Direct <button> children of
-                .wf-place-card-highlights so they inherit the SAME orange-pill
-                CSS (app/components/css.js) home.js's canonical PlaceCard chips
-                use — no separate styling to drift. stopPropagation matches
-                every other action in this card (Save/Like/Dislike/Share
-                below): the outer <li> navigates to the detail page on click,
-                and a chip tap must not also trigger that. Falls back to the
-                same ?exp=<key> deep link ThingsToDoList/HookDetail already use
-                since this card is portable
-                and cannot assume an in-app navigation handler exists. */}
+            {/* Catalog-backed chips open discovery with the place's city. The
+                older experience handlers still serve keys outside the catalog. */}
             {/* v7.15 (owner, 2026-08-11) removed these — "i told you i don't
                 like the bubbles either".
 
@@ -714,20 +705,17 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               <span className="wf-place-card-deal" title={cardCoupon.title || "Deal available"}>🏷️ Deal</span>
             ) : null}
             {badge || null}
-            {expTags.map((tag) => tag.key === "cuisine" ? (
-              <span key="cuisine">{tag.icon} {tag.label}</span>
-            ) : (
-              <button
-                key={tag.key}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  if (onBadge) onBadge(tag.key, place);
-                  else if (typeof window !== "undefined") window.location.href = "/?exp=" + tag.key;
-                }}
-              >{tag.icon} {tag.label} ›</button>
-            ))}
+            {expTags.map((tag) => {
+              const facet = cardExperienceFacet(tag.key, tag.label);
+              const discoveryHref = facet && experienceDiscoveryHref({ facet, near: experienceNear });
+              if (discoveryHref) return <a key={tag.key} href={discoveryHref} data-experience-chip="" onClick={(e) => e.stopPropagation()}>{tag.icon} {tag.label} ›</a>;
+              if (tag.key === "cuisine") return <span key={tag.key}>{tag.icon} {tag.label}</span>;
+              return <button key={tag.key} type="button" onClick={(e) => {
+                e.stopPropagation();
+                if (onBadge) onBadge(tag.key, place);
+                else window.location.assign("/?exp=" + encodeURIComponent(tag.key));
+              }}>{tag.icon} {tag.label} ›</button>;
+            })}
             {partnerHref ? (
               <a
                 href={partnerHref}
