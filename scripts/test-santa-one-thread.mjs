@@ -175,7 +175,7 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
   ok(/data\.mode === "reserve"[\s\S]{0,200}routeToReserve\(/.test(sheet), "a server-side \"reserve\" answer joins the same booking");
   ok(/<ReserveConcierge[\s\S]{0,120}\bthread\b[\s\S]{0,120}controlRef=\{conciergeRef\}[\s\S]{0,80}onSnapshot=\{onReserveSnapshot\}/.test(sheet), "the existing concierge is mounted in thread mode, once");
   ok(sheet.indexOf("{reserveSeed && (") > -1 && sheet.indexOf("{reserveSeed && (") < sheet.indexOf("{open && ("), "the booking state stays mounted while the sheet is closed (sign in, back)");
-  ok(/conciergeRef\.current\.send\(clean\)/.test(sheet) && /conciergeRef\.current\.choose\(pick\)/.test(sheet), "later turns and picked restaurants continue the same booking, no second request chain");
+  ok(/conciergeRef\.current\.send\(clean\)/.test(sheet) && /conciergeRef\.current\.choose\(pick\.fromRecommendation \? \{ \.\.\.pick, requestText: initialMessage \} : pick\)/.test(sheet), "later turns and picked restaurants continue the same booking, no second request chain");
   ok(/<ReservePicks[\s\S]{0,140}onPick=\{pickRestaurant\}/.test(sheet), "picks stay in the thread (no separate Reserve sheet)");
   ok(/if \(reserveSnapRef\.current\.busy\) return;/.test(sheet), "no new turn while a booking request is in flight");
   ok(/resolveOrganizeTrip\(snap,/.test(sheet) && /role: "tripchoice"/.test(sheet) && /noSavedStops/.test(sheet), "organize finds the trip, asks when several, and answers empty honestly");
