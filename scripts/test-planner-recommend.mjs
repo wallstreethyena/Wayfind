@@ -141,7 +141,8 @@ ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
 ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
-ok(/routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet), "a restaurant pick request goes to the server, not the three tables list");
+ok(/const foodPicksRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind === "picks"/.test(sheet)
+  && /routed\.kind === "reserve" \|\| \(routed\.kind === "find_food" && !foodPicksRequest\)/.test(sheet), "a restaurant pick request goes to the server, not the three tables list");
 const askSrc = readFileSync(new URL("../lib/plannerAsk.js", import.meta.url), "utf8");
 ok(!/^\s*import\s/m.test(askSrc), "the ask reader imports nothing, so the browser can load it without server code");
 ok(/from "\.\.\/\.\.\/lib\/plannerAsk\.js"/.test(sheet) && !/lib\/plannerRecommend/.test(sheet), "the chat sheet loads only the browser safe ask reader, never the server ranking");
