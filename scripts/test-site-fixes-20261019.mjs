@@ -27,9 +27,9 @@ const ok = (c, m) => { if (c) pass++; else { console.error("  FAIL: " + m); fail
 
 // ── 1. honest merit copy ──────────────────────────────────────────────────
 const landingPage = read("lib/landingPage.js");
-const hero = (landingPage.match(/<PremiumIntentHero[\s\S]*?\/>/) || [""])[0];
-ok(hero && !/no ads/i.test(hero), "landing hero (beaches / things-to-do / nightlife) makes no 'no ads' claim");
-ok(/never for sale/.test(hero) && /commission/.test(hero), "landing hero says rankings are never for sale and partner links may earn a commission");
+const disclosure = (landingPage.match(/<div style=\{S\.note\}>([^<]+)<\/div>/) || [])[1] || "";
+ok(disclosure && !/no ads/i.test(disclosure), "landing disclosure (beaches / things-to-do / nightlife) makes no 'no ads' claim");
+ok(/never sells placement/.test(disclosure) && /commission/.test(disclosure), "landing disclosure says rankings are never sells placement and partner links may earn a commission");
 ok(!/no ads/i.test(read("lib/landing.js").slice(read("lib/landing.js").indexOf("export async function landingMetadata"))),
   "landingMetadata descriptions make no 'no ads' claim");
 ok(!/no ads, no paid placement/i.test(landingPage), "landing FAQ JSON-LD makes no 'no ads' claim");

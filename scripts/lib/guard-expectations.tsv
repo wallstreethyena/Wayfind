@@ -26,7 +26,7 @@ scripts/check-anchors.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	0	1	0	7b4479aa93
 scripts/check-apns-sender.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	c3c3be3674b7ee04ced80ec82731ba3434cfaeeed45e98b3277e4396024f8389
 scripts/check-app-viewport.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	1	0	2f43557ee9799451e45a912518ced2a4df5d30b05fe3797cf1515e08bf4ec0b5
 scripts/check-area-seasonal-context.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	1	2	cf780a67cfcf648ee5d1f1a5f400dfa6004aefbf77bafa35bdf45c6b6e5f4a01
-scripts/check-art-assets.mjs	0	CALL	blocks-ci-and-deploy	1	-	7	0	0	6ad5bd33b68851cdfa15497e15c5b5cdaf3d74775ac804a385808c40e9cc90c0
+scripts/check-art-assets.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	0	0	d618e8686d68078a5a9d232844892e5448425a784157a26ff0390266d69f9c04
 scripts/check-atlas-cache-batch.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	08ac3f6eaf38a9877a61242b472a5c0df9e92d539431a909e43dc1421ec09868
 scripts/check-atlas-diag-not-live.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	12	1	0	ce840f125f8ea733dc98bc7de79c29e3d6293d89cee54640513f944fe5e151bb
 scripts/check-atlas-paid-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	7781020c1344fb5f1aa7f0e153204857de588ce571785cd593d9a72c107bf6c5
@@ -136,7 +136,7 @@ scripts/check-dead-provider-parked.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	66
 scripts/check-deal-art.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	6	1	0	3afa65a788e8cac6ba3545d1d2c3ef2b02c467b784d765f53283e70f5d44827c
 scripts/check-deal-sheet.mjs	0	CALL	blocks-ci-and-deploy	1	-	80	0	0	e260756b3f582a644669f186590c4a4e4865826758b50eefd53e6db05eb2fba0
 scripts/check-design.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	1	0	ac89feedb1c98951944597f6e2a1ea56c2a9cd942b9da75e175a022a1af45dc8
-scripts/check-destination-share.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	470a1c5ed9935eba70ed5809e30a5841eb49519a8b1d78ade98fdcd412b07546
+scripts/check-destination-share.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	cc5cdf31162e299655706bdf3f5ac1f695971c7228b2bcca0e8a8c95ac7a7861
 scripts/check-detail-plan-add-only.mjs	0	RENDER	blocks-ci-and-deploy	1	-	10	0	0	468c9d8c5d8b3bd9282c476007970679d7383876f27ea0c127f908d493e6e4a0
 scripts/check-direct-affiliate-urls.mjs	1	STRUCTURAL	blocks-ci-and-deploy	1	Revenue QA	0	1	0	e56b416928f08767849ec96fd419c8152269c844dd3510efcc7835dbc28bc3d8
 scripts/check-district-not-a-meal.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	2c38bf2e87230036e668f0eb7237bbecfc7f98d7a499d19f196c4039c6de2376
