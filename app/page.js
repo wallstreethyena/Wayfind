@@ -118,6 +118,20 @@ const S = {
   links: { fontSize: 13.5, color: "#C9D1D9", margin: "12px 0 0" },
 };
 
+function HomeCityLinks() {
+  const cities = ["Sarasota", "Bradenton", "Tampa", "Orlando"];
+  return (
+    <nav aria-labelledby="home-cities-title" style={{ margin: "8px 0 16px" }}>
+      <h2 id="home-cities-title" style={{ fontSize: 16, margin: "0 0 8px" }}>Explore Florida by city</h2>
+      <ul style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", padding: 0, margin: 0, listStyle: "none" }}>
+        {cities.map((city) => (
+          <li key={city}><a style={{ ...S.a, display: "inline-block", padding: "8px 0", textDecoration: "underline" }} href={`/things-to-do/${city.toLowerCase()}`}>{city}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 async function HomeProof() {
   // rankedFor stays so crawlers (and check-seo) still get a real ranked
   // sample. The heading is city-neutral: this ISR document is shared by
@@ -177,18 +191,14 @@ export default async function Page() {
     : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
-      {/* v5.38 a11y/SEO: one descriptive server-rendered H1, always present
-          (the proof block below is conditional on cached data and stays an
-          h2 under it). Visually hidden so the app design is untouched. */}
-      <h1 style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 }}>
-        {HOME_H1}
-      </h1>
       <SiteDaySeed day={siteTodayStr()} />
       {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
           form passed in as markup, so the home feed shows it under "This week"
           without adding its code to the homepage bundle. Anything rendered
           after <Home> would show as a loose footer under every app screen. */}
       <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
+        heading={<h1 style={{ color: "#F4F7FF", fontSize: "clamp(17px, 2vw, 24px)", lineHeight: 1.2, fontWeight: 700, margin: "4px 0 8px" }}>{HOME_H1}</h1>}
+        cityLinks={<HomeCityLinks />}
         newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,

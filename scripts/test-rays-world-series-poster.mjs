@@ -47,7 +47,13 @@ try {
     assert.equal(tiles.filter(t => t.dataset.id === 'live-sports').length, 0, 'no duplicate Rays poster');
     assert.ok(tiles[0].classList.contains('wf8-rays'));
     assert.equal(tiles[0].querySelector('a').getAttribute('href'), RAYS_POSTER.href);
-    assert.equal(tiles[0].querySelector('img').getAttribute('loading'), 'eager');
+    const posters = tiles.map(tile => tile.querySelector('img.wf8-tim'));
+    assert.equal(posters[0].getAttribute('loading'), 'eager');
+    assert.equal(posters[0].getAttribute('fetchpriority'), 'high');
+    for (const poster of posters.slice(1)) {
+      assert.equal(poster.getAttribute('loading'), 'lazy');
+      assert.equal(poster.getAttribute('fetchpriority'), 'low');
+    }
   }
   globalThis.Date = class extends NativeDate {
     constructor(...args) { super(...(args.length ? args : ['2026-10-25T16:00:00Z'])); }
