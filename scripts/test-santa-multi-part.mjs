@@ -75,15 +75,16 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
   };
   const open = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => `${d}: Open 24 hours`);
   const hours = { weekdayDescriptions: open, hoursVerifiedAt: "2026-11-20T00:00:00Z", hoursSource: "google" };
+  const closedSaturday = { ...hours, weekdayDescriptions: open.map((line) => line.startsWith("Saturday") ? "Saturday: Closed" : line) };
   const LWR = { lat: 27.417, lng: -82.403 };
   const PARRISH = { lat: 27.587, lng: -82.425 };
   const at = (base, mi) => ({ lat: base.lat + mi / 69, lng: base.lng });
   const fixture = [
     { id: "lwr-pizza", name: "Ranch Pizza Corner", primaryType: "pizza_restaurant", priceNum: 1, wfScore: 86, city: "Lakewood Ranch", ...at(LWR, 0.5), ...hours },
-    { id: "lwr-tacos", name: "Ranch Taco Stand", primaryType: "mexican_restaurant", priceNum: 1, wfScore: 84, city: "Lakewood Ranch", ...at(LWR, 1.0), ...hours },
+    { id: "lwr-tacos", name: "Ranch Taco Stand", primaryType: "mexican_restaurant", priceNum: 1, wfScore: 84, city: "Lakewood Ranch", ...at(LWR, 1.0), ...closedSaturday },
     { id: "lwr-steak", name: "Prime Cut Steakhouse", primaryType: "steak_house", priceNum: 4, wfScore: 95, city: "Lakewood Ranch", ...at(LWR, 0.8), ...hours },
     { id: "lwr-bowl", name: "Ranch Bowling Lanes", primaryType: "bowling_alley", tags: ["bowling_alley", "family"], wfScore: 85, city: "Lakewood Ranch", ...at(LWR, 0.9), ...hours },
-    { id: "lwr-arcade", name: "Ranch Arcade", primaryType: "amusement_center", tags: ["arcade", "family"], wfScore: 83, city: "Lakewood Ranch", ...at(LWR, 1.4), ...hours },
+    { id: "lwr-arcade", name: "Ranch Arcade", primaryType: "amusement_center", tags: ["arcade", "family"], wfScore: 83, city: "Lakewood Ranch", ...at(LWR, 1.4), ...closedSaturday },
     { id: "par-tide", name: "Tide Tables Restaurant and Marina", primaryType: "seafood_restaurant", wfScore: 92, city: "Parrish", ...at(PARRISH, 18.1), ...hours },
     { id: "par-idalia", name: "Restaurant iDalia", primaryType: "italian_restaurant", wfScore: 89, city: "Parrish", ...at(PARRISH, 0.9) },
     { id: "par-sub", name: "Parrish Subs & Deli", primaryType: "sandwich_shop", wfScore: 84, city: "Parrish", ...at(PARRISH, 1.2), ...hours },
@@ -117,6 +118,29 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
   ok(fun.length > 0 && fun.every((p) => ["lwr-bowl", "lwr-arcade"].includes(p.id)), "fun for kids picks: " + fun.map((p) => p.name).join(", "));
   ok(groups[1].endsWith(dinner[0].name), "the fun step is near the first dinner pick");
   ok(/^Here's your outing near Lakewood Ranch(?: for tonight)? in 2 steps: /.test(multi.reply) && /You said it's raining, so I leaned indoors/.test(multi.reply), multi.reply);
+
+  const realNow = Date.now;
+  Date.now = () => Date.parse("2026-12-01T22:00:00Z");
+  try {
+    const dated = await post({
+      message: "cheap dinner then something fun for kids near Lakewood Ranch on December 19, 2026",
+      voice: "santa",
+    });
+    ok(dated.ok && dated.mode === "recommend" && dated.context.when === "later", "an explicit date yields future recommendations");
+    eq(dated.parts.map((part) => part.subject), ["dinner", "fun"], "the dated request keeps dinner and family fun in order");
+    const datedIds = dated.picks.map((pick) => pick.id);
+    ok(datedIds.includes("lwr-pizza") && datedIds.includes("lwr-bowl") && !datedIds.includes("lwr-tacos") && !datedIds.includes("lwr-arcade"), "both recommendation steps honor Saturday opening days for December 19");
+    const PlannerRecs = (await loadComponent(path.join(REPO, "app/components/PlannerRecs.js"), REPO)).default;
+    let submitted = null;
+    const recommendations = PlannerRecs({ picks: dated.picks, planPrompt: dated.planPrompt, onPlan: (prompt) => { submitted = prompt; } });
+    const planButton = recommendations.props.children.find((child) => child?.props?.["data-wf-rec-plan"] === "1");
+    planButton.props.onClick();
+    eq(submitted, "Plan my day 2026-12-19 in Lakewood Ranch around cheap dinner spots then family friendly fun spot", "the recommendation button submits the chosen day and both steps");
+    ok(/Dec 19/.test(dated.reply) && !/open right now|It's Tuesday|70°/.test(dated.reply), "the answer shows the future date without making a current-hours or weather claim");
+    eq(modelCalls, 0, "the dated recommendation uses zero paid model calls");
+  } finally {
+    Date.now = realNow;
+  }
 
   const quick = await post({ message: "Something to eat mear by that is quick bite", voice: "santa", homeCity: "Parrish, FL" });
   ok(quick.ok && quick.mode === "recommend", `Gabe's quick bite ask gets picks (got ${quick.mode || quick.code})`);
