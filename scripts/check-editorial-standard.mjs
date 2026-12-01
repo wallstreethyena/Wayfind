@@ -26,6 +26,7 @@ const ROUTES = [
   "app/florida-events/[slug]/page.js",
   "app/guides/[slug]/page.js",
   "app/components/GuideStandardShell.js",
+  "app/components/SeasonalEditorialPage.js",
 ];
 for (const rel of ROUTES) {
   const src = strip(read(rel));
@@ -54,6 +55,17 @@ for (const name of dedicated) {
   ok(/<GuideStandardShell[\s>]/.test(src), `app/guides/${name}/page.js renders through GuideStandardShell`);
 }
 ok(!existsSync(path.join(ROOT, "app/blog")), "no parallel app/blog route; guides are the blog articles in this repo");
+
+for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
+  const variants = ["page.js", "[region]/page.js"];
+  for (const variant of variants) {
+    const rel = `app/${route}/${variant}`;
+    ok(/<SeasonalEditorialPage[\s>]/.test(strip(read(rel))), `${rel} uses the shared editorial frame`);
+  }
+}
+ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/christmas-in-florida/[topic]/page.js"))), "Christmas topic guides use the shared editorial frame");
+ok(/<SeasonalSearchHub[\s>]/.test(strip(read("app/fall-in-florida/page.js")))
+  && /<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "the fall guide uses the shared editorial frame through SeasonalSearchHub");
 
 for (const rel of ["app/components/EditorialStandard.js", "app/guides/[slug]/page.js", "app/components/GuideStandardShell.js"]) {
   const src = strip(read(rel));
@@ -108,6 +120,20 @@ const brokenGaps = editorialStandardGaps(broken);
 ok(brokenGaps.length >= 6, "the non-conforming fixture fails the standard (" + brokenGaps.join("; ") + ")");
 ok(editorialStandardGaps(good.replace("Plan your drive", "Go there")).includes("missing Plan your drive"), "red-prove: dropping Plan your drive is a gap");
 ok(!editorialStandardGaps(good).includes("missing Plan your drive"), "red-prove control: the intact frame still has Plan your drive");
+
+const { default: SeasonalEditorialPage } = await loadComponent(path.join(ROOT, "app/components/SeasonalEditorialPage.js"), ROOT);
+const seasonal = renderToStaticMarkup(React.createElement(SeasonalEditorialPage, {
+  title: "Florida seasonal guide",
+  summary: "Choose a plan by region.",
+  image: photograph,
+  region: "Florida",
+  facts: { when: "Spring", cost: "Prices vary by outing", audience: "Families" },
+  jumpHref: "#listings",
+  jumpLabel: "See plans",
+}, React.createElement("div", { id: "listings" }, "Original listings")));
+const seasonalGaps = editorialStandardGaps(seasonal);
+ok(seasonalGaps.length === 1 && seasonalGaps[0] === "missing Plan your drive", "the seasonal roundup has every applicable section without routing to a single venue");
+ok(seasonal.match(/<h1[\s>]/g)?.length === 1 && seasonal.includes('href="#listings"') && seasonal.includes("Original listings"), "the seasonal frame keeps one heading and the jump to its listings");
 
 let threw = false;
 try {

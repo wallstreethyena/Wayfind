@@ -1,4 +1,4 @@
-import GuideArticleHero from "./GuideArticleHero";
+import SeasonalEditorialPage from "./SeasonalEditorialPage";
 import GuideFigure from "./GuideFigure";
 import SeasonalSearchNav from "./SeasonalSearchNav";
 import ShareButton from "../components/ShareButton";
@@ -22,9 +22,8 @@ export function seasonalSearchMetadata(slug) {
   };
 }
 
-// seoOnly: a hub page that renders its own hero and browse above (the
-// Christmas ticket page) keeps only the guide content and schema here.
-export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse = null, seoOnly = false }) {
+// A hub with listings above the planning guide supplies its own page frame.
+export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, facts }) {
   const hub = seasonalSearchHub(slug);
   if (!hub) throw new Error("Unknown seasonal search hub: " + slug);
   const sections = seasonalSearchSections(hub, today);
@@ -71,15 +70,10 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
       ] }
     ]
   };
-  return <div className={styles.page} data-seasonal-search={slug}>
+  const content = <div data-seasonal-search={slug}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    {seoOnly ? null : <GuideArticleHero title={hub.title} description={hub.intro} category={hub.label} region="Florida"
-      image={hero} jumpHref="#plan" jumpLabel="Choose your plan"
-      actions={<ShareButton url={shareUrl} title={hub.title} text={hub.description} tone="dark" event="page_share" meta={{ surface: "seasonal_search", slug }} />} />}
     <SeasonalSearchNav />
-    {/* Christmas v4: the statewide browse renders here when a hub page passes one. */}
-    {browse ? <div style={{ maxWidth: 1180 }}>{browse}</div> : null}
-    <article id="plan" style={{ maxWidth: 780, borderTop: "2px solid " + hub.accent, paddingTop: 20 }}>
+    <article id="plan" className={styles.seasonalPlan}>
       <nav className={styles.regions} aria-label="Choose your seasonal outing">
         {sections.map((section) => <a href={"#" + section.id} key={section.id}>{section.title}</a>)}
       </nav>
@@ -104,4 +98,10 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
       </section>
     </article>
   </div>;
+  if (seoOnly) return content;
+  return <SeasonalEditorialPage title={hub.title} summary={hub.intro} image={hero} region="Florida" facts={facts}
+    wideContent={false} jumpHref="#plan" jumpLabel="Choose your plan"
+    actions={<ShareButton url={shareUrl} title={hub.title} text={hub.description} tone="dark" event="page_share" meta={{ surface: "seasonal_search", slug }} />}>
+    {content}
+  </SeasonalEditorialPage>;
 }

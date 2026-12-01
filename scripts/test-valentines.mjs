@@ -5,6 +5,11 @@
 // positive and negative controls.
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   VALENTINES_DAY, VALENTINES_FROM, VALENTINES_TO, VALENTINES_EXPERIENCES, VALENTINES_MIN_REGION_ITEMS, VALENTINES_REGIONS,
   inValentinesWindow, valentinesModel, valentinesRegionPageIds, valentinesExperienceCard, valentinesExperienceHref, valentinesFaq, valentinesFaqSchema,
@@ -116,5 +121,33 @@ const rpUrl = new URL("../app/valentines-day-in-florida/[region]/page.js", impor
 ok(existsSync(rpUrl) && /hasPage\)\s*notFound\(\)/.test(readFileSync(rpUrl, "utf8")), "a thin area 404s");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
 ok(/valentinesRegionPageIds\(/.test(sm) && /\.\.\.valentines/.test(sm), "the sitemap lists the area pages by the same rule");
+
+// The actual statewide markup must use the shared card while preserving the
+// bookable product, offer details, and visible disclosure without JavaScript.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const listingsPath = fileURLToPath(new URL("../app/components/ValentinesListings.js", import.meta.url));
+const { default: Listings } = await loadComponent(listingsPath, root);
+const markup = renderToStaticMarkup(createElement(Listings, { model: m, surface: "valentines_hub" }));
+const { document } = new JSDOM(markup).window;
+const bookings = [...document.querySelectorAll("#vday-tampa-bay .wf-rail > .wf-place-card a[data-vday-book]")];
+ok(bookings.length > 1 && bookings.length === tb.length, "Tampa Bay renders every experience inside the shared rail and place card");
+ok(bookings.every((link, i) => {
+  const expected = tb[i];
+  return link.dataset.vdayBook === expected.id && link.getAttribute("href") === expected.href
+    && link.target === "_blank" && link.relList.contains("sponsored") && link.relList.contains("noopener")
+    && link.dataset.commerceSurface === "valentines_hub";
+}), "shared cards keep the original order, tracked booking destinations and sponsored link behavior");
+ok(bookings.every((link, i) => {
+  const card = link.closest(".wf-place-card");
+  const expected = tb[i];
+  const facts = card.querySelector(".wf-place-card-meta").textContent;
+  return card.querySelector(".wf-place-card-name").textContent === expected.name
+    && card.querySelector(".wf-place-card-take").textContent === expected.pitch
+    && facts.includes(expected.place) && facts.includes(expected.price) && facts.includes(expected.duration)
+    && facts.includes(`${expected.rating.toFixed(1)} ★ (${expected.reviews.toLocaleString("en-US")} reviews on Viator)`)
+    && card.querySelector("img")?.getAttribute("src") === expected.image?.src;
+}), "shared cards retain the tour photos, names, descriptions, and Viator facts");
+ok([...document.querySelectorAll("#vday-listings p")].some((p) =>
+  p.textContent.includes("links may earn Wayfind a commission")), "the listing keeps its visible affiliate disclosure");
 
 console.log(`test-valentines: OK (${n} assertions)`);
