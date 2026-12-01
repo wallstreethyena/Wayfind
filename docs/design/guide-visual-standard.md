@@ -26,7 +26,7 @@ non-editorial cards retain their established appearance and controls.
 
 | Role | Ratio | Where |
 | --- | --- | --- |
-| Article hero | 16:9 (4:3 below 640px) | `GuideArticleHero` |
+| Article hero | 3:2, capped at 72vh or 660px | `EditorialStandard` uses the UTC Holidays photo rail |
 | Numbered pick photo | 16:9 | every pick in a guide body |
 | Gallery tile | 1:1 | multi-photo galleries (e.g. Pinto's) |
 | Index card | 16:10 | `/guides` grid |
@@ -40,7 +40,9 @@ allowed to set the row height.
 
 ## GVS-2. The five-rule CSS set (the `height:auto` trap)
 
-Every ratio'd image ships all five declarations together:
+Every guide body, gallery, and index image with a fixed ratio ships all five
+declarations together. The shared editorial hero sets its ratio and height
+limit on the media container and crops the image inside it.
 
 ```css
 aspect-ratio: <role ratio>;
@@ -137,7 +139,7 @@ frame, then the byline, "In this guide", the partner disclosure, and the
 guide's numbered `GuideSection` blocks. Pick photos stay on `GuideFigure`.
 Guide section CSS is `lib/guideStandardCss.js`, the same rules the `[slug]` template
 renders. `scripts/check-guide-standard.mjs` fails the build when a dedicated
-route skips the shell or `GuideSection`, imports GuideArticleHero itself,
+route skips the shell or `GuideSection`, imports `EditorialStandard` directly,
 declares its own Article/BreadcrumbList schema, re-styles a `.wf-guide-*`
 selector, or when a parallel `app/blog` style route appears. Raw `<img>` in `app/guides/**` is
 not allowed outside `GuidePhoto`. One narrow exemption: an interactive map

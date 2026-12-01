@@ -88,6 +88,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-experience [data-event-section]{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 92px)}.wf-event-experience [data-event-section]:focus{outline:none}
 .wf-event-content{max-width:820px;margin:40px auto 0;line-height:1.75}
 .wf-event-content[data-editorial-wide]{max-width:none}
+[data-editorial-guide] [data-editorial-body] :where(article,section,div)[id]{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 92px)}
 .wf-event-experience .wfw{margin:40px 0}
 .wf-event-experience .wfw-card{background:#111821;border:1px solid #27313d;box-shadow:none;border-radius:20px}
 .wf-event-experience .wfw-card:before{display:none}
