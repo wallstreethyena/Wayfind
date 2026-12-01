@@ -112,9 +112,9 @@ for (const park of Object.keys(UNIVERSAL_VIEW_MAPS)) {
     const image = card.querySelector('img');
     assert.ok(image?.src && fs.existsSync('public' + image.getAttribute('src')), 'map card has a local photo: ' + stop.target);
     assert.ok(card.querySelector('[aria-label^="Photo credit:"]'), 'map card credits its photo: ' + stop.target);
-    if ((stop.photo || UNIVERSAL_HOLIDAY_MAP_MEDIA[stop.target]?.photo)?.preserveFraming) {
-      assert.equal(image.style.objectFit, 'contain', 'editorial photo retains its full frame: ' + stop.target);
-    }
+    // Owner 2026-11-30: a card photo fills its slot edge to edge, editorial
+    // press photos included (contain letterboxed them between empty bands).
+    assert.equal(image.style.objectFit, 'cover', 'map card photo fills its frame: ' + stop.target);
   }
 }
 // Owner 2026-11-20: the card rail sits BELOW the map, never beside it, and a

@@ -382,7 +382,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/verified/activity-winter-park-scenic-boat-tour.webp; 1200x1600; Thomsonmg2000; CC0 1.0 Universal."
+          "evidence": "/guides/verified/winter-park-canal-landscape-hero.jpg; 1280x853; Thomsonmg2000; CC0 1.0 Universal."
         },
         "representative_image": {
           "status": "pass",
@@ -390,7 +390,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1200x1600 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -949,15 +949,15 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/picks/best-restaurants-disney-springs/disney-springs-hero.webp; 1012x1349; Melissa Guadalupe Huertas; CC BY-SA 4.0."
+          "evidence": "/guides/picks/best-restaurants-disney-springs/boathouse-disney-springs.webp; 1400x933; Theme Park Tourist; CC BY 2.0."
         },
         "representative_image": {
           "status": "pass",
           "evidence": "The route and metadata use the same per-slug reviewed image."
         },
         "large_image_candidate": {
-          "status": "unknown",
-          "evidence": "Reviewed source image is 1012x1349; it is not claimed as a 1200px-wide Discover candidate."
+          "status": "pass",
+          "evidence": "Reviewed source image is 1400x933 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -1192,7 +1192,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/unsplash/orlando-skyline-mick-haupt.webp; 1600x1067; Mick Haupt; Unsplash License."
+          "evidence": "/guides/picks/things-to-do-orlando-not-theme-parks/blue-spring-manatee.webp; 1400x933; KimonBerlin; CC BY-SA 2.0."
         },
         "representative_image": {
           "status": "pass",
@@ -1200,7 +1200,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1600x1067 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1400x933 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -4594,15 +4594,15 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/unsplash/sarasota-sunset-nathan-mullet.webp; 872x1200; Nathan Mullet; Unsplash License."
+          "evidence": "/guides/picks/things-to-do-in-sarasota-florida/bayfront-park-marina.webp; 1280x853; Wendyrichmondrn; CC BY-SA 4.0."
         },
         "representative_image": {
           "status": "pass",
           "evidence": "The route and metadata use the same per-slug reviewed image."
         },
         "large_image_candidate": {
-          "status": "unknown",
-          "evidence": "Reviewed source image is 872x1200; it is not claimed as a 1200px-wide Discover candidate."
+          "status": "pass",
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -4675,7 +4675,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/verified/tampa-riverwalk-plant-museum-hero.webp; 1280x853; Ken Lund; CC BY-SA 2.0."
+          "evidence": "/guides/verified/tampa-skyline-bayshore-hero.jpg; 1280x853; Ebyabe; CC BY 2.5."
         },
         "representative_image": {
           "status": "pass",
@@ -6538,7 +6538,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/verified/nature-robinson-preserve-tower-view.webp; 1600x1068; Gregory Urbano; CC BY 2.0."
+          "evidence": "/guides/verified/bradenton-riverwalk-mosaic-amphitheater-hero.jpg; 1280x853; The_Grid; CC BY-SA 4.0."
         },
         "representative_image": {
           "status": "pass",
@@ -6546,7 +6546,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1600x1068 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -7105,7 +7105,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/picks/gulf-coast-brunch-and-date-night/venice-fishing-pier-dusk.webp; 1280x854; Don Miller; CC BY 2.0."
+          "evidence": "/guides/picks/things-to-do-in-venice-florida/caspersen-beach-sunset-rocks.webp; 1400x1036; Grendelkhan; CC BY-SA 4.0."
         },
         "representative_image": {
           "status": "pass",
@@ -7113,7 +7113,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1280x854 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1400x1036 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "unknown",
@@ -7186,15 +7186,15 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/eg-simmons-shoreline.jpg; 1024x768; hellis813; CC BY 2.0."
+          "evidence": "/guides/verified/apollo-beach-manatees-hero.jpg; 1280x853; Roman Eugeniusz; CC BY-SA 3.0."
         },
         "representative_image": {
           "status": "pass",
           "evidence": "The full-frame photograph is used in the guide, its Article structured data and its credited social preview."
         },
         "large_image_candidate": {
-          "status": "unknown",
-          "evidence": "Reviewed source image is 1024x768; it is not claimed as a 1200px-wide Discover candidate."
+          "status": "pass",
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -7267,7 +7267,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/picks/things-to-do-in-tampa-florida/gasparilla-pirate-fest.webp; 1400x788; Zeng8r; CC BY-SA 4.0."
+          "evidence": "/guides/verified/gasparilla-pirate-ship-invasion-hero.jpg; 1280x853; Christopher Hollis; Public domain."
         },
         "representative_image": {
           "status": "pass",
@@ -7275,7 +7275,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1400x788 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -7591,7 +7591,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/la-segunda-bakery-ybor-seminole-heights.jpg; 1280x960; LittleT889; CC BY-SA 4.0."
+          "evidence": "/guides/verified/la-segunda-bakery-counter-hero.jpg; 1280x853; Zeng8r; CC0 1.0 Universal."
         },
         "representative_image": {
           "status": "pass",
@@ -7599,7 +7599,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1280x960 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -7834,7 +7834,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/field-notes/john-gorrie-museum-apalachicola.jpg; 1280x960; The Bushranger; CC BY-SA 4.0."
+          "evidence": "/guides/verified/john-gorrie-museum-facade-hero.jpg; 1280x853; Ebyabe; CC BY 2.5."
         },
         "representative_image": {
           "status": "pass",
@@ -7842,7 +7842,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1280x960 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "unknown",
@@ -8401,7 +8401,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/unsplash/orlando-skyline-mick-haupt.webp; 1600x1067; Mick Haupt; Unsplash License."
+          "evidence": "/guides/verified/lake-eola-christmas-tree-hero.jpg; 1280x853; Michael Rivera; CC BY-SA 4.0."
         },
         "representative_image": {
           "status": "pass",
@@ -8409,7 +8409,7 @@
         },
         "large_image_candidate": {
           "status": "pass",
-          "evidence": "Reviewed source image is 1600x1067 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
+          "evidence": "Reviewed source image is 1280x853 and the delivered og:image is a rendered 1200x630 card built from it; production eligibility and crop performance are not established."
         },
         "contextual_guide_links": {
           "status": "pass",
@@ -8482,7 +8482,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/verified/florida-new-years-eve-2026-hero.webp; 1280x853; Michel Curi; CC BY 2.0."
+          "evidence": "/guides/picks/jacksonville-christmas-by-area-budget-2026/jacksonville-zoolights-carousel.jpg; 1280x853; Rob Bixby; CC BY 2.0."
         },
         "representative_image": {
           "status": "pass",
@@ -8563,7 +8563,7 @@
         },
         "image_record": {
           "status": "pass",
-          "evidence": "/guides/verified/free-christmas-lights-florida-2026-hero.webp; 1280x853; Corvair Owner; CC BY-SA 2.0."
+          "evidence": "/guides/picks/jacksonville-christmas-by-area-budget-2026/nights-of-lights-plaza-christmas-tree.jpg; 1280x853; Joe Ross; CC BY-SA 2.0."
         },
         "representative_image": {
           "status": "pass",
