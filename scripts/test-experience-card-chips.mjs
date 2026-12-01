@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createElement as h, act } from "react";
+import { createElement as h } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
@@ -57,12 +58,11 @@ assert.equal(new URL(detail.querySelector(".wf-event-similar").href).searchParam
 const browser = new JSDOM("<div id='app'></div>", { url: "https://www.gowayfind.com/", pretendToBeVisual: true });
 globalThis.window = browser.window;
 globalThis.document = browser.window.document;
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const app = createRoot(document.getElementById("app"));
 let cardOpened = 0;
 let venueOpened = 0;
 try {
-  await act(() => app.render(h(rail.default, {
+  flushSync(() => app.render(h(rail.default, {
     title: "Card action fixture",
     onOpen: () => { cardOpened++; },
     chips: [
@@ -88,11 +88,10 @@ try {
   article.dispatchEvent(key());
   assert.equal(cardOpened, 1, "keyboard access to the card itself still works");
 } finally {
-  await act(() => app.unmount());
+  flushSync(() => app.unmount());
   browser.window.close();
   delete globalThis.window;
   delete globalThis.document;
-  delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 }
 
 console.log("test-experience-card-chips: OK (Largo chips, exact facets, native activation, cuisine and event details)");
