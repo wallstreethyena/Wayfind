@@ -14,7 +14,11 @@
 // Every env var this guard depends on is set here, never read from the shell.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { loadComponent } from "./lib/jsxLoad.mjs";
+import { siteTodayStr } from "../lib/siteTime.js";
+import { addCalendarDays } from "../lib/tripDays.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
@@ -223,6 +227,11 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
   ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
     "the model cannot describe an unsupported stop or show an invented title in the finished plan");
+  const [system, user] = net.openai[0]?.messages || [];
+  const prompt = user ? JSON.parse(user.content) : {};
+  ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
+    && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
+  "the existing model receives catalog evidence within its prompt budget");
 }
 
 // 7. Known city, no dates phrase that asks for dates -> clarifyDates line, no provider call.
@@ -238,6 +247,47 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   resetCalls();
   const r = await post({ message: "hey", voice: "grinch" });
   ok(r.json.voice === "wayfind", "unknown voice -> wayfind");
+}
+
+// Vibe picks and named-card similarity go through the same owned catalog as the place-card chips.
+{
+  resetCalls();
+  const dir = mkdtempSync(path.join(tmpdir(), "wf-planner-catalog-"));
+  const fixture = path.join(dir, "catalog.json");
+  delete process.env.SUPABASE_URL;
+  process.env.WAYFIND_SEARCH_CARD_FIXTURE = fixture;
+  const point = { lat: 27.95, lng: -82.46 };
+  const place = (id, name, editorial) => ({
+    place_id: id, name, editorial, ...point, locality: "Tampa", status: "OPERATIONAL",
+    primary_type: "restaurant", google_types: ["restaurant"], category: "food", signals: { rating: 4.8, reviews: 50 },
+  });
+  const day = addCalendarDays(siteTodayStr(), 1);
+  const event = (id, name, free) => ({
+    event_id: id, slug: id, event_name: name, venue: "Tampa Test Hall", city: "Tampa", state: "FL", ...point,
+    category: "family", audience: ["families"], event_status: "scheduled", start_date: day, end_date: day,
+    is_free: free, verification_confidence: "high", source_tier: 1, card_hook: "Official fixture listing",
+  });
+  try {
+    writeFileSync(fixture, JSON.stringify({
+      places: [
+        place("seed-seed", "Atlas Example Grill", "A waterfront setting"),
+        place("roof-match", "Terrace Test Grill", "A rooftop restaurant with a cozy room"),
+        place("water-match", "Bay Test Grill", "A waterfront restaurant with a relaxed room"),
+      ],
+      events: [event("free-test-event", "Free Family Test Event", true), event("paid-test-event", "Paid Family Test Event", false)],
+    }));
+    const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" });
+    ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
+    const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } });
+    ok(similar.json.mode === "recommend" && similar.json.picks?.[0]?.id === "water-match", "a similar request excludes the seed and prioritizes a shared vibe");
+    const events = await post({ message: "Give me two free family events in Tampa tomorrow" });
+    const [pick] = events.json.picks || [];
+    ok(events.json.picks?.length === 1 && pick.id === "event:free-test-event" && pick.name === "Free Family Test Event" && pick.status === "later", "a date-bound event request preserves the event identity and excludes a paid event");
+    ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "ordinary catalog picks use the owned inventory without a model call");
+  } finally {
+    delete process.env.WAYFIND_SEARCH_CARD_FIXTURE;
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 globalThis.fetch = realFetch;

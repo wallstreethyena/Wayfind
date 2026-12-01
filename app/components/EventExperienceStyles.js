@@ -52,6 +52,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-reason{margin-top:24px;line-height:1.6;overflow-wrap:anywhere}
 .wf-event-reason h2{font-size:19px;font-weight:600;margin:18px 0 8px}
 .wf-event-reason p:last-child{margin-bottom:0!important}
+.wf-event-similar{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:12px;color:var(--wf-event-accent,#ff9a55);font-weight:750;text-underline-offset:3px}
 .wf-event-actions{display:flex;flex-direction:column;gap:18px;border-top:1px solid #27313d;padding-top:24px;margin-top:24px;min-width:0;isolation:isolate}
 .wf-event-actions>*,.wf-event-actions>section{margin:0!important;min-width:0;max-width:100%}
 .wf-event-actions button{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
@@ -84,7 +85,7 @@ export const EVENT_EXPERIENCE_CSS = `
 .wf-event-section-more[data-side="left"]{left:7px}.wf-event-section-more[data-side="right"]{right:7px}
 .wf-event-section-nav[data-more-left] .wf-event-section-more[data-side="left"],.wf-event-section-nav[data-more-right] .wf-event-section-more[data-side="right"]{display:flex}
 @media(prefers-reduced-motion:reduce){.wf-event-section-rail a,.wf-event-section-nav::before,.wf-event-section-nav::after{transition:none}}
-.wf-event-experience [data-event-section]{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 92px)}.wf-event-experience [data-event-section]:focus{outline:none}
+.wf-event-experience [data-event-section],.wf-event-experience #event-schedule{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 92px)}.wf-event-experience [data-event-section]:focus{outline:none}
 .wf-event-content{max-width:820px;margin:40px auto 0;line-height:1.75}
 .wf-event-experience .wfw{margin:40px 0}
 .wf-event-experience .wfw-card{background:#111821;border:1px solid #27313d;box-shadow:none;border-radius:20px}

@@ -12,6 +12,7 @@ import { openStatusAt } from "../lib/plannerSameDay.js";
 import { parseCurrentWeather, currentWeatherUrl } from "../lib/plannerWeather.js";
 import { resolveSearchArea, AREA_STALE_MS } from "../lib/santaArea.js";
 import { parsePlannerRequest } from "../lib/plannerParse.js";
+import { similarExperienceReference } from "../lib/plannerAsk.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -37,6 +38,10 @@ eq(askedCount("dinner for 4 at 7"), null, "a party size is not a pick count");
 eq(askedCount("2 restaurants for 6 people"), 2, "the pick count beats the party size");
 eq(askedCount("brunch under $30"), null, "money is not a count");
 eq(askedCount("12 bars"), 10, "counts are capped at 10");
+eq(readAsk("two free family-friendly events this weekend", { plannerIntent: true, catalogIntent: true }), { kind: "picks", count: 2, countGiven: true, subject: "events" }, "an event lookup keeps its count despite a weekend range");
+eq(readAsk("two adults, Nov 20 to 23, we love Christmas lights and great food", { plannerIntent: true, catalogIntent: true }).kind, "plan", "an itinerary brief remains a plan even with a catalog vibe");
+eq(readAsk("more like this").kind, "picks", "a contextual similarity request is a lookup");
+eq(similarExperienceReference("show me two places like the Morse Museum in Winter Park"), "the Morse Museum", "similarity separates the named experience from the geographic qualifier");
 
 // ---- 2. time ---------------------------------------------------------------------------------------------
 eq(dayPart(8), "morning", "8 AM is morning"); eq(dayPart(13), "midday", "1 PM is midday"); eq(dayPart(19), "evening", "7 PM is evening"); eq(dayPart(1), "late", "1 AM is late");
@@ -91,6 +96,15 @@ const far = place({ ...lunch, id: "f", name: "Far Grill", lat: 28.54, lng: -81.3
 eq(rankRecommendations([far], { count: 1, subject: "food", nowMs: NOW, localHour: 13.25, origin }).picks.length, 0, "a place two hours away is not near you");
 const five = rankRecommendations(Array.from({ length: 8 }, (_, i) => place({ ...lunch, id: "g" + i, name: "Grill " + i })), { count: 5, subject: "food", nowMs: NOW, localHour: 13.25, origin });
 eq(five.picks.length, 5, "five asked, five given");
+const coastal = place({ ...lunch, id: "h", name: "Harbor Grill", experienceProfile: { kind: "place", category: "food", subcategory: "dinner", facets: ["waterfront", "rooftop"] } });
+const rooftopOnly = place({ ...lunch, id: "j", name: "Skyline Grill", wfScore: 10, experienceProfile: { kind: "place", category: "food", subcategory: "dinner", facets: ["rooftop"] } });
+const catalogOptions = { count: 1, subject: "food", nowMs: NOW, localHour: 13.25, origin };
+eq(rankRecommendations([rooftopOnly, coastal], { ...catalogOptions, facets: ["rooftop", "waterfront"] }).picks.map((pick) => pick.id), ["h"], "a higher-scored venue missing one required vibe cannot slip in");
+eq(rankRecommendations([coastal, rooftopOnly], { ...catalogOptions, similar: true }).picks.map((pick) => pick.id), ["h"], "geographically valid similar picks keep catalog affinity order");
+const event = { id: "event:free-event", itemType: "event", name: "Family Market", lat: origin.lat, lng: origin.lng, startDate: "2026-11-29", experienceProfile: { kind: "event", category: "family", subcategory: "all", facets: ["family", "free"] } };
+const eventOptions = { ...catalogOptions, subject: "events", facets: ["family", "free"], when: { when: "later" }, dates: ["2026-11-29"] };
+eq(rankRecommendations([event], eventOptions).picks.map((pick) => pick.status), ["later"], "an event on the requested future date is not described as today");
+eq(rankRecommendations([{ ...event, startDate: "2026-11-30" }], eventOptions).picks, [], "an event outside the requested dates is left out");
 
 // ---- 5. the reply ----------------------------------------------------------------------------------------
 const r1 = recommendReply({ picks: one.picks, count: 1, countGiven: true, subject: "food", areaLabel: "Lakewood Ranch", localHour: 13.25, dayIndex: 6, weather: { tempF: 73, words: "overcast", wet: false } });
@@ -135,7 +149,9 @@ ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now\)/.test(rout
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
 ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
-ok(/routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet), "a restaurant pick request goes to the server, not the three tables list");
+ok(/const foodPicksRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind === "picks"/.test(sheet)
+  && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| \(routed\.kind === "find_food" && !foodPicksRequest\)\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
+"a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");
 const askSrc = readFileSync(new URL("../lib/plannerAsk.js", import.meta.url), "utf8");
 ok(!/^\s*import\s/m.test(askSrc), "the ask reader imports nothing, so the browser can load it without server code");
 ok(/from "\.\.\/\.\.\/lib\/plannerAsk\.js"/.test(sheet) && !/lib\/plannerRecommend/.test(sheet), "the chat sheet loads only the browser safe ask reader, never the server ranking");

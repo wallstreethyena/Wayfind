@@ -44,6 +44,9 @@ import {
 } from "../../../lib/wayfindPlanner.js";
 import { sameDayPlannerWindow } from "../../../lib/plannerSameDay.js";
 import { readAsk, askedWhen, asksToEditPlan, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { similarExperienceReference } from "../../../lib/plannerAsk.js";
+import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
+import { resolveSearchCity } from "../../../lib/searchIntent.js";
 import { fetchCurrentWeather, fetchForecast, forecastAnswer, tripForecast, weatherLean, leanParsed } from "../../../lib/plannerWeather.js";
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek } from "../../../lib/nowContext.js";
@@ -182,8 +185,10 @@ function sanitizeActiveTrip(raw) {
   };
 }
 
-async function runOwnedSearchQuery(q, originPoint) {
+async function runOwnedSearchQuery(q, originPoint, { facets = [], similar = null } = {}) {
   const qs = new URLSearchParams({ q });
+  for (const facet of facets) qs.append("facet", facet);
+  if (similar) qs.set("similar", similar);
   if (originPoint && Number.isFinite(originPoint.lat) && Number.isFinite(originPoint.lng)) {
     qs.set("lat", String(originPoint.lat));
     qs.set("lng", String(originPoint.lng));
@@ -193,11 +198,40 @@ async function runOwnedSearchQuery(q, originPoint) {
     const data = await res.json();
     const out = [];
     if (Array.isArray(data && data.cards)) out.push(...data.cards);
-    if (Array.isArray(data && data.places)) out.push(...data.places);
+    if (!facets.length && !similar && Array.isArray(data && data.places)) out.push(...data.places);
     return out;
   } catch {
     return [];
   }
+}
+
+function searchExperienceCatalog(area, { facets, similar, topic = "" }) {
+  return runOwnedSearchQuery(`${topic} ${area?.name || ""}`.trim(), area, { facets, similar });
+}
+
+function catalogFacets(text) {
+  const parts = String(text || "").replace(/\bst\.\s/gi, "st ").split(/[,;.!?]/);
+  return experienceFacetsForQuery(parts.map((part) => resolveSearchCity({ query: part }).text).join(", ")).slice(0, 6);
+}
+
+function catalogId(row) {
+  const id = row?.event_id ? `event:${row.event_id}` : row?.id || row?.placeId || "";
+  return typeof id === "string" && /^[A-Za-z0-9:_-]{2,200}$/.test(id) ? id : null;
+}
+
+async function resolveSimilaritySeed(reference, seedPlace, area) {
+  if (/^(?:it|(?:this|that|the same)(?: (?:place|spot|event|experience|one))?)$/i.test(reference)) return catalogId(seedPlace);
+  const normalize = (value) => String(value || "").trim().replace(/^the\s+/i, "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const target = normalize(reference);
+  if (!target) return null;
+  const rows = await runOwnedSearchQuery(reference, area);
+  const ids = new Set();
+  for (const row of rows) {
+    const id = catalogId(row);
+    const names = [row.name, row.line, typeof row.displayName === "string" ? row.displayName : row.displayName?.text];
+    if (id && names.some((name) => normalize(name) === target)) ids.add(id);
+  }
+  return ids.size === 1 ? [...ids][0] : null;
 }
 
 async function buzzRowsFor(city) {
@@ -213,6 +247,8 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
 
   const queries = plannerInventoryQueries(parsed);
   const searchPromises = queries.map((q) => runOwnedSearchQuery(q, origin));
+  const facets = parsed.preferences?.experienceFacets || [];
+  if (facets.length) searchPromises.unshift(searchExperienceCatalog(parsed.destination || origin, { facets }));
 
   const ints = new Set((parsed.preferences && parsed.preferences.interests) || []);
   const today = siteTodayStr();
@@ -324,6 +360,8 @@ async function gatherDraftRevisionCandidates(rawDraft, draftParsed, message, { p
   }
 
   const searchPromises = [...new Set(queries)].slice(0, 5).map((q) => runOwnedSearchQuery(q, origin));
+  const facets = catalogFacets(message);
+  if (facets.length) searchPromises.unshift(searchExperienceCatalog(draftParsed.destination || origin, { facets }));
 
   const draftStopIds = (rawDraft.days || []).flatMap((d) => (d.stops || []).map((s) => String(s.id || s.entityId))).filter(Boolean);
   const nonEventDraftStopIds = draftStopIds.filter((id) => !id.startsWith("event:"));
@@ -587,7 +625,7 @@ function withVerifiedHours(candidate, nowMs) {
   }
 }
 
-async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs }) {
+async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, facets, reference, seedPlace }) {
   const typed = parsePlannerCity(message);
   const fromContext = contextCity ? parsePlannerCity(contextCity) : null;
   const fromHome = homeCity ? parsePlannerCity(homeCity) : null;
@@ -597,33 +635,47 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   const cityArea = (c) => (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { name: c.neighborhood || c.name, lat: c.lat, lng: c.lng, state: c.state || "FL" } : null);
   const homeName = homeCity ? homeCity.replace(/,\s*[A-Z]{2}$/, "") : null;
   const pointArea = point ? { name: homeName || (fromHome && fromHome.name) || null, lat: point.lat, lng: point.lng, state: "FL" } : null;
-  const area = cityArea(typed) || (near && pointArea) || cityArea(fromContext) || pointArea || cityArea(fromHome);
+  const seedCity = reference && seedPlace ? parsePlannerCity(seedPlace.city || seedPlace.address || "") : null;
+  const area = cityArea(typed) || (near && pointArea) || cityArea(fromContext) || cityArea(seedCity) || pointArea || cityArea(fromHome);
   const persona = plannerPersona(voice);
   if (!area) {
     return { mode: "clarify", voice, reply: persona.askWhere || "Which city should I look in? Pick it at the top of the page or tell me here.", ask, source: "deterministic", fallbackReason: "no_location" };
+  }
+  const similar = reference ? await resolveSimilaritySeed(reference, seedPlace, area) : null;
+  if (reference && !similar) {
+    return { mode: "clarify", voice, reply: "Which Wayfind place or event should I look for matches to? Give me its full name.", ask, source: "deterministic", fallbackReason: "no_similarity_seed" };
   }
   const subject = SUBJECTS.find((x) => x.key === ask.subject) || SUBJECTS[SUBJECTS.length - 1];
   const now = new Date(nowMs);
   const localHour = siteHourFloat(now);
   const dayIndex = siteDayOfWeek(now);
-  const when = askedWhen(message, localHour);
+  const today = siteTodayStr(now);
+  const dates = parsePlannerDates(message, today).days || [];
+  const when = dates.length && dates.some((day) => day > today) ? { when: "later" } : askedWhen(message, localHour);
   const queries = [...new Set(subject.q.map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
-  if (subject.key === "fun" && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
+  if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
+  const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
+  if (facets.length || similar) {
+    const topic = subject.key === "fun" ? "" : subject.q[0];
+    const scopedFacets = subject.food ? [...new Set([...facets.slice(0, 5), "category:food"])] : facets;
+    searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }));
+  }
   const [lists, weather] = await Promise.all([
-    Promise.all(queries.map((q) => runOwnedSearchQuery(q, area))),
+    Promise.all(searches),
     fetchCurrentWeather(area),
   ]);
   const rawGroups = [
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
-    { sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() },
+    ...(similar ? [] : [{ sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() }]),
   ];
   // Search results carry hours for few places. The repo's verified hours index (the same one the map uses) knows many
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
-  const buzzRows = await buzzRowsFor(area.name);
-  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: siteTodayStr(now) })
+  const buzzRows = similar ? [] : await buzzRowsFor(area.name);
+  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today })
     .map((c) => withVerifiedHours(c, nowMs));
-  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when });
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, closedSkipped: ranked.closedSkipped });
+  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather, origin: area, when, dates, facets, similar });
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour, dayIndex, weather, when, facets, similar, closedSkipped: ranked.closedSkipped });
+  const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
     voice,
@@ -632,7 +684,7 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
     context: { localHour: Math.round(localHour * 100) / 100, dayIndex, weather, when: when.when },
-    planPrompt: area.name ? `Plan my day today in ${area.name} around ${subject.noun[1]}` : null,
+    planPrompt: area.name && !similar ? `Plan my day today in ${area.name} around ${focus}` : null,
     metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped },
     source: "deterministic",
   };
@@ -694,12 +746,22 @@ export async function POST(req) {
   // Picks, in exactly the count asked, when the visitor asks for places and not for a plan (owner 2026-11-28).
   // A plan is only built when they ask for one; the reply offers "Turn this into a plan" instead.
   const hasDraftForAsk = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
-  const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(routed.text || message, { plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }) });
+  const requestText = routed.text || message;
+  const reference = similarExperienceReference(requestText);
+  // A reference can itself contain a category word (e.g. "similar to the Tampa
+  // Museum of Art"). Only the request's qualifiers are extra requirements.
+  const topicText = reference ? requestText.replace(reference, "") : requestText;
+  const facets = catalogFacets(topicText);
+  const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(requestText, {
+    plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }),
+    catalogIntent: facets.length > 0,
+    subjectText: resolveSearchCity({ query: topicText }).text,
+  });
   // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
   // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
   // restaurant" swapped a draft's evening stop). The chat keeps the draft on screen for a "recommend" reply.
   if (ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await recommendPicks({ message, ask, voice, contextCity: typeof body?.contextCity === "string" ? body.contextCity.slice(0, 80) : null, homeCity, point, nowMs }));
+    return okJson(await recommendPicks({ message, ask, voice, contextCity: typeof body?.contextCity === "string" ? body.contextCity.slice(0, 80) : null, homeCity, point, nowMs, facets, reference, seedPlace }));
   }
 
   if (routed.kind === "reserve" || routed.kind === "find_food") {
@@ -862,7 +924,10 @@ export async function POST(req) {
     const rateLimited = isRateLimited(ip);
 
     if (!rateLimited) {
-      const promptObj = buildDraftRevisionClaudePrompt(intent, reval.draft, candidates, conversationHistory, { voice, today, forecast: tripForecast(forecast, draftDates) });
+      const promptObj = buildDraftRevisionClaudePrompt(intent, reval.draft, candidates, conversationHistory, {
+        voice, today, forecast: tripForecast(forecast, draftDates),
+        maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+      });
       const modelResult = await askPlannerModel(promptObj, { voice });
       if (modelResult.ok) {
         const modelValidated = parseAndValidateClaudeDraftRevision(
@@ -946,6 +1011,9 @@ export async function POST(req) {
       }
     }
   }
+
+  const planFacets = catalogFacets(parsed.raw);
+  if (planFacets.length) parsed.preferences = { ...parsed.preferences, experienceFacets: planFacets };
 
   // 1. Missing critical destination or dates -> ask ONE high-value question immediately (zero AI cost).
   // The host talks back in character (owner 2026-11-13): a short witty reply to
@@ -1077,7 +1145,9 @@ export async function POST(req) {
     editPayload = resolveDeterministicEditActions(parsed, activeTrip, candidates, { voice });
 
     if (!editPayload && !rateLimited) {
-      const promptObj = buildPlannerClaudePrompt(parsed, candidates, { activeTrip, voice });
+      const promptObj = buildPlannerClaudePrompt(parsed, candidates, {
+        activeTrip, voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+      });
       const modelResult = await askPlannerModel(promptObj, { voice });
       if (modelResult.ok) {
         const validated = parseAndValidateClaudeEdit(modelResult.text, activeTrip, candidates);
@@ -1147,7 +1217,9 @@ export async function POST(req) {
   let fallbackReason = rateLimited ? "rate_limited" : null;
 
   if (!rateLimited) {
-    const promptObj = buildPlannerClaudePrompt(parsed, candidates, { voice });
+    const promptObj = buildPlannerClaudePrompt(parsed, candidates, {
+      voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
+    });
     const modelResult = await askPlannerModel(promptObj, { voice });
     if (modelResult.ok) {
       const validated = parseAndValidateClaudePlan(modelResult.text, parsed, candidates);

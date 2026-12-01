@@ -4,7 +4,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 // Both event sources supply content to this shell. Reading order and action
 // spacing belong here, so a new event cannot invent another page layout.
-export default function EventDetailShell({ title, status, facts, quickAction, story, actions, note, media, credit, soldOut = false }) {
+export default function EventDetailShell({ title, status, facts, quickAction, scheduleNote, story, similarHref, actions, note, media, credit, soldOut = false }) {
   return (
     <section className="wf-event-hero" id="event-overview" data-event-section="Overview" aria-label="Event overview" tabIndex={-1}>
       <div className="wf-event-media" aria-label="Event photos" style={soldOut ? { position: "relative" } : undefined}>
@@ -21,7 +21,7 @@ export default function EventDetailShell({ title, status, facts, quickAction, st
         <h1>{title}</h1>
         <dl className="wf-event-summary">
           {facts.filter((fact) => fact.value !== null && fact.value !== undefined && fact.value !== "").map((fact) => (
-            <div className="wf-event-fact" key={fact.label}>
+            <div className="wf-event-fact" key={fact.label} id={!scheduleNote && fact.label === "When" ? "event-schedule" : undefined}>
               <dt>{fact.label}</dt><dd>{fact.value}</dd>
             </div>
           ))}
@@ -30,7 +30,11 @@ export default function EventDetailShell({ title, status, facts, quickAction, st
             the facts so a phone shows it on the first screen (SEO audit
             2026-11-27). Everything else stays in the actions block below. */}
         {quickAction ? <div className="wf-event-quick" data-event-quick-action="">{quickAction}</div> : null}
-        {story ? <div className="wf-event-reason">{story}</div> : null}
+        {scheduleNote || story ? <div className="wf-event-reason">
+          {scheduleNote ? <div id="event-schedule">{scheduleNote}</div> : null}
+          {story}
+        </div> : null}
+        {similarHref ? <a className="wf-event-similar" href={similarHref}>More like this <span aria-hidden="true">›</span></a> : null}
         <div className="wf-event-actions" id="event-tickets" data-event-section="Tickets & sharing" tabIndex={-1} aria-label="Plan this event">
           {actions}
           {note ? <p className="wf-event-booking-note">{note}</p> : null}
