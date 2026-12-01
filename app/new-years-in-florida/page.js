@@ -7,7 +7,13 @@ import { nyePageModel } from "../../lib/newYearsEveData";
 import { NYE_HUB_PATH, NYE_SURFACE, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
+import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
 import CommerceClickBeacon from "../components/CommerceClickBeacon";
+import FieldVitals from "../components/FieldVitals";
+import HolidayPromoSlot from "../components/HolidayPromoSlot";
+import NewsletterSignup from "../components/NewsletterSignup";
+import NewYearsAskSanta from "../components/NewYearsAskSanta";
+import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
 import { TicketCard, TicketCardStyles } from "../components/ChristmasTicketCard";
 import NewYearsHolidayBrowse from "../components/NewYearsHolidayBrowse";
 import NewYearsEveRails from "../components/NewYearsEveRails";
@@ -87,10 +93,14 @@ export default async function Page() {
   const model = await nyePageModel({ includeCuratedRows: true });
   const year = model.year ?? siteTodayParts().y;
   const title = titleFor(year);
-  const rows = nyeHolidayTicketRows(model, { curatedRows: model.curatedRows });
+  // Start time, part of the day and Remind me facts on every card (owner
+  // 2026-12-01: work like the Christmas page). Read from each listing's own data.
+  const rows = withNyeRowExtras(nyeHolidayTicketRows(model, { curatedRows: model.curatedRows }), model.all, { today: model.today });
   const featured = nyeHolidayFeatured(rows);
   const rails = nyeThemedRails(model.all);
   const free = rows.filter((row) => row.isFree).length;
+  // The same host as the Christmas page while his season is open (through Jan 1).
+  const santaHosts = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
   const regions = model.regions.filter((region) => region.count > 0);
   const elsewhere = model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
@@ -103,6 +113,7 @@ export default async function Page() {
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
       {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
       <CommerceClickBeacon surface={NYE_SURFACE} />
+      <FieldVitals />
       <div className={theme.sky} aria-hidden="true">
         <span className={theme.sparkles} />
         {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
@@ -115,7 +126,10 @@ export default async function Page() {
               <h1>New Year&rsquo;s Eve in Florida {year}</h1>
               <p>Fireworks, early family countdowns and parties across Florida on December 31.</p>
             </div>
-            <ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: NYE_SURFACE }} />
+            <div className={styles.actions}>
+              {santaHosts ? <NewYearsAskSanta className={styles.ask} /> : null}
+              <ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: NYE_SURFACE }} />
+            </div>
           </div>
           <FeaturedTickets rows={featured} />
           <div className={styles.browseIntro}>
@@ -123,13 +137,17 @@ export default async function Page() {
             {model.degraded ? <p role="status">Some local listings are temporarily unavailable.</p> : null}
           </div>
           <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT} />
-          {regionLinks.length ? (
-            <nav className={styles.regionNav} aria-label="New Year's Eve guides by area">
-              <h2>Explore New Year&rsquo;s Eve by area</h2>
-              <ul>{regionLinks.map((region) => <li key={region.id}><a href={region.path}>{region.label}</a></li>)}</ul>
-            </nav>
-          ) : null}
+          <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
+          <nav className={styles.regionNav} aria-label="New Year's Eve guides by area" data-nye-area-nav="">
+            <h2>{regionLinks.length ? <>Explore New Year&rsquo;s Eve by area</> : <>Plan your night</>}</h2>
+            <ul>
+              {/* The itinerary builder's door, first in the row, as on the Christmas hub. */}
+              <li><a href="/plan-my-day" data-plan-my-day-link="">Plan my day</a></li>
+              {regionLinks.map((region) => <li key={region.id}><a href={region.path}>{region.label}</a></li>)}
+            </ul>
+          </nav>
           <NewYearsEveRails rails={rails} />
+          <NewsletterSignup source="new-years" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "28px 0 0", maxWidth: "none" }} />
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
             <ul>
