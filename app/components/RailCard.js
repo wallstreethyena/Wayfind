@@ -751,7 +751,8 @@ export default function RailCard({
               this place" — the app-wide law (2026-08-09). Rendered only when a
               VERIFIED line exists: no fallback, no template, no generated
               filler. An empty slot is honest; a generic line is not. */}
-          {take ? <div className="wf-place-card-take">{take}</div> : savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
+          {take ? <div className="wf-place-card-take">{take}</div> : null}
+          {!take && savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
 
           {/* Guide-card only (variant="guide", 2026-10-07): the "Top pick" /
               booking line under the teaser. Omitted by every place card, so
