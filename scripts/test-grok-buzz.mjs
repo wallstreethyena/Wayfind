@@ -11,7 +11,15 @@ import { OPENAI_SKU } from "../lib/paidOpenAi.js";
 let failed = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("test-grok-buzz: FAIL — " + msg); } };
 
-const post = "https://x.com/florida/status/1234567890";
+// Synthetic status IDs with known creation dates, in the same format as X.
+function statusAt(instant) {
+  const id = (BigInt(Date.parse(instant)) - 1288834974657n) << 22n;
+  return "https://x.com/i/status/" + id;
+}
+const post = statusAt("2026-11-28T12:00:00Z");
+function searchReply(report, sourceMetadata = { citations: [post] }) {
+  return { ok: true, data: { ...sourceMetadata, output_text: JSON.stringify(report) } };
+}
 const addr = "100 Beach St, Clearwater, FL 33755";
 const maps = "https://www.google.com/maps/search/?api=1&query=Clearwater%20Beach";
 const place = (id, town, extra = {}) => ({
@@ -67,7 +75,7 @@ ok(on.visible && on.items.length === 3, "flag on serves the cached items and doe
 let searched = 0;
 const skipped = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "0", WAYFIND_GROK_ENABLED: "1" },
-  search: async () => { searched++; return { ok: true, text: "{}" }; },
+  search: async () => { searched++; return searchReply({}); },
 });
 ok(skipped.skipped === "disabled" && searched === 0, "the cron does not call Grok while the flag is off");
 
@@ -80,11 +88,11 @@ const ran = await runBuzzRound({
     searched++;
     ok(body.model === "grok-4.3" && body.max_tool_calls === GROK_SEARCH_MAX_TOOL_CALLS && body.tools.length === 1 && body.tools[0].type === "x_search" && body.tools[0].enable_image_understanding === false, "the cron asks for one small X search and no image understanding");
     ok(!JSON.stringify(body).includes("web_search"), "the cron does not enable web search");
-    return { ok: true, text: JSON.stringify({
+    return searchReply({
       matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
       unseen: [{ name: "New Pier Cafe", town: "St Petersburg", note: "Lines", posts: [post] }],
       alerts: [],
-    }) };
+    });
   },
   loadPlaces: async () => fullPlaces.slice(0, 3),
   loadEvents: async () => [],
@@ -96,6 +104,48 @@ const ran = await runBuzzRound({
 ok(ran.ok && ran.visible && saved.length === 1 && saved[0].items.length === 3 && saved[0].comparison.mode === "grok_only" && proposals.length === 1 && proposals[0].status === "pending", "a good round caches three matches and files one pending proposal");
 ok(saved[0].items.every((item) => !("scores" in item) && !("openai" in item)) && saved[0].scores[ids[0]].grok.relevant === true && saved[0].scores[ids[0]].openai === null, "Grok-only cache stores Grok's relevance and does not put scores on the public items");
 
+// The model's selected links must come from this search and its date window.
+const expired = statusAt("2024-11-30T12:00:00Z");
+const future = statusAt("2026-12-02T12:00:00Z");
+const unlisted = statusAt("2026-11-28T13:00:00Z");
+const firstDay = statusAt("2026-11-22T00:00:00Z");
+const lastDay = statusAt("2026-11-29T23:59:59Z");
+async function groundedRound(sourceMetadata, selected) {
+  const modelReport = {
+    matches: places.map(({ placeId }) => ({ placeId, town: "Clearwater", posts: selected })),
+    unseen: [{ name: "New Pier Cafe", town: "Clearwater", posts: selected }],
+    alerts: [],
+  };
+  const cache = [], proposals = [];
+  const result = await runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+    today: () => "2026-11-29",
+    search: async () => searchReply(modelReport, sourceMetadata),
+    loadPlaces: async () => places,
+    loadEvents: async () => [],
+    loadPending: async () => ({ titles: [], room: 3 }),
+    saveCache: async (payload) => cache.push(payload),
+    saveProposal: async (proposal) => { proposals.push(proposal); return { ok: true }; },
+  });
+  return { result, items: cache[0]?.items || [], proposals };
+}
+const unsupported = await groundedRound({ citations: [expired, future] }, [expired, future, unlisted]);
+ok(!unsupported.result.visible && !unsupported.items.length && !unsupported.proposals.length,
+  "old, future and model-only links cannot support a public card or proposal");
+const withoutSources = await groundedRound({}, [post]);
+ok(!withoutSources.result.visible && !withoutSources.items.length, "a current model link without source metadata stays off the rail");
+const zeroFetched = await groundedRound({ citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: 0 } } }, [post]);
+ok(!zeroFetched.result.visible && !zeroFetched.items.length, "a round reporting zero fetched posts cannot publish");
+const annotatedUrl = firstDay.replace("/i/status/", "/i/web/status/") + "?s=20";
+const supported = await groundedRound({
+  citations: [lastDay],
+  output: [{ type: "message", role: "assistant", content: [
+    { type: "output_text", annotations: [{ type: "url_citation", url: annotatedUrl }] },
+  ] }],
+}, [firstDay.replace("x.com/i/", "twitter.com/florida/"), unlisted, lastDay, lastDay]);
+ok(supported.result.visible && supported.items.length === 3
+  && supported.items.every((row) => JSON.stringify(row.citations) === JSON.stringify([firstDay, lastDay])),
+  "both inclusive calendar boundaries survive and canonical provider post IDs deduplicate across X URL forms");
 const agree = combineBuzzAgreement(full.items, { mode: "scored", scores: [
   { placeId: full.items[0].placeId, relevant: true, score: 20 },
   { placeId: full.items[1].placeId, relevant: true, score: 99 },
@@ -124,11 +174,11 @@ const mixedSaved = [];
 const mixed = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
   today: () => "2026-11-29",
-  search: async () => ({ ok: true, text: JSON.stringify({
+  search: async () => searchReply({
     matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", text: "The line is down the block", posts: [post] })),
     unseen: [],
     alerts: [],
-  }) }),
+  }),
   loadPlaces: async () => fullPlaces.slice(0, 3),
   loadEvents: async () => [],
   loadRecommendedIds: async () => [],
@@ -153,10 +203,10 @@ const cappedSaved = [];
 const cappedRound = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
   today: () => "2026-11-29",
-  search: async () => ({ ok: true, text: JSON.stringify({
+  search: async () => searchReply({
     matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
     unseen: [], alerts: [],
-  }) }),
+  }),
   loadPlaces: async () => fullPlaces.slice(0, 3),
   loadEvents: async () => [],
   loadRecommendedIds: async () => [],
@@ -171,10 +221,10 @@ const failedSaved = [];
 const failedRound = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
   today: () => "2026-11-29",
-  search: async () => ({ ok: true, text: JSON.stringify({
+  search: async () => searchReply({
     matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
     unseen: [], alerts: [],
-  }) }),
+  }),
   loadPlaces: async () => fullPlaces.slice(0, 3),
   loadEvents: async () => [],
   loadPending: async () => ({ titles: [], room: 0 }),
@@ -332,7 +382,7 @@ const preservedRound = await runBuzzRound({
     }
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   },
-  search: async () => ({ ok: true, text: JSON.stringify({
+  search: async () => searchReply({
     matches: [
       { placeId: "", name: "Beach 1", town: "Clearwater", kind: "place", note: "Busy", posts: [post] },
       { placeId: "", name: "Beach 2", town: "Clearwater", kind: "place", note: "Busy", posts: [post] },
@@ -340,7 +390,7 @@ const preservedRound = await runBuzzRound({
     ],
     unseen: [],
     alerts: [],
-  }) }),
+  }),
   loadPending: async () => ({ titles: [], room: 0 }),
 });
 ok(preservedRound.ok && preservedRound.visible && writtenPayloads.length === 1 && writtenPayloads[0].payload.items.length === 3 && writtenPayloads[0].payload.intel && writtenPayloads[0].payload.intel.day === "2026-11-30", "default runBuzzRound loads name-matched places from wf_inventory and preserves existing payload.intel");
