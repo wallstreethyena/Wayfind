@@ -233,6 +233,14 @@ ok(outing.preferences.interests.includes("indoors") && !outing.preferences.inter
 ok(isPlannerOutingDateReply("And Saturday?") && !isPlannerOutingDateCorrection("And Saturday?")
   && isPlannerOutingDateCorrection("Actually, tomorrow"), "A calendar correction is distinct from a forecast follow-up");
 
+const longRequest = "We're a family of four traveling with two young children and we want to spend Saturday in Tampa.";
+ok(updatePlannerOuting(null, longRequest, { today: outingToday, contextCity: "Orlando" }).city === "Tampa",
+  "An explicit destination in a longer message takes precedence over the page city");
+const partialParty = updatePlannerOuting(null, "We are bringing two kids to Tampa on Saturday", { today: outingToday });
+const familyParty = updatePlannerOuting(null, "A family of four with two kids in Tampa on Saturday", { today: outingToday });
+ok(!partialParty.partySize && familyParty.partySize === 4
+  && !withOutingReservationPrefill("A table", {}, partialParty, outingToday).includes("for 2"),
+  "A child count alone never becomes the booking party size; an explicit family total wins");
 const revisedOuting = updatePlannerOuting(outing, "Actually outdoors; we’re four now and up to $40 each", { today: outingToday });
 ok(revisedOuting.partySize === 4 && revisedOuting.budgetPerPerson === 40 && revisedOuting.preferences.interests.includes("outdoors")
   && !revisedOuting.preferences.interests.includes("indoors"), "New party, budget, and outdoor preferences replace older ones");
