@@ -144,3 +144,24 @@
 }
 .frame :global(.wf-nye-topics a:hover) { border-color: #ffe6b1; }
 .frame :global(.wf-nye-rail) { margin-bottom: 22px; scroll-margin-top: 24px; min-width: 0; }
+
+/* Host and share, side by side, as on the Christmas page (owner 2026-12-01). */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ask {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #f6cc86;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe9b8, #f3d38c);
+  color: #1f1721;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgb(243 211 140 / 22%);
+}
+.ask:hover { filter: brightness(1.04); }
