@@ -99,6 +99,11 @@ function railsMatchEdition() {
   const rails = nyeThemedRails(full.all);
   const tampaFireworks = full.all.find((card) => card.id === "tampa-riverwalk-nye-2026");
   const nextEdition = nyeModel([row({ start_date: "2027-12-31" }), row()], "2027-11-30", { now: new Date("2027-11-30T23:00:00Z") });
+  const existing = nyeModel([row({
+    event_name: "NYE on the Pier", slug: "nye-on-the-pier-st-petersburg-2026",
+    city: "St. Petersburg", venue: "Spa Beach Park",
+  })], TODAY, { now: NOW });
+  const pier = existing.all.filter((c) => c.editionPickId === "st-pete-pier-nye-2026" || c.id === "st-pete-pier-nye-2026");
   const featured = [
     ["downtown", "sarasota-pineapple-drop-2026"], ["beach", "seaside-countdown-2026"],
     ["spectacles", "seaworld-orlando-nye-2026"], ["family", "clearwater-sunset-to-sparkle-2026"],
@@ -111,6 +116,7 @@ function railsMatchEdition() {
   )) && tampaFireworks?.when.includes("Midnight")
     && tampaFireworks.jsonLd.startDate === "2027-01-01T00:00:00-05:00"
     && nextEdition.all.length === 1 && nextEdition.all[0].when.startsWith("Fri, Dec 31")
+    && pier.length === 1 && pier[0].source === "curated" && pier[0].rails.includes("downtown")
     && nyeThemedRails([]).length === 0;
 }
 
