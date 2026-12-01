@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createElement as h, act } from "react";
-import { createRoot } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { christmasEventCard } from "../lib/christmasCards.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import { eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref.js";
+
+// The release runner inherits NODE_ENV=production. React's act() needs its test build.
+process.env.NODE_ENV = "test";
+const { createElement: h, act } = await import("react");
+const { createRoot } = await import("react-dom/client");
+const { renderToStaticMarkup } = await import("react-dom/server");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const load = (name) => loadComponent(path.join(root, "app/components", name), root);
