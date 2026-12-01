@@ -415,7 +415,11 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
   const { createElement, StrictMode } = await import("react");
   const { flushSync } = await import("react-dom");
   const { createRoot } = await import("react-dom/client");
-  const { default: Builder } = await loadComponent(path.join(ROOT, "app/plan-my-day/ItineraryBuilder.js"), ROOT);
+  // These planner fixtures save as a signed-out visitor. Keep the real local
+  // save path without starting Supabase's browser session channel in JSDOM.
+  const { default: Builder } = await loadComponent(path.join(ROOT, "app/plan-my-day/ItineraryBuilder.js"), ROOT, {
+    sourceOverrides: new Map([[path.join(ROOT, "lib/supabase.js"), "export const supabase = null;"]]),
+  });
   const props = { areas: [{ slug: "tampa", name: "Tampa" }, { slug: "orlando", name: "Orlando" }], whens: [{ id: "today", label: "Today" }], vibes: [{ id: "easy", label: "Easy" }] };
   const saved = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch };
   async function waitFor(predicate) {
