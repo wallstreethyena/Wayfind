@@ -111,7 +111,7 @@ async function processOne(s, gkey, metros, req) {
 
   let dated = await getPlaceDetailsDated(r.place_id);
   // Owner-approved paid rating for a named place only (lib/placeNameIngest.js OWNER_PAID_RATINGS).
-  if (!(dated && dated.details) && ownerPaidRatingAllowed(r.place_id)) {
+  if (!(dated && dated.details) && ownerPaidRatingAllowed(r.place_id, new Date())) {
     dated = await getPlaceDetailsDated(r.place_id, { grant: () => spendAllowCapped(RATING_BACKFILL_SKU, OWNER_PAID_RATINGS.cap) });
   }
   const d = dated && dated.details;

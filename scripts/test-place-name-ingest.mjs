@@ -71,7 +71,8 @@ ok(anchored.row && anchored.row.signals.rating === 4.8 && anchored.row.signals.r
 
 // Owner-paid ratings: only the two named places, only in the approved month
 ok(ownerPaidRatingAllowed("ChIJYU8EBQCJ3YgRqtMS_s0K4Tg", new Date("2026-12-01T18:30:00Z")) && ownerPaidRatingAllowed("ChIJO7o53DR_3YgREuM-NU2cqew", new Date("2026-12-31T23:59:00Z")), "the two approved places may buy a rating in December");
-ok(!ownerPaidRatingAllowed("ChIJranch", new Date("2026-12-01T18:30:00Z")) && !ownerPaidRatingAllowed(null), "no other place can buy a rating");
+ok(!ownerPaidRatingAllowed("ChIJranch", new Date("2026-12-01T18:30:00Z")) && !ownerPaidRatingAllowed(null, new Date("2026-12-01T18:30:00Z")), "no other place can buy a rating");
+ok(!ownerPaidRatingAllowed("ChIJYU8EBQCJ3YgRqtMS_s0K4Tg"), "no clock passed, no paid rating");
 ok(!ownerPaidRatingAllowed("ChIJYU8EBQCJ3YgRqtMS_s0K4Tg", new Date("2027-01-01T00:00:00Z")), "the approval ends with its month");
 ok(OWNER_PAID_RATINGS.cap === 2 && OWNER_PAID_RATINGS.placeIds.length === 2 && Object.isFrozen(OWNER_PAID_RATINGS.placeIds), "the paid ceiling is two lookups, fixed");
 
@@ -82,8 +83,8 @@ ok(/req\.headers\.get\("authorization"\) !== "Bearer " \+ secret/.test(code), "o
 ok(code.indexOf('spendAllow("text_pro")') > 0 && code.indexOf('spendAllow("text_pro")') < code.indexOf("await textSearch(gkey, r)"), "the lookup asks the text_pro ledger before calling Google");
 ok(!/rating|userRatingCount|businessStatus/.test((code.match(/const TEXT_PRO_MASK = \[([^\]]*)\]/) || [])[1] || "x"), "the lookup mask has no Enterprise field");
 ok(/getPlaceDetailsDated\(r\.place_id\)/.test(code), "the rating comes from the shared, ledger-gated Place Details read");
-ok(/ownerPaidRatingAllowed\(r\.place_id\)\) \{\s*dated = await getPlaceDetailsDated\(r\.place_id, \{ grant: \(\) => spendAllowCapped\(RATING_BACKFILL_SKU, OWNER_PAID_RATINGS\.cap\) \}\)/.test(code), "a paid rating only for an approved place, on the owner-paid ledger row and its cap");
-ok(code.indexOf("ownerPaidRatingAllowed(r.place_id)") < code.indexOf("cardDecision("), "a paid rating still goes through the 9.0 and photo decision");
+ok(/ownerPaidRatingAllowed\(r\.place_id, new Date\(\)\)\) \{\s*dated = await getPlaceDetailsDated\(r\.place_id, \{ grant: \(\) => spendAllowCapped\(RATING_BACKFILL_SKU, OWNER_PAID_RATINGS\.cap\) \}\)/.test(code), "a paid rating only for an approved place, on the owner-paid ledger row and its cap");
+ok(code.indexOf("ownerPaidRatingAllowed(r.place_id, new Date())") < code.indexOf("cardDecision("), "a paid rating still goes through the 9.0 and photo decision");
 const pd = readFileSync(new URL("../lib/placeDetails.js", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
 ok(/const grant = typeof opts\.grant === "function" \? opts\.grant : \(\) => spendAllow\("details_enterprise"\);\s*if \(gateShut\(\) \|\| !\(await grant\(\)\)\)/.test(pd), "Place Details still asks a ledger grant before every live call");
 ok(/validateInventoryRow\(w, \{ metroKey: metro, metros \}\)/.test(code) && /partitionSplitVenues\(/.test(code), "cards pass the same validator and twin check as promote-index");
