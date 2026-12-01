@@ -149,8 +149,8 @@ ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now\)/.test(rout
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
 ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
-ok(/const foodPicksRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind === "picks"/.test(sheet)
-  && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| \(routed\.kind === "find_food" && !foodPicksRequest\)\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
+ok(/const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet)
+  && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| findTablesRequest\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
 "a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");
 const askSrc = readFileSync(new URL("../lib/plannerAsk.js", import.meta.url), "utf8");
 ok(!/^\s*import\s/m.test(askSrc), "the ask reader imports nothing, so the browser can load it without server code");
