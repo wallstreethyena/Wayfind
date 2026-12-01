@@ -271,7 +271,7 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
 // ---- 7. find: order and real availability only ----------------------------------------------------
 {
   const row = (id, name, rating, reviews, over = {}) => ({ place_id: id, name, locality: "Tampa", metro: "tampa", cuisines: ["cuban"], status: "OPERATIONAL", lat: 27.95, lng: -82.46, signals: rating == null ? {} : { rating, reviews }, ...over });
-  const A = row("ChIJwayfindpartner01", "Partner Cubano", 4.4, 900);
+  const A = row("ChIJwayfindpartner01", "Partner Cubano", 4.4, 900, { signals: { rating: 4.4, reviews: 900, priceNum: 2 }, editorial: "Cuban plates in a converted bungalow. The dining room is small." });
   const B = row("ChIJopentablelink001", "Link Cubano", 4.6, 3000);
   const C = row("ChIJnolinkhighest001", "Walkup Cubano", 4.9, 5000);
   const D = row("ChIJnolinkunrated001", "Unrated Cubano", null, 0);
@@ -308,6 +308,15 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const wf = near.picks.find((p) => p.path === "wayfind");
   ok(wf && JSON.stringify(wf.times) === JSON.stringify(["19:30", "20:15"]), "a partner is offered with ONLY the real times within 60 minutes of the request: " + JSON.stringify(wf && wf.times));
   ok(near.picks.filter((p) => p.path === "opentable").every((p) => p.times === undefined), "an OpenTable pick never carries openings");
+  const recommended = await run({ recommend: true, cuisine: "cuban", lat: 27.95, lng: -82.46, date: "2026-11-14", time: "20:00", party: 4 });
+  const [best, handoff] = recommended.picks;
+  ok(best.placeId === A.place_id && best.reasons.includes("8:15 PM was available when checked"), "the first recommendation favors the nearest verified opening over a higher-scoring handoff");
+  ok(best.detail === "Cuban plates in a converted bungalow." && best.priceLevel === 2 && handoff.detail === null && handoff.priceLevel === null, "the shortlist uses existing editorial and price levels only when sourced");
+  ok(best.reasons.includes("Matches your cuisine preference") && best.reasons.includes("Within 1 mile of the search point") && best.reasons.some((reason) => reason.includes("/10 Wayfind score")), "the first recommendation gives checked cuisine, distance and score evidence");
+  ok(handoff.placeId === B.place_id && handoff.times === undefined && handoff.reasons.every((reason) => !/available/.test(reason)), "a verified OpenTable path never claims an available table");
+  const requestOnly = await run({ recommend: true, cuisine: "cuban", date: "2026-11-14", time: "20:00", party: 4 }, { partners: [partner(A.place_id, A.name, { booking_mode: "request" })] });
+  const requestPick = requestOnly.picks.find((p) => p.placeId === A.place_id);
+  ok(requestPick?.requestOnly && requestPick.times === undefined && requestPick.reasons.every((reason) => !/available|mile/.test(reason)), "request-only venues stay on the list without availability or distance claims when unverified");
   const far = await run({ cuisine: "cuban", date: "2026-11-14", time: "22:30", party: 4 });
   ok(!far.picks.some((p) => p.path === "wayfind") && far.picks.some((p) => p.path === "opentable"), "no real slot within 60 minutes: the partner is left out (nothing invented), the handoff pick stays");
   const down = await run({ cuisine: "cuban", date: "2026-11-14", time: "20:00", party: 4 }, { failSlotsFor: ["ChIJwayfindpartner01"] });
