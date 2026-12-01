@@ -21,7 +21,8 @@ async function deliver(batch) {
       const line = data.lines?.[id] || "";
       const entry = cache.get(id);
       entry.expires = Date.now() + (line ? 3600000 : data.degraded ? 15000 : 60000);
-      finish(line ? { line, tier: data.tiers?.[id] || "wayfind" } : null);
+      const fact = data.facts?.[id] || "";
+      finish(line || fact ? { line, fact, tier: data.tiers?.[id] || "wayfind" } : null);
     }
   } catch {
     for (const [id, finish] of batch) {
@@ -67,5 +68,5 @@ export default function useSavedPlaceCopy(place) {
   }, [id]);
   if (!answer || answer.id !== id) return null;
   const line = toHookLine(answer.line, place.name);
-  return line ? { line, tier: answer.tier } : null;
+  return { line, fact: answer.fact, tier: answer.tier };
 }

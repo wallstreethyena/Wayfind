@@ -47,6 +47,8 @@
 // and they say so; the visual distinction is EXECUTED against the real shipped
 // stylesheet, because "the two tiers look different" is a fact about CSS and
 // can be measured rather than asserted.
+import assert from "node:assert/strict";
+import { storedPlaceFact } from "../lib/storedPlaceFact.js";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,8 +67,8 @@ const strip = (src) => src
   const inventory = strip(readFileSync(join(ROOT, "lib/inventoryCardCopy.js"), "utf8"));
   ok(route.includes("inventoryCardCopy(stillSilent, url, anon)") && inventory.includes("place_id,editorial,name") && inventory.includes("/rest/v1/wf_inventory?select="),
     "weaker check (source): /api/known-for reads wf_inventory.editorial — the table 2,253 unreachable lines were sitting in (this route is a server handler node cannot invoke here)");
-  ok(/editorial\.not\.is\.null/.test(inventory),
-    "…and asks only for rows that HAVE one, rather than fetching the table and filtering in memory");
+  ok(inventory.includes("&place_id=in.(") && inventory.includes("storedPlaceFact(row)"),
+    "…and reads only requested identities for saved copy and the verified fact fallback");
 
   // PRECEDENCE, which is the whole safety property. `{ ...inv, ...researched }`
   // spreads the descriptive tier FIRST so a researched line overwrites it.
@@ -102,7 +104,7 @@ const strip = (src) => src
   const card = strip(readFileSync(join(ROOT, "app/components/IconicPlaceCard.js"), "utf8"));
   ok(/editorialTier = "wayfind"/.test(card),
     "IconicPlaceCard accepts the tier and DEFAULTS to wayfind — every existing caller keeps today's rendering exactly");
-  ok(/editorialTier === "known" \? " is-known-for" : ""/.test(card),
+  ok(card.includes("savedCopy?.line ? savedCopy.tier : editorialTier") && /takeTier === "known" \? " is-known-for" : ""/.test(card),
     "…and only the descriptive tier gets the quieter class");
 
   const rail = strip(readFileSync(join(ROOT, "app/components/DaypartRail.js"), "utf8"));
@@ -132,6 +134,26 @@ const strip = (src) => src
   const base = WF_PLACE_CARD_CSS.match(/\.wf-place-card-take\{([^}]*)\}/);
   ok(!!base && /border-left:2px solid rgba\(249,115,22/.test(base[1]),
     "positive control: the WAYFIND tier still wears the orange accent bar (if this ever goes, the two tiers are identical and this file is asserting nothing)");
+}
+
+
+{
+  const eligible = { status: "OPERATIONAL", needs_review: false, excluded: false };
+  const fact = fields => storedPlaceFact({ ...eligible, ...fields });
+  assert.equal(fact({ official_address: "12 Beach Rd, Miami, FL", postal_city: "Miami" }), "Address · 12 Beach Rd, Miami, FL");
+  assert.equal(fact({ official_address: "Miami, FL 33127", postal_city: "Miami", locality: "Little River" }), "Postal city · Miami");
+  assert.equal(fact({ locality: "Southchase", county: "Orange" }), "Location · Southchase");
+  assert.equal(fact({ county: "Greater London" }), "Area · Greater London");
+  assert.equal(fact({ primary_type: "coffee_shop", metro: "tampa" }), "Place type · coffee shop");
+  for (const fields of [
+    { metro: "tampa" },
+    { locality: "manatee-sarasota", postal_city: "FL", county: "Unknown", primary_type: "point_of_interest" },
+    { county: "N/A", primary_type: "other" },
+    { locality: "Tampa", excluded: true },
+    { county: "Manatee", needs_review: true },
+    { postal_city: "Miami", needs_review: null },
+    { primary_type: "restaurant", status: "CLOSED_PERMANENTLY" },
+  ]) assert.equal(fact(fields), "");
 }
 
 console.log(`\ncheck-known-for-tiers: ${fail ? "FAIL" : "OK"} — ${pass} assertions; the wf_inventory rung is proven to sit BENEATH researched copy, to be asked only where nothing researched answered, and to render without Wayfind's accent bar — the last of those EXECUTED against the real shipped stylesheet rather than read from source.`);

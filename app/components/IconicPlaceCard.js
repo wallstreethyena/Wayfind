@@ -319,7 +319,7 @@ const HeartIcon = ({ filled = false }) => (
   </svg>
 );
 
-function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfind", editorialMore = null, aiSummary, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
+function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTier = "wayfind", editorialMore = null, aiSummary, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
   // #1188 — the free permanent photo lane's CC credit. Same prop names as
   // RailCard.js; see its JSDoc. Omit for a photo that needs no credit.
   photoAttr = null, photoAttrHref = null,
@@ -329,7 +329,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // caller passing it. A caller that never sets it gets byte-identical output
   // to before this prop existed.
   cta = null }) {
-  const savedCopy = useSavedPlaceCopy(surface === "seo_landing" && editorial ? null : place);
+  const savedCopy = useSavedPlaceCopy(surface === "seo_landing" && (editorial || placeFact || aiSummary) ? null : place);
   const scoredPlace = useCuratedPlace(!cardActionsReadOnly ? place : null) || place;
   const userDistance = usePlaceDistance(place);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
@@ -513,7 +513,9 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // If NEITHER exists, nothing renders in this slot — no template fallback.
   const take = savedCopy?.line || toHookLine(editorial, place.name);
   const validAiSummary = !take && aiSummary && typeof aiSummary === "object" && aiSummary.card_line_1 && aiSummary.card_line_2 ? aiSummary : null;
-  const hasTake = !!(take || validAiSummary);
+  const fact = savedCopy?.fact || placeFact;
+  const takeTier = savedCopy?.line ? savedCopy.tier : editorialTier;
+  const hasTake = !!(take || validAiSummary || fact);
   const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
   // 2026-10-29: NO ACTION IS A LINK ANY MORE — save included. The old
   // pre-hydration <a href="/p/{id}?action=save"> was followed by crawlers and
@@ -782,13 +784,13 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               the flagship reader, but it is not a verdict and does not get to
               look like one. Same slot, same typography, no bar. */}
           {take ? (
-            <div className={"wf-place-card-take" + ((savedCopy?.tier || editorialTier) === "known" ? " is-known-for" : "")}>{take}</div>
+            <div className={"wf-place-card-take" + (takeTier === "known" ? " is-known-for" : "")}>{take}</div>
           ) : validAiSummary ? (
             <div className="wf-place-card-take">
               <div>{validAiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{validAiSummary.card_line_2}</div>
             </div>
-          ) : null}
+          ) : fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{fact}</div> : null}
           {/* 2026-10-01 — the door to the full read (owner: "place it on the
               card so the user will want to open the card"). Opt-in: only a
               caller whose detail view holds the long editorial passes it, and
