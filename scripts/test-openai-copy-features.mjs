@@ -22,8 +22,8 @@ import { laneCap, OPENAI_COPY_LANES, openAiCopy, hasBannedCopy, numbersGrounded,
 import { whyGoEvidence, validateWhyGo, whyGoCacheKey, readWhyGo, WHY_GO_READ_REVALIDATE_S } from "../lib/eventWhyGo.js";
 import { reviewEvidence, validateReviewSummary, reviewSummaryKey, validPlaceId } from "../lib/reviewSummary.js";
 import {
-  parsePlanRequest, resolvePlanDate, vibesFor, christmasSeason, validatePlanCopy, plannerParsedFor,
-  cleanNotes, notesForOpenAi, validateNotesIntent, parsedFromNotes, nameMatches, PLAN_DAY_AREAS,
+  parsePlanRequest, resolvePlanDate, vibesFor, christmasSeason, validatePlanCopy, plannerParsedFor, planCopyInterests,
+  cleanNotes, notesForOpenAi, notesCacheKey, validateNotesIntent, parsedFromNotes, nameMatches, PLAN_DAY_AREAS,
 } from "../lib/planMyDay.js";
 import { travelEstimate, legDirectionsUrl } from "../lib/travelEstimate.js";
 import { PARTNER_GO_RX, clientStop, withTravel, stopTypeLabel, isAdultOnlyCandidate, wantsKidFriendly, wantsChristmas, withPartnerTicket, buildItinerary } from "../lib/itineraryBuilderServer.js";
@@ -32,6 +32,7 @@ import { whyGoQueue } from "../app/api/cron/ai-why-go/route.js";
 
 let failed = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("test-openai-copy-features: FAIL — " + msg); } };
+ok(JSON.stringify(planCopyInterests({ raw: "private notes", preferences: { interests: ["food", "bars", "unknown free text", "food", "shows"], avoid: ["bars"] } })) === '["food","shows"]', "the writer sees only recognized positive interests, with no free text or excluded categories");
 const rd = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 // ── 1. Money ────────────────────────────────────────────────────────────────
@@ -130,6 +131,22 @@ ok(fromNotes.parsed && fromNotes.parsed.destination.name === "Orlando" && fromNo
 ok(parsedFromNotes("somewhere warm with my wife", validateNotesIntent({}, "2026-11-27"), "2026-11-27").clarify, "notes with no city ask for one instead of guessing");
 ok(nameMatches("Zoo Lights", "ZooTampa Christmas: Zoo Lights") && nameMatches("the Ringling", "The Ringling Museum of Art") && !nameMatches("Zoo Lights", "Lowry Park Playground"), "named places match only on a close name");
 
+{
+  const today = "2026-11-30";
+  const prefs = (notes, model) => parsedFromNotes(notes, validateNotesIntent(model, today), today).parsed.preferences;
+  const model = { interests: ["bars", "theme_parks", "indoors"], avoid: ["bars", "bars", "theme_parks", "unknown", null] };
+  const checked = prefs("Tampa, museums please.", model);
+  ok(checked.avoid.join() === "bars,theme_parks" && checked.interests.join() === "indoors", "only supported model exclusions survive and win over conflicting interests");
+  for (const term of ["no bars or theme parks", "avoid theme parks and nightlife", "skip bars, and amusement parks", "I don’t want any pubs or theme parks"]) {
+    const p = prefs("Tampa, " + term, null);
+    ok(p.avoid.includes("bars") && p.avoid.includes("theme_parks") && !p.interests.includes("bars") && !p.interests.includes("theme_parks"), "the fallback reads explicit exclusions: " + term);
+  }
+  const partial = prefs("Tampa, no theme parks but we love bars.", null);
+  ok(partial.avoid.includes("theme_parks") && partial.interests.includes("bars") && !partial.avoid.includes("bars"), "a new positive preference ends the exclusion");
+  ok(prefs("Tampa, skip Bar Louie and enjoy other bars. Skip Disney but visit other theme parks.", null).avoid.length === 0, "a single excluded venue does not ban its whole category");
+  ok(notesCacheKey("Tampa, no bars", today).startsWith("plannotes4|"), "older note plans cannot serve stops that conflict with these exclusions");
+}
+
 // ── 3. Real links only ──────────────────────────────────────────────────────
 ok(PARTNER_GO_RX.test("/api/viator/go?pid=1&s=plan") && !PARTNER_GO_RX.test("https://evil.example/go?x") && !PARTNER_GO_RX.test("/api/viator/tours"), "only partner /go routes count as ticket links");
 const cat = new Map([
@@ -176,6 +193,44 @@ ok(canned.why === "Small batch coffee by the bay.", "a planner slot filler line 
   const adultPlan = await buildItinerary(adultParsed, { deps });
   const adultIds = adultPlan.ok ? [...adultPlan.itinerary.days.flatMap((d) => d.stops), ...adultPlan.pool].map((x) => x.id) : [];
   ok(adultIds.includes("ChIJjoy00001") || adultIds.includes("ChIJclub0001"), "an adults trip still sees the holiday bars (positive control)");
+}
+{
+  const today = "2026-11-30";
+  const makePlace = (id, name, primaryType, types = [primaryType]) => ({ id, name, primaryType, types, city: "Tampa", lat: 27.95, lng: -82.46 });
+  const allowed = [
+    makePlace("green", "Green Juice Bar", "juice_shop"),
+    makePlace("roast", "Morning Coffee Bar", "cafe"),
+    makePlace("park", "City Splash Park", "park", ["park", "water_park"]),
+    makePlace("diner", "Neighborhood Diner", "restaurant", ["restaurant", "bar"]),
+  ];
+  const blocked = [
+    makePlace("pub", "River Taproom", "brewery"),
+    makePlace("night", "Midnight Room", "night_club"),
+    makePlace("ride", "Ride World", "amusement_park"),
+    makePlace("busch", "Busch Gardens Tampa Bay", "tourist_attraction"),
+  ];
+  const namedOnly = makePlace("hidden", "Lantern Room", "cocktail_bar");
+  const requestedQueries = [];
+  const deps = {
+    curated: false, grokBuzz: [],
+    siteSearch: async (req) => {
+      const q = new URL(req.url).searchParams.get("q");
+      requestedQueries.push(q);
+      const places = q === namedOnly.name ? [namedOnly] : [...allowed, ...blocked];
+      return Response.json({ places });
+    },
+  };
+  const { parsed } = parsedFromNotes("Tampa, no nightlife or theme parks.", validateNotesIntent(null, today), today);
+  const result = await buildItinerary(parsed, { deps, mustInclude: [blocked[3].name, namedOnly.name, allowed[1].name, "Unknown Museum"] });
+  const ids = result.ok ? [...result.itinerary.days.flatMap((d) => d.stops), ...result.pool].map((s) => s.id) : [];
+  ok(result.ok && allowed.every((c) => ids.includes(c.id)) && ![...blocked, namedOnly].some((c) => ids.includes(c.id)), "planned stops, alternatives and add-a-stop respect both exclusions while keeping beverage bars and a city park");
+  ok(result.itinerary.days[0].stops.some((s) => s.id === allowed[1].id) && requestedQueries.includes(namedOnly.name) && result.excluded.join("|") === [blocked[3].name, namedOnly.name].join("|") && result.unmatched.join() === "Unknown Museum", "named searches cannot reinsert excluded stops; missing and conflicting names stay distinct");
+  const empty = await buildItinerary(parsed, { deps: { ...deps, siteSearch: async () => Response.json({ places: blocked }) }, mustInclude: [blocked[0].name] });
+  ok(!empty.ok && empty.reason === "no_candidates" && empty.excluded.join() === blocked[0].name && !empty.unmatched.length, "all-excluded inventory cannot produce a contradictory plan or a false missing-place report");
+  const unrestricted = parsedFromNotes("Tampa, I love bars and theme parks.", validateNotesIntent(null, today), today).parsed;
+  const adult = await buildItinerary(unrestricted, { deps, mustInclude: [namedOnly.name] });
+  const adultIds = adult.ok ? [...adult.itinerary.days.flatMap((d) => d.stops), ...adult.pool].map((s) => s.id) : [];
+  ok([...blocked, namedOnly].every((c) => adultIds.includes(c.id)), "a visitor who wants those places can still plan and add all of them");
 }
 {
   // Live check 2026-11-27: a Tampa kids plan offered "Paddle Pub Tampa" (a tour) and had no Christmas event though the notes asked for lights.
