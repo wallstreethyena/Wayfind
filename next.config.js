@@ -311,8 +311,13 @@ const nextConfig = {
       // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
       { source: "/deals", destination: "/coupons", permanent: true },
     ];
+    // December 1, 2026. One Santa Fest page. The research slug 301s to the
+    // wf_events listing. Fort Pierce /fairgrounds-festival-of-lights-2026 is not here.
+    const eventRedirects = [
+      { source: "/florida-events/tampa-santa-fest-parade-tree-lighting-2026", destination: "/florida-events/tampa-santa-fest-and-tree-lighting-2026", permanent: true },
+    ];
     const { placeRedirects } = await import("./lib/placePaths.js");
-    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...placeRedirects()];
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, ...placeRedirects()];
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,
