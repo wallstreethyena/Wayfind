@@ -17,6 +17,8 @@ import {
   searchShareState,
 } from "../lib/searchShareUrl.js";
 import { centerAfterGeoDecision, landingSearchFromSearch, landingSkipsDefaultPoster, validatedRecentLocations } from "../lib/searchDeepLink.js";
+import { nextCenter } from "../lib/centerIdentity.js";
+import { isSeedCenter, storedPinFresh } from "../lib/locationHonesty.js";
 import { resolveSearchIntent } from "../lib/searchIntent.js";
 
 let n = 0, failn = 0;
@@ -133,12 +135,42 @@ ok(api.includes('params.get("q")') && api.includes('params.get("lat")') && api.i
     "a resolved center prevents a saved search from applying");
   ok(/const canFallback = \(\) => !cancelled && !gotGPS && !manualRef\.current\s*&& !requestedCurrentLocationRef\.current/.test(home),
   "the startup fallback stands down after an explicit Current location request");
-  ok(/center !== savedRecentCenterRef\.current[^\n]*\{\s*setLocal\("wf_center"/.test(home),
+  ok(/center && !usingSavedRecent[^\n]*\{\s*setLocal\("wf_center"/.test(home) && /\[center, locName, usingSavedRecent\]/.test(home),
     "temporary recent searches are not persisted as fresh device or manual anchors");
-  ok(/savedOk && !savedRecentCenterRef\.current/.test(home) && /prev === savedRecentCenterRef\.current \? c : nextCenter\(prev, c\)/.test(home),
-    "a late true GPS fix can replace the temporary recent center even at identical coordinates");
-  ok(/useLocalTrends\(\{\s*signedIn: !!user,\s*manual: manualRef\.current \|\| \(center != null && center === savedRecentCenterRef\.current\)/.test(home),
+  ok(/useLocalTrends\(\{\s*signedIn: !!user,\s*manual: manualRef\.current \|\| usingSavedRecent/.test(home),
     "local AI trends use the selected name of the saved recent search");
+
+  const start = home.indexOf("  useEffect(() => {\n    let gotGPS = false;");
+  const end = home.indexOf("\n  useEffect(() => {", start + 1);
+  const provenance = home.match(/const usingSavedRecent = Boolean\([\s\S]*?\);/)?.[0];
+  ok(start >= 0 && end > start && provenance, "the Home startup location effect and render provenance are available for the fixture");
+  let runFallback, receiveFix, center, savedRecentLocation, locName;
+  const centerRef = { current: null };
+  const manualRef = { current: false };
+  const context = {
+    centerAfterGeoDecision, isSeedCenter, nextCenter, storedPinFresh, centerRef, manualRef,
+    recentLocsRef: { current: [parrish] }, requestedCurrentLocationRef: { current: false },
+    startupLocationFallbackRef: { current: null }, deviceLocAtRef: { current: 0 }, initialPlaceId: null,
+    useEffect(callback) { callback(); },
+    setTimeout(callback) { runFallback = callback; }, clearTimeout() {},
+    navigator: { geolocation: { getCurrentPosition(resolve) { receiveFix = resolve; } } },
+    startLandingLocation(_navigator, _placeId, startLocation) { startLocation(); },
+    localStorage: { getItem: () => JSON.stringify({ ...parrish, ts: Date.now() }) },
+    reverseGeocode: async () => parrish.loc,
+    setCenter(update) { center = centerRef.current = update(centerRef.current); },
+    setSavedRecentLocation(value) { savedRecentLocation = value; },
+    setLocName(value) { locName = value; },
+    setLocResolved() {}, setLocApprox() {}, setDeviceLoc() {},
+  };
+  runInNewContext(home.slice(start, end), context);
+  await runFallback();
+  const fallbackCenter = center;
+  const usingSavedRecent = () => runInNewContext(provenance + "\nusingSavedRecent", { center, savedRecentLocation, locName, manualRef });
+  ok(usingSavedRecent() && fallbackCenter.lat === parrish.lat && locName === parrish.loc,
+    "the exact Parrish bootstrap point is recognized as a saved recent search");
+  await receiveFix({ coords: { latitude: parrish.lat, longitude: parrish.lng } });
+  ok(!usingSavedRecent() && center === fallbackCenter && locName === parrish.loc,
+    "a late GPS fix at the same place changes provenance without replacing the center object");
 }
 
 {

@@ -4181,7 +4181,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [lunchAttemptsUsed, setLunchAttemptsUsed] = useState(0);
   const [center, setCenter] = useState(null);
   const [deviceLoc, setDeviceLoc] = useState(null);
-  const savedRecentCenterRef = useRef(null);
+  const [savedRecentLocation, setSavedRecentLocation] = useState(null);
+  const manualRef = useRef(false);
   const requestedCurrentLocationRef = useRef(false);
   const startupLocationFallbackRef = useRef(null);
   // v9.0 — WHEN the GPS fix in deviceLoc was taken. recenterToMe() shortcuts
@@ -4194,6 +4195,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const GPS_FIX_FRESH_MS = 120000;
   const [locName, setLocName] = useState("");
   const [locResolved, setLocResolved] = useState(false);
+  // The source can change without changing the selected point or its name.
+  const usingSavedRecent = Boolean(savedRecentLocation && !manualRef.current
+    && center?.lat === savedRecentLocation.lat && center?.lng === savedRecentLocation.lng
+    && locName === savedRecentLocation.loc);
   // v8.46 — the committed center, readable from async callbacks. The geo
   // effect's IP fallback fires 2.5s after mount from inside a closure that
   // captured `center` at mount, so it could not ask "where are we NOW?"
@@ -4218,7 +4223,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // location and does not get stored; the last good record stays untouched
     // until a coherent one replaces it.
     try {
-      if (center && center !== savedRecentCenterRef.current && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
+      if (center && !usingSavedRecent && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
         setLocal("wf_center", JSON.stringify({ lat: center.lat, lng: center.lng, loc: locName, manual: !!manualRef.current, ts: Date.now() }));
         // Boo (app/components/BooCompanion.js) re-reads coverage from this record.
         try { window.dispatchEvent(new Event("wf:center")); } catch (e) {}
@@ -4244,7 +4249,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         setRecentLocs(next);
       }
     } catch (e) {}
-  }, [center, locName]);
+  }, [center, locName, usingSavedRecent]);
   // PROTECTED (check-cards.mjs): every card label follows the user's location.
   const cityNow = cityLabel(locName);
   CITY_NOW = cityNow;
@@ -4543,7 +4548,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [newListOpen, setNewListOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("⭐");
-  const manualRef = useRef(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem("wf_center");
@@ -5244,7 +5248,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Trending Now uses the same local trends request for the city on screen.
   const localTrends = useLocalTrends({
     signedIn: !!user,
-    manual: manualRef.current || (center != null && center === savedRecentCenterRef.current),
+    manual: manualRef.current || usingSavedRecent,
     locName,
     near: searchRecoveryNear,
     center,
@@ -7705,50 +7709,49 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     let gotGPS = false;
     let cancelled = false;
-    let fallbackApplied = false;
+    let fallbackSource = null;
     let ipLookup = null;
     const canFallback = () => !cancelled && !gotGPS && !manualRef.current
       && !requestedCurrentLocationRef.current && isSeedCenter(centerRef.current);
+    const restoreSavedRecent = (recentLocation) => {
+      // A recent search is a named fallback, never a new manual search or GPS fix.
+      setSavedRecentLocation(recentLocation);
+      setLocName(recentLocation.loc);
+      setLocApprox(false);
+    };
     const ipFallback = async () => {
-      if (fallbackApplied || !canFallback()) return;
+      if (fallbackSource || !canFallback()) return;
       const recentLocation = recentLocsRef.current[0];
+      let adopted;
       if (recentLocation) {
-        const adopted = centerAfterGeoDecision({ current: centerRef.current, recentLocation });
-        if (!adopted) return;
-        fallbackApplied = true;
-        // A recent search is a named fallback, never a new manual search or GPS fix.
-        savedRecentCenterRef.current = adopted.center;
-        setCenter(adopted.center);
-        setLocName(adopted.name);
-        setLocResolved(true);
-        setLocApprox(false);
-        return;
+        adopted = centerAfterGeoDecision({ current: centerRef.current, recentLocation });
+      } else {
+        try {
+          // A deferred fallback can reuse an IP response that arrived while
+          // the reader's explicit Current location request was pending.
+          ipLookup ||= fetch("/api/geo", { cache: "no-store" }).then((response) => response.json());
+          const d = await ipLookup;
+          if (fallbackSource || !canFallback()) return;
+          // A refused IP lookup can seed search without supplying a visitor city.
+          adopted = centerAfterGeoDecision({
+            ok: !!(d && d.ok),
+            lat: d && d.lat,
+            lng: d && d.lng,
+            name: d && d.name,
+            current: centerRef.current,
+          });
+        } catch { return; }
       }
-      try {
-        // A deferred fallback can reuse an IP response that arrived while
-        // the reader's explicit Current location request was pending.
-        ipLookup ||= fetch("/api/geo", { cache: "no-store" }).then((response) => response.json());
-        const d = await ipLookup;
-        if (fallbackApplied || !canFallback()) return;
-        // One decision for the pin and the name. An ok answer inside Florida
-        // replaces the seed. ok:false (no headers, or outside Florida) adopts
-        // the Parrish seed instead of leaving center null, which is what
-        // stranded /?q= before submitSearch could run.
-        const adopted = centerAfterGeoDecision({
-          ok: !!(d && d.ok),
-          lat: d && d.lat,
-          lng: d && d.lng,
-          name: d && d.name,
-          current: centerRef.current,
-        });
-        if (adopted) {
-          fallbackApplied = true;
-          if (adopted.device) setDeviceLoc((prev) => prev || adopted.center);
-          setLocApprox(true);
-          setLocResolved(true);
-          setCenter((prev) => nextCenter(prev, adopted.center));
-        }
-      } catch (e) {}
+      if (!adopted) return;
+      fallbackSource = recentLocation ? "recent" : "ip";
+      if (recentLocation) {
+        restoreSavedRecent(recentLocation);
+      } else {
+        if (adopted.device) setDeviceLoc((prev) => prev || adopted.center);
+        setLocApprox(true);
+      }
+      setLocResolved(true);
+      setCenter((prev) => nextCenter(prev, adopted.center));
     };
     startupLocationFallbackRef.current = ipFallback;
     // Give GPS a head start; if it hasn't answered in 2.5s, use IP so the page
@@ -7790,7 +7793,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             // having MOVED, and pinning them to yesterday's anchor answers
             // the wrong town. Within 2 miles the saved anchor still wins, so
             // refresh stability is untouched.
-            if (savedOk && !savedRecentCenterRef.current) {
+            if (savedOk && fallbackSource !== "recent") {
               const dLat = (saved.lat - c.lat) * 69;
               const dLng = (saved.lng - c.lng) * 69 * Math.cos((c.lat * Math.PI) / 180);
               const movedMi = Math.sqrt(dLat * dLat + dLng * dLng);
@@ -7813,7 +7816,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             return;
           }
           if (manualRef.current) return;
-          setCenter((prev) => prev === savedRecentCenterRef.current ? c : nextCenter(prev, c));
+          setSavedRecentLocation(null);
+          setCenter((prev) => nextCenter(prev, c));
           setLocResolved(true);
           setLocName(name);
         },
@@ -9520,6 +9524,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // left that city.
     if (deviceLoc && isFinite(deviceLoc.lat)) {
       setCenter({ lat: deviceLoc.lat, lng: deviceLoc.lng });
+      setSavedRecentLocation(null);
       setLocResolved(true);
       setLocName("");
     } else {
@@ -9578,6 +9583,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       // picked a city during the geocode, and that pick wins.
       if (manualRef.current) return;
       if (requestedCurrentLocationRef.current !== request) return;
+      setSavedRecentLocation(null);
       setCenter({ lat: +deviceLoc.lat.toFixed(3), lng: +deviceLoc.lng.toFixed(3) });
       setLocResolved(true);
       setMapFocus({ lat: deviceLoc.lat, lng: deviceLoc.lng, ts: Date.now() });
@@ -9606,6 +9612,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         const name = await reverseGeocode(c.lat, c.lng).catch(() => "");
         if (manualRef.current) return;
         if (requestedCurrentLocationRef.current !== request) return;
+        setSavedRecentLocation(null);
         setCenter(c);
         setLocResolved(true);
         setMapFocus({ ...c, ts: Date.now() });
@@ -10884,7 +10891,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // Keep serving that bootstrap path without giving its pin a local brief.
     hasLocalOrigin: Boolean(locResolved && center && (
       !isSeedCenter(center) || manualRef.current || (deviceLoc?.lat === center.lat && deviceLoc?.lng === center.lng)
-      || center === savedRecentCenterRef.current
+      || usingSavedRecent
     )),
   };
   const railWeather = weather?.originLat === railCenter.lat && weather?.originLng === railCenter.lng
