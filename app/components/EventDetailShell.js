@@ -30,10 +30,8 @@ export default function EventDetailShell({ title, status, facts, quickAction, sc
             the facts so a phone shows it on the first screen (SEO audit
             2026-11-27). Everything else stays in the actions block below. */}
         {quickAction ? <div className="wf-event-quick" data-event-quick-action="">{quickAction}</div> : null}
-        {scheduleNote || story ? <div className="wf-event-reason">
-          {scheduleNote ? <div id="event-schedule">{scheduleNote}</div> : null}
-          {story}
-        </div> : null}
+        {scheduleNote ? <div className="wf-event-reason" id="event-schedule">{scheduleNote}</div> : null}
+        {story ? <div className="wf-event-reason">{story}</div> : null}
         {similarHref ? <a className="wf-event-similar" href={similarHref}>More like this <span aria-hidden="true">›</span></a> : null}
         <div className="wf-event-actions" id="event-tickets" data-event-section="Tickets & sharing" tabIndex={-1} aria-label="Plan this event">
           {actions}
