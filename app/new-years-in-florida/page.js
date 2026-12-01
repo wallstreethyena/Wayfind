@@ -29,8 +29,6 @@ const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countd
 const description = "Plan New Year's Eve in Florida. Find free fireworks, family countdowns and ticketed parties by category and area.";
 const shareImage2026 = {
   url: SITE_URL + "/og/florida-new-years-eve-2026.jpg",
-  width: 1200,
-  height: 630,
   type: "image/jpeg",
   alt: "Wayfind’s New Year’s Eve in Florida guide for December 31, 2026, with fireworks reflecting over the Gulf.",
 };
@@ -40,8 +38,6 @@ export function generateMetadata() {
   const title = titleFor(year);
   const image = year === 2026 ? shareImage2026 : {
     url: SITE_URL + "/api/og?t=" + encodeURIComponent(title),
-    width: 1200,
-    height: 630,
     alt: title,
   };
   return {
@@ -49,7 +45,7 @@ export function generateMetadata() {
     description,
     alternates: { canonical: URL_ },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
-    openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [image] },
+    openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [{ ...image, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
