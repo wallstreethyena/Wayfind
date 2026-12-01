@@ -77,6 +77,7 @@ function page(file) {
   if(spec.includes('/EventStory') || spec.endsWith('./EventStory.js'))return {default:page('app/events/[city]/[slug]/EventStory.js')};
   if(spec.includes('/EventActions') || spec.endsWith('./EventActions.js'))return {default:page('app/events/[city]/[slug]/EventActions.js')};
   if(spec.includes('SaveEventButton'))return {default:page('app/florida-events/[slug]/SaveEventButton.js')};
+  if(spec.includes('SaveContentButton'))return {default:page('app/components/SaveContentButton.js')};
   if(spec.includes('ShareButton'))return {default:page('app/components/ShareButton.js')};
   if(spec.includes('PortraitAwareImg'))return {default:page('app/components/PortraitAwareImg.js')};
   if(spec.includes('EventPlacePhoto'))return {default:page('app/components/EventPlacePhoto.js')};

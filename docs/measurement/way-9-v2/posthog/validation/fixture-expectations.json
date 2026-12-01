@@ -1,0 +1,134 @@
+{
+  "synthetic_only": true,
+  "fixture_rows": 39,
+  "expected_checks": [
+    {
+      "check": "raw_native_started_visit_keys_raw",
+      "expected": 6
+    },
+    {
+      "check": "raw_native_eligible_started_visits",
+      "expected": 5
+    },
+    {
+      "check": "raw_native_quarantined_ambiguous_visit_keys",
+      "expected": 1
+    },
+    {
+      "check": "raw_native_visits_with_time_observation",
+      "expected": 4
+    },
+    {
+      "check": "raw_native_visits_with_30s_observed",
+      "expected": 3
+    },
+    {
+      "check": "raw_native_observed_active_ms_lower_bound",
+      "expected": 146000
+    },
+    {
+      "check": "raw_native_timing_rows_admitted_after_cohort_end",
+      "expected": 3
+    },
+    {
+      "check": "external_native_visits",
+      "expected": 3
+    },
+    {
+      "check": "unknown_native_visits",
+      "expected": 1
+    },
+    {
+      "check": "excluded_native_visits",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_saved_local_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_saved_server_activations",
+      "expected": 0
+    },
+    {
+      "check": "raw_actions_unsaved_server_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_persistence_failed_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_pending_or_unobserved_save_results",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_other_content_save_request_rows",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_other_content_save_result_rows",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_monetized_guide_cta_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_commerce_cta_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_monetized_guide_commerce_overlap_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_official_nonmonetized_planning_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_generic_map_open_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_explicit_directions_activations",
+      "expected": 2
+    },
+    {
+      "check": "raw_actions_guide_cta_directions_activations",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_before_start_action_rows",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_invalid_action_correlation_rows",
+      "expected": 1
+    },
+    {
+      "check": "raw_actions_official_monetized_contract_rows",
+      "expected": 2
+    },
+    {
+      "check": "raw_actions_invalid_commerce_contract_rows",
+      "expected": 1
+    },
+    {
+      "check": "external_cohort_directions",
+      "expected": 1
+    },
+    {
+      "check": "rotated_session_taint_directions",
+      "expected": 1
+    },
+    {
+      "check": "missing_native_identity_rows",
+      "expected": 2
+    },
+    {
+      "check": "missing_ids_do_not_share_taint",
+      "expected": 2
+    }
+  ]
+}

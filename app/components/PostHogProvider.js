@@ -104,6 +104,7 @@ export default function PostHogProvider({ children }) {
       try { delete window.posthog; } catch (e) { window.posthog = undefined; }
     };
     const noteAuthUser = (user) => {
+      window.__WF_AUTH_CLASSIFIED = true;
       if (!isOwnerUser(user)) return false;
       markInternalBrowser(safeLocalStorage());
       suppress("internal");
@@ -195,8 +196,9 @@ export default function PostHogProvider({ children }) {
       } catch (e) {}
     }).catch(() => {});
 
-    const schedule = (user) => {
+    const schedule = (user, authResolved = true) => {
       if (cancelled) return;
+      window.__WF_AUTH_CLASSIFIED = authResolved;
       const blocked = reason(user);
       if (blocked) { suppress(blocked); return; }
       if (!key) { window.__wfTakeChunkIncident?.(); return; }
@@ -219,13 +221,13 @@ export default function PostHogProvider({ children }) {
 
     getSupabase().then((supabase) => {
       if (cancelled) return;
-      if (!supabase) { schedule(null); return; }
+      if (!supabase) { schedule(null, false); return; }
       try {
         const result = supabase.auth.onAuthStateChange((_event, session) => noteAuthUser(session && session.user));
         authSubscription = result && result.data && result.data.subscription;
       } catch (e) {}
-      supabase.auth.getSession().then(({ data }) => schedule(data && data.session && data.session.user)).catch(() => schedule(null));
-    }, () => schedule(null));
+      supabase.auth.getSession().then(({ data, error }) => schedule(data && data.session && data.session.user, !error)).catch(() => schedule(null, false));
+    }, () => schedule(null, false));
 
     return () => {
       cancelled = true;
