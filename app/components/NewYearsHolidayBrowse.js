@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard";
 import NewYearsPlan from "./NewYearsPlan";
 import useChristmasLocation from "./useChristmasLocation";
+import { matchesNyeWhen, nyeDaypartCounts } from "../../lib/newYearsEveExtras";
 import { exactFloridaPin, nyeNearOrder } from "../../lib/newYearsEveNear";
 import styles from "./NewYearsHolidayBrowse.module.css";
 
@@ -20,10 +21,8 @@ const FILTERS = [
   { id: "family", label: "Family", matches: (row) => row.family },
   { id: "free", label: "Free", matches: (row) => row.isFree },
 ];
-// When to go, the New Year's version of the Christmas page's time strip
-// (owner 2026-12-01). Built from each listing's own start time
-// (lib/newYearsEveExtras.js nyeDaypart); a listing without an announced time
-// shows only under "All day".
+// Daytime and Evening use the event start. Midnight uses the confirmed
+// countdown or show, which may be later than that start.
 const DAYPARTS = [
   { id: "", label: "All day" },
   { id: "day", label: "Daytime and noon countdowns" },
@@ -66,11 +65,8 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   }, [found]);
   const located = sort === "near" && !!nearLoc;
   const scoped = rows.filter((row) => (!area || row.regionId === area) && filter.matches(row));
-  const daypartCounts = DAYPARTS.reduce((acc, part) => {
-    acc[part.id] = part.id ? scoped.filter((row) => row.daypart === part.id).length : scoped.length;
-    return acc;
-  }, {});
-  const timed = scoped.filter((row) => !daypart || row.daypart === daypart);
+  const daypartCounts = nyeDaypartCounts(scoped);
+  const timed = scoped.filter((row) => matchesNyeWhen(row, daypart));
   const matches = located ? nyeNearOrder(timed, nearLoc) : timed;
   const visible = matches.slice(0, limit);
   const pins = matches.map(exactFloridaPin).filter(Boolean);
@@ -193,7 +189,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
               setLimit(pageSize);
               setPickedId(null);
             }}>
-            <span>{part.label}</span> <span className={styles.daypartCount}>({daypartCounts[part.id]})</span>
+            <span>{part.label}</span> <span className={styles.daypartCount}>({daypartCounts[part.id || "all"]})</span>
           </button>
         ))}
       </div>
