@@ -40,11 +40,22 @@ const { christmasTicketsSchema } = await import("../lib/christmasTickets.js");
 let built;
 {
   ok(isSsgBuild() === true, "CONTROL: the test runs in the next build phase");
+  const buildCalls = [];
+  const forbid = (name) => () => {
+    buildCalls.push(name);
+    throw new Error(`${name} must not run during the build`);
+  };
   const started = Date.now();
-  built = await christmasPageData();
+  built = await christmasPageData({
+    browse: forbid("browse"),
+    readDeals: forbid("readDeals"),
+    ticketPhotos: forbid("ticketPhotos"),
+    browsePhotos: forbid("browsePhotos"),
+  });
   const took = Date.now() - started;
   ok(took < 1000, `the build read answers in under 1 s (${took} ms)`);
   ok(fetchCalls === 0, `the build read makes zero network calls (${fetchCalls})`);
+  equal(buildCalls, [], "the build does not invoke live reads or photo enrichment");
   ok(built.building === true && Array.isArray(built.listings) && built.listings.length > 0, `the build page has listings (${built.listings.length})`);
   ok(Array.isArray(built.first.cards) && built.first.cards.length > 0 && built.first.cards.every((c) => c && c.title), "the first browse page has titled cards for the HTML");
   ok(built.first.cards.some((c) => c.ticketRow), "the build cards carry their server built ticket fields");
@@ -104,7 +115,8 @@ delete process.env.NEXT_PHASE;
   ok(/<ChristmasBrowse initial=\{first\}/.test(page) && !/initialQuery/.test(page), "the first browse page is server rendered and no URL filter is passed down");
   const data = code("lib/christmasPageData.js");
   const buildBranch = data.slice(data.indexOf("if (building) {"), data.indexOf("const [found, dealRead]"));
-  ok(buildBranch.length > 100 && /return \{/.test(buildBranch) && !/await|fetch|browse\(|readDeals\(|Photos\(/.test(buildBranch), "the build branch returns before any read or photo pass");
+  const liveWork = /\b(?:await|fetch\w*)\b|\b(?:browse|christmasBrowseCached|readDeals|readChristmasTicketDeals|ticketPhotos|browsePhotos|withChristmasTicketPhotos|withBrowseTicketPhotos)\s*\(/;
+  ok(buildBranch.length > 100 && /return \{/.test(buildBranch) && !liveWork.test(buildBranch), "the build branch returns before any read or photo enrichment");
   ok(/christmasBrowseListings\(\[\], today\)/.test(buildBranch), "the build branch renders the research listings that ship in the repo");
   ok(!/buildRead/.test(code("lib/curatedEvents.js")) && /if \(isSsgBuild\(\)\) return \[\];/.test(code("lib/curatedEvents.js")), "fetchCuratedEvents still skips every build time read (no opt in)");
 }
