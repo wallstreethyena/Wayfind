@@ -59,6 +59,7 @@ npm run check:seo
 npm run check:events
 node scripts/check-business-events.mjs
 node scripts/check-guides.mjs
+node scripts/test-local-guides.mjs
 node scripts/check-guide-standard.mjs
 node scripts/check-guide-standard.mjs --red-prove
 node scripts/check-editorial-standard.mjs
