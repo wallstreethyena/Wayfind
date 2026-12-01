@@ -143,19 +143,19 @@ ok(sourcedRankingWhy({
 
 // --- The visible page must state the METHOD, not only the promise ------------
 const wl = s;
-const hero = (wl.match(/<PremiumIntentHero[\s\S]*?\/>/) || [""])[0];
-ok(hero.length > 0, "the landing hero block is findable — every assertion below reads it");
-ok(/review volume/i.test(hero) && /proximity|distance/i.test(hero),
-  "the hero states the METHOD: rating weighted by review volume, then proximity");
+const disclosure = (wl.match(/<div style=\{S\.note\}>([^<]+)<\/div>/) || [])[1] || "";
+ok(disclosure.length > 0, "the landing disclosure block is findable — every assertion below reads it");
+ok(/review volume/i.test(disclosure) && /proximity|distance/i.test(disclosure),
+  "the disclosure states the METHOD: rating weighted by review volume, then proximity");
 // 2026-10-19: these pages carry partner tour rails and an affiliate footer, so
-// "no ads" was false. The hero states the true merit claim instead: rankings
-// are never for sale, and partner links may earn a commission.
-ok(/never for sale/i.test(hero) && /commission/i.test(hero) && !/no ads/i.test(hero),
-  "the hero states the merit claim honestly: rankings never for sale, partner links may earn a commission, no 'no ads' claim");
+// "no ads" was false. The disclosure states the true merit claim instead: rankings
+// are never sells placement, and partner links may earn a commission.
+ok(/never sells placement/i.test(disclosure) && /commission/i.test(disclosure) && !/no ads/i.test(disclosure),
+  "the disclosure states the merit claim honestly: rankings never sells placement, partner links may earn a commission, no 'no ads' claim");
 // 2026-10-01: the scope ("in <City>" / "in and near <Town>") comes from ONE
 // helper, landingScope(), for the H1 and <title> alike (rendered + compared in
 // scripts/test-evergreen-eligibility.mjs).
-ok(/title=\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
+ok(/<h1[^>]*>\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "the H1 carries city.state, matching landingMetadata's <title> and the canonical");
 ok(/const title = `Best \$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "landingMetadata's <title> uses the SAME scope.where as the H1 (no surface makes a stricter claim)");

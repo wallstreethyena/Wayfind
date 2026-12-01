@@ -352,8 +352,6 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
 // found in the 390px screenshots, so it is pinned per placement.
 {
   const CREAM = {
-    "app/culture/[metro]/page.js": "PremiumIntentHero actions",
-    "lib/landingShare.js": "PremiumIntentHero actions (via LandingPage)",
     "app/eat/[metro]/page.js": "EditorialLandingHero actionSlot",
     "app/summer-picks/client.js": "RankedExperiencePage actionSlot",
   };
@@ -362,6 +360,11 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
     ok(tags.length > 0, "positive control: no ShareButton found in " + f);
     for (const t of tags) ok(/\btone="hero"/.test(t), f + ": the ShareButton on the cream " + where + " is not tone=\"hero\" — its label would be invisible");
   }
+  for (const file of ["app/culture/[metro]/page.js", "lib/landingShare.js"]) {
+    const tags = shareTags(read(file));
+    ok(tags.length > 0, file + " renders Share");
+    ok(tags.every((tag) => /\btone="dark"/.test(tag)), file + " uses the dark surface tone");
+  }
   const onDark = shareTags(read("app/florida-events/page.js"));
   ok(onDark.every((t) => /\btone="dark"/.test(t)), "control: the dark Florida Events page must keep the dark tone");
 }
@@ -369,11 +372,10 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
 // ── 4c. The city landing pages: built apart, rendered by LandingPage ────────
 {
   const landing = strip(read("lib/landingPage.js")); // LandingPage moved here from lib/landing.js (2026-10-01)
-  const hero = fnBody(landing, "LandingHero") || "";
   const page = fnBody(landing, "LandingPage") || "";
   ok(/export async function LandingPage\(\{[^}]*\bshareAction\b/.test(landing), "LandingPage no longer takes shareAction — the four city pages lose their Share");
-  ok(/<PremiumIntentHero\b[\s\S]*?\bactions=\{shareAction\}/.test(hero), "LandingHero does not hand shareAction to the hero's actions slot, so it never renders");
-  ok(/<LandingHero\b[^>]*\bshareAction=\{shareAction\}/.test(page), "LandingPage does not pass shareAction into LandingHero");
+  ok(/\{shareAction\}/.test(page), "LandingPage renders the city Share control");
+  ok(!/<PremiumIntentHero\b/.test(page), "city shortlist starts without an intro card");
   for (const c of ["things-to-do", "restaurants", "beaches", "nightlife"]) {
     const src = strip(read(`app/${c}/[city]/page.js`));
     ok(new RegExp(`shareAction: landingShareAction\\("${c}", params\\.city\\)`).test(src), `app/${c}/[city]/page.js does not pass its own landingShareAction("${c}", ...) — a wrong category shares the wrong page`);
