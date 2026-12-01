@@ -11,9 +11,9 @@ const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
 const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../lib/landingPage.js", import.meta.url), "utf8");
 const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok(s.includes("async function landingEditorials"), "the verified-editorial join exists");
-ok(s.includes("verified=is.true&select=place_id,hook,why_here,local_tip"), "it reads the verified Wayfind cards");
+ok(s.includes("await readPlaceCardCopy(ids)"), "it reads the verified Wayfind cards");
 ok(/landingWhyFits\(p,\s*eds\[p\.id\]\)/.test(s), "Why it fits CALLS landingWhyFits — sourced two-beat or empty, never whyLine filler");
-ok(/const hook = \(eds\[p\.id\] && eds\[p\.id\]\.hook\) \|\| null/.test(code) && /const take = landingCardLine\(hook \|\| why \|\| "", p\.name\) \|\| null/.test(code) && /editorial=\{take\}/.test(code),
+ok(/const hook = eds\[p\.id\]\?\.cardLine/.test(code) && /const take = landingCardLine\(hook, p\.name\) \|\| landingCardLine\(why, p\.name\)/.test(code) && /editorial=\{take\}/.test(code),
   "the hook renders as the card line (sourced why as the fallback)");
 // 2026-10-01 (owner): the list is one line per card; local_tip lives in the
 // place detail's Wayfind editorial rail, not as a loose line under the card.

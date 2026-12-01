@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadComponent } from "./lib/jsxLoad.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
@@ -68,6 +69,17 @@ const NEAR_TAMPA = { lat: 27.96, lng: -82.45, loc: "Ybor City", ts: NOW - 60_000
   ok(c.details.date === "2026-11-20", "this Friday on Sat Nov 14 is Nov 20: " + c.details.date);
   const d = classifySantaMessage("book a table tomorrow at 7 for 2", { today: sat });
   ok(d.details.date === "2026-11-15", "tomorrow is Nov 15: " + d.details.date);
+  const sheetPath = path.join(REPO, "app/components/WayfindPlannerSheet.js");
+  const { mergeSantaReserveDetails, santaReservePrompt } = await loadComponent(sheetPath, REPO, {
+    sourceOverrides: new Map([[sheetPath, readFileSync(sheetPath, "utf8").replace('"next/navigation"', '"next/navigation.js"')]]),
+  });
+  const initial = "Book a table for four tomorrow at 7";
+  const held = mergeSantaReserveDetails(null, classifySantaMessage(initial, { today: sat }).details, initial, sat);
+  const picked = mergeSantaReserveDetails(held, {}, "i sai du pick", sat);
+  ok(picked.date === "2026-11-15" && picked.time === "19:00" && picked.partySize === 4, "delegating restaurant choice preserves the requested date, time and party");
+  ok(santaReservePrompt("I'd like a table", picked) === "I'd like a table on 2026-11-15 at 7:00 PM for 4", "selecting a recommendation sends the same known requirements to the booking turn");
+  const ambiguous = mergeSantaReserveDetails(held, {}, "next Friday", sat);
+  ok(!ambiguous.date && ambiguous.datePhrase === "next Friday" && santaReservePrompt("A table", ambiguous).includes("next Friday"), "a changed ambiguous weekday reaches the existing two-date picker without guessing");
 }
 
 // ---- 3. wiring ----------------------------------------------------------------------------------------------
@@ -79,7 +91,7 @@ const NEAR_TAMPA = { lat: 27.96, lng: -82.45, loc: "Ybor City", ts: NOW - 60_000
     ok(typeof line === "string" && /city/i.test(line) && !DASH.test(line), v + ": asks for the city, no dashes: " + line);
   }
   const sheet = read("app/components/WayfindPlannerSheet.js");
-  ok(/area\.source === "unknown"[\s\S]{0,260}awaitingAreaRef\.current = intent;[\s\S]{0,80}text: p\.askCity/.test(sheet), "unknown area: Santa asks for the city and holds the request");
+  ok(/area\.source === "unknown"[\s\S]{0,260}awaitingAreaRef\.current = intent;[\s\S]{0,80}text: p\.askCity/.test(sheet), "unknown area: the legacy host asks for the city and holds the request");
   ok(/role: "picks", k: Date\.now\(\), intent, area \}/.test(sheet), "known area: the picks entry carries the resolved area");
   ok(/if \(area && area\.source !== "unknown"\) \{\s*pendingPicksRef\.current = \{[^}]*\}, area \};/.test(sheet), "reserve picks are queued only with a known area");
   ok(/if \(!ticketRequest && awaitingAreaRef\.current\) \{[\s\S]{0,900}area\.source === "message_city"[\s\S]{0,300}role: "picks", k: Date\.now\(\), intent: held, area \}/.test(sheet), "the city answer to the restaurant search shows restaurant picks in that city");
@@ -89,11 +101,15 @@ const NEAR_TAMPA = { lat: 27.96, lng: -82.45, loc: "Ybor City", ts: NOW - 60_000
   const ticketArea = sheet.indexOf("const pendingTicketSearch = pendingTicketSearchRef.current;");
   const restaurantArea = sheet.indexOf("if (!ticketRequest && awaitingAreaRef.current) {");
   ok(ticketArea >= 0 && restaurantArea > ticketArea && restaurantArea < sheet.indexOf("const routed = classifySantaMessage(text, {"), "ticket and restaurant city answers are handled before the dispatcher");
-  ok(/<ReservePicks key=\{m\.k\} intent=\{m\.intent\} area=\{m\.area \|\| null\}/.test(sheet) && !/<ReservePicks key=\{m\.k\}[^>]*point=\{readStoredPoint\(\)\}/.test(sheet), "thread picks search the resolved area, never the raw stored point");
+  ok(/<ReservePicks\s+key=\{m\.k\}\s+intent=\{m\.intent\}\s+area=\{m\.area \|\| null\}/.test(sheet) && !/<ReservePicks\s+key=\{m\.k\}[^>]*point=\{readStoredPoint\(\)\}/.test(sheet), "thread picks search the resolved area, never the raw stored point");
+  ok(sheet.indexOf("showSantaTables(text, details, { showUser });") < sheet.indexOf("setReserveSeed({ initialMessage, initialPlace: named ? null : seedPl"), "a generic Santa table request shows local picks before starting a booking turn");
+  ok(sheet.includes('if (area.source === "unknown") entries.push({ role: "assistant", text: persona.askCity, santaIntake: entryKey })') && sheet.includes("santaDiscoveryRef.current = { area, intent, entryKey }") && sheet.includes("message.santaIntake !== prior.entryKey"), "a missing area keeps one current city question while the table details are held");
+  ok(sheet.includes("const delegated = isReserveDelegation(text)") && sheet.includes("showSantaTables(text, { ...routed.details, ...numericReply }, { delegated })"), "delegating the restaurant choice is handled locally before the planner or booking model");
+  ok(sheet.includes("disabled={m.santa && santaDiscoveryRef.current?.entryKey !== m.k}") && sheet.includes("if (entryKey != null && santaDiscoveryRef.current?.entryKey !== entryKey) return"), "a recommendation superseded by another choice or topic cannot start a booking");
   const picks = read("app/components/ReservePicks.js");
   ok(/const where = area && Number\.isFinite\(area\.lat\) && Number\.isFinite\(area\.lng\) \? area : point;/.test(picks) && /body\.lat = where\.lat; body\.lng = where\.lng;/.test(picks), "ReservePicks posts the area's coordinates");
   ok(/needsArea: Boolean\(r\.needsArea\)/.test(picks) && /data-reserve-picks-empty="area"/.test(picks), "a server needsArea answer asks for the city");
-  ok(/data-reserve-picks-wider="1" onClick=\{\(\) => setWide\(true\)\}/.test(picks) && /if \(wide\) body\.wide = true;/.test(picks), "the wider search is an explicit tap");
+  ok(/data-reserve-picks-wider="1"[^>]*onClick=\{\(\) => setWide\(true\)\}/.test(picks) && /if \(wide\) body\.wide = true;/.test(picks), "the wider search is an explicit tap");
   ok(/wayfind: "Book on Wayfind", opentable: "Book on OpenTable", none: "No online booking"/.test(picks), "each pick says its real booking route");
   const find = read("lib/reserveFind.js");
   ok(/if \(!metro && !hasPoint && !r\.query\) return \{ ok: true, picks: \[\], needsArea: true \};/.test(find), "server: no area returns needsArea, never a statewide list");

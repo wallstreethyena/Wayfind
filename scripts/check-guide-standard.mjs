@@ -19,8 +19,8 @@
 //
 // THE RULES (mechanical, not vibes):
 //   1. Every bespoke guide route (any app/guides/<dir>/page.js other than
-//      the [slug] template) must import the shared GuideArticleHero — the
-//      same header chrome every guide, template or bespoke, renders.
+//      the [slug] template) must render through GuideStandardShell to share
+//      the editorial frame and the article structure.
 //   2. If a bespoke guide's OWN directory imports RailCard, GuidePlaceCard,
 //      IconicPlaceCard, or the shared GuideMapExplorer (which itself only
 //      ever renders place cards through RailCard) anywhere, its page.js must
@@ -58,7 +58,6 @@ const EXEMPT_NO_PLACE_CARDS = {};
 
 const CARD_COMPONENT_RX = /from ["']\.\.\/\.\.\/components\/(RailCard|GuidePlaceCard|IconicPlaceCard|GuideMapExplorer)["']|from ["']\.\/(RailCard|GuidePlaceCard|IconicPlaceCard|GuideMapExplorer)["']/;
 const PLACE_PHOTO_RX = /\/api\/photo\?(ref|place)=/;
-const HERO_IMPORT_RX = /from ["'][./]+components\/GuideArticleHero["']/;
 const WF_PLACE_CARD_CSS_IMPORT_RX = /WF_PLACE_CARD_CSS/;
 const DISCLOSURE_RX = /may earn a commission/;
 
@@ -96,13 +95,13 @@ function listCssFiles(dir) {
 // JSON-LD) with numbered GuideSection blocks, and must not fork any of it.
 const SHELL_IMPORT_RX = /import\s+GuideStandardShell\b[^;]*from ["'][./]+components\/GuideStandardShell["']/;
 const SECTION_USE_RX = /<GuideSection\b/;
-const OWN_HERO_RX = /from ["'][./]+components\/GuideArticleHero["']/;
+const OWN_HERO_RX = /from ["'][./]+components\/EditorialStandard(?:\.js)?["']/;
 const OWN_LD_RX = /["']@type["']\s*:\s*["'](Article|BreadcrumbList)["']/;
 const OWN_STANDARD_CSS_RX = /\.wf-guide-(pick|number|outline|contents|disclosure|article|intro)\b/;
 export function shellViolation(pageSrc, combinedSrc, cssSrc) {
   if (!SHELL_IMPORT_RX.test(pageSrc)) return "a dedicated guide route must render through the shared GuideStandardShell (app/components/GuideStandardShell.js) — the custom map or module goes inside it as children";
   if (!SECTION_USE_RX.test(combinedSrc)) return "a dedicated guide route must render its sections as numbered <GuideSection> blocks (01, 02 …) like every template guide";
-  if (OWN_HERO_RX.test(combinedSrc)) return "imports GuideArticleHero directly — the hero belongs to GuideStandardShell, pass hero props to the shell instead";
+  if (OWN_HERO_RX.test(combinedSrc)) return "imports EditorialStandard directly — pass the hero props to GuideStandardShell so it owns the frame";
   if (OWN_LD_RX.test(combinedSrc)) return "declares its own Article/BreadcrumbList JSON-LD — GuideStandardShell emits the standard pair; pass extra schema through extraLd";
   if (OWN_STANDARD_CSS_RX.test(cssSrc)) return "re-styles a standard guide selector (.wf-guide-*) in its own CSS — GVS-7: edit lib/guideStandardCss.js instead";
   return null;
@@ -149,9 +148,9 @@ for (const d of ["blog", "blogs", "articles", "posts", "stories", "news"]) {
 if (process.argv.includes("--red-prove")) {
   const good = 'import GuideStandardShell, { GuideSection } from "../../components/GuideStandardShell";\n<GuideSection index={1} />';
   const cases = [
-    ["no shell", 'import GuideArticleHero from "../../components/GuideArticleHero";', ""],
+    ["no shell", 'import EditorialStandard from "../../components/EditorialStandard";', ""],
     ["no numbered sections", 'import GuideStandardShell from "../../components/GuideStandardShell";', ""],
-    ["forked hero", good + '\nimport GuideArticleHero from "../../components/GuideArticleHero";', ""],
+    ["forked frame", good + '\nimport EditorialStandard from "../../components/EditorialStandard.js";', ""],
     ["own schema", good + '\nconst s = { "@type": "Article" };', ""],
     ["re-styled number", good, ".x .wf-guide-number{color:red}"],
   ];

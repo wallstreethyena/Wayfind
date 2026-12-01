@@ -100,6 +100,7 @@ export default function EditorialStandard({
   afterWhere = null,
   contentId = null,
   contentSection = undefined,
+  wideContent = false,
   children,
 }) {
   if (!where) throw new Error("EditorialStandard requires the Where it is block");
@@ -149,6 +150,7 @@ export default function EditorialStandard({
           className="wf-event-content"
           id={contentId || undefined}
           data-editorial-body=""
+          data-editorial-wide={wideContent ? "" : undefined}
           data-event-section={contentSection}
           tabIndex={contentId ? -1 : undefined}
         >

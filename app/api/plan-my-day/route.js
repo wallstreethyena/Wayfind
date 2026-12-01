@@ -32,7 +32,7 @@ import { openAiCopy } from "../../../lib/openAiCopy.js";
 import {
   parsePlanRequest, plannerParsedFor, planCacheKey, PLAN_DAY_CACHE_TTL_MS,
   cleanNotes, notesForOpenAi, selectedPlanDestination, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
-  PLAN_DAY_SYSTEM, validatePlanCopy, stopFacts,
+  PLAN_DAY_SYSTEM, validatePlanCopy, stopFacts, planCopyInterests,
 } from "../../../lib/planMyDay.js";
 import { buildItinerary } from "../../../lib/itineraryBuilderServer.js";
 import { GET as siteSearch } from "../search/route.js";
@@ -128,11 +128,12 @@ function fromCache(v, ip) {
   return withPlanRef(out);
 }
 
-async function writeCopy(result, titleHint) {
+async function writeCopy(result, titleHint, parsed) {
   const stops = result.itinerary.days.flatMap((d) => d.stops);
   const extras = result.pool.slice(0, 10);
   const user = JSON.stringify({
     plan: titleHint,
+    interests: planCopyInterests(parsed),
     days: result.itinerary.days.map((d) => ({ date: d.date, stops: d.stops.map((s) => stopFacts({ ...s, slotLabel: s.fixedTime || s.slot, itemType: s.kind })) })),
     alternatives: extras.map((x) => stopFacts({ ...x, itemType: x.kind })),
   });
@@ -191,10 +192,15 @@ export async function POST(req) {
       const grokBuzz = cityName ? await buzzCatalogForCity(cityName).catch(() => []) : [];
       const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps: { ...deps, grokBuzz } });
       if (!built.ok) {
-        recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: parsedNotes.mustInclude, weatherLean: wx.w && wx.w.lean }));
-        return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits." }, 200);
+        recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean }));
+        const messages = {
+          no_timed_show: "We couldn’t verify an evening performance for that date in this city. Try a different date or city.",
+          no_dinner: "We found an evening performance, but couldn’t match a nearby restaurant to your dinner plans. Try another date or city.",
+        };
+        const message = messages[built.reason] || "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits.";
+        return json({ ok: false, code: "NO_PLAN", excluded: built.excluded || [], message }, 200);
       }
-      const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name)), weather: wx.view };
+      const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name, parsedNotes.parsed)), weather: wx.view };
       const gap = gapRow({ mode: "notes", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean });
       recordGap(gap);
       await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});
@@ -217,7 +223,7 @@ export async function POST(req) {
       recordGap(gapRow({ mode: "picks", outcome: "NO_PLAN", parsed: wx.parsed, weatherLean: wx.w && wx.w.lean }));
       return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try another vibe or a nearby city." }, 200);
     }
-    const out = { ok: true, ...(await writeCopy(built, `${picks.area.name}, ${picks.vibe.label}`)), weather: wx.view };
+    const out = { ok: true, ...(await writeCopy(built, `${picks.area.name}, ${picks.vibe.label}`, parsed0)), weather: wx.view };
     const gap = gapRow({ mode: "picks", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, weatherLean: wx.w && wx.w.lean });
     recordGap(gap);
     await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});

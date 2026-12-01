@@ -345,20 +345,17 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
 }
 
 // ── 4a. Legible on the surface it sits on ──────────────────────────────────
-// PremiumIntentHero's panel and EditorialLandingHero's action slot (which
-// RankedExperiencePage renders) are CREAM. ShareButton's "dark" tone is a light
-// label on a transparent pill: on cream it renders as an empty outline. That
-// shipped in this PR's first preview on /culture and the city landing pages,
-// found in the 390px screenshots, so it is pinned per placement.
+// Collection headings now sit on the dark page canvas. Their Share labels
+// need the same contrast as the Share controls on the dark city pages.
 {
-  const CREAM = {
+  const collectionHeaders = {
     "app/eat/[metro]/page.js": "EditorialLandingHero actionSlot",
     "app/summer-picks/client.js": "RankedExperiencePage actionSlot",
   };
-  for (const [f, where] of Object.entries(CREAM)) {
+  for (const [f, where] of Object.entries(collectionHeaders)) {
     const tags = shareTags(read(f));
     ok(tags.length > 0, "positive control: no ShareButton found in " + f);
-    for (const t of tags) ok(/\btone="hero"/.test(t), f + ": the ShareButton on the cream " + where + " is not tone=\"hero\" — its label would be invisible");
+    for (const t of tags) ok(/\btone="dark"/.test(t), f + ": ShareButton needs the dark tone in " + where);
   }
   for (const file of ["app/culture/[metro]/page.js", "lib/landingShare.js"]) {
     const tags = shareTags(read(file));

@@ -416,7 +416,7 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
   const { flushSync } = await import("react-dom");
   const { createRoot } = await import("react-dom/client");
   const { default: Builder } = await loadComponent(path.join(ROOT, "app/plan-my-day/ItineraryBuilder.js"), ROOT);
-  const props = { areas: [{ slug: "tampa", name: "Tampa" }], whens: [{ id: "today", label: "Today" }], vibes: [{ id: "easy", label: "Easy" }] };
+  const props = { areas: [{ slug: "tampa", name: "Tampa" }, { slug: "orlando", name: "Orlando" }], whens: [{ id: "today", label: "Today" }], vibes: [{ id: "easy", label: "Easy" }] };
   const saved = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch };
   async function waitFor(predicate) {
     const deadline = Date.now() + 2000;
@@ -425,27 +425,43 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
   }
-  for (const [query, source] of [["?from=trips", "your_trips"], ["?from=private-unknown", "other"], ["", "other"]]) {
+  const entries = [
+    ["?from=trips", "your_trips", "tampa"],
+    ["?from=private-unknown", "other", "tampa"],
+    ["", "other", "tampa"],
+    ["?from=city&area=orlando", "city_guide", "orlando"],
+    ["?from=city&area=uncovered", "city_guide", "tampa"],
+  ];
+  for (const [query, source, expectedArea] of entries) {
     const dom = new JSDOM('<div id="root"></div>', { url: "https://www.gowayfind.com/plan-my-day" + query });
     globalThis.window = dom.window;
     globalThis.document = dom.window.document;
     const events = [];
     window.posthog = { capture: (name, properties) => { if (name.startsWith("itinerary_")) events.push([name, properties]); } };
-    window.localStorage.setItem("wf_planner_prefs_v1", JSON.stringify({ mode: "picks", area: "tampa" }));
+    window.localStorage.setItem("wf_planner_prefs_v1", JSON.stringify({ mode: expectedArea === "orlando" ? "notes" : "picks", area: "tampa" }));
+    let requests = 0;
+    let payload;
+    globalThis.fetch = async (_url, options) => {
+      requests++;
+      payload = JSON.parse(options.body);
+      return { json: async () => ({ ok: false, code: "NO_PLAN" }) };
+    };
     const root = createRoot(document.getElementById("root"));
     try {
       flushSync(() => root.render(createElement(StrictMode, null, createElement(Builder, props))));
       const build = Array.from(document.querySelectorAll("button")).find((el) => el.textContent === "Build my plan");
       await waitFor(() => !build.disabled);
-      globalThis.fetch = async () => ({ json: async () => ({ ok: false, code: "NO_PLAN" }) });
+      eq(requests, 0, "opening a city or returning to a draft makes no generation request");
       build.click();
       await waitFor(() => document.querySelector('[role="alert"]'));
+      eq(payload.area, expectedArea, "only a supported city link overrides the last destination when building");
       eq(events.map(([name, p]) => [name, p.entry_source]), [["itinerary_builder_opened", source]], "one open in StrictMode and no completion on a failed plan");
-      globalThis.fetch = async () => ({ json: async () => ({ ok: true, itinerary: { title: "Outing", days: [] } }) });
+      globalThis.fetch = async () => ({ json: async () => ({ ok: true, itinerary: { title: "Outing", days: [] }, excluded: ["Sample Pub"] }) });
       build.click();
       await waitFor(() => window.localStorage.getItem("wf_itinerary_v1"));
       eq(events.map(([name, p]) => [name, p.entry_source]), [["itinerary_builder_opened", source], ["itinerary_generated", source]], "successful plan attributes to the initiating surface");
       eq(JSON.parse(window.localStorage.getItem("wf_itinerary_v1")).entrySource, source, "generated draft retains allowlisted source for its eventual save");
+      ok(document.body.textContent.includes("Left out to match your preferences: Sample Pub") && !document.body.textContent.includes("Not on Wayfind yet"), "known excluded stops are identified separately from missing places");
     } finally {
       root.unmount();
       dom.window.close();
@@ -453,6 +469,51 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
       globalThis.document = saved.document;
       globalThis.fetch = saved.fetch;
     }
+  }
+
+  const dom = new JSDOM('<div id="root"></div>', { url: "https://www.gowayfind.com/plan-my-day" });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.fetch = async () => { throw new Error("Editing must not generate another plan"); };
+  const date = "2099-12-05";
+  window.localStorage.setItem("wf_itinerary_v1", JSON.stringify({
+    pool: [],
+    itinerary: { title: "Dinner and a performance", city: "Orlando", state: "FL", startDate: date, endDate: date, days: [{ date, label: "Saturday", stops: [
+      { id: "museum", name: "Museum", kind: "place", slot: "10:30 AM" },
+      { id: "dinner", name: "Dinner", kind: "place", slot: "5:15 PM", suggestedBeforeStopId: "show", hoursNote: "Check dinner hours before you go" },
+      { id: "show", name: "The Show", kind: "event", slot: "4:30 PM", fixedTime: "7:30 PM", fixedDate: date, venue: "Margeson Theater" },
+    ] }] },
+  }));
+  const root = createRoot(document.getElementById("root"));
+  const click = (button) => flushSync(() => button.click());
+  const stopText = (id) => document.querySelector(`[data-stop-id="${id}"]`)?.textContent || "";
+  try {
+    flushSync(() => root.render(createElement(Builder, props)));
+    await waitFor(() => stopText("show").includes("Starts 7:30 PM"));
+    ok(stopText("show").includes("Margeson Theater") && !stopText("show").includes("4:30 PM")
+      && stopText("dinner").includes("Suggested 5:15 PM") && stopText("dinner").includes("Check dinner hours before you go"),
+    "the real planner distinguishes confirmed start and suggested dinner and displays the venue and caveat");
+    click(document.querySelector('[aria-label="Remove Museum"]'));
+    ok(stopText("dinner").includes("Suggested 5:15 PM") && stopText("show").includes("Starts 7:30 PM"),
+      "an unrelated removal keeps the valid paired dinner and show timing visible");
+    click(document.querySelector('[aria-label="Remove The Show"]'));
+    ok(!stopText("dinner").includes("5:15 PM"), "removing the show clears its dependent dinner suggestion");
+    click([...document.querySelectorAll("button")].find((button) => button.textContent === "+ Add a stop"));
+    const addShow = [...document.querySelectorAll("li")].find((item) => item.textContent.includes("The Show") && item.querySelector("button"));
+    click(addShow.querySelector("button"));
+    ok(stopText("show").includes("Starts 7:30 PM") && !stopText("dinner").includes("5:15 PM"),
+      "adding the show back retains its date-bound fixed start and never resurrects the discarded suggestion");
+    click([...document.querySelectorAll("button")].find((button) => button.textContent === "Save to Your trips"));
+    const link = () => [...document.querySelectorAll("a")].find((anchor) => anchor.textContent === "View in Your trips");
+    await waitFor(link);
+    const [key] = Object.keys(JSON.parse(window.localStorage.getItem("wayfind_trips")));
+    eq(link().getAttribute("href"), "/itinerary?trip=" + key, "the save result opens exactly the snapshot that was saved instead of the remembered trip");
+  } finally {
+    root.unmount();
+    dom.window.close();
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+    globalThis.fetch = saved.fetch;
   }
 }
 

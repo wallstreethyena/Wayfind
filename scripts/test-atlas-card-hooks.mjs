@@ -94,7 +94,7 @@ ok(/toHookLine\(hooks\[p\.id\], p\.name\)/.test(rail),
 ok(!/rankReason|templateBlurb/.test(rail),
   "DaypartRail invents a blurb in the render path");
 
-const api = code("app/api/known-for/route.js");
+const api = code("lib/readPlaceCardCopy.js");
 ok(!/openai|anthropic|aiKey|generate|completion/i.test(api),
   "known-for reaches a model");
 ok(/atlasLinesFor/.test(api) && /verified=is\.true/.test(api),

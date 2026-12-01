@@ -42,7 +42,7 @@ ok(new Set(editorial.map((h) => h.title)).size === intents.length, "all intent h
 ok(new Set(editorial.map((h) => h.deck)).size === intents.length, "all intent decks are distinct for the same city");
 for (const h of editorial) {
   ok(count(h.title, "Orlando") === 1, `editorial title carries Orlando exactly once: '${h.title}'`);
-  ok(h.imageKicker && h.imageTitle && h.dekLead, `editorial header carries its own image and deck language: '${h.title}'`);
+  ok(h.deck && !h.eyebrow && !["imageKicker", "imageTitle", "dekLead"].some((key) => Object.hasOwn(h, key)), `editorial header keeps its descriptive deck and omits the removed card copy: '${h.title}'`);
   ok(!/\b(?:you must|you should|go to|do this)\b/i.test(h.deck), `editorial deck informs without ordering the visitor: '${h.deck}'`);
 }
 const tonight = editorialIntentHeader("tonight", "Orlando", local);
@@ -53,7 +53,7 @@ ok(/afternoon storms/i.test(tonight.deck) && !/day off/i.test(tonight.deck), "to
 const parrishLocal = areaSeasonalContext("Parrish", "summer");
 const parrishBest = editorialIntentHeader("best-of", "Parrish", parrishLocal);
 ok(/tiny old rail town/i.test(parrishBest.deck) && /climb aboard/i.test(parrishBest.deck), "Parrish best-of explains the verified rail-town experience instead of generic city filler");
-ok(!/local counterpoint|obvious edited down/i.test(parrishBest.deck + " " + parrishBest.dekLead), "the best-of header avoids internal editorial jargon");
+ok(!/local counterpoint|obvious edited down/i.test(parrishBest.deck), "the best-of header avoids internal editorial jargon");
 const unknownBest = editorialIntentHeader("best-of", "Boise", null);
 ok(!/rail|theme park|beach|local counterpoint/i.test(unknownBest.deck), "an unseeded city gets an honest promise without borrowed local trivia");
 
@@ -64,7 +64,7 @@ for (const key of categories) {
   const exp = { title: key === "hiddengems" ? "Hidden Gems" : key.replace(/([a-z])([A-Z])/g, "$1 $2"), label: key };
   const h = experienceHeader(key, exp, "Orlando", local.area_known_for);
   ok(h.title && h.deck && count(h.title, "Orlando") === 1, `${key} has one complete Orlando-aware title and deck`);
-  ok(h.eyebrow !== h.title, `${key} does not repeat identical eyebrow/headline copy`);
+  ok(!h.eyebrow && !["imageKicker", "imageTitle", "dekLead"].some((key) => Object.hasOwn(h, key)), `${key} omits the removed card copy`);
 }
 
 const Blocks = await loadComponent(path.join(ROOT, "app/components/ExperienceBlocks.js"), ROOT);
@@ -158,10 +158,10 @@ ok(!experienceSource.includes("ScoreDisclosure") && !experienceSource.includes("
 
 const rankedSource = readFileSync(path.join(ROOT, "app/components/RankedExperiencePage.js"), "utf8");
 ok(rankedSource.includes("WF_PLACE_CARD_CSS"), "ranked sheets load the exact shared home place-card CSS");
-ok(rankedSource.includes('prefix="wf-intent-editorial"'), "intent sheets use a separate editorial prefix from the untouched beach sheet");
+ok(rankedSource.includes('prefix="wf-intent-editorial"'), "intent sheets use a separate CSS namespace from the beaches page");
 
 const intentPagesSource = readFileSync(path.join(ROOT, "lib/intentPages.js"), "utf8");
-ok((intentPagesSource.match(/tonight-alfonso-scarpa-unsplash\.jpg/g) || []).length === 2, "tonight page and share card use the supplied Alfonso Scarpa image");
+ok((intentPagesSource.match(/tonight-alfonso-scarpa-unsplash\.jpg/g) || []).length === 2, "the tonight intent and its card retain the supplied Alfonso Scarpa asset");
 
 if (fails.length) {
   console.error(`test-intent-header-clarity: FAIL — ${fails.length}/${n}`);

@@ -9,6 +9,7 @@
 import NewsletterSignup from "./components/NewsletterSignup";
 import { Suspense } from "react";
 import Home from "./home";
+import { newYearsPosterYear } from "../lib/posterSeasons.js";
 import SiteDaySeed from "./components/SiteDaySeed";
 import { siteTodayStr } from "../lib/siteTime";
 import ProofVeil from "./components/ProofVeil";
@@ -39,6 +40,7 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // cache read and not a bill. See lib/railsData.js for the cost note.
 import { railMenuData } from "../lib/railsData";
 import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
+import styles from "./homeHeading.module.css";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
 // cards (openGraph, twitter) and the default title for other routes stay on
@@ -191,14 +193,15 @@ export default async function Page() {
     : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
-      <SiteDaySeed day={siteTodayStr()} />
+      <SiteDaySeed day={siteTodayStr()} posterYear={newYearsPosterYear()} />
       {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
           form passed in as markup, so the home feed shows it under "This week"
           without adding its code to the homepage bundle. Anything rendered
           after <Home> would show as a loose footer under every app screen. */}
       <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
-        heading={<h1 style={{ color: "#F4F7FF", fontSize: "clamp(17px, 2vw, 24px)", lineHeight: 1.2, fontWeight: 700, margin: "4px 0 8px" }}>{HOME_H1}</h1>}
+        heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
         cityLinks={<HomeCityLinks />}
+        groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
         newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,

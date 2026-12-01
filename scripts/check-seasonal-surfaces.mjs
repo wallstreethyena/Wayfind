@@ -118,9 +118,9 @@ for (const y of [2026, 2027, 2028]) {
 
   // ── boundary days, exact ──
   const EXPECT = {
-    2026: ["2026-01-02", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11"],
-    2027: ["2027-01-02", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11"],
-    2028: ["2028-01-02", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11"],
+    2026: ["2026-01-01", "2026-01-02", "2026-06-01", "2026-08-15", "2026-08-26", "2026-09-01", "2026-10-10", "2026-10-13", "2026-10-25", "2026-11-01", "2026-11-02", "2026-11-11", "2026-11-30"],
+    2027: ["2027-01-01", "2027-01-02", "2027-06-01", "2027-08-15", "2027-08-26", "2027-09-01", "2027-10-10", "2027-10-13", "2027-10-25", "2027-11-01", "2027-11-02", "2027-11-11", "2027-11-30"],
+    2028: ["2028-01-01", "2028-01-02", "2028-06-01", "2028-08-15", "2028-08-26", "2028-09-01", "2028-10-10", "2028-10-13", "2028-10-25", "2028-11-01", "2028-11-02", "2028-11-11", "2028-11-30"],
   }[y];
   eq(seasonBoundaryDays(y), EXPECT, `${y}: boundary days`);
   // independent derivation from the window table + skin windows, so the signature approach cannot agree with itself by accident
@@ -263,7 +263,7 @@ ok(!/railOnPosterTrack\(r, siteTodayStr/.test(dr), "DaypartRail no longer reads 
 for (const [f, n] of [["app/components/IconicPlaceCard.js", 1], ["app/components/RailCard.js", 1], ["app/components/FallIntentRails.js", 1], ["app/components/ThingsToDoList.js", 1]]) ok(count(read(f), /useSiteToday\(\)/g) === n, `${f}: useSiteToday() called ${n} time`);
 const hm = read("app/home.js");
 ok(count(hm, /const siteDay = useSiteToday\(\)/g) === 1 && /fallCardClass\(p && p\.id, siteDay\)/.test(hm) && !/spookyOverFall\(p, siteTodayStr/.test(hm), "home.js PlaceCard: skin classes use siteDay");
-ok(/<SiteDaySeed day=\{siteTodayStr\(\)\} \/>/.test(read("app/page.js")) && /<SiteDaySeed day=\{siteTodayStr\(\)\} \/>/.test(read("app/v8/page.js")), "both ISR pages stamp their render day");
+ok(/<SiteDaySeed day=\{siteTodayStr\(\)\} posterYear=\{newYearsPosterYear\(\)\} \/>/.test(read("app/page.js")) && /<SiteDaySeed day=\{siteTodayStr\(\)\} posterYear=\{newYearsPosterYear\(\)\} \/>/.test(read("app/v8/page.js")), "both ISR pages stamp their render day and New Year poster year");
 ok(/export const revalidate = 3600/.test(read("app/page.js")), "app/page.js is still ISR (the cron refreshes it early; it does not replace the hourly)");
 
 if (failures.length) { console.log(failures.map((f) => "  FAIL: " + f).join("\n")); }

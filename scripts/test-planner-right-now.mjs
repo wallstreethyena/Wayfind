@@ -7,8 +7,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  forecastUrl, dailyByDate, weatherLean, weatherNote, leanParsed, fetchForecast, RAIN_LEAN_PCT, HEAT_LEAN_F,
+  forecastUrl, dailyByDate, weatherLean, weatherNote, leanParsed, fetchForecast, fetchOutingForecast, forecastForHour, RAIN_LEAN_PCT, HEAT_LEAN_F,
 } from "../lib/plannerWeather.js";
+import {
+  indoorWeatherAlternative, isOutingWeatherQuestion, outdoorStopWeatherAnswer, outdoorWeatherStops, outingWeatherDates, outingWeatherWindow, weatherWindowAnswer,
+} from "../lib/plannerWeatherGuidance.js";
 import {
   gapRow, cleanGapName, cleanRequestedCity, uncoveredCityMessage, reportEmail, sendReportEmail, summarizeGaps, reportText, pickLeadUrl, readLeadAnswer, leadQuestion, logGap,
 } from "../lib/plannerGaps.js";
@@ -66,6 +69,51 @@ eq(parsed.preferences.interests, ["food"], "the original request is never mutate
 eq(await fetchForecast(tampa, async () => { throw new Error("down"); }), {}, "a failed forecast fetch changes nothing");
 eq(await fetchForecast(tampa, async () => ({ ok: false })), {}, "a forecast error changes nothing");
 eq((await fetchForecast(tampa, async () => ({ ok: true, json: async () => json })))["2026-11-29"].feelsHighF, 97, "a good forecast is read");
+
+{
+  const date = "2026-11-30";
+  const hours = {
+    time: [date + "T13:00", date + "T14:00", date + "T15:00", "2026-12-01T00:00"],
+    precipitation_probability: [3, 73, 10, 67],
+    apparent_temperature: [77, 80, 79, 65],
+    weather_code: [2, 3, 3, 61],
+  };
+  const { hourly } = await fetchOutingForecast(tampa, async () => Response.json({ hourly: hours }));
+  eq(forecastForHour(hourly, date, 13 * 60 + 30), { rainPct: 73, feelsF: 77, storm: false }, "an outdoor stop uses the local hour containing its time, with the provider's preceding-hour probability");
+  eq(forecastForHour(hourly, date, 14 * 60).rainPct, 10, "the next stop does not inherit a previous rainy hour");
+  eq(forecastForHour(hourly, date, 23 * 60).rainPct, 67, "midnight is only used as the endpoint of the previous evening's last forecast hour");
+  eq(forecastForHour(hourly, "2026-12-02", 13 * 60), null, "missing day does not borrow another day's rain forecast");
+  const forecast = weatherWindowAnswer("Tampa", date, hourly, outingWeatherWindow("Weather around 1:30 PM", date, null));
+  ok(forecast.known && forecast.riskMinute === 810 && /73%/.test(forecast.reply), "a specific time gets actionable hourly weather");
+  const evening = weatherWindowAnswer("Tampa", date, {}, outingWeatherWindow("this evening", date, null));
+  ok(!evening.known && /don’t have an hourly forecast/.test(evening.reply), "no hourly data is reported as unknown, never as a dry evening");
+  eq(outingWeatherDates("Will it rain?", { today: date, outing: { startDate: "2026-12-02", endDate: "2026-12-03" } }),
+    ["2026-12-02", "2026-12-03"], "weather without a draft uses the remembered outing dates");
+  eq(outingWeatherDates("What is the weather this evening?", { today: date, outing: { startDate: "2026-12-02" } }),
+    [date], "a direct this evening question overrides remembered outing days for that answer only");
+  eq(outingWeatherDates("What about next Monday?", { today: date, outing: { startDate: date } }),
+    ["2026-12-07"], "next Monday never falls back to the current outing's Monday");
+  eq(outingWeatherDates("What’s the weather for our trip?", { today: date }), [], "an undated trip question requests a date instead of borrowing today's forecast");
+  ok(isOutingWeatherQuestion("Should we stay indoors if it rains?") && !isOutingWeatherQuestion("If it rains, swap the park for a museum"), "weather advice stays separate from an explicit edit");
+  ok(isOutingWeatherQuestion("And Saturday?", { isForecastReply: true }) && !isOutingWeatherQuestion("And Saturday?"), "a weekday alone follows the weather topic only when established");
+
+  const park = { ...tampa, id: "park", name: "Riverside Park", type: "park" };
+  const museum = { ...tampa, id: "museum", name: "Indoor Museum", type: "museum", detailHref: "/p/museum",
+    weekdayDescriptions: ["Monday: 10:00 AM – 6:00 PM"], hoursVerifiedAt: "2026-11-25T14:00:00Z", hoursSource: "official_website" };
+  const draft = { days: [
+    { date, stops: [{ id: "park", slotLabel: "1:30 PM" }, { id: "museum", slotLabel: "2 PM" }, { id: "unverified", slotLabel: "3 PM" }] },
+    { date: "2026-12-01", stops: [{ id: "park", slotLabel: "1:30 PM" }] },
+  ] };
+  const stops = outdoorWeatherStops(draft, [park, museum], [date], "Will it rain?");
+  eq(stops.map(stop => [stop.candidate.id, stop.date, stop.minute]), [["park", date, 810]], "guide advises only on canonical outdoor stops on the requested dates");
+  eq(outdoorWeatherStops(draft, [park, museum], [date], "Will it rain tonight?"), [], "an evening question does not include an unrelated afternoon stop");
+  ok(/Riverside Park/.test(outdoorStopWeatherAnswer(stops[0], null).reply) && !outdoorStopWeatherAnswer(stops[0], null).known, "the reply identifies the outdoor stop with unavailable hourly evidence");
+  const alternateOptions = { origin: park, date, minute: 810, timeZone: "America/New_York", excluded: new Set() };
+  const unknownHoursMuseum = { ...museum, id: "unknown", name: "Unverified Museum", hoursVerifiedAt: null };
+  eq(indoorWeatherAlternative([unknownHoursMuseum, museum], alternateOptions)?.candidate.id, "museum", "verified indoor hours and a venue link are required for a backup");
+  eq(indoorWeatherAlternative([museum], { ...alternateOptions, minute: 18 * 60 }), null, "an indoor venue that is closed at the affected time is never suggested");
+  eq(indoorWeatherAlternative([{ ...museum, lng: -81.4 }], alternateOptions), null, "a faraway indoor venue is never described as a nearby backup");
+}
 
 // ── gap rows: privacy line ────────────────────────────────────────────────
 eq(cleanGapName("Bern's Steak House"), "Bern's Steak House", "a place name is kept");

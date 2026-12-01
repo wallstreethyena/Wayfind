@@ -1,25 +1,7 @@
 #!/usr/bin/env node
 /**
- * check-editorial-template — the editorial-landing look has ONE implementation.
- *
- * WHY
- * /best-beaches/[metro] is the look the owner points at as the standard, and it
- * was bespoke: markup plus ~5.5KB of CSS inline in that one route. A cuisine
- * chooser is coming that must look identical, and the cheap way to build it is
- * to copy the beach page — which yields two copies that drift.
- *
- * This repo has already paid for exactly that, twice in one day: three art maps
- * each holding their own copy of one path (#449), and one fallback photo
- * duplicated across two page families (#454). Both were found by a human
- * noticing, not by a check. This is the check.
- *
- * WHAT IT ASSERTS
- *   - the template component exists, and its CSS is prefix-PARAMETERISED, so a
- *     second surface gets its own class namespace rather than colliding
- *   - the reference page consumes it and holds no inline copy of the layout
- *   - the CSS rule text is defined in exactly ONE file, repo-wide
- *   - the default prefix still matches the reference page's original one, which
- *     is what let the extraction be proven byte-identical
+ * Collection destinations share one photo-free heading with isolated CSS
+ * prefixes. Preserve functional slots and prevent split-card copies.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +13,14 @@ const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 const TEMPLATE = "app/components/EditorialLandingHero.js";
 const REFERENCE = "app/best-beaches/[metro]/page.js";
 const REF_PREFIX = "wf-beach-premium";
+const CALLERS = [
+  REFERENCE,
+  "app/components/RankedExperiencePage.js",
+  "app/components/screens/Experience.js",
+  "app/components/screens/Surprise.js",
+  "app/eat/[metro]/page.js",
+];
+const RETIRED_PROPS = /\b(?:heroImg|heroPresentation|heroBackground|imageKicker|imageTitle|toplineLeft|toplineRight|dekLead)\s*=/;
 
 const read = (p) => { try { return readFileSync(path.resolve(p), "utf8"); } catch { return null; } };
 
@@ -47,16 +37,19 @@ if (tpl) {
   // because the other still matched — presence is not the property we need.
   const defaults = (tpl.match(new RegExp(`prefix = "${REF_PREFIX}"`, "g")) || []).length;
   ok(defaults >= 2,
-    `both editorialHeroCss and the component still default to "${REF_PREFIX}" (found ${defaults} of 2) — the reference page depends on it to render byte-identically`);
+    `both editorialHeroCss and the component still default to "${REF_PREFIX}" (found ${defaults} of 2) — the beaches caller uses that namespace`);
   // Every prop the spec calls for must be accepted, or a caller silently loses a slot.
   // Match the DESTRUCTURING, not the identifier. Deleting `quickTitle = null,`
   // left `{quickTitle}` in the JSX, so a \bpropName\b test still passed while
   // the prop had actually been removed from the signature.
   const sig = (tpl.match(/export default function EditorialLandingHero\(\{([\s\S]*?)\}\)/) || [])[1] || "";
   ok(sig.length > 100, "read the template's prop list (an unreadable one makes every prop check vacuous)");
-  for (const prop of ["heroImg", "imageKicker", "imageTitle", "toplineLeft", "toplineRight", "headline", "dekLead", "dekBody", "quickTitle", "quickPicks", "actionSlot", "trustLines", "backControl"]) {
+  for (const prop of ["headlineId", "headline", "dekBody", "quickTitle", "quickPicks", "actionSlot", "trustLines", "backControl"]) {
     ok(new RegExp("(^|,)\\s*" + prop + "\\s*=").test(sig), `the template DESTRUCTURES a "${prop}" prop`);
   }
+  ok(!RETIRED_PROPS.test(sig), "the shared heading accepts no split-card image or decorative copy props");
+  ok(!/\$\{\w+\}-(?:hero|media|image-copy|rule)\b/.test(tpl),
+    "the shared heading contains no split-card media, image copy or decorative rule");
   // Nothing subject-specific may leak into a template meant for any topic.
   for (const word of ["beach", "Beach", "cuisine", "Cuisine", "restaurant"]) {
     const inCode = tpl.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
@@ -70,13 +63,16 @@ if (tpl) {
 const ref = read(REFERENCE);
 ok(!!ref, `${REFERENCE} exists`);
 if (ref) {
-  // The ELEMENT, not the identifier: a page can mention the name without
-  // rendering it, which is how this check first passed on a broken page.
-  ok(/<EditorialLandingHero[\s/>]/.test(ref), "the reference page RENDERS <EditorialLandingHero>, not merely imports the name");
   ok(/editorialHeroCss\(\)/.test(ref), "the reference page takes its CSS from the template, with the default prefix");
   // No inline copy of the layout left behind.
   ok(!/\.wf-beach-premium-wrap\{/.test(ref), "the reference page no longer inlines the CSS rules");
   ok(!/className="wf-beach-premium-(hero|panel|media)"/.test(ref), "the reference page no longer inlines the hero markup");
+}
+
+for (const caller of CALLERS) {
+  const source = read(caller) || "";
+  ok(/<EditorialLandingHero[\s/>]/.test(source), `${caller} renders the shared heading`);
+  ok(!RETIRED_PROPS.test(source), `${caller} does not supply props for the removed split card`);
 }
 
 // ── The whole point: the rule text exists in exactly one file. ──────────────
@@ -104,11 +100,11 @@ const files = [];
 })(path.resolve("."));
 ok(files.length > 50, `walked the repo (got ${files.length} files) — an empty walk would make the copy check vacuous`);
 
-const SIGNATURE = "-image-title{max-width:430px";  // a distinctive rule from the layout
+const SIGNATURE = /\.(?:\$\{\w+\}|wf-(?:beach-premium|eat-premium|(?:intent|experience|surprise)-editorial))-panel\s*\{/;
 const SELF = "scripts/check-editorial-template.mjs"; // this file names the rule; that is not a copy of it
 const holders = files.map((f) => path.relative(path.resolve("."), f))
   .filter((rel) => rel !== SELF)
-  .filter((rel) => { const s = read(rel); return s && s.includes(SIGNATURE); });
+  .filter((rel) => { const s = read(rel); return s && SIGNATURE.test(s); });
 ok(holders.length === 1 && holders[0] === TEMPLATE,
   `the layout CSS is defined in exactly one file. Found in: ${holders.join(", ") || "(none — the signature rule changed, so this check is no longer looking at anything)"}`);
 
@@ -117,4 +113,4 @@ if (fail.length) {
   fail.forEach((f) => console.error("  - " + f));
   process.exit(1);
 }
-console.log(`check-editorial-template: OK — ${pass} assertions (one implementation, prefix parameterised, reference page consumes it)`);
+console.log(`check-editorial-template: OK — ${pass} assertions (every collection uses one photo-free heading)`);

@@ -44,7 +44,7 @@ assert.equal(viatorImage({ images: [{ variants: [{ width: 400, url: small }] }] 
 
 for (const file of ["lib/halloweenTours.js", "lib/valentines.js"]) {
   const src = readFileSync(file, "utf8");
-  assert.match(src, /attractions-splice-spp-720x480/, file + " uses the landscape splice");
+  assert.match(src, /VIATOR_IMAGE_PREFIX_720|attractions-splice-spp-720x480/, file + " uses the shared 720 landscape prefix");
   assert.doesNotMatch(src, /attractions-splice-spp-400x400/, file + " no longer hardcodes the square thumbnail");
 }
 
