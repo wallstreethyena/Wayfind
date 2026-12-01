@@ -15,7 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
-import { selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
+import { hasCurrentTrendingWeather, isOpenAiTrendMatch, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
@@ -33,6 +33,19 @@ const prettyType = (value) => {
   const text = String(value || "").replace(/_/g, " ").trim();
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 };
+
+function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, placesLoading, needsWeather }) {
+  if (!isSignedIn || hasPicks) return null;
+  if (!hasLocation || reason === "no_area" || reason === "unknown_area") {
+    return "Choose a Florida city to see AI picks.";
+  }
+  if (!reason || reason === "idle" || (reason === "ok" && placesLoading)) return null;
+  if (needsWeather) return "AI picks need current local weather.";
+  if (reason === "ok" || reason === "no_match" || reason === "no_places") {
+    return city ? `No verified AI picks near ${city} right now.` : "No verified AI picks nearby right now.";
+  }
+  return "AI picks are temporarily unavailable.";
+}
 
 function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
@@ -82,7 +95,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
 export default function TrendingRails({
   active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", onOpenPlace = null,
-  localTrends = null, weather = null, refreshWeather = null, now,
+  localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
   // Owner picks re-score rows before they are split (lib/curatorPicks.js).
@@ -145,6 +158,16 @@ export default function TrendingRails({
   }, [active, hasMore, loadingMore, onLoadMore, places.length]);
 
   if (!active) return null;
+  const needsWeather = localTrends?.reason === "ok" && !hasCurrentTrendingWeather(weather, now ?? Date.now())
+    && Array.isArray(localTrends.places) && localTrends.places.some((item) => isOpenAiTrendMatch(item)
+      && curated.some((place) => place?.id === item.place_id));
+  const status = aiPicksStatus({
+    isSignedIn, hasPicks: aiPickIds.size > 0, hasLocation: !!intelUrl, city,
+    reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
+  });
+  const aiNotice = status ? (
+    <p role="status" data-trending-ai-status="" style={{ margin: "8px 2px 12px", fontSize: 13, color: C.muted }}>{status}</p>
+  ) : null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
   // The lead is only shown as something a visitor can open (owner, 2026-11-27:
@@ -170,10 +193,14 @@ export default function TrendingRails({
   if (!showLead && !total && !hasBuzz && pending) return <RailLoading label="Finding what's trending" />;
   if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>;
+    return <>
+      {aiNotice}
+      <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>
+    </>;
   }
 
   return <>
+    {aiNotice}
     <BuzzingNearYou items={buzzItems} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">

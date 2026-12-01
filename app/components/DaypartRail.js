@@ -2244,6 +2244,7 @@ export default function DaypartRail({
               eventsSlot={eventsSlot}
               city={dropCity}
               localTrends={trendingContext?.localTrends}
+              isSignedIn={trendingContext?.isSignedIn}
               weather={trendingContext?.weather}
               refreshWeather={trendingContext?.refreshWeather}
               now={Math.max(nowTick, trendingContext?.weather?.observedAt ?? 0)}
