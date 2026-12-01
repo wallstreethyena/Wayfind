@@ -91,6 +91,20 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
 net.openaiReply = openAiReply("Ho ho ho — a fellow cookie fan! 🍪 Which Florida city, and what dates?");
 net.anthropicReply = claudeReply("Boo! Which city and when?");
 
+// Social turns in the planner neither edit a draft nor send a visitor to checkout.
+{
+  const turn = message => post({ message, voice: "santa" });
+  const joke = (await turn("Tell me a Christmas joke")).json;
+  const next = (await post({ voice: "santa", message: "another joke", conversationHistory: [{ role: "assistant", text: joke.reply }] })).json;
+  ok(joke.reply.includes("reinbrew") && next.reply !== joke.reply && !next.proposedPlan, "Santa responds to an encore with a fresh pun");
+  const budget = (await turn("too expensive")).json;
+  const amount = (await post({ voice: "santa", message: "$30", conversationHistory: [{ role: "assistant", text: budget.reply }] })).json;
+  ok(budget.reply.includes("budget per person") && amount.reply.includes("$30 per person"), "a budget objection and its answer stay in context");
+  const decline = (await turn("no thanks")).json;
+  ok(decline.mode === "clarify" && !decline.reply.includes("?") && !decline.proposedPlan, "a decline ends the pitch");
+  const booking = (await turn("Book a table for two in Tampa tomorrow at 7pm")).json;
+  ok(booking.mode === "reserve" && !/confirmed|booked/i.test(booking.reply), "a table request reaches the booking flow without promising a table");
+}
 // 2. Shared gate shuts off paid model calls for both hosts. Open mode keeps each on its own provider and ledger.
 {
   resetCalls();
