@@ -97,6 +97,8 @@ for (const [label, props] of CASES) {
     "the empty AI state leaves ordinary Trending cards visible and unbadged");
   ok(render({ localTrends: { ...trends, reason: "provider" } }).includes("AI picks are temporarily unavailable."),
     "a model provider error is distinguishable from a successful empty result");
+  ok(render({ localTrends: { ...trends, reason: "cache_unverified", cached: true } }).includes("AI picks are temporarily unavailable."),
+    "a legacy unknown cache result does not assert that the search found no matches");
   ok(render({ center: null, localTrends: null }).includes("Choose a Florida city to see AI picks."),
     "a signed-in reader without a real local center gets the location instruction");
   ok(!render({ isSignedIn: false }).includes("data-trending-ai-status=") && render({ active: false }) === "",
@@ -116,8 +118,12 @@ for (const [label, props] of CASES) {
   ok(render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], place_id: "not-on-the-poster" }] } })
     .includes("No verified AI picks near Parrish right now."), "only a sourced match on a displayed card needs the weather status");
   const matched = render({ localTrends: sourced, weather });
-  ok(matched.includes("data-trending-ai-pick=") && !matched.includes("data-trending-ai-status="),
-    "a genuine matched card shows its badge instead of an empty notice");
+  ok(matched.includes("data-trending-ai-pick=") && !matched.includes("data-trending-ai-status=")
+    && matched.includes('href="https://example.com/fixture" target="_blank" rel="noopener noreferrer"'),
+    "a verified match links its exact citation from the badge and suppresses the empty notice");
+  const invalid = render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], sources: ["https://invalid"] }] }, weather });
+  ok(!invalid.includes("data-trending-ai-pick=") && invalid.includes("No verified AI picks near Parrish right now."),
+    "a malformed source never becomes a flame or a clickable link");
 }
 
 // The shared rail card, rendered in both the shapes the three rails use: a

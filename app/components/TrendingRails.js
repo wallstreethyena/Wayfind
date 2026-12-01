@@ -15,7 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
-import { hasCurrentTrendingWeather, isOpenAiTrendMatch, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
+import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
@@ -47,7 +47,7 @@ function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, places
   return "AI picks are temporarily unavailable.";
 }
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
   const railId = "trending-" + rail.id;
@@ -59,7 +59,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
         {places.map((place, index) => {
-          const isAiPick = aiPickIds.has(place.id);
+          const aiPickSource = aiPickSources.get(place.id);
           const facts = [
             place.reviews ? compact(place.reviews) + " reviews" : null,
             priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -70,13 +70,17 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
             rank={eventCards.length + index + 1}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(whyByPlaceId.get(place.id), place.name) || toHookLine(place.editorial, place.name) || null}
-            badge={isAiPick ? (
-              <span data-trending-ai-pick="" title="Recommended by Wayfind AI" style={{ gap: 4 }}>
-                <span aria-hidden="true">🔥</span>AI pick
+            badge={aiPickSource ? (
+              <span data-trending-ai-pick="">
+                <a href={aiPickSource} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Read the source for the AI pick ${place.name}`} style={{ color: "inherit" }}>
+                  <span aria-hidden="true">🔥 </span>AI pick <span aria-hidden="true">↗</span>
+                </a>
               </span>
             ) : null}
+            separateActions={!!aiPickSource}
             cta={null}
-            ariaLabel={`Open ${place.name}${isAiPick ? ", recommended by Wayfind AI" : ""}`}
+            ariaLabel={`Open ${place.name}${aiPickSource ? ", recommended by Wayfind AI" : ""}`}
             onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
             saved={isSaved ? !!isSaved(place.id) : undefined}
             liked={isLiked ? !!isLiked(place.id) : liked ? !!liked[place.id] : undefined}
@@ -101,14 +105,24 @@ export default function TrendingRails({
   // Owner picks re-score rows before they are split (lib/curatorPicks.js).
   const curated = useCuratedRows(places, { ranked: true });
   const byPlaceRail = useMemo(() => splitTrendingPlaces(curated), [curated]);
-  const aiPickIds = useMemo(() => selectTrendingAiPicks({
-    places: curated,
-    trends: localTrends,
-    center,
-    city,
-    weather,
-    now: now == null ? new Date() : new Date(now),
-  }), [curated, localTrends, center, city, weather, now]);
+  const aiPickSources = useMemo(() => {
+    const sources = new Map();
+    const picks = selectTrendingAiPicks({
+      places: curated,
+      trends: localTrends,
+      center,
+      city,
+      weather,
+      now: now == null ? new Date() : new Date(now),
+    });
+    if (!picks.size) return sources;
+    for (const row of localTrends.places) {
+      if (!picks.has(row?.place_id) || sources.has(row.place_id)) continue;
+      const href = openAiTrendSource(row);
+      if (href) sources.set(row.place_id, href);
+    }
+    return sources;
+  }, [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
   const [buzz, setBuzz] = useState(null);
   const lat = center?.lat;
@@ -160,10 +174,10 @@ export default function TrendingRails({
 
   if (!active) return null;
   const needsWeather = localTrends?.reason === "ok" && !hasCurrentTrendingWeather(weather, now ?? Date.now())
-    && Array.isArray(localTrends.places) && localTrends.places.some((item) => isOpenAiTrendMatch(item)
+    && Array.isArray(localTrends.places) && localTrends.places.some((item) => openAiTrendSource(item)
       && curated.some((place) => place?.id === item.place_id));
   const status = aiPicksStatus({
-    isSignedIn, hasPicks: aiPickIds.size > 0, hasLocation: !!intelUrl, city,
+    isSignedIn, hasPicks: aiPickSources.size > 0, hasLocation: !!intelUrl, city,
     reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
   });
   const aiNotice = status ? (
@@ -242,7 +256,7 @@ export default function TrendingRails({
     {TRENDING_RAIL_DEFS.map((rail) => (
       <TrendingShelf key={rail.id} rail={rail}
         eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
-        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickIds={aiPickIds} city={city} onOpenPlace={onOpenPlace}
+        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
         onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
     ))}
