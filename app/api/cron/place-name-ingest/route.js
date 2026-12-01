@@ -26,14 +26,14 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
-import { gateShut, spendAllow, runWithTraffic, TRAFFIC } from "../../../../lib/spendGate";
+import { gateShut, spendAllow, spendAllowCapped, RATING_BACKFILL_SKU, runWithTraffic, TRAFFIC } from "../../../../lib/spendGate";
 import { sbEnv } from "../../../../lib/serverCache";
 import { recordPulse } from "../../../../lib/jobPulse";
 import { getPlaceDetailsDated } from "../../../../lib/placeDetails";
 import { wayfindScore } from "../../../../lib/wayfindScore";
 import { buildInventoryRow } from "../../../../lib/seedPlaces";
 import { toWriteRow, validateInventoryRow, metrosFromRows, bucketMetro, partitionSplitVenues, PROMOTE_METROS } from "../../../../lib/promoteIndex";
-import { pickCandidate, cardDecision, toPlacesObject, requestAnchor, INGEST_BATCH, INGEST_MAX_ATTEMPTS } from "../../../../lib/placeNameIngest";
+import { pickCandidate, cardDecision, toPlacesObject, requestAnchor, ownerPaidRatingAllowed, OWNER_PAID_RATINGS, INGEST_BATCH, INGEST_MAX_ATTEMPTS } from "../../../../lib/placeNameIngest";
 
 const JOB = "place-name-ingest";
 const TEXT_PRO_MASK = [
@@ -109,7 +109,11 @@ async function processOne(s, gkey, metros, req) {
     return "already_card";
   }
 
-  const dated = await getPlaceDetailsDated(r.place_id);
+  let dated = await getPlaceDetailsDated(r.place_id);
+  // Owner-approved paid rating for a named place only (lib/placeNameIngest.js OWNER_PAID_RATINGS).
+  if (!(dated && dated.details) && ownerPaidRatingAllowed(r.place_id)) {
+    dated = await getPlaceDetailsDated(r.place_id, { grant: () => spendAllowCapped(RATING_BACKFILL_SKU, OWNER_PAID_RATINGS.cap) });
+  }
   const d = dated && dated.details;
   if (!d) {
     await patchRequest(s, r.id, { status: "waiting_rating", last_error: "Google rating allowance refused this run; retries automatically" });
