@@ -95,6 +95,9 @@
         "picomatch": "$picomatch"
       }
     },
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "@capacitor/cli": {
+      "tar": "8.0.4"
+    }
   }
 }

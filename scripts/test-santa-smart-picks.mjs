@@ -50,6 +50,10 @@ ok(isQuickPick(P({ name: "Daily Grind", type: "coffee shop", tags: ["coffee shop
 ok(!isQuickPick(P({ name: "Tide Tables Restaurant and Marina", primaryType: "seafood_restaurant", tags: ["seafood_restaurant", "meal_takeaway"] })), "a sit-down seafood room with takeout is not quick");
 ok(!isQuickPick(P({ name: "Restaurant iDalia", primaryType: "italian_restaurant", tags: ["italian_restaurant"] })), "a sit-down Italian room is not quick");
 ok(!isQuickPick(P({ name: "Tacos Steakhouse", primaryType: "steak_house", tags: ["steak_house"] })), "a steakhouse is never quick");
+ok(!isQuickPick(P({ name: "Rocco's Tacos & Tequila Bar", primaryType: "mexican_restaurant", tags: ["mexican_restaurant", "bar"] })), "a tacos and tequila bar is table service, not a quick bite (live Dec 1)");
+ok(isQuickPick(P({ name: "Taqueria El Sol", primaryType: "mexican_restaurant", tags: ["mexican_restaurant"] })), "a taqueria is still quick");
+ok(isQuickPick(P({ name: "Poke Bar", primaryType: "restaurant", tags: ["restaurant"] })), "a poke bar is a counter, still quick");
+ok(isQuickPick(P({ name: "Brew Bar Coffee", primaryType: "coffee_shop", tags: ["coffee_shop"] })), "a quick primary type outranks a bar in the name");
 
 // ---- 4. the Parrish case, end to end through the ranker --------------------------------------------------
 // Tuesday Dec 1 2026, 12:58 PM Eastern, 69 and rainy: the moment in the owner's screenshot.
@@ -99,6 +103,16 @@ eq(choosePicks(rows, 4, { close: false }).map((r) => r.km), [20, 5, 12, 1], "any
 // Cheap: a known pricey place is out, unknown price stays.
 const pricey = { ...taco, id: "pricey", name: "Bistro Gold", primaryType: "restaurant", type: "restaurant", tags: ["restaurant"], priceNum: 4 };
 eq(rankRecommendations([pricey, sub], { count: 2, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH, cheap: true }).picks.map((p) => p.id), ["sub"], "cheap leaves out a $$$$ room");
+// Live Dec 1, "cheap eats Sarasota" returned Columbia and Cooper's Hawk: a $$ sit-down room is not cheap.
+{
+  const sitDown2 = { ...taco, id: "columbia", name: "Columbia Restaurant", primaryType: "spanish_restaurant", type: "spanish_restaurant", tags: ["spanish_restaurant"], priceNum: 2 };
+  const sitDownUnknown = { ...taco, id: "aji", name: "Aji Peruvian", primaryType: "peruvian_restaurant", type: "peruvian_restaurant", tags: ["peruvian_restaurant"], priceNum: null };
+  const onePound = { ...taco, id: "dollar", name: "Mama Rosa Kitchen", primaryType: "restaurant", type: "restaurant", tags: ["restaurant"], priceNum: 1 };
+  const counter2 = { ...sub, id: "counter", priceNum: 2 };
+  const got = rankRecommendations([sitDown2, sitDownUnknown, onePound, counter2], { count: 3, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH, cheap: true }).picks.map((p) => p.id).sort();
+  eq(got, ["counter", "dollar"], "cheap keeps $ places and counter service, never a $$ or unpriced sit-down room");
+  eq(rankRecommendations([sitDown2, onePound], { count: 2, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH }).picks.length, 2, "without cheap the sit-down room is still a pick");
+}
 
 // ---- 5. Wayfind's own food rows near the visitor ---------------------------------------------------------
 const id = nearFoodIdentity({ quick: true });
@@ -111,12 +125,33 @@ eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async () => { throw new E
 eq(await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: () => new Promise(() => {}), deadlineMs: 20 }), [], "a slow read is cut off");
 eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => ({ places: [{ id: "a", name: "A", priceLevel: 2, radius: o.radiusMi }] }) }))[0].radius, 15, "the read is 15 miles");
 
+// ---- 5b. the words above the picks match the picks (live Dec 1: "coffee shops matching Coffee that are open now" over an unknown-hours pick)
+{
+  const mixed = [{ status: "open", distanceMi: 5.5 }, { status: "open", distanceMi: 13.9 }, { status: "unknown", distanceMi: 0.8 }];
+  const said = recommendReply({ picks: mixed, count: 3, subject: "coffee", areaLabel: "Lakewood Ranch", localHour: 16.85, dayIndex: 2, facets: ["coffee"], near: true });
+  ok(!/matching Coffee/i.test(said), "a facet that repeats the subject is not said");
+  ok(!/that are open now/.test(said) && /2 are open now\./.test(said), "only the open ones are called open");
+  const allOpen = recommendReply({ picks: mixed.slice(0, 2), count: 2, subject: "coffee", areaLabel: "Lakewood Ranch", localHour: 16.85, dayIndex: 2, near: true });
+  ok(/coffee shops near Lakewood Ranch that are open now\./.test(allOpen), "when every pick is open the reply says so once");
+}
+
+// ---- 5c. date night (live Dec 1: "3 fun spots near St. Petersburg matching Date night", led by a poke counter)
+{
+  const said = recommendReply({ picks: [{ status: "open" }, { status: "open" }], count: 2, subject: "fun", areaLabel: "St. Petersburg", localHour: 16.9, dayIndex: 2, facets: ["datenight"] });
+  ok(/^Here are 2 date night spots near St\. Petersburg that are open now\./.test(said), said);
+  const counter = { ...sub, id: "poke", name: "Pacific Counter", primaryType: "restaurant", tags: ["restaurant"], experienceProfile: { facets: ["datenight"], subcategory: "quickbites" } };
+  const room = { ...taco, id: "room", name: "Original Flavor 1889", primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], experienceProfile: { facets: ["datenight"] } };
+  const got = rankRecommendations([counter, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 18, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
+  ok(!got.includes("poke") && got.includes("room"), "a counter is not a date night, the sit-down room is: " + got.join(","));
+}
+
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
 ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(route), "the route reads the typo-fixed words");
-ok(/const mods = askedModifiers\(message\)/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader");
-ok(/rankRecommendations\(candidates, \{[\s\S]{0,400}?near, cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
-ok(/closeFood \? nearFoodRows\(area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
+ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
+ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
+ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
+ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
 
 console.log(`test-santa-smart-picks: ${count} assertions passed`);
