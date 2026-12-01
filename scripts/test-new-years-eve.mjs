@@ -11,6 +11,7 @@ import {
 } from "../lib/newYearsEve.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
+import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -86,6 +87,22 @@ const dup = nyeModel([row({ event_id: "sw", slug: "sw", event_name: "New Year's 
 ok(dup.all.filter((c) => /SeaWorld/.test(c.name)).length === 1, "a curated row replaces the same organizer listing, never shown twice");
 ok(nyeRegionPageIds(nyeModel([], TODAY, { now: NOW })).includes("sarasota-bradenton"), "Sarasota and Bradenton has a page from confirmed listings");
 
+// The holiday cards keep the same exact tracked destinations and source rules.
+const holidayRows = nyeHolidayTicketRows(m);
+const holidayAffiliate = holidayRows.filter((card) => card.cta?.kind === "affiliate");
+ok(holidayRows.length === m.all.length && holidayAffiliate.length === tm.length,
+  "browse preserves every listing and every exact affiliate option");
+ok(holidayAffiliate.every((card) => tm.some((listing) => listing.id === card.id && listing.ticket.href === card.cta.href)),
+  "holiday ticket cards preserve the model's exact tracked route");
+ok(holidayRows.some((card) => card.isFree && !card.cta && card.eventHref),
+  "free events keep a details link and no misleading ticket button");
+const picks = nyeHolidayFeatured(holidayRows);
+ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
+  && picks.every((card) => card.cta.kind === "affiliate" && !card.isFree),
+  "featured offers are exact ticketed events across multiple Florida areas");
+const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
+ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
+
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
@@ -126,9 +143,9 @@ ok(list.numberOfItems === full.all.length && list.itemListElement.every((li) => 
 
 // 6. Wiring: both routes exist, render per request, and the sitemap lists region pages.
 const hub = readFileSync(new URL("../app/new-years-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsEveListings[\s/>]/.test(hub)
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsHolidayBrowse[\s/>]/.test(hub)
   && /<NewYearsEveRails rails=\{rails\}/.test(hub) && railsMatchEdition(),
-  "the statewide page renders all eight populated category rails and its area listings from the correct dated edition");
+  "the statewide page renders all eight populated category rails and its searchable statewide listings from the correct dated edition");
 const regionPage = new URL("../app/new-years-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(regionPage), "the region route exists");
 const rp = readFileSync(regionPage, "utf8");
