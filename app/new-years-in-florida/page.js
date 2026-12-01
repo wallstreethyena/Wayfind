@@ -29,15 +29,25 @@ const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countd
 const description = "Plan New Year's Eve in Florida. Find free fireworks, family countdowns and ticketed parties by category and area.";
 
 export function generateMetadata() {
-  const title = titleFor(siteTodayParts().y);
-  const image = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
+  const year = siteTodayParts().y;
+  const title = titleFor(year);
+  const hasArtwork = year === 2026;
+  const imageUrl = SITE_URL + (hasArtwork
+    ? "/og/florida-new-years-eve-2026.jpg"
+    : "/api/og?t=" + encodeURIComponent(title));
+  const imageAlt = hasArtwork
+    ? "Wayfind’s New Year’s Eve in Florida guide for December 31, 2026, with fireworks reflecting over the Gulf."
+    : title;
   return {
     title: title + " | Wayfind",
     description,
     alternates: { canonical: URL_ },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
-    openGraph: { title, description, url: URL_, type: "website", siteName: "Wayfind", images: [{ url: image, width: 1200, height: 630, alt: title }] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    openGraph: {
+      title, description, url: URL_, type: "website", siteName: "Wayfind",
+      images: [{ url: imageUrl, alt: imageAlt, width: 1200, height: 630, type: hasArtwork ? "image/jpeg" : undefined }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: imageUrl, alt: imageAlt }] },
   };
 }
 
