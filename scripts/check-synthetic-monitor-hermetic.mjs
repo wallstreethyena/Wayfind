@@ -236,7 +236,7 @@ for (const s of SCENARIOS) {
 {
   // 2026-11-03: "season" (Summer Picks) is now windowed Jun 1 to Aug 31 in lib/posterSeasons.js, so the
   // off-season fixtures below omit it and two summer controls prove it is required in June to August only.
-  const NO_SUMMER = EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "season");
+  const NO_SUMMER = EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "season" && id !== "newyear");
   ok(posterMenuDiff(NO_SUMMER, "2026-11-03").missingIds.length === 0 && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS, "2026-11-03").extraIds.includes("season"),
     "Summer Picks is not required in November and an out of season Summer Picks tile is flagged as unexpected");
   ok(posterMenuDiff(NO_SUMMER, "2026-07-15").missingIds.includes("season") && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS.filter((id) => !["augtober", "christmas", "halloween"].includes(id)), "2026-07-15").missingIds.length === 0,
@@ -301,8 +301,10 @@ for (const s of SCENARIOS) {
     && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "augtober" && id !== "halloween"), "2026-11-10").missingIds.includes("augtober")
     && !posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS.filter((id) => id !== "augtober" && id !== "halloween"), "2026-11-11").missingIds.includes("augtober")
     && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS, "2026-11-11").extraIds.includes("augtober")
-    && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS, "2027-01-02").extraIds.includes("christmas"),
-    "the monitor requires Christmas from Oct 13 and Fall from Aug 15, and flags both once expired (Jan 2 / Nov 11)");
+    && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS, "2027-01-02").extraIds.includes("christmas")
+    && posterMenuDiff(NO_SUMMER, "2026-11-30", new Date("2026-12-01T01:13:00Z")).missingIds.includes("newyear")
+    && posterMenuDiff(EXPECTED_VISIBLE_POSTER_IDS, "2026-11-30", new Date("2026-12-01T01:12:59Z")).extraIds.includes("newyear"),
+    "the monitor checks the annual Fall, Christmas and New Year poster boundaries");
 
   const completePayload = {
     covered: true,
