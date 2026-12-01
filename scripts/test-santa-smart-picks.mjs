@@ -103,6 +103,16 @@ eq(choosePicks(rows, 4, { close: false }).map((r) => r.km), [20, 5, 12, 1], "any
 // Cheap: a known pricey place is out, unknown price stays.
 const pricey = { ...taco, id: "pricey", name: "Bistro Gold", primaryType: "restaurant", type: "restaurant", tags: ["restaurant"], priceNum: 4 };
 eq(rankRecommendations([pricey, sub], { count: 2, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH, cheap: true }).picks.map((p) => p.id), ["sub"], "cheap leaves out a $$$$ room");
+// Live Dec 1, "cheap eats Sarasota" returned Columbia and Cooper's Hawk: a $$ sit-down room is not cheap.
+{
+  const sitDown2 = { ...taco, id: "columbia", name: "Columbia Restaurant", primaryType: "spanish_restaurant", type: "spanish_restaurant", tags: ["spanish_restaurant"], priceNum: 2 };
+  const sitDownUnknown = { ...taco, id: "aji", name: "Aji Peruvian", primaryType: "peruvian_restaurant", type: "peruvian_restaurant", tags: ["peruvian_restaurant"], priceNum: null };
+  const onePound = { ...taco, id: "dollar", name: "Mama Rosa Kitchen", primaryType: "restaurant", type: "restaurant", tags: ["restaurant"], priceNum: 1 };
+  const counter2 = { ...sub, id: "counter", priceNum: 2 };
+  const got = rankRecommendations([sitDown2, sitDownUnknown, onePound, counter2], { count: 3, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH, cheap: true }).picks.map((p) => p.id).sort();
+  eq(got, ["counter", "dollar"], "cheap keeps $ places and counter service, never a $$ or unpriced sit-down room");
+  eq(rankRecommendations([sitDown2, onePound], { count: 2, subject: "food", nowMs: NOW, localHour: 12.97, origin: PARRISH }).picks.length, 2, "without cheap the sit-down room is still a pick");
+}
 
 // ---- 5. Wayfind's own food rows near the visitor ---------------------------------------------------------
 const id = nearFoodIdentity({ quick: true });
@@ -125,12 +135,23 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   ok(/coffee shops near Lakewood Ranch that are open now\./.test(allOpen), "when every pick is open the reply says so once");
 }
 
+// ---- 5c. date night (live Dec 1: "3 fun spots near St. Petersburg matching Date night", led by a poke counter)
+{
+  const said = recommendReply({ picks: [{ status: "open" }, { status: "open" }], count: 2, subject: "fun", areaLabel: "St. Petersburg", localHour: 16.9, dayIndex: 2, facets: ["datenight"] });
+  ok(/^Here are 2 date night spots near St\. Petersburg that are open now\./.test(said), said);
+  const counter = { ...sub, id: "poke", name: "Pacific Counter", primaryType: "restaurant", tags: ["restaurant"], experienceProfile: { facets: ["datenight"], subcategory: "quickbites" } };
+  const room = { ...taco, id: "room", name: "Original Flavor 1889", primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], experienceProfile: { facets: ["datenight"] } };
+  const got = rankRecommendations([counter, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 18, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
+  ok(!got.includes("poke") && got.includes("room"), "a counter is not a date night, the sit-down room is: " + got.join(","));
+}
+
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
 ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(route), "the route reads the typo-fixed words");
 ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
 ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
+ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
 ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
 
 console.log(`test-santa-smart-picks: ${count} assertions passed`);

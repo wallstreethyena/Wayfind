@@ -814,7 +814,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     raw: dayPart, destination: area,
     dates: { days: [localDate], startDate: localDate, endDate: localDate },
   }, localDate, nowMs);
-  const queries = [...new Set(subject.q.map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
+  const cheapFood = !similar && subject.food && mods.cheap;
+  const queries = [...new Set([...(cheapFood ? ["cheap eats"] : []), ...subject.q].map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
   if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
   const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
   if (facets.length || similar) {
@@ -824,7 +825,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   }
   // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
   // so close places are judged on what they are, not on what a text search happened to return.
-  const closeFood = !similar && subject.food && (near || subject.quick);
+  // A cheap food ask reads them too, because those rows carry the price level the cheap rule needs.
+  const closeFood = !similar && subject.food && (near || subject.quick || cheapFood);
   const wantsHoliday = !similar && HOLIDAY_SUBJECTS.has(subject.key) && inHolidayWindow(localDate);
   const [lists, liveWeather, nearFood, holiday] = await Promise.all([
     Promise.all(searches),
