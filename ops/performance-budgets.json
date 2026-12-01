@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "fieldP75": {
+    "largestContentfulPaintMs": 2500,
+    "interactionToNextPaintMs": 200,
+    "cumulativeLayoutShift": 0.1
+  },
+  "routes": {
+    "/": { "initialJsLimitKiB": 545, "initialJsTargetKiB": 400 },
+    "/christmas-in-florida": { "initialJsLimitKiB": null, "initialJsTargetKiB": 400 },
+    "/p/[id]": { "initialJsLimitKiB": null, "initialJsTargetKiB": 350 },
+    "/guides": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
+    "/guides/[slug]": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
+    "/florida-events/[slug]": { "initialJsLimitKiB": null, "initialJsTargetKiB": 300 },
+    "/map": { "initialJsLimitKiB": null, "initialJsTargetKiB": 425 }
+  }
+}
