@@ -74,6 +74,10 @@
       "schedule": "5 13 * * *"
     },
     {
+      "path": "/api/cron/grok-buzz",
+      "schedule": "10 15,19,23 * * *"
+    },
+    {
       "path": "/api/cron/booking-agent",
       "schedule": "* * * * *"
     },

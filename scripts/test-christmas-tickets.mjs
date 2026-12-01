@@ -86,7 +86,9 @@ const reviewedResaleListings = christmasBrowseListings([], "2026-11-06");
 
 for (const fixture of resalePerformances) {
   const event = base({ ...fixture, state: "FL", event_status: "scheduled", official_event_url: fixture.official_ticket_url });
-  const primary = ticketAction(event);
+  // Same clock as the secondary check. The default clock is the real day, and
+  // the Nov 29 Carol resale stops on Nov 30, which would swap the primary.
+  const primary = ticketAction(event, new Map(), TODAY);
   const action = secondaryEventTicketAction(event, { today: TODAY, primaryAction: primary });
   const url = new URL(action.href, "https://www.gowayfind.com");
   ok(action.label === "Check " + fixture.label + " resale tickets" && action.product === "resale-performance"
@@ -352,8 +354,8 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   const vaultNoCredit = { url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/four.jpg", source_ref: "y.jpg" };
   const withPhotos = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => [vaultOk, vaultHalloween, vaultTagged, vaultNoCredit, vaultOk] });
   const row = withPhotos.rows[0];
-  ok(row.photos.length === 3, "own photo plus one stored Google photo plus one vaulted photo (got " + row.photos.length + ")");
-  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640" && row.photos[1].source === "google" && row.photos[2].source === "vault", "the card's own photo leads, then Google, then the vault");
+  ok(row.photos.length === 1, "untagged holiday cards keep only their own photo, never a year round venue rail (got " + row.photos.length + ")");
+  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640", "the card's own photo stays the only frame");
   ok(row.photos.every((p) => p.credit), "every extra photo carries its credit");
   ok(!christmasVaultPhoto(row, vaultHalloween) && !christmasVaultPhoto(row, vaultTagged) && !christmasVaultPhoto(row, vaultNoCredit), "Halloween, event tagged and uncredited vault photos are skipped");
   ok(!christmasGooglePhoto(row, { src: "https://evil.example/x.jpg", source: "google", credit: { name: "x" } }), "a Google photo must be our stored route");
@@ -363,7 +365,7 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   ok(none.rows[0].photos.length === 0 && none.rows[0].placeholder.label, "no photo anywhere: the designed tile");
   const manyVault = Array.from({ length: 10 }, (_, n) => ({ url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/v" + n + ".jpg", attribution_text: "Venue Owner", source_ref: "lights-" + n + ".jpg" }));
   const capped = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => manyVault });
-  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 6, "no tagged photos: the venue rail stays capped at 6 (got " + capped.rows[0].photos.length + ")");
+  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 1, "no tagged photos: a year round venue rail is not attached (got " + capped.rows[0].photos.length + ")");
   ok(capped.rows[0].photos[0].src === row.photos[0].src && capped.rows[0].placeId === "ChIJfixture0000", "no tagged photos: the card's own photo still leads and its place id is unchanged");
 }
 

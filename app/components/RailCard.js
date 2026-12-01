@@ -94,6 +94,7 @@ import { usePhotoSrcFilter } from "./photoPolicyContext";
 import { useCardTapIntent } from "./useCardTapIntent.js";
 import { trendPulseClass, trendPulseLabel } from "../../lib/trendPulse.js";
 import { storedPlaceHeader } from "../../lib/locationHonesty.js";
+import { cardExperienceFacet, experienceDiscoveryHref, experienceDiscoveryNear } from "../../lib/experienceDiscoveryHref.js";
 
 // Same glyphs as IconicPlaceCard's action row, so a thumb is one drawing in
 // this app rather than two that almost match.
@@ -408,7 +409,7 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  * @param {object}   p.when        { label, value, tone } — events only, never places
  * @param {string[]} p.facts       meta row, middot-separated by CSS
  * @param {object}   p.award       { icon, label, tone } tone: 1|2|3|creator
- * @param {object[]} p.chips       [{ key, icon, label, onClick }] — onClick makes it a pill button
+ * @param {object[]} p.chips       [{ key, icon, label, href, onClick }] — destinations are links and local actions are buttons
  * @param {object[]} p.creatorVideos compact, pre-verified creator reels for a
  *   non-place card; place cards continue to resolve their own creator signals
  * @param {node}     p.badge       caller-owned node in the chip row (a flame, a "Selling fast")
@@ -420,7 +421,7 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
 export default function RailCard({
-  fullFramePhoto = false, photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
+  photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
@@ -559,9 +560,14 @@ export default function RailCard({
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
     ? (placeCardPhotoPosition(place.id, displayedPhoto) || photoPosition) : photoPosition;
-  const shownPhotoStyle = fullFramePhoto
-    ? { objectFit: "contain", objectPosition: "center" }
-    : { objectFit: "cover", objectPosition: shownPhotoPosition };
+  // Owner, 2026-11-30 ("wtf is wrong with these pictures"): a card photo ALWAYS
+  // fills its media slot edge to edge. The old `fullFramePhoto` prop drew the
+  // image with objectFit:contain, so a landscape photo in this tall, narrow
+  // slot shrank to a small centered strip between two empty gray bands, with
+  // the credit floating on the empty band below it. Full-frame display belongs
+  // on the guide page figure, never in a card slot;
+  // scripts/check-card-photo-framing.mjs fails the build if contain returns.
+  const shownPhotoStyle = { objectFit: "cover", objectPosition: shownPhotoPosition };
   if (visitFacts) {
     const photoEvent = usingFallback ? { ...visitFacts, image_is_venue: false, imageIsVenue: false, photoAttr: null, photoAttrHref: null } : visitFacts;
     if (usingFallback) { photoAttr = null; photoAttrHref = null; }
@@ -600,7 +606,8 @@ export default function RailCard({
   // device-only source shared by every place rail. Unknown location stays blank.
   const list = [...(Array.isArray(facts) ? facts.filter(Boolean) : []),
     ...(place && distanceLabel !== null ? [distanceLabel + " mi"] : [])];
-  const pills = Array.isArray(chips) ? chips.filter(Boolean).map((chip) => ({ ...chip })) : [];
+  const pills = Array.isArray(chips) ? chips.filter(Boolean) : [];
+  const placeWhere = place ? storedPlaceHeader(place) : "";
   // Deal ownership belongs to the shared card, not to whichever rail happened
   // to remember the lookup. Exact place-id matching wins; the coupon resolver
   // deliberately returns null for an ambiguous branch or expired offer.
@@ -623,7 +630,7 @@ export default function RailCard({
       onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp}
       onPointerCancel={tapIntent.onPointerCancel}
-      onKeyDown={separateActions ? (e) => { if (e.target === e.currentTarget) KB_CLICK(e); } : KB_CLICK}
+      onKeyDown={(e) => { if (e.target === e.currentTarget) KB_CLICK(e); }}
       onClick={(e) => {
         const t = e && e.target;
         // Same nested-interactive contract as IconicPlaceCard: a tap that
@@ -709,7 +716,7 @@ export default function RailCard({
                   >{title}</button>
                 ) : title}
               </div>
-              {place ? (() => { const where = storedPlaceHeader(place); return where ? <div className="wf-place-card-where">{where}</div> : null; })() : null}
+              {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
           </div>
 
@@ -729,14 +736,16 @@ export default function RailCard({
           {pills.length || badge || (cardCoupon && !hasCallerDeal) ? (
             <div className="wf-place-card-highlights">
               {cardCoupon && !hasCallerDeal ? <span className="wf-place-card-deal" title={cardCoupon.title || "Deal available"}>🏷️ Deal</span> : null}
-              {pills.map((chip) => (chip.onClick
-                /* v8.22: chips may carry a `title` — the long form of a
-                   deliberately short label (e.g. "Trending" whose full trend
-                   text lives in the section header). Hover/AT keep the detail
-                   without the pill ever needing to be long enough to cut. */
-                ? <button key={chip.key} type="button" title={chip.title || undefined} onClick={(e) => { e.stopPropagation(); e.preventDefault(); chip.onClick(e); }}>{chip.icon} {chip.label} ›</button>
-                : <span key={chip.key} title={chip.title || undefined}>{chip.icon} {chip.label}</span>
-              ))}
+              {pills.map((chip) => {
+                if (chip.onClick) return <button key={chip.key} type="button" title={chip.title || undefined} onClick={(e) => { e.stopPropagation(); e.preventDefault(); chip.onClick(e); }}>{chip.icon} {chip.label} ›</button>;
+                const facet = place && cardExperienceFacet(chip.key, chip.label);
+                const href = safeUrl(chip.href) || (facet && experienceDiscoveryHref({ facet, near: experienceDiscoveryNear(place) }));
+                if (!href) return <span key={chip.key} title={chip.title || undefined}>{chip.icon} {chip.label}</span>;
+                const opensNewTab = !href.startsWith("/");
+                return <a key={chip.key} href={href} data-experience-chip="" title={chip.title || undefined}
+                  target={opensNewTab ? "_blank" : undefined} rel={opensNewTab ? "noopener noreferrer" : undefined}
+                  onClick={(e) => e.stopPropagation()}>{chip.icon} {chip.label} {opensNewTab ? "↗" : "›"}</a>;
+              })}
               {/* Caller-owned node, exactly like IconicPlaceCard's `badge`: the
                   trending flame and the "Selling fast" scarcity tag are built by
                   the surface that has the evidence for them, never here. */}

@@ -24,7 +24,7 @@ import {
   proactiveWaitsForAdPicks,
 } from "../../lib/plannerProactive.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { pickCharacter, santaDockOnPath } from "./companionCharacter.js";
+import { isChristmasPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
 import { resolveOrganizeTrip } from "../../lib/organizeTrips.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
@@ -134,7 +134,9 @@ export default function WayfindPlannerLoader() {
   }, []);
 
   useEffect(() => {
-    if (sheetMounted) {
+    // The Christmas dock already gives visitors Santa's trip tools. Keep its
+    // chat and audio controls visible while they browse.
+    if (sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr()))) {
       setProactiveOffer(null);
       return undefined;
     }

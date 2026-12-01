@@ -173,7 +173,7 @@ export default function DisneyHolidayFoodGuidePage() {
 
       <GuideSection index={PARK_SECTIONS.length + 4} {...SECTIONS[PARK_SECTIONS.length + 3]}>
         <div className={styles.method}>
-          <p>Menus and creator coverage checked November 23, 2026. Pick details link to Disney’s menus and the relevant tastings or festival previews. EPCOT’s festival opens November 27.</p>
+          <p>Menus and creator coverage were checked November 23, 2026, with the latest additions checked December 1. Pick details link to Disney’s menus and the relevant tastings or festival previews. EPCOT’s festival runs November 27 through December 30, 2026.</p>
           <p>Prices come from the linked reviews, previews and posts. Check current hours, stock and prices before visiting. The Cookie Bar sundae and the San Angel Inn special remain creator-reported. Instagram controls playback.</p>
           <ul>{guide.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>)}</ul>
           <p>The park maps show food counters or a nearby landmark for seasonal pop-ups. Both Holiday Grove pins lead to the same counter. Select a pin to open its food details.</p>

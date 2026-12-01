@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  understandSearch, SEARCH_OPENAI_SKU, SEARCH_OPENAI_MONTHLY_CAP, SEARCH_OPENAI_MODEL,
+  understandSearch, SEARCH_GEMINI_MODEL, SEARCH_OPENAI_SKU, SEARCH_OPENAI_MONTHLY_CAP, SEARCH_OPENAI_MODEL,
 } from "../lib/searchUnderstand.js";
 import { execFileSync } from "node:child_process";
 
@@ -24,7 +24,7 @@ const CITY = { slug: "orlando" };
 const baseEnv = { WAYFIND_SEARCH_UNDERSTAND: "on", SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service" };
 
 function harness({ env, gemini, openai }) {
-  const calls = { gemini: 0, openai: 0, lane: null, body: null, cacheWrites: [] };
+  const calls = { gemini: 0, openai: 0, lane: null, body: null, geminiReq: null, cacheWrites: [] };
   const fetchImpl = async (url, init = {}) => {
     if (String(url).includes("wf_search_understand_cache")) {
       if ((init.method || "GET") === "POST") { calls.cacheWrites.push(JSON.parse(init.body)); return json({}, 201); }
@@ -32,7 +32,7 @@ function harness({ env, gemini, openai }) {
     }
     throw new Error("unexpected fetch " + url);
   };
-  const geminiRequestImpl = async () => { calls.gemini++; return gemini(); };
+  const geminiRequestImpl = async (req) => { calls.gemini++; calls.geminiReq = req; return gemini(); };
   const openaiRequestImpl = async (req, lane) => { calls.openai++; calls.lane = lane; calls.body = req.body; calls.model = req.model; return openai(); };
   return { calls, run: () => understandSearch({ query: QUERY, city: CITY, requestCountry: "US", env: { ...baseEnv, ...env }, fetchImpl, geminiRequestImpl, openaiRequestImpl, nowMs: Date.parse("2026-11-27T12:00:00Z") }) };
 }
@@ -58,6 +58,8 @@ const geminiOk = () => json({ candidates: [{ content: { parts: [{ text: GOOD }] 
   const h = harness({ env: { GEMINI_API_KEY: "g", OPENAI_API_KEY: "sk-test" }, gemini: geminiOk, openai: openaiSays(GOOD) });
   const r = await h.run();
   ok(r.reason === "ok" && h.calls.openai === 0, "2 Gemini answer stands; no OpenAI spend");
+  ok(h.calls.geminiReq && h.calls.geminiReq.model === SEARCH_GEMINI_MODEL && SEARCH_GEMINI_MODEL === "gemini-4-hydrogen", "2b search calls Hydrogen");
+  ok(h.calls.geminiReq.body.generationConfig.thinkingConfig.thinkingLevel === "low" && !("thinkingBudget" in h.calls.geminiReq.body.generationConfig), "2c search asks for thinking level low");
 }
 // 3. Gemini at its cap → backup runs.
 {

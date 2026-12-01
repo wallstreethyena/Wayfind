@@ -156,7 +156,8 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
     for (const slug of CHRISTMAS_TOPIC_SLUGS) {
       const html = renderToStaticMarkup(await mod.default({ params: { topic: slug } }));
       const expected = christmasTopicCards(pageListings, slug, pageToday).length;
-      ok(html.includes("<h1>" + CHRISTMAS_TOPIC_PAGES[slug].h1 + "</h1>"), `${slug}: renders its h1`);
+      ok((html.match(/<h1(?:\s[^>]*)?>/g) || []).length === 1 && html.includes(">" + CHRISTMAS_TOPIC_PAGES[slug].h1 + "</h1>"), `${slug}: renders exactly one h1 with its topic title`);
+      ok(html.includes("data-editorial-standard=") && html.includes("data-editorial-where=") && html.includes("data-editorial-hero-src=") && html.includes("data-editorial-credit="), `${slug}: uses the shared editorial frame with its credited hero and location section`);
       ok((html.match(/class="xt-row"/g) || []).length === expected, `${slug}: renders every listing for the page's day (${expected})`);
       ok(html.includes('href="/christmas-in-florida"') && html.includes("application/ld+json"), `${slug}: links the hub and carries schema`);
       ok(CHRISTMAS_TOPIC_PAGES[slug].map ? (html.includes('class="xt-map"') && /data-topic-stats/.test(html)) : !html.includes('class="xt-map"'), `${slug}: map only where the topic asks for one`);

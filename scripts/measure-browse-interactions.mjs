@@ -21,7 +21,7 @@ import { TRENDING_BONUS } from '../lib/wayfindScore.js';
 
 const repo = new URL('../', import.meta.url);
 const beforeRef = '9cb7e5017188ff917494744108c59e10ca680ef9';
-const beforeHome = execFileSync('git', ['show', `${beforeRef}:app/home.js`], { cwd: repo, encoding: 'utf8' });
+const beforeHome = execFileSync('git', ['show', `${beforeRef}:app/home.js`], { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const afterHome = readFileSync(new URL('../app/home.js', import.meta.url), 'utf8');
 const clock = Date.parse('2026-11-06T18:30:00Z');
 const updates = ['initial', 'detail-opening', 'detail-ready', 'hours', 'reviews', 'search-typing', 'save-feedback', 'detail-closed', 'radius-change'];
@@ -131,7 +131,7 @@ try {
     method: 'Mounted React/JSDOM; actual extracted browse derivation and destination consolidation; 400 healthy synthetic museum rows; initial + 7 unrelated UI updates + radius 60→12 miles; performance.now around flushSync and calculation callbacks; fresh rows and mounted component per variant; alternating paired order; 10 warmup pairs then 30 measured pairs per mode; identical ordered IDs asserted at all 9 steps; nearest-rank p90',
     limitations: 'Controlled computational work only. Minimal span renders, no real cards, browser interaction scheduling, layout, paint, device throttling, or field INP. Shared current production helpers are used for both source variants. Neutral favorite/featured/creator contributions and unused food meal gate are fixture stubs. Frozen clock and no asynchronous popularity effect. Timing includes instrumentation overhead; JIT/GC and host load cause variation. No network.',
     environment: { node: process.version, platform: platform(), arch: arch(), cpu: cpus()[0]?.model, logicalCpus: cpus().length, react: React.version },
-    source: { beforeRef, currentHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(), beforeExtractSha256: sha256(JSON.stringify(sources.before)), afterExtractSha256: sha256(JSON.stringify(sources.after)), afterHomeSha256: sha256(afterHome) },
+    source: { beforeRef, currentHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim(), beforeExtractSha256: sha256(JSON.stringify(sources.before)), afterExtractSha256: sha256(JSON.stringify(sources.after)), afterHomeSha256: sha256(afterHome) },
     steps: updates, modes,
   }, null, 2));
 } finally {

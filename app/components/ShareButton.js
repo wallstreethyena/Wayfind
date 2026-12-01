@@ -16,7 +16,7 @@
 // button tap; merely opening the menu never sends or copies anything.
 import { useEffect, useRef, useState } from "react";
 import { openShareFlow } from "../../lib/shareFlow.js";
-import { placeKinds } from "../../lib/dateInvite.js";
+import { placeKinds } from "../../lib/placeKinds.js";
 import { track } from "../../lib/track";
 
 const Glyph = () => (

@@ -1,0 +1,15 @@
+{
+  "batch": "2026-11-30-ruth-eckerd-cleanup",
+  "place_id": "ChIJ4YG1mE_uwogRqyKWxvI1tVY",
+  "name": "Ruth Eckerd Hall",
+  "action": "Keep one PalauanReich hall exterior. Remove two repeat exteriors and four Ringo Starr concert photos.",
+  "kept": 1,
+  "removed": 6,
+  "executed": false,
+  "files": [
+    "apply.sql",
+    "undo.sql",
+    "before_snapshot.json",
+    "manifest.json"
+  ]
+}

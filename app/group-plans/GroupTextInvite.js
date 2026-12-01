@@ -20,6 +20,12 @@ function contactNumbers(contacts) {
   return Array.from(choices, ([number, checked]) => ({ number, checked }));
 }
 
+function TextIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H10l-5 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M7 10h10m-10 4h6"/>
+  </svg>;
+}
+
 export function GroupTextInvite({ body, single, onNotice }) {
   const [canPick, setCanPick] = useState(false);
   const [choices, setChoices] = useState([]);
@@ -64,12 +70,12 @@ export function GroupTextInvite({ body, single, onNotice }) {
         <span className="gp-note">Choose up to 10. These numbers stay on this device.</span>
       </fieldset>
       <button type="button" className="gp-button primary" disabled={selected.length === 0 || selected.length > 10}
-        onClick={composeSelected}>{`Text ${selected.length} ${selected.length === 1 ? "number" : "numbers"}`}</button>
-      <button type="button" className="gp-button" onClick={() => setChoices([])}>Clear numbers</button>
+        onClick={composeSelected}><TextIcon/>{`Text ${selected.length} ${selected.length === 1 ? "number" : "numbers"}`}</button>
+      <button type="button" className="gp-button gpo-contact-action" onClick={() => setChoices([])}>Clear numbers</button>
     </> : <a className="gp-button primary" href={`sms:${bodyQuery}`} onClick={() => onNotice("Choose recipients and send in your messaging app.")}>
-      {single ? "Text your friend" : "Send one text to your group"}
+      <TextIcon/>{single ? "Text your friend" : "Text the group"}
     </a>}
-    {canPick && <button type="button" className="gp-button" disabled={picking} onClick={chooseContacts}>
+    {canPick && <button type="button" className="gp-button gpo-contact-action" disabled={picking} onClick={chooseContacts}>
       {choices.length ? "Choose different contacts" : "Choose contacts"}
     </button>}
   </>;

@@ -58,7 +58,7 @@ const bail = (msg) => { const e = new Error(msg); e.guardBail = true; throw e; }
 const check = (n, c, d) => { if (c) passed += 1; else failures.push(`${n}: ${d}`); };
 
 const git = (cwd, args, { allowFail = false } = {}) => {
-  try { return execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, ...ENV }, stdio: ["ignore", "pipe", "pipe"] }).trim(); }
+  try { return execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, ...ENV }, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).trim(); }
   catch (e) { if (allowFail) return null; throw e; }
 };
 

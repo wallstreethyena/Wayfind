@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
-import GuideArticleHero from "../../components/GuideArticleHero";
+import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { ValentinesRegionBlock, ValentinesListingNote } from "../../components/ValentinesListings";
@@ -32,8 +32,6 @@ export function generateMetadata({ params }) {
   };
 }
 
-const LINK = { color: "#fda4af", display: "inline-flex", alignItems: "center", minHeight: 44 };
-
 // A plain summary built only from the listings below.
 function summary(region, view) {
   let text = `Valentine's Day 2027 is Sunday, February 14, with Presidents Day on Monday. In ${region.place}, Wayfind has`;
@@ -62,24 +60,29 @@ export default async function Page({ params }) {
     { "@type": "ListItem", position: 3, name: "Valentine's Day in " + region.label, item: url },
   ] };
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
-  return <div className={styles.page} data-valentines-region={region.id}>
+  return <>
     <CommerceClickBeacon surface={VALENTINES_SURFACE} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbs, ...(itemList.numberOfItems ? [itemList] : [])]).replace(/</g, "\\u003c") }} />
-    <GuideArticleHero title={region.title} description={summary(region, view)} category="Valentine's Day" region={region.label} image={hero}
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
+    {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
+    <SeasonalEditorialPage title={region.title} summary={summary(region, view)} region={region.label} image={hero}
+      facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a date" }}
       backHref={VALENTINES_HUB_PATH} backLabel="All of Florida" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
-      actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />} />
-    <section id="vday-listings" className={styles.section} aria-labelledby="vday-h">
-      <div className={styles.sectionHead}><h2 id="vday-h">Valentine&rsquo;s plans in {region.place}</h2><span>{view.count} picks</span></div>
-      <ValentinesRegionBlock region={view} surface={VALENTINES_SURFACE} />
-      <ValentinesListingNote />
-    </section>
-    <section className={styles.section} aria-labelledby="vday-more">
-      <div className={styles.sectionHead}><h2 id="vday-more">More Valentine&rsquo;s ideas</h2></div>
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
-        <li><a href={VALENTINES_HUB_PATH} style={LINK}>Valentine&rsquo;s Day across Florida</a></li>
-        {others.map((r) => <li key={r.id}><a href={r.path} style={LINK}>Valentine&rsquo;s Day in {r.label}</a></li>)}
-        <li><a href="/florida-events" style={LINK}>Every upcoming Florida event</a></li>
-      </ul>
-    </section>
-  </div>;
+      actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />}>
+      <div data-valentines-region={region.id}>
+        <section id="vday-listings" className={styles.section} aria-labelledby="vday-h">
+          <div className={styles.sectionHead}><h2 id="vday-h">Valentine&rsquo;s plans in {region.place}</h2><span>{view.count} picks</span></div>
+          <ValentinesRegionBlock region={view} surface={VALENTINES_SURFACE} />
+          <ValentinesListingNote />
+        </section>
+        <section className={styles.section} aria-labelledby="vday-more">
+          <div className={styles.sectionHead}><h2 id="vday-more">More Valentine&rsquo;s ideas</h2></div>
+          <ul className={styles.relatedLinks}>
+            <li><a href={VALENTINES_HUB_PATH}>Valentine&rsquo;s Day across Florida</a></li>
+            {others.map((r) => <li key={r.id}><a href={r.path}>Valentine&rsquo;s Day in {r.label}</a></li>)}
+            <li><a href="/florida-events">Every upcoming Florida event</a></li>
+          </ul>
+        </section>
+      </div>
+    </SeasonalEditorialPage>
+  </>;
 }

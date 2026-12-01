@@ -15,6 +15,7 @@ import { withMoviesRail } from "../../lib/moviesRailSlot.js";
 import { toDisplayScore } from "../../lib/score.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import { eventDiscoveryChips } from "../../lib/experienceDiscoveryHref.js";
 
 const componentFile = new URL("../../app/components/FallIntentRails.js", import.meta.url);
 const hookFile = new URL("../../app/components/usePagedRail.js", import.meta.url);
@@ -117,6 +118,7 @@ export async function checkFallPaging({ componentSource = readFileSync(component
     if (spec.endsWith("curatorPicks.js")) return { applyCuratorPicks, useCuratorPicks: () => readyUnknownPicks };
     if (spec.endsWith("lawfulOrder.js")) return lawfulOrder;
     if (spec.endsWith("eventVisitFacts.js")) return visitFacts;
+    if (spec.endsWith("experienceDiscoveryHref.js")) return { eventDiscoveryChips };
     if (spec.endsWith("railPage.js")) return railPage;
     if (spec.endsWith("railVisibility.js")) return railVisibility;
     if (spec.endsWith("moviesRailSlot.js")) return { withMoviesRail }; // pure helper, the real one

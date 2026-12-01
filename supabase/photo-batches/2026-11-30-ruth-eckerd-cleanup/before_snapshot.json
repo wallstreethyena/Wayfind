@@ -1,0 +1,113 @@
+{
+  "place_id": "ChIJ4YG1mE_uwogRqyKWxvI1tVY",
+  "name": "Ruth Eckerd Hall",
+  "checked": "2026-11-30T19:49:00-05:00",
+  "photos": [
+    "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/5bf139cfbb08d01be1c079f0.jpg",
+    "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/b65037d37bf3587504dbb3cd.jpg",
+    "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/974245678fbf74d12017bb25.jpg",
+    "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/7a29f63939d2be95f92b5b60.jpg",
+    "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/42405efe11e5a5bee5e9aa72.jpg",
+    "https://www.gowayfind.com/place-photos/batch-2026-11r/ChIJ4YG1mE_uwogRqyKWxvI1tVY/pl_6fc0354d1669c98c.jpg",
+    "https://www.gowayfind.com/place-photos/batch-2026-11r/ChIJ4YG1mE_uwogRqyKWxvI1tVY/pl_90e1064b949ecb4a.jpg"
+  ],
+  "photo_gallery": [
+    {
+      "url": "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/5bf139cfbb08d01be1c079f0.jpg",
+      "bytes": 231016,
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "cc-by-sa-4.0",
+      "source_ref": "File:RuthEckerdHall 01.jpg",
+      "content_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/RuthEckerdHall_01.jpg",
+      "storage_path": "ChIJ4YG1mE_uwogRqyKWxvI1tVY/5bf139cfbb08d01be1c079f0.jpg",
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:RuthEckerdHall_01.jpg",
+      "attribution_text": "PalauanReich \u2014 CC BY-SA-4.0, via Wikimedia Commons"
+    },
+    {
+      "url": "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/b65037d37bf3587504dbb3cd.jpg",
+      "bytes": 192119,
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "cc-by-sa-4.0",
+      "source_ref": "File:RuthEckerdHall 02.jpg",
+      "content_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/RuthEckerdHall_02.jpg",
+      "storage_path": "ChIJ4YG1mE_uwogRqyKWxvI1tVY/b65037d37bf3587504dbb3cd.jpg",
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:RuthEckerdHall_02.jpg",
+      "attribution_text": "PalauanReich \u2014 CC BY-SA-4.0, via Wikimedia Commons"
+    },
+    {
+      "url": "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/974245678fbf74d12017bb25.jpg",
+      "bytes": 211923,
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "cc-by-sa-4.0",
+      "source_ref": "File:RuthEckerdHall 03.jpg",
+      "content_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/RuthEckerdHall_03.jpg",
+      "storage_path": "ChIJ4YG1mE_uwogRqyKWxvI1tVY/974245678fbf74d12017bb25.jpg",
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:RuthEckerdHall_03.jpg",
+      "attribution_text": "PalauanReich \u2014 CC BY-SA-4.0, via Wikimedia Commons"
+    },
+    {
+      "url": "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/7a29f63939d2be95f92b5b60.jpg",
+      "bytes": 221088,
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "cc-by-sa-4.0",
+      "source_ref": "File:Ringo Starr and His All-Starr Band performing at Ruth Eckerd Hall in Clearwater, Florida, 16 September 2022 (03).jpg",
+      "content_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater%2C_Florida%2C_16_September_2022_%2803%29.jpg",
+      "storage_path": "ChIJ4YG1mE_uwogRqyKWxvI1tVY/7a29f63939d2be95f92b5b60.jpg",
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater,_Florida,_16_September_2022_(03).jpg",
+      "attribution_text": "MatthewHoobin \u2014 CC BY-SA-4.0, via Wikimedia Commons"
+    },
+    {
+      "url": "https://gbhtoehdxkzjsmmkisgu.supabase.co/storage/v1/object/public/place-photos/ChIJ4YG1mE_uwogRqyKWxvI1tVY/42405efe11e5a5bee5e9aa72.jpg",
+      "bytes": 198651,
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "cc-by-sa-4.0",
+      "source_ref": "File:Ringo Starr and His All-Starr Band performing at Ruth Eckerd Hall in Clearwater, Florida, 16 September 2022 (05).jpg",
+      "content_type": "image/jpeg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater%2C_Florida%2C_16_September_2022_%2805%29.jpg",
+      "storage_path": "ChIJ4YG1mE_uwogRqyKWxvI1tVY/42405efe11e5a5bee5e9aa72.jpg",
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater,_Florida,_16_September_2022_(05).jpg",
+      "attribution_text": "MatthewHoobin \u2014 CC BY-SA-4.0, via Wikimedia Commons"
+    },
+    {
+      "url": "https://www.gowayfind.com/place-photos/batch-2026-11r/ChIJ4YG1mE_uwogRqyKWxvI1tVY/pl_6fc0354d1669c98c.jpg",
+      "phash": "8d8363c747674565",
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "CC BY-SA 4.0",
+      "source_ref": "File:Ringo Starr and His All-Starr Band performing at Ruth Eckerd Hall in Clearwater, Florida, 16 September 2022 (09).jpg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater%2C_Florida%2C_16_September_2022_%2809%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "storage_path": null,
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater,_Florida,_16_September_2022_(09).jpg",
+      "attribution_text": "MatthewHoobin via Wikimedia Commons, CC BY SA 4.0"
+    },
+    {
+      "url": "https://www.gowayfind.com/place-photos/batch-2026-11r/ChIJ4YG1mE_uwogRqyKWxvI1tVY/pl_90e1064b949ecb4a.jpg",
+      "phash": "8c1a638b3f654975",
+      "width": 1280,
+      "height": 853,
+      "source": "wikimedia",
+      "license": "CC BY-SA 4.0",
+      "source_ref": "File:Ringo Starr and His All-Starr Band performing at Ruth Eckerd Hall in Clearwater, Florida, 16 September 2022 (07).jpg",
+      "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater%2C_Florida%2C_16_September_2022_%2807%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "storage_path": null,
+      "attribution_url": "https://commons.wikimedia.org/wiki/File:Ringo_Starr_and_His_All-Starr_Band_performing_at_Ruth_Eckerd_Hall_in_Clearwater,_Florida,_16_September_2022_(07).jpg",
+      "attribution_text": "MatthewHoobin via Wikimedia Commons, CC BY SA 4.0"
+    }
+  ],
+  "note": "Live gallery on Nov 30 2026: three PalauanReich exteriors of the same cloudy visit and four MatthewHoobin photos of Ringo Starr and His All Starr Band on Sept 16 2022. This cleanup keeps only the widest hall exterior."
+}

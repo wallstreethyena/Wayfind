@@ -36,7 +36,7 @@ export function GET() {
 
 ## How to read this site
 
-- Place pages (\`/places/{id}\`) are one page per place: name,
+- Place pages (\`/places/{slug-or-id}\`) are one page per place: name,
   category, the rating and review count we hold, an address when we have one,
   hours when we have them, and an honest description. A field we do not hold
   is omitted rather than guessed.

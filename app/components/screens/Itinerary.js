@@ -19,7 +19,8 @@ import { checkPlannerEntitlement } from "../../../lib/plannerEntitlement";
 import { COVERED_CITIES } from "../../../lib/landingCities";
 import { cardComplete, searchEditorialCard } from "../../../lib/score";
 import { openShareFlow } from "../../../lib/shareFlow";
-import { placeKinds } from "../../../lib/dateInvite";
+import { savedDayPlanSlotLabel } from "../../../lib/dayPlanTiming";
+import { placeKinds } from "../../../lib/placeKinds";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { captureOrQueue } from "../../../lib/browserAnalytics.js";
 import dynamic from "next/dynamic";
@@ -392,7 +393,7 @@ export default function ItineraryScreen({ ctx }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   {user && itineraryFlags && itineraryFlags.sync ? <span style={{ fontSize: 12, color: C.light }}>Synced across devices</span> : null}
-                  <a href="/plan-my-day" style={{
+                  <a href="/plan-my-day?from=trips" style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
@@ -796,7 +797,6 @@ export default function ItineraryScreen({ ctx }) {
               ? grouped.groups
               : grouped.groups.filter((g) => (g.day || "unscheduled") === effectiveDayFilter);
 
-          const tripCtl = { width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: "1px solid " + C.border, background: C.card, color: C.text, fontSize: 15, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" };
           const tripChip = { border: "1px solid " + C.border, background: C.card, color: C.muted, fontSize: 12, fontWeight: 700, padding: "8px 12px", minHeight: 44, borderRadius: 22, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 };
           const focusDateToggle = (stopId) => {
             if (typeof document === "undefined" || !stopId) return;
@@ -1278,8 +1278,8 @@ export default function ItineraryScreen({ ctx }) {
                 </div>
               )}
 
-              {/* Day tabs (only when the trip has dated stops) */}
-              {grouped.hasDates && (
+              {/* Day tabs are useful only when there is another group to switch to. */}
+              {grouped.hasDates && grouped.groups.length > 1 && (
                 <div role="tablist" aria-label="Trip day filter" data-wf-day-tabs="1" className="wf-itin-tabs">
                   <button
                     type="button"
@@ -1375,7 +1375,7 @@ export default function ItineraryScreen({ ctx }) {
                             const editing = tripNoteEdit === stopKey;
                             const moving = tripMoveFor === stopKey;
                             const dating = dateEditFor === stopKey;
-                            const slotLabel = it.slotLabel || (p && p.slotLabel) || "";
+                            const slotLabel = savedDayPlanSlotLabel(it, group.day, group.items);
                             const confidence = (p && p.confidence) || "";
                             const confidenceNote = (p && p.confidenceNote) || "";
                             const isLast = i === group.items.length - 1;

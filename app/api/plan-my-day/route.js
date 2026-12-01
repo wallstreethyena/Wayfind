@@ -31,8 +31,8 @@ import { cget, cset } from "../../../lib/serverCache.js";
 import { openAiCopy } from "../../../lib/openAiCopy.js";
 import {
   parsePlanRequest, plannerParsedFor, planCacheKey, PLAN_DAY_CACHE_TTL_MS,
-  cleanNotes, notesForOpenAi, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
-  PLAN_DAY_SYSTEM, validatePlanCopy, stopFacts,
+  cleanNotes, notesForOpenAi, selectedPlanDestination, notesCacheKey, NOTES_SYSTEM, validateNotesIntent, parsedFromNotes,
+  PLAN_DAY_SYSTEM, validatePlanCopy, stopFacts, planCopyInterests,
 } from "../../../lib/planMyDay.js";
 import { buildItinerary } from "../../../lib/itineraryBuilderServer.js";
 import { GET as siteSearch } from "../search/route.js";
@@ -41,6 +41,7 @@ import { waitUntil } from "@vercel/functions";
 import { fetchForecast, weatherLean, weatherNote, leanParsed } from "../../../lib/plannerWeather.js";
 import { gapRow, logGap, uncoveredCityMessage } from "../../../lib/plannerGaps.js";
 import { PLAN_SNAPSHOT_TTL_MS, newPlanRef, planSnapshot, planSnapshotKey, reengageConfigured } from "../../../lib/reengageServer.js";
+import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
 
 const NO_STORE = { "cache-control": "no-store" };
 const RATE_WINDOW_MS = 60_000;
@@ -127,11 +128,12 @@ function fromCache(v, ip) {
   return withPlanRef(out);
 }
 
-async function writeCopy(result, titleHint) {
+async function writeCopy(result, titleHint, parsed) {
   const stops = result.itinerary.days.flatMap((d) => d.stops);
   const extras = result.pool.slice(0, 10);
   const user = JSON.stringify({
     plan: titleHint,
+    interests: planCopyInterests(parsed),
     days: result.itinerary.days.map((d) => ({ date: d.date, stops: d.stops.map((s) => stopFacts({ ...s, slotLabel: s.fixedTime || s.slot, itemType: s.kind })) })),
     alternatives: extras.map((x) => stopFacts({ ...x, itemType: x.kind })),
   });
@@ -166,7 +168,11 @@ export async function POST(req) {
     const notes = cleanNotes(body.notes);
 
     if (notes) {
-      const key = notesCacheKey(notes, today);
+      const selectedDestination = selectedPlanDestination(body.notesArea);
+      if (body.notesArea != null && !selectedDestination) {
+        return json({ ok: false, code: "NEED_CITY", message: "Choose a supported Florida city." }, 400);
+      }
+      const key = notesCacheKey(notes, today, selectedDestination);
       const hit = await cget(key).catch(() => null);
       if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
       if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
@@ -175,19 +181,26 @@ export async function POST(req) {
         ? await openAiCopy("plan_day", { system: NOTES_SYSTEM, user: JSON.stringify({ today, notes: aiNotes }), json: true, temperature: 0 })
         : null;
       const intent = validateNotesIntent(read?.ok ? read.json : null, today);
-      const parsedNotes = parsedFromNotes(notes, intent, today);
+      const parsedNotes = parsedFromNotes(notes, intent, today, selectedDestination);
       if (parsedNotes.clarify) {
         const askedCity = read?.ok && read.json ? read.json.city : null;
         recordGap(gapRow({ mode: "notes", outcome: "NEED_CITY", requestedCity: askedCity }));
         return json({ ok: false, code: "NEED_CITY", message: uncoveredCityMessage(askedCity) || parsedNotes.clarify }, 200);
       }
       const wx = await weatherFor(parsedNotes.parsed, today);
-      const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps });
+      const cityName = wx.parsed && wx.parsed.destination && wx.parsed.destination.name;
+      const grokBuzz = cityName ? await buzzCatalogForCity(cityName).catch(() => []) : [];
+      const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps: { ...deps, grokBuzz } });
       if (!built.ok) {
-        recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: parsedNotes.mustInclude, weatherLean: wx.w && wx.w.lean }));
-        return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits." }, 200);
+        recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean }));
+        const messages = {
+          no_timed_show: "We couldn’t verify an evening performance for that date in this city. Try a different date or city.",
+          no_dinner: "We found an evening performance, but couldn’t match a nearby restaurant to your dinner plans. Try another date or city.",
+        };
+        const message = messages[built.reason] || "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits.";
+        return json({ ok: false, code: "NO_PLAN", excluded: built.excluded || [], message }, 200);
       }
-      const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name)), weather: wx.view };
+      const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name, parsedNotes.parsed)), weather: wx.view };
       const gap = gapRow({ mode: "notes", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean });
       recordGap(gap);
       await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});
@@ -203,12 +216,14 @@ export async function POST(req) {
     const hit = await cget(key).catch(() => null);
     if (hit && hit.v && hit.v.ok) return json(fromCache(hit.v, clientIp(req)));
     if (limited(clientIp(req))) return json({ ok: false, code: "RATE_LIMITED", message: "One moment, then try again." }, 429);
-    const built = await buildItinerary(wx.parsed, { deps });
+    const cityName = wx.parsed && wx.parsed.destination && wx.parsed.destination.name;
+    const grokBuzz = cityName ? await buzzCatalogForCity(cityName).catch(() => []) : [];
+    const built = await buildItinerary(wx.parsed, { deps: { ...deps, grokBuzz } });
     if (!built.ok) {
       recordGap(gapRow({ mode: "picks", outcome: "NO_PLAN", parsed: wx.parsed, weatherLean: wx.w && wx.w.lean }));
       return json({ ok: false, code: "NO_PLAN", message: "We could not find enough Wayfind picks for that yet. Try another vibe or a nearby city." }, 200);
     }
-    const out = { ok: true, ...(await writeCopy(built, `${picks.area.name}, ${picks.vibe.label}`)), weather: wx.view };
+    const out = { ok: true, ...(await writeCopy(built, `${picks.area.name}, ${picks.vibe.label}`, parsed0)), weather: wx.view };
     const gap = gapRow({ mode: "picks", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, weatherLean: wx.w && wx.w.lean });
     recordGap(gap);
     await cset(key, { ...out, _gap: gap }, PLAN_DAY_CACHE_TTL_MS).catch(() => {});

@@ -139,6 +139,24 @@ function baseCtx(overrides = {}) {
   ok(!html.includes("data-wf-date-picker"), "inline date picker is hidden until Set date is tapped");
 }
 
+// A scheduled event and an ordinary place share one numbered list and one
+// stop shape (owner-approved simple itinerary, 2026-12-01): stops stay in trip
+// order with a number, the note stays inside its stop, and the extras sit
+// behind that stop's one menu button.
+{
+  let trips = addPlaceToTrips({}, makePlace("dinner", "Local Kitchen", 27.33, -82.54), 100);
+  trips = addPlaceToTrips(trips, { ...makePlace("show", "Evening performance", 27.32, -82.53), type: "Theater", itemType: "event" }, 200);
+  const trip = trips.fl_sarasota;
+  trip.items = trip.items.map(item => ({ ...item, note: "Note inside " + item.id }));
+  const html = renderToStaticMarkup(createElement(ItineraryScreen, { ctx: baseCtx({ trips }) }));
+  ok(!html.includes('aria-label="Filter stops"') && !html.includes('aria-label="Order stops"'), "mixed stops keep trip order, with no filter or sort controls to break the numbering");
+  ["dinner", "show"].forEach((id, n) => {
+    const stop = html.match(new RegExp('<li[^>]*data-wf-stop-id="' + id + '"[\\s\\S]*?</li>'))?.[0];
+    ok(stop?.includes("Note inside " + id) && stop.includes('data-wf-stop-number="' + (n + 1) + '"') && /aria-label="More for [^"]+"/.test(stop) && !stop.includes("Mark visited"),
+      "the " + id + " stop is numbered " + (n + 1) + ", keeps its note, and puts its extras behind one menu");
+  });
+}
+
 // ── 2. Dated trip: upcoming first, past labeled 'Past · ...', Unscheduled last ──
 {
   let trips = {};
@@ -429,7 +447,7 @@ function baseCtx(overrides = {}) {
   const renderIndex = (user) => renderToStaticMarkup(
     createElement(ItineraryScreen, { ctx: baseCtx({ activeTrip: null, user }) })
   );
-  const plannerLink = /<a\b[^>]*\bhref="\/plan-my-day"[^>]*>Plan my day\b/;
+  const plannerLink = /<a\b[^>]*\bhref="\/plan-my-day\?from=trips"[^>]*>Plan my day\b/;
   ok(plannerLink.test(renderIndex(null)), "The guest trip index links to Plan my day");
   ok(plannerLink.test(renderIndex({ id: "user-123" })), "The signed-in trip index links to Plan my day");
 }

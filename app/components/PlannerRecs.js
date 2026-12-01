@@ -1,4 +1,5 @@
 "use client";
+import { useReserveEntry } from "../../lib/reserveClient.js";
 // Picks the site AI returns for "one restaurant", "best brunch?", "3 bars in St Pete" (owner 2026-11-28: answer
 // exactly what was asked). Exactly the places the server chose, each with its open or hours status, a link to its
 // Wayfind page, "Book a table" for restaurants (a tap starts the booking, it never books), and one small optional
@@ -8,6 +9,18 @@
 const C = { card: "#1C2230", border: "#2D3748", accent: "#F97316", green: "#22C55E", text: "#F1F5F9", muted: "#94A3B8", light: "#CBD5E1" };
 
 const STATUS_COLOR = { open: C.green, today: C.green, unknown: C.muted, later: C.muted };
+
+function TableAction({ pick, disabled, onBook }) {
+  const entry = useReserveEntry(pick);
+  if (!entry) return null;
+  const label = entry.lane === "request" ? "Request a table" : "Check tables";
+  return (
+    <button type="button" data-wf-rec-book={pick.id} disabled={disabled} onClick={() => onBook({ placeId: pick.id, name: pick.name })}
+      style={{ marginTop: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.text, borderRadius: 999, padding: "6px 12px", fontWeight: 700, cursor: "pointer", minHeight: 32 }}>
+      {label}
+    </button>
+  );
+}
 
 export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPlan }) {
   const list = Array.isArray(picks) ? picks.filter((p) => p && p.id && p.name) : [];
@@ -23,13 +36,14 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
             </div>
             {meta ? <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2, overflowWrap: "anywhere" }}>{meta}</div> : null}
             {p.statusLabel ? <div style={{ fontSize: 12.5, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 4 }}>{p.statusLabel}</div> : null}
-            {p.take ? <div style={{ fontSize: 13, color: C.light, marginTop: 4, lineHeight: 1.4 }}>{p.take}</div> : null}
-            {p.isFood && onBook ? (
-              <button type="button" data-wf-rec-book={p.id} disabled={disabled} onClick={() => onBook({ placeId: p.id, name: p.name })}
-                style={{ marginTop: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.text, borderRadius: 999, padding: "6px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 32 }}>
-                Book a table
-              </button>
+            {(p.fitReason || p.take) ? <div style={{ fontSize: 13, color: C.light, marginTop: 4, lineHeight: 1.4 }}>{p.fitReason || p.take}</div> : null}
+            {p.cta ? (
+              <a href={p.cta.href} rel={p.cta.rel} target="_blank" aria-label={`${p.cta.label}: ${p.name}`}
+                style={{ marginTop: 4, display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800 }}>
+                {p.cta.label}
+              </a>
             ) : null}
+            {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : null}
           </div>
         );
       })}

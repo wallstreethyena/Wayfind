@@ -2,7 +2,7 @@
 // homepage poster menu synthetic.  Keep this free of browser/network code so
 // the hermetic monitor guard can red-prove its decisions.
 import { siteTodayStr } from "../../../lib/siteTime.js";
-import { posterSeasonLive } from "../../../lib/posterSeasons.js";
+import { newYearsPosterYear, posterSeasonLive } from "../../../lib/posterSeasons.js";
 import { snapRailCoord } from "./fixtures.mjs";
 import { LIVE_POSTER_TYPE_CONFIG } from "../../../lib/liveEventPosterTypes.js";
 import { PARTNER_COLLECTIONS } from "../../../lib/partnerCollections.js";
@@ -36,7 +36,7 @@ import { RAYS_POSTER, raysCampaignLive } from "../../../lib/raysWorldSeriesPoste
 export const EXPECTED_VISIBLE_POSTER_IDS = Object.freeze([
   "season", "today", "halloween", "trending", "eat", "beach", "family",
   "locals", "cindy", "tonight", "datenight", "break",
-  "breakfast", "birthday", "blog", "augtober", "christmas",
+  "breakfast", "birthday", "blog", "augtober", "christmas", "newyear",
 ]);
 
 // Optional synthetic tiles are product-owned too, but their presence depends
@@ -86,13 +86,15 @@ export function railsRequestMatchesOrigin(urlString, origin) {
  * OPTIONAL but explicitly allowlisted from their product registries. Anything
  * else is still an unowned poster and fails exactly as before.
  */
-export function posterMenuDiff(visibleIds, today = siteTodayStr()) {
+export function posterMenuDiff(visibleIds, today, now = new Date()) {
   // Seasonal posters (Fall, Halloween, Christmas) are required inside their yearly
   // window and forbidden outside it. The windows are lib/posterSeasons.js, the same
   // table the homepage track filter reads (owner, 2026-10-14), so the monitor and the
   // product cannot disagree and no year-specific date lives here.
-  const expected = EXPECTED_VISIBLE_POSTER_IDS.filter((id) => posterSeasonLive(id, today));
-  const optional = OPTIONAL_VISIBLE_POSTER_IDS.filter((id) => id !== RAYS_POSTER.id || raysCampaignLive(today));
+  const day = today || siteTodayStr(now);
+  const newYearVisible = newYearsPosterYear(now) != null;
+  const expected = EXPECTED_VISIBLE_POSTER_IDS.filter((id) => posterSeasonLive(id, day) && (id !== "newyear" || newYearVisible));
+  const optional = OPTIONAL_VISIBLE_POSTER_IDS.filter((id) => id !== RAYS_POSTER.id || raysCampaignLive(day));
   const actual = Array.isArray(visibleIds) ? visibleIds.map(asId).filter(Boolean) : [];
   const actualSet = new Set(actual);
   const approvedSet = new Set([...expected, ...optional]);

@@ -4,6 +4,11 @@
 // leaderboard name rules, daily pick limits, tiered badges and the impossible
 // travel check. No network: every I/O path runs on an injected fake.
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { loadComponent } from "./lib/jsxLoad.mjs";
+import { importSharedTripToTrips, URL_SAFE_MAX_CHARS } from "../lib/itineraryShare.js";
 import {
   engineRequestCap, worstCaseCallUsd, engineMonthlyUsd, engineWeeklyUsd, engineDailyCap, engineDailySku, findPersonalData, engineJson, cleanPublicText, ENGINE_SKU,
 } from "../lib/aiEngine.js";
@@ -185,6 +190,41 @@ ok(rec.stops.every((s) => tplPlaces.some((p) => p.place_id === s.ref_id)), "ever
 ok(rec.stops.every((s) => !("time" in s) || s.time === null || /^\d{2}:\d{2}$/.test(s.time)), "no invented times");
 eq(liveStops({ stops: [{ kind: "event", end_date: "2026-11-01" }, { kind: "place" }] }, "2026-11-27").length, 1, "ended events drop at read time");
 eq(findPersonalData(templatePrompt(cands, { city: "Tampa", theme }).user), null, "template prompts carry no personal data");
+
+// Follow the rendered save link through the same decoder and importer as the shared trip screen.
+const tripPagePath = fileURLToPath(new URL("../app/components/CommunityTripPage.js", import.meta.url));
+const { default: TripPage } = await loadComponent(tripPagePath, fileURLToPath(new URL("..", import.meta.url)), {
+  // Bare Node needs the installed Next Link module's file extension.
+  sourceOverrides: new Map([[tripPagePath, readFileSync(tripPagePath, "utf8").replace('"next/link"', '"next/link.js"')]]),
+});
+function savePublishedTrip(kind, stops) {
+  const doc = { title: "Weekend in Tampa", city: "Tampa", slug: "tampa-this-weekend" };
+  const html = renderToStaticMarkup(createElement(TripPage, { kind, doc, stops, tickets: new Map(), path: "/itineraries/" + doc.slug }));
+  const anchor = html.match(/<a\b[^>]*data-save-trip="1"[^>]*>([^<]+)<\/a>/)[0];
+  const url = new URL(anchor.match(/href="([^"]+)"/)[1], "https://www.gowayfind.com");
+  const imported = importSharedTripToTrips({}, url.searchParams.get("list"), 1);
+  ok(imported.ok, "the public save link imports through the shared trip screen");
+  return { items: imported.trips[imported.tripKey].items, url, anchor };
+}
+const weekendStops = Array.from({ length: 10 }, (_, i) => ({
+  kind: "place", ref_id: "ChIJpublished" + i, day: i < 5 ? 1 : 2, slot: i % 2 ? "afternoon" : "morning",
+  name: "Local place " + i, category: "food", blurb: "Try the house specialty.",
+}));
+const weekendSave = savePublishedTrip("template", weekendStops);
+eq(weekendSave.items.map((it) => it.id), weekendStops.map((s) => s.ref_id), "all the template places keep their order");
+eq(weekendSave.items[5].note, "Day 2 · Afternoon. Try the house specialty.", "the saved note keeps the suggested day, slot and published reason");
+ok(weekendSave.items.every((it) => !it.day && !it.place.day), "an undated visit stays undated in the imported trip");
+const mixed = savePublishedTrip("template", [...weekendStops, { kind: "event", slug: "concert", name: "Concert", ref_id: "event-test", day: 2 }]);
+ok(mixed.anchor.includes("Save places from this trip") && mixed.items.length === 10, "a mixed template accurately labels its places-only import");
+const guideSave = savePublishedTrip("guide", weekendStops);
+ok(guideSave.items.every((it) => !it.note && !it.day), "community guide imports keep their places-only behavior");
+
+// Long UTF-8 descriptions and names can exceed the safe link size even with ten stops.
+const longStops = weekendStops.map((s) => ({ ...s, name: "海".repeat(75), blurb: "海辺の散策 ".repeat(35) }));
+const compactSave = savePublishedTrip("template", longStops);
+ok(compactSave.url.href.length < URL_SAFE_MAX_CHARS, "the ten-place weekend import fits in a safe URL");
+eq(compactSave.items.map((it) => it.id), longStops.map((s) => s.ref_id), "shortening notes never removes a place");
+ok(compactSave.items.every((it) => it.note.includes("海辺の散策") && it.note.length <= 56), "each compact note keeps a suggestion and an excerpt");
 
 // ── leaderboard names ─────────────────────────────────────────────────────
 eq(validatePublicName("Sunny Explorer").ok, true, "a normal name passes");

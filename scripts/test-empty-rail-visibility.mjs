@@ -130,12 +130,17 @@ try {
   const bodyClick = { target: { closest: () => null } };
   sportsArticle.onClick(bodyClick);
   assert.deepEqual(assigned, ["/events/game-1"], "a raw sports event body opens its exact truthful destination");
+  const article = { click: () => sportsArticle.onClick(bodyClick) };
   for (const key of ["Enter", " "]) {
     let prevented = false;
-    sportsArticle.onKeyDown({ key, preventDefault: () => { prevented = true; }, currentTarget: { click: () => sportsArticle.onClick(bodyClick) } });
+    sportsArticle.onKeyDown({ key, preventDefault: () => { prevented = true; }, target: article, currentTarget: article });
     assert.equal(prevented, true, `${key} activates the real sports card without scrolling the page`);
   }
   assert.deepEqual(assigned, Array(3).fill("/events/game-1"), "pointer, Enter and Space agree on the event destination");
+  let childKeyPrevented = false;
+  sportsArticle.onKeyDown({ key: "Enter", target: { tagName: "A" }, currentTarget: article, preventDefault: () => { childKeyPrevented = true; } });
+  assert.equal(childKeyPrevented, false, "the article leaves the focused child link's keyboard action intact");
+  assert.equal(assigned.length, 3, "Enter on a child link does not also activate the card");
   sportsArticle.onClick({ target: { closest: () => ({ tagName: "BUTTON" }) } });
   assert.equal(assigned.length, 3, "a nested action must not also navigate the event body");
   const external = renderSportsCard({ id: "game-2", name: "Official Match", dest: "https://www.ticketmaster.com/event/fixture", destKind: "external" });

@@ -21,9 +21,11 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 import { readFileSync } from "fs";
 import { register } from "node:module";
-import { listPublishReadyAtlasIds, unionIndexedAndAtlasIds } from "../lib/atlasPlaceAllowlist.js";
+import assert from "node:assert/strict";
+import { atlasContentUpdated, listPublishReadyAtlasIds, unionIndexedAndAtlasIds } from "../lib/atlasPlaceAllowlist.js";
 import { listGuidePlaceIds } from "../lib/guidePlaceIndex.js";
 import { STANDALONE_GUIDE_INDEX } from "../lib/guideDedicatedRoutes.js";
+import { placeIdForSegment, placePath } from "../lib/placePaths.js";
 
 let pass = 0;
 const fail = (m) => { console.error("check-sitemap: FAIL — " + m); process.exit(1); };
@@ -54,7 +56,13 @@ ok(!sm.includes('"/map"'), "/map hub stays out while it is a thin noindex GoScre
 ok(!sm.includes('"/coupons"'), "/coupons hub stays out while it is a thin noindex GoScreen page (do not invent deals)");
 ok(sm.includes("EVENT_WINDOWS") && sm.includes("/events/${c}/${w}"),
   "durable event window lists remain the events product in the sitemap");
-ok(sm.includes("/places/"), "durable place pages stay in the sitemap (the real /p/ content)");
+ok(/placeIds\.map\(\(id\) => \{\s*const row = \{ url: SITE_URL \+ placePath\(id\) \};/.test(sm),
+  "the sitemap builds detail URLs for eligible place IDs using the public canonical path");
+const lummusId = "ChIJ--RbNpK02YgRuBwrQraWUZQ";
+assert.equal(placePath(lummusId), "/places/lummus-park-miami-beach");
+assert.equal(placeIdForSegment("lummus-park-miami-beach"), lummusId);
+assert.equal(placePath("ChIJ_nonPilot"), "/places/ChIJ_nonPilot");
+assert.equal(placeIdForSegment("unrecognized-place"), "unrecognized-place");
 
 // Atlas publish-ready allowlist size — unrelated to eligibility filtering,
 // this is the raw card count (data/atlas/editorial-cards.json).
@@ -81,7 +89,7 @@ ok(guideIds.length >= 50, `guide place index must expose at least the 50 restaur
 // don't) actually lands in it, so a real place enters the sitemap the day
 // its card/guide-pick is added, not the day a search first hits wf_place_ids.
 register("./lib/placeDataNodeHook.mjs", import.meta.url);
-const { listIndexedIds } = await import("../lib/placeIndex.js");
+const { listIndexedIds, excludeInventoryClosedPlaces } = await import("../lib/placeIndex.js");
 const { mergePlacePage, atlasPlaceFor } = await import("../lib/atlasPlaceAllowlist.js");
 const { isIndexable } = await import("../lib/placeData.js");
 
@@ -131,3 +139,42 @@ console.log(`check-sitemap: OK — ${pass} assertions (factual lastmod; durable 
   ok(floridaEventSitemapRows(null).length === 0, "a null read yields zero event rows, not a throw");
   console.log("check-sitemap: florida-events sitemap layer OK");
 }
+
+// Read all chunks and keep the order of the other eligible places. Model two
+// inventory closures, one of each kind, separated by a request boundary.
+// Handle a cold failure outside the cached loader. An empty fallback inside
+// unstable_cache would hide recovered places for another hour.
+assert.match(sm, /const placeIdsPromise = getSitemapPlaceIds\(\)\.catch\(\(\) => \{[^}]*return \[\];/);
+const candidates = indexedIds.slice(0, 151);
+const statuses = new Map([[candidates[0], "CLOSED_TEMPORARILY"], [candidates[150], "CLOSED_PERMANENTLY"]]);
+const config = { url: "https://sitemap-fixture.invalid", key: "fixture" };
+const originalFetch = globalThis.fetch;
+try {
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    assert.equal(url.origin, config.url);
+    assert.equal(url.pathname, "/rest/v1/wf_inventory");
+    assert.equal(url.searchParams.get("select"), "place_id");
+    const ids = url.searchParams.get("place_id").slice(4, -1).split(",");
+    const allowed = url.searchParams.get("status").slice(4, -1).split(",");
+    requested.push(...ids);
+    return Response.json(ids.filter((id) => allowed.includes(statuses.get(id))).map((place_id) => ({ place_id })));
+  };
+  assert.equal(candidates.length, 151);
+  assert.deepEqual(await excludeInventoryClosedPlaces(candidates, config), candidates.slice(1, -1));
+  assert.deepEqual(requested, candidates);
+  statuses.clear();
+  assert.deepEqual(await excludeInventoryClosedPlaces(candidates, config), candidates);
+  globalThis.fetch = async () => new Response(null, { status: 503 });
+  await assert.rejects(excludeInventoryClosedPlaces(candidates, config), /closure lookup failed/);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+const knownUpdate = atlasContentUpdated("ChIJfyPWjCh-54gR1SvWozmef5k");
+assert.equal(knownUpdate, "2026-11-30");
+assert.equal(atlasContentUpdated("unrecorded-place"), undefined);
+for (const id of atlasIds) {
+  const day = atlasContentUpdated(id);
+  if (day !== undefined) assert.equal(new Date(day).toISOString().slice(0, 10), day);
+}
+console.log("check-sitemap: inventory closure, reopening, upstream failure and factual card date checks passed");
