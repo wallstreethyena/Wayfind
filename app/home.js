@@ -9576,7 +9576,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const name = await reverseGeocode(deviceLoc.lat, deviceLoc.lng).catch(() => "");
       // recenterToMe cleared manualRef on entry; set again means the reader
       // picked a city during the geocode, and that pick wins.
-      if (!stillRequested()) return;
+      if (manualRef.current) return;
+      if (requestedCurrentLocationRef.current !== request) return;
       setCenter({ lat: +deviceLoc.lat.toFixed(3), lng: +deviceLoc.lng.toFixed(3) });
       setLocResolved(true);
       setMapFocus({ lat: deviceLoc.lat, lng: deviceLoc.lng, ts: Date.now() });
@@ -9603,7 +9604,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // render, so a failed or slow geocode can never strand the old city's
         // name on a new city's pin.
         const name = await reverseGeocode(c.lat, c.lng).catch(() => "");
-        if (!stillRequested()) return; // a city picked during the geocode wins (see above)
+        if (manualRef.current) return;
+        if (requestedCurrentLocationRef.current !== request) return;
         setCenter(c);
         setLocResolved(true);
         setMapFocus({ ...c, ts: Date.now() });
