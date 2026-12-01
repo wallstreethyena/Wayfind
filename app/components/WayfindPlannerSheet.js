@@ -974,11 +974,11 @@ export default function WayfindPlannerSheet() {
         },
       ]);
     } finally {
-      if (timeoutId != null) window.clearTimeout(timeoutId);
       if (sessionGenerationRef.current === sessionGeneration) {
-        submittingRef.current = false;
         setLoading(false);
+        submittingRef.current = false;
       }
+      if (timeoutId != null) window.clearTimeout(timeoutId);
     }
   }, [activeTripKey, contextCity, loading, pathname, seedPlace, surface, voice, routeToReserve, recordFirstAnswer]);
   submitRef.current = submitPlannerPrompt;
