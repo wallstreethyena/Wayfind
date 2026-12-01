@@ -128,6 +128,7 @@ export function FamilyEventCard({ event }) {
   return <RailCard
     photo={event.image || null}
     title={event.name}
+    eyebrow="Family event"
     facts={[event.whenFact, event.venue, distance, event.price].filter(Boolean)}
     href={href}
     ariaLabel={`Open ${event.name}`}

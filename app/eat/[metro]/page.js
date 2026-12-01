@@ -318,7 +318,7 @@ export default async function EatPage({ params }) {
             <div style={{ marginTop: 14 }}>
               <ShareButton url={pageShareUrl("/eat/" + params.metro)} title={`What to eat near ${meta.near}`}
                 text={`What to eat near ${meta.near}: pick a kind of food, the shortlist is already ranked. On Wayfind.`}
-                label="Share" tone="hero" event="page_share" meta={{ surface: "eat_metro", metro: params.metro, placement: "hero" }} />
+                label="Share" tone="dark" event="page_share" meta={{ surface: "eat_metro", metro: params.metro, placement: "hero" }} />
             </div>
           </>
         }
