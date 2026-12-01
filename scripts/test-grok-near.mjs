@@ -52,6 +52,45 @@ localBuzzShelf(shown, "Clearwater", rules);
 const after = JSON.stringify(splitTrendingPlaces(places));
 ok(before === after && before.indexOf("high") < before.indexOf("low"), "the trending rail score order is untouched");
 
+// Call the real cached HTTP reader. A visitor gets at most one shelf and
+// one cache read, whether the result is local, statewide or still empty.
+const { GET } = await import("../app/api/buzzing/near/route.js");
+const originalFetch = globalThis.fetch;
+const originalEnv = { ...process.env };
+let cached = ids.map((id, i) => card(id, i === 3 ? "Tampa" : "Clearwater"));
+let reads = 0;
+try {
+  process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
+  process.env.SUPABASE_URL = "https://buzz.test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture";
+  globalThis.fetch = async (url) => {
+    if (!String(url).startsWith("https://buzz.test/rest/v1/wf_grok_buzz?")) throw Error("unexpected network call");
+    reads++;
+    return Response.json([{ payload: { items: cached } }]);
+  };
+  const query = async (params) => (await GET(new Request("https://wayfind.test/api/buzzing/near?" + params))).json();
+  const local = await query("city=Clearwater&fallback=florida");
+  ok(local.scope === "town" && local.items.length === 3 && reads === 1, "three real town matches take precedence over the statewide shelf");
+  const statewide = await query("city=Tampa&fallback=florida");
+  ok(statewide.scope === "florida" && statewide.items.length === 4 && reads === 2, "sparse town gets one statewide shelf from the same read");
+  const noLocation = await query("fallback=florida");
+  ok(noLocation.scope === "florida" && noLocation.items.length === 4 && reads === 3, "unknown location opens statewide");
+  const townOnly = await query("city=Tampa");
+  ok(townOnly.hidden && !townOnly.items.length, "existing town-only callers keep their contract");
+  cached = cached.slice(0, 2);
+  const empty = await query("fallback=florida");
+  ok(empty.hidden && empty.scope === null && !empty.items.length, "sparse statewide cache has no cards");
+  process.env.WAYFIND_GROK_BUZZ_ENABLED = "0";
+  const disabled = await query("fallback=florida");
+  ok(disabled.reason === "disabled" && reads === 5, "disabled route reads nothing");
+} finally {
+  globalThis.fetch = originalFetch;
+  for (const key of ["WAYFIND_GROK_BUZZ_ENABLED", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) {
+    if (originalEnv[key] === undefined) delete process.env[key];
+    else process.env[key] = originalEnv[key];
+  }
+}
+
 const page = readFileSync(new URL("../app/tonight/page.js", import.meta.url), "utf8");
 const rail = readFileSync(new URL("../app/components/TrendingRails.js", import.meta.url), "utf8");
 const shelf = readFileSync(new URL("../app/components/BuzzingNearYou.js", import.meta.url), "utf8");
