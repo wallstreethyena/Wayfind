@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import GuideDayAction from "../../../../../components/GuideDayAction";
 import EditorialStandard from "../../../../../components/EditorialStandard";
 import ShareButton from "../../../../../components/ShareButton";
-import { SITE_URL } from "../../../../../../lib/site.js";
+import { SITE_URL } from "../../../../../../lib/site";
 import { findLocalGuide, listLocalGuides, localGuideSchema } from "../../../../../../lib/localGuides.js";
 import { socialMeta } from "../../../../../../lib/socialMeta.js";
 import { addressLine, appleDirectionsUrl } from "../../../../../../lib/placeWhere.js";
