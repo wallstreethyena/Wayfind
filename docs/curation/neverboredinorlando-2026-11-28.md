@@ -47,7 +47,7 @@ Don Julio Mexican Kitchen (caption names several locations), Pal Campo (caption 
 
 ## Left out: sponsored
 
-Discovery Cove (DgF3-T3A6dL, #ad #GrouponPartner), Brevard Zoo (DeeoPaHg4wP and Decm_48JB1_, #brevardzoopartner).
+Discovery Cove (DgF3-T3A6dL, #ad #GrouponPartner), Brevard Zoo (DeeoPaHg4wP and Decm_48JB1_, #brevardzoopartner), Mistero 1 Pizza at Waterford Lakes (DfQAmPFAcWg, #WaterfordLakesPartner, found 2026-12-01 when the caption was read for the new card).
 
 ## Left out: not a single Florida place
 
@@ -58,3 +58,22 @@ Las Vegas and Utah trip Reels (3), giveaways (4), news clips (I-4 truck fire, tw
 Narwhal New Smyrna Boat Tours, Pinstripes Orlando, Level99 Disney Springs (two Reels), Cañonita Lake Nona West, Myakka Elephant Ranch, Mistero 1 Pizza Waterford Lakes, Thai Thani Celebration, Baffone Italian Bakery & Kitchen, Earth Grounds Coffee + Matcha, Fragaria Ice Cream Maitland, Wildwood Vineyard (Indulge in the Film), Las Delicias Orlando, Norwood's Restaurant & Treehouse New Smyrna Beach (two Reels), Hurly-Burly at Disney's BoardWalk, WOFT Groveland, Thrift on 46 Sanford, Boardwalk Inn & Suites Daytona Beach, iSmash Winter Park (two Reels).
 
 Building these cards needs each place's Google rating and review count to compute a real score. None of them is in Wayfind's inventory or cached place details, and this session had no free route to Google, so no card was invented and no score was guessed. They are the next batch once their Google details are fetched through the normal promotion pipeline.
+
+## New cards, December 1, 2026
+
+The owner-only name intake (`app/api/cron/place-name-ingest`, table `wf_place_name_requests`) looked each place up on Google and scored it the normal way once Google's free rating allowance reset on December 1. A card is written only at 9.0 or higher with a Google photo, through the same builder and validator as promote-index. Her Reels go on a card only after it exists.
+
+Built, Reels added:
+
+| Place | placeId | Score | Reels |
+| --- | --- | --- | --- |
+| Level99 Disney Springs | ChIJo0jZYuh_3YgR47dTr4KVdTY | 9.2 (4.7 on 1,270) | DfUmydlgws9, DfKZ1D4AOEw |
+| Norwood's Restaurant & Treehouse Bar, New Smyrna Beach | ChIJWVX-TVgp54gRYgFGRTSzNac | 9.0 (4.5 on 9,182) | DeK1281p2jL, DePXb4Zg5NW (licensed music: link out only, no player) |
+
+Playback verdicts for these four were read 2026-12-01 from each post's official embed page. Level99's DfUmydlgws9 is a collab with @discovercentralflorida and Norwood's DeK1281p2jL a collab with the restaurant's own account; neither caption is marked as paid.
+
+Scored under 9.0 (no card): Narwhal New Smyrna Boat Tours 8.7 (5.0 on 73), Pinstripes Orlando 8.4, Baffone Italian Bakery 8.9, Fragaria 8.7, Wildwood Vineyard 7.9, Las Delicias 8.3 (5.0 on 36), Hurly-Burly 7.3, WOFT 8.0, Thrift on 46 8.0, Boardwalk Inn & Suites 7.7, iSmash Winter Park 8.9.
+
+Scored 9.3 but Google gives no category: Myakka Elephant Ranch (4.8 on 594; Google types it as an educational institution). Her caption describes a ticketed, reservation-only elephant encounter at 4450 Verna Bethany Rd, the same address as the Google listing, so its request (part of the owner's intake order) carries a stated category, attractions with the family tag, which the builder treats like an entry in `data/anchors.json`. The card is built through the intake once that column ships.
+
+Re-asked with the address from her own caption: Cañonita (two Lake Nona listings; she names 5947 Lake Nona Blvd), Thai Thani (she names Celebration; Google's address did not), Earth Grounds Coffee (a café inside Spiral Circle at 750 N Thornton Ave; Google's name did not match).

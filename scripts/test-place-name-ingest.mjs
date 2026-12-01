@@ -5,7 +5,7 @@
 // by source on the route's wiring.
 import { readFileSync } from "node:fs";
 import {
-  pickCandidate, mismatchReason, requiredWords, cardDecision, toPlacesObject,
+  pickCandidate, mismatchReason, requiredWords, cardDecision, toPlacesObject, requestAnchor,
   INGEST_MIN_SCORE, TERMINAL, RETRYABLE,
 } from "../lib/placeNameIngest.js";
 import { wayfindScore } from "../lib/wayfindScore.js";
@@ -57,6 +57,18 @@ ok(built.row && built.row.category === "food", "the shared builder classifies th
 ok(built.row && built.row.signals.rating === 4.7 && built.row.signals.reviews === 2400, "the card carries Google's rating and count, nothing invented");
 ok(built.row && /wfplacediscovery$/.test(built.row.photo_ref || ""), "the card carries the place-only photo ref");
 
+// Owner-asserted category: Google files Myakka Elephant Ranch as an
+// "educational_institution", which classifies to nothing; the request's
+// anchor_category makes it the same owner anchor data/anchors.json gives.
+const ranch = { name: "Myakka Elephant Ranch", lat: 27.38, lng: -82.15, types: ["educational_institution", "point_of_interest", "establishment"], businessStatus: "OPERATIONAL", rating: 4.8, reviews: 594, photoRef: "places/ChIJranch/photos/wfplacediscovery" };
+const ranchReq = { place_id: "ChIJranch", primary_type: "educational_institution" };
+ok(buildInventoryRow(toPlacesObject(ranchReq, ranch), "manatee-sarasota", { nowIso: "2026-12-01T00:00:00Z" }).row === null, "without an owner category the ranch stays unclassified, never guessed");
+ok(requestAnchor({}) === null && requestAnchor({ anchor_category: "zoo" }) === null, "no or unknown owner category is no anchor");
+const anc = requestAnchor({ anchor_category: "attractions", anchor_tags: ["family"] });
+const anchored = buildInventoryRow(toPlacesObject(ranchReq, ranch), "manatee-sarasota", { nowIso: "2026-12-01T00:00:00Z", anchor: anc });
+ok(anchored.row && anchored.row.category === "attractions" && anchored.row.anchor === true && JSON.stringify(anchored.row.tags) === '["family"]', "an owner category builds an anchored row");
+ok(anchored.row && anchored.row.signals.rating === 4.8 && anchored.row.signals.reviews === 594, "the anchored row still carries Google's own rating");
+
 // Route wiring (source)
 const route = readFileSync(new URL("../app/api/cron/place-name-ingest/route.js", import.meta.url), "utf8");
 const code = route.replace(/^\s*\/\/.*$/gm, "");
@@ -66,6 +78,10 @@ ok(!/rating|userRatingCount|businessStatus/.test((code.match(/const TEXT_PRO_MAS
 ok(/getPlaceDetailsDated\(r\.place_id\)/.test(code), "the rating comes from the shared, ledger-gated Place Details read");
 ok(/validateInventoryRow\(w, \{ metroKey: metro, metros \}\)/.test(code) && /partitionSplitVenues\(/.test(code), "cards pass the same validator and twin check as promote-index");
 ok(code.indexOf("cardDecision(") < code.indexOf("rest/v1/wf_inventory`"), "the 9.0 decision runs before any card write");
+ok(/buildInventoryRow\(toPlacesObject\(r, d\), metro, \{ nowIso, anchor: requestAnchor\(r\) \}\)/.test(code), "the route passes the owner category as an anchor");
+ok(code.indexOf("cardDecision(") < code.indexOf("requestAnchor(r)"), "an owner category never skips the 9.0 and photo decision");
+const mig2 = readFileSync(new URL("../supabase/migrations/20261201140000_wf_place_name_requests_anchor.sql", import.meta.url), "utf8");
+ok(/anchor_category text\s+check \(anchor_category in \('food','nightlife','attractions','beach','hotels','shopping'\)\)/.test(mig2), "the owner category column only takes Wayfind's categories");
 const mig = readFileSync(new URL("../supabase/migrations/20261128190000_wf_place_name_requests.sql", import.meta.url), "utf8");
 ok(/enable row level security/.test(mig) && !/create policy/i.test(mig), "the request table is service-role only");
 const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
