@@ -1,6 +1,6 @@
 // scripts/test-intent-pages.mjs — locks the intent-page rules (owner):
 // the family distance decay (-0.2 per started 5mi block past 17, THIS list
-// only), photo-from-the-list heroes, floors, and honest why-lines.
+// only), photo-free list headings, floors, and honest why-lines.
 import { readFileSync } from "fs";
 import { INTENT_PAGES, distanceDeduction, rankRows, toRow } from "../lib/intentPages.js";
 import { RAIL_ART_V } from "../lib/rails.js";
@@ -51,35 +51,23 @@ const unranked = rankRows([near, far], { rating: 4.5, reviews: 500 }, { origin, 
 ok(unranked[0].id === "b", "with no penalty config, pure quality order holds (the rule is opt-in per list)");
 ok(ranked.find((r) => r.id === "b").deduction >= 0.4, "the deduction is still carried on the row for the why-line");
 
-// Dedicated landing pages use the same owned artwork as their homepage cards.
-// v8.93 — FOLLOWED THE CODE. The page art is now cache-busted with RAIL_ART_V
-// (CollectionHero renders it as a bare <img src>, so a swapped poster under a
-// fixed filename stays invisible for 30 days — the v8.15 bug). The invariant
-// is unchanged: the landing page uses the SAME owned poster file as the
-// homepage card. Asserted on the path, with the version checked separately so
-// a dropped bust cannot pass as "the file is right".
+// Keep the owner-approved artwork references. The versioned Date Night
+// asset retains its CDN cache-buster and the share asset stays immutable.
 {
   const art = String(INTENT_PAGES["date-night"].art || "");
-  ok(art.split("?")[0] === "/cards-v8/datenight-760.webp", `date-night landing page matches the owner Date Night poster (got ${art})`);
+  ok(art.split("?")[0] === "/cards-v8/datenight-760.webp", `Date Night retains the owner poster asset (got ${art})`);
   ok(art === "/cards-v8/datenight-760.webp?v=" + RAIL_ART_V,
     "…and it carries the RAIL_ART_V bust, so a new poster is not hidden behind the 30-day CDN copy");
   ok(String(INTENT_PAGES["date-night"].card.art || "") === "/cards-v8/datenight-760.webp",
     "…while the SHARE card stays unversioned — that route is Cache-Control: immutable and must be the same bytes on every deploy");
 }
 ok(INTENT_PAGES["date-night"].card.art === "/cards-v8/datenight-760.webp", "date-night share card uses the same owner poster");
-ok(INTENT_PAGES.family.art === "/cards/family-day-solved-v2.webp", "family landing page uses the owner's polished family poster");
+ok(INTENT_PAGES.family.art === "/cards/family-day-solved-v2.webp", "Family retains the owner's polished poster asset");
 const ic = readFileSync(new URL("../app/components/IntentPageClient.js", import.meta.url), "utf8");
 ok(ic.includes("ranked lower for the drive"), "penalized rows explain themselves");
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-// v8 (2026-08-15): the homepage half of this continuity rule moved. The family
-// card is a RAIL now (lib/rails.js), not a hero slide rendered twice in
-// app/home.js, so the old "appears exactly twice in home.js" count would only
-// ever be 0. The rule itself is unchanged — the landing page and the homepage
-// card must show the same owned artwork — and the rail additionally carries
-// REGIONAL variants the hero slide never had (Orlando / rest of Florida /
-// everywhere else, lib/dayparts.js regionFor). check-rail-routes.mjs proves
-// every one of those files exists on disk in all three regions and all three
-// formats, which is a stronger claim than counting a string.
+// The Family card lives in the homepage rail, with region-specific art.
+// check-rail-routes.mjs verifies its assets in each region and format.
 {
   const rails = readFileSync(new URL("../lib/rails.js", import.meta.url), "utf8");
   ok(/id: "family"/.test(rails), "the family card still exists on the homepage, as a rail");
@@ -121,17 +109,20 @@ ok(!home.includes("setFamilyHeroImg"), "the owned family artwork no longer trigg
   }
 }
 
-// Shared references remain validated for metadata, while the visible landing
-// hero stays locked to the owned card artwork.
-ok(ic.includes("visible landing-page hero stays locked"), "the owned-art continuity rule is stated where the hero is built");
-ok(ic.includes('sp.get("img")'), "landing page accepts the clicked card's own photoRef (?img=)");
+// Shared links may carry a validated place photo reference. The list heading
+// is photo-free and each result still renders its own place card.
+ok(/const heroRef = passedRef \|\|[\s\S]{0,180}searchParams\.set\("img", heroRef\)/.test(ic),
+  "the list share link uses the validated reference or the top place's photo");
+ok(ic.includes('sp.get("img")'), "the intent page reads a photo reference from a shared link");
 ok(ic.includes("PHOTO_REF.test(v)"), "the passed ref is validated against the strict places-photo pattern");
-ok(ic.includes("heroImg={def.art}"), "the visible landing hero stays locked to the matching card artwork");
-ok(!ic.includes("def.heroFromList"), "landing heroes no longer repaint from live list photos");
-ok(!ic.includes("w=1200"), "intent heroes respect the w=800 LCP cap");
-ok(!home.includes('(familyHeroImg ? "&img=" + encodeURIComponent(familyHeroImg) : "")'), "the family card no longer overrides the owned landing-page artwork");
+ok(/<RankedExperiencePage[\s\S]{0,200}titleTop=\{header\.title\}/.test(ic) && !/\bheroImg\s*=/.test(ic),
+  "intent pages send the local title and no image to the shared list heading");
+ok(!ic.includes("def.heroFromList"), "live result photos cannot replace the intro");
+ok(/<IconicPlaceCard\s+key=\{r\.id\}\s+place=\{r\}/.test(ic), "intent results keep their individual place cards");
+ok(!home.includes('(familyHeroImg ? "&img=" + encodeURIComponent(familyHeroImg) : "")'), "the Family card does not attach an unused landing photo");
 const bb = readFileSync(new URL("../app/best-beaches/[metro]/page.js", import.meta.url), "utf8");
-ok(bb.includes('const heroImg = "/cards/beach-adobestock-216195684.jpeg"'), "beach landing page matches its homepage hero card");
+ok(/<EditorialLandingHero[\s/>]/.test(bb) && !/\bheroImg\s*=/.test(bb) && /photoRef: b\.photo_ref/.test(bb),
+  "the beaches list uses the shared photo-free heading and keeps each beach card's own photo");
 
 // v6.56 (owner): brand dedupe + Wayfind-editorial-only rows + the hidden
 // verification span.

@@ -2244,6 +2244,7 @@ export default function DaypartRail({
               onLoadMore={loadSelectedRailPage}
               eventsSlot={eventsSlot}
               city={dropCity}
+              buzzTown={center?.hasLocalOrigin ? honestCityLabel(locName) : ""}
               localTrends={trendingContext?.localTrends}
               weather={trendingContext?.weather}
               refreshWeather={trendingContext?.refreshWeather}
