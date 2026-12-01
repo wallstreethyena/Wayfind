@@ -1470,14 +1470,8 @@ const workingKey = seededCommit.tripKey;
   );
 }
 
-// ── SCENARIO 10: Real IconicPlaceCard + ItineraryScreen Rendering Across All 7 Card Shapes ──
+// ── SCENARIO 10: Saved-trip rail renders scored places, events and unrated stops ──
 {
-  const iconicMod = await loadComponent(
-    path.join(REPO, "app/components/IconicPlaceCard.js"),
-    REPO
-  );
-  const RealIconicPlaceCard = iconicMod.default;
-
   const shapeCatalog = {
     ChIJ_shape_normal_scored: {
       id: "ChIJ_shape_normal_scored",
@@ -1590,26 +1584,22 @@ const workingKey = seededCommit.tripKey;
     "Scenario 10: seasonal event stop preserves kind='event', _event=true, href, and null wfScore"
   );
 
-  function RealPlaceCardBridge({ p, onDetail }) {
-    return createElement(RealIconicPlaceCard, { place: p, city: p.city || "Orlando", onOpen: onDetail });
-  }
-
   const realCardsHtml = renderToStaticMarkup(
     createElement(ItineraryScreen, {
       ctx: makeItineraryCtx({
         activeTrip: shapeCommit.tripKey,
         trips: shapeCommit.nextTrips,
-        PlaceCard: RealPlaceCardBridge,
       }),
     })
   );
 
   ok(
-    realCardsHtml.includes("Wine Bar George") &&
+    (realCardsHtml.match(/<article[^>]*data-wf-stop-id=/g) || []).length === 4 &&
+      realCardsHtml.includes("Wine Bar George") &&
       realCardsHtml.includes("Dazzling Nights at Harry P. Leu Gardens") &&
       realCardsHtml.includes("Thornton Park Neighborhood Bookshop") &&
       realCardsHtml.includes("The Charles Hosmer Morse Museum of American Art"),
-    "Scenario 10: Real IconicPlaceCard renders normal scored place, seasonal event, unrated place, photoless place, and long place name inside ItineraryScreen"
+    "Scenario 10: saved trip rail renders one card per stop for scored places, seasonal events, unrated places, missing photos, and long names"
   );
   ok(
     !/0\.[02]\s*\/\s*10/.test(realCardsHtml) &&
