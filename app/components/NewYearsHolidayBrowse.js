@@ -42,10 +42,10 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const [limit, setLimit] = useState(pageSize);
   const [mapOpen, setMapOpen] = useState(false);
   const [pickedId, setPickedId] = useState(null);
+  const [sharedCard, setSharedCard] = useState(null);
   const allPlans = useRef(null);
   const resultList = useRef(null);
   const firstNewIndex = useRef(null);
-  const sharedCard = useRef(null);
   const matches = rows.filter((row) => (!area || row.regionId === area) && filter.matches(row));
   const visible = matches.slice(0, limit);
   const pins = matches.map(exactFloridaPin).filter(Boolean);
@@ -54,34 +54,43 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const hasFilters = area || filter.id !== "all";
 
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith("#nye-")) return;
-    let id;
-    try {
-      id = decodeURIComponent(hash.slice("#nye-".length));
-    } catch {
-      return;
+    function openSharedCard() {
+      const hash = window.location.hash;
+      if (!hash.startsWith("#nye-")) return;
+      let id;
+      try {
+        id = decodeURIComponent(hash.slice("#nye-".length));
+      } catch {
+        return;
+      }
+      const index = rows.findIndex((row) => String(row.id) === id);
+      if (index === -1) return;
+
+      setFilter(FILTERS[0]);
+      setArea("");
+      setPickedId(null);
+      const required = Math.ceil((index + 1) / pageSize) * pageSize;
+      setLimit((current) => Math.max(current, required));
+      setSharedCard("nye-" + id);
     }
-    if (!id || id === "listings") return;
-    const index = rows.findIndex((row) => String(row.id) === id);
-    if (index === -1) return;
-    sharedCard.current = "nye-" + id;
-    const required = Math.ceil((index + 1) / pageSize) * pageSize;
-    setLimit((current) => Math.max(current, required));
+    openSharedCard();
+    window.addEventListener("hashchange", openSharedCard);
+    return () => window.removeEventListener("hashchange", openSharedCard);
   }, [pageSize, rows]);
 
   useEffect(() => {
-    if (sharedCard.current) {
-      const card = document.getElementById(sharedCard.current);
-      if (card && resultList.current?.contains(card)) {
-        card.scrollIntoView({ block: "start" });
-        sharedCard.current = null;
-      }
-    }
+    if (!sharedCard) return;
+    const card = document.getElementById(sharedCard);
+    if (!card || !resultList.current?.contains(card)) return;
+    card.scrollIntoView({ block: "start" });
+    setSharedCard(null);
+  }, [sharedCard]);
+
+  useEffect(() => {
     if (firstNewIndex.current === null) return;
     resultList.current?.children[firstNewIndex.current]?.focus();
     firstNewIndex.current = null;
-  }, [limit, pageSize, rows]);
+  }, [limit]);
 
   function resetFilters() {
     setFilter(FILTERS[0]);
