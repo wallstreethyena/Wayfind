@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0" };
 
-export async function GET(request) {
+export async function GET(request, context) {
   const params = new URL(request.url).searchParams;
   const includeTrace = params.get("trace") === "1";
   let result;
@@ -116,6 +116,7 @@ export async function GET(request) {
         filters,
         env: process.env,
         includeTrace,
+        includePlannerHours: context?.includePlannerHours === true,
       });
       if (cards.cards && cards.cards.length) {
         const next = { ...result, status: "ok", cards: cards.cards };

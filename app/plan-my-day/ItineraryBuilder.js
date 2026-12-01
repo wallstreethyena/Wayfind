@@ -8,6 +8,7 @@
 // href the server returned, so attribution is the same as on the cards.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { travelEstimate, legDirectionsUrl } from "../../lib/travelEstimate.js";
+import { dayPlanStopTiming } from "../../lib/dayPlanTiming.js";
 import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
 
@@ -57,8 +58,14 @@ function retravel(stops) {
   });
 }
 
-function Stop({ stop, index, count, edited, onMove, onRemove, onSwap, dragProps, dragging }) {
-  const time = stop.fixedTime ? `Starts ${stop.fixedTime}` : (!edited && stop.slot ? `Suggested ${stop.slot}` : null);
+function editDay(day, stops) {
+  const edited = { ...day, edited: true, stops };
+  return { ...edited, stops: retravel(stops.map((stop, i) =>
+    stop.slot && !dayPlanStopTiming(edited, i) ? { ...stop, slot: null } : stop
+  )) };
+}
+
+function Stop({ stop, index, count, time, onMove, onRemove, onSwap, dragProps, dragging }) {
   return (
     <li data-stop-id={stop.id} style={{ listStyle: "none", opacity: dragging ? 0.6 : 1 }}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", background: T.card, border: `1px solid ${dragging ? T.accent : T.border}`, borderRadius: 14, padding: 12 }}>
@@ -70,7 +77,7 @@ function Stop({ stop, index, count, edited, onMove, onRemove, onSwap, dragProps,
               ? <a href={stop.href} style={{ color: T.text, fontWeight: 900, fontSize: 16, textDecoration: "none", overflowWrap: "anywhere" }}>{stop.name}</a>
               : <span style={{ color: T.text, fontWeight: 900, fontSize: 16, overflowWrap: "anywhere" }}>{stop.name}</span>}
           </div>
-          <div style={{ color: T.muted, fontSize: 12.5, marginTop: 2 }}>{[time, stop.type, stop.city, stop.price].filter(Boolean).join(" · ")}</div>
+          <div style={{ color: T.muted, fontSize: 12.5, marginTop: 2 }}>{[time, stop.venue, stop.type, stop.city, stop.price].filter(Boolean).join(" · ")}</div>
           {stop.why ? <p style={{ margin: "6px 0 0", color: T.light, fontSize: 13.5, lineHeight: 1.45 }}>{stop.why}</p> : null}
           {stop.hoursNote ? <div style={{ color: T.gold, fontSize: 12, marginTop: 4 }}>{stop.hoursNote}</div> : null}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
@@ -106,7 +113,7 @@ function Day({ day, dayIdx, pool, onChange, onAdd }) {
     const next = day.stops.slice();
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
-    onChange({ ...day, edited: true, stops: retravel(next) });
+    onChange(editDay(day, next));
   };
   const onPointerMove = (e) => {
     if (!drag || !listRef.current) return;
@@ -135,14 +142,14 @@ function Day({ day, dayIdx, pool, onChange, onAdd }) {
       {day.stops.length ? (
         <ol ref={listRef} style={{ margin: 0, padding: 0 }}>
           {day.stops.map((s, i) => (
-            <Stop key={s.id} stop={s} index={i} count={day.stops.length} edited={!!day.edited} dragging={drag && drag.id === s.id}
+            <Stop key={s.id} stop={s} index={i} count={day.stops.length} time={dayPlanStopTiming(day, i)?.label} dragging={drag && drag.id === s.id}
               dragProps={dragProps(s)}
               onMove={(dir) => move(i, i + dir)}
-              onRemove={() => onChange({ ...day, edited: true, stops: retravel(day.stops.filter((x) => x.id !== s.id)) }, s)}
+              onRemove={() => onChange(editDay(day, day.stops.filter((x) => x.id !== s.id)), s)}
               onSwap={() => {
                 const alt = { ...s.alt, alt: null, why: s.alt.why || null };
                 const next = day.stops.map((x) => (x.id === s.id ? alt : x));
-                onChange({ ...day, edited: true, stops: retravel(next) }, { ...s, alt: null }, alt.id);
+                onChange(editDay(day, next), { ...s, alt: null }, alt.id);
               }} />
           ))}
         </ol>
@@ -156,7 +163,7 @@ function Day({ day, dayIdx, pool, onChange, onAdd }) {
                 <li key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px" }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ color: T.text, fontWeight: 800, fontSize: 14, overflowWrap: "anywhere" }}>{p.name}</div>
-                    <div style={{ color: T.muted, fontSize: 12 }}>{[p.fixedTime ? "Starts " + p.fixedTime : null, p.type, p.city].filter(Boolean).join(" · ")}</div>
+                    <div style={{ color: T.muted, fontSize: 12 }}>{[p.fixedTime && (!p.fixedDate || p.fixedDate === day.date) ? "Starts " + p.fixedTime : null, p.venue, p.type, p.city].filter(Boolean).join(" · ")}</div>
                   </div>
                   <button type="button" onClick={() => { onAdd(dayIdx, p); setAdding(false); }} style={{ ...btn(false), flex: "0 0 auto" }}>Add</button>
                 </li>
@@ -258,14 +265,16 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       if (!cur) return cur;
       const days = cur.itinerary.days.map((d, i) => (i === dayIdx ? nextDay : d));
       let pool = cur.pool.filter((p) => p.id !== takenFromPoolId);
-      if (removed && !pool.some((p) => p.id === removed.id)) pool = [{ ...removed, travelToNext: null }, ...pool];
+      if (removed && !pool.some((p) => p.id === removed.id)) {
+        pool = [{ ...removed, slot: null, fixedDate: removed.fixedTime ? removed.fixedDate || nextDay.date : null, travelToNext: null }, ...pool];
+      }
       return { ...cur, itinerary: { ...cur.itinerary, days }, pool };
     });
   };
   const addStop = (dayIdx, p) => {
     setState((cur) => {
       if (!cur) return cur;
-      const days = cur.itinerary.days.map((d, i) => (i === dayIdx ? { ...d, edited: true, stops: retravel([...d.stops, { ...p, alt: null }]) } : d));
+      const days = cur.itinerary.days.map((d, i) => (i === dayIdx ? editDay(d, [...d.stops, { ...p, alt: null }]) : d));
       return { ...cur, itinerary: { ...cur.itinerary, days }, pool: cur.pool.filter((x) => x.id !== p.id) };
     });
   };
@@ -281,7 +290,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       setSaveResult({ plan: it, status: "error" });
       return;
     }
-    setSaveResult({ plan: it, status: "saved" });
+    setSaveResult({ plan: it, status: "saved", key: result.key });
     setState(cur => cur?.itinerary === it ? { ...cur, savedOnce: true } : cur);
     if (result.created && !state.savedOnce) {
       const entrySource = ["your_trips", "city_guide", "other"].includes(state.entrySource) ? state.entrySource : "unknown";
@@ -341,7 +350,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
               {saveStatus === "saved" ? (
-                <a href="/itinerary" style={{ ...btn(true), display: "inline-flex", alignItems: "center", minHeight: 44 }}>View in Your trips</a>
+                <a href={`/itinerary?trip=${encodeURIComponent(saveResult.key)}`} style={{ ...btn(true), display: "inline-flex", alignItems: "center", minHeight: 44 }}>View in Your trips</a>
               ) : it.days.some(day => day.stops.length > 0) ? (
                 <button type="button" onClick={saveToTrips} disabled={saveStatus === "saving"} style={{ ...btn(true), minHeight: 44 }}>
                   {saveStatus === "saving" ? "Saving…" : "Save to Your trips"}
