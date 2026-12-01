@@ -1857,7 +1857,7 @@ export default function DaypartRail({
                     lng: (center && Number.isFinite(center.lng) ? center.lng : lng),
                   })
                   : railDest);
-                const eager = i < 2;
+                const eager = i === 0;
                 const tileClass = `wf8-tile${selected === id ? " is-sel" : ""}${artReady[id] ? " is-art-ready" : ""}${id === raysPoster?.id ? " wf8-rays" : ""}`;
                 const artBox = railArtSize(id);
                 // A LIVE EVENT TILE carries a remote, per-reader poster image

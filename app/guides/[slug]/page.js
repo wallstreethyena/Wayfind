@@ -1064,6 +1064,11 @@ export default async function GuidePage({ params }) {
             <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
           <GuideVisitPlan plan={visitPlan} />
+          {g.companionGuide ? (
+            <p style={S.p}>
+              For an active indoor plan, see our picks for <a href={g.companionGuide.href} style={S.footerLink}>{g.companionGuide.label}</a>.
+            </p>
+          ) : null}
           {params.slug === "things-to-do-orlando-not-theme-parks" ? (
             <p style={S.p}>
               Follow the <a href="https://blog.gowayfind.com/orlando-day-itinerary-without-theme-parks" style={S.footerLink}>seven-stop Orlando itinerary</a> for a full day downtown and in Winter Park. If it rains, take the kids to <a href="/guides/orlando-in-the-rain#pick-6" style={S.footerLink}>Orlando Science Center</a>. Set aside a separate day for <a href="#pick-7" style={S.footerLink}>Kennedy Space Center</a>.
