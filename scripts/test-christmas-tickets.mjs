@@ -356,6 +356,7 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   const row = withPhotos.rows[0];
   ok(row.photos.length === 1, "untagged holiday cards keep only their own photo, never a year round venue rail (got " + row.photos.length + ")");
   ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640", "the card's own photo stays the only frame");
+  ok(row.photos.every((p) => p.credit), "every extra photo carries its credit");
   ok(!christmasVaultPhoto(row, vaultHalloween) && !christmasVaultPhoto(row, vaultTagged) && !christmasVaultPhoto(row, vaultNoCredit), "Halloween, event tagged and uncredited vault photos are skipped");
   ok(!christmasGooglePhoto(row, { src: "https://evil.example/x.jpg", source: "google", credit: { name: "x" } }), "a Google photo must be our stored route");
   const failed = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => { throw new Error("down"); }, readVault: async () => { throw new Error("down"); } });

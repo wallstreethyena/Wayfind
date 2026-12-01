@@ -16,6 +16,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-viator-image-url.mjs": {
+  "protects": "Viator card and ingest paths choose sharp landscape images without rewriting unsupported or unrelated image URLs.",
+  "blastRadius": {
+   "category": "correctness",
+   "detail": "Low-resolution square tour images or a broken URL can obscure the experience across ticket and tour surfaces."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/check-env.mjs": {
   "protects": "Every revenue- or feature-critical env var (Viator PID, Supabase keys, provider keys) is present and not a placeholder, at build time, with a printed advisory.",
   "blastRadius": {
