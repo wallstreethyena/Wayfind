@@ -81,7 +81,7 @@ export default function TripStopRail({ group, children }) {
       )}
       {activeFilter !== "All stops" && <div role="status" style={{ color: C.muted, fontSize: 12, marginBottom: 6 }}>{visible.length} of {rows.length} stops</div>}
       <div id={id} ref={rail} data-wf-stop-rail="1" role="region" aria-label="Saved stops" tabIndex={0} onScroll={updateEdges}
-        style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "min(88%, 22rem)", alignItems: "stretch", gap: 12, overflowX: "auto", scrollSnapType: "x proximity", overscrollBehaviorX: "contain", padding: "2px 0 10px" }}>
+        style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "min(88%, 22rem)", alignItems: "stretch", gap: 12, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x proximity", padding: "2px 0 10px" }}>
         {visible.map(row => children(row.item, row.index, row.label, activeFilter === "All stops" && order === "Trip order"))}
       </div>
     </section>
