@@ -47,7 +47,8 @@ export function nyePlanLink(origin, ids) {
 
 function Thumb({ src }) {
   const [dead, setDead] = useState(false);
-  if (!src || dead) return <span className={styles.thumb} aria-hidden="true" />;
+  // No photo, no tile: an empty box never stands in for a picture.
+  if (!src || dead) return null;
   return <img className={styles.thumb} src={src} alt="" loading="lazy" decoding="async" onError={() => setDead(true)} />;
 }
 
