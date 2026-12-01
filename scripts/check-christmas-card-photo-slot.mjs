@@ -20,6 +20,7 @@
 //      credit. A good Google photo replaces the tile (positive control).
 import { readFileSync, readdirSync as readdirSyncFs } from "node:fs";
 import path from "node:path";
+import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import React from "react";
@@ -69,6 +70,8 @@ const VARIANTS = [
   ["direct licensed photo", "/guides/verified/test-photo.webp", "Photographer, CC BY 4.0"],
 ];
 let rendered = 0;
+// The cards and RailCard's expiry check must use the same fixture date.
+mock.timers.enable({ apis: ["Date"], now: new Date(`${TODAY}T16:00:00Z`) });
 for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
   // The hospitality shelf is initially populated by verified PLACE offerings,
   // not wf_events research. Keep the eight existing research controls real;
@@ -113,6 +116,7 @@ for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
     }
   }
 }
+mock.timers.reset();
 const placeHtml = renderToStaticMarkup(React.createElement(RailCard, { title: "Festive Cafe", place: { id: "fixture-festive-cafe" }, score: "9.1", facts: ["6 mi"], chips: [{ key: "season", label: "Nov 20 – Jan 3" }, { key: "proof", label: "Proof source", onClick: () => {} }], take: "A verified holiday menu." }));
 const placeMedia = mediaOf(placeHtml);
 ok(placeHtml.includes("Nov 20 – Jan 3") && placeHtml.includes("Proof source") && placeMedia.includes("wf-place-photo-unavailable") && placeMedia.includes(">Photo unavailable<") && !/<img\b/.test(placeMedia), "hospitality place uses shared date chip, proof and safe media slots without hiding its score");
