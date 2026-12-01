@@ -8,11 +8,12 @@
 //   G0 baseline (v5.44): route chunk 172.4 KB gz, total 321.1 KB gz.
 // Ratchet plan: G1 (screens) ≈ −18, G2 (sheets) ≈ −18, G3 (detail) ≈ −27,
 // G4 (map shell/experience/intro) ≈ −17 — all from the route chunk.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { scanBuiltRegexes } from "./lib/browserRegexCompatibility.mjs";
 import { runFunctionSizeGate } from "./check-function-size.mjs";
+import { formatCriticalRouteReport, measureCriticalRouteBundles } from "./lib/criticalRouteBundles.mjs";
 
 // ─── v7.29: THIS GUARD WAS NEVER RUNNING, AND IT HAD BEEN RED FOR MONTHS ────
 // It was wired ONLY into `npm run audit:regression`, which nothing runs
@@ -72,7 +73,8 @@ const TOTAL_BUDGET_KB = 489;       // every JS asset for route "/", gzipped.  RA
 // so it cannot come back. Measured 567.9KB -> 514.7KB here. 545 locks 24KB of
 // that win and keeps ~30KB of real room, about a month of homepage growth at
 // the Nov 12-28 rate, so ordinary features stop colliding with the gate.
-const FIRST_LOAD_BUDGET_KB = 545;  // union of "/page" + "/layout" JS, gzipped. RATCHET: lower only.
+const budgets = JSON.parse(readFileSync(new URL("../ops/performance-budgets.json", import.meta.url), "utf8"));
+const FIRST_LOAD_BUDGET_KB = budgets.routes["/"].initialJsLimitKiB;
 const WARN_HEADROOM_KB = 2;        // print a loud warning below this. See below.
 const FIRST_LOAD_WARN_HEADROOM_KB = 8; // shout well before the first-load gate turns red.
 // ONE ENFORCED NUMBER (2026-11-28). TOTAL_BUDGET_KB above measures only the
@@ -181,8 +183,16 @@ try {
 }
 const assets = (manifest.pages && manifest.pages["/page"]) || [];
 if (!assets.length) fail('route "/" ("/page") missing from app-build-manifest.json');
-const layoutAssets = (manifest.pages && manifest.pages["/layout"]) || [];
-if (!layoutAssets.length) fail('root layout ("/layout") missing from app-build-manifest.json');
+const buildDirectory = fileURLToPath(new URL("../.next", import.meta.url));
+let criticalRoutes;
+try {
+  criticalRoutes = measureCriticalRouteBundles(buildDirectory, manifest, budgets);
+  const release = process.env.GITHUB_SHA || process.env.VERCEL_GIT_COMMIT_SHA || null;
+  const report = formatCriticalRouteReport(criticalRoutes, release);
+  writeFileSync(new URL("../.next/wayfind-critical-route-js.json", import.meta.url), JSON.stringify(report, null, 2) + "\n");
+} catch (error) {
+  fail(error.message);
+}
 
 // The homepage must stay an hourly ISR page (scripts/lib/homeIsr.mjs). A
 // Dynamic "/" re-renders on every visit and blew the 3s homepage budget.
@@ -205,20 +215,17 @@ for (const f of assets) {
   if (/^static\/chunks\/app\/page-/.test(f)) { routeChunk = gz; routeChunkName = f; }
 }
 if (!routeChunkName) fail("no static/chunks/app/page-*.js in the route's assets");
-const pageFiles = new Set(assets.filter((f) => f.endsWith(".js")));
-let firstLoad = total;
-for (const f of new Set(layoutAssets)) {
-  if (!f.endsWith(".js") || pageFiles.has(f)) continue;
-  firstLoad += gzipSync(readFileSync(new URL("../.next/" + f, import.meta.url)), { level: 6 }).length;
-}
-
-// FIRST_LOAD is the one enforced size number because it is a superset of the
-// "/page" share. Prove that on every run instead of assuming it.
-if (firstLoad < total) fail(`first load ${firstLoad}B is smaller than the "/page" share ${total}B; the union is broken, so the one enforced number would not cover every page byte`);
-const layoutOnly = [...new Set(layoutAssets)].filter((f) => f.endsWith(".js") && !pageFiles.has(f));
-if (layoutOnly.length && firstLoad === total) fail(`the root layout ships ${layoutOnly.length} JS file(s) of its own, but none were added to first load`);
+const firstLoad = criticalRoutes.find(({ route }) => route === "/").initialJsBytes;
+if (firstLoad < total) fail(`first load ${firstLoad}B is smaller than the "/page" share ${total}B`);
 
 const kb = (n) => (n / 1024).toFixed(1);
+for (const metric of criticalRoutes) {
+  const cap = metric.initialJsLimitBytes === null ? "baseline pending" : `limit ${kb(metric.initialJsLimitBytes)} KiB`;
+  console.log(`check-bundle: ${metric.route} initial JS ${kb(metric.initialJsBytes)} KiB gzip, ${cap}, target ${kb(metric.initialJsTargetBytes)} KiB`);
+  if (metric.route !== "/" && metric.overLimit) {
+    fail(`${metric.route} initial JS exceeds its budget: ${kb(metric.initialJsBytes)} KiB > ${kb(metric.initialJsLimitBytes)} KiB`);
+  }
+}
 const over = [];
 if (routeChunk > ROUTE_CHUNK_BUDGET_KB * 1024) over.push(`route chunk ${kb(routeChunk)}KB gz > budget ${ROUTE_CHUNK_BUDGET_KB}KB (${routeChunkName})`);
 if (TOTAL_IS_ENFORCED && total > TOTAL_BUDGET_KB * 1024) over.push(`total route JS ${kb(total)}KB gz > budget ${TOTAL_BUDGET_KB}KB`);
