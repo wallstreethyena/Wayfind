@@ -534,7 +534,7 @@ scripts/test-affiliate-chip.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	
 scripts/test-affiliate-tags.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	c6816c329a1a3cefe2cf8e2aec37cfee8e0d871fb8082575e5c9e85c27635ffd
 scripts/test-affiliates.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	50facb4684811511654df66a057b13563dcb91afed2961a4f266b5093d9d4343
 scripts/test-ai-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	7b86d4e7def622a019625fa5fa04ec13556c1c992592679cb8cdc58319ee1d89
-scripts/test-ai-engine-community.mjs	0	CALL	blocks-ci-and-deploy	1	-	116	0	0	3266f4d04417b537d15f32e7c77310786a4e3a4019c51b7c37b6ceecd420c1d2
+scripts/test-ai-engine-community.mjs	0	RENDER	blocks-ci-and-deploy	1	-	125	0	0	a4891bdf9f8491c4b7673ce91ccff43da80a98af53951b509d85da4744436947
 scripts/test-ai-engine-rls.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	fb702054edf271a8067b05815e2341be352e2883f7390db2a7d453fe90d5785e
 scripts/test-ai-itinerary-planner.mjs	0	RENDER	blocks-ci-and-deploy	1	-	173	0	0	ccd8a7330b28f18fecd0e9d493d5c3cab051f676593de1c04184880fbf48deb9
 scripts/test-analytics-attribution-meta.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	346c0a79c94fdb93509d27d97948b971c4fb400bb3fb05ccd9f2f8febdaa39d1
@@ -1036,7 +1036,7 @@ scripts/test-official-event-covers.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	f5
 scripts/test-og-bodies.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0	0	2114f3fa9f73d293aaf33c9cd9424f9a62979830d9198314afc20a472f7b24e8
 scripts/test-og-every-path.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	5ee8da6146bd4eb5588f12bc6f1535173fba64f0fe481e453069569352205ca7
 scripts/test-og-movie-function-size.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	a23941ed6ee7bc87f09399494f2a72775b649528b80060b0b504079c11129ca4
-scripts/test-openai-copy-features.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	560680c7a175d8ebafa43a0b4e8fe2ddfd33da4acabb1fa233f7b63acf35cbc2
+scripts/test-openai-copy-features.mjs	0	CALL	blocks-ci-and-deploy	1	-	103	0	0	4b09d97bc146203c95f0916f9fab9c7562afd2435118eb076f5ce3d7171fcaf0
 scripts/test-openverse-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	fe51e5571a85782f938c5cc76ca5bb7198c61e0926f9330c9f472c5aeef76c18
 scripts/test-orlando-guide-tiqets.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	11	0	0	1dfcd99131f0130985ac4ba0433b54e5c13419722fb894fcbe572638b9b8f79c
 scripts/test-osm-regional.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	93024b25487db6666f7020cff100585ed829d68c4c33ee2970dc779d633bafc2
@@ -1165,7 +1165,7 @@ scripts/test-red-tide.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	3665c2f2520aa17
 scripts/test-redirect-failure-quality.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	29	0	0	7906ef5ad79ad3329304baf889d0dea77fdbe448226f710b1ec786884069aadf
 scripts/test-redirect-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	12	0	0	790d24d12b3b1c8d27042d4e54666b92e602bfb441d32e31422a32a22c8bae83
 scripts/test-redirect-visitor-scope.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	bd6aaa4c3eed3fa111ca756b67a22f22fb610766ec10d65cb94237d17a0c2010
-scripts/test-reengage-client.mjs	0	RENDER	blocks-ci-and-deploy	1	-	160	0	0	a8ad6fe01a2968223c5e869418894b77c021e5bef17c6959d0bf1a98dbeda671
+scripts/test-reengage-client.mjs	0	RENDER	blocks-ci-and-deploy	1	-	163	0	0	0b75bd52465cf02c52fb8bd18dc666a67b63bbc5ffe42531cc7ffd2fca392aec
 scripts/test-reengage-server.mjs	0	RENDER	blocks-ci-and-deploy	1	-	242	0	0	d49c22bf3a931e911f3becbcf5b21fce8db38f75350f2cd25944e74fa3777d46
 scripts/test-refresh-dedup.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	58	0	0	cff3d058266b8f8541b84d174d17d926d6c404850ec72f73db62db449dcbc18a
 scripts/test-refresh-reserve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	12	0	0	fbff7f398a7c411c0e88e4490a10ce721a0709f7ca7ec4a672a62ee62f373d6c
