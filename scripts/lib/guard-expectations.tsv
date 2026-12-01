@@ -56,7 +56,7 @@ scripts/check-cache-epoch.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	11	1	0	a6510
 scripts/check-cache-refresh.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	b6a32da037727ad33f2c2870ac079732ea8fac1017b2d1025a9c463253540758
 scripts/check-canary-workflow-installed.mjs	0	RENDER	blocks-ci-and-deploy	1	-	0	0	0	f5c13666a5aad53de379666efc7693a1a8c93d79bff9c8beca80545efbafca93
 scripts/check-candidate-pools.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	80160d3981b8adce76a7fa8b80a1f188c153f77cbf8a88736f0fd22ee85b134e
-scripts/check-canon.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	60c836335c2d028e0633f183f66d01376795f468f72e8cdfa0b8839d36617caa
+scripts/check-canon.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	011c7d85081d6fa18878393f600443a599ad75367172e720c238318c4b2817b4
 scripts/check-card-action-parity.mjs	0	RENDER	blocks-ci-and-deploy	1	-	13	0	0	0d430ec8ca4737fca0e4207d32ff4405808b12b76a2b359781b3d1b72bcf9c24
 scripts/check-card-actions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	41	1	0	30f2eeeed3ce3f2da0cfa4a624ef64b954f7c0016c125162f8dac7a75a0d453d
 scripts/check-card-memo.mjs	0	RENDER	blocks-ci-and-deploy	1	-	18	0	0	2e58853414f5ef153a0d1a728b9ea70b580d9a8054611a723b3e9b54918cceb2
@@ -465,7 +465,7 @@ scripts/check-share-card.mjs	0	CALL	blocks-ci-and-deploy	1	-	92	0	0	1b37d967793c
 scripts/check-shell-decomposition.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	bf98fac42ecfff2c7d1f1adce7f523d961372ca9c39876cf526b9592e55590e0
 scripts/check-shell-routes.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	3	1	0	31c5df471508cd83960219c4624c3c2fd73821aded46a620b403026a0fde048d
 scripts/check-shell-scroll.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	8	1	0	a3a04aeda8da7cee009eb5ca746d197a5eae337429a366032cd28484f1d91247
-scripts/check-sitemap.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	ae8b50cde17d10a0e81304dab9b5d8b2dda8c6be5c4586f9d74ca75b7a033999
+scripts/check-sitemap.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	a2bd968a8bbeef5f1d3f4301ab2b0c90f7cfe2719a0863763ff92a8ffb559431
 scripts/check-sitetime.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	0	1	0	5121e303b7ba5452271a90b036c3d926d74a5125e79e0742ba906708d28c3cf0
 scripts/check-skeleton-has-a-voice.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	22	2	1	cb4dc43f4697390e0f7a87683262562af1e20c456278be3ae01650b2bb9a2ad2
 scripts/check-social-extract-cannot-invent.mjs	0	CALL	blocks-ci-and-deploy	1	-	40	0	0	ceef4f2f67f0173357c859c82fd5fe4eb18a5b9c107119a1cbd6c14cb0f25776
@@ -766,7 +766,7 @@ scripts/test-event-reminder-route.mjs	0	CALL	blocks-ci-and-deploy	1	-	55	0	0	f85
 scripts/test-event-reminder.mjs	0	CALL	blocks-ci-and-deploy	1	-	135	0	0	535413d828b8bf92817a71401e5e7c68164a9008adab02319a2efae7a5ba0aed
 scripts/test-event-safety.mjs	0	CALL	blocks-ci-and-deploy	1	-	132	0	0	47bed8821ca75d07dd77ad05eac0d33606069c04f9ae1d08ed140a54f0b11a73
 scripts/test-event-section-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	28	0	0	033cfa631019c1fa24f8318d82efaded432d3dfc21ec1ee2185c90235920adee
-scripts/test-event-seo-title.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	4578177fc186803ed7b73f2298b23ad2bccfa03432a535d687f10c1d50d4ba88
+scripts/test-event-seo-title.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	42ee3653fefe7937e9d392224cbfc93b776e7abc3fb13e062652f32988646779
 scripts/test-event-signin.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	e6175f0f300675410915ecde0ed1293721a077a93b0ab5bd5530bcffb3a6a59f
 scripts/test-event-source-corrections-20261021.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	597a8f03a8df6c3dc232e817f134664b3354b3e6dfa658647c55d241bde74ac5
 scripts/test-event-stays.mjs	0	CALL	blocks-ci-and-deploy	1	-	74	0	0	760de6efc1cf22e86ec6c4c742e8fc706a0ca47d58b5bbfb8eb1267f62f6e04e

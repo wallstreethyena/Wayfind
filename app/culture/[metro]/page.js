@@ -2,6 +2,7 @@
 // cards render, served as real HTML so search engines can read it. These are
 // the trust-and-authority pages in the middleman structure: they earn links
 // and pass authority to the guides and the app through internal links.
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { CULTURE } from "../../../lib/cultureCorpus";
@@ -127,7 +128,7 @@ export default async function CulturePage({ params }) {
         );
       })}
       <h2 style={S.h2}>Worth your eyes</h2>
-      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "inherit", textDecoration: "none" }}>{x.name}</a> : x.name}</p><p style={S.story}>{x.story}</p></div>))}
+      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.placeId ? <a href={placePath(x.placeId)} style={{ color: "inherit", textDecoration: "none" }}>{x.name}</a> : x.name}</p><p style={S.story}>{x.story}</p></div>))}
       <h2 style={S.h2}>Talk like a local</h2>
       {c.say.map((x, i) => (<p key={i} style={S.item}><span style={S.phrase}>{x.phrase}</span><span style={S.meaning}> — {x.meaning}</span></p>))}
       <h2 style={S.h2}>Good to know</h2>
@@ -161,7 +162,7 @@ export default async function CulturePage({ params }) {
                   <p key={ck} style={{ fontSize: 13.5, color: "#C9D1D9", margin: "0 0 7px" }}>
                     <b style={{ color: "#FFFFFF" }}>{cl}:</b> {t[ck].line}
                     {Array.isArray(t[ck].items) && t[ck].items.length ? <span style={{ color: "#8B949E" }}> Don&apos;t miss: {t[ck].items.map((x, xi) => (
-                      <span key={xi}>{xi ? " · " : null}{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "#CBD5E1", fontWeight: 700, textDecoration: "none" }}>{x.name}</a> : x.name}</span>
+                      <span key={xi}>{xi ? " · " : null}{x.placeId ? <a href={placePath(x.placeId)} style={{ color: "#CBD5E1", fontWeight: 700, textDecoration: "none" }}>{x.name}</a> : x.name}</span>
                     ))}.</span> : null}
                   </p>
                 ) : null)}

@@ -80,7 +80,7 @@ for (const rel of ["lib/placePage.js", "lib/placeSchema.js", "app/eat/[metro]/[c
 // of the LocalBusiness object must survive the removal.
 {
   const placePageSrc = readFileSync(join(ROOT, "lib/placePage.js"), "utf8");
-  ok(/const ld = placeLocalBusinessLd\(p, url\);/.test(placePageSrc), "PlacePage builds its LocalBusiness schema with placeLocalBusinessLd (the function CALLED below)");
+  ok(/const ld = placeLocalBusinessLd\(p, shareUrl\);/.test(placePageSrc), "PlacePage builds its LocalBusiness schema with placeLocalBusinessLd (the function CALLED below)");
   const url = "https://www.gowayfind.com/places/ChIJKQXHdmfDwogRJFCLuT7eJ6I";
   const ld = placeLocalBusinessLd({ name: "Bern's Steak House", rating: 4.6, reviews: 9833, lat: 27.93, lng: -82.48, guideCity: "Tampa", description: "A classic Tampa steakhouse night." }, url);
   const json = JSON.stringify(ld);

@@ -310,10 +310,11 @@ const nextConfig = {
       // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
       { source: "/deals", destination: "/coupons", permanent: true },
     ];
-    if (process.env.VERCEL_ENV === "preview") return [...blogRedirects, ...categoryRedirects];
+    const { placeRedirects } = await import("./lib/placePaths.js");
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...placeRedirects()];
+    if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
-      ...blogRedirects,
-      ...categoryRedirects,
+      ...publicRedirects,
       {
         source: "/:path((?!api/cron|api/hooks).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],

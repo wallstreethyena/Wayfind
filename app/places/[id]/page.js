@@ -1,5 +1,6 @@
 import { PlacePage, placePageMetadata } from "../../../lib/placePage";
 import { listPrerenderIds } from "../../../lib/placeIndex";
+import { placeIdForSegment, placeSegment } from "../../../lib/placePaths.js";
 
 // Indexable per-place page; the canonical is carried by placePageMetadata().
 // Three allowlists (checked inside PlacePage -> loadPlace): wf_place_ids, a
@@ -10,6 +11,9 @@ import { listPrerenderIds } from "../../../lib/placeIndex";
 // runtime; unknown ids 404 cleanly.
 export const dynamicParams = true;
 export const revalidate = 86400; // refresh daily (details fetch is cache-first, mostly free)
-export function generateStaticParams() { return listPrerenderIds().map((id) => ({ id })); }
+export function generateStaticParams() { return listPrerenderIds().map((id) => ({ id: placeSegment(id) })); }
 export function generateMetadata(props) { return placePageMetadata(props); }
-export default function Page({ params }) { return PlacePage({ id: params.id }); }
+export default async function Page({ params }) {
+  const { id } = await params;
+  return PlacePage({ id: placeIdForSegment(id) });
+}
