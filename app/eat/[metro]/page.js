@@ -149,16 +149,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-/* ── The chooser, INSIDE the cream card ──────────────────────────────────────
-   Values lifted from the owner-signed mock, docs/mocks/eat-hero-chips-mock-v3.html.
-   Everything here is scoped to the wf-eat-premium prefix on purpose:
-   EditorialLandingHero is SHARED with /best-beaches, so a global restyle would move
-   a page this redesign has nothing to do with. Where the mock and the existing
-   sheet disagree, the mock wins — but only inside this prefix.
-
-   NO PILLS. The mock's stylesheet still carries a .chips/.chip pill block from v2
-   (border-radius:999px), but its rendered body never uses it and the directive is
-   explicit: no pills anywhere. That dead block is deliberately not ported. */
+// Cuisine chooser styles are scoped to this route.
 const MOCK = {
   ink: "#1e2430", cream: "#f7f1e6", paper: "#fffdf8",
   coral: "#e8632e", coralDeep: "#c94f1f",
@@ -187,9 +178,9 @@ const CSS = editorialHeroCss("wf-eat-premium") + `
 .wf-eat-tierhead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
 .wf-eat-tierhead + .wf-eat-featured{margin-bottom:26px}
 .wf-eat-orn{color:${MOCK.gold};font-size:13px;letter-spacing:.05em}
-.wf-eat-tiert{font-family:${MOCK.serif};font-size:19px;font-style:italic;color:#3c3628}
+.wf-eat-tiert{font-family:${MOCK.serif};font-size:19px;font-style:italic;color:#F1F5F9}
 .wf-eat-tierrule{height:1px;background:linear-gradient(to right,${MOCK.goldSoft},transparent);flex:1;align-self:center}
-.wf-eat-tierhint{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#9a9080;font-weight:700}
+.wf-eat-tierhint{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#CBD5E1;font-weight:700}
 
 /* Featured — six gold-framed menu cards, two rows of three. The double hairline is
    the border plus a ::before inset rule, exactly as the mock draws it. */
@@ -217,25 +208,17 @@ const CSS = editorialHeroCss("wf-eat-premium") + `
 .wf-eat-index li{break-inside:avoid}
 .wf-eat-index a{
   display:flex;align-items:baseline;gap:8px;text-decoration:none;
-  padding:7px 2px;border-bottom:1px solid rgba(30,36,48,.08);
+  padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.14);
   transition:color .12s ease;
 }
-.wf-eat-iname{font-family:${MOCK.serif};font-size:14.5px;color:#5c5546;flex-shrink:0}
-.wf-eat-idots{flex:1;border-bottom:1px dotted rgba(107,99,85,.45);transform:translateY(-3px)}
-.wf-eat-in{font-family:${MOCK.serif};font-style:italic;font-size:13px;color:#9a8a60;font-variant-numeric:tabular-nums}
-.wf-eat-index a:hover .wf-eat-iname{color:${MOCK.coralDeep}}
-.wf-eat-index a:hover .wf-eat-in{color:${MOCK.coral}}
+.wf-eat-iname{font-family:${MOCK.serif};font-size:14.5px;color:#E2E8F0}
+.wf-eat-idots{flex:1;border-bottom:1px dotted rgba(255,255,255,.3);transform:translateY(-3px)}
+.wf-eat-in{font-family:${MOCK.serif};font-style:italic;font-size:13px;color:#CBD5E1;font-variant-numeric:tabular-nums}
+.wf-eat-index a:hover .wf-eat-iname,.wf-eat-index a:hover .wf-eat-in{color:#FCA572}
 .wf-eat-index a:focus-visible{outline:2px solid ${MOCK.coral};outline-offset:2px}
 
-/* The trust line is the card's footer. The mock's treatment (13px, gold dot,
-   hairline above) differs from the shared template's 10.5px SVG lockup — the mock
-   wins, scoped here so /best-beaches keeps its own. */
-.wf-eat-premium-footer{display:block;margin-top:22px;padding-top:0}
-.wf-eat-premium-trust{
-  border-top:1px solid ${MOCK.line};padding-top:16px;
-  color:${MOCK.muted};font-size:13px;line-height:1.5;
-}
-.wf-eat-premium-trust svg{color:${MOCK.gold};flex:none}
+.wf-eat-premium-footer{display:block}
+.wf-eat-premium-trust{margin-top:12px}
 
 .wf-eat-note{font-size:13px;color:${C.muted};line-height:1.55;margin:22px 0 0}
 
@@ -326,21 +309,9 @@ export default async function EatPage({ params }) {
         prefix="wf-eat-premium"
         backHref="/"
         backLabel="Wayfind"
-        heroImg="/cards/food-choices-adobestock-301125732.jpeg"
-        imageKicker="The Wayfind table edition"
-        imageTitle="Deciding what to eat is the hard part."
-        toplineLeft="Pick your mood"
-        toplineRight={meta.near}
         headlineId="wf-eat-title"
         headline={<>What to Eat Near {meta.near}</>}
-        dekLead="Pick a kind of food. We already did the ranking."
         dekBody="Every option below is somewhere near you that we hold real reviews for — not a search we ran on your behalf. Choose the food, and the shortlist is already built."
-        // The stat grid is deliberately EMPTY: the chooser below replaces it, and
-        // the template renders nothing when picks are empty.
-        quickPicks={[]}
-        // The chooser rides in actionSlot, which the template places inside the
-        // cream panel directly above the trust line — so the card becomes the whole
-        // decision surface without the shared template changing at all.
         actionSlot={
           <>
             {unavailable ? null : <CuisineMenu chips={menuChips} metro={params.metro} />}
@@ -357,20 +328,8 @@ export default async function EatPage({ params }) {
         ]}
       />
 
-      {/* The money surface sits DIRECTLY under the hero and OUTSIDE the 680px
-          reading column — this is the highest position available without
-          restructuring the shared editorial template, which /best-beaches also
-          renders. On a phone the hero collapses to a 280px image plus its text
-          panel, so whether this clears the fold is a real-device question, not
-          one a resized desktop window can answer. It renders nothing at all when
-          there are no real tours: an empty "tours near you" frame costs trust and
-          would still measure as a viewed surface. */}
       <FoodTourRail offers={foodTours} metro={params.metro} />
 
-      {/* The below-card chip section is GONE — it was the same chooser a second
-          time, in a second visual language. What remains here is only the state
-          copy, which has no home inside the card because the card is not rendered
-          as a chooser when there is nothing to choose. */}
       {unavailable || (!full.length && !thin.length) ? (
         <div style={{ maxWidth: 680, margin: "0 auto", padding: "18px 20px 60px" }}>
           {unavailable ? (

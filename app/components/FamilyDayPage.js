@@ -128,7 +128,6 @@ export function FamilyEventCard({ event }) {
   return <RailCard
     photo={event.image || null}
     title={event.name}
-    eyebrow="Family event"
     facts={[event.whenFact, event.venue, distance, event.price].filter(Boolean)}
     href={href}
     ariaLabel={`Open ${event.name}`}
@@ -425,16 +424,8 @@ export default function FamilyDayPage({ embedded = false, center = null, city = 
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
-      eyebrow="Memories for life"
       titleTop="Family day, solved"
       subtitle={loc.city ? `${FAMILY_DAY_RAILS.length} ways to plan a family day around ${loc.city}, ranked from real place evidence.` : `${FAMILY_DAY_RAILS.length} ways to plan a family day, ranked from real place evidence.`}
-      heroImg="/cards/family-day-solved-v2.webp"
-      heroPresentation="poster"
-      heroBackground="#075cb4"
-      location={loc.city || undefined}
-      imageKicker="THE WAYFIND FAMILY EDITION"
-      imageTitle="A day everyone wants to repeat."
-      dekLead="Start with what works for your family."
       actionSlot={<button type="button" onClick={share} className="wf-family-share">{copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span></button>}
     >{content}</RankedExperiencePage>
   );

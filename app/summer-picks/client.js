@@ -83,15 +83,9 @@ export default function SummerPicksClient() {
     ? withSummerSportsRail(rails || [], sports, { pending: eventSurface.pending, failed: eventSurface.failed })
     : null;
   return <RankedExperiencePage
-    eyebrow="WAYFIND SUMMER PICKS"
     titleTop="Your best"
     titleBottom="Florida summer"
     subtitle={`Ranked ways to handle heat, rain, school break and vacation mode around ${headingCity}. Real place photos, current Wayfind inventory, verified events and bookable activities only.`}
-    heroImg="/cards/best-summer-ever.jpg"
-    location={headingCity}
-    imageKicker="BEST SUMMER EVER"
-    imageTitle="Water first. Rain plan ready. Every card earns the stop."
-    dekLead="Pick the summer need."
     trustLines={["Places rank on evidence, not payment."]}
     topLeft={<a href="/" style={{ color: "#F97316", textDecoration: "none", fontWeight: 800 }}>← Wayfind</a>}
     // The share keeps this page's own ?city / ?lat / ?lng, so the recipient

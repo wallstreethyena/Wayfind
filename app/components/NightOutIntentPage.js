@@ -82,9 +82,7 @@ export default function NightOutIntentPage() {
 
   return <RankedExperiencePage
     topLeft={<BackControl fallback="/" variant="editorial" />}
-    eyebrow={header.eyebrow} titleTop={header.title} subtitle={header.deck}
-    heroImg={def.art} location={loc.city} imageKicker={header.imageKicker}
-    imageTitle={header.imageTitle} dekLead={header.dekLead}
+    titleTop={header.title} subtitle={header.deck}
     actionSlot={<button onClick={share} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, padding: "10px 20px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: def.accent, color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer", whiteSpace: "nowrap" }}>
       {copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span>
     </button>}
