@@ -19,6 +19,7 @@ import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
 import { siteTodayStr } from "../lib/siteTime";
 import { rewardForEvent } from "../lib/heartRewards.js";
+import useSavedPlaceCopy, { loadSavedPlaceCopies, matchesSavedSummaryLead, savedPlaceCopyId } from "./components/useSavedPlaceCopy.js";
 import { useSiteToday } from "../lib/siteDayClock.js";
 import { activeSeasonalMark } from "../lib/seasonalBrand";
 import { lunchRevealCookieValue, lunchRevealCount, lunchRevealLimit } from "../lib/lunchReveal";
@@ -126,7 +127,8 @@ import * as Fam from "../lib/family";
 import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
 import { usePlaceProduct } from "../lib/placeProduct";
-import { placeProductCode } from "../lib/placeProductHref";
+import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
+import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
 import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
 // effects — the rail uses owned artwork and the place cards carry their own
@@ -7260,27 +7262,28 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (Object.keys(map).length) setOffers((prev) => ({ ...prev, ...map }));
     } catch (e) {}
   }
-  const blurbsInFlight = useRef(new Set());
-  // Ids /api/known-for was already asked about (or is being asked right now) — the
-  // dedupe for fetchKnownFor, so the sorted-slice effect never re-requests an id.
-  const knownForAsked = useRef(new Set());
-  // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS (see loadBlurbs). Fails soft: on any
-  // failure the ids are released for a retry and the existing line stays.
-  async function fetchKnownFor(allIds) {
-    const ids = (allIds || []).filter((id) => id && !knownForAsked.current.has(id)).slice(0, 40);
-    if (!ids.length) return;
-    ids.forEach((id) => knownForAsked.current.add(id));
-    try {
-      const kr = await fetch("/api/known-for", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids }),
-      });
-      const kd = await kr.json();
-      if (kd && kd.lines && typeof kd.lines === "object" && Object.keys(kd.lines).length) {
-        setBlurbs((prev) => ({ ...prev, ...kd.lines }));
-        try { setCachedLines(kd.lines); } catch (e) {}
-      }
-    } catch (e) { ids.forEach((id) => knownForAsked.current.delete(id)); }
+  const knownForAsked = useRef(new Map());
+  async function fetchKnownFor(places) {
+    const batch = places.filter((p) => p?.id && knownForAsked.current.get(p.id) !== savedPlaceCopyId(p)).slice(0, 40);
+    if (!batch.length) return;
+    batch.forEach((p) => knownForAsked.current.set(p.id, savedPlaceCopyId(p)));
+    const saved = await loadSavedPlaceCopies(batch);
+    const lines = {}, summaries = {};
+    for (const p of batch) {
+      const id = p.id;
+      const copy = saved[id];
+      if (copy === undefined && knownForAsked.current.get(id) === savedPlaceCopyId(p)) knownForAsked.current.delete(id);
+      if (copy?.line) lines[id] = copy.line;
+      else if (copy?.summary) summaries[id] = copy.summary;
+    }
+    if (!Object.keys(lines).length && !Object.keys(summaries).length) return;
+    const cleaned = stripMdMap(summaries);
+    setBlurbs((prev) => {
+      const next = { ...prev, ...lines };
+      for (const id of Object.keys(cleaned)) if (!next[id]) next[id] = cleaned[id];
+      return next;
+    });
+    try { setCachedLines({ ...summaries, ...lines }); } catch (e) {}
   }
   async function loadBlurbs(list) {
     loadOffers(list);
@@ -7298,62 +7301,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // MERGE, never replace — six sections share this map, and a late caller
     // used to wipe every other section's lines mid-screen.
     setBlurbs((prev) => ({ ...prev, ...seeded }));
-    // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS. wf_editorial holds researched
-    // copy about THIS place — what it is known for, what a regular would order,
-    // what a local would tell you. That is what a row should say. The generated
-    // blurb stays only as the fallback for places we hold no editorial on.
-    //
-    // Runs for the WHOLE list rather than the 3 the blurb path fetches: it is
-    // one query against our own table, so there is no reason to ration it, and
-    // rationing is exactly what left most rows reading generically.
-    //
-    // Fails soft on purpose — if the lookup degrades the existing line stays. A
-    // card must never LOSE text it already had because a lookup blinked.
-    fetchKnownFor(list.map((p) => p.id).filter(Boolean).slice(0, 40));
-    // 2. cacheOnly CARD_SUMMARY for the same id set as known-for (up to 40),
-    //    not just the top 3. Food > Cafés rank 4+ with a 30-day hook were blank
-    //    while a neighbor with wf_editorial showed copy — that hides a sourced
-    //    hook, it is not the empty-slot law. cacheOnly never generates, so this
-    //    path does not pay Places details or invent a sentence. Known-for still
-    //    wins: we only fill ids that do not already have a line.
-    const need = list.filter((p) => p && p.id && !seeded[p.id] && !blurbsInFlight.current.has(p.id)).slice(0, 40);
-    if (!need.length) return;
-    need.forEach((p) => blurbsInFlight.current.add(p.id));
-    try {
-      // /api/blurbs slices `places` to 20 before the cache read. Chunk so the
-      // tail of a café list is not silently dropped.
-      const BLURB_BATCH = 20;
-      for (let i = 0; i < need.length; i += BLURB_BATCH) {
-        const batch = need.slice(i, i + BLURB_BATCH);
-        try {
-          const res = await fetch("/api/blurbs", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            // v6.63 cacheOnly: RENDER PATH. Reads the shared 30-day pool only —
-            // a cold area falls back to no line rather than generating while
-            // the user waits. check-no-llm-in-render-path walks every client
-            // caller for this flag.
-            body: JSON.stringify({
-              cacheOnly: true,
-              city: locName,
-              places: batch.map((p) => ({ id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews })),
-            }),
-          });
-          const data = await res.json();
-          if (data && data.blurbs && typeof data.blurbs === "object") {
-            const cleaned = stripMdMap(data.blurbs);
-            setBlurbs((prev) => {
-              const next = { ...prev };
-              for (const id of Object.keys(cleaned)) {
-                if (!next[id] && cleaned[id]) next[id] = cleaned[id];
-              }
-              return next;
-            });
-            try { setCachedLines(data.blurbs); } catch (e) {}
-          }
-        } catch {}
-      }
-    } finally { need.forEach((p) => blurbsInFlight.current.delete(p.id)); }
+    // The shared reader batches researched copy and cached summaries by place.
+    return fetchKnownFor(list);
   }
   async function loadInsight(p, extra) {
     const detailRequest = detailOpenRequestRef.current;
@@ -10393,8 +10342,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // 2026-10-06 (richer cards): ask /api/known-for for the cards the user can actually
   // SEE first. loadBlurbs only ever requested the first 40 ids of the UNSORTED fetch
   // order, so the top-ranked rows often got no why line. Keyed on the sorted ids.
-  const _viewTopIds = view.slice(0, 40).map((p) => p.id).join(",");
-  useEffect(() => { if (_viewTopIds) fetchKnownFor(_viewTopIds.split(",")); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const _viewTopIds = view.slice(0, 40).map((p) => [p.id, savedPlaceCopyId(p)].join(":")).join(",");
+  useEffect(() => { if (_viewTopIds) fetchKnownFor(view.slice(0, 40)); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
   // Consolidate the FULL ranked pool before selecting the hero. Doing this
   // after removing the hero stranded its children as peer recommendations:
   // SeaWorld could become the hero while Bayside Stadium survived below as if
@@ -12910,7 +12859,8 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
 // (gated on Aff.isTicketyPlace so it only appears on ticketed venues, never free
 // parks/beaches). The /go route still upgrades to the exact product at click time when
 // one clears the geo-gated resolver; otherwise it's an honest Viator search.
-function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched }) {
+function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched, savedStopDetails, savedStopNote }) {
+  const savedCopy = useSavedPlaceCopy(p);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // v6.86: vision-scored, people-free card photo — must run BEFORE the
   // cardComplete early return below (rules of hooks: this hook must run on
@@ -12965,7 +12915,9 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const cardProduct = usePlaceProduct(p && p.id);
   // Reservation entry (lib/reserveCapability.js): restaurants and bars only; a verified Viator product keeps the card's one money action.
   const reserveEntry = useReserveEntry(p);
-  const ReserveSlot = reserveEntry && !(cardProduct && cardProduct.url) ? reserveEntry.Slot : null;
+  const hotelAction = Aff.hotelGoUrl(p, city);
+  const verifiedProductCode = bookablePlaceProductCode(p, cardProduct);
+  const ReserveSlot = reserveEntry && !isTrueLodging(p) && !verifiedProductCode ? reserveEntry.Slot : null;
   const tapIntent = useCardTapIntent();
   // THE GATE COMES LAST. Every hook above runs on every render; `cardComplete`
   // reads p.photo, which the heal effect above writes, so this gate genuinely
@@ -13046,8 +12998,10 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // validated CARD_SUMMARY. Same order the ranked rows use — researched copy
   // beats generated copy, and both lose to a human. When none exists the slot
   // renders NOTHING, which is the law.
-  const knownForHook = !curatedHook && typeof line === "string" ? editorialLine(line, p.name) : "";
-  const aiSummary = !curatedHook && !knownForHook && line && typeof line === "object" && line.card_line_1 && line.card_line_2 ? line : null;
+  const suppliedHook = typeof line === "string" && !matchesSavedSummaryLead(line, p.name, savedCopy?.summary) ? editorialLine(line, p.name) : "";
+  const knownForHook = !curatedHook && (savedCopy?.line || suppliedHook);
+  const summary = line?.card_line_1 && line.card_line_2 ? line : savedCopy?.summary;
+  const aiSummary = !curatedHook && !knownForHook ? summary : null;
   const offer = OFFERS[p.id];
   // v6.27 GLOBAL RULE: the Wayfind Score (Bayesian, 0–10) is THE headline number
   // on every card. Invalid/missing wfScore -> null -> no badge (never a fake 0);
@@ -13093,7 +13047,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     ? { rank: cardRank, label: "Wayfind curator's pick", curator: true }
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary) ? " is-no-take" : ""}${ReserveSlot || (cardProduct && cardProduct.url) ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
@@ -13218,7 +13172,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               <div>{aiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{aiSummary.card_line_2}</div>
             </div>
-          ) : null}
+          ) : savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
           {/* v6.90 — owner: "the button on the main menu look off, the share
               button is way off to the side... can we make sure these cards
               are the same everywhere, I like image 1 [the sheet cards]."
@@ -13241,14 +13195,20 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               shared .wf-place-card-cta slot ABOVE .wf-place-card-actions (same
               position as EventStayCards and ReserveSlot) so it never gets
               clipped below the fixed 268px card edge. */}
+          {savedStopDetails?.length > 0 && <div className="wf-saved-stop-details">{savedStopDetails.join(" · ")}</div>}
+          {savedStopNote}
           {isTrueLodging(p) ? (
             <div className="wf-place-card-cta" style={{ pointerEvents: "auto" }} onClick={(e) => e.stopPropagation()}>
-              <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} />
+              {hotelAction ? <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} /> : null}
             </div>
           ) : null}
           {!isTrueLodging(p) && ReserveSlot ? <ReserveSlot place={p} surface="browse_card" lane={reserveEntry.lane} /> : null}
+          {!hotelAction && !ReserveSlot && !verifiedProductCode ? (
+            <PlaceCardDetailAction place={p} onOpen={onDetail} />
+          ) : null}
           <div className="wf-place-card-actions wf-sheet-card-actions" style={{ pointerEvents: "auto" }}>
             {cardProduct && cardProduct.url && placeProductCode(cardProduct.url) && (
+              !hotelAction && verifiedProductCode &&
               <ViatorCommerceLink
                 className="wf-place-card-book"
                 // Partner deep-link audit (2026-11-25): t={p} carried no product
@@ -13259,6 +13219,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 exactProductUrl={cardProduct.url}
                 city={city}
                 surface="place_card"
+                contentId={p.id}
                 rank={rank}
                 onClick={(e) => { e.stopPropagation(); try { logEventAnon("tickets_out", p, { src: "place_card" }); } catch (er) {} }}
               >{/* v8.23 (owner, on Robinson Preserve: "not sure why robinson

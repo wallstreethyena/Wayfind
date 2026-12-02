@@ -352,6 +352,8 @@ function extractCardView(place) {
         { id: OWENS_ID, name: "Dry Dock Waterfront Grill", category: "food" },
       ],
     }),
+    ReturnToWayfind: placeholder,
+    PlacePageTake: placeholder,
     PlacePageBookLink: placeholder,
     PlaceParkingMap: placeholder,
     placeLocalBusinessLd: () => ({ "@context": "https://schema.org", "@type": "LocalBusiness" }),

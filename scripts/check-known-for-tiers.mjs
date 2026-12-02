@@ -47,6 +47,8 @@
 // and they say so; the visual distinction is EXECUTED against the real shipped
 // stylesheet, because "the two tiers look different" is a fact about CSS and
 // can be measured rather than asserted.
+import assert from "node:assert/strict";
+import { storedPlaceFact } from "../lib/storedPlaceFact.js";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,8 +67,8 @@ const strip = (src) => src
   const inventory = strip(readFileSync(join(ROOT, "lib/inventoryCardCopy.js"), "utf8"));
   ok(route.includes("inventoryCardCopy(stillSilent, url, anon)") && inventory.includes("place_id,editorial,name") && inventory.includes("/rest/v1/wf_inventory?select="),
     "weaker check (source): /api/known-for reads wf_inventory.editorial — the table 2,253 unreachable lines were sitting in (this route is a server handler node cannot invoke here)");
-  ok(/editorial\.not\.is\.null/.test(inventory),
-    "…and asks only for rows that HAVE one, rather than fetching the table and filtering in memory");
+  ok(inventory.includes("&place_id=in.(") && inventory.includes("storedPlaceFact(row)"),
+    "…and reads only requested identities for saved copy and the verified fact fallback");
 
   // PRECEDENCE, which is the whole safety property. `{ ...inv, ...researched }`
   // spreads the descriptive tier FIRST so a researched line overwrites it.
@@ -91,9 +93,9 @@ const strip = (src) => src
 // ── 2. THE HOOK CARRIES IT WITHOUT CHANGING SHAPE ───────────────────────────
 {
   const hook = strip(readFileSync(join(ROOT, "app/components/useEditorialHooks.js"), "utf8"));
-  ok(/Object\.defineProperty\(hooks, "tiers", \{ value: tiers, enumerable: false/.test(hook),
+  ok(/Object\.defineProperty\(copy\.lines, "tiers", \{ value: copy\.tiers, enumerable: false/.test(hook),
     "weaker check (source): the tiers ride on a NON-ENUMERABLE property, so `hooks[id]` and Object.keys(hooks) are byte-identical for the six surfaces that do not care");
-  ok(/nextTier\[id\] = "known"/.test(hook),
+  ok(/tiers\[id\] = entry\.line \? entry\.tier : "known"/.test(hook),
     "the validated pool summary is tiered as descriptive too — it is a generated line, not a Wayfind read, and treating it as one would be the same error in a second place");
 }
 
@@ -102,7 +104,7 @@ const strip = (src) => src
   const card = strip(readFileSync(join(ROOT, "app/components/IconicPlaceCard.js"), "utf8"));
   ok(/editorialTier = "wayfind"/.test(card),
     "IconicPlaceCard accepts the tier and DEFAULTS to wayfind — every existing caller keeps today's rendering exactly");
-  ok(/editorialTier === "known" \? " is-known-for" : ""/.test(card),
+  ok(card.includes("storedTake ? savedCopy.tier : editorialTier") && /takeTier === "known" \? " is-known-for" : ""/.test(card),
     "…and only the descriptive tier gets the quieter class");
 
   const rail = strip(readFileSync(join(ROOT, "app/components/DaypartRail.js"), "utf8"));
@@ -132,6 +134,95 @@ const strip = (src) => src
   const base = WF_PLACE_CARD_CSS.match(/\.wf-place-card-take\{([^}]*)\}/);
   ok(!!base && /border-left:2px solid rgba\(249,115,22/.test(base[1]),
     "positive control: the WAYFIND tier still wears the orange accent bar (if this ever goes, the two tiers are identical and this file is asserting nothing)");
+}
+
+
+{
+  const eligible = { status: "OPERATIONAL", needs_review: false, excluded: false };
+  const fact = fields => storedPlaceFact({ ...eligible, ...fields });
+  assert.equal(fact({ official_address: "12 Beach Rd, Miami, FL", postal_city: "Miami" }), "Address · 12 Beach Rd, Miami, FL");
+  assert.equal(fact({ official_address: "Miami, FL 33127", postal_city: "Miami", locality: "Little River" }), "Postal city · Miami");
+  assert.equal(fact({ locality: "Southchase", county: "Orange" }), "Location · Southchase");
+  assert.equal(fact({ county: "Greater London" }), "Area · Greater London");
+  assert.equal(fact({ primary_type: "coffee_shop", metro: "tampa" }), "Place type · coffee shop");
+  for (const fields of [
+    { metro: "tampa" },
+    { locality: "manatee-sarasota", postal_city: "FL", county: "Unknown", primary_type: "point_of_interest" },
+    { county: "N/A", primary_type: "other" },
+    { locality: "Tampa", excluded: true },
+    { county: "Manatee", needs_review: true },
+    { postal_city: "Miami", needs_review: null },
+    { primary_type: "restaurant", status: "CLOSED_PERMANENTLY" },
+  ]) assert.equal(fact(fields), "");
+}
+
+// Exercise the public POST with only stored-data fixtures. Each upstream call
+// must use a deadline and an allowed read endpoint. A generator cannot run.
+{
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.invalid";
+  process.env.SUPABASE_URL = "https://fixture.invalid";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-fixture-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-fixture-key";
+  const { POST } = await loadComponent(join(ROOT, "app/api/known-for/route.js"), ROOT);
+  const originalFetch = globalThis.fetch;
+  const description = "A neighborhood bakery serving stone-ground rye loaves and morning pastries.";
+  const summary = { card_line_1: "Counter seats overlook the bakery.", card_line_2: "Go early for a loaf of rye." };
+  const blocked = ["excluded", "review", "closed"];
+  const cacheReads = [];
+  const fleetLine = "A former post office serves smoked mullet beside the working fishing docks.";
+  let inventoryFails = false;
+  try {
+    globalThis.fetch = async (input, options) => {
+      const u = new URL(input);
+      assert.equal(u.origin, "https://fixture.invalid");
+      assert.ok(options.signal instanceof AbortSignal);
+      if (u.pathname.endsWith("/wf_editorial_servable")) return Response.json([
+        { place_id: "fleet", verified: true, hook: fleetLine },
+        { place_id: "unrequested", verified: true, hook: fleetLine },
+      ]);
+      if (u.pathname.endsWith("/wf_inventory")) {
+        assert.ok(!u.searchParams.get("place_id").includes('"fleet"'));
+        if (inventoryFails) return new Response(null, { status: 503 });
+        return Response.json([
+          { place_id: "legacy", editorial: description },
+          { place_id: "excluded", excluded: true, editorial: description },
+          { place_id: "review", needs_review: true, editorial: description },
+          { place_id: "closed", status: "CLOSED_TEMPORARILY", whyGo: description },
+          { place_id: "unrequested", editorial: description },
+        ]);
+      }
+      assert.equal(u.pathname, "/rest/v1/wf_places_cache");
+      const keys = u.searchParams.get("k");
+      cacheReads.push(keys);
+      return Response.json(["summary", "partial"].map(id => ({
+        k: "cardsum1|" + id, exp: new Date(Date.now() + 60000).toISOString(),
+        v: id === "partial" ? { card_line_1: "Incomplete." } : summary,
+      })));
+    };
+    const read = async (optIn) => (await POST(new Request("https://fixture.invalid/api/known-for", {
+      method: "POST", body: JSON.stringify({ ids: ["legacy", "fleet", ...blocked, "summary", "partial"], includeSavedSummary: optIn }),
+    }))).json();
+    const original = await read(false);
+    assert.deepEqual(original.lines, { legacy: description, fleet: fleetLine });
+    assert.equal(original.tiers.fleet, "wayfind");
+    assert.equal(original.tiers.legacy, "known");
+    assert.equal(original.summaries, undefined);
+    assert.equal(cacheReads.length, 0);
+    const withSummary = await read(true);
+    assert.deepEqual(withSummary.lines, original.lines);
+    assert.deepEqual(withSummary.summaries, { summary });
+    assert.equal(withSummary.found, 2);
+    assert.equal(cacheReads.length, 1);
+    for (const id of blocked) assert.ok(!cacheReads[0].includes("cardsum1|" + id));
+    inventoryFails = true;
+    const degraded = await read(true);
+    assert.equal(degraded.degraded, "inventory-503");
+    assert.deepEqual(degraded.summaries, {});
+    assert.equal(degraded.lines.fleet, fleetLine);
+    assert.equal(cacheReads.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 }
 
 console.log(`\ncheck-known-for-tiers: ${fail ? "FAIL" : "OK"} — ${pass} assertions; the wf_inventory rung is proven to sit BENEATH researched copy, to be asked only where nothing researched answered, and to render without Wayfind's accent bar — the last of those EXECUTED against the real shipped stylesheet rather than read from source.`);

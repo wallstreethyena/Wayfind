@@ -997,6 +997,8 @@ export default async function GuidePage({ params }) {
         .wf-guide-events a{justify-content:flex-start}
         .wf-guide-events a span{font-size:11px;color:#94a3b8}
         .wf-guide-events a strong{font-size:13px;line-height:1.3}
+        .wf-guide-events-all{margin:10px 0 0}
+        .wf-guide-events-all a{justify-content:center;font-weight:700;color:#fdba74;border-color:#f97316}
         @media(max-width:760px){.wf-guide-related.wf-guide-events>div{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-guide-events a{padding:8px 9px}}
         @media(max-width:760px){
           .wf-guide-quick>div,.wf-guide-related>div{grid-template-columns:1fr}
@@ -1319,11 +1321,12 @@ export default async function GuidePage({ params }) {
         </section>
       ) : null}
       <GuideStays slug={params.slug} />
-      {eventLinks.length ? (
+      {eventLinks.length || eventLinkCfg?.seeAll ? (
         <section className="wf-guide-related wf-guide-events" aria-labelledby="guide-events-title" data-wf-guide-event-links={eventLinks.length}>
           <h2 id="guide-events-title">{eventLinkCfg.heading}</h2>
           {eventLinkCfg.lede ? <p className="wf-guide-events-lede">{eventLinkCfg.lede}</p> : null}
-          <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div>
+          {eventLinks.length ? <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div> : null}
+          {eventLinkCfg.seeAll ? <p className="wf-guide-events-all"><a href={eventLinkCfg.seeAll.href} data-wf-guide-topic-link>{eventLinkCfg.seeAll.label}</a></p> : null}
         </section>
       ) : null}
       {contextLinks.length ? (

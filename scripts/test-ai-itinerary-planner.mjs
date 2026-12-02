@@ -2628,6 +2628,10 @@ const workingKey = seededCommit.tripKey;
     ok(result.status === 200 && result.json.mode === "empty_inventory" && !result.json.proposedPlan
       && /couldn't verify any options near Parrish tonight/i.test(result.json.reply) && /tomorrow/i.test(result.json.reply),
     "The real Santa route offers tomorrow when the remaining night in Parrish has no confirmed options");
+    const freshChat = await postPlanner({ voice: "santa", message: "What can we do tonight in Parrish?" }, "198.51.100.238");
+    ok(freshChat.json.outing?.city === "Parrish" && freshChat.json.mode === "empty_inventory"
+      && /tomorrow/i.test(freshChat.json.reply) && !freshChat.json.proposedPlan,
+      "A fresh chat recognizes the city before a question mark and offers tomorrow when tonight has no verified stops");
     // Send only the bounded transcript and the latest structured outing, like the sheet.
     let outing;
     const turns = [];

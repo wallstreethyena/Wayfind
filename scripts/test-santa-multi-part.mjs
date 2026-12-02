@@ -106,22 +106,23 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
   let ip = 0;
   const post = async (body) => { ip += 1; const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${ip}` }, body: JSON.stringify(body) })); return res.json(); };
 
-  const multi = await post({ message: EXAMPLE, voice: "santa", homeCity: "Lakewood Ranch, FL" });
-  ok(multi.ok && multi.mode === "recommend" && modelCalls === 0, `the example is answered as picks with zero model calls (got ${multi.mode || multi.code})`);
-  const groups = [...new Set((multi.picks || []).map((p) => p.group))];
-  eq(groups.length, 2, "two steps: " + JSON.stringify(groups));
-  ok(/^Cheap dinner spots$/.test(groups[0]) && /^Family friendly fun spots near /.test(groups[1]), "each step is titled: " + JSON.stringify(groups));
-  const dinner = multi.picks.filter((p) => p.group === groups[0]);
-  const fun = multi.picks.filter((p) => p.group === groups[1]);
-  ok(!dinner.some((p) => p.id === "lwr-steak"), "the $$$$ steakhouse is not a cheap dinner");
-  eq(dinner.slice(0, 2).map((p) => p.id).sort(), ["lwr-pizza", "lwr-tacos"], "the two cheap places in Lakewood Ranch lead: " + dinner.map((p) => p.name).join(", "));
-  ok(fun.length > 0 && fun.every((p) => ["lwr-bowl", "lwr-arcade"].includes(p.id)), "fun for kids picks: " + fun.map((p) => p.name).join(", "));
-  ok(groups[1].endsWith(dinner[0].name), "the fun step is near the first dinner pick");
-  ok(/^Here's your outing near Lakewood Ranch(?: for tonight)? in 2 steps: /.test(multi.reply) && /You said it's raining, so I leaned indoors/.test(multi.reply), multi.reply);
-
+  // All three route requests share a Florida evening with time left for both stops.
   const realNow = Date.now;
   Date.now = () => Date.parse("2026-12-01T22:00:00Z");
   try {
+    const multi = await post({ message: EXAMPLE, voice: "santa", homeCity: "Lakewood Ranch, FL" });
+    ok(multi.ok && multi.mode === "recommend" && modelCalls === 0, `the example is answered as picks with zero model calls (got ${multi.mode || multi.code})`);
+    const groups = [...new Set((multi.picks || []).map((p) => p.group))];
+    eq(groups.length, 2, "two steps: " + JSON.stringify(groups));
+    ok(/^Cheap dinner spots$/.test(groups[0]) && /^Family friendly fun spots near /.test(groups[1]), "each step is titled: " + JSON.stringify(groups));
+    const dinner = multi.picks.filter((p) => p.group === groups[0]);
+    const fun = multi.picks.filter((p) => p.group === groups[1]);
+    ok(!dinner.some((p) => p.id === "lwr-steak"), "the $$$$ steakhouse is not a cheap dinner");
+    eq(dinner.slice(0, 2).map((p) => p.id).sort(), ["lwr-pizza", "lwr-tacos"], "the two cheap places in Lakewood Ranch lead: " + dinner.map((p) => p.name).join(", "));
+    ok(fun.length > 0 && fun.every((p) => ["lwr-bowl", "lwr-arcade"].includes(p.id)), "fun for kids picks: " + fun.map((p) => p.name).join(", "));
+    ok(groups[1].endsWith(dinner[0].name), "the fun step is near the first dinner pick");
+    ok(/^Here's your outing near Lakewood Ranch(?: for tonight)? in 2 steps: /.test(multi.reply) && /You said it's raining, so I leaned indoors/.test(multi.reply), multi.reply);
+
     const dated = await post({
       message: "cheap dinner then something fun for kids near Lakewood Ranch on December 19, 2026",
       voice: "santa",
@@ -138,17 +139,17 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
     eq(submitted, "Plan my day 2026-12-19 in Lakewood Ranch around cheap dinner spots then family friendly fun spots", "the recommendation button submits the chosen day and both steps");
     ok(/Dec 19/.test(dated.reply) && !/open right now|It's Tuesday|70°/.test(dated.reply), "the answer shows the future date without making a current-hours or weather claim");
     eq(modelCalls, 0, "the dated recommendation uses zero paid model calls");
+
+    const quick = await post({ message: "Something to eat mear by that is quick bite", voice: "santa", homeCity: "Parrish, FL" });
+    ok(quick.ok && quick.mode === "recommend", `Gabe's quick bite ask gets picks (got ${quick.mode || quick.code})`);
+    const ids = (quick.picks || []).map((p) => p.id);
+    ok(ids.length === 3 && ids.every((id) => ["par-sub", "par-cafe", "par-taco"].includes(id)), "three close, quick, open places: " + quick.picks.map((p) => `${p.name} ${p.distanceMi} mi ${p.status}`).join("; "));
+    ok(!ids.includes("par-tide") && !ids.includes("par-idalia"), "never the 18 mile seafood room or the sit-down Italian room");
+    ok(/^Here are 3 quick bites near Parrish that are open now\./.test(quick.reply), quick.reply);
   } finally {
     Date.now = realNow;
+    globalThis.fetch = realFetch;
   }
-
-  const quick = await post({ message: "Something to eat mear by that is quick bite", voice: "santa", homeCity: "Parrish, FL" });
-  ok(quick.ok && quick.mode === "recommend", `Gabe's quick bite ask gets picks (got ${quick.mode || quick.code})`);
-  const ids = (quick.picks || []).map((p) => p.id);
-  ok(ids.length === 3 && ids.every((id) => ["par-sub", "par-cafe", "par-taco"].includes(id)), "three close, quick, open places: " + quick.picks.map((p) => `${p.name} ${p.distanceMi} mi ${p.status}`).join("; "));
-  ok(!ids.includes("par-tide") && !ids.includes("par-idalia"), "never the 18 mile seafood room or the sit-down Italian room");
-  ok(/^Here are 3 quick bites near Parrish that are open now\./.test(quick.reply), quick.reply);
-  globalThis.fetch = realFetch;
 }
 
 // ---- 5. wiring -------------------------------------------------------------------------------------------

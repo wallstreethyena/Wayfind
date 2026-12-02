@@ -5,12 +5,13 @@
 // manual itinerary capability, date picker contract, share flow, and auth gate.
 import { Component, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { C, Icon } from "../kit";
-import { openExternal } from "../../../lib/links";
+import { openExternal, safeUrl } from "../../../lib/links";
 import * as TripCore from "../../../lib/trips";
 import * as TripDays from "../../../lib/tripDays";
 import { measureItineraryShare, measureListShare } from "../../../lib/itineraryShare";
 import { railPhotoSrc } from "../../../lib/cardPhotoRequest";
 import SafeImg from "../SafeImg";
+import RailCard from "../RailCard";
 import { stopTravelRelationship } from "../../../lib/plannerGeo";
 import { executePlannerAction, executePlannerActionBatch } from "../../../lib/plannerActions";
 import { openWayfindPlanner } from "../../../lib/plannerCompanionBridge";
@@ -26,6 +27,36 @@ import { captureOrQueue } from "../../../lib/browserAnalytics.js";
 import dynamic from "next/dynamic";
 const PublishGuideButton = dynamic(() => import("../PublishGuideButton"), { ssr: false, loading: () => null });
 const Trips = { ...TripCore, ...TripDays };
+
+// Only the site's two event detail routes may take a saved stop outside the trip.
+function savedEventHref(place) {
+  if (place?.kind !== "event" && place?.itemType !== "event" && !place?._event) return null;
+  return [place.detailHref, place.href].find(href => typeof href === "string" &&
+    /^\/(?:florida-events\/[a-z0-9_-]+|events\/[a-z0-9_-]+\/[a-z0-9_-]+)$/i.test(href)) || null;
+}
+
+// Older saved event snapshots kept the photo but omitted its credit. Load the
+// existing gallery only for those local images and match the exact file.
+function SavedStopRailCard({ savedPlace, eventHref, ...card }) {
+  const photo = railPhotoSrc(savedPlace);
+  const [matched, setMatched] = useState(null);
+  const needsCredit = eventHref && !savedPlace.photoAttr && photo?.startsWith("/place-photos/");
+  useEffect(() => {
+    if (!needsCredit) return;
+    let current = true;
+    const slug = eventHref.split("/").pop();
+    import("../../../lib/christmasPlacePhotos.js").then(({ christmasStaticPhotos, eventRailPhotoCredit }) => {
+      const entry = christmasStaticPhotos(slug).find(item => item.src === photo);
+      const credit = eventRailPhotoCredit(entry);
+      if (current && credit) setMatched({ photo, eventHref, credit });
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [eventHref, photo, needsCredit]);
+  const credit = matched?.photo === photo && matched?.eventHref === eventHref ? matched.credit : null;
+  return <RailCard {...card} photo={photo || undefined} place={eventHref ? undefined : savedPlace}
+    href={eventHref || undefined} photoAttr={savedPlace.photoAttr || credit?.text?.replace(/^Photo: /, "")}
+    photoAttrHref={safeUrl(savedPlace.photoAttr ? savedPlace.photoAttrHref : credit?.href)} />;
+}
 
 function shortDayTabLabel(ymd) {
   const clean = Trips.normalizeStopDate(ymd);
@@ -1386,6 +1417,39 @@ export default function ItineraryScreen({ ctx }) {
                             const travelRel = nextStopInDay ? stopTravelRelationship(it, nextStopInDay) : null;
                             const stopNumber = i + 1;
                             const stopName = p.name || "stop";
+                            const details = [...new Set([
+                              p.venue !== p.name ? p.venue : "",
+                              p.type === "Place" ? "" : p.type,
+                              p.city || t.city,
+                              p.price,
+                            ].filter(Boolean))];
+                            const eventHref = savedEventHref(p);
+                            const trackStopOpen = () => {
+                              if (isPlannedStopItem(it)) {
+                                trackPlannerEvent(PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP,
+                                  { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length }, { logEvent });
+                              }
+                            };
+                            const openStop = () => {
+                              trackStopOpen();
+                              if (eventHref) window.location.assign(eventHref);
+                              else openDetail(p);
+                            };
+                            const savedStopNote = editing ? (
+                              <form className="wf-itin-note-editor" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
+                                event.preventDefault();
+                                if (!hasLocalTrip && !requireAuth("Sign up free to jot trip notes that travel with you.")) return;
+                                const note = String(new FormData(event.currentTarget).get("note") || "").trim();
+                                setTrips((prev) => Trips.setNote(prev, t.key, stopKey, note));
+                                setTripNoteEdit(null);
+                              }}>
+                                <textarea autoFocus name="note" defaultValue={it.note} id={"note_" + stopKey} aria-label={`Note for ${stopName}`} placeholder="Reservation time, what to order, who to ask for…" className="wf-itin-input wf-itin-textarea" />
+                                <div className="wf-itin-inline-actions">
+                                  <button type="submit" className="wf-itin-pill wf-itin-pill-primary">Save note</button>
+                                  <button type="button" className="wf-itin-pill" onClick={() => setTripNoteEdit(null)}>Cancel</button>
+                                </div>
+                              </form>
+                            ) : it.note ? <p className="wf-itin-note" onClick={(event) => event.stopPropagation()}>{it.note}</p> : null;
 
                             return (
                               <li key={stopKey} data-wf-stop-id={stopKey} className={"wf-itin-stop" + (it.visited ? " is-visited" : "")}>
@@ -1409,85 +1473,40 @@ export default function ItineraryScreen({ ctx }) {
                                       </span>
                                     ) : null}
                                   </div>
-                                  <div className="wf-itin-card">
-                                    <StopBoundary name={p.name}>
-                                      <PlaceCard
-                                        p={p}
-                                        saved={isSaved(p.id)}
-                                        liked={!!liked[p.id]}
-                                        disliked={!!disliked[p.id]}
-                                        onDetail={() => {
-                                          if (isPlannedStopItem(it)) {
-                                            trackPlannerEvent(
-                                              PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP,
-                                              { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length },
-                                              { logEvent }
-                                            );
-                                          }
-                                          openDetail(p);
-                                        }}
-                                        onSave={() => quickSaveFavorite(p)}
-                                        onLike={(e) => toggleLike(e, p)}
-                                        onDislike={(e) => toggleDislike(e, p)}
-                                        onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }}
-                                        line={blurbs[p.id]}
-                                        onBadge={openExperience}
-                                        onCuisineTap={openCuisine}
-                                      />
-                                      {typeof window !== "undefined" && !cardComplete(p) && !searchEditorialCard(p) && (
-                                        <div
-                                          data-wf-unscored-stop-card={p.id}
-                                          className="wf-itin-mini"
-                                          onClick={() => {
-                                            if (isPlannedStopItem(it)) {
-                                              trackPlannerEvent(
-                                                PLANNER_EVENTS.HIGH_INTENT_FROM_PLANNED_STOP,
-                                                { action_kind: "detail_open", city: t.city || "", saved_stop_count: items.length },
-                                                { logEvent }
-                                              );
-                                            }
-                                            openDetail(p);
-                                          }}
-                                          role="button"
-                                          tabIndex={0}
-                                          onKeyDown={(e) => {
-                                            if (e.key === "Enter" || e.key === " ") {
-                                              e.preventDefault();
-                                              openDetail(p);
-                                            }
-                                          }}
-                                        >
-                                          <div className="wf-itin-mini-photo">
-                                            <SafeImg
-                                              src={railPhotoSrc(p) || ""}
-                                              alt=""
-                                              compact
-                                              category={p.type}
-                                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                            />
-                                          </div>
-                                          <div style={{ padding: "12px 14px 14px" }}>
-                                            <div style={{ fontSize: 16.5, fontWeight: 800, color: C.text, lineHeight: 1.3 }}>
-                                              {p.name || "Saved stop"}
-                                            </div>
-                                            <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>
-                                              {[p.type, p.price, p.address || p.city].filter(Boolean).join(" · ")}
-                                            </div>
-                                          </div>
-                                        </div>
+                                  <div className="wf-itin-card wf-place-card-list wf-saved-itinerary-card">
+                                    <StopBoundary name={p.name} savedStopNote={savedStopNote}>
+                                      {!eventHref && (cardComplete(p) || searchEditorialCard(p)) ? (
+                                        <PlaceCard
+                                          p={p}
+                                          saved={isSaved(p.id)}
+                                          liked={!!liked[p.id]}
+                                          disliked={!!disliked[p.id]}
+                                          onDetail={openStop}
+                                          savedStopNote={savedStopNote}
+                                          savedStopDetails={details}
+                                          onSave={() => quickSaveFavorite(p)}
+                                          onLike={(e) => toggleLike(e, p)}
+                                          onDislike={(e) => toggleDislike(e, p)}
+                                          onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }}
+                                          line={blurbs[p.id]}
+                                          onBadge={openExperience}
+                                          onCuisineTap={openCuisine}
+                                        />
+                                      ) : (
+                                        <SavedStopRailCard
+                                          savedPlace={p}
+                                          eventHref={eventHref}
+                                          title={stopName}
+                                          facts={details}
+                                          titleAction={eventHref ? <a className="wf-saved-stop-link" href={eventHref} aria-label={`Open ${stopName}`} onClick={trackStopOpen}>{stopName}</a> : null}
+                                          ariaLabel={`Open ${stopName}`}
+                                          separateActions
+                                          onOpen={openStop}
+                                          savedStopNote={savedStopNote}
+                                        />
                                       )}
                                     </StopBoundary>
                                   </div>
-                                  {it.note && !editing && <div className="wf-itin-note">{it.note}</div>}
-                                  {editing && (
-                                    <div className="wf-itin-panel wf-itin-inline">
-                                      <textarea autoFocus defaultValue={it.note} id={"note_" + stopKey} aria-label={`Note for ${stopName}`} placeholder="Reservation time, what to order, who to ask for…" className="wf-itin-input wf-itin-textarea" />
-                                      <div className="wf-itin-inline-actions">
-                                        <button type="button" className="wf-itin-pill wf-itin-pill-primary" onClick={() => { if (!hasLocalTrip && !requireAuth("Sign up free to jot trip notes that travel with you.")) return; const el = document.getElementById("note_" + stopKey); const v = el ? el.value : ""; setTrips((prev) => Trips.setNote(prev, t.key, stopKey, (v || "").trim())); setTripNoteEdit(null); }}>Save note</button>
-                                        <button type="button" className="wf-itin-pill" onClick={() => setTripNoteEdit(null)}>Cancel</button>
-                                      </div>
-                                    </div>
-                                  )}
                                   {moving && (
                                     <div className="wf-itin-panel wf-itin-inline">
                                       <div className="wf-itin-inline-label">Move {stopName} to another trip</div>
@@ -1867,6 +1886,7 @@ class StopBoundary extends Component {
         <div className="wf-itin-panel" data-wf-stop-fallback="1" style={{ padding: "14px 16px" }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{this.props.name || "This stop"}</div>
           <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>The details for this stop could not load. Your plan is safe.</div>
+          {this.props.savedStopNote}
         </div>
       );
     }
@@ -1942,9 +1962,9 @@ const ITIN_CSS = `
 .wf-itin-stop.is-visited .wf-itin-card{opacity:.6}
 .wf-itin-card .wf-place-card{margin:0}
 .wf-itin-card .wf-place-card-save,.wf-itin-card .wf-place-card-like,.wf-itin-card .wf-place-card-dislike,.wf-itin-card .wf-place-card-share{display:none!important}
-.wf-itin-mini{overflow:hidden;border-radius:20px;background:var(--it-card);border:1px solid rgba(159,177,203,.25);cursor:pointer;box-shadow:0 14px 36px rgba(0,0,0,.27)}
-.wf-itin-mini-photo{width:100%;height:184px;overflow:hidden;background:#111824}
-.wf-itin-note{margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(159,177,203,.14);font-size:14px;line-height:1.5;color:var(--it-soft)}
+.wf-itin-note{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--it-line);color:var(--it-soft);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto}
+.wf-itin-note-editor{display:grid;gap:8px;min-width:0;pointer-events:auto}
+.wf-itin-note-editor .wf-itin-textarea{resize:vertical;min-width:0}
 .wf-itin-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
 .wf-itin-date{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--it-line);background:rgba(255,255,255,.02);color:var(--it-faint);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wf-itin-date span{overflow:hidden;text-overflow:ellipsis}
