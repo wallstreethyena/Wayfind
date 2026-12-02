@@ -1,4 +1,9 @@
-// Verify the Gainesville and Kissimmee parade schedules, maps and public detail pages.
+// Verify the holiday parade schedules, maps, legacy routes and visitor notices.
+import { fileURLToPath } from "node:url";
+import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
+import nextConfig from "../next.config.js";
+import { loadComponent } from "./lib/jsxLoad.mjs";
 import { christmasBrowseListings } from "../lib/christmasBrowse.js";
 import { browseTicketFields } from "../lib/christmasTickets.js";
 import { christmasTopicCards, christmasTopicRows, christmasTopicMap } from "../lib/christmasTopicPages.js";
@@ -76,6 +81,60 @@ const listings = christmasBrowseListings([], today);
   const lightingMarkup = eventJsonLd(lighting);
   ok(/November 28.*6:30 to 9:30 PM ET.*7:45 PM/.test(lighting.insider_tip) && lighting.source_url.endsWith("/Tree-Lighting-Ceremony") && lightingMarkup?.url.endsWith("/" + lightsId) && lightingMarkup.startDate === "2026-11-28" && lightingMarkup.endDate === "2027-01-06", "Kissimmee's lights page keeps its November ceremony details and date-only season interval");
   ok(!retiredChristmasEventTarget(lightsId) && !retiredChristmasEventTarget(paradeId), "each Kissimmee URL remains its own canonical event");
+}
+
+// The Gulf-side fireworks cruise and the retired boat parade have no December 4
+// program. Only the independently confirmed street parade is a recommendation.
+{
+  const cruise = "pensacola-beach-fireworks-cruise-2026";
+  const canceled = "pensacola-beach-lighted-boat-parade-2026";
+  const santa = "pensacola-beach-surfin-santa-parade-2026";
+  const path = (slug) => "/florida-events/" + slug;
+  const affected = new Set([cruise, canceled, santa]);
+  const date = "2026-12-02";
+  const hub = christmasBrowseListings([], date);
+  const parades = christmasTopicCards(hub, "parades", date);
+  for (const [name, cards] of [["Christmas hub", hub], ["parade collection", parades], ["parade map", christmasTopicMap(parades, date).points]]) {
+    const local = cards.filter((card) => affected.has(card.id));
+    ok(local.length === 1 && local[0].id === santa, name + " keeps one Surfin’ Santa and neither unsupported water event");
+  }
+  const santaSchema = eventJsonLd(christmasEventPageRow(null, santa));
+  ok(santaSchema?.startDate === "2026-12-06T14:00:00-06:00" && santaSchema.offers?.price === "0", "Surfin’ Santa remains free at 2 PM Central on December 6");
+  ok(christmasEventPageRow(null, cruise) === null && christmasEventPageRow(null, canceled) === null, "neither unsupported research row supplies an event or calendar reminder");
+
+  const redirects = await nextConfig.redirects();
+  const previous = redirects.filter((rule) => rule.source === path(canceled));
+  ok(previous.length === 1 && previous[0].destination === "/christmas-in-florida/parades", "old parade bookmarks redirect to the statewide parade collection");
+  ok(!redirects.some((rule) => rule.source === path(cruise)), "the cruise retains its own verification URL");
+
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const page = await loadComponent(root + "app" + path(cruise) + "/page.js", root);
+  const doc = new JSDOM(renderToStaticMarkup(await page.default())).window.document;
+  const warning = doc.querySelector("main").textContent;
+  ok(new URL(page.metadata.alternates.canonical).pathname === path(cruise), "the cruise notice is self-canonical");
+  ok(/November 27, 2026/i.test(warning) && /December 4/i.test(warning) && /no sailing|not confirmed|no confirmed/i.test(warning), "the notice distinguishes the operator date from the unconfirmed December listing");
+  ok(/parade.{0,65}party.{0,40}2027/i.test(warning), "the notice explains when the boat parade and children's party return");
+  ok(!/6:30\s*(?:p\.?m\.?|Central)|\$\d|\d+ Pensacola Beach (?:Blvd|Boulevard)/i.test(warning), "the unconfirmed listing gives no departure clock, ticket price or boarding address");
+  const links = [...doc.querySelectorAll("a")];
+  ok(links.some((a) => a.getAttribute("href") === "https://www.friskyboattours.com/frisky-mermaid-dolphin-cruise/fireworks-cruise/") && links.some((a) => a.getAttribute("href") === path(santa)), "the cruise notice links the operator schedule and the separate street parade");
+  const structured = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join("");
+  ok(!/"@type"\s*:\s*"(?:Event|Offer)"/.test(structured) && !links.some((a) => /buy tickets|book now|book cruise/i.test(a.textContent) || /\/api\/(?:commerce|events\/reminder)/.test(a.href)), "the notice has no structured event, sale or calendar action");
+}
+
+// A dated database row still carried last year's edition in its description.
+{
+  const id = "sarasota-holiday-boat-parade-of-lights-2026";
+  const row = {
+    event_id: id, slug: id, event_name: "Sarasota Holiday Boat Parade of Lights",
+    editorial_summary: "The 39th annual Holiday Boat Parade of Lights on Sarasota Bay.",
+    city: "Sarasota", state: "FL", event_status: "scheduled",
+    start_date: "2026-12-12", end_date: "2026-12-12",
+    start_time: null, timezone: "America/New_York",
+  };
+  const detail = christmasEventPageRow(row, id);
+  const schema = eventJsonLd(detail);
+  ok(/40th/i.test(detail.editorial_summary) && !/39th/i.test(detail.editorial_summary) && schema?.description === detail.editorial_summary, "the Sarasota reader and search descriptions show the city’s 40th edition");
+  ok(schema?.startDate === "2026-12-12T18:00:00-05:00" && schema.endDate === "2026-12-12", "the Sarasota Bay parade starts December 12 at 6 PM Eastern with no assumed end time");
 }
 
 if (fail.length) {
