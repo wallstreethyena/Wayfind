@@ -250,3 +250,16 @@
   opacity: 0.82;
 }
 
+.browse :global(.xm-credit[data-photo-credit-wrap]) {
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: #070c26e6;
+  color: #fff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.browse :global(.xm-slide:has(.xm-credit[data-photo-credit-wrap]) .xm-photo-context) {
+  top: 52px;
+  bottom: auto;
+}

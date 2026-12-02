@@ -153,7 +153,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
             {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
-              <p className="xm-credit" title={photo.modificationNotice || undefined}>
+              <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
                 {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
                 {photo.license ? <> · {photo.licenseUrl
                   ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>

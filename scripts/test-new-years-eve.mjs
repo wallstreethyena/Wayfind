@@ -117,6 +117,19 @@ ok(boundPhotos.every((photo) => photo.alt && photo.credit && /^https:\/\//.test(
   && reusableLicense(photo) && /^https:\/\//.test(photo.licenseUrl)
   && ["venue", "performer", "archive", "area"].includes(photo.context)), "each new binding carries its description, attribution, reusable license and accurate context");
 ok(new Set(boundPhotos.map((photo) => photo.src)).size === boundPhotos.length, "different reviewed event identities have distinct covers");
+const diningIllustrations = [
+  ["pensacola-angelenas-nye-dinner-2026", "/guides/context/pasta-dinner-candlelit.webp", "50% 50%"],
+  ["ocala-stirrups-nye-dinner-2026", "/guides/context/steak-red-wine-dinner.webp", "8% 50%"],
+];
+for (const [id, src, position] of diningIllustrations) {
+  const photo = holidayRows.find((row) => row.id === id)?.photos[0];
+  ok(photo?.src === src && photo.context === "illustration" && photo.position === position && photo.wrapCredit && photo.alt && photo.credit
+    && /^https:\/\/www\.istockphoto\.com\/photo\//.test(photo.creditHref)
+    && photo.license === "iStock Standard License" && photo.licenseUrl === "https://www.istockphoto.com/legal/license-agreement"
+    && existsSync(new URL(`../public${src}`, import.meta.url)), id + " uses a distinct existing meal illustration with its source and license");
+  ok(nyeHolidayTicketRows({ all: [{ id: "curated-dinner", editionPickId: id }] })[0].photos[0]?.src === src,
+    id + " keeps its illustration when the exact edition is matched to a curated event");
+}
 ok(picks.every((card) => card.photos.length && card.photos[0] === holidayRows.find((browse) => browse.id === card.id).photos[0]),
   "every featured ticket has a cover and keeps it in Browse");
 const curatedEdition = nyeHolidayTicketRows({ all: [{ id: "replacement-event-id", editionPickId: "clearwater-sunset-to-sparkle-2026" }] })[0];
