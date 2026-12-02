@@ -858,5 +858,17 @@
     "licenseUrl": "https://wwws.loc.gov/rr/print/res/482_high.html",
     "modificationNotice": "Cropped to the hotel facade, resized and converted to WebP.",
     "context": "venue"
+  },
+  "boca-sugar-sand-noon-years-eve-2026": {
+    "src": "/events/nye-2026/sugar-sand-park-playground.webp",
+    "width": 1200,
+    "height": 900,
+    "alt": "The wooden castle playground at Sugar Sand Park in Boca Raton",
+    "credit": "FunctioningMemberOfSociety",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sugar_Sand_Park_playground,_May_2008_(2).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP."
   }
 }
