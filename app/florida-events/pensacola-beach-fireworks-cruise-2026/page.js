@@ -1,19 +1,20 @@
 import { SITE_URL } from "../../../lib/site";
 import { socialMeta } from "../../../lib/socialMeta";
 import { CHRISTMAS_RESEARCH_UPDATES_2026 } from "../../../lib/christmasResearchUpdates2026";
+import ShareButton from "../../components/ShareButton";
 
 // Keep inbound links useful without publishing an unconfirmed sailing as an event.
 const slug = "pensacola-beach-fireworks-cruise-2026";
 const notice = CHRISTMAS_RESEARCH_UPDATES_2026[slug];
 const title = "Pensacola Beach Island Light Night cruise schedule";
 const description = "Frisky Mermaid lists Island Light Night for November 27, 2026. The operator has not confirmed a December 4 sailing.";
-const canonical = SITE_URL + "/florida-events/" + slug;
-const social = socialMeta({ title, description, url: canonical });
+const shareUrl = SITE_URL + "/florida-events/" + slug;
+const social = socialMeta({ title, description, url: shareUrl });
 
 export const metadata = {
   title: title + " | Wayfind",
   description,
-  alternates: { canonical },
+  alternates: { canonical: shareUrl },
   openGraph: { ...social.openGraph, type: "article" },
   twitter: social.twitter,
 };
@@ -27,5 +28,6 @@ export default function PensacolaCruiseNotice() {
     <p>{notice.why}</p>
     <p><a style={link} href={notice.official_url}>Check Frisky Mermaid’s cruise schedule</a></p>
     <p>The free <a style={link} href="/florida-events/pensacola-beach-surfin-santa-parade-2026">Surfin’ Santa Beach Parade</a> takes place on land on Sunday, December 6, at 2 p.m. Central.</p>
+    <ShareButton url={shareUrl} title={title} text={description} label="Share this schedule notice" />
   </main>;
 }
