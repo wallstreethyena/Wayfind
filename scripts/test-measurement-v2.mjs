@@ -4,7 +4,9 @@
 // fixtures. No network, paid service, React renderer or production writes.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { loadComponent } from "./lib/jsxLoad.mjs";
 import * as A from "../lib/browserAnalytics.js";
 import { emitCommerce } from "../lib/commerce.js";
 import { articleLinkMeasurement } from "../lib/articleLinkMeasurement.js";
@@ -46,6 +48,52 @@ eq(A.measurementAudience(automation).audience_class, "headless", "webdriver is c
 eq(A.captureOrQueue(automation, "directions", {}), false, "v2 keeps the existing automation suppression");
 const tester = browser(); tester.sessionStorage.setItem("wf_test_v1", "measurement-qa");
 eq(A.measurementAudience(tester).audience_class, "internal", "explicit QA session is internal");
+
+function capturedPaths(properties) {
+  return { page_path: properties.page_path, source_canonical: properties.source_canonical };
+}
+
+const privatePaths = [
+  ["/account/synthetic@example.test", "/account/:private"],
+  ["/account/synthetic%40example.test", "/account/:private"],
+  ["/account/synthetic%2540example.test", "/account/:private"],
+  ["/account/synthetic%252540example.test", "/account/:private"],
+  ["/account/synthetic%40example.test%", "/account/:private"],
+];
+for (const [path, safePath] of privatePaths) {
+  const expected = { page_path: safePath, source_canonical: "https://www.gowayfind.com" + safePath };
+  const immediate = browser(path);
+  const immediateEvents = [];
+  const client = { capture: (_event, props) => immediateEvents.push(capturedPaths(A.sanitizeAnalyticsProperties(props))) };
+  immediate.posthog = client;
+  eq(A.captureOrQueue(immediate, "directions", A.activationContext(immediate)), "captured", "send a measured event through the ready capture path");
+  eq(immediateEvents, [expected], "ready capture redacts personal paths and strips query and fragment");
+
+  const pending = browser(path);
+  eq(A.captureOrQueue(pending, "directions", A.activationContext(pending)), "queued", "hold a measured event before PostHog is ready");
+  eq(capturedPaths(pending[A.PRE_READY_QUEUE_KEY][0][1]), expected, "the queue itself never holds the personal path");
+  pending.location.href = "https://www.gowayfind.com/guides/field-guide";
+  immediateEvents.length = 0;
+  eq(A.drainPreReadyQueue(pending, client), 1, "drain the pending event after navigation");
+  eq(immediateEvents, [expected], "drain preserves the redacted occurrence path");
+}
+eq(A.sanitizeAnalyticsProperties({ page_path: "/x/synthetic%2540example.test?q=sensitive", source_canonical: "https://www.gowayfind.com/x/synthetic@example.test#sensitive", $pathname: "/x/synthetic@example.test" }), {
+  page_path: "/x/:private", source_canonical: "https://www.gowayfind.com/x/:private", $pathname: "/x/:private",
+}, "the PostHog sanitizer protects all path fields even when a direct caller skips measurement context");
+for (const [path, safePath] of [
+  ["/reserve/manage/short-secret/details", "/reserve/manage/:private"],
+  ["/api/reserve/%6danage/short-secret", "/api/reserve/manage/:private"],
+  ["/group-plans/short-secret/invitee", "/group-plans/:private"],
+  ["/group-plans/new", "/group-plans/new"],
+  ["/trips/short-secret", "/trips/:private"],
+  ["/api/trips/live/short-secret", "/api/trips/live/:private"],
+  ["/s/short-secret", "/s/:private"],
+  ["/auth/confirm", "/auth/:private"],
+  ["/l/published-list", "/l/published-list"],
+  ["/p/ChIJd_yTxUh054gR9cGD0gI_yHw", "/p/ChIJd_yTxUh054gR9cGD0gI_yHw"],
+]) {
+  eq(A.safePagePath(path), safePath, "redact known private route tails and preserve public route identities");
+}
 
 // Native lifetime: a start before a reporting cutoff can exit afterwards. The
 // event identity and incremental/cumulative meanings must not change.
@@ -183,6 +231,10 @@ eq(articleLinkMeasurement("https://flstrawberryfestival.com/information/directio
 eq(articleLinkMeasurement("https://renningers.net/mt-dora/contact/", "Operator market directory and directions").map_action, "information", "reviewed direction-information contact page is covered without calling it navigation");
 eq(articleLinkMeasurement("https://operator.example/tickets", "Tickets"), null, "ordinary official link is not misclassified as a map");
 const pilotSlugs = ["angell-phelps-chocolate-daytona-beach", "la-segunda-bakery-ybor-seminole-heights", "black-point-wildlife-drive-merritt-island", "ding-darling-wildlife-drive-sanibel", "john-gorrie-museum-apalachicola", "gainesville-hawthorne-state-trail-boulware-springs", "renningers-mount-dora-antique-flea-market", "kermits-key-lime-pie-key-west", "st-augustine-lighthouse-with-kids"];
+for (const slug of [...pilotSlugs, STRAWBERRY_FESTIVAL_ARTICLE.slug]) {
+  const page_path = "/guides/" + slug;
+  eq(capturedPaths(A.activationContext(browser(page_path))), { page_path, source_canonical: "https://www.gowayfind.com" + page_path }, "keep each public guide canonical, without its query and fragment");
+}
 const pilotLinks = [...pilotSlugs.map((slug) => FIELD_ARTICLES[slug]), STRAWBERRY_FESTIVAL_ARTICLE].flatMap((article) => [["Find the starting point on a map", article.directions], ...article.related, ...article.sources]).filter(([label, href]) => /maps|directions/i.test(label + " " + href));
 ok(pilotLinks.length >= 13 && pilotLinks.every(([label, href]) => articleLinkMeasurement(href, label)), "all current ten pilot map/direction-labelled anchors reach an explicit measured intent");
 const linkSource = read("app/components/MeasuredArticleLink.js");
@@ -197,5 +249,27 @@ ok(!JSON.stringify(inlineEvents).includes("private-destination"), "map destinati
 ok(read("app/components/FieldGuideArticle.js").includes('<SaveContentButton id={`guide:${slug}`} type="guide"'), "field guide mounts shared save control");
 ok(read("app/florida-events/[slug]/SaveEventButton.js").includes('<SaveContentButton id={id} type="event"'), "event wrapper retains original content identity");
 ok(read("scripts/guards.txt").split(/\r?\n/).includes("node scripts/test-measurement-v2.mjs"), "regression test is registered in prebuild guards");
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const { track } = await loadComponent(root + "lib/track.js", root);
+const action = { placement: "article_inline", click_id: "fixture-click" };
+for (const ready of [true, false]) {
+  const win = browser();
+  globalThis.window = win;
+  const hooks = [];
+  const captures = [];
+  win.__WF_REENGAGE_HOOK = (name, props) => hooks.push([name, props]);
+  const ph = { capture: (name, props) => captures.push([name, props]) };
+  if (ready) win.posthog = ph;
+  track("map_open", action);
+  if (!ready) A.drainPreReadyQueue(win, ph);
+  const clicks = captures.filter(([name]) => name === "map_open");
+  eq(clicks.length, 1, "a map click is delivered once whether the SDK is ready or queued");
+  eq(clicks[0][1].activation_id, action.click_id, "PostHog receives the activation belonging to this map click");
+  eq(clicks[0][1].page_path, "/guides/field-guide", "PostHog receives the original guide path");
+  const localClick = hooks.find(([name]) => name === "map_open");
+  eq(localClick[1].placement, action.placement, "the local hook receives the original action");
+  ok(!("page_path" in localClick[1]) && !("activation_id" in localClick[1]), "measurement fields remain private to the analytics capture");
+}
 delete globalThis.window; delete globalThis.localStorage; delete globalThis.__WF_V2_TEST;
 console.log(`test-measurement-v2: OK — ${checks} assertions; real save persistence, native timing/correlation, audience exclusions, CTA repeat identity and inline link semantics`);

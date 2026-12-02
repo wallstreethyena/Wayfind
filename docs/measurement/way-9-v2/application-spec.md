@@ -13,7 +13,7 @@ Base: `wallstreethyena/Wayfind` commit `72d572986da1adcf5c1dee774ef02d4a2d22353b
 | `app/florida-events/[slug]/SaveEventButton.js` | Keep the public `id`, `name`, `image`, `url` props and existing event identity; delegate to the shared button. |
 | `lib/contentCardActions.js` | Keep the same localStorage key and backend helpers. Confirm local writes by readback; serialize server writes per content key; preserve one `content_save` per activation; add result event only after persistence finishes. Freeze source and item URL at activation, including across navigation. |
 | `lib/browserAnalytics.js` | Add v2 common fields, observed audience classification and shared access to the native page-visit identity. Keep native visit start/end, cumulative exit time, incremental active-time flushes and all existing suppression behavior. |
-| `lib/track.js` | Apply the common fields before the existing single capture/forward path. |
+| `lib/track.js` | Send the action through the shared capture path once. PostHog receives the measurement fields at capture or enqueue time. The local re-engagement hook and advertising bridges keep their established payloads. |
 | `app/components/PostHogProvider.js` | Record whether auth classification resolved successfully; failed/missing auth is unknown for the external-reader view. Owner/bot suppression is preserved. |
 | `lib/commerce.js` | Allow v2 correlation/audience fields in the existing schema; derive activation from the existing click ID; reject official/nonmonetized planning actions from commerce metrics. |
 | `app/components/GuideDayAction.js` | Share one activation context among the guide click, commerce click and redirect ID; preserve repeat suppression; force official planning CTA monetization false. |
