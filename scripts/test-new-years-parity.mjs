@@ -9,11 +9,14 @@
 //   5. The host (Santa) on the hub, its button and dock copy
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
 import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
+import { nyeSarasotaPhoto } from "../lib/newYearsSarasotaPhotos.js";
 import { christmasPlanKey } from "../lib/christmasPlan.js";
 import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
 import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
@@ -145,6 +148,29 @@ ok(pcb?.remind?.start_date === NYE_DATE && pcb.remind.start_time === "16:00"
   && pcb.remind.tz === "America/Chicago" && pcbIcs && pcbIcs.includes("DTSTART;TZID=America/Chicago:20261231T160000")
   && pcbIcs.includes("TRIGGER;VALUE=DATE-TIME:20261231T200000Z"),
   "PCB's reminder targets the corrected Dec 31 4 p.m. Central start");
+
+// The ten reviewed Sarasota photos stay tied to event ids and carry visible source facts.
+const sarasotaIds = [
+  "sarasota-pineapple-drop-2026", "mccurdys-adam-yenser-nye-2026", "utc-nye-2026",
+  "waterside-place-nye-2026", "selby-gardens-nye-gala-2026", "sharkys-beach-bash-2026",
+  "bradenton-alive-nye-2026", "art-ovation-great-pineapple-luau-2026",
+  "st-regis-longboat-key-midnight-2026", "westin-sarasota-nye-soiree-2026",
+];
+const photos = await Promise.all(sarasotaIds.map(async (id) => {
+  const event = fallbackModel.all.find((card) => card.id === id);
+  const photo = event && nyeSarasotaPhoto(event);
+  ok(event?.region === "sarasota-bradenton" && photo?.src?.startsWith("/") && photo.alt && photo.caption
+    && photo.credit && photo.creditHref?.startsWith("https://") && !photo.fullFrame,
+    id + " matches a local photo with alt text, an explanatory caption and a linked on-photo credit");
+  const file = fileURLToPath(new URL("../public" + photo.src, import.meta.url));
+  const { width, height } = await sharp(file).metadata();
+  ok(width === photo.width && height === photo.height, id + " photo has real, accurately recorded dimensions");
+  return photo.src;
+}));
+ok(new Set(photos).size === sarasotaIds.length, "the reviewed Sarasota cards use distinct photos");
+ok(nyeSarasotaPhoto({ id: "local-selby-record", editionPickId: "selby-gardens-nye-gala-2026" })?.license === "CC BY-SA 4.0"
+  && nyeSarasotaPhoto({ id: "unrelated-countdown" }) === null,
+  "a curated match keeps its licensed photo, and unrelated listings receive none");
 
 // 3. Nearest first.
 const near = [

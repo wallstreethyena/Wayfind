@@ -12803,7 +12803,7 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
 // (gated on Aff.isTicketyPlace so it only appears on ticketed venues, never free
 // parks/beaches). The /go route still upgrades to the exact product at click time when
 // one clears the geo-gated resolver; otherwise it's an honest Viator search.
-function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched }) {
+function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched, savedStopDetails, savedStopNote }) {
   const savedCopy = useSavedPlaceCopy(p);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // v6.86: vision-scored, people-free card photo — must run BEFORE the
@@ -13139,6 +13139,8 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               shared .wf-place-card-cta slot ABOVE .wf-place-card-actions (same
               position as EventStayCards and ReserveSlot) so it never gets
               clipped below the fixed 268px card edge. */}
+          {savedStopDetails?.length > 0 && <div className="wf-saved-stop-details">{savedStopDetails.join(" · ")}</div>}
+          {savedStopNote}
           {isTrueLodging(p) ? (
             <div className="wf-place-card-cta" style={{ pointerEvents: "auto" }} onClick={(e) => e.stopPropagation()}>
               {hotelAction ? <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} /> : null}

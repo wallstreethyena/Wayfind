@@ -12,6 +12,7 @@ import {
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
+import eventPhotoBindings from "../data/new-years-eve-photos-2026.json" with { type: "json" };
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -102,6 +103,21 @@ ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
   "featured offers are exact ticketed events across multiple Florida areas");
 const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
 ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
+const boundPhotos = Object.keys(eventPhotoBindings).map((id) => nyeHolidayTicketRows({ all: [{ id }] })[0].photos[0]);
+ok(boundPhotos.length >= 50 && boundPhotos.every((photo) => photo && /^\/(?!\/)[^?#]+\.(webp|jpe?g|png)$/i.test(photo.src)
+  && existsSync(new URL(`../public${photo.src}`, import.meta.url))), "the reviewed photos are shipped as local image files");
+ok(boundPhotos.every((photo) => photo.alt && photo.credit && /^https:\/\//.test(photo.creditHref)
+  && /^(?:CC BY(?:-SA)? [234]\.[05]|CC0(?: 1\.0(?: Universal)?)?|Public domain)$/i.test(photo.license)
+  && /^https:\/\//.test(photo.licenseUrl)
+  && ["venue", "performer", "archive", "area"].includes(photo.context)), "each new binding carries its description, attribution, reusable license and accurate context");
+ok(new Set(boundPhotos.map((photo) => photo.src)).size === boundPhotos.length, "different reviewed event identities have distinct covers");
+ok(picks.every((card) => card.photos.length && card.photos[0] === holidayRows.find((browse) => browse.id === card.id).photos[0]),
+  "every featured ticket has a cover and keeps it in Browse");
+const curatedEdition = nyeHolidayTicketRows({ all: [{ id: "replacement-event-id", editionPickId: "clearwater-sunset-to-sparkle-2026" }] })[0];
+ok(curatedEdition.photos[0]?.src === eventPhotoBindings["clearwater-sunset-to-sparkle-2026"].src,
+  "a reviewed photo follows its exact edition when the organizer listing becomes a curated event");
+ok(nyeHolidayTicketRows({ all: [{ id: "unmatched", name: "Sunset to Sparkle at Pier 60", city: "Clearwater" }] })[0].photos.length === 0,
+  "a similar name and city cannot pick up an unrelated photo");
 
 const familyRail = nyeThemedRails(m.all).find((rail) => rail.id === "family");
 const familyBrowse = holidayRows.filter((card) => card.family);

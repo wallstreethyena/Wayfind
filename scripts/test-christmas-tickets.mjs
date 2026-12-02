@@ -508,6 +508,9 @@ ok(!html.includes("xm-bloom") && html.includes('data-pattern="twinkle"') && html
 // Owner 2026-11-01: the top menu looked detached and its links (Food, ...) led
 // off the page. The header is the logo plus one way back to Wayfind, nothing else.
 ok(html.includes('class="xm-goto" href="/"') && html.includes('class="wf-wordmark') && !/wf-navtab|wf-search-row|wf-dest/.test(html), "the header is only the logo and Go to Wayfind: no category tabs, search bar or shortcut row");
+ok(/<nav class="wf-holiday-quick-links"[^>]*>[\s\S]*?href="#browse"[^>]*>Tickets<\/a>[\s\S]*?href="#xm-filters-trigger"[^>]*>Filters<\/a>/.test(html)
+  && html.includes('id="browse"') && /<button[^>]*id="xm-filters-trigger"[^>]*aria-haspopup="dialog"/.test(html),
+  "when there are no featured picks, Tickets reaches the browse and Filters reaches the real dialog trigger");
 ok(/<canvas[^>]*class="xm-snow"[^>]*aria-hidden="true"/.test(html) && /\.xm-snow\{[^}]*pointer-events:none/.test(html) && /\.xm-snow\{[^}]*z-index:1/.test(html) && /\.xm-main\{[^}]*z-index:2/.test(html), "the snow is hidden from assistive tech, ignores pointer events and sits behind the content");
 ok(html.indexOf('class="xm-controls"') > 0 && html.indexOf('class="xm-controls"') < html.indexOf('data-ticket-id="'), "one compact control precedes the ticket cards");
 ok(!html.includes('class="xm-filters"'), "the hidden horizontal category rail is removed");
@@ -548,16 +551,19 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     "top picks lead with monetized partner rows with a real photo and a way in, at most three");
   ok(christmasTopPicks({ rows: [] }).length === 0 && christmasTopPicks(null).length === 0, "no rows, no picks");
   const plainHtml = renderPage(partnerModel, partnerList);
-  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks renders the page exactly as before");
+  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks has no featured rail");
   const pickHtml = renderPage(partnerModel, partnerList, { topPicks: picks });
   const title = pickHtml.indexOf('id="xm-title"'), row = pickHtml.indexOf("data-top-picks"), lede = pickHtml.indexOf('class="xm-lede"');
-  ok(picks.length > 0 && title > -1 && title < row && row < lede, "the picks sit right under the title, above the lede and the list");
+  const links = pickHtml.indexOf('class="wf-holiday-quick-links"');
+  ok(picks.length > 0 && title > -1 && title < links && links < row && row < lede
+    && pickHtml.includes('href="#xm-top-picks"') && pickHtml.includes('id="xm-top-picks"'),
+    "Tickets and Filters follow the title, then the featured picks appear before the lede and the browse");
   // Google Ads event ticket policy: the resale note sits right under the title,
   // ahead of every ticket button, cannot be closed, and is body text size or larger.
   for (const html of [plainHtml, pickHtml]) {
     const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored");
-    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="xm-lede"') && (firstBtn === -1 || note < firstBtn)
-      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above every ticket button");
+    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="wf-holiday-quick-links"') && (firstBtn === -1 || note < firstBtn)
+      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above the quick links and every ticket button");
   }
   ok(/\.xm-resale\{[^}]*font-size:15px/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
     "the resale note matches the body text size and has no close button");
@@ -789,7 +795,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(/import \{ TicketCard \} from "\.\/ChristmasTicketCard\.js"/.test(browseSrc) && /<TicketCard[\s/]/.test(browseSrc), "the browse renders the one TicketCard");
   ok(/import \{ XM_CARD_CSS(?:, organizerTap)? \} from "\.\/ChristmasTicketCard\.js"/.test(ticketsSrc) && !/<TicketCard[\s/]/.test(ticketsSrc), "the shell carries the one card's CSS; the only place cards render is the browse list (the social top picks are a compact strip, not a second card)");
   ok(!/RailCard|WF_PLACE_CARD_CSS|wf-christmas|wf-place-card/.test(browseSrc), "the browse no longer uses RailCard or the red .wf-christmas skin");
-  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "no second section heading and no jump button: one list under the hero");
+  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "the quick links lead to one browse list without a duplicate listing heading or button");
   ok(/aria-label="Florida Christmas events"/.test(browseSrc), "the one list section is labelled for assistive tech");
   ok(/card-bg-640\.webp/.test(cardSrc) && /#5A0712/.test(cardSrc) && /card-bg-1100\.webp/.test(cardSrc) && !/wf-christmas/.test(cardSrc), "the card wears the red skin's gradient and doodle art without applying .wf-christmas");
   ok(/\.xm-buy\{[^}]*background:linear-gradient\(180deg,#FFE9B8,#F5C451\)[^}]*color:var\(--xm-ink\)/.test(cardSrc), "the ticket button is gold with dark red text so it stands out on the red card");

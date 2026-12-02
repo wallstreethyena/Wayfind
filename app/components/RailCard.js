@@ -461,6 +461,8 @@ export default function RailCard({
   domRef = null,
   // Map cards receive focus from pins and expose their primary action inside the article.
   separateActions = false,
+  savedStopNote = null,
+  titleAction = null,
   // Paid rail buttons only. Visible commission line, inside the card, and a
   // commerce click when `cta.commerce` names the surface, rail and offer.
   disclose = false,
@@ -713,12 +715,12 @@ export default function RailCard({
                 : <span className="wf-place-card-category">{shownEyebrow}</span>) : null; })()}
               <AwardListRank award={shownAward} rank={rank} />
               <div className="wf-place-card-name">
-                {separateActions && onOpen ? (
+                {titleAction || (separateActions && onOpen ? (
                   <button type="button" aria-label={ariaLabel || title}
                     style={{ background: "none", border: 0, padding: 0, color: "inherit", font: "inherit", textAlign: "inherit", cursor: "pointer" }}
                     onClick={(e) => { if (e.detail === 0 || tapIntent.shouldOpen()) onOpen(e); }}
                   >{title}</button>
-                ) : title}
+                ) : title)}
               </div>
               {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
@@ -779,6 +781,7 @@ export default function RailCard({
           <CreatorCardMark videos={railCreatorVideos} />
           {!place && actionItem?.type === "experience" ? <ExperienceVideoAction provider={actionItem.provider} id={actionItem.id} /> : null}
 
+          {savedStopNote}
           {ctaNode || (ctaHref || (cta && !cta.external) ? (
             <a
               className="wf-place-card-book wf-rail-card-cta"
