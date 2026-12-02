@@ -98,7 +98,7 @@
 }
 
 .mapBox {
-  background: #141317;
+  background: #0F1740;
   border: 1px solid #8e795aad;
   border-radius: 16px;
   height: clamp(300px, 55vw, 440px);
@@ -119,7 +119,7 @@
 
 .mapPick {
   align-items: center;
-  background: #141317;
+  background: #0F1740;
   border: 1px solid #8e795aad;
   border-radius: 14px;
   display: flex;
@@ -162,7 +162,7 @@
 
 .empty {
   align-items: flex-start;
-  background: #141317;
+  background: #0F1740;
   border: 1px solid #8e795aad;
   border-radius: 14px;
   display: flex;
@@ -220,7 +220,7 @@
 }
 
 .daypart {
-  background: #141317cc;
+  background: #0F1740cc;
   border: 1px solid #eac58266;
   border-radius: 999px;
   color: #fff1d7;

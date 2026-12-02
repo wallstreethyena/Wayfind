@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 // background to be black and have fireworks in the background like the
 // christmas page has presents and christmas tree ... champagne fireworks").
 // One canvas, fixed behind the content: a rocket climbs with a short trail and
-// opens into gold, champagne, white and soft violet sparks that fall and fade.
+// opens into gold, champagne and white gold sparks that fall and fade.
 // Shells open toward the sides and the top so the text in the middle stays
 // clean. It draws nothing for visitors who ask for reduced motion (the page's
 // still bursts show instead), stops while the tab is hidden, caps the pixel
@@ -15,9 +15,8 @@ const PALETTE = [
   [255, 214, 128], // gold
   [255, 236, 196], // champagne
   [255, 248, 236], // white gold
-  [214, 196, 255], // soft violet
-  [255, 186, 120], // amber
-  [255, 170, 186], // rose
+  [233, 194, 122], // old gold
+  [255, 226, 160], // pale gold
 ];
 const MAX_SPARKS = 900;
 
