@@ -552,6 +552,15 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   const pickHtml = renderPage(partnerModel, partnerList, { topPicks: picks });
   const title = pickHtml.indexOf('id="xm-title"'), row = pickHtml.indexOf("data-top-picks"), lede = pickHtml.indexOf('class="xm-lede"');
   ok(picks.length > 0 && title > -1 && title < row && row < lede, "the picks sit right under the title, above the lede and the list");
+  // Google Ads event ticket policy: the resale note sits right under the title,
+  // ahead of every ticket button, cannot be closed, and is body text size or larger.
+  for (const html of [plainHtml, pickHtml]) {
+    const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored");
+    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="xm-lede"') && (firstBtn === -1 || note < firstBtn)
+      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above every ticket button");
+  }
+  ok(/\.xm-resale\{[^}]*font-size:15px/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
+    "the resale note matches the body text size and has no close button");
   ok((pickHtml.match(/data-pick-id="/g) || []).length === picks.length && picks.every((r) => pickHtml.includes('data-pick-id="' + r.id + '"')
     && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && pickHtml.includes(r.photos[0].src)),
     "each pick shows its photo and the exact registry href and label of its ticket button");
