@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard";
+import NewYearsFilter from "./NewYearsFilter";
 import NewYearsPlan from "./NewYearsPlan";
 import useChristmasLocation from "./useChristmasLocation";
 import { matchesNyeWhen, nyeDaypartCounts } from "../../lib/newYearsEveExtras";
@@ -49,7 +50,6 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const [mapOpen, setMapOpen] = useState(false);
   const [pickedId, setPickedId] = useState(null);
   const [sharedCard, setSharedCard] = useState(null);
-  const allPlans = useRef(null);
   const resultList = useRef(null);
   const firstNewIndex = useRef(null);
   // One quiet location lookup, as on the Christmas page: the device position
@@ -162,13 +162,31 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
     firstNewIndex.current = null;
   }, [limit]);
 
+  function focusFilters() {
+    try { document.getElementById("nye-filters-trigger")?.focus(); } catch {}
+  }
+
+  function chooseType(id) {
+    const option = FILTERS.find((item) => item.id === id) || FILTERS[0];
+    if (option === filter) return;
+    setFilter(option);
+    setLimit(pageSize);
+    setPickedId(null);
+  }
+
+  function chooseArea(id) {
+    setArea(id);
+    setLimit(pageSize);
+    setPickedId(null);
+  }
+
   function resetFilters() {
     setFilter(FILTERS[0]);
     setArea("");
     setDaypart("");
     setLimit(pageSize);
     setPickedId(null);
-    allPlans.current?.focus();
+    focusFilters();
   }
 
   function showMore() {
@@ -179,7 +197,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   return (
     <section id="nye-listings" className={styles.browse} aria-labelledby="nye-listings-heading" data-nye-browse="">
       <NewYearsPlan rows={rows} />
-      <h2 id="nye-listings-heading" className={styles.heading}>Browse New Year&rsquo;s Eve plans</h2>
+      <h2 id="nye-listings-heading" className={styles.srOnly}>Browse New Year&rsquo;s Eve plans</h2>
       <div className={styles.dayparts} role="group" aria-label="When to go" data-nye-when="">
         {DAYPARTS.map((part) => (
           <button key={part.id || "all"} type="button" className={styles.daypart} aria-pressed={daypart === part.id}
@@ -193,57 +211,28 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
           </button>
         ))}
       </div>
-      <div className={styles.controls}>
-        <div className={styles.chips} role="group" aria-label="Filter by type">
-          {FILTERS.map((option) => (
-            <button key={option.id} type="button" className={styles.chip} ref={option.id === "all" ? allPlans : null} aria-pressed={filter.id === option.id}
-              aria-controls="nye-listings-results" onClick={() => {
-                if (option === filter) return;
-                setFilter(option);
-                setLimit(pageSize);
-                setPickedId(null);
-              }}>
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <div className={styles.details}>
-          {areas.length ? (
-            <label className={styles.area}>
-              <span>Area</span>
-              <select value={area} aria-controls="nye-listings-results" onChange={(event) => {
-                setArea(event.target.value);
-                setLimit(pageSize);
-                setPickedId(null);
-              }}>
-                <option value="">All of Florida</option>
-                {areas.map((region) => <option key={region.id} value={region.id}>{region.label}</option>)}
-              </select>
-            </label>
-          ) : null}
-          <div className={styles.resultTools}>
-            <p className={styles.count} role="status" aria-atomic="true">
-              {visible.length < matches.length
-                ? `Showing ${visible.length} of ${matches.length} plans`
-                : `${matches.length} ${matches.length === 1 ? "plan" : "plans"}`}
-              {located ? " · nearest first" : ""}
-            </p>
-            <button type="button" className={styles.mapToggle} aria-pressed={located} data-nye-near=""
-              aria-controls="nye-listings-results" onClick={nearMe}>
-              {located ? "Sort by start time" : "Near me"}
-            </button>
-            {pins.length || mapOpen ? (
-              <button type="button" className={styles.mapToggle} aria-expanded={mapOpen}
-                aria-controls={mapOpen ? "nye-listings-map" : undefined} onClick={() => {
-                  if (mapOpen && !pins.length) allPlans.current?.focus();
-                  setMapOpen(!mapOpen);
-                  setPickedId(null);
-                }}>
-                {mapOpen ? "Close map" : "Map"}
-              </button>
-            ) : null}
-          </div>
-        </div>
+      {/* One tidy row, as on the Christmas page (owner 2026-12-02: the
+          buttons did not line up): Filters (type, order, area) and Map on the
+          left, the count on the right, Reset only while a filter is on. */}
+      <div className={styles.toolbar} role="toolbar" aria-label="Filter New Year's Eve plans" data-boo-clear="">
+        <NewYearsFilter types={FILTERS} type={filter.id} onType={chooseType}
+          areas={areas} area={area} onArea={chooseArea}
+          near={located} onNear={() => { if (!located) nearMe(); }} onTime={() => setSort("time")}
+          onReset={hasFilters ? resetFilters : null} />
+        {pins.length || mapOpen ? (
+          <button type="button" className={styles.mapToggle} aria-expanded={mapOpen}
+            aria-controls={mapOpen ? "nye-listings-map" : undefined} onClick={() => {
+              if (mapOpen && !pins.length) focusFilters();
+              setMapOpen(!mapOpen);
+              setPickedId(null);
+            }}>
+            {mapOpen ? "Hide the map" : "Map"}
+          </button>
+        ) : null}
+        {hasFilters ? <button type="button" className={styles.clear} onClick={resetFilters}>Reset</button> : null}
+        <p className={styles.count} role="status" aria-atomic="true" data-nye-near={located ? "" : undefined}>
+          {matches.length} New Year&rsquo;s {matches.length === 1 ? "plan" : "plans"}{located ? " · nearest first" : ""}
+        </p>
       </div>
 
       {mapOpen ? (

@@ -1,5 +1,4 @@
 import { SITE_URL } from "../../lib/site";
-import { NORMAL_MARK } from "../../lib/seasonalBrand";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
 import { styleHtml } from "../../lib/styleHtml";
@@ -14,7 +13,11 @@ import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import NewsletterSignup from "../components/NewsletterSignup";
 import NewYearsAskSanta from "../components/NewYearsAskSanta";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
-import { TicketCard, TicketCardStyles } from "../components/ChristmasTicketCard";
+import { TicketCardStyles } from "../components/ChristmasTicketCard";
+import { TopPicks } from "../components/ChristmasTickets";
+import { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "../components/StatewideHolidayHeader";
+import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks";
+import { NYE_BG_GRADIENT, NYE_BULB_COLORS, NYE_BULB_COUNT, NYE_DOODLE_CSS, NYE_LIGHTS_CSS, NYE_WIRE_PATH } from "../../lib/newYearsBackdrop";
 import NewYearsHolidayBrowse from "../components/NewYearsHolidayBrowse";
 import NewYearsEveRails from "../components/NewYearsEveRails";
 import { WF_PLACE_CARD_CSS } from "../components/css";
@@ -56,37 +59,68 @@ export function generateMetadata() {
   };
 }
 
-function NewYearsHeader() {
+// The New Year's page wears the Christmas page's frame (owner 2026-12-02: "the
+// design still does not look like the christmas page"): the same top bar with
+// the orange Go to Wayfind button, the same compact opening (title, the resale
+// note, the top picks row, the short intro, a full width Ask Santa beside
+// Share), on a midnight backdrop with its own light string and doodles.
+const RESALE = "Wayfind is a guide, not the ticket seller. Some partners resell tickets, and resale prices can be higher than face value.";
+const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + NYE_LIGHTS_CSS + `
+[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#F0CA83);--wf-holiday-action-text:#1F1721;background:${NYE_BG_GRADIENT}}
+[data-nye-hub] .xm-ask{border-color:#F0CA83;box-shadow:0 6px 18px rgba(240,202,131,.22)}
+[data-nye-hub] .xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(12,14,38,.6);font-size:15px;line-height:1.45;color:var(--cream)}
+[data-nye-hub] .xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:#F0CA83;color:#1A1840;font:700 13px/1 Georgia,serif}
+[data-nye-hub] .xm-hero h1{text-shadow:0 2px 10px rgba(4,5,26,.6)}
+[data-nye-hub] .xm-picks-label{color:#FFE6B1}
+[data-nye-hub] .xm-pick{border-color:rgba(240,202,131,.85);background:#1B1C42;box-shadow:0 8px 20px rgba(2,3,16,.5)}
+[data-nye-hub] .xm-pick-photo{background:#141533}
+[data-nye-hub] .xm-pick-ph{background:linear-gradient(180deg,#25245A,#121332);color:#E8E2F2}
+[data-nye-hub] .xm-pick-meta{color:#DCD6EA}
+[data-nye-hub] .xm-pick-from-lbl,[data-nye-hub] .xm-pick-via{color:#CFC7DE}
+[data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(4,5,26,.7)}
+[data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#F0CA83);color:#1F1721;border-color:#F0CA83}
+[data-nye-hub] .xm-goto{position:relative;z-index:2}
+`;
+
+function NewYearsLights() {
   return (
-    <header className={styles.header}>
-      <a href="/" className={styles.brand} aria-label="Wayfind home">
-        <picture>
-          <source type="image/avif" srcSet={NORMAL_MARK.avif} />
-          <source type="image/webp" srcSet={NORMAL_MARK.webp} />
-          <img src={NORMAL_MARK.png} width={NORMAL_MARK.width} height={NORMAL_MARK.height} alt="Wayfind" />
-        </picture>
-      </a>
-      <a className={styles.home} href="/">Go to Wayfind <span aria-hidden="true">→</span></a>
-    </header>
+    <div className="nye-lights" aria-hidden="true">
+      <svg className="nye-wire" viewBox="0 0 1200 34" preserveAspectRatio="none">
+        <path d={NYE_WIRE_PATH} fill="none" stroke="#7A5E26" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={NYE_WIRE_PATH} fill="none" stroke="#F0CA83" strokeWidth="1" strokeDasharray="3 4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {Array.from({ length: NYE_BULB_COUNT }, (_, i) => {
+        const [bc, bd, glow, glow2] = NYE_BULB_COLORS[i % NYE_BULB_COLORS.length];
+        return <span key={i} className="nye-bulb" style={{
+          left: (((i + 0.5) / NYE_BULB_COUNT) * 100).toFixed(2) + "%",
+          "--bc": bc, "--bd": bd, "--bg-glow": glow, "--bg-glow2": glow2,
+          "--d": "-" + ((i * 1.3) % 3.2).toFixed(1) + "s",
+        }} />;
+      })}
+    </div>
   );
 }
 
-function FeaturedTickets({ rows }) {
-  if (!rows.length) return null;
+// The same top bar as the Christmas page (StatewideHolidayHeader), with the
+// everyday Wayfind mark.
+function NewYearsHeader() {
   return (
-    <section className={styles.feature} aria-labelledby="nye-ticket-heading" data-nye-featured="">
-      <h2 id="nye-ticket-heading">Top picks with tickets</h2>
-      <p className={styles.disclosure}>Wayfind may earn a commission from partner ticket links.</p>
-      <ul className={styles.rail}>
-        {rows.map((row, index) => (
-          <li key={row.id}>
-            <TicketCard row={row} chrome={TICKET_CHROME} idPrefix="nye-pick-" headingLevel={3}
-              priority={index === 0} surface={NYE_SURFACE} sharePath={NYE_HUB_PATH} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="wf-topbar xm-topbar">
+      <div className="xm-topin">
+        <div className="wf-topbar-row">
+          <a className="wf-wordmark" href="/" aria-label="Wayfind home"><span className="wf-wordmark-text" aria-hidden="true" /></a>
+          <a className="xm-goto" href="/">Go to Wayfind<span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
   );
+}
+
+// The Christmas page's "Top picks with tickets" row: photo, name, when and
+// where, the price beside one button, the seller under it. Only listings with
+// a real photo (no blank tiles), partner tickets first in the editors' order.
+function FeaturedTickets({ rows }) {
+  return <TopPicks picks={rows} surface={NYE_SURFACE} labelId="nye-ticket-heading" fallbackText="New Year's Eve" max={8} />;
 }
 
 export default async function Page() {
@@ -98,8 +132,11 @@ export default async function Page() {
   const rows = withNyeRowExtras(nyeHolidayTicketRows(model, { curatedRows: model.curatedRows }), model.all, { today: model.today });
   const photosById = new Map(rows.filter((row) => row.photos.length).map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
+  // The editors' ticket order first, then any other partner ticket listing
+  // with a real photo, so the row stays full while photos are added.
+  const featuredIds = new Set(featured.map((row) => row.id));
+  const picks = [...featured, ...rows.filter((row) => !featuredIds.has(row.id) && row.cta?.kind === "affiliate" && !row.isFree && row.photos[0])];
   const rails = nyeThemedRails(model.all);
-  const free = rows.filter((row) => row.isFree).length;
   // The same host as the Christmas page while his season is open (through Jan 1).
   const santaHosts = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
   const regions = model.regions.filter((region) => region.count > 0);
@@ -110,33 +147,34 @@ export default async function Page() {
 
   return (
     <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
+      <style dangerouslySetInnerHTML={styleHtml(PAGE_CSS)} />
       <TicketCardStyles />
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
       {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
       <CommerceClickBeacon surface={NYE_SURFACE} />
       <FieldVitals />
+      <div className="nye-doodles" aria-hidden="true" />
+      <div className="nye-sparkles" aria-hidden="true" />
       <div className={theme.sky} aria-hidden="true">
         <span className={theme.sparkles} />
         {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
       </div>
       <div className={theme.content}>
+        <NewYearsLights />
+        <NewYearsHeader />
+        <div className="xm-main">
+          <StatewideHolidayIntro title={<>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"
+            summary="Fireworks, early family countdowns and parties across Florida on December 31. Online ticket picks come first."
+            notice={<p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{RESALE}</span></p>}
+            actions={<>
+              {santaHosts ? <NewYearsAskSanta className="xm-ask" /> : null}
+              <div className="xm-share"><ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} /></div>
+            </>}>
+            <FeaturedTickets rows={picks} />
+          </StatewideHolidayIntro>
+        </div>
         <div className={styles.frame}>
-          <NewYearsHeader />
-          <div className={styles.intro}>
-            <div>
-              <h1>New Year&rsquo;s Eve in Florida {year}</h1>
-              <p>Fireworks, early family countdowns and parties across Florida on December 31.</p>
-            </div>
-            <div className={styles.actions}>
-              {santaHosts ? <NewYearsAskSanta className={styles.ask} /> : null}
-              <ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: NYE_SURFACE }} />
-            </div>
-          </div>
-          <FeaturedTickets rows={featured} />
-          <div className={styles.browseIntro}>
-            {rows.length ? <p>{rows.length} {rows.length === 1 ? "plan" : "plans"}{free ? ` · ${free} free` : ""}. Times are local.</p> : null}
-            {model.degraded ? <p role="status">Some local listings are temporarily unavailable.</p> : null}
-          </div>
+          {model.degraded ? <div className={styles.browseIntro}><p role="status">Some local listings are temporarily unavailable.</p></div> : null}
           <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT} />
           <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
           <nav className={styles.regionNav} aria-label="New Year's Eve guides by area" data-nye-area-nav="">
