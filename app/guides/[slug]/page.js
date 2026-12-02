@@ -1044,8 +1044,8 @@ export default async function GuidePage({ params }) {
               ))}</div>
             </section>
           ) : null}
-        jumpHref="#guide"
-        jumpLabel={params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide"}
+        jumpHref={g.faqNavigation ? "#" + g.faqNavigation.id : "#guide"}
+        jumpLabel={g.faqNavigation?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
         introduction={g.dek || g.description}
         actions={<ShareButton
           url={shareUrl}
@@ -1315,9 +1315,15 @@ export default async function GuidePage({ params }) {
       {g.cluster !== "christmas-florida-2026" && !seasonalHubsForGuide(params.slug).some((h) => h.slug === "christmas-in-florida")
         ? <ChristmasSeasonLinks place={g.region || ""} /> : null}
       {g.faq && g.faq.length ? (
-        <section className="wf-guide-faq">
-          <h2 style={S.h2}>Good to know</h2>
-          {g.faq.map((f, i) => (<div key={i}><p style={S.faqQ}>{f.q}</p><p style={S.faqA}>{f.a}</p></div>))}
+        <section className="wf-guide-faq" id={g.faqNavigation?.id}>
+          <h2 style={S.h2}>{g.faqNavigation?.heading || "Good to know"}</h2>
+          {g.faq.map((f) => (
+            <div key={f.q}>
+              <p style={S.faqQ}>{f.q}</p>
+              <p style={S.faqA}>{f.a}</p>
+              {f.link ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
+            </div>
+          ))}
         </section>
       ) : null}
       <GuideStays slug={params.slug} />
@@ -1343,6 +1349,7 @@ export default async function GuidePage({ params }) {
         slug={params.slug}
         region={g.region || "Orlando"}
         cta={primaryCta}
+        fallbackNote={g.faqNavigation ? "The event links above have the current schedule and registration details for each celebration." : undefined}
         primaryPromoted={dayAction?.promoted === true}
         next={chrome.keepExploring ? continueTo : null}
         social={social}
