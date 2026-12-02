@@ -8,6 +8,7 @@ import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
 import { seasonalSearchHub } from "../../../lib/seasonalSearch";
 import { nyePageModel } from "../../../lib/newYearsEveData";
 import { NYE_HUB_PATH, nyeItemListSchema, nyeRegion, nyeRegionPath } from "../../../lib/newYearsEve";
+import { nyeSarasotaPhoto } from "../../../lib/newYearsSarasotaPhotos.js";
 import { siteTodayParts } from "../../../lib/siteTime.js";
 import { eventClockLabel } from "../../../lib/eventVisitFacts.js";
 import styles from "../../guides/guides.module.css";
@@ -56,6 +57,9 @@ export default async function Page({ params }) {
   const model = await nyePageModel({ strict: true });
   const view = model.regions.find((r) => r.id === region.id);
   if (!view || !view.hasPage) notFound();
+  const photosById = region.id === "sarasota-bradenton" && model.year === 2026
+    ? new Map(view.cards.map((card) => [card.id, nyeSarasotaPhoto(card)]))
+    : undefined;
   const shareUrl = SITE_URL + view.path;
   const url = shareUrl;
   const hub = seasonalSearchHub("new-years-in-florida");
@@ -78,7 +82,7 @@ export default async function Page({ params }) {
       <div data-nye-region={region.id}>
         <section id="nye-listings" className={styles.section} aria-labelledby="nye-h">
           <div className={styles.sectionHead}><h2 id="nye-h">Dec 31 plans in {region.place}</h2><span>{view.count} plans</span></div>
-          <NyeCardGrid cards={view.cards} />
+          <NyeCardGrid cards={view.cards} photosById={photosById} />
           <NyeListingNote />
         </section>
         <section className={styles.section} aria-labelledby="nye-more">

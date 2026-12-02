@@ -16,6 +16,7 @@ export function FieldGuideArticle({ slug, guide }) {
   return <GuideStandardShell
     slug={slug} title={guide.title} description={guide.description} region={guide.region} category={guide.category}
     published={guide.published} updated={guide.updated} image={FIELD_IMAGES[slug]} intro={guide.intro}
+    byline={article?.byline} editorialDisclosure={article?.disclosure}
     dayAction={guideDayAction({ slug, guide })} jumpLabel="Read the guide"
     facts={Array.isArray(article?.facts) ? { items: article.facts.map(([label, value]) => ({ label, value })) } : null}
     actions={<><SaveContentButton id={`guide:${slug}`} type="guide" title={guide.title} image={FIELD_IMAGES[slug]?.src || null} url={shareUrl} /><ShareButton url={shareUrl} title={guide.title} text={guide.title} event="guide_share" meta={{ slug, region: guide.region, placement: "hero" }} /></>}

@@ -15,6 +15,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { experienceGoUrl } from "../../lib/affiliates";
 import HubConversion from "../components/HubConversion";
 import GuideFigure from "../components/GuideFigure";
+import { listLocalGuides } from "../../lib/localGuides.js";
 import PhotoCreditLink from "../components/PhotoCreditLink";
 
 // Re-evaluate hourly so a dated guide leaves the hub the morning after its
@@ -47,6 +48,7 @@ export default function GuidesHub() {
   // Current guides only. Anything that already happened lives on /guides/past
   // (owner, 2026-09-23); its article URL is untouched.
   const regions = guideRegions(currentGuides(GUIDES));
+  const localGuides = listLocalGuides();
   const standalonePast = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]);
   const pastCount = pastGuides(GUIDES).length;
   return (
@@ -87,6 +89,14 @@ export default function GuidesHub() {
           {Object.entries(FLORIDA_CITY_GUIDES).map(([city, slug]) => <a key={city} href={"/guides/" + slug}>{city.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")}</a>)}
         </nav>
       </section>
+      {localGuides.length > 0 ? (
+        <section className={styles.section} aria-labelledby="local-guide-title">
+          <div className={styles.sectionHead}><h2 id="local-guide-title">Neighborhood guides</h2></div>
+          <nav className={styles.regions} aria-label="Browse neighborhood guides">
+            {localGuides.map((guide) => <a key={guide.path} href={guide.path}>{guide.title}</a>)}
+          </nav>
+        </section>
+      ) : null}
       {regions.map(({ region, guides }, i) => (
         <section key={region} id={"destination-" + i} className={styles.section}>
           <div className={styles.sectionHead}>

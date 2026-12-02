@@ -9,7 +9,7 @@ import content from "../../../data/universal-orlando-christmas-2026.json";
 import { SITE_URL } from "../../../lib/site";
 import { UNIVERSAL_HOLIDAY_FOOD_2026 } from "../../../lib/universalHolidayFood2026";
 import { UNIVERSAL_HOLIDAY_MAP_MEDIA } from "../../../lib/universalHolidayMapMedia";
-import { UNIVERSAL_HOLIDAY_CREATOR_POSTS } from "../../../lib/universalHolidayCreatorPosts";
+import { UNIVERSAL_HOLIDAY_CREATOR_POSTS, UNIVERSAL_HOLLYWOOD_BONUS } from "../../../lib/universalHolidayCreatorPosts";
 import styles from "./page.module.css";
 
 const SLUG = "universal-orlando-christmas-2026";
@@ -148,13 +148,13 @@ export default function UniversalChristmasGuide() {
     region="Orlando"
     category="Christmas guide"
     published="2026-11-17"
-    updated={content.researchChecked}
+    updated={content.researchChecked > UNIVERSAL_HOLLYWOOD_BONUS.checked ? content.researchChecked : UNIVERSAL_HOLLYWOOD_BONUS.checked}
     jumpHref="#explore-the-park"
     jumpLabel="Explore the map"
     actions={<ShareButton url={pageShareUrl("/guides/universal-orlando-christmas-2026")} title={content.title} text="Let’s pick our Universal holiday day." label="Share guide" tone="dark" meta={{ page: "guide", slug: SLUG }} />}
     quick={<div className={styles.quickChoices}>{[["#islands-of-adventure", "The Grinch", "Islands of Adventure"], ["#universal-studios-florida", "The parade", "Universal Studios Florida"], ["#epic-universe", "Mario & dragons", "Epic Universe"], ["#universal-citywalk", "An evening out", "CityWalk"]].map(([href, title, text]) => <a href={href} key={href}><strong>{title}</strong><span>{text}</span></a>)}</div>}
     intro={<div className="wf-guide-intro" dangerouslySetInnerHTML={{ __html: content.intro }} />}
-    contents={SECTIONS.map((s) => ({ href: "#" + s.id, label: s.title }))}
+    contents={[...SECTIONS.map((s) => ({ href: "#" + s.id, label: s.title })), { href: "#" + UNIVERSAL_HOLLYWOOD_BONUS.id, label: "California Grinch bonus" }]}
     lead={<div className={styles.reading}><UniversalHolidayMap additionalStops={additionalStops} stopPhotos={stopPhotos} foodParks={foodParks} /></div>}
   >
     {SECTIONS.map((section, i) => <GuideSection key={section.id} index={i + 1} id={section.id} eyebrow={EYEBROWS[section.id] || null} title={section.title}>
@@ -163,6 +163,13 @@ export default function UniversalChristmasGuide() {
       </div>
       {EYEBROWS[section.id] ? <><CreatorClips sectionId={section.id} sectionTitle={section.title} /><div className={styles.reading}><ParkFood sectionId={section.id} /></div></> : null}
     </GuideSection>)}
+    <GuideSection index={SECTIONS.length + 1} id={UNIVERSAL_HOLLYWOOD_BONUS.id} eyebrow={UNIVERSAL_HOLLYWOOD_BONUS.location} title={UNIVERSAL_HOLLYWOOD_BONUS.title}>
+      <div className={styles.reading}>
+        <p>{UNIVERSAL_HOLLYWOOD_BONUS.summary}</p>
+        <p><a href={UNIVERSAL_HOLLYWOOD_BONUS.source.url} target="_blank" rel="noopener noreferrer">{UNIVERSAL_HOLLYWOOD_BONUS.source.label}</a></p>
+      </div>
+      <CreatorPostRail posts={UNIVERSAL_HOLLYWOOD_BONUS.posts} label="Universal Hollywood Grinch Reel" heading="A creator visit in California" kicker="Universal Hollywood · California" />
+    </GuideSection>
     <section className={`${styles.sources} ${styles.reading}`}><div dangerouslySetInnerHTML={{ __html: content.closingCredits }} /><details><summary>Food photography and illustrated map</summary><p>Universal Orlando supplies the editorial photos credited to the resort. ©2026 Universal Orlando. All Rights Reserved. The provider-prepared photos are displayed uncropped. <a href="https://media.universalparksusa.com/usage-policy/" target="_blank" rel="noopener noreferrer">Usage policy</a>.</p><p>Map and reel cover photos show a dish, venue or area as labeled. The illustrated map is based on official park layouts. For walking directions and current operations, use Universal’s official maps and app.</p><ul>{Object.entries(stopPhotos).filter(([target]) => UNIVERSAL_HOLIDAY_MAP_MEDIA[target]?.photo || foodPicks.some((pick) => pick.id === target && pick.photo)).map(([target, image]) => <li key={target}><strong>{image.caption || image.alt}</strong><GuideFigureCredit image={image} part="credit" as="div" />{image.modificationNotice ? <span>{image.modificationNotice}</span> : null}</li>)}</ul></details></section>
   </GuideStandardShell>;
 }

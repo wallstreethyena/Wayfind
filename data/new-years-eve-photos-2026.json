@@ -1,0 +1,874 @@
+{
+  "brevard-zoo-noon-years-eve-2026": {
+    "src": "/place-photos/batch-2026-12f/brevard-zoo-kids-holiday-hangout-2026/xm_17a15116518b6371.jpg",
+    "alt": "Giraffes and impalas in their habitat at Brevard Zoo",
+    "credit": "Michael Seeley",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Giraffes_and_Impalas_at_the_Brevard_Zoo_-_11_15_15_(22428915624).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1200,
+    "height": 800,
+    "modificationNotice": "Resized for display.",
+    "context": "venue"
+  },
+  "busch-gardens-tampa-nye-2026": {
+    "src": "/guides/verified/busch-gardens-sheikra-splash-hero.webp",
+    "alt": "The red SheiKra dive coaster sending up a towering white water splashdown surrounded by palms under a bright blue sky at Busch Gardens Tampa Bay",
+    "credit": "Jeremy Thompson",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Busch_Gardens_Tampa_098.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1280,
+    "height": 853,
+    "modificationNotice": "Resized, cropped to 1280x853 and converted to WebP. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "clearwater-sunset-to-sparkle-2026": {
+    "src": "/events/nye-2026/clearwater-pier-60-sunset.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Clearwater Beach at sunset with Pier 60 extending into the Gulf",
+    "credit": "ajay_suresh",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Clearwater_Beach_(54357452307).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP."
+  },
+  "countdown-miami-bayfront-park-2026": {
+    "src": "/events/nye-2026/bayfront-miami.webp",
+    "width": 1280,
+    "height": 953,
+    "alt": "The downtown Miami waterfront beside Bayfront Park at night",
+    "credit": "GuavaTrain",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Grand_Luxe_and_Bayfront_Park_at_Night.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "context": "area",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "daytona-main-street-nye-2026": {
+    "guide": [
+      "things-to-do-daytona-beach-summer-2026",
+      "The boardwalk and pier at night"
+    ],
+    "context": "area"
+  },
+  "destin-harborwalk-new-years-eve-2026": {
+    "src": "/events/nye-2026/destin-harborwalk-new-years-eve-2026.webp",
+    "alt": "Destin Harbor at night with lights along the waterfront",
+    "credit": "Jackstrawer",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Destin%2C_FL_Harbor_at_Night.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "destin-harborwalk-noon-countdown-2026": {
+    "src": "/events/nye-2026/destin-harborwalk-noon-countdown-2026.webp",
+    "alt": "The Destin waterfront seen from the harbor in daylight",
+    "credit": "Destin Vacation Boat Rentals",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:View_of_Destin%2C_Florida_from_the_Destin_Harbor.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1280,
+    "height": 668,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "discip-ritz-ybor-2026": {
+    "guide": [
+      "red-bull-dance-your-style-tampa-2026",
+      "Friday: Battle Day at The RITZ Ybor"
+    ],
+    "context": "venue"
+  },
+  "dorada-midnight-at-the-beach-2026": {
+    "src": "/events/nye-2026/dorada-midnight-at-the-beach-2026.webp",
+    "alt": "The palm-lined exterior of the Casa Marina resort in Key West",
+    "credit": "Ebyabe",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Key_West_FL_Casa_Marina02.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "eternal-nye-orlando-2026": {
+    "src": "/events/nye-2026/eternal-nye-zeds-dead.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Zeds Dead performing before a crowd at Chicago’s Spring Awakening Music Festival in 2015",
+    "credit": "swimfinfan",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Spring_Awakening_Music_Festival,_Chicago_6_14_2015_(20380160852).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "context": "performer",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "fernandina-shrimp-drop-2026": {
+    "src": "/events/nopic2/dickens-on-centre-2026.webp",
+    "alt": "Historic storefronts along Centre Street in downtown Fernandina Beach",
+    "credit": "Michael Rivera",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Centre_St_looking_East,_Fernandina_Beach.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 853,
+    "modificationNotice": "Center-cropped to 3:2, resized and converted to WebP. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "fort-lauderdale-downtown-countdown-2026": {
+    "src": "/events/nye-2026/fort-lauderdale-downtown-night.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "Blue-lit buildings near the Fort Lauderdale Riverwalk at night",
+    "credit": "Rob Olivera",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Downtown_Fort_Lauderdale,_Florida._USA_-_near_Riverwalk_at_Night.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "context": "area",
+    "modificationNotice": "Resized and converted to WebP."
+  },
+  "fort-myers-river-district-nye-2026": {
+    "src": "/events/nye-2026/fort-myers-river-district-nye-2026.webp",
+    "alt": "Historic First Street in downtown Fort Myers",
+    "credit": "Sanibel sun",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:First_Street_Fort_Myers.JPG",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "fort-myers-sbdac-rooftop-bash-2026": {
+    "src": "/events/nye-2026/fort-myers-sbdac-rooftop-bash-2026.webp",
+    "alt": "Sidney and Berne Davis Art Center in downtown Fort Myers",
+    "credit": "P. Hughes",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Fort_Myers_-_Sidney_%26_Berne_Davis_Art_Center.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "gainesville-downtown-countdown-2026": {
+    "src": "/events/nye-2026/gainesville-plaza.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "The outdoor performance stage at Bo Diddley Plaza in downtown Gainesville",
+    "credit": "Michael Rivera",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Bo_Diddley_Community_Plaza_(South_face),_Gainesville_FL.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "gainesville-sparks-in-the-park-2026": {
+    "src": "/events/nye-2026/gainesville-depot-park.webp",
+    "width": 1280,
+    "height": 719,
+    "alt": "Aerial view of the pond and paths at Depot Park in Gainesville",
+    "credit": "Flatwoods 36",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Depot_Park_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "glazer-downtown-countdown-2026": {
+    "guide": [
+      "tampa-bay-this-week-nov-22-2026",
+      "Glazer Children's Museum Campsgiving"
+    ],
+    "context": "venue"
+  },
+  "jacksonville-riverfront-fireworks-2026": {
+    "guide": [
+      "florida-new-years-eve-2026",
+      "Jacksonville New Year's Eve Fireworks"
+    ],
+    "context": "area"
+  },
+  "key-west-conch-drop-2026": {
+    "src": "/events/nye-2026/key-west-conch-drop-2026.webp",
+    "alt": "The corner exterior of Sloppy Joe’s Bar on Duval Street in Key West",
+    "credit": "August Schwerdfeger (Schwerdf)",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sloppy_Joe's_Bar%2C_Key_West_2025-05-17.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "width": 1280,
+    "height": 853,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "key-west-pirate-wench-drop-2026": {
+    "src": "/events/nye-2026/key-west-pirate-wench-drop-2026.webp",
+    "alt": "The Schooner Wharf Bar storefront on the wooden boardwalk in Key West",
+    "credit": "Stuart Locke",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Schooner_Wharf_Bar_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "key-west-red-shoe-2026": {
+    "guide": [
+      "florida-new-years-eve-2026",
+      "Key West New Year's Eve High Heel Shoe Drop"
+    ],
+    "context": "archive"
+  },
+  "lakeland-terrace-grille-nye-2026": {
+    "src": "/events/nye-2026/lakeland-terrace-grille.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "The Terrace Grille entrance in downtown Lakeland",
+    "credit": "DanTD",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Lakeland_Terrace_Hotel;_The_Terrace_Grille.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "legoland-florida-kids-nye-2026": {
+    "src": "/events/nye-2026/legoland-florida-kids-nye-2026.webp",
+    "alt": "The wooden Coastersaurus track and sign at LEGOLAND Florida in Winter Haven",
+    "credit": "Jeremy Thompson",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Coastersaurus_(Legoland_Florida)_1.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "width": 1280,
+    "height": 964,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "lost-pearl-countdown-2026": {
+    "guide": [
+      "red-bull-dance-your-style-tampa-2026",
+      "How the crowd picks the winner"
+    ],
+    "context": "venue"
+  },
+  "miami-beach-ocean-drive-fireworks-2026": {
+    "src": "/events/nye-2026/miami-beach-ocean-drive-fireworks-2026.webp",
+    "alt": "Lummus Park and the hotels along Ocean Drive in Miami Beach",
+    "credit": "P. Hughes",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 850,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "mount-dora-lake-fireworks-2026": {
+    "src": "/events/nye-2026/mount-dora-lake-fireworks-2026.webp",
+    "alt": "Sunset Park in Mount Dora, Florida",
+    "credit": "Whoisjohngalt",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sunset_Park_in_Mt_Dora_Florida.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 960,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "naples-beach-fireworks-2026": {
+    "guide": [
+      "things-to-do-naples-summer-2026",
+      "The Naples Beach sunset, pier or no pier"
+    ],
+    "context": "venue"
+  },
+  "nyelectric-tampa-2026": {
+    "src": "/events/nye-2026/jw-marriott-tampa-water-street.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "The glass and tan facade of JW Marriott Tampa Water Street against a blue sky",
+    "credit": "Chiefmiz",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:JWMarriottTampa.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "panama-city-beach-ball-drop-2026": {
+    "guide": [
+      "things-to-do-panama-city-beach-summer-2026",
+      "Pier Park and the SkyWheel"
+    ],
+    "context": "venue"
+  },
+  "pirate-water-taxi-fireworks-cruise-2026": {
+    "guide": [
+      "tampa-riverwalk-guide",
+      "Sparkman Wharf and the water taxi"
+    ],
+    "context": "venue"
+  },
+  "quantum-countdown-mosi-2026": {
+    "src": "/place-photos/batch-2026-12f/mosi-holiday-laser-2026/xm_a7aa75d0da02d8f3.jpg",
+    "alt": "The Museum of Science & Industry building in Tampa",
+    "credit": "Ebyabe",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:FL_Tampa_MOSI03.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1200,
+    "height": 900,
+    "modificationNotice": "Resized for display. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "sarasota-pineapple-drop-2026": {
+    "src": "/events/nye-2026/sarasota-five-points.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Downtown Sarasota’s Five Points Roundabout and the adjoining streets",
+    "credit": "Patrick Braga",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Five_Points_Roundabout_in_Sarasota,_Florida.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "seaside-countdown-2026": {
+    "src": "/events/nye-2026/seaside-gulf-beach.webp",
+    "alt": "A pink umbrella on the white sand at Seaside Beach beside the Gulf of Mexico",
+    "credit": "Michael Gäbler",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Beach_of_Seaside_in_Walton_County_in_Florida_Panhandle.JPG",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 1280,
+    "height": 938,
+    "modificationNotice": "Resized and converted to WebP.",
+    "context": "area"
+  },
+  "seaworld-orlando-nye-2026": {
+    "guide": [
+      "seaworld-orlando-christmas-celebration-2026",
+      "Holiday Reflections"
+    ],
+    "context": "venue"
+  },
+  "selby-gardens-nye-gala-2026": {
+    "guide": [
+      "things-to-do-in-sarasota-florida",
+      "Marie Selby Botanical Gardens"
+    ],
+    "context": "venue"
+  },
+  "st-augustine-light-up-the-night-2026": {
+    "guide": [
+      "florida-new-years-eve-2026",
+      "Light Up the NIGHT! New Year's Eve Firework Show"
+    ],
+    "context": "archive"
+  },
+  "st-pete-atlantis-masquerade-2026": {
+    "guide": [
+      "trending-in-florida-this-week-nov-2-2026",
+      "Florida Fin Fest"
+    ],
+    "context": "area"
+  },
+  "st-pete-pier-nye-2026": {
+    "guide": [
+      "things-to-do-st-petersburg-clearwater-summer-2026",
+      "The St. Pete Pier district"
+    ],
+    "context": "venue"
+  },
+  "tallahassee-countdown-at-cascades-2026": {
+    "src": "/events/nye-2026/cascades-park-wide.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "The outdoor amphitheater and pedestrian bridge at Cascades Park in Tallahassee",
+    "credit": "Michael Rivera",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Cascades_Park_(Tallahassee),_Capital_City_Amphitheater_and_East-West_Meridian_Plaza_Signature_Bridge.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tampa-riverwalk-nye-2026": {
+    "guide": [
+      "red-bull-dance-your-style-tampa-2026",
+      "Florida's stake in the final"
+    ],
+    "context": "venue"
+  },
+  "thornton-park-nye-2026": {
+    "src": "/events/nye-2026/thornton-park.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "The fountain and brick-paved intersection at East Washington Street and North Hyer Avenue in Thornton Park, Orlando",
+    "credit": "SuburbanEconomist",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Thornton_Park_Neighborhood.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "context": "area",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tm_1AeFZ_3GknHG7xp": {
+    "src": "/events/nye-2026/sevendust.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Sevendust performing at the Chameleon Club in Lancaster, Pennsylvania, in May 2010",
+    "credit": "Ted Van Pelt",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sevendust_2010.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "context": "performer",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP."
+  },
+  "tm_1AxZk44GkdbGAJW": {
+    "src": "/events/nopic2/jack-white-live-orlando-2026.webp",
+    "width": 1280,
+    "height": 853,
+    "alt": "The exterior of Hard Rock Live Orlando at Universal CityWalk",
+    "credit": "Silver Dovelet",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Hard_Rock_Live.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tm_1AxZkfNGkdEJMBN": {
+    "src": "/events/nye-2026/vystar-veterans-memorial-arena.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "The entrance to VyStar Veterans Memorial Arena in Jacksonville",
+    "credit": "Excel23",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Vystar_Veterans_2023.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP."
+  },
+  "tm_G5viZ_a034C8S": {
+    "src": "/events/nopic2/cirque-dreams-holidaze-pensacola-2026.webp",
+    "width": 1280,
+    "height": 853,
+    "alt": "The marquee and exterior of the Saenger Theatre in downtown Pensacola",
+    "credit": "Ebyabe",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Pensacola_Saenger_Thtr01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tm_Z7r9jZ1A7-_vU": {
+    "src": "/events/nye-2026/blue-man-group.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Blue Man Group performing on a blue-lit stage in Austin in 2007",
+    "credit": "photojunkie23",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:BlueManGroup_Dec2007.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "context": "performer",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tm_Z7r9jZ1A7P3Zx": {
+    "guide": [
+      "tonights-move-tampa-september-12-2026",
+      "The Mavericks"
+    ],
+    "context": "venue"
+  },
+  "tm_Z7r9jZ1AAAvbz": {
+    "src": "/events/nye-2026/dom-dolla.webp",
+    "alt": "DJ Dom Dolla seated wearing a black cap",
+    "credit": "Shevin Dissanayake",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Dom_Dolla_-_@shevindphoto.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 1280,
+    "height": 720,
+    "modificationNotice": "Cropped to fit, resized and converted to WebP.",
+    "context": "performer"
+  },
+  "tm_Z7r9jZ1AAZbk3": {
+    "src": "/events/nye-2026/lettuce.webp",
+    "alt": "Lettuce performing for a crowd under amber stage lights at Brooklyn Bowl in January 2016",
+    "credit": "Steven Pisano",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Music_-_Lettuce_-_Brooklyn_Bowl_(23803853899).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1280,
+    "height": 720,
+    "modificationNotice": "Cropped to fit, resized and converted to WebP.",
+    "context": "performer"
+  },
+  "tm_rZ7HnEZ1Af8KO0": {
+    "src": "/events/nye-2026/david-guetta.webp",
+    "alt": "David Guetta, left, and MORTEN performing at Hï Ibiza in 2022",
+    "credit": "WorldMixNation",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:David_Guetta_and_MORTEN_live_at_Hï_Ibiza_in_2022.png",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 1280,
+    "height": 720,
+    "modificationNotice": "Cropped to fit, resized and converted to WebP.",
+    "context": "performer"
+  },
+  "tm_rZ7HnEZ1Afuae7": {
+    "src": "/events/nye-2026/adriatique.webp",
+    "alt": "Adriatique performing together under blue lights at the 2026 Montreux Jazz Festival",
+    "credit": "EGilham",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Adriatique_at_2026_Montreux_Jazz_Festival_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1280,
+    "height": 720,
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license.",
+    "context": "performer"
+  },
+  "tm_vvG1VZ_2pqE7y9": {
+    "src": "/place-photos/batch-2026-11o/venue-0ac23bb0e9fb0615.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "The Sunrise Theatre in downtown Fort Pierce",
+    "credit": "Ebyabe",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Ft_Pierce_FL_Sunrise_Theater01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "tm_vvG1VZ_3BntExf": {
+    "src": "/events/nopic2/holiday-tree-lighting-boca-raton-2026.webp",
+    "width": 1280,
+    "height": 853,
+    "alt": "Fountain and palm trees on the grounds of Mizner Park in Boca Raton",
+    "credit": "Infrogmation of New Orleans",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Mizner_Park_Boca_June_2010_Fountain.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "context": "area",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP."
+  },
+  "tm_vvG1VZ_pw6T71V": {
+    "src": "/events/nye-2026/gulfstream-park.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Gulfstream Park entrance and twin towers in Hallandale Beach",
+    "credit": "Aht820",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Gulfstream_Sunshine_Millions_2006.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Gulfstream_Sunshine_Millions_2006.jpg",
+    "context": "venue",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP."
+  },
+  "tradition-square-nye-2026": {
+    "src": "/events/nye-2026/tradition-square.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "The central lawn and pavilion at Tradition Square in Port St. Lucie",
+    "credit": "Dough4872",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Tradition_Square_in_Port_St_Lucie_FL.jpeg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP. Adaptation retains the source license."
+  },
+  "vilano-beach-fireworks-2026": {
+    "src": "/events/nye-2026/vilano-beach-fireworks-2026.webp",
+    "alt": "A deep orange sunrise seen from The Point in Vilano Beach",
+    "credit": "Todd Van Hoosear",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:%22The_Point%22_at_Villano_Beach.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "width": 1280,
+    "height": 853,
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "walt-disney-world-nye-2026": {
+    "src": "/guides/picks/fall-events-orlando-2026/cinderella-castle-fireworks-hero.webp",
+    "alt": "Fireworks bursting in pink and white above Cinderella Castle at Magic Kingdom at night",
+    "credit": "Jorge Royan",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Disneyworld_fireworks_-_0219.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "width": 1400,
+    "height": 788,
+    "modificationNotice": "Resized, cropped for display and converted to WebP. The adaptation is released under the same licence. Cropped from a portrait original to a wide hero framing.",
+    "context": "venue"
+  },
+  "saddlebrook-country-party-2026": {
+    "src": "/events/nye-2026/saddlebrook.webp",
+    "alt": "Aerial view of the pools and landscaped grounds at Saddlebrook Resort in Wesley Chapel",
+    "credit": "SBPrep",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Saddlebrook_Resort.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "context": "venue",
+    "width": 1280,
+    "height": 683
+  },
+  "lighthouse-kitchen-nye-2026": {
+    "src": "/events/nye-2026/faro-blanco.webp",
+    "alt": "The Faro Blanco Lighthouse lit at dusk at the Marathon resort and marina",
+    "credit": "Roman Tokman",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Faro_Blanco_Lighthouse.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "position": "50% 39%",
+    "context": "venue",
+    "width": 1280,
+    "height": 1920
+  },
+  "pensacola-beach-new-years-eve-fireworks-2026": {
+    "src": "/events/nye-2026/pensacola-sound.webp",
+    "alt": "Orange sunset over the waterfront at Pensacola Beach",
+    "credit": "Ed Schipul",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Pensacola_Beach,_FL_Sunset_2013.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "modificationNotice": "Resized and converted to WebP.",
+    "context": "area",
+    "width": 1280,
+    "height": 720
+  },
+  "nye-tangerine-ball-drop-2026": {
+    "src": "/events/nye-2026/brooksville-water-tower.webp",
+    "alt": "The white Brooksville water tower over the brick streets of downtown Brooksville",
+    "credit": "Chris Cipriani",
+    "creditHref": "https://www.pexels.com/video/brooksville-florida-water-tower-20353630/",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "modificationNotice": "Still from the source video, cropped, resized and converted to WebP.",
+    "context": "venue",
+    "width": 1280,
+    "height": 721
+  },
+  "nye-fireworks-on-treasure-island-2026": {
+    "src": "/events/nye-2026/treasure-island-beach.webp",
+    "alt": "A sandy path past a palm tree opens onto the Gulf at Treasure Island Beach",
+    "credit": "G1images",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Treasure_Island_Beach.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "context": "area",
+    "width": 1280,
+    "height": 960
+  },
+  "costa-deste-nye-2026": {
+    "src": "/events/nye-2026/vero-humiston.webp",
+    "alt": "The Atlantic shore and beach access at Humiston Beach Park in Vero Beach",
+    "credit": "Rockerchi379",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Humiston_Beach-Vero_Beach.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "context": "area",
+    "width": 1280,
+    "height": 960
+  },
+  "westin-sarasota-nye-soiree-2026": {
+    "src": "/events/nye-2026/sarasota-bradenton/westin-bayfront-context.webp",
+    "alt": "A high view across downtown Sarasota and the bayfront at sunset",
+    "credit": "Oleg Yunakov",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sunset_view_over_Downtown_Sarasota_and_the_Bayfront.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Cropped and converted to WebP. The adaptation is available under the same license.",
+    "position": "64% 50%",
+    "context": "area",
+    "width": 1280,
+    "height": 558
+  },
+  "punta-gorda-fishermens-village-fireworks-2026": {
+    "src": "/events/nye-2026/fishermens-village-sunset.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "Sunset beyond palm trees and a waterfront terrace at Fishermen’s Village in Punta Gorda",
+    "credit": "PCHS-NJROTC",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sunset_at_Fisherman%E2%80%99s_Village.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "context": "venue"
+  },
+  "sandi-ferris-fireworks-2026": {
+    "src": "/events/nye-2026/west-palm-sandi-fountain.webp",
+    "width": 1280,
+    "height": 900,
+    "alt": "Purple-lit fountain jets in West Palm Beach’s Centennial Square with the Sandi tree in the background",
+    "credit": "Larry Treadwell",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Centennial_Park_In_West_Palm_Beach_Florida_water_fountain_with_colored_lights_for_the_Christmas_Holidays.jpg",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modificationNotice": "Resized, cropped, and converted to WebP.",
+    "context": "venue"
+  },
+  "clearwater-light-it-up-2026": {
+    "src": "/events/nye-2026/clearwater-light-it-up-shoreline.webp",
+    "width": 1280,
+    "height": 961,
+    "alt": "Silhouettes on Clearwater Beach and a sailboat on the Gulf at sunset",
+    "credit": "Terry Foote",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sunset_at_Clearwater_Beach,_Florida.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
+    "context": "venue"
+  },
+  "central-florida-zoo-lantern-countdown-2026": {
+    "src": "/place-photos/batch-2026-12f/asian-lantern-festival-central-florida-zoo-2026/xm_ac543a38a167dd15.jpg",
+    "width": 1200,
+    "height": 795,
+    "alt": "Entrance to the Central Florida Zoo and Botanical Gardens in Sanford",
+    "credit": "Zrowny",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Central_Florida_Zoo_Entrance.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Resized for web. The adaptation is available under the same license.",
+    "context": "venue"
+  },
+  "utc-nye-2026": {
+    "guide": [
+      "trending-in-florida-this-week-nov-17-2026",
+      "Holidays at UTC"
+    ],
+    "context": "venue"
+  },
+  "sharkys-beach-bash-2026": {
+    "guide": [
+      "gulf-coast-brunch-and-date-night",
+      "Fins At Sharky's"
+    ],
+    "context": "venue"
+  },
+  "bradenton-alive-nye-2026": {
+    "src": "/events/nye-2026/bradenton-alive-nye-2026.webp",
+    "width": 1200,
+    "height": 900,
+    "alt": "The historic Iron Block Building on Old Main Street in Bradenton",
+    "credit": "Ebyabe",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Bradenton_FL_Iron_Block04.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "st-augustine-first-coast-opera-nye-2026": {
+    "src": "/events/nye-2026/st-augustine-first-coast-opera-nye-2026.webp",
+    "width": 1024,
+    "height": 768,
+    "alt": "The Lewis Auditorium at Flagler College on Granada Street in St. Augustine",
+    "credit": "Warren LeMay",
+    "creditHref": "https://www.flickr.com/photos/warrenlemay/50826894447/",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "dunedin-hogmanay-2026": {
+    "src": "/events/nye-2026/dunedin-hogmanay-2026.webp",
+    "width": 1200,
+    "height": 557,
+    "alt": "The Scottish-American Society building in Dunedin",
+    "credit": "Dlohcierekim's sock at English Wikipedia",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Scottish-american_society_pmr01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "baytowne-countdown-2026": {
+    "src": "/events/nye-2026/baytowne-countdown-2026.webp",
+    "width": 1024,
+    "height": 768,
+    "alt": "Colorful village buildings lit at night and reflected in the pond at Baytowne Wharf in Sandestin",
+    "credit": "littlelionkat",
+    "creditHref": "https://www.flickr.com/photos/littlelionkat/3844861320/",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "venue"
+  },
+  "yacht-starship-nye-cruise-2026": {
+    "src": "/events/nye-2026/yacht-starship-nye-cruise-2026.webp",
+    "width": 1200,
+    "height": 901,
+    "alt": "Downtown Tampa above the Garrison Channel, seen from Harbour Island",
+    "credit": "Eric Statzer",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Garrison_Channel_in_Downtown_Tampa_-_Eric_Statzer.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "st-augustine-nye-fireworks-cruise-2026": {
+    "src": "/events/nye-2026/st-augustine-nye-fireworks-cruise-2026.webp",
+    "width": 1200,
+    "height": 900,
+    "alt": "The Bridge of Lions crossing the Matanzas River in St. Augustine at sunset",
+    "credit": "Capvideo",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Bridge_of_lions_at_sunset.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license.",
+    "context": "area"
+  },
+  "orchestra-miami-nye-2026": {
+    "src": "/events/nye-2026/miami-beach-collins-park-shore.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "A yellow lifeguard tower and white sand on Miami Beach near the 21st Street beach access",
+    "credit": "Davide Lussetti",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Miami_south_beach.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP.",
+    "context": "venue"
+  },
+  "arnez-j-funny-bone-nye-2026": {
+    "src": "/events/nye-2026/tampa-centro-ybor-funny-bone.webp",
+    "width": 1280,
+    "height": 720,
+    "alt": "Palm trees and brick storefronts in the Centro Ybor plaza, home to Tampa Funny Bone",
+    "credit": "Keir Magoulas / Visit Tampa Bay",
+    "creditHref": "https://www.visittampabay.com/asset-request/detail/centro-ybor/58f4fdc4b5a4f31ccf62f604/",
+    "license": "Visit Tampa Bay Photo Library free-use permission with credit",
+    "licenseUrl": "https://www.visittampabay.com/asset-request/detail/centro-ybor/58f4fdc4b5a4f31ccf62f604/",
+    "modificationNotice": "Cropped to fit, resized and converted to WebP.",
+    "context": "venue"
+  },
+  "art-ovation-great-pineapple-luau-2026": {
+    "src": "/events/nye-2026/sarasota-art-ovation-exterior.webp",
+    "width": 1280,
+    "height": 722,
+    "alt": "Art Ovation sign on the white hotel facade in downtown Sarasota",
+    "credit": "Carol M. Highsmith / Library of Congress, Prints & Photographs Division, LC-DIG-highsm-63627",
+    "creditHref": "https://www.loc.gov/item/2020721265/",
+    "license": "Public domain",
+    "licenseUrl": "https://wwws.loc.gov/rr/print/res/482_high.html",
+    "modificationNotice": "Cropped to the hotel facade, resized and converted to WebP.",
+    "context": "venue"
+  },
+  "boca-sugar-sand-noon-years-eve-2026": {
+    "src": "/events/nye-2026/sugar-sand-park-playground.webp",
+    "width": 1200,
+    "height": 900,
+    "alt": "The wooden castle playground at Sugar Sand Park in Boca Raton",
+    "credit": "FunctioningMemberOfSociety",
+    "creditHref": "https://commons.wikimedia.org/wiki/File:Sugar_Sand_Park_playground,_May_2008_(2).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "context": "venue",
+    "modificationNotice": "Resized and converted to WebP."
+  }
+}

@@ -313,10 +313,11 @@ function CITIES() {
 
 // ── 8. The published spectator location corrections ─────────────────────────
 {
-  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 6
+  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 8
+    && CHRISTMAS_RESEARCH_CORRECTIONS["kissimmee-festival-of-lights-parade-2026"].place === "Kissimmee City Hall"
     && CHRISTMAS_RESEARCH_CORRECTIONS["winterfest-boat-parade-2026"].viewing === "Ticketed viewing"
     && CHRISTMAS_RESEARCH_CORRECTIONS["deck-the-chairs-2026"].address === "75 1st Street North, Jacksonville Beach, FL 32250",
-  "six published corrections including Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
+  "eight published corrections including the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
   const deckTheChairs = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "deck-the-chairs-2026");
   ok(deckTheChairs?.start_date === "2026-11-27" && deckTheChairs?.end_date === "2027-01-01", "Deck the Chairs starts November 27 after the organizer’s announced date change");
   for (const [rid, fix] of Object.entries(CHRISTMAS_RESEARCH_CORRECTIONS)) {

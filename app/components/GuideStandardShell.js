@@ -36,14 +36,17 @@ const longDate = (d) => {
 };
 
 /** Article + BreadcrumbList JSON-LD, the same shape the template emits. */
-export function guideStandardLd({ slug, title, description, published, updated, image }) {
+export function guideStandardLd({ slug, title, description, published, updated, image, byline }) {
   const url = SITE_URL + "/guides/" + slug;
   const img = typeof image === "string" ? image : image?.src;
   const imageUrl = img ? (/^https?:/.test(img) ? img : SITE_URL + img) : null;
   // Known dimensions → a full ImageObject (what Google's Article docs prefer).
   const imageLd = imageUrl && image?.width && image?.height ? { "@type": "ImageObject", url: imageUrl, width: image.width, height: image.height } : imageUrl;
+  const author = byline
+    ? { "@type": "Organization", name: byline, url: SITE_URL + "/editorial-policy" }
+    : { "@type": "Person", name: "Gabriel Pereira", url: SITE_URL + "/about" };
   return [
-    { "@context": "https://schema.org", "@type": "Article", headline: title, description, ...((published || updated) ? { datePublished: ldDate(published || updated) } : {}), ...(updated ? { dateModified: ldDate(updated) } : {}), ...(imageLd ? { image: imageLd } : {}), author: { "@type": "Person", name: "Gabriel Pereira", url: SITE_URL + "/about" }, publisher: { "@type": "Organization", name: "WAYFIND LLC", logo: { "@type": "ImageObject", url: SITE_URL + "/icon-512.png" } }, mainEntityOfPage: url },
+    { "@context": "https://schema.org", "@type": "Article", headline: title, description, ...((published || updated) ? { datePublished: ldDate(published || updated) } : {}), ...(updated ? { dateModified: ldDate(updated) } : {}), ...(imageLd ? { image: imageLd } : {}), author, publisher: { "@type": "Organization", name: "WAYFIND LLC", logo: { "@type": "ImageObject", url: SITE_URL + "/icon-512.png" } }, mainEntityOfPage: url },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Guides", item: SITE_URL + "/guides" }, { "@type": "ListItem", position: 3, name: title, item: url }] },
   ];
 }
@@ -87,6 +90,7 @@ export function GuideSection({ index, id, eyebrow, title, children, className = 
 export default function GuideStandardShell({
   slug, title, description, image, region, category = "Local guide",
   published = null, updated, actions = null, jumpHref = "#guide", jumpLabel = "Explore the guide",
+  byline = null, editorialDisclosure = null,
   dayAction = null, facts = null, quick = null, intro = null, contents = [], lead = null, extraLd = [], css = "", children,
 }) {
   if (!slug || !title || !updated) throw new Error("GuideStandardShell needs slug, title and updated");
@@ -110,6 +114,7 @@ export default function GuideStandardShell({
       jumpLabel={jumpLabel}
       actions={actions}
       story={<>
+        {editorialDisclosure ? <p className="wf-guide-disclosure" data-editorial-disclosure=""><strong>{editorialDisclosure}</strong></p> : null}
         {visitPlan ? <p className="wf-guide-intro" data-editorial-summary="">{visitPlan.intro}</p> : (typeof intro === "string" ? <p className="wf-guide-intro" data-editorial-summary="">{intro}</p> : intro || (description ? <p data-editorial-summary="">{description}</p> : <p data-editorial-summary="">{title}</p>))}
         <GuideVisitPlan plan={visitPlan} />
         {visitPlan && typeof intro !== "string" ? intro : null}
@@ -118,14 +123,14 @@ export default function GuideStandardShell({
       afterWhere={<section data-editorial-nearby="" aria-label="Before and after"><h2>Before and after</h2><p>{NEARBY_EMPTY}</p></section>}
       leading={<>
         <style dangerouslySetInnerHTML={styleHtml(GUIDE_STANDARD_CSS + WF_PLACE_CARD_CSS + GUIDE_EDITORIAL_CSS + css)} />
-        {[...guideStandardLd({ slug, title, description, published, updated, image }), ...extraLd].map((ld, i) => (
+        {[...guideStandardLd({ slug, title, description, published, updated, image, byline }), ...extraLd].map((ld, i) => (
           <script key={i} type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
         ))}
       </>}
     >
       <div className="wf-guide-editorial" data-guide-standard={slug}>
         <article id="guide" className="wf-guide-article">
-          <div style={META}>By <a href="/about" style={{ color: "#CBD5E1", textDecoration: "none", fontWeight: 700 }}>Gabriel Pereira</a> · {published ? <>Published {longDate(published)} · </> : null}Updated {longDate(updated)}</div>
+          <div style={META}>By <a href={byline ? "/editorial-policy" : "/about"} style={{ color: "#CBD5E1", textDecoration: "none", fontWeight: 700 }}>{byline || "Gabriel Pereira"}</a> · {published ? <>Published {longDate(published)} · </> : null}Updated {longDate(updated)}</div>
           <GuideContents items={contents} />
           {lead}
           {children}
