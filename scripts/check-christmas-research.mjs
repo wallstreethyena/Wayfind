@@ -227,6 +227,61 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   ok(/"@type": "ItemList"/.test(read("app/christmas-in-florida/page.js")), "the browse carries an ItemList of events (static)");
 }
 
+// Planner candidates must be neutral before cutting the first page.
+{
+  const today = "2026-12-02";
+  const date = "2026-12-05";
+  const q = "Tampa planner fixture lights";
+  const browse = parseChristmasBrowseQuery({ q, date });
+  const planner = { ...browse, rank: "planner" };
+  const rows = Array.from({ length: 25 }, (_, index) => {
+    const number = String(index + 1).padStart(2, "0");
+    return {
+      event_id: `planner-fixture-lights-${number}`,
+      event_name: `${q} ${number}`,
+      card_hook: "A verified holiday light display.",
+      city: "Tampa", state: "FL", lat: 27.95, lng: -82.46,
+      start_date: date, end_date: date, christmas_rail: "lights",
+      event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+      is_free: false, price_min: 20,
+      official_event_url: "https://events.example.org/lights",
+      official_ticket_url: "https://events.example.org/lights/tickets",
+    };
+  });
+  const firstId = rows[0].event_id;
+  const lastId = rows.at(-1).event_id;
+  const ticketmaster = "https://www.ticketmaster.com/event/123";
+  const withCheckout = (id, url) => rows.map((row) => row.event_id === id ? { ...row, official_ticket_url: url } : row);
+  const page = (fixtures, query) => christmasBrowsePage(christmasBrowseListings(fixtures, today), query, today);
+  const ids = (result) => result.cards.map((card) => card.id).join(",");
+  const expected = rows.slice(0, 24).map((row) => row.event_id).join(",");
+
+  const partnerFirst = withCheckout(firstId, ticketmaster);
+  const partnerLast = withCheckout(lastId, ticketmaster);
+  const publicFirst = page(partnerFirst, browse);
+  const publicLast = page(partnerLast, browse);
+  ok(publicFirst.total === 25 && publicFirst.cards.length === 24 && publicFirst.hasMore,
+    "the planner checkout fixture has 25 eligible same-city events across two browse pages");
+  ok(publicFirst.cards[0]?.id === firstId && publicLast.cards[0]?.id === lastId && ids(publicFirst) !== ids(publicLast),
+    "the dedicated Christmas browse still moves the event with a partner checkout onto the first page");
+  ok(ids(page(partnerFirst, planner)) === expected && ids(page(partnerLast, planner)) === expected,
+    "swapping organizer and partner checkout URLs leaves the planner page membership and order unchanged");
+  ok(ids(page(withCheckout(firstId, ""), planner)) === expected,
+    "an event without a checkout URL keeps its editorial position in the planner");
+
+  let reads = 0;
+  const fetchRows = async () => { reads += 1; return partnerLast; };
+  const cacheOptions = { fetchPlaces: async () => [], fetchTours: async () => [], now: Date.parse(`${today}T17:00:00Z`) };
+  const publicRead = await christmasBrowseCached(browse, today, fetchRows, cacheOptions);
+  const plannerRead = await christmasBrowseCached(planner, today, fetchRows, cacheOptions);
+  const warmPublic = await christmasBrowseCached(browse, today, fetchRows, cacheOptions);
+  const warmPlanner = await christmasBrowseCached(planner, today, fetchRows, cacheOptions);
+  ok(reads === 1 && publicRead.cached !== true && plannerRead.cached !== true && warmPublic.cached === true && warmPlanner.cached === true
+    && ids(publicRead.page) === ids(publicLast) && ids(warmPublic.page) === ids(publicLast)
+    && ids(plannerRead.page) === expected && ids(warmPlanner.page) === expected,
+    "alternating dedicated and planner reads share the listings but keep independent warm pages");
+}
+
 // The detail and collection share the same verified admission, without
 // treating suggested donations or the opening ceremony as a ticket.
 {
