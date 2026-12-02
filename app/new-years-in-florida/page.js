@@ -106,6 +106,11 @@ export default async function Page() {
   const elsewhere = model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
   const regionLinks = regions.filter((region) => region.hasPage);
+  const sarasotaArea = regions.find((region) => region.id === "sarasota-bradenton");
+  const sarasotaArticle = year === 2026 ? sarasotaArea?.blog : null;
+  const relatedArticles = regions.filter((region) => (
+    region === sarasotaArea ? sarasotaArticle && !region.hasPage : region.blog
+  ));
   const itemList = nyeItemListSchema(model.all.slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: URL_ });
 
   return (
@@ -144,7 +149,17 @@ export default async function Page() {
             <ul>
               {/* The itinerary builder's door, first in the row, as on the Christmas hub. */}
               <li><a href="/plan-my-day" data-plan-my-day-link="">Plan my day</a></li>
-              {regionLinks.map((region) => <li key={region.id}><a href={region.path}>{region.label}</a></li>)}
+              {regionLinks.map((region) => {
+                const article = region === sarasotaArea ? sarasotaArticle : null;
+                return (
+                  <li key={region.id} className={article ? styles.regionWithArticle : undefined}>
+                    <a href={region.path}>{region.label}</a>
+                    {article ? (
+                      <a href={article.href} className={styles.regionArticle} aria-label={`Read article about ${article.label}`}>Read article</a>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
           <NewYearsEveRails rails={rails} photosById={photosById} />
@@ -153,7 +168,7 @@ export default async function Page() {
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
             <ul>
               {year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026">Florida New Year&rsquo;s Eve guide to fireworks and early countdowns</a></li> : null}
-              {regions.filter((region) => region.blog).map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
+              {relatedArticles.map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
               <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day in Florida</a></li>
               <li><a href="/spring-break-in-florida">Spring break in Florida</a></li>
