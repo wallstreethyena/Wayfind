@@ -5,6 +5,7 @@
 import { groupStorageConfiguration, createGroupPlanRepository } from "../../../../lib/groupPlanRepository.js";
 import { validTwilioSignature, toE164 } from "../../../../lib/reserveSms.js";
 import { smsKeyword } from "../../../../lib/smsKeywords.js";
+import { SITE_URL } from "../../../../lib/site.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ export async function POST(req) {
   const params = {};
   try { for (const [k, v] of new URLSearchParams(await req.text()).entries()) params[k] = v; }
   catch { return new Response("bad payload", { status: 400 }); }
-  const site = (process.env.RESERVE_SMS_CALLBACK_BASE || process.env.NEXT_PUBLIC_SITE_URL || "https://www.gowayfind.com").replace(/\/+$/, "");
+  const site = (process.env.RESERVE_SMS_CALLBACK_BASE || SITE_URL).trim().replace(/\/+$/, "");
+  if (!/^https:\/\/[^\s/]+$/.test(site)) return new Response("disabled", { status: 404 });
   const url = `${site}/api/sms/inbound`;
   if (!validTwilioSignature(authToken, url, params, req.headers.get("x-twilio-signature"))) return new Response("forbidden", { status: 403 });
   if (params.AccountSid !== accountSid) return new Response("forbidden", { status: 403 });
