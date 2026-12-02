@@ -53,6 +53,28 @@ ok(/eventLinkCfg = past \? null : guideEventLinkConfig\(params\.slug\)/.test(pag
 ok(page.includes("data-wf-guide-event-links") && page.includes("href={ev.href}"), "page renders the event link section");
 ok(page.includes('ev.soldOut ? " · Sold out" : ""'), "a sold out parade says so");
 
+// SEO engine 2026-12-02: the Nutcracker guide lists its ballets the same way,
+// hubs point to the statewide Christmas topic page, and the free lights guide
+// only links to that page (a name match cannot prove a show is free).
+const nut = guideEventLinkConfig("florida-nutcracker-and-holiday-shows-2026");
+ok(nut && nut.match.some((m) => m.includes("nutcracker")) && nut.max > 0, "Nutcracker guide lists Nutcracker event pages");
+let nutSeen = "";
+await fetchGuideEventLinks("florida-nutcracker-and-holiday-shows-2026", { today: "2026-12-02", env, fetcher: async (u) => { nutSeen = u; return { ok: true, json: async () => [] }; } });
+ok(decodeURIComponent(nutSeen).includes("slug.ilike.*nutcracker*") && !decodeURIComponent(nutSeen).includes("boat"), "Nutcracker query is scoped to Nutcracker rows only");
+const freeLights = guideEventLinkConfig("free-christmas-lights-florida-2026");
+ok(freeLights && freeLights.match.length === 0 && freeLights.seeAll, "free lights guide is topic link only, never a row list");
+let freeRead = false;
+ok((await fetchGuideEventLinks("free-christmas-lights-florida-2026", { today: "2026-12-02", env, fetcher: async () => { freeRead = true; return { ok: true, json: async () => rows }; } })).length === 0 && !freeRead, "topic only config never reads rows");
+const topicSlugs = new Set(Object.keys((await import("../lib/christmasTopicPages.js")).CHRISTMAS_TOPIC_PAGES));
+for (const [slug, c] of Object.entries(GUIDE_EVENT_LINKS)) {
+  if (!c.seeAll) continue;
+  const mt = /^\/christmas-in-florida\/([a-z-]+)$/.exec(c.seeAll.href);
+  ok(mt && topicSlugs.has(mt[1]), slug + " see all link points to a real Christmas topic page on Wayfind");
+  ok(c.seeAll.label && c.seeAll.label.length <= 80, slug + " see all link has short, plain anchor text");
+}
+ok(guideEventLinkConfig("florida-christmas-boat-parades-2026").seeAll?.href === "/christmas-in-florida/parades", "boat parade hub links to every Florida Christmas parade");
+ok(page.includes("eventLinks.length || eventLinkCfg?.seeAll") && page.includes("data-wf-guide-topic-link") && page.includes("eventLinks.length ? <div>"), "page renders the topic link, and an empty list never renders an empty grid");
+
 // The hub description stays a real, short search snippet.
 const guides = readFileSync(new URL("../lib/guidesChristmas2026.js", import.meta.url), "utf8");
 const m = guides.match(/"florida-christmas-boat-parades-2026": \{[\s\S]*?description: "([^"]+)"/);

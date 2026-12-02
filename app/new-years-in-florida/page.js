@@ -96,6 +96,7 @@ export default async function Page() {
   // Start time, part of the day and Remind me facts on every card (owner
   // 2026-12-01: work like the Christmas page). Read from each listing's own data.
   const rows = withNyeRowExtras(nyeHolidayTicketRows(model, { curatedRows: model.curatedRows }), model.all, { today: model.today });
+  const photosById = new Map(rows.filter((row) => row.photos.length).map((row) => [row.id, row.photos[0]]));
   const featured = nyeHolidayFeatured(rows);
   const rails = nyeThemedRails(model.all);
   const free = rows.filter((row) => row.isFree).length;
@@ -161,7 +162,7 @@ export default async function Page() {
               })}
             </ul>
           </nav>
-          <NewYearsEveRails rails={rails} />
+          <NewYearsEveRails rails={rails} photosById={photosById} />
           <NewsletterSignup source="new-years" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "28px 0 0", maxWidth: "none" }} />
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
