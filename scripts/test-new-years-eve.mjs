@@ -118,12 +118,12 @@ ok(boundPhotos.every((photo) => photo.alt && photo.credit && /^https:\/\//.test(
   && ["venue", "performer", "archive", "area"].includes(photo.context)), "each new binding carries its description, attribution, reusable license and accurate context");
 ok(new Set(boundPhotos.map((photo) => photo.src)).size === boundPhotos.length, "different reviewed event identities have distinct covers");
 const diningIllustrations = [
-  ["pensacola-angelenas-nye-dinner-2026", "/guides/context/pasta-dinner-candlelit.webp"],
-  ["ocala-stirrups-nye-dinner-2026", "/guides/context/steak-red-wine-dinner.webp"],
+  ["pensacola-angelenas-nye-dinner-2026", "/guides/context/pasta-dinner-candlelit.webp", "50% 50%"],
+  ["ocala-stirrups-nye-dinner-2026", "/guides/context/steak-red-wine-dinner.webp", "8% 50%"],
 ];
-for (const [id, src] of diningIllustrations) {
+for (const [id, src, position] of diningIllustrations) {
   const photo = holidayRows.find((row) => row.id === id)?.photos[0];
-  ok(photo?.src === src && photo.context === "illustration" && photo.alt && photo.credit
+  ok(photo?.src === src && photo.context === "illustration" && photo.position === position && photo.wrapCredit && photo.alt && photo.credit
     && /^https:\/\/www\.istockphoto\.com\/photo\//.test(photo.creditHref)
     && photo.license === "iStock Standard License" && photo.licenseUrl === "https://www.istockphoto.com/legal/license-agreement"
     && existsSync(new URL(`../public${src}`, import.meta.url)), id + " uses a distinct existing meal illustration with its source and license");
