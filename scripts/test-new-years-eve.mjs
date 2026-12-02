@@ -106,9 +106,15 @@ ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponso
 const boundPhotos = Object.keys(eventPhotoBindings).map((id) => nyeHolidayTicketRows({ all: [{ id }] })[0].photos[0]);
 ok(boundPhotos.length >= 50 && boundPhotos.every((photo) => photo && /^\/(?!\/)[^?#]+\.(webp|jpe?g|png)$/i.test(photo.src)
   && existsSync(new URL(`../public${photo.src}`, import.meta.url))), "the reviewed photos are shipped as local image files");
+const centroYborGrant = "https://www.visittampabay.com/asset-request/detail/centro-ybor/58f4fdc4b5a4f31ccf62f604/";
+const reusableLicense = (photo) =>
+  /^(?:CC BY(?:-SA)? [234]\.[05]|CC0(?: 1\.0(?: Universal)?)?|Public domain)$/i.test(photo.license)
+  || (photo.license === "Pexels License" && photo.licenseUrl === "https://www.pexels.com/license/"
+    && /^https:\/\/www\.pexels\.com\/(?:photo|video)\/[a-z0-9-]+-\d+\/$/.test(photo.creditHref))
+  || (photo.license === "Visit Tampa Bay Photo Library free-use permission with credit"
+    && photo.licenseUrl === centroYborGrant && photo.creditHref === centroYborGrant);
 ok(boundPhotos.every((photo) => photo.alt && photo.credit && /^https:\/\//.test(photo.creditHref)
-  && /^(?:CC BY(?:-SA)? [234]\.[05]|CC0(?: 1\.0(?: Universal)?)?|Public domain)$/i.test(photo.license)
-  && /^https:\/\//.test(photo.licenseUrl)
+  && reusableLicense(photo) && /^https:\/\//.test(photo.licenseUrl)
   && ["venue", "performer", "archive", "area"].includes(photo.context)), "each new binding carries its description, attribution, reusable license and accurate context");
 ok(new Set(boundPhotos.map((photo) => photo.src)).size === boundPhotos.length, "different reviewed event identities have distinct covers");
 ok(picks.every((card) => card.photos.length && card.photos[0] === holidayRows.find((browse) => browse.id === card.id).photos[0]),
