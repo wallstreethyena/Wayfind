@@ -1,4 +1,5 @@
 import { SITE_URL } from "../../../lib/site";
+import { socialMeta } from "../../../lib/socialMeta";
 import { CHRISTMAS_RESEARCH_UPDATES_2026 } from "../../../lib/christmasResearchUpdates2026";
 
 // Keep inbound links useful without publishing an unconfirmed sailing as an event.
@@ -7,13 +8,14 @@ const notice = CHRISTMAS_RESEARCH_UPDATES_2026[slug];
 const title = "Pensacola Beach Island Light Night cruise schedule";
 const description = "Frisky Mermaid lists Island Light Night for November 27, 2026. The operator has not confirmed a December 4 sailing.";
 const canonical = SITE_URL + "/florida-events/" + slug;
+const social = socialMeta({ title, description, url: canonical });
 
 export const metadata = {
   title: title + " | Wayfind",
   description,
   alternates: { canonical },
-  openGraph: { type: "article", title, description, url: canonical },
-  twitter: { card: "summary", title, description },
+  openGraph: { ...social.openGraph, type: "article" },
+  twitter: social.twitter,
 };
 
 const link = { color: "#ffd18c", textUnderlineOffset: 3 };
