@@ -173,6 +173,10 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const kept = rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window, dayWindowStrict: false }).picks;
   eq(kept.map((p) => p.id), ["bm", "ir"], "a remembered tonight keeps the unlisted room, after the verified one");
   ok(kept[1].status === "unknown", "the unlisted room still says its hours are not listed");
+  ok(kept[0].status === "open" && kept[0].statusLabel === "Open now", "a place already open says Open now, not a later slot: " + kept[0].statusLabel);
+  const lateOpener = { ...verified, id: "late", name: "Late Room", ownedHours: { ...verified.ownedHours, periods: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ open: { day: d, hour: 20, minute: 0 }, close: { day: d, hour: 23, minute: 0 } })) } };
+  const opensLater = rankRecommendations([lateOpener], { count: 1, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).picks[0];
+  ok(opensLater && opensLater.statusLabel === "Open at 8:00 PM tonight", "a place that opens later tonight shows its first open slot: " + (opensLater && opensLater.statusLabel));
 }
 
 // ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
