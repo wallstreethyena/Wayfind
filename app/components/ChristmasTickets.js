@@ -39,7 +39,7 @@ ${CHRISTMAS_DOODLE_CSS}
 
 ${CHRISTMAS_LIGHTS_CSS}
 
-.xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(44,6,16,.55);font-size:15px;line-height:1.45;color:var(--cream)}.xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--gold);color:#2C0610;font:700 13px/1 Georgia,serif}
+.xm-resale{margin:6px 0 4px;font-size:15px;line-height:1.45;color:var(--cream)}
 .xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
 .xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 
@@ -214,7 +214,7 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
 
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
-          notice={chrome.resale ? <p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{chrome.resale}</span></p> : null}
+          notice={chrome.resale ? <p className="xm-resale" data-resale-note="">{chrome.resale}</p> : null}
           quickLinks={browse ? <StatewideHolidayQuickLinks ticketsId={ticketsId} filtersId="xm-filters-trigger" /> : null}
           actions={<>
             <button type="button" className="xm-ask" data-santa-ask="" onClick={askSanta}>{chrome.ask}</button>
