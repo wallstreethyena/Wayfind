@@ -846,5 +846,17 @@
     "licenseUrl": "https://www.visittampabay.com/asset-request/detail/centro-ybor/58f4fdc4b5a4f31ccf62f604/",
     "modificationNotice": "Cropped to fit, resized and converted to WebP.",
     "context": "venue"
+  },
+  "art-ovation-great-pineapple-luau-2026": {
+    "src": "/events/nye-2026/sarasota-art-ovation-exterior.webp",
+    "width": 1280,
+    "height": 722,
+    "alt": "Art Ovation sign on the white hotel facade in downtown Sarasota",
+    "credit": "Carol M. Highsmith / Library of Congress, Prints & Photographs Division, LC-DIG-highsm-63627",
+    "creditHref": "https://www.loc.gov/item/2020721265/",
+    "license": "Public domain",
+    "licenseUrl": "https://wwws.loc.gov/rr/print/res/482_high.html",
+    "modificationNotice": "Cropped to the hotel facade, resized and converted to WebP.",
+    "context": "venue"
   }
 }
