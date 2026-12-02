@@ -158,6 +158,11 @@ ok(!isDateDinner(DINNER_PLAIN), "a $ pizza is not special enough — hide Dinner
 ok(isDateRoomDinner(DINNER) && !isDateRoomDinner(SHAKE), "date-room is a RANK signal; Shake Station is neither dinner nor a room");
 ok(isDateTour(TOUR) && !isDateTour(SHELL_KEY), "Sunset Cruise is a couples tour; Shell Key kayak/glow is generic outdoor rec");
 ok(!isDateTour(CRUISE_PLANNER), "a travel planner's office is not a couple's cruise even when cruise is in its name");
+ok(!isDateTour({ ...CRUISE_PLANNER, types: [...CRUISE_PLANNER.types, "tour_agency"], editorial: "We book private boat tours worldwide" }),
+  "a dual-typed travel planner still needs a direct operator type when its copy mentions private boat tours");
+ok(isDateTour(p({ name: "Bayside Adventures", primaryType: "tour_agency", types: ["tour_agency", "tour"],
+  editorial: "Hosts private boat tours from the downtown marina." })),
+  "private boat tour editorial still qualifies a non-travel-agency venue");
 ok(isDateTour({ ...TOUR, primaryType: "travel_agency", types: ["travel_agency", ...TOUR.types] }),
   "a local boat-tour operator stays eligible when also typed as a travel agency");
 ok(!isDateTogether(SHELL_KEY), "Shell Key is not Things To Do Together");

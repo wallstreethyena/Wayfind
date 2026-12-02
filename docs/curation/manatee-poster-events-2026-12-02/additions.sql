@@ -31,8 +31,8 @@ BEGIN
         13, NULL::boolean, NULL::text, NULL::text,
         'https://events.humanitix.com/teen-wild-trails-december2026',
         'https://events.humanitix.com/teen-wild-trails-december2026',
-        'A county-led outdoor program for teens ages 13–17.',
-        'Manatee County Natural Resources hosts this drop-off program for ages 13–17. Registration is required. Meet at the Woodstock Road NE entrance to Rye Preserve.',
+        'A county-led archery program for teens ages 13–17.',
+        'Manatee County Natural Resources hosts this drop-off program for ages 13–17. Teens practice archery and play games. Registration is required. Meet at the Woodstock Road NE entrance to Rye Preserve.',
         'The county organizer confirms the date, times, ages and meeting-point coordinates. Price and remaining availability are unverified.'
       )
     ) AS reviewed(event_id, series_id, name, day, starts, ends, venue, address, city, lat, lng,
