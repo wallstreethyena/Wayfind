@@ -658,8 +658,6 @@ a:has(>.wf-place-card)>.wf-place-card .wf-place-card-share{color:#DFE5EE!importa
 .wf-guide-card-book>a:focus-visible{outline:2px solid #FFB27A;outline-offset:2px;border-radius:4px}
 .wf-place-card.wf-guide-card .wf-rail-card-cta{margin-top:auto!important}
 .wf-place-card.wf-guide-card .wf-place-card-actions,.wf-place-card.wf-guide-card .wf-place-card-credit~.wf-place-card-actions{margin-top:0!important;padding-top:7px}
-/* Saved itineraries use the owner's landscape stop card. Both standard card
-   renderers keep their original media, credit, link and booking controls. */
 .wf-saved-itinerary-card>.wf-place-card{width:100%;max-width:100%;flex-basis:100%;height:auto}
 .wf-saved-itinerary-card .wf-place-card-layout{display:flex!important;flex-direction:column;height:auto}
 .wf-saved-itinerary-card .wf-place-card-layout>.wf-place-card-media{flex:none;aspect-ratio:1.75;height:auto!important;min-height:0!important}
