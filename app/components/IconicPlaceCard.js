@@ -167,7 +167,7 @@ export function experienceTags(place, max) {
   const q = new Set();
   const nm = (place.name || "").toLowerCase();
   const said = (arr) => arr.some((w) => nm.includes(w));
-  const types = Array.isArray(place.types) ? place.types : [];
+  const types = Tags.placeIdentityTypes(Array.isArray(place.types) ? place.types : [], place.primaryType || place.primary_type);
   const ts = types.join(" ").toLowerCase();
   const tokens = types.map((x) => String(x).toLowerCase());
   const rating = Number(place.rating) || 0;
@@ -199,9 +199,9 @@ export function experienceTags(place, max) {
   if (said(["instagram", "instagrammable", "photo spot", "photogenic", "aesthetic", "scenic", "great views", "amazing views", "beautiful views", "stunning views", "picturesque", "mural"])) q.add("instagram");
 
   if (["zoo", "aquarium", "amusement_park", "water_park", "theme_park"].some((x) => ts.includes(x))) q.add("family");
-  if (tokens.some((x) => ["zoo", "national_park", "state_park", "botanical_garden", "campground", "beach", "park", "garden", "rv_park", "hiking_area"].includes(x))) q.add("outdoor");
+  if (tokens.some((x) => ["zoo", "national_park", "state_park", "botanical_garden", "campground", "beach", "park", "city_park", "garden", "rv_park", "hiking_area"].includes(x))) q.add("outdoor");
   if (["museum", "art_gallery"].some((x) => ts.includes(x)) || said(["museum", "gallery"])) q.add("museum");
-  if (tokens.some((x) => ["national_park", "state_park", "natural_feature", "botanical_garden", "campground", "hiking_area", "park", "garden"].includes(x)) || said(["preserve", "nature trail", "trailhead"])) q.add("nature");
+  if (tokens.some((x) => ["national_park", "state_park", "natural_feature", "botanical_garden", "campground", "hiking_area", "park", "city_park", "garden"].includes(x)) || said(["preserve", "nature trail", "trailhead"])) q.add("nature");
   if (["amusement_park", "theme_park", "water_park", "bowling_alley", "movie_theater", "aquarium", "zoo"].some((x) => ts.includes(x))) q.add("entertainment");
   if (said(["skyway", "overlook", "lookout", "lighthouse", "observation deck"]) || tokens.includes("natural_feature")) q.add("instagram");
 

@@ -785,8 +785,8 @@ scripts/test-events-spend.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	24	0	0	70
 scripts/test-events-tours.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	28	1	0	90c282aaec22975a09ad3a04a2791578a8d70f974ebaac51f4588c937a3a8c82
 scripts/test-evergreen-eligibility.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	46c5b019feb8fcd67f5326a315af407641bb87ee5fd98b07d5f2e1a83279c9d1
 scripts/test-evergreen-photo-only.mjs	0	RENDER	blocks-ci-and-deploy	1	-	21	0	0	144780a0a0276830292091814cb7a1b656dd0ccdadf32306fe674fdbfe698319
-scripts/test-experience-card-chips.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	b2aa5f2b81b0c1317164d66cb8c725eb26a347431d32f2da22a1feada88c3561
-scripts/test-experience-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	c1a039f6112393d1ee96e53b152fcd1b6f2830c4ccb597cc784def94d9dcb333
+scripts/test-experience-card-chips.mjs	0	RENDER	blocks-ci-and-deploy	1	-	25	0	0	3bbec7ac642b3775aa9707c423474ee18fa9fe9a880f588c85185bff2cbae340
+scripts/test-experience-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	5f3816d838e1b558b27c6616c396c7ddf4ec287026627d64c06803869ffe8921
 scripts/test-experience-concepts.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	cfe3ed0b1e3c155a57500585eb00c43578acc140aa11f5fc2ccda08f28eafd32
 scripts/test-experience-discovery-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	387ac6d616bd618544b08668e1f09399be7dfcb2e8ea248488ce15ef874c4cb1
 scripts/test-experience-now-rank.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	1	4	086b1db7a616819d6b48df2bcf2779333476cc0d1efd697c65d08c4a47c5be2c
@@ -1119,9 +1119,9 @@ scripts/test-place-share-metadata.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	4c8
 scripts/test-place-suggestions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	41	1	0	118b2fd364e3f09a18419f254667082f85805150c1a8260b97a0d00afc197505
 scripts/test-places-photo-breaker.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	155b8dade6f47b1ce08e45c0f31a60e615b42e8d09d4badb1c7f68c5a3e6b8c4
 scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	0e38590eed61bd7efcf2e8061a645a46a2cf5bb2c33b081868b5c6e2e74f2e72
-scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	956e101abd216e50e356855fdd7d3f37e2637b5fea364ffeea71e4383aacc2ce
+scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	1d97cee8190ca3ce0102c52f26a40186d355acdfc31f465fd6d14e04db6ff9c6
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	c880bad81343be42b6d346c19f23c3ba0c8815d59e967109c4a186db54ea6bd5
-scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	c9239901fae98344dabf8eaec522823d47e9fdfdb7f4cff95d3cbbc6525acbf8
+scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	100	0	0	54b5d7352274b4d52b27b11d5aaee37affa21a786bc50bea81ce93fd4e7c6e8c
 scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	133	0	0	418b77e479783ad3bb5be299df27b76e6d79367255b5e78f94c430f2557baea0
 scripts/test-plist-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	60eca4881e8f46ca518cce4708a8e6c9f530af4e7b8bead1cc4d53d04066f3cf
 scripts/test-popularity.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	7870002a209202401d6786ba3df16131fad8528baeeaf82e2d6a4b821fa4c867

@@ -1944,13 +1944,14 @@ function experienceBadges(p, selectedKey, max, audit) {
 
   // Attractions: zoos, aquariums, parks and theme parks are honestly family
   // and outdoor places even when Google sets no restaurant-style attribute.
-  const ts = (p.types || []).join(" ").toLowerCase();
-  const tokens = (p.types || []).map((x) => String(x).toLowerCase());
+  const types = Tags.placeIdentityTypes(p.types || [], p.primaryType || p.primary_type);
+  const ts = types.join(" ").toLowerCase();
+  const tokens = types.map((x) => String(x).toLowerCase());
   if (["zoo", "aquarium", "amusement_park", "water_park", "theme_park"].some((x) => ts.includes(x))) q.add("family");
-  if (tokens.some((x) => ["zoo", "national_park", "state_park", "botanical_garden", "campground", "beach", "park", "garden", "rv_park", "hiking_area"].includes(x))) q.add("outdoor");
+  if (tokens.some((x) => ["zoo", "national_park", "state_park", "botanical_garden", "campground", "beach", "park", "city_park", "garden", "rv_park", "hiking_area"].includes(x))) q.add("outdoor");
   // v6.8: type-true tags so museums, preserves, landmarks and scenic spots stop defaulting to "local favorite".
   if (["museum", "art_gallery"].some((x) => ts.includes(x)) || said(["museum", "gallery"])) q.add("museum");
-  if (tokens.some((x) => ["national_park", "state_park", "natural_feature", "botanical_garden", "campground", "hiking_area", "park", "garden"].includes(x)) || said(["preserve", "nature trail", "trailhead"])) q.add("nature");
+  if (tokens.some((x) => ["national_park", "state_park", "natural_feature", "botanical_garden", "campground", "hiking_area", "park", "city_park", "garden"].includes(x)) || said(["preserve", "nature trail", "trailhead"])) q.add("nature");
   if (["amusement_park", "theme_park", "water_park", "bowling_alley", "movie_theater", "aquarium", "zoo"].some((x) => ts.includes(x))) q.add("entertainment");
   if (said(["skyway", "overlook", "lookout", "lighthouse", "observation deck"]) || ts.includes("natural_feature")) q.add("instagram");
 
@@ -1987,7 +1988,7 @@ function experienceBadges(p, selectedKey, max, audit) {
   let keys = order.filter((k) => q.has(k) && EXPERIENCES[k]);
   // v2.0 trust gate: category compatibility on top of the evidence gates. A tag
   // must pass BOTH to show. Audit (when passed) records the decision trail.
-  const identity = Tags.resolveIdentity(p.types || [], !!p._event);
+  const identity = Tags.resolveIdentity(types, !!p._event);
   const gate = Tags.filterAllowed(identity, keys);
   if (audit) { audit.identity = identity; audit.candidates = keys.slice(); audit.blocked = gate.blocked; audit.shown = gate.shown.slice(); }
   keys = gate.shown;
@@ -3532,11 +3533,11 @@ function similarPlaces(pool, seed, n, badgesOf) {
   // v4.15: tours, parks, and spas never cross-match. primaryCategory buckets
   // all of "Activities" together, which is how a park ended up as "more like"
   // a tiki cruise. Identity is the finer, trustworthy signal.
-  const sId = Tags.resolveIdentity(seed.types || []);
+  const sId = Tags.resolveIdentity(Tags.placeIdentityTypes(seed.types || [], seed.primaryType || seed.primary_type));
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
-    const cId = Tags.resolveIdentity(c.types || []);
+    const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;
     const cBadges = badgesOf ? badgesOf(c) : new Set();
     let shared = 0; sBadges.forEach((k) => { if (cBadges.has(k)) shared++; });
