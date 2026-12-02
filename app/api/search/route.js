@@ -31,6 +31,7 @@ export async function GET(request, context) {
             near: String(params.get("near") || "").trim().slice(0, 160),
             lat: params.get("lat"),
             lng: params.get("lng"),
+            includePlannerHours: context?.includePlannerHours === true,
           })
         : failed("invalid_experience_query");
     } catch (error) {

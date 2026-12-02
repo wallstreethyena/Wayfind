@@ -144,6 +144,35 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const room = { ...taco, id: "room", name: "Original Flavor 1889", primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], experienceProfile: { facets: ["datenight"] } };
   const got = rankRecommendations([counter, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 18, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
   ok(!got.includes("poke") && got.includes("room"), "a counter is not a date night, the sit-down room is: " + got.join(","));
+  // A breakfast or lunch room is not a date night either (live Dec 1, 7 PM: "Flip Breakfast and Lunch Crêperie").
+  const brunch = { ...room, id: "flip", name: "Flip Breakfast and Lunch Crêperie & Waffles Café", primaryType: "breakfast_restaurant", type: "breakfast_restaurant", tags: ["breakfast_restaurant"], weekdayDescriptions: week("8:00 AM – 3:00 PM") };
+  const bistro = { ...room, id: "bistro", name: "Brunch and Dinner Bistro", primaryType: "american_restaurant", type: "american_restaurant", tags: ["american_restaurant"], weekdayDescriptions: week("11:00 AM – 9:00 PM") };
+  const unverified = { ...bistro, id: "unverified", name: "Unverified Brunch and Dinner Bistro", hoursVerifiedAt: null };
+  const dateNight = { count: 3, subject: "fun", nowMs: NOW, localHour: 12.97, origin: PARRISH, facets: ["datenight"] };
+  const evening = rankRecommendations([brunch, bistro, unverified, room], dateNight).picks.map((p) => p.id).sort();
+  eq(evening, ["bistro", "room"], "a brunch name with confirmed dinner hours qualifies, while Flip and the unverified bistro do not");
+  const lateTonight = { date: "2026-12-01", earliestMinute: 21 * 60 + 15, tonight: true, timeZone: "America/New_York" };
+  eq(rankRecommendations([bistro], { ...dateNight, dayWindow: lateTonight }).picks, [], "confirmed dinner hours do not satisfy an explicit tonight request after closing");
+  // Nothing found reads "date night spots", never "date night spots ... matching Date night".
+  const none = recommendReply({ picks: [], count: 3, subject: "fun", areaLabel: "St. Petersburg", facets: ["datenight"] });
+  ok(/date night spots near St\. Petersburg/.test(none) && !/matching/.test(none), none);
+}
+
+// ---- 5c2. a "tonight" remembered from an earlier turn (live Dec 1: "date night St Pete" after a tonight plan came back
+// empty). Only a typed "tonight" requires a verified slot; a remembered one puts verified evening slots first.
+{
+  const periods = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ open: { day: d, hour: 17, minute: 0 }, close: { day: d, hour: 21, minute: 0 } }));
+  const verified = { id: "bm", name: "Brick & Mortar", itemType: "place", lat: 27.771, lng: -82.641, primaryType: "american_restaurant", type: "american_restaurant", tags: ["american_restaurant"], experienceProfile: { facets: ["datenight"] },
+    ownedHours: { schema: 1, periods, timezone: "America/New_York", source: "google_places", verifiedAt: "2026-12-01T16:10:43.538Z", specialHours: null, specialHoursUncertainty: "holiday_hours_may_differ" } };
+  const unlisted = { id: "ir", name: "Il Ritorno", itemType: "place", lat: 27.7713, lng: -82.6396, primaryType: "italian_restaurant", type: "italian_restaurant", tags: ["italian_restaurant"], experienceProfile: { facets: ["datenight"] } };
+  const at = Date.parse("2026-12-01T19:00:00-05:00");
+  const window = { date: "2026-12-01", earliestMinute: 19 * 60 + 15, tonight: true, timeZone: "America/New_York" };
+  const stPete = { name: "St. Petersburg", lat: 27.7676, lng: -82.6403 };
+  const typed = rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).picks.map((p) => p.id);
+  eq(typed, ["bm"], "a typed tonight keeps only places with a verified slot");
+  const kept = rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window, dayWindowStrict: false }).picks;
+  eq(kept.map((p) => p.id), ["bm", "ir"], "a remembered tonight keeps the unlisted room, after the verified one");
+  ok(kept[1].status === "unknown", "the unlisted room still says its hours are not listed");
 }
 
 // ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
@@ -158,6 +187,12 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   eq(tonight("2026-12-25"), [], "Christmas Day still has none: holiday hours are not guessed");
 }
 
+// ---- 5e. the slot reads as words (live Dec 1: "Listed for 7:15 PM on 2026-12-01")
+{
+  const src = readFileSync(new URL("../lib/plannerRecommend.js", import.meta.url), "utf8");
+  ok(src.includes('`Open at ${verifiedSlot} ${dayWindow.tonight ? "tonight" : "today"}`') && !src.includes("Listed for ${verifiedSlot}"), "a verified slot reads \"Open at 7:15 PM tonight\", never a raw date");
+}
+
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
@@ -165,6 +200,8 @@ ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(rout
 ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
 ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
 ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
+ok(/const saidDayPart = \/\\b\(tonight\|today\)\\b\/i\.exec\(whole\)/.test(route) && /dayWindowStrict: Boolean\(saidDayPart\)/.test(route), "only a typed tonight makes verified hours a must");
+ok(route.includes('qs.toString()), { includePlannerHours: true })'), "Santa's searches carry verified hours on place cards");
 ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
 
 console.log(`test-santa-smart-picks: ${count} assertions passed`);
