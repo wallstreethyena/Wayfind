@@ -212,7 +212,9 @@ async function runOwnedSearchQuery(q, originPoint, { facets = [], similar = null
     qs.set("lng", String(originPoint.lng));
   }
   try {
-    const res = await siteSearch(new Request("https://wayfind.internal/api/search?" + qs.toString()));
+    // includePlannerHours: a place card carries its verified hours, so Santa can say "open now" instead of
+    // "hours not listed" for a place Wayfind already checked (live Dec 1: Brick & Mortar, verified that day).
+    const res = await siteSearch(new Request("https://wayfind.internal/api/search?" + qs.toString()), { includePlannerHours: true });
     const data = await res.json();
     const out = [];
     if (Array.isArray(data && data.cards)) out.push(...data.cards);
@@ -809,7 +811,11 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const future = dates.length ? dates.some((date) => date > localDate) : targetDate && targetDate > localDate;
   const when = future ? { when: "later" } : askedWhen(whole, localHour);
   const indoors = outing?.preferences?.interests?.includes("indoors") || false;
-  const dayPart = /\b(tonight|today)\b/i.exec(whole)?.[1].toLowerCase() || outing?.dayPart;
+  // "tonight" typed in this message makes verified hours a must. A "tonight" remembered from an earlier turn only
+  // puts verified evening slots first: it must not empty a new ask (live Dec 1: "date night St Pete" after a tonight
+  // plan found nothing, because no date night room had a verified slot).
+  const saidDayPart = /\b(tonight|today)\b/i.exec(whole)?.[1].toLowerCase();
+  const dayPart = saidDayPart || outing?.dayPart;
   const dayWindow = !future && dayPart && sameDayPlannerWindow({
     raw: dayPart, destination: area,
     dates: { days: [localDate], startDate: localDate, endDate: localDate },
@@ -850,7 +856,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .map((c) => withVerifiedHours(c, nowMs));
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
-  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dates, facets, similar, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
+  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
