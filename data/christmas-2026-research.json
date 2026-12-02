@@ -642,7 +642,7 @@
   "coord_approx": false
  },
  {
-  "id_hint": "kissimmee-festival-of-lights-2026",
+  "id_hint": "kissimmee-festival-of-lights-parade-2026",
   "event_name": "Kissimmee Festival of Lights Parade",
   "organizer": "City of Kissimmee Parks & Recreation",
   "venue_name": "Historic Downtown Kissimmee",
@@ -684,7 +684,7 @@
   "missing": "",
   "evidence_quote": "Dec 12, 2026 \u00b7 4:00 PM - Dec 12, 2026 \u00b7 9:30 PM",
   "notes": "Dated source is the city's own Eventeny listing (host City of Kissimmee Parks and Recreation); the city web page and Kissimmee Now still showed 2025 as of Oct 9. Free admission is inferred from the free public parade format not an explicit price line, so price is stated as published elsewhere; verify. Spectator point not a coordinate source read.",
-  "id": "kissimmee-festival-of-lights-2026",
+  "id": "kissimmee-festival-of-lights-parade-2026",
   "place_id": null,
   "coord_approx": false
  },
