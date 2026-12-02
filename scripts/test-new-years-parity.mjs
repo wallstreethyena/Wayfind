@@ -221,4 +221,25 @@ const browse = read("app/components/NewYearsHolidayBrowse.js");
 ok(/<NewYearsPlan rows=\{rows\}/.test(browse) && /aria-label="When to go"/.test(browse) && /useChristmasLocation\(/.test(browse) && /nyeNearOrder\(/.test(browse), "the browse shows the plan, the time tabs and nearest first");
 ok(/for \(const key of URL_KEYS\) next\.delete\(key\)/.test(browse) && !/next\.set\("lat"/.test(browse), "only the filter keys are rewritten in the address and the visitor's location never is");
 
+// 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
+// up and the design still does not look like the christmas page").
+ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub) && /className="xm-goto" href="\/">Go to Wayfind/.test(hub), "the hub wears the Christmas page's top bar and compact opening");
+ok(/<TopPicks picks=\{rows\} surface=\{NYE_SURFACE\} labelId="nye-ticket-heading"/.test(hub), "the top picks row is the Christmas row, measured as the New Year's page, at the id Santa links to");
+ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /Wayfind is a guide, not the ticket seller/.test(hub), "the hub has its fireworks doodles and the resale note, and no light string (owner: remove the lights at the top)");
+ok(/<NewYearsFilter [^>]*types=\{FILTERS\}/.test(browse) && /role="toolbar"/.test(browse) && !/aria-label="Filter by type"/.test(browse) && !/<select/.test(browse), "type, order and area live in one Filters sheet, so the row above the cards is Filters, Map and the count");
+const holidayCss = read("lib/holidayTopPicks.js");
+const xmTickets = read("app/components/ChristmasTickets.js");
+ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
+
+// 8. Black sky with real fireworks, champagne and the new year's number (owner
+// 2026-12-02: "i need the background to be black and have fireworks ...
+// champagne fireworks and give it new years vibe like 2027").
+const backdrop = read("lib/newYearsBackdrop.js");
+const fireworks = read("app/components/NewYearsFireworks.js");
+ok(/<NewYearsFireworks \/>/.test(hub) && /\.nye-fireworks\{position:fixed;[^}]*pointer-events:none/.test(hub), "the hub draws live fireworks behind everything, never in the way of a tap");
+ok(/prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/.test(fireworks) && /document\.hidden\) stop\(\)/.test(fireworks) && /MAX_SPARKS/.test(fireworks), "the fireworks respect reduced motion, stop in a hidden tab and cap their sparks");
+ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
+ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
+ok(/main\[data-nye-hub\] \.xm-card\{flex-direction:row;counter-increment:nye-rank;border:1\.5px solid #D9AE5F/.test(hub) && /\.xm-photo::before\{content:counter\(nye-rank\)/.test(hub) && /\.xm-actions>button\{min-height:46px;border:1\.5px solid #D9AE5F/.test(hub), "cards follow the reference: photo on the left with its rank, gold outlined pills and buttons on deep navy");
+
 console.log(`test-new-years-parity: OK (${n} assertions)`);
