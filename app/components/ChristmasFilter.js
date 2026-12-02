@@ -73,7 +73,7 @@ export default function ChristmasFilter({ query, facets, onSet, onNear, onReset 
 
   return <div data-christmas-filter="" data-collection-filter="">
     <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-    <button ref={trigger} type="button" className="xm-filter-trigger" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined} onClick={() => setOpen(true)}>
+    <button ref={trigger} id="xm-filters-trigger" data-holiday-jump-target="" type="button" className="xm-filter-trigger" aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined} onClick={() => setOpen(true)}>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       Filters{active ? <span className="xm-filter-badge" aria-label={active + " filters on"}>{active}</span> : null}
       <span aria-hidden="true" className="xm-filter-caret">▾</span>
