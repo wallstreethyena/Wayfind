@@ -5,8 +5,8 @@ import { guideCaptionText } from "../../lib/guideCaption.js";
 import { isGooglePhotoSrc, isNoSpendCachedMedia } from "../../lib/googlePhotoSrc.js";
 
 // Wayfind Guide Visual Standard (docs/design/guide-visual-standard.md).
-// GuideFigure is the ONLY component guides and blog articles use to render a
-// photograph. It fixes the ratio by ROLE (GVS-1), always ships the five-rule
+// GuideFigure renders the photographs inside guide and blog articles. It
+// fixes the ratio by role (GVS-1), always ships the five-rule
 // CSS set that survives GuidePhoto's intrinsic width/height attributes
 // (GVS-2), and renders the caption + credit + licence directly under the
 // photo in the GVS-3 form. A pick, tile or card with no image data simply
@@ -50,8 +50,7 @@ export function googleCreditMissing(media, showCaption = true) {
   return !credit || !provider || showCaption === false;
 }
 
-// Shared with GuideArticleHero's previous inline copy — one formatter, so a
-// license string reads identically everywhere GVS-3 applies.
+// One formatter keeps license labels consistent across every placement.
 export function compactGuideLicense(license) {
   const raw = typeof license === "string" ? license.trim() : license?.label?.trim();
   if (!raw) return null;

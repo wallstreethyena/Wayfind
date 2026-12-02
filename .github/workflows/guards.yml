@@ -86,7 +86,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
@@ -208,12 +208,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Prove critical route budget gate
+        run: node --test tests/performance/critical-route-budgets.test.mjs
       - name: Production build
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -222,6 +224,14 @@ jobs:
       # here and died on Vercel; the ratchet must run after the build.
       - name: Homepage bundle ratchet
         run: node scripts/check-bundle.mjs
+      - name: Upload critical route bundle evidence
+        if: always() && hashFiles('.next/wayfind-critical-route-js.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-route-bundles-${{ github.sha }}
+          path: .next/wayfind-critical-route-js.json
+          include-hidden-files: true
+          if-no-files-found: error
 
   # The ONE check branch protection requires. Green only when every shard, the
   # rendered/audit job and the build succeeded AND the shards' reports prove every
@@ -246,7 +256,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Every guard of the manifest ran exactly once across the shards
         env:
           GUARD_SHARD_COUNT: "4"

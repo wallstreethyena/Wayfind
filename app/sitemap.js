@@ -2,6 +2,7 @@ import { EVENT_SERIES_HUBS } from "../lib/eventSeriesHubs.js";
 // v4.16 — sitemap for the indexable SEO layer.
 // lastmod is factual (guide `updated`) or omitted. Request-time `new Date()`
 // made 678 URLs share one churning lastmod and taught crawlers nothing.
+import { localGuideSitemapRows } from "../lib/localGuides.js";
 import { GUIDES } from "../lib/guides";
 import { currentGuides } from "../lib/guideLifecycle";
 import { STANDALONE_GUIDE_INDEX } from "../lib/guideDedicatedRoutes";
@@ -20,6 +21,7 @@ import { creatorSlugs } from "../lib/creatorPages";
 import { sponsorSlugs } from "../lib/sponsoredPlaces";
 import { atlasContentUpdated } from "../lib/atlasPlaceAllowlist.js";
 import { excludeInventoryClosedPlaces, listIndexedIds } from "../lib/placeIndex";
+import { placePath } from "../lib/placePaths.js";
 import { floridaEventSitemapRows } from "../lib/curatedEvents";
 import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
@@ -61,7 +63,7 @@ const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlac
 export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal
   // query variants, or infinite share-state. Durable events live at
-  // /events/{city}/{window}. Durable places live at /places/{id}.
+  // /events/{city}/{window}. Durable places use their canonical /places/ path.
   const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
   const guides = Object.keys(currentGuides(GUIDES)).map((slug) => {
     const updated = GUIDES[slug] && GUIDES[slug].updated;
@@ -125,7 +127,7 @@ export default async function sitemap() {
   const dedicatedGuides = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]).map(({ slug }) => ({ url: `${SITE_URL}/guides/${slug}` }));
   const placeIds = await placeIdsPromise;
   const places = [{ url: `${SITE_URL}/places` }, ...placeIds.map((id) => {
-    const row = { url: `${SITE_URL}/places/${encodeURIComponent(id)}` };
+    const row = { url: SITE_URL + placePath(id) };
     const updated = atlasContentUpdated(id);
     if (updated) row.lastModified = updated;
     return row;
@@ -160,5 +162,5 @@ export default async function sitemap() {
     const [tpl, cg] = await Promise.all([listTemplates(cfg).catch(() => []), listPublishedGuides(cfg, { limit: 48 }).catch(() => [])]);
     community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}`, lastModified: t.generated_at ? new Date(t.generated_at) : undefined })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
   } catch {}
-  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...guides, ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
 }

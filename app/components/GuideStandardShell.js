@@ -80,7 +80,7 @@ export function GuideSection({ index, id, eyebrow, title, children, className = 
 }
 
 /**
- * The standard page frame. Hero props pass straight to GuideArticleHero.
+ * The standard page frame. Hero media and credits use EditorialStandard.
  * `contents` is [{ href, label }]; `intro` is a string or node; `lead` renders
  * between the disclosure and the sections (a map, a filter bar).
  */

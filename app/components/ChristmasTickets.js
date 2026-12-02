@@ -6,19 +6,15 @@ import { christmasPickMeasurement } from "../../lib/christmasPickMeasurement.js"
 import { XM_CARD_CSS, organizerTap } from "./ChristmasTicketCard.js";
 import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { useCommerceImpression } from "./useCommerceImpression.js";
-import { activeSeasonalMark } from "../../lib/seasonalBrand.js";
 import { CHRISTMAS_BG_GRADIENT, CHRISTMAS_DOODLE_CSS, CHRISTMAS_LIGHTS_CSS } from "../../lib/christmasBackdrop.js";
 import ChristmasElves from "./ChristmasElves.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
+import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "./StatewideHolidayHeader.js";
+import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
-// Wayfind home header replica plus Christmas ticket cards, built like the
-// Halloween page (BoHalloweenHaunt). Deep night, warm white text, one festive
-// pair (red and evergreen) and soft gold only on the light bulbs. Every
-// visible string comes from the server model (lib/christmasTickets.js) and is
-// dash free. The statewide browse and the watchlist arrive as `browse`.
 const SURFACE = "christmas_tickets";
 
 function askSanta() {
@@ -26,7 +22,7 @@ function askSanta() {
   window.dispatchEvent(new CustomEvent("wf:boo-open"));
 }
 
-const CSS = XM_CARD_CSS + `
+const CSS = XM_CARD_CSS + STATEWIDE_HOLIDAY_HEADER_CSS + `
 .xm-page{
   --bg:#2C0610;--surface:#5A0712;--line:rgba(232,180,138,.55);
   --red:#E8343F;--redfill:#D92C37;--green:#3FBF7F;--gold:#F5C451;--cream:#FFF6F0;--muted:#F0D3C4;--soft:#E2BBA8;
@@ -40,32 +36,12 @@ const CSS = XM_CARD_CSS + `
 
 ${CHRISTMAS_DOODLE_CSS}
 .xm-snow{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.xm-main{position:relative;z-index:2}
 
 ${CHRISTMAS_LIGHTS_CSS}
 
-/* Wayfind header replica (home classes and values) */
-.wf-topbar{background:transparent;border:0;padding:4px 16px 6px;position:relative;z-index:20}
-.xm-topin{max-width:800px;margin:0 auto}
-.wf-topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
-.wf-wordmark{display:flex;align-items:center;gap:5px;flex-shrink:0;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3));text-decoration:none}
-.wf-wordmark-text{display:block;flex:none;width:154.05px;height:39.06px;background-image:url("/brand/wayfind-wordmark-original-v3.png");background-image:image-set(url("/brand/opt/wordmark-original-v3-400.avif") type("image/avif"),url("/brand/opt/wordmark-original-v3-400.webp") type("image/webp"));background-repeat:no-repeat;background-size:contain;background-position:center}
-.xm-goto{
-  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;
-  background:#F97316;color:#0D1117;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 7px 14px rgba(249,115,22,.22);
-}
-.xm-goto:focus-visible{outline:2px solid #F97316;outline-offset:2px;border-radius:6px}
-
-/* Page body */
-.xm-main{max-width:720px;margin:0 auto;padding:26px 16px 0}
-.xm-hero h1{margin:0 0 6px;font-size:26px;line-height:1.2;font-weight:700;color:var(--cream);letter-spacing:-.01em;text-wrap:balance;text-shadow:0 2px 10px rgba(30,0,6,.6)}
-.xm-lede{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}
+.xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(44,6,16,.55);font-size:15px;line-height:1.45;color:var(--cream)}.xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--gold);color:#2C0610;font:700 13px/1 Georgia,serif}
 .xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
-.xm-hero-actions{display:flex;align-items:center;gap:10px;margin-top:16px}.xm-ask{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);cursor:pointer;background:linear-gradient(180deg,#E0303F,#B01728);color:#fff;font-size:15px;font-weight:700;box-shadow:0 0 14px rgba(232,180,138,.2)}
-.xm-share{display:flex;flex:0 0 auto;justify-content:flex-start}
-.xm-share button,.xm-share a{min-height:44px}
-.xm-ask:focus-visible,.xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
+.xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 
 /* Top picks sit under the title for every visitor (paid Google included).
    Only the ad's own subject card stays hidden until that landing. Wide cards
@@ -98,11 +74,9 @@ ${CHRISTMAS_LIGHTS_CSS}
 /* Owner 2026-11-26 (mobile clutter): on a phone the first listing card reaches
    the fold. Tighter title, a two line intro (the full text stays in the page),
    and tighter spacing around the picks, actions, time strip and count. */
-@media(max-width:600px){.xm-controls{gap:8px;margin-top:2px;padding-bottom:10px}.xm-hero h1{font-size:22px}.xm-lede{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.xm-hero-actions{margin-top:12px}.xm-picks{margin:8px 0 2px}.xm-pick-photo{height:112px}.xm-count{margin-top:8px;font-size:13px}.xm-temporal-bar{padding-bottom:8px}}
+@media(max-width:600px){.xm-controls{gap:8px;margin-top:2px;padding-bottom:10px}.xm-picks{margin:8px 0 2px}.xm-pick-photo{height:112px}.xm-count{margin-top:8px;font-size:13px}.xm-temporal-bar{padding-bottom:8px}}
 .xm-sort-note{font-size:13px;color:#E1C6B6;line-height:1.4}.xm-clear{min-height:44px;margin-left:auto;padding:8px 4px;border:0;background:transparent;color:#E8B48A;cursor:pointer;font:inherit;font-size:13px}.xm-clear:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}.xm-see-all{display:flex;align-items:center;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border:1px solid #E8B48A;border-radius:12px;background:#2a1a14;color:#FFE9C8;cursor:pointer;font:inherit;font-size:15px;font-weight:700;text-align:left}.xm-see-all:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
 .xm-count{margin:14px 0 0;font-size:14px;color:var(--muted)}
-.xm-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
-@media(min-width:720px){.xm-main{max-width:960px}.xm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .xm-more{margin-top:16px;min-height:48px;padding:0 22px;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#FFE9B8,#F5C451);color:#4A0610;border:2px solid #E8B48A;font-size:15px;font-weight:800}
 .xm-more:disabled{opacity:.7;cursor:default}
 .xm-foot{margin-top:18px}
@@ -110,34 +84,6 @@ ${CHRISTMAS_LIGHTS_CSS}
 .xm-empty{margin:16px 0 0;color:var(--muted);font-size:14px}
 `;
 
-
-// The wordmark follows the one seasonal resolver like every other header
-// (owner direction: the original logo sitewide, so this is null today).
-function seasonalMarkCss(mark) {
-  if (!mark) return "";
-  const width = (49.1 * mark.width / mark.height).toFixed(1);
-  return `.wf-wordmark.is-seasonal{gap:0}.wf-wordmark.is-seasonal .wf-wordmark-text{width:${width}px;height:49.1px;background-image:url("${mark.png}");background-image:image-set(url("${mark.avif}") type("image/avif"),url("${mark.webp}") type("image/webp"));background-position:center;background-size:contain}`;
-}
-
-// Just the logo and one way back (owner 2026-11-01: "remove the top portion
-// of the site and bring them back to gowayfind only by keeping the button").
-// No category tabs, search or shortcut row: they led off this page into
-// surfaces that are not part of it. It sits on the page's own red, so the top
-// no longer reads as a separate dark block.
-function WayfindHeader({ seasonal }) {
-  return (
-    <div className="wf-topbar xm-topbar">
-      <div className="xm-topin">
-        <div className="wf-topbar-row">
-          <a className={"wf-wordmark" + (seasonal ? " is-seasonal" : "")} href="/" aria-label="Wayfind home">
-            <span className="wf-wordmark-text" aria-hidden="true" />
-          </a>
-          <a className="xm-goto" href="/">Go to Wayfind<span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // Top picks (2026-11-12, updated 2026-11-23). Paid visitors land here and most
 // never scroll, so the ticket rows with a real photo and a partner way in sit
@@ -171,6 +117,10 @@ export function SocialTopPicks({ picks }) {
 // script marks <html data-wf-feature="<its id>">, so only the visitor who
 // tapped that ad sees it, first, before the regular picks.
 const FEATURE_ID_RX = /^[a-z0-9-]{1,80}$/;
+
+function isRegularPick(row) {
+  return row && !row.feature && row.cta && Array.isArray(row.photos) && !!row.photos[0];
+}
 
 function PickCard({ row, rank }) {
   const measure = christmasPickMeasurement(row);
@@ -225,12 +175,14 @@ function PickCard({ row, rank }) {
 export function TopPicks({ picks }) {
   // A featured row may carry no photo (its venue has none Wayfind may show):
   // it keeps its designed tile. Every regular pick still needs a real photo.
-  const rows = Array.isArray(picks) ? picks.filter((r) => r && r.cta && Array.isArray(r.photos) && (r.feature ? FEATURE_ID_RX.test(r.id) && (r.photos[0] || r.placeholder) : r.photos[0])) : [];
-  if (!rows.some((r) => !r.feature)) return null;
+  const rows = Array.isArray(picks) ? picks.filter((row) => isRegularPick(row) || (
+    row?.feature && row.cta && Array.isArray(row.photos) && FEATURE_ID_RX.test(row.id) && (row.photos[0] || row.placeholder)
+  )) : [];
+  if (!rows.some(isRegularPick)) return null;
   const featured = rows.filter((r) => r.feature);
   let rank = 0;
   return (
-    <div className="xm-picks" data-top-picks="" data-boo-clear="">
+    <div className="xm-picks" id="xm-top-picks" data-holiday-jump-target="" data-top-picks="" data-boo-clear="">
       {featured.length ? <style dangerouslySetInnerHTML={styleHtml(featured.map((r) => `html[data-wf-feature="${r.id}"] .xm-pick[data-feature-pick="${r.id}"]{display:flex}html[data-wf-feature="${r.id}"] .xm-picks-label .xm-picks-from{display:inline}html[data-wf-feature="${r.id}"] .xm-picks-label .xm-picks-plain{display:none}`).join(""))} /> : null}
       <p className="xm-picks-label" id="xm-picks-label"><span className="xm-picks-plain">Top picks with tickets</span><span className="xm-picks-from">From the video, then top picks</span></p>
       <ul className="xm-picks-row" aria-labelledby="xm-picks-label">
@@ -248,28 +200,28 @@ export function TopPicks({ picks }) {
 // (owner direction 2026-11-01). `model` supplies the hero copy.
 export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null }) {
   const { chrome } = model;
-  const seasonal = activeSeasonalMark();
+  const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : "browse";
   return (
     <section className="xm-page" aria-labelledby="xm-title" data-analytics-page={SURFACE}>
-      <style dangerouslySetInnerHTML={styleHtml(CSS + seasonalMarkCss(seasonal))} />
+      <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       <CommerceClickBeacon surface={SURFACE} />
       <div className="xm-doodles" aria-hidden="true" />
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
       <FestivalLights />
       <ChristmasElves />
-      <WayfindHeader seasonal={seasonal} />
+      <StatewideHolidayHeader />
 
       <div className="xm-main">
-        <div className="xm-hero" id="xm-hero" data-boo-clear="">
-          <h1 id="xm-title">{chrome.title}</h1>
-          <SocialTopPicks picks={topPicks} />
-          <p className="xm-lede">{chrome.lede}</p>
-          <div className="xm-hero-actions">
+        <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
+          notice={chrome.resale ? <p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{chrome.resale}</span></p> : null}
+          quickLinks={browse ? <StatewideHolidayQuickLinks ticketsId={ticketsId} filtersId="xm-filters-trigger" /> : null}
+          actions={<>
             <button type="button" className="xm-ask" data-santa-ask="" onClick={askSanta}>{chrome.ask}</button>
             {share ? <div className="xm-share">{share}</div> : null}
-          </div>
-        </div>
+          </>}>
+          <SocialTopPicks picks={topPicks} />
+        </StatewideHolidayIntro>
 
         <div id="xm-tickets" data-ticket-grid="">{browse}</div>
         {chrome.honest ? <p className="xm-honest">{chrome.honest}</p> : null}

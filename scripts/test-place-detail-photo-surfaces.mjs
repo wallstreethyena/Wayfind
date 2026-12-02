@@ -12,6 +12,7 @@ import { isGooglePlaceId, isPlaceOwnedPhotoUrl } from '../lib/placePhoto.js';
 import { isRepresentativePlacePhotoUrl } from '../lib/imageHostPolicy.js';
 import { PLACE_DETAIL_PHOTO_STANDARD } from '../lib/placeDetailPhotoStandard.js';
 import { displayHourLines, guideChromeLabel, phoneHref, safeWebsite, websiteHost } from '../lib/placePageFacts.js';
+import { placePath } from '../lib/placePaths.js';
 let count = 0;
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);count++;};
 const ok=(a,m)=>{assert.ok(a,m);count++;};
@@ -99,7 +100,7 @@ try{
  const durableSource=compile(strip(file('lib/placePage.js')));
  const placeholder=()=>null;
  const data={id:A,name:'Durable Place',hours:[],category:'Food',lat:1,lng:2};
- const deps={React,notFound:()=>{throw new Error('unexpected404');},SITE_URL:'https://fixture.test',pageShareUrl:x=>x,ShareButton:placeholder,loadPlace:async()=>data,placePagePartner:()=>null,placeCity:()=>null,isIndexable:()=>false,badgeEligible:()=>false,listEligiblePlaces:async()=>[],featuredInFor:()=>null,PlacePageBookLink:placeholder,PlaceParkingMap:placeholder,placeLocalBusinessLd:()=>({}),PlaceDetailPhotoHeader:'shared-header',PlaceDealOffer:placeholder,placeDealFor:()=>null,PLACE_PAGE_DEAL_SURFACE:'place_page_deal',displayHourLines,guideChromeLabel,phoneHref,safeWebsite,websiteHost};
+ const deps={React,notFound:()=>{throw new Error('unexpected404');},SITE_URL:'https://fixture.test',pageShareUrl:x=>x,ShareButton:placeholder,loadPlace:async()=>data,placePagePartner:()=>null,placeCity:()=>null,isIndexable:()=>false,badgeEligible:()=>false,listEligiblePlaces:async()=>[],featuredInFor:()=>null,PlacePageBookLink:placeholder,PlaceParkingMap:placeholder,placeLocalBusinessLd:()=>({}),PlaceDetailPhotoHeader:'shared-header',PlaceDealOffer:placeholder,placeDealFor:()=>null,PLACE_PAGE_DEAL_SURFACE:'place_page_deal',displayHourLines,guideChromeLabel,phoneHref,safeWebsite,websiteHost,placePath};
  const page=new Function(...Object.keys(deps),durableSource+';return PlacePage;')(...Object.values(deps));const durable=walk(await page({id:A}));
  const mounted=durable.find(n=>n.type==='shared-header');ok(mounted,'durable page actually mounts shared header');eq(mounted.props.placeId,A,'durable exact identity');eq(mounted.props.name,data.name,'durable headline retained');ok(!durable.some(n=>n.type==='h1'),'durable headline owned once by header');
  // Extract actual paid dialog JSX via AST and execute it with an active place.

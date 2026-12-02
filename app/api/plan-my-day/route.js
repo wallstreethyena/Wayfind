@@ -193,7 +193,12 @@ export async function POST(req) {
       const built = await buildItinerary(wx.parsed, { mustInclude: parsedNotes.mustInclude, deps: { ...deps, grokBuzz } });
       if (!built.ok) {
         recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean }));
-        return json({ ok: false, code: "NO_PLAN", excluded: built.excluded || [], message: "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits." }, 200);
+        const messages = {
+          no_timed_show: "We couldn’t verify an evening performance for that date in this city. Try a different date or city.",
+          no_dinner: "We found an evening performance, but couldn’t match a nearby restaurant to your dinner plans. Try another date or city.",
+        };
+        const message = messages[built.reason] || "We could not find enough Wayfind picks for that yet. Try a nearby city or fewer limits.";
+        return json({ ok: false, code: "NO_PLAN", excluded: built.excluded || [], message }, 200);
       }
       const out = { ok: true, ...(await writeCopy(built, parsedNotes.parsed.destination.name, parsedNotes.parsed)), weather: wx.view };
       const gap = gapRow({ mode: "notes", outcome: "OK", parsed: wx.parsed, stopCount: stopsIn(out.itinerary), dayCount: (out.itinerary.days || []).length, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean });

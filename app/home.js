@@ -282,6 +282,7 @@ import { locationPromoAllowed } from "../lib/promoLocation.js";
 import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
+import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -375,7 +376,7 @@ const askShareIntent = (o) => {
   // Delegation only: the options (onPlain + onInvite) pass through unchanged.
   import("./components/shareIntentSheet").then(({ askShareIntent: ask }) => ask(o), () => { try { o && o.onPlain && o.onPlain(); } catch (e) {} });
 };
-import { placeKinds } from "../lib/dateInvite";
+import { placeKinds } from "../lib/placeKinds";
 import { isDateRoom } from "../lib/dateRoom.js";
 import { createDetailOpenGate } from "../lib/detailOpenGate.js";
 import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage.js";
@@ -4267,6 +4268,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [searchRecovery, setSearchRecovery] = useState(false);
   const [searchMissing, setSearchMissing] = useState(false);
   const [searchRecoveryNear, setSearchRecoveryNear] = useState("");
+  const searchRetryOptionsRef = useRef(null);
   const [cityTransition, setCityTransition] = useState(null);
   useEffect(() => {
     if (!cityTransition) return;
@@ -5279,8 +5281,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let pending = null;
     try { pending = landingSearchFromSearch(window.location.search); } catch (e) { pending = null; }
     if (!pending) return;
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
-    submitSearch(pending.q, { placeIntent: pending.placeIntent, near: pending.near });
+    if (!pending.catalog) {
+      try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
+    }
+    submitSearch(pending.q, pending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The landing URL's query string, captured during the FIRST RENDER — before
@@ -9195,7 +9199,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
   }
 
+  function clearCatalogSearchUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("facet") && !url.searchParams.has("similar")) return;
+    for (const name of ["q", "near", "facet", "similar"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   function clearSearch() {
+    clearCatalogSearchUrl();
     onQueryChange("");
     setSugIdx(-1);
     setScopeOpen(false);
@@ -9224,8 +9236,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return typeof href === "string" && href.charAt(0) === "/" && href.charAt(1) !== "/" && !href.includes("\\") && href.length <= 240;
   }
 
-  async function ownedSearch(q, searchCenter) {
+  async function ownedSearch(q, searchCenter, catalog, near) {
     const params = new URLSearchParams({ q });
+    if (catalog) {
+      for (const facet of catalog.facets || []) params.append("facet", facet);
+      if (catalog.similar) params.set("similar", catalog.similar);
+      if (near) params.set("near", near);
+    }
     if (searchCenter && Number.isFinite(searchCenter.lat) && Number.isFinite(searchCenter.lng)) {
       params.set("lat", String(searchCenter.lat));
       params.set("lng", String(searchCenter.lng));
@@ -9267,14 +9284,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         href: isSafeSearchHref(row.href) ? row.href : null,
         kind: row.kind || "place",
         line: typeof row.line === "string" ? row.line : "",
+        ...(row.experienceProfile ? { experienceProfile: row.experienceProfile } : {}),
+        ...(row.photo ? { photo: row.photo } : {}),
+        ...(typeof data.city === "string" ? { _experienceMarket: data.city } : {}),
       };
       for (const k of [
-        "event_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
+        "event_id", "event_name", "place_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
         "timezone", "schedule_note", "venue_name", "seasonal", "_ownedHoursSource", "hoursState",
       ]) {
         if (typeof row[k] === "string" && row[k]) card[k] = row[k];
       }
-      for (const k of ["overnight", "select_nights", "approx", "is_free", "hoursVerified", "openNow"]) {
+      for (const k of ["overnight", "select_nights", "season_undated", "closing_unannounced", "approx", "is_free", "hoursVerified", "openNow"]) {
         if (typeof row[k] === "boolean") card[k] = row[k];
       }
       for (const k of ["occurrence_dates", "closed_dates", "canceled_dates"]) {
@@ -9682,13 +9702,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const q = (typeof qOverride === "string" ? qOverride : query).trim();
     const options = opts && typeof opts === "object" ? opts : {};
     const submittedRequest = cancelMainSearch();
-    const attempt = createSearchAttempt(logEvent, q, { source: options.placeIntent ? "guide" : "search_box" });
+    const catalog = options.catalog;
+    if (!catalog) clearCatalogSearchUrl();
+    searchRetryOptionsRef.current = options;
+    const attempt = createSearchAttempt(logEvent, q, { source: catalog ? "experience_catalog" : options.placeIntent ? "guide" : "search_box" });
     mainSearchAttemptRef.current = attempt;
     setQuery(q);
     setSearchFeedback("");
     setSearchRecovery(false);
     setSearchMissing(false);
-    const guideNear = options.placeIntent && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
+    const guideNear = (options.placeIntent || catalog) && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
     setSearchRecoveryNear(guideNear);
     setCityTransition(null);
     setSuggestions([]);
@@ -9712,6 +9735,25 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!q) {
         setSearchFeedback("Type a place, city, or street address to search.");
         attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
+        return;
+      }
+      if (catalog) {
+        const result = await ownedSearch(q, searchCenter, catalog, guideNear);
+        if (!current()) return;
+        if (result.cards.length) {
+          closeSearchLayers();
+          setSearchFeed(result.cards);
+          setSearchFeedQuery(catalog.similar ? `More like ${q}` : q);
+          setScreen("suggested");
+          attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: result.source });
+        } else {
+          setSearchFeed(null);
+          const empty = result.status === "empty";
+          setSearchFeedback(empty ? "No matching experiences in this area yet." : searchFailureMessage(result));
+          setSearchRecovery(!empty);
+          setSearchMissing(false);
+          attempt.finish(empty ? "empty" : "unavailable", { status: result.status, count: 0, reason: result.reason || "no_experience_matches", result_source: result.source });
+        }
         return;
       }
       const nearGeo = guideNear ? await geoTry(guideNear) : null;
@@ -11411,7 +11453,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRecoveryNear ? { placeIntent: true, near: searchRecoveryNear } : undefined)}>Try again</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRetryOptionsRef.current)}>Try again</button>
           <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
         </div>}
         {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>
@@ -11539,11 +11581,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
                       <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
-                      <button type="button" onClick={() => { setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
+                      <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => (
+                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                      <RailCard key={p.id}
+                        title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
+                        facts={[p.address].filter(Boolean)}
+                        chips={eventDiscoveryChips([
+                          { key: "schedule", icon: "🗓️", label: "See schedule" },
+                          ...(p.experienceProfile?.facets.includes("free") ? [{ key: "price", icon: "🎟️", label: "Free" }] : []),
+                          ...(p.experienceProfile?.facets.includes("family") ? [{ key: "family", icon: "👪", label: "Family" }] : []),
+                        ], { ...p, detailHref: p.href, city: p._experienceMarket || p.address })}
+                        actionItem={{ id: `wfc:${p.event_id}`, placeId: p.place_id || "", type: "event", title: p.event_name || p.name, url: p.href }}
+                      />
+                    ) : (
                       <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => { if (p.href && isSafeSearchHref(p.href)) { window.location.assign(p.href); return; } openDetail(p); }} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={p.line || blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
                     ))}
                   </div>
@@ -12944,6 +12997,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const _pcatEarly = primaryCategory(p);
   const _chipCuisine = (_pcatEarly === "Food" || _pcatEarly === "Nightlife") ? Dining.cuisineOf(p) : null;
   const _chipKeys = _engine.map((b) => b.key);
+  const chipNear = p._experienceMarket || experienceDiscoveryNear(p) || city;
   const badges = arrangeChips({
     disclosures: [...(hasCreatorVideo(p) ? ["creatorvideo"] : []), ...(featuredBoost(p) > 0 ? ["featured"] : [])],
     cuisine: _chipCuisine,
@@ -13136,8 +13190,13 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               goes. Scoped to this card only: IconicPlaceCard keeps its swipe lane
               because its LAST pill is the partner ticket link. */}
           <div className="wf-place-card-highlights wf-chip-fit">
-            {badges.map((b) => (
-              <button key={b.key} onClick={(e) => {
+            {badges.map((b) => {
+              const facet = cardExperienceFacet(b.key, b.label);
+              const href = facet && experienceDiscoveryHref({ facet, near: chipNear });
+              if (href) {
+                return <a key={b.key} href={href} data-experience-chip style={{ pointerEvents: "auto" }} aria-label={`Find more ${b.label} experiences`}>{b.icon} {cityFixM(b.label)} ›</a>;
+              }
+              return <button key={b.key} type="button" onClick={(e) => {
                 e.stopPropagation();
                 // v8.17 (owner: "i clicked on the creator video and nothing
                 // happened"). ROOT CAUSE: openExperience() no-ops on any key
@@ -13147,8 +13206,8 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 if (b.key === "creatorvideo") { if (onDetail) onDetail(); return; }
                 if (b.key === "cuisine") { if (onCuisineTap) onCuisineTap(b.label, p); return; }
                 if (onBadge) onBadge(b.key);
-              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>
-            ))}
+              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>;
+            })}
             {Array.isArray(p._children) && p._children.length ? <span>+{p._children.length} inside</span> : null}
             {(() => { const _prov = cardAffiliateProvider(p); return (_prov || AFFILIATE_AUDIT) ? <AffiliateChip provider={_prov} /> : null; })()}
           </div>

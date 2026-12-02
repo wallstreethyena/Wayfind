@@ -12,6 +12,7 @@ import { openStatusAt } from "../lib/plannerSameDay.js";
 import { parseCurrentWeather, currentWeatherUrl } from "../lib/plannerWeather.js";
 import { resolveSearchArea, AREA_STALE_MS } from "../lib/santaArea.js";
 import { parsePlannerRequest } from "../lib/plannerParse.js";
+import { similarExperienceReference } from "../lib/plannerAsk.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -37,6 +38,10 @@ eq(askedCount("dinner for 4 at 7"), null, "a party size is not a pick count");
 eq(askedCount("2 restaurants for 6 people"), 2, "the pick count beats the party size");
 eq(askedCount("brunch under $30"), null, "money is not a count");
 eq(askedCount("12 bars"), 10, "counts are capped at 10");
+eq(readAsk("two free family-friendly events this weekend", { plannerIntent: true, catalogIntent: true }), { kind: "picks", count: 2, countGiven: true, subject: "events" }, "an event lookup keeps its count despite a weekend range");
+eq(readAsk("two adults, Nov 20 to 23, we love Christmas lights and great food", { plannerIntent: true, catalogIntent: true }).kind, "plan", "an itinerary brief remains a plan even with a catalog vibe");
+eq(readAsk("more like this").kind, "picks", "a contextual similarity request is a lookup");
+eq(similarExperienceReference("show me two places like the Morse Museum in Winter Park"), "the Morse Museum", "similarity separates the named experience from the geographic qualifier");
 
 // ---- 2. time ---------------------------------------------------------------------------------------------
 eq(dayPart(8), "morning", "8 AM is morning"); eq(dayPart(13), "midday", "1 PM is midday"); eq(dayPart(19), "evening", "7 PM is evening"); eq(dayPart(1), "late", "1 AM is late");
@@ -87,10 +92,25 @@ const dry = rankRecommendations([beach, museum], { count: 1, subject: "fun", now
 const wet = rankRecommendations([beach, museum], { count: 1, subject: "fun", nowMs: NOW, localHour: 13.25, origin, weather: { wet: true } });
 eq(dry.picks[0].name, "Sunny Beach Park", "dry: the top rated beach park");
 eq(wet.picks[0].name, "Art Museum", "rain: indoor wins");
+const indoorOnly = rankRecommendations([beach, museum], { count: 2, subject: "fun", nowMs: NOW, localHour: 13.25, origin, indoors: true });
+eq(indoorOnly.picks.map(p => p.name), ["Art Museum"], "explicit indoor preference holds even on a dry day");
+ok(indoorOnly.picks[0].fitReason.includes("indoor preference"), "the card explains the actual preference match");
+const otherDate = { ...museum, itemType: "event", startDate: "2026-12-01", endDate: "2026-12-01" };
+eq(rankRecommendations([otherDate], { targetDate: "2026-12-02", when: { when: "later" } }).picks.length, 0,
+  "a future-day recommendation excludes an event that already ended");
 const far = place({ ...lunch, id: "f", name: "Far Grill", lat: 28.54, lng: -81.38 });
 eq(rankRecommendations([far], { count: 1, subject: "food", nowMs: NOW, localHour: 13.25, origin }).picks.length, 0, "a place two hours away is not near you");
 const five = rankRecommendations(Array.from({ length: 8 }, (_, i) => place({ ...lunch, id: "g" + i, name: "Grill " + i })), { count: 5, subject: "food", nowMs: NOW, localHour: 13.25, origin });
 eq(five.picks.length, 5, "five asked, five given");
+const coastal = place({ ...lunch, id: "h", name: "Harbor Grill", experienceProfile: { kind: "place", category: "food", subcategory: "dinner", facets: ["waterfront", "rooftop"] } });
+const rooftopOnly = place({ ...lunch, id: "j", name: "Skyline Grill", wfScore: 10, experienceProfile: { kind: "place", category: "food", subcategory: "dinner", facets: ["rooftop"] } });
+const catalogOptions = { count: 1, subject: "food", nowMs: NOW, localHour: 13.25, origin };
+eq(rankRecommendations([rooftopOnly, coastal], { ...catalogOptions, facets: ["rooftop", "waterfront"] }).picks.map((pick) => pick.id), ["h"], "a higher-scored venue missing one required vibe cannot slip in");
+eq(rankRecommendations([coastal, rooftopOnly], { ...catalogOptions, similar: true }).picks.map((pick) => pick.id), ["h"], "geographically valid similar picks keep catalog affinity order");
+const event = { id: "event:free-event", itemType: "event", name: "Family Market", lat: origin.lat, lng: origin.lng, startDate: "2026-11-29", experienceProfile: { kind: "event", category: "family", subcategory: "all", facets: ["family", "free"] } };
+const eventOptions = { ...catalogOptions, subject: "events", facets: ["family", "free"], when: { when: "later" }, dates: ["2026-11-29"] };
+eq(rankRecommendations([event], eventOptions).picks.map((pick) => pick.status), ["later"], "an event on the requested future date is not described as today");
+eq(rankRecommendations([{ ...event, startDate: "2026-11-30" }], eventOptions).picks, [], "an event outside the requested dates is left out");
 
 // ---- 5. the reply ----------------------------------------------------------------------------------------
 const r1 = recommendReply({ picks: one.picks, count: 1, countGiven: true, subject: "food", areaLabel: "Lakewood Ranch", localHour: 13.25, dayIndex: 6, weather: { tempF: 73, words: "overcast", wet: false } });
@@ -128,20 +148,22 @@ eq(parsePlannerRequest("plan a weekend in Tampa", { todayYmd: "2026-11-28" }).da
 // ---- 8. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
-ok(route.indexOf("recommendPicks({") > 0 && route.indexOf("recommendPicks({") < route.indexOf('routed.kind === "reserve" || routed.kind === "find_food"'), "the server answers a pick request before any plan or reserve path");
+ok(route.indexOf("return okJson(await recommendPicks(") > 0 && route.indexOf("return okJson(await recommendPicks(") < route.indexOf('mode: "reserve"'), "the server answers a pick request before any plan or reserve path");
 ok(/mode: "recommend"/.test(route) && /planPrompt:/.test(route), "picks come back as picks with an optional plan prompt, never a proposed plan");
 ok(/\.map\(\(c\) => withVerifiedHours\(c, nowMs\)\)/.test(route) && /resolveOwnedHoursSnapshot\(candidate\.id/.test(route), "every pick candidate gets Wayfind's verified hours when its search result had none");
-ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now\)/.test(route) && /siteDayOfWeek\(now\)/.test(route), "the server reads weather, local time and weekday on every pick request");
+ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/.test(route) && /siteDayOfWeek\(now, timeZone\)/.test(route), "the server reads weather, local time and weekday on every pick request");
 ok(/body\?\.homeCity/.test(route) && /\|\| homeCity;/.test(route), "the picked city is the fallback for every request, plans included");
 const sheet = strip(readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8"));
 ok(/homeCity: \(readStoredCenter\(\) \|\| \{\}\)\.loc/.test(sheet), "the chat sends the picked city");
-ok(/routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet), "a restaurant pick request goes to the server, not the three tables list");
+ok(/const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"/.test(sheet)
+  && /if \(!ticketRequest && \(routed\.kind === "reserve" \|\| findTablesRequest\)\) \{[\s\S]{0,350}routeToReserve\(/.test(sheet),
+"a restaurant pick request goes to the server while an explicit reservation still reaches the concierge");
 const askSrc = readFileSync(new URL("../lib/plannerAsk.js", import.meta.url), "utf8");
 ok(!/^\s*import\s/m.test(askSrc), "the ask reader imports nothing, so the browser can load it without server code");
 ok(/from "\.\.\/\.\.\/lib\/plannerAsk\.js"/.test(sheet) && !/lib\/plannerRecommend/.test(sheet), "the chat sheet loads only the browser safe ask reader, never the server ranking");
 ok(/role === "recs"/.test(sheet) && /onPlan=\{\(prompt\) => submitPlannerPrompt\(prompt\)\}/.test(sheet), "picks render with an optional plan button");
 const recs = readFileSync(new URL("../app/components/PlannerRecs.js", import.meta.url), "utf8");
-ok(/Turn this into a plan/.test(recs) && /Book a table/.test(recs), "the picks offer a plan and a table, as buttons");
+ok(/Turn this into a plan/.test(recs) && /Check tables/.test(recs) && /useReserveEntry\(pick\)/.test(recs), "the picks offer a plan and a table, as buttons");
 ok(!/from "\.\/kit"/.test(recs), "the picks card stays out of the homepage card code, so the homepage download does not grow");
 
 // ---- 9. an open plan is edited only when asked (live check 2026-11-28: "give me one restaurant" swapped a stop) ----

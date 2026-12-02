@@ -19,6 +19,7 @@ export default function FestivalBooths({ festival, firstNumber = 1 }) {
         <p className={styles.boothName}><strong>{booth.name}</strong>{booth.isNew ? <span>New in 2026</span> : booth.kind === "stop" ? <span data-kind="stop">Year-round counter</span> : null}</p>
         <p className={styles.boothWhere}>{booth.where}</p>
         <p className={styles.boothItems}>{booth.items.join(" · ")}</p>
+        {booth.tasting ? <p className={styles.boothItems}>{booth.tasting.description} Featured by @{booth.tasting.creator}.</p> : null}
       </li>)}
     </ol>
     <p className={styles.smallPrint}>Booths and menu items are the ones shown in @{festival.post.creator}’s post. Prices were not listed, so none are shown here. Menus can change during the festival; check the official festival map in the park. Sources: {festival.sources.map((s, i) => <span key={s.url}>{i ? " · " : ""}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label} ↗</a></span>)}</p>

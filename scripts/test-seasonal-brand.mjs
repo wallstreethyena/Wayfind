@@ -204,7 +204,7 @@ for (const abs of allAppFiles) {
 
 const EXPECTED_CALL_SITE_FILES = [
   "app/go/florida/page.js",
-  "app/components/GuideArticleHero.js", "app/components/EditorialStandard.js",
+  "app/components/EditorialStandard.js",
   "app/components/PremiumIntentHero.js",
   "app/components/EditorialLandingHero.js",
   "app/components/CollectionHero.js",
@@ -213,8 +213,7 @@ const EXPECTED_CALL_SITE_FILES = [
   "app/components/css.js",
   "app/group-plans/GroupFrame.js",
   "app/home.js",
-  "app/components/BoHalloweenHaunt.js",
-  "app/components/ChristmasTickets.js",
+  "app/components/StatewideHolidayHeader.js",
   "app/trips/[id]/LiveTripClient.js",
 ].sort();
 const discoveredSorted = [...discovered].sort();
@@ -230,7 +229,7 @@ eq(extra.length, 0, `discovery scan found UNEXPECTED wordmark call-site file(s) 
 const IMG_RESOLVER_IMPORT_RX = /import\s*\{[^}]*\bactiveSeasonalMark\b[^}]*\}\s*from\s*["'][^"']*seasonalBrand(?:\.js)?["']/;
 const CSS_HALLOWEEN_IMPORT_RX = /import\s*\{[^}]*\bHALLOWEEN_MARK\b[^}]*\}\s*from\s*["'][^"']*seasonalBrand(?:\.js)?["']/;
 
-for (const rel of ["app/go/florida/page.js", "app/components/GuideArticleHero.js", "app/components/EditorialStandard.js", "app/components/PremiumIntentHero.js", "app/components/EditorialLandingHero.js", "app/components/CollectionHero.js", "app/components/sheets/Intro.js", "app/command-center/ui.js", "app/group-plans/GroupFrame.js", "app/home.js", "app/components/BoHalloweenHaunt.js", "app/components/ChristmasTickets.js", "app/trips/[id]/LiveTripClient.js"]) {
+for (const rel of EXPECTED_CALL_SITE_FILES.filter((file) => !file.endsWith("/css.js"))) {
   const src = stripComments(read(rel));
   const hasImport = IMG_RESOLVER_IMPORT_RX.test(src);
   const hasCall = RESOLVER_CALL_RX.test(src);

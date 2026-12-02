@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { posterSeasonLive, posterSeasonWindow, railOnPosterTrack, POSTER_SEASONS } from "../lib/posterSeasons.js";
+import { posterSeasonLive, posterSeasonWindow, railOnPosterTrack, POSTER_SEASONS, newYearsPosterYear } from "../lib/posterSeasons.js";
 import { DAYPARTS, DAYPART_IDS, orderFor, halloweenLeads, christmasLeads } from "../lib/dayparts.js";
 import { RAILS } from "../lib/rails.js";
 import { activeSeasonalHubs } from "../lib/seasonalSearch.js";
@@ -27,12 +27,17 @@ const track = (band, today) => orderFor(band, ids, today).filter((id) => railOnP
 const THANKS = { 2026: "2026-11-26", 2027: "2027-11-25", 2028: "2028-11-23" };
 for (const y of [2026, 2027, 2028]) {
   const fall = posterSeasonWindow("augtober", y), hw = posterSeasonWindow("halloween", y), xm = posterSeasonWindow("christmas", y);
-  ok(fall.start === `${y}-08-15` && fall.end === `${y}-11-10`, `${y}: fall window is Aug 15 .. Nov 10 (got ${fall.start}..${fall.end})`);
+  const yearTurnsOnTime = newYearsPosterYear(new Date(`${y}-12-01T01:12:59Z`)) === null
+    && newYearsPosterYear(new Date(`${y}-12-01T01:13:00Z`)) === y + 1
+    && newYearsPosterYear(new Date(`${y + 1}-01-01T04:59:59Z`)) === y + 1
+    && newYearsPosterYear(new Date(`${y + 1}-01-01T05:00:00Z`)) === null;
+  ok(fall.start === `${y}-08-15` && fall.end === `${y}-11-10` && yearTurnsOnTime,
+    `${y}: Fall runs Aug 15 to Nov 10 and New Year's runs Nov 30 8:13 p.m. to Jan 1 midnight Eastern`);
   const promotedFall = (date) => activeSeasonalHubs(undefined, date).some((hub) => hub.slug === "fall-in-florida");
   ok(promotedFall(`${y}-08-15`) && promotedFall(`${y}-11-10`) && !promotedFall(`${y}-11-11`) && !promotedFall(`${y}-08-14`), `${y}: Fall navigation follows the annual display dates`);
   ok(hw.start === `${y}-10-10` && hw.end === `${y}-10-31`, `${y}: halloween window Oct 10 .. Oct 31`);
   ok(xm.start === `${y}-10-13` && xm.end === `${y + 1}-01-01`, `${y}: christmas window Oct 13 .. Jan 1 ${y + 1} (got ${xm.end})`);
-  for (const [id, w] of [["augtober", fall], ["halloween", hw], ["christmas", xm]]) {
+  for (const [id, w] of [["augtober", fall], ["halloween", hw], ["christmas", xm], ["newyear", posterSeasonWindow("newyear", y)]]) {
     ok(posterSeasonLive(id, w.start), `${y} ${id}: start day ${w.start} live`);
     ok(!posterSeasonLive(id, day(w.start, -1)), `${y} ${id}: day before start not live`);
     ok(posterSeasonLive(id, w.end), `${y} ${id}: end day ${w.end} live`);
@@ -64,7 +69,7 @@ for (const y of [2026, 2027, 2028]) {
 }
 ok(posterSeasonLive("augtober", "garbage") && posterSeasonLive("halloween", ""), "a malformed date fails open (never blanks the track)");
 for (const invalid of [undefined, null, "", "garbage", "2026-1-01", "2026-11-1", "xxxx-11-01"]) ok(!christmasLeads(invalid), `invalid date ${String(invalid)} never promotes Christmas`);
-ok(Object.keys(POSTER_SEASONS).sort().join() === "augtober,christmas,halloween,season", "the window table holds exactly the four seasonal posters (Fall, Halloween, Christmas, Summer Picks)");
+ok(Object.keys(POSTER_SEASONS).sort().join() === "augtober,christmas,halloween,newyear,season", "the window table covers Fall, Halloween, Christmas, New Year and Summer Picks");
 
 // The specific calls from the request, through the real predicate
 ok(!railOnPosterTrack(byId.get("augtober"), "2026-08-14") && railOnPosterTrack(byId.get("augtober"), "2026-08-15"), "Fall absent Aug 14, present Aug 15");

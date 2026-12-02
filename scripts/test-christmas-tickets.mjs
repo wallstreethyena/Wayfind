@@ -354,8 +354,8 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   const vaultNoCredit = { url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/four.jpg", source_ref: "y.jpg" };
   const withPhotos = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => [vaultOk, vaultHalloween, vaultTagged, vaultNoCredit, vaultOk] });
   const row = withPhotos.rows[0];
-  ok(row.photos.length === 3, "own photo plus one stored Google photo plus one vaulted photo (got " + row.photos.length + ")");
-  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640" && row.photos[1].source === "google" && row.photos[2].source === "vault", "the card's own photo leads, then Google, then the vault");
+  ok(row.photos.length === 1, "untagged holiday cards keep only their own photo, never a year round venue rail (got " + row.photos.length + ")");
+  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640", "the card's own photo stays the only frame");
   ok(row.photos.every((p) => p.credit), "every extra photo carries its credit");
   ok(!christmasVaultPhoto(row, vaultHalloween) && !christmasVaultPhoto(row, vaultTagged) && !christmasVaultPhoto(row, vaultNoCredit), "Halloween, event tagged and uncredited vault photos are skipped");
   ok(!christmasGooglePhoto(row, { src: "https://evil.example/x.jpg", source: "google", credit: { name: "x" } }), "a Google photo must be our stored route");
@@ -365,7 +365,7 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   ok(none.rows[0].photos.length === 0 && none.rows[0].placeholder.label, "no photo anywhere: the designed tile");
   const manyVault = Array.from({ length: 10 }, (_, n) => ({ url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/v" + n + ".jpg", attribution_text: "Venue Owner", source_ref: "lights-" + n + ".jpg" }));
   const capped = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => manyVault });
-  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 6, "no tagged photos: the venue rail stays capped at 6 (got " + capped.rows[0].photos.length + ")");
+  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 1, "no tagged photos: a year round venue rail is not attached (got " + capped.rows[0].photos.length + ")");
   ok(capped.rows[0].photos[0].src === row.photos[0].src && capped.rows[0].placeId === "ChIJfixture0000", "no tagged photos: the card's own photo still leads and its place id is unchanged");
 }
 
@@ -508,6 +508,9 @@ ok(!html.includes("xm-bloom") && html.includes('data-pattern="twinkle"') && html
 // Owner 2026-11-01: the top menu looked detached and its links (Food, ...) led
 // off the page. The header is the logo plus one way back to Wayfind, nothing else.
 ok(html.includes('class="xm-goto" href="/"') && html.includes('class="wf-wordmark') && !/wf-navtab|wf-search-row|wf-dest/.test(html), "the header is only the logo and Go to Wayfind: no category tabs, search bar or shortcut row");
+ok(/<nav class="wf-holiday-quick-links"[^>]*>[\s\S]*?href="#browse"[^>]*>Tickets<\/a>[\s\S]*?href="#xm-filters-trigger"[^>]*>Filters<\/a>/.test(html)
+  && html.includes('id="browse"') && /<button[^>]*id="xm-filters-trigger"[^>]*aria-haspopup="dialog"/.test(html),
+  "when there are no featured picks, Tickets reaches the browse and Filters reaches the real dialog trigger");
 ok(/<canvas[^>]*class="xm-snow"[^>]*aria-hidden="true"/.test(html) && /\.xm-snow\{[^}]*pointer-events:none/.test(html) && /\.xm-snow\{[^}]*z-index:1/.test(html) && /\.xm-main\{[^}]*z-index:2/.test(html), "the snow is hidden from assistive tech, ignores pointer events and sits behind the content");
 ok(html.indexOf('class="xm-controls"') > 0 && html.indexOf('class="xm-controls"') < html.indexOf('data-ticket-id="'), "one compact control precedes the ticket cards");
 ok(!html.includes('class="xm-filters"'), "the hidden horizontal category rail is removed");
@@ -548,10 +551,22 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     "top picks lead with monetized partner rows with a real photo and a way in, at most three");
   ok(christmasTopPicks({ rows: [] }).length === 0 && christmasTopPicks(null).length === 0, "no rows, no picks");
   const plainHtml = renderPage(partnerModel, partnerList);
-  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks renders the page exactly as before");
+  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks has no featured rail");
   const pickHtml = renderPage(partnerModel, partnerList, { topPicks: picks });
   const title = pickHtml.indexOf('id="xm-title"'), row = pickHtml.indexOf("data-top-picks"), lede = pickHtml.indexOf('class="xm-lede"');
-  ok(picks.length > 0 && title > -1 && title < row && row < lede, "the picks sit right under the title, above the lede and the list");
+  const links = pickHtml.indexOf('class="wf-holiday-quick-links"');
+  ok(picks.length > 0 && title > -1 && title < links && links < row && row < lede
+    && pickHtml.includes('href="#xm-top-picks"') && pickHtml.includes('id="xm-top-picks"'),
+    "Tickets and Filters follow the title, then the featured picks appear before the lede and the browse");
+  // Google Ads event ticket policy: the resale note sits right under the title,
+  // ahead of every ticket button, cannot be closed, and is body text size or larger.
+  for (const html of [plainHtml, pickHtml]) {
+    const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored");
+    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="wf-holiday-quick-links"') && (firstBtn === -1 || note < firstBtn)
+      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above the quick links and every ticket button");
+  }
+  ok(/\.xm-resale\{[^}]*font-size:15px/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
+    "the resale note matches the body text size and has no close button");
   ok((pickHtml.match(/data-pick-id="/g) || []).length === picks.length && picks.every((r) => pickHtml.includes('data-pick-id="' + r.id + '"')
     && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && pickHtml.includes(r.photos[0].src)),
     "each pick shows its photo and the exact registry href and label of its ticket button");
@@ -780,7 +795,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(/import \{ TicketCard \} from "\.\/ChristmasTicketCard\.js"/.test(browseSrc) && /<TicketCard[\s/]/.test(browseSrc), "the browse renders the one TicketCard");
   ok(/import \{ XM_CARD_CSS(?:, organizerTap)? \} from "\.\/ChristmasTicketCard\.js"/.test(ticketsSrc) && !/<TicketCard[\s/]/.test(ticketsSrc), "the shell carries the one card's CSS; the only place cards render is the browse list (the social top picks are a compact strip, not a second card)");
   ok(!/RailCard|WF_PLACE_CARD_CSS|wf-christmas|wf-place-card/.test(browseSrc), "the browse no longer uses RailCard or the red .wf-christmas skin");
-  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "no second section heading and no jump button: one list under the hero");
+  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "the quick links lead to one browse list without a duplicate listing heading or button");
   ok(/aria-label="Florida Christmas events"/.test(browseSrc), "the one list section is labelled for assistive tech");
   ok(/card-bg-640\.webp/.test(cardSrc) && /#5A0712/.test(cardSrc) && /card-bg-1100\.webp/.test(cardSrc) && !/wf-christmas/.test(cardSrc), "the card wears the red skin's gradient and doodle art without applying .wf-christmas");
   ok(/\.xm-buy\{[^}]*background:linear-gradient\(180deg,#FFE9B8,#F5C451\)[^}]*color:var\(--xm-ink\)/.test(cardSrc), "the ticket button is gold with dark red text so it stands out on the red card");

@@ -4,6 +4,7 @@
 // (real places with ratings and review counts in the initial HTML — not
 // after geolocation or JS). Every CTA deep-links the exact place with its
 // town, so location intent survives the jump into the app.
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { TOWN_HUBS } from "../../../lib/cultureHubs";
@@ -131,7 +132,7 @@ export default async function Page({ params }) {
               <p style={S.links}><b style={{ color: "#FFFFFF" }}>Place pages in this list:</b>{" "}
                 {placeNavIds.map((id, i) => (
                   <span key={id}>
-                    <a style={S.a} href={`/places/${encodeURIComponent(id)}`}>{placeNavNames.get(id)}</a>
+                    <a style={S.a} href={placePath(id)}>{placeNavNames.get(id)}</a>
                     {i < placeNavIds.length - 1 ? " · " : ""}
                   </span>
                 ))}

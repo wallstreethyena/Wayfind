@@ -45,6 +45,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { chromium } from "@playwright/test";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { displayHourLines, guideChromeLabel, phoneHref, safeWebsite, websiteHost } from "../lib/placePageFacts.js";
+import { placePath } from "../lib/placePaths.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 register("./lib/placeDataNodeHook.mjs", import.meta.url);
@@ -88,9 +89,9 @@ function extractCardView(place) {
   const category = catMatch ? catMatch[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").trim() : "";
   const laneMatch = html.match(/class="wf-place-card-highlights"[^>]*>([\s\S]*?)<\/div>/);
   const lane = laneMatch ? laneMatch[1] : "";
-  const chips = [...lane.matchAll(/<(?:button|span)[^>]*>([\s\S]*?)<\/(?:button|span)>/g)].map((m) =>
-    m[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim()
-  );
+  const chips = [...lane.matchAll(/<(button|span|a)([^>]*)>([\s\S]*?)<\/\1>/g)]
+    .filter((match) => match[1] !== "a" || /\bdata-experience-chip=/.test(match[2]))
+    .map((match) => match[3].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim());
   return { html, category, chips };
 }
 
@@ -364,6 +365,7 @@ function extractCardView(place) {
     phoneHref,
     safeWebsite,
     websiteHost,
+    placePath,
   };
   const { PlacePage, PlacesIndexPage } = new Function(
     ...Object.keys(deps),
@@ -431,6 +433,7 @@ function extractCardView(place) {
     }).outputText;
     const MODS = {
       imageHostPolicy: compileCjs("lib/imageHostPolicy.js"),
+      partnerImageUrl: compileCjs("lib/partnerImageUrl.js"),
       placePhoto: compileCjs("lib/placePhoto.js"),
       photoAnswers: compileCjs("lib/photoAnswers.js"),
       cardPhotoRequest: compileCjs("lib/cardPhotoRequest.js"),

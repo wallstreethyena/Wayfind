@@ -372,7 +372,6 @@ export default function GuideMapExplorer({
                   photoAttrHref={spot.photoAttrHref || null}
                   photoFallbackCategory={spot.photoFallbackCategory || undefined}
                   photoPosition={spot.photoPosition || undefined}
-                  fullFramePhoto={spot.editorialPhoto}
                   placeholder={photo ? null : spot.placeholder || null}
                   place={place}
                   title={spot.name}

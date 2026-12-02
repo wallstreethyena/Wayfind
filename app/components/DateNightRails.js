@@ -69,7 +69,7 @@ import { normalizePartnerCity } from "../../lib/intentPartnerPicks.js";
 import { METROS, nearestMetro } from "../../lib/orderInFeatured.js";
 import { milesBetween } from "../../lib/locationHonesty.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
-import { placeKinds } from "../../lib/dateInvite.js";
+import { placeKinds } from "../../lib/placeKinds.js";
 
 const C = { text: "#F1F5F9", muted: "#8b93a1" };
 

@@ -9,7 +9,9 @@ import {
   NYE_DATE, NYE_MIN_REGION_EVENTS, NYE_REGIONS, NYE_RESEARCHED_2026, NYE_TICKETED_2026, isNyeCuratedRow,
   nyeItemListSchema, nyeModel, nyeRegionForCity, nyeRegionPageIds,
 } from "../lib/newYearsEve.js";
+import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
+import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -85,14 +87,74 @@ const dup = nyeModel([row({ event_id: "sw", slug: "sw", event_name: "New Year's 
 ok(dup.all.filter((c) => /SeaWorld/.test(c.name)).length === 1, "a curated row replaces the same organizer listing, never shown twice");
 ok(nyeRegionPageIds(nyeModel([], TODAY, { now: NOW })).includes("sarasota-bradenton"), "Sarasota and Bradenton has a page from confirmed listings");
 
+// The holiday cards keep the same exact tracked destinations and source rules.
+const holidayRows = nyeHolidayTicketRows(m);
+const holidayAffiliate = holidayRows.filter((card) => card.cta?.kind === "affiliate");
+ok(holidayRows.length === m.all.length && holidayAffiliate.length === tm.length,
+  "browse preserves every listing and every exact affiliate option");
+ok(holidayAffiliate.every((card) => tm.some((listing) => listing.id === card.id && listing.ticket.href === card.cta.href)),
+  "holiday ticket cards preserve the model's exact tracked route");
+ok(holidayRows.some((card) => card.isFree && !card.cta && card.eventHref),
+  "free events keep a details link and no misleading ticket button");
+const picks = nyeHolidayFeatured(holidayRows);
+ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
+  && picks.every((card) => card.cta.kind === "affiliate" && !card.isFree),
+  "featured offers are exact ticketed events across multiple Florida areas");
+const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
+ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
+
+const familyRail = nyeThemedRails(m.all).find((rail) => rail.id === "family");
+const familyBrowse = holidayRows.filter((card) => card.family);
+for (const id of ["quantum-countdown-mosi-2026", "brevard-zoo-noon-years-eve-2026"]) {
+  ok(familyRail.cards.some((card) => card.id === id), id + " belongs to the family rail");
+  const card = familyBrowse.find((entry) => entry.id === id);
+  ok(card, id + " also belongs in the Family filter");
+  ok(card.lat === null && card.lng === null, id + " remains list-only without an exact pin");
+}
+const mosi = familyBrowse.find((card) => card.id === "quantum-countdown-mosi-2026");
+const brevard = familyBrowse.find((card) => card.id === "brevard-zoo-noon-years-eve-2026");
+ok(mosi.price?.kind === "note" && mosi.price.text === "$27" && !mosi.isFree, "MOSI shows its published $27 price");
+ok(brevard.price?.kind === "note" && brevard.price.text === "Included with daytime zoo admission" && !brevard.isFree,
+  "Brevard Zoo shows its admission requirement without an invented price");
+ok(familyBrowse.some((card) => card.id === "glazer-downtown-countdown-2026"), "Glazer remains in the Family filter");
+const adultEvent = m.all.find((card) => card.id === "regatta-grove-nye-2026");
+ok(adultEvent?.price === "Ages 21+", "the adult-only control has an explicit age restriction");
+const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["family"], family: true }] });
+ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
+
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
 ok(pages.includes("orlando") && pages.includes("miami"), "Orlando and Miami have pages without the curated read");
 ok(full.regions.every((r) => r.hasPage === (r.count >= NYE_MIN_REGION_EVENTS)), "hasPage is exactly count >= " + NYE_MIN_REGION_EVENTS);
-ok(!full.regions.find((r) => r.id === "southwest").hasPage, "an area with no listings gets no page");
+ok(!nyeModel([], TODAY, { now: NOW, ticketed: [], researched: [] }).regions.find((r) => r.id === "southwest").hasPage, "an area with no listings gets no page");
 ok(nyeRegionPageIds(nyeModel([], "2027-01-02", { now: new Date("2027-01-02T15:00:00Z") })).length === 0, "region pages retire after New Year's Day");
 ok(new Set(NYE_REGIONS.flatMap((r) => r.cities)).size === NYE_REGIONS.flatMap((r) => r.cities).length, "no city is in two regions");
+
+function railsMatchEdition() {
+  const rails = nyeThemedRails(full.all);
+  const tampaFireworks = full.all.find((card) => card.id === "tampa-riverwalk-nye-2026");
+  const nextEdition = nyeModel([row({ start_date: "2027-12-31" }), row()], "2027-11-30", { now: new Date("2027-11-30T23:00:00Z") });
+  const existing = nyeModel([row({
+    event_name: "NYE on the Pier", slug: "nye-on-the-pier-st-petersburg-2026",
+    city: "St. Petersburg", venue: "Spa Beach Park",
+  })], TODAY, { now: NOW });
+  const pier = existing.all.filter((c) => c.editionPickId === "st-pete-pier-nye-2026" || c.id === "st-pete-pier-nye-2026");
+  const featured = [
+    ["downtown", "sarasota-pineapple-drop-2026"], ["beach", "seaside-countdown-2026"],
+    ["spectacles", "seaworld-orlando-nye-2026"], ["family", "clearwater-sunset-to-sparkle-2026"],
+    ["nightlife", "thornton-park-nye-2026"], ["food", "selby-gardens-nye-gala-2026"],
+    ["drops", "key-west-conch-drop-2026"], ["concerts", "eternal-nye-orlando-2026"],
+  ];
+  return rails.length === featured.length && rails.every((rail, index) => (
+    rail.id === featured[index][0] && rail.cards[0]?.id === featured[index][1] && rail.cards.length >= 3
+    && new Set(rail.cards.map((card) => card.key)).size === rail.cards.length
+  )) && tampaFireworks?.when.includes("Midnight")
+    && tampaFireworks.jsonLd.startDate === "2027-01-01T00:00:00-05:00"
+    && nextEdition.all.length === 1 && nextEdition.all[0].when.startsWith("Fri, Dec 31")
+    && pier.length === 1 && pier[0].source === "curated" && pier[0].rails.includes("downtown")
+    && nyeThemedRails([]).length === 0;
+}
 
 // 5. Schema list.
 const list = nyeItemListSchema(full.all, { siteUrl: "https://www.gowayfind.com", name: "x", url: "https://www.gowayfind.com/new-years-in-florida" });
@@ -100,7 +162,9 @@ ok(list.numberOfItems === full.all.length && list.itemListElement.every((li) => 
 
 // 6. Wiring: both routes exist, render per request, and the sitemap lists region pages.
 const hub = readFileSync(new URL("../app/new-years-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsEveListings[\s/>]/.test(hub), "the hub renders the listings per request");
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsHolidayBrowse[\s/>]/.test(hub)
+  && /<NewYearsEveRails rails=\{rails\}/.test(hub) && railsMatchEdition(),
+  "the statewide page renders all eight populated category rails and its searchable statewide listings from the correct dated edition");
 const regionPage = new URL("../app/new-years-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(regionPage), "the region route exists");
 const rp = readFileSync(regionPage, "utf8");

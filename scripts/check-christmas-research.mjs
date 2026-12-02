@@ -16,6 +16,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHRISTMAS_RESEARCH_ROWS as RAW } from "../lib/christmasResearch.js";
+import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
   CHRISTMAS_RESEARCH_CORRECTIONS, CHRISTMAS_SEASON_UNDATED_LINE, mergeChristmasResearch, researchPrice, parseSelectNights, parseResearchTimes,
@@ -40,6 +41,21 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
+
+// A seasonal production may offer two curtains, one curtain, or none on consecutive days.
+const carolSlug = "a-christmas-carol-orlando-shakes-2026";
+const carolOn = (date, city = "Orlando") => scheduledPerformancesForDate(city, date).find((show) => show.slug === carolSlug);
+const saturdayCarol = carolOn("2026-12-05");
+ok(saturdayCarol?.startTimes.join(",") === "14:00,19:30" && saturdayCarol.durationMinutes === 110 && saturdayCarol.timezone === "America/New_York",
+  "the box office lists a Saturday matinee and evening curtain with the production's exact runtime");
+ok(saturdayCarol?.id === "event:" + carolSlug && saturdayCarol.href === "/florida-events/" + carolSlug
+  && saturdayCarol.placeId === "ChIJdZyA4pl654gRe829ktxXMOo" && saturdayCarol.venue === "Margeson Theater, Orlando Shakes"
+  && saturdayCarol.sourceUrl === "https://www.orlandoshakes.org/show/carol26/" && new URL(saturdayCarol.scheduleUrl).hostname === "tickets.orlandoshakes.org",
+  "the timed performance points to the published Wayfind event, exact venue, production page and box office");
+ok(carolOn("2026-12-06")?.startTimes.join(",") === "14:00" && carolOn("2026-12-24")?.startTimes.join(",") === "11:00,16:00",
+  "a Sunday matinee and the special Christmas Eve schedule have their own curtain times");
+ok(!carolOn("2026-12-07") && !carolOn("2026-12-26") && !carolOn("2026-12-05", "Winter Park"),
+  "a date inside the season, a different weekend or a neighboring city cannot imply a performance");
 
 // A hermetic stand in for the live wf_events rows: one row per mapped id, named
 // like its research row, with null coordinates (as several live rows are).
@@ -83,7 +99,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 869, `the research file holds the 869 researched rows (got ${RAW.length})`);
+ok(RAW.length === 873, `the research file holds the 873 researched rows (got ${RAW.length})`);
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
@@ -204,7 +220,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   ok(christmasBrowsePage(listings, parseChristmasBrowseQuery({ q: "nutcracker" }), TODAY).total >= 10, "search by name works");
   const json = JSON.stringify(christmasBrowsePage(listings, parseChristmasBrowseQuery({}), TODAY));
   ok(!/evidence_quote|coord_source|other_sources/.test(json), "the browse JSON sends only card fields, never the research working notes");
-  ok(/browse=\{/.test(read("app/christmas-in-florida/page.js")) && /<ChristmasBrowse /.test(read("app/christmas-in-florida/page.js")) && /\{browse \? /.test(read("app/components/SeasonalSearchHub.js")), "the hub page server renders the browse (static)");
+  const hubPage = read("app/christmas-in-florida/page.js");
+  const ticketShell = read("app/components/ChristmasTickets.js");
+  ok(/<ChristmasTickets\b[\s\S]*?\bbrowse=\{<>[\s\S]*?<ChristmasBrowse\b/.test(hubPage)
+    && /data-ticket-grid="">\{browse\}<\/div>/.test(ticketShell), "the hub passes server-rendered browse into the ticket shell (static)");
   ok(/"@type": "ItemList"/.test(read("app/christmas-in-florida/page.js")), "the browse carries an ItemList of events (static)");
 }
 
