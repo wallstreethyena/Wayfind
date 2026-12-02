@@ -45,11 +45,12 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   const [filter, setFilter] = useState(FILTERS[0]);
   const [area, setArea] = useState("");
   const [daypart, setDaypart] = useState("");
-  // "near" (nearest first) or "time" (by start time). Null until the visitor
-  // or the quiet location lookup decides; null reads as start time.
+  // "time" is an explicit choice. Null displays start order until the visitor
+  // chooses an order or the quiet location lookup finds a match.
   const [sort, setSort] = useState(null);
   const [nearLoc, setNearLoc] = useState(null);
-  const urlRead = useRef(false);
+  const [urlReady, setUrlReady] = useState(false);
+  const locationRequest = useRef(0);
   const [limit, setLimit] = useState(pageSize);
   const [mapOpen, setMapOpen] = useState(false);
   const [pickedId, setPickedId] = useState(null);
@@ -82,7 +83,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
   // after load because the page HTML is the same for every visitor.
   useEffect(() => {
     let params;
-    try { params = new URLSearchParams(window.location.search); } catch { urlRead.current = true; return; }
+    try { params = new URLSearchParams(window.location.search); } catch { setUrlReady(true); return; }
     const type = FILTERS.find((option) => option.id === params.get("type"));
     if (type) setFilter(type);
     const linkedArea = params.get("area");
@@ -90,40 +91,50 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
     const when = DAYPARTS.find((part) => part.id && part.id === params.get("when"));
     if (when) setDaypart(when.id);
     if (params.get("sort") === "time") setSort("time");
-    urlRead.current = true;
+    setUrlReady(true);
     // Once, on load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep the address shareable: only our own keys change, nothing else moves.
   useEffect(() => {
-    if (!urlRead.current) return;
+    if (!urlReady) return;
     try {
       const next = new URLSearchParams(window.location.search);
-      for (const key of URL_KEYS) next.delete(key);
-      if (filter.id !== "all") next.set("type", filter.id);
-      if (area) next.set("area", area);
-      if (daypart) next.set("when", daypart);
-      if (sort === "time" && nearLoc) next.set("sort", "time");
+      const values = { type: filter.id === "all" ? "" : filter.id, area, when: daypart, sort: sort === "time" ? "time" : "" };
+      for (const key of URL_KEYS) {
+        if (values[key]) next.set(key, values[key]);
+        else next.delete(key);
+      }
       const query = next.toString();
       if (query !== window.location.search.replace(/^\?/, "")) {
         window.history.replaceState(window.history.state, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
       }
     } catch {}
-  }, [filter, area, daypart, sort, nearLoc]);
+  }, [urlReady, filter, area, daypart, sort]);
 
   // "Near me": the precise device location, asked only when the visitor taps.
   function nearMe() {
-    if (located) { setSort("time"); return; }
-    setSort("near");
+    if (located) return;
+    const request = ++locationRequest.current;
+    if (nearLoc) setSort("near");
     setLimit(pageSize);
     try {
       navigator.geolocation.getCurrentPosition(
-        (pos) => setNearLoc({ lat: pos.coords.latitude.toFixed(3), lng: pos.coords.longitude.toFixed(3) }),
-        () => { if (!nearLoc) setSort("time"); },
+        (pos) => {
+          if (request !== locationRequest.current) return;
+          setNearLoc({ lat: pos.coords.latitude.toFixed(3), lng: pos.coords.longitude.toFixed(3) });
+          setSort("near");
+        },
+        () => {},
         { timeout: 8000 },
       );
-    } catch { if (!nearLoc) setSort("time"); }
+    } catch {}
+  }
+
+  function byStartTime() {
+    locationRequest.current++;
+    setSort("time");
   }
 
   useEffect(() => {
@@ -191,6 +202,10 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
     setDaypart("");
     setLimit(pageSize);
     setPickedId(null);
+  }
+
+  function resetFromPage() {
+    resetFilters();
     focusFilters();
   }
 
@@ -222,7 +237,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
       <div className={styles.toolbar} role="toolbar" aria-label="Filter New Year's Eve plans" data-boo-clear="">
         <NewYearsFilter types={FILTERS} type={filter.id} onType={chooseType}
           areas={areas} area={area} onArea={chooseArea}
-          near={located} onNear={() => { if (!located) nearMe(); }} onTime={() => setSort("time")}
+          near={located} onNear={nearMe} onTime={byStartTime}
           onReset={hasFilters ? resetFilters : null} />
         {pins.length || mapOpen ? (
           <button type="button" className={styles.mapToggle} aria-expanded={mapOpen}
@@ -234,7 +249,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
             {mapOpen ? "Hide the map" : "Map"}
           </button>
         ) : null}
-        {hasFilters ? <button type="button" className={styles.clear} onClick={resetFilters}>Reset</button> : null}
+        {hasFilters ? <button type="button" className={styles.clear} onClick={resetFromPage}>Reset</button> : null}
         <p className={styles.count} role="status" aria-atomic="true" data-nye-near={located ? "" : undefined}>
           {matches.length} New Year&rsquo;s {matches.length === 1 ? "plan" : "plans"}{located ? " · nearest first" : ""}
         </p>
@@ -282,7 +297,7 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
         ) : (
           <div className={styles.empty}>
             <p>{hasFilters ? "No plans match these filters." : "New Year’s Eve plans will appear here as organizers confirm them."}</p>
-            {hasFilters ? <button type="button" className={styles.reset} onClick={resetFilters}>Reset filters</button> : null}
+            {hasFilters ? <button type="button" className={styles.reset} onClick={resetFromPage}>Reset filters</button> : null}
           </div>
         )}
         {visible.length < matches.length ? (

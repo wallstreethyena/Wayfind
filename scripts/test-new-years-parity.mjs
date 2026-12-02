@@ -9,10 +9,13 @@
 //   5. The host (Santa) on the hub, its button and dock copy
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import sharp from "sharp";
+import ts from "typescript";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
@@ -24,6 +27,7 @@ import { nyeSarasotaPhoto } from "../lib/newYearsSarasotaPhotos.js";
 import { christmasPlanKey } from "../lib/christmasPlan.js";
 import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
 import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
+import { styleHtml } from "../lib/styleHtml.js";
 import { isNewYearsPath, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
 
 let n = 0;
@@ -237,7 +241,8 @@ for (const [rx, what] of [
 ]) ok(rx.test(hub), "the hub renders " + what);
 const browse = read("app/components/NewYearsHolidayBrowse.js");
 ok(/<NewYearsPlan rows=\{rows\}/.test(browse) && /aria-label="When to go"/.test(browse) && /useChristmasLocation\(/.test(browse) && /nyeNearOrder\(/.test(browse), "the browse shows the plan, the time tabs and nearest first");
-ok(/for \(const key of URL_KEYS\) next\.delete\(key\)/.test(browse) && !/next\.set\("lat"/.test(browse), "only the filter keys are rewritten in the address and the visitor's location never is");
+ok(/const URL_KEYS = \["type", "area", "when", "sort"\]/.test(browse) && /next\.set\(key, values\[key\]\)/.test(browse)
+  && !/next\.set\("lat"/.test(browse), "only the filter keys are rewritten in the address and the visitor's location never is");
 
 // 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
 // up and the design still does not look like the christmas page").
@@ -334,5 +339,105 @@ ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.
 ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
 ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
 ok(/main\[data-nye-hub\] \.xm-card\{border:1\.5px solid #D9AE5F/.test(hub) && !/main\[data-nye-hub\] \.xm-card\{[^}]*flex-direction/.test(hub) && !/nye-rank|\.xm-photo::before/.test(hub) && /\.xm-actions>button\{border:1\.5px solid #D9AE5F/.test(hub), "cards keep the Christmas page's layout (photo on top, no rank badge; owner 2026-12-04, locked by check-holiday-page-standard) in deep navy with gold outlines");
+
+// Hydrate server-rendered browse markup and exercise filter state and focus.
+// The card content and location responses are local fixtures.
+const sharedAddress = "https://www.gowayfind.com/new-years-in-florida?type=fireworks&area=tampa-bay&when=late&sort=time&utm_source=fixture&plan=fixture#nye-listings";
+const { window } = new JSDOM('<div id="root"></div>', { url: sharedAddress, pretendToBeVisual: true });
+const globals = { window, document: window.document, navigator: window.navigator, CustomEvent: window.CustomEvent };
+const previousGlobals = Object.getOwnPropertyDescriptors(globalThis);
+for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
+const require = createRequire(import.meta.url);
+const { hydrateRoot } = require("react-dom/client");
+const { flushSync } = require("react-dom");
+const container = window.document.querySelector("#root");
+let root;
+const writes = [];
+const hydrationErrors = [];
+const replace = window.history.replaceState.bind(window.history);
+window.history.replaceState = (state, title, url) => {
+  writes.push(new URL(url, window.location.href).href);
+  replace(state, title, url);
+};
+
+function compileComponent(source, dependencies) {
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true,
+  } });
+  const module = { exports: {} };
+  new Function("React", "require", "module", "exports", outputText)(React,
+    (name) => Object.hasOwn(dependencies, name) ? dependencies[name] : require(name), module, module.exports);
+  return module.exports.default;
+}
+
+const select = (selector) => window.document.querySelector(selector);
+const click = (selector) => flushSync(() => select(selector).click());
+const key = (name, options) => flushSync(() => window.document.activeElement.dispatchEvent(
+  new window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...options }),
+));
+try {
+  const Filter = compileComponent(read("app/components/NewYearsFilter.js"), { "../../lib/styleHtml.js": { styleHtml } });
+  const Browse = compileComponent(browse, {
+    "next/dynamic": () => () => null,
+    "./ChristmasTicketCard": { TicketCard: ({ row }) => React.createElement("h3", null, row.name) },
+    "./NewYearsFilter": Filter,
+    "./NewYearsPlan": () => null,
+    "./useChristmasLocation": () => null,
+    "../../lib/newYearsEveExtras": { matchesNyeWhen, nyeDaypartCounts },
+    "../../lib/newYearsEveNear": { exactFloridaPin, nyeNearOrder },
+    "./NewYearsHolidayBrowse.module.css": {},
+  });
+  const view = React.createElement(Browse, {
+    rows: fallbackRows, regions: [{ id: "tampa-bay", label: "Tampa Bay", count: tampaBay.length }],
+  });
+  container.innerHTML = renderToString(view);
+  flushSync(() => {
+    root = hydrateRoot(container, view, { onRecoverableError: (error) => hydrationErrors.push(error.message) });
+  });
+  await new Promise(setImmediate);
+  const lateTab = select('[data-daypart="late"]');
+  const midnightFireworks = tampaBay.filter((row) => row.fireworks && matchesNyeWhen(row, "late"));
+  ok(lateTab.getAttribute("aria-pressed") === "true" && lateTab.textContent.includes(`(${midnightFireworks.length})`)
+    && window.document.querySelectorAll("#nye-listings-results h3").length === midnightFireworks.length,
+  "a hydrated Tampa Bay fireworks link selects Midnight and renders its exact count");
+  ok(hydrationErrors.length === 0 && writes.length === 0 && window.location.href === sharedAddress,
+    "hydration keeps the complete shared address, including explicit start order before any location exists");
+
+  click("#nye-filters-trigger");
+  ok(select('[role="dialog"] .nye-menu-select')?.value === "tampa-bay" && select(".nye-menu-reset"), "the sheet reads the hydrated area and exposes Reset");
+  let locate;
+  let denyLocation;
+  Object.defineProperty(window.navigator, "geolocation", { value: {
+    getCurrentPosition(success, failure) { locate = success; denyLocation = failure; },
+  } });
+  const order = '[aria-label="Order"] .nye-menu-choice';
+  click(order + ":first-child");
+  flushSync(() => denyLocation());
+  ok(window.location.href === sharedAddress && !select("[data-nye-near]"), "denied geolocation leaves an explicit start-time choice in place");
+  click(order + ":first-child");
+  click(order + ":last-child");
+  flushSync(() => locate({ coords: { latitude: 27.94, longitude: -82.45 } }));
+  ok(window.location.href === sharedAddress && !select("[data-nye-near]"), "a pending location result cannot override a newer start-time choice");
+  click(".nye-menu-reset");
+  ok(!select(".nye-menu-reset") && window.document.activeElement === select(".nye-menu-close"),
+    "Reset clears the filters and moves focus to the close control inside the still-open sheet");
+  const resetAddress = new URL(window.location.href);
+  ok([...resetAddress.searchParams].flat().join(",") === "sort,time,utm_source,fixture,plan,fixture"
+    && resetAddress.hash === "#nye-listings", "reset clears only the filters and keeps the selected order and unrelated URL data");
+  key("Tab", { shiftKey: true });
+  ok(window.document.activeElement === select(".nye-menu-done"), "Shift+Tab wraps from the first sheet control to the last after Reset");
+  key("Tab");
+  ok(window.document.activeElement === select(".nye-menu-close"), "Tab wraps from the last sheet control to the first after Reset");
+  key("Escape");
+  ok(!select('[role="dialog"]') && window.document.activeElement === select("#nye-filters-trigger"),
+    "Escape dismisses the sheet and restores focus to Filters");
+} finally {
+  if (root) flushSync(() => root.unmount());
+  window.close();
+  for (const key of Object.keys(globals)) {
+    if (previousGlobals[key]) Object.defineProperty(globalThis, key, previousGlobals[key]);
+    else delete globalThis[key];
+  }
+}
 
 console.log(`test-new-years-parity: OK (${n} assertions)`);
