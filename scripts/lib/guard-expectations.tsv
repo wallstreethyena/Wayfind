@@ -854,14 +854,15 @@ scripts/test-group-plan-notifications.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0
 scripts/test-group-plan-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	7bb7c952b106870ee40ed001cc1bd3ebf70f295c837e4561f1abf4407addcc1c
 scripts/test-group-plan-service.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	7177e168ebf2792e08828f7869c671e9ebeb214c5fb5e02e72fe738a6b59d625
 scripts/test-group-plan-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	b6937b9293bd382fc23966a12012e9dc39bedb27b585cc5e25ab5ba57c068b38
-scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	232	0	0	400f630f059f2061dac365838d28cc475a0ca65fa3d81831f49fbb02d18190fd
+scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	253	0	0	0c2c9254920b1093ab83d26eff48bdeba82aaaebac6b4e46047c7bf8758c3b1d
 scripts/test-group-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	141	0	0	db8920554c0862bafff61d0e113c6df3256e712fd8a3834a8140dd4545fbad20
 scripts/test-group-vote-ballot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	168	0	0	e8c0165a04d6ff818e3d10f6c4e89c23c0967acec8a1db8fd4328194bf54477a
 scripts/test-group-vote-distinct-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	77d426a3cd2815d487c34650f20b1ae20952a7bb2e4d5bfb8ba40bea11bf0cf4
 scripts/test-group-vote-frame.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	0	0	6656a6b7662600b0037bd5cc4bb8b1a34ba7b70aecf2620e495ac48051a84367
 scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	76	0	0	596ccac21fb88e3275cc802b6a74b34969b6a9c286957a8a29a1dd8fdfdd7de4
 scripts/test-group-vote-organizer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	229	0	0	606ff0d0a3db94cf6a7f1aa43eb4ed78b824bdc015321ff3f2c6f380008d214a
-scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	96731b2adb421e4f1b2a6d3b39783af40fac160b6a641ce211089f585bffdc0d
+scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	81	0	0	081b6313604354ca7a395463a24ba5fce242a8e1dace29bc99b73a6073100e7d
+scripts/test-group-vote-quick.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	1369651fbd8d4a3450b7a2801280d1d1b5f5ff17c8b176d8730231c27679d477
 scripts/test-group-vote-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	5106470cfbf6c6f3231d6823ade1ef54396405b3df0d77e481ebd612468b98a1
 scripts/test-guard-shards.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	3a4ae5e50aa2dd75c86f1f8a55d5d4b6be34d45a9da2dcb2947e7daefd50e6ed
 scripts/test-guide-bundle.mjs	0	RENDER	blocks-ci-and-deploy	1	-	109	0	0	16e3da2acfbcd3400118423089cf7730ea0709f9b99fe5b8aad20e5d52ecb2d3
