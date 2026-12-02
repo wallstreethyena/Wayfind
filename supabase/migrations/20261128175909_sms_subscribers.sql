@@ -1,8 +1,3 @@
--- Wayfind text list (owner, 2026-11-28: "Build the opt-in"; names and numbers
--- saved for later texts). Only people who tick the opt-in box themselves on a
--- Group Vote ballot are stored. Service role only: RLS on with no policies, so
--- no browser client can read or write these rows.
--- Reverse: drop table if exists public.wf_sms_consent_log; drop table if exists public.wf_sms_subscribers;
 create table if not exists public.wf_sms_subscribers (
   phone text primary key check (phone ~ '^\+[1-9][0-9]{7,14}$'),
   first_name text check (first_name is null or char_length(first_name) <= 40),
@@ -19,7 +14,6 @@ create table if not exists public.wf_sms_subscribers (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
--- Append-only proof of every opt-in and opt-out, exactly as shown.
 create table if not exists public.wf_sms_consent_log (
   id bigint generated always as identity primary key,
   phone text not null,

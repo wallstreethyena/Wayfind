@@ -12,7 +12,7 @@ import { scrubGroupPlanTelemetry, isGroupPlanPath } from "../lib/groupPlanPrivac
 import { withShareToken, mintShareToken } from "../lib/shareAttribution.js";
 import { parseZonedDateTime } from "../lib/groupPlanTime.js";
 import { baseSentryOptions } from "../lib/sentryShared.js";
-import { createGroupPlan, applyGroupPlanCommand, organizerPlanView, participantPlanView, settleGroupPlan } from "../lib/groupPlan.js";
+import { createGroupPlan, applyGroupPlanCommand, groupPlanView, organizerPlanView, participantPlanView, settleGroupPlan } from "../lib/groupPlan.js";
 
 const REVISION_MUTATION = process.argv.includes("--mutation-control-child");
 const HOURS_MUTATION = process.argv.includes("--hours-mutation-control-child");
@@ -231,8 +231,43 @@ try {
    const final=apply(tie,{id:"final-1",type:"finalize",placeId:"place-1",timeId:"time-1",expectedRevision:tie.revision,acknowledgeTie:true,acknowledgeUnavailable:true});const html=markup(UI.GroupFinal,{plan:view(final)});matches(html,/not confirmed for everyone/);matches(html,/organizer resolved a tied place vote/);matches(html,/not a reservation/);absent(html,/Alice Private|Bob Private|fixture-invite-secret|fixture-session-token/);
  });
  await test("participant cannot see another invitee or organizer capabilities",()=>{
-   const html=markup(UI.GroupBallot,{plan:participantPlanView(first,"guest-1",{now:NOW}),onCommand(){},busy:false});matches(html,/Alice Private/);absent(html,/Bob Private|fixture-invite-secret|Confirm the plan|Cancel plan|Share invite/);matches(html,/No text message is sent/);matches(html,/Tap every day that works/);matches(html,/I can’t make it/);matches(html,/Update my vote/);absent(html,/I can’t join|Leave them all unchecked|Send my reply|Update my reply/);
+   const html=markup(UI.GroupBallot,{plan:participantPlanView(first,"guest-1",{now:NOW}),onCommand(){},busy:false});matches(html,/Alice Private/);absent(html,/Bob Private|fixture-invite-secret|Confirm the plan|Cancel plan|Share invite/);matches(html,/Return to this link for the final plan/);matches(html,/Tap every day that works/);matches(html,/I can’t make it/);matches(html,/Update my vote/);absent(html,/I can’t join|Leave them all unchecked|Send my reply|Update my reply/);
    {const calls=[];const h=hooks(UI.GroupBallot,{plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand:c=>calls.push(c),busy:false});h.render();matches(markup(UI.GroupBallot,{plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand(){},busy:false}),/Send my vote/);button(h.tree,"Send my vote").props.onClick();const blocked=h.render();eq(calls.length,0,"no day selected must not issue a command");eq(text(nodes(blocked).find(n=>n.props?.role==="alert")),"Tap at least one day in step 2 first");checkbox(blocked,"").props.onChange({target:{checked:true}});const cleared=h.render();eq(nodes(cleared).filter(n=>n.props?.role==="alert").length,0,"changing a day clears the validation error");button(cleared,"Send my vote").props.onClick();eq(calls.length,1);eq(calls[0].declined,false);yes(calls[0].availableTimeIds.length>0);button(cleared,"I can’t make it").props.onClick();eq(calls[1].declined,true);h.dispose();}
+ });
+ await test("ballot offers only optional Wayfind text list signup even with a stale SMS status",()=>{
+   const variants = [
+     { plan: participantPlanView(open,"guest-1",{now:NOW}), type:"respond", name:"Alice Private" },
+     { plan: { ...groupPlanView(open,{now:NOW}), role:"group" }, type:"join_respond", name:"Maya" },
+   ];
+   for (const {plan,type,name} of variants) {
+     const calls=[];
+     const h=hooks(UI.GroupBallot,{plan:{...plan,smsAvailable:true},onCommand:c=>calls.push(c),busy:false});
+     const hasPhone=tree=>nodes(tree).find(n=>n.type==="input"&&n.props.type==="tel");
+     const consent=tree=>checkbox(tree,"Sign up for Wayfind texts");
+     const smsKeys=command=>Object.keys(command).filter(key=>/phone|sms|subscribe/i.test(key)).sort();
+     const ballot=h.render();
+     eq(consent(ballot).props.checked,false,"text signup starts unchecked");
+     eq(hasPhone(ballot),undefined,"voting without signup requires no phone");
+     if (type==="join_respond") nodes(ballot).find(n=>n.type==="input"&&n.props.autoComplete==="given-name").props.onChange({target:{value:name}});
+     const firstDay=nodes(ballot).find(n=>n.props?.className==="gb-chip");
+     const firstDayBox=nodes(firstDay).find(n=>n.type==="input"&&n.props.type==="checkbox");
+     firstDayBox.props.onChange({target:{checked:true}});
+     button(h.render(),"Send my vote").props.onClick();
+     eq(smsKeys(calls[0]),[],"an unchecked vote submits without SMS or signup fields");
+     consent(h.tree).props.onChange({target:{checked:true}});
+     const optedIn=h.render();
+     const masked=nodes(optedIn).find(n=>n.props?.className==="gb-sms-opt ph-no-capture");
+     eq(masked.props["data-sentry-mask"],"","signup is masked in error replay");
+     hasPhone(masked).props.onChange({target:{value:"(813) 555-0122"}});
+     const ready=h.render();
+     button(ready,"Send my vote").props.onClick();
+     eq(calls[1].type,type);
+     eq(smsKeys(calls[1]),["subscribeConsent","subscribeName","subscribePhone"],"the ballot cannot append transactional SMS consent");
+     eq({consent:calls[1].subscribeConsent,name:calls[1].subscribeName,phone:calls[1].subscribePhone},{consent:true,name,phone:"(813) 555-0122"});
+     button(ready,"I can’t make it").props.onClick();
+     eq(smsKeys(calls[2]),[],"declining never adds SMS or signup fields");
+     h.dispose();
+   }
  });
  await test("verified-email capability cannot leak across organizer account changes",()=>{
    const session={user:{id:"owner-B",email:"owner-b@example.test"},access_token:"fixture-session"};

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
 import { parseZonedDateTime, formatGroupTimeShort } from "../../lib/groupPlanTime.js";
-import { ORGANIZER_SMS_CONSENT_TEXT, groupShareMessage } from "../../lib/groupPlanShareText.js";
+import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js";
 import { SITE_URL } from "../../lib/site.js";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
@@ -176,7 +176,7 @@ function SuggestionCard({item,picked,disabled,onToggle}) {
   </div>;
 }
 
-export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAvailable=false,hasVerifiedEmail=false,smsAvailable=false,request=groupRequest}) {
+export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAvailable=false,hasVerifiedEmail=false,request=groupRequest}) {
   // Keep original 12 state hooks in exact slot order for deterministic test seeds.
   const [name,setName]=useState("");const [invitees,setInvitees]=useState([""]);
   const [zone,setZone]=useState("America/New_York");const [deadline,setDeadline]=useState("");
@@ -195,8 +195,6 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
   const [addQuery,setAddQuery]=useState("");
   const [addResults,setAddResults]=useState(null);
   const [addBusy,setAddBusy]=useState(false);
-  const [orgPhone,setOrgPhone]=useState("");
-  const [orgSmsConsent,setOrgSmsConsent]=useState(false);
   const createKey=useRef(null),inFlight=useRef(false),deadlineNow=useRef(Date.now());
 
   useEffect(()=>{setZone(Intl.DateTimeFormat().resolvedOptions().timeZone||"America/New_York");setTimes([{start:localDefault(3,18),end:null}]);},[]);
@@ -278,7 +276,6 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
     if(times.some((t)=>!String(t.start||"").trim())){showFieldProblem("gp-time-start-0","Pick a day and start time for your outing.");return;}
     inFlight.current=true;setError("");setAmbiguous(null);setFieldError("");setBusy(true);
     try {
-      if(smsAvailable&&orgSmsConsent&&!orgPhone.trim()) throw new Error("Enter your mobile number or uncheck the text alert box.");
       const proposed=times.map((t,i)=>({startsAt:parseField(t.start,`start-${i}`,`Option ${i+1} start`),endsAt:t.end?parseField(t.end,`end-${i}`,`Option ${i+1} end`):null}));
       const namedInvitees=invitees.map((v)=>String(v||"").trim()).filter(Boolean).map((value)=>({name:value}));
       const pickedIds=selectedPlaces.map((p)=>p.id).filter(Boolean);
@@ -295,7 +292,6 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
         deadline:parseField(replyBy,"deadline","Reply deadline"),
         times:proposed,
         emailConsent:canEmail&&email,
-        ...(smsAvailable&&orgSmsConsent&&orgPhone.trim()?{organizerPhone:orgPhone.trim(),organizerSmsConsent:true}:{}),
       };
       const fingerprint=JSON.stringify(payload);
       if(createKey.current?.fingerprint!==fingerprint) createKey.current={id:crypto.randomUUID(),fingerprint};
@@ -358,10 +354,6 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
 
     <section className="gp-panel"><div className="gp-step">2 · Your people & your text</div><h2>Who’s voting?</h2><p className="gp-muted">Invite up to 10 people with one link — works for 1 friend or a group text. No account needed.</p>
       <label className="gp-field">Your first name<input id="gp-organizer-name" required maxLength={40} autoComplete="given-name" value={name} onChange={(e)=>setName(e.target.value)}/></label>
-      {smsAvailable&&<div className="gp-sms-box">
-        <label className="gp-field" style={{marginTop:0}}>Your mobile number (get your link by text too)<input type="tel" autoComplete="tel" placeholder="(555) 555-5555" value={orgPhone} onChange={(e)=>setOrgPhone(e.target.value)}/></label>
-        <label className="gp-choice" style={{marginBottom:0}}><input type="checkbox" checked={orgSmsConsent} onChange={(e)=>setOrgSmsConsent(e.target.checked)}/><span>{ORGANIZER_SMS_CONSENT_TEXT}</span></label>
-      </div>}
       <p className="gp-note">Friend names are optional — leave blank to drop one link in any group chat, or add names to track who replied.</p>
       <div className="gp-people">{invitees.map((value,i)=><div className="gp-person" key={i}><label className="gp-field">Friend {i+1} (optional)<input maxLength={40} autoComplete="off" placeholder="First name" value={value} onChange={(e)=>setInvitees(invitees.map((v,n)=>n===i?e.target.value:v))}/></label>{invitees.length>1&&<button className="gp-button gp-remove" type="button" onClick={()=>setInvitees(invitees.filter((_v,n)=>n!==i))} aria-label={`Remove friend ${i+1}`}>Remove</button>}</div>)}</div>
       {invitees.length<10&&<button className="gp-button" type="button" onClick={()=>setInvitees([...invitees,""])}>Add a friend</button>}<p className="gp-note">You’re included too. Only you see the guest list.</p>
@@ -514,7 +506,7 @@ const PLAN_STATUS_LABELS={draft:"Invites not started",open:"Waiting for replies"
 export default function GroupPlanClient({mode="view",planId,placeId,placeName="",pickQuery="",enabled=false}) {
   // Keep original 7 state hooks in exact slot order (0..6) for deterministic test seeds.
   const session=useAccount();const [loaded,setLoaded]=useState(null),[listState,setListState]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[credentials,setCredentials]=useState(undefined);
-  const [emailReady,setEmailReady]=useState({emailAvailable:false,hasVerifiedEmail:false,smsAvailable:false});
+  const [emailReady,setEmailReady]=useState({emailAvailable:false,hasVerifiedEmail:false});
   const [confirmDeleteId,setConfirmDeleteId]=useState(null),[confirmCleanAll,setConfirmCleanAll]=useState(false),[historyBusy,setHistoryBusy]=useState(false);
 
   const identityKey=credentials?.token?`invite:${credentials.token}`:credentials?.groupToken?`group:${credentials.groupToken}`:credentials?.finalToken?`final:${credentials.finalToken}`:session?.user?.id?`owner:${session.user.id}`:"signed-out";
@@ -548,7 +540,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
         const r=await groupRequest("/api/group-plans",{action:"list"},session);
         if(identityRef.current===requestIdentity){
           setListState({identity:requestIdentity,data:r});
-          setEmailReady({identity:requestIdentity,emailAvailable:r.emailAvailable,hasVerifiedEmail:r.hasVerifiedEmail,smsAvailable:r.smsAvailable===true});
+          setEmailReady({identity:requestIdentity,emailAvailable:r.emailAvailable,hasVerifiedEmail:r.hasVerifiedEmail});
         }
       }
     }catch(e){if(identityRef.current===requestIdentity)setError(e.message);}

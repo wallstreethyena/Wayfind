@@ -119,10 +119,9 @@ export function GroupBallot({plan,onCommand,busy}) {
   const deadline=formatGroupTimeShort(plan.deadline,plan.timeZone);
   const chosen=plan.places.find((p)=>p.id===selected)||plan.places.find((p)=>p.id===plan.originalPlaceId)||plan.places[0];
   const toggle=(id,on)=>{setError("");setCelebrate(false);setAvailable(on?(available.includes(id)?available:[...available,id]):available.filter((x)=>x!==id));};
-  // One optional box: the voter's own yes to Wayfind texts (results + Florida
-  // picks). Where Twilio is live it also covers this plan's final-plan text.
+  // The optional signup is for future Wayfind texts and is separate from voting.
   const subscriberName=(isGroupJoin?guestName:plan.invitee?.name||"").trim();
-  const smsExtra=smsOn&&voterPhone.trim()?{subscribeConsent:true,subscribePhone:voterPhone.trim(),subscribeName:subscriberName,...(plan.smsAvailable?{voterPhone:voterPhone.trim(),voterSmsConsent:true}:{})}:{};
+  const smsExtra=smsOn&&voterPhone.trim()?{subscribeConsent:true,subscribePhone:voterPhone.trim(),subscribeName:subscriberName}:{};
   const send=()=>{
     if(isGroupJoin&&!guestName.trim()){setError("Enter your first name first");return;}
     if(!available.length){setError("Tap at least one day in step 2 first");return;}
@@ -160,11 +159,11 @@ export function GroupBallot({plan,onCommand,busy}) {
         {chosen?.hoursStatus==="unverified"&&chosen.hoursNote&&<p className="gp-note">{chosen.hoursNote}</p>}
       </section>
       <section className="gb-step" aria-labelledby="gb-s3"><div className="gb-step-head"><span className="gb-num" aria-hidden="true">3</span><h2 id="gb-s3">Send it</h2></div>
-        <div className="gb-sms-opt"><label className="gp-choice" style={{margin:0}}><input type="checkbox" checked={smsOn} onChange={(e)=>{setSmsOn(e.target.checked);setError("");}}/><span><strong>Text me the results</strong><small className="gb-consent">{SMS_SUBSCRIBE_CONSENT_TEXT} <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a></small></span></label>{smsOn&&<label className="gp-field" style={{marginBottom:0}}>Your mobile number<input type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 555-5555" value={voterPhone} onChange={(e)=>{setVoterPhone(e.target.value);setError("");}}/></label>}</div>
+        <div className="gb-sms-opt ph-no-capture" data-sentry-mask=""><label className="gp-choice" style={{margin:0}}><input type="checkbox" checked={smsOn} onChange={(e)=>{setSmsOn(e.target.checked);setError("");}}/><span><strong>Sign up for Wayfind texts</strong><small className="gb-consent">{SMS_SUBSCRIBE_CONSENT_TEXT} <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a></small></span></label>{smsOn&&<label className="gp-field" style={{marginBottom:0}}>Your mobile number<input type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 555-5555" value={voterPhone} onChange={(e)=>{setVoterPhone(e.target.value);setError("");}}/></label>}</div>
         <button type="button" className="gb-send" disabled={busy||!selected} onClick={send}>{busy?"Saving your vote…":response&&!response.declined?"Update my vote":"Send my vote"}</button>
         {error&&<p className="gb-error" role="alert">{error}</p>}
         <div className="gb-secondary"><button type="button" className="gb-link" disabled={busy} onClick={decline}>I can’t make it</button>{response&&<button type="button" className="gb-link" disabled={busy} onClick={()=>onCommand({type:"withdraw",slotId:plan.invitee.id})}>Withdraw my vote</button>}</div>
-        <p className="gb-note">Your response is saved when you send it. No text message is sent unless you tick the box above. Only the organizer sees who has responded.</p>
+        <p className="gb-note">Return to this link for the final plan. Only the organizer sees who has responded.</p>
       </section>
       {response&&<ExploreMore place={chosen}/>}
     </>}

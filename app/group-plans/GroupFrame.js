@@ -42,7 +42,6 @@ export const GROUP_PLAN_CSS=`
 .gp-suggest-top{display:flex;gap:10px;align-items:flex-start;min-width:0}.gp-suggest-thumb{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:var(--gp-field);border:1px solid var(--gp-border)}
 .gp-suggest-meta{min-width:0;flex:1}.gp-suggest-meta strong{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.gp-suggest-reasons{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.gp-suggest-reasons span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--gp-field);border:1px solid var(--gp-border);color:var(--gp-light)}
 .gp-search-row{display:flex;gap:8px;align-items:stretch;margin-top:10px}.gp-search-row input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid var(--gp-border);border-radius:12px;background:var(--gp-field);color:var(--gp-text);padding:11px 12px}
-.gp-sms-box{padding:14px;border:1px solid rgba(249,115,22,.3);border-radius:14px;background:var(--gp-card);margin:14px 0}
 .gp-history-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.gp-history-head h2{margin:0}
 .gp-history-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .gp-notice-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--gp-border)}.gp-notice-row:last-child{border-bottom:0}
