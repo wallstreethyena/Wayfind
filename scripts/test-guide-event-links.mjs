@@ -47,6 +47,26 @@ ok((await fetchGuideEventLinks("florida-christmas-boat-parades-2026", { today: "
 ok((await fetchGuideEventLinks("other-guide", { today: "2026-11-28", env, fetcher: async () => ({ ok: true, json: async () => rows }) })).length === 0, "unconfigured guide never reads");
 ok((await fetchGuideEventLinks("florida-christmas-boat-parades-2026", { today: "2026-11-28", env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" }, fetcher: async () => ({ ok: true, json: async () => rows }) })).length === 0, "missing credentials show nothing");
 
+// Christmas parades (SEO engine 2026-12-01): the small town Christmas guide
+// links every street parade page; boat and Mardi Gras parades never leak in.
+const pcfg = guideEventLinkConfig("florida-christmas-markets-and-towns-2026");
+ok(pcfg && /Christmas parade/.test(pcfg.heading) && pcfg.match.length >= 4, "small town Christmas guide has a parade link config");
+ok(pcfg && pcfg.exclude instanceof RegExp, "parade config carries an exclude rule");
+const prow = [
+  { ...fl, slug: "stuart-christmas-parade-2026", event_name: "Stuart Christmas Parade", city: "Stuart", start_date: "2026-12-04", event_status: "scheduled" },
+  { ...fl, slug: "venice-holiday-boat-parade-2026", event_name: "Venice Holiday Boat Parade", city: "Venice", start_date: "2026-12-12", event_status: "scheduled" },
+  { ...fl, slug: "clearwater-parade-2026", event_name: "Clearwater Holiday Lighted Boat Parade", city: "Clearwater", start_date: "2026-12-12", event_status: "scheduled" },
+  { ...fl, slug: "pensacola-grand-mardi-gras-parade-2027", event_name: "Pensacola Grand Mardi Gras Parade", city: "Pensacola", start_date: "2027-02-06", event_status: "scheduled" },
+  { ...fl, slug: "edison-festival-of-light-grand-parade-2027", event_name: "Edison Festival of Light Grand Parade", city: "Fort Myers", start_date: "2027-02-20", event_status: "scheduled" },
+];
+const pout = guideEventLinkRows(prow, { today: "2026-12-01", max: pcfg.max, exclude: pcfg.exclude });
+ok(pout.length === 1 && pout[0].slug === "stuart-christmas-parade-2026", "only the street Christmas parade survives (got " + pout.map((l) => l.slug).join(",") + ")");
+let pseen = "";
+const pgood = await fetchGuideEventLinks("florida-christmas-markets-and-towns-2026", { today: "2026-12-01", env, fetcher: async (u) => { pseen = u; return { ok: true, json: async () => prow }; } });
+ok(pgood.length === 1, "fetch applies the exclude rule");
+ok(decodeURIComponent(pseen).includes("event_name.ilike.*christmas*parade*"), "parade query asks for Christmas parade rows");
+ok(guideEventLinkRows(prow, { today: "2026-12-01" }).length === 5, "no exclude rule means no extra filtering");
+
 // The guide page renders the section on Wayfind links, and skips past guides.
 const page = readFileSync(new URL("../app/guides/[slug]/page.js", import.meta.url), "utf8");
 ok(/eventLinkCfg = past \? null : guideEventLinkConfig\(params\.slug\)/.test(page), "past guides do not read or render event links");
@@ -81,4 +101,4 @@ const m = guides.match(/"florida-christmas-boat-parades-2026": \{[\s\S]*?descrip
 ok(m && m[1].length <= 155 && !/^Five /.test(m[1]), "boat parade hub description is under 155 characters and no longer says five");
 
 if (fail.length) { console.error("test-guide-event-links: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
-console.log(`test-guide-event-links: OK - ${pass} assertions (boat parade hub links every live Wayfind parade page)`);
+console.log(`test-guide-event-links: OK - ${pass} assertions (boat parade hub and small town Christmas guide link every live Wayfind parade page)`);
