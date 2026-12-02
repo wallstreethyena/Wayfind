@@ -176,7 +176,7 @@ export function TopPicks({ picks, surface = SURFACE, labelId = "xm-picks-label",
 // The page shell: theme, lights, snow, header and hero. The one list of every
 // Christmas listing (ticketed events first, one pill menu) arrives as `browse`
 // (owner direction 2026-11-01). `model` supplies the hero copy.
-export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null }) {
+export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null, signup = null }) {
   const { chrome } = model;
   const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : "browse";
   return (
@@ -200,6 +200,10 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
           </>}>
           <SocialTopPicks picks={topPicks} />
         </StatewideHolidayIntro>
+
+        {/* The weekly email signup, right under the ticket picks (owner 2026-12-02):
+            server markup handed in as a slot, so it adds no client bundle. */}
+        {signup}
 
         <div id="xm-tickets" data-ticket-grid="">{browse}</div>
         {chrome.honest ? <p className="xm-honest">{chrome.honest}</p> : null}
