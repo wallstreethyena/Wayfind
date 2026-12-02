@@ -231,4 +231,14 @@ const holidayCss = read("lib/holidayTopPicks.js");
 const xmTickets = read("app/components/ChristmasTickets.js");
 ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
 
+// 8. Black sky with real fireworks, champagne and the new year's number (owner
+// 2026-12-02: "i need the background to be black and have fireworks ...
+// champagne fireworks and give it new years vibe like 2027").
+const backdrop = read("lib/newYearsBackdrop.js");
+const fireworks = read("app/components/NewYearsFireworks.js");
+ok(/<NewYearsFireworks \/>/.test(hub) && /\.nye-fireworks\{position:fixed;[^}]*pointer-events:none/.test(hub), "the hub draws live fireworks behind everything, never in the way of a tap");
+ok(/prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/.test(fireworks) && /document\.hidden\) stop\(\)/.test(fireworks) && /MAX_SPARKS/.test(fireworks), "the fireworks respect reduced motion, stop in a hidden tab and cap their sparks");
+ok(/#0B0A0C/.test(backdrop) && /nyeDoodleCss\(year \+ 1\)/.test(hub) && /\$\{newYear\}<\/text>/.test(backdrop) && /popping its cork|champagne bottle/.test(backdrop), "the sky is black and the doodles carry champagne and the coming year");
+ok(/#nye-hero::before\{content:"\$\{year \+ 1\}"\}/.test(hub), "the opening shows the coming year in gold behind the title");
+
 console.log(`test-new-years-parity: OK (${n} assertions)`);

@@ -1027,7 +1027,7 @@ scripts/test-morning-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	aff00f3ed9
 scripts/test-nearby-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	206e097425e2cacb8616478ec1ffe76b50d0c6e75035187bc4c407fe15c16c01
 scripts/test-nervous-system-health.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	d2378fdd6a088e39d169b51aa1a7fc59cc76548a947cf9f29a34a5583d07e40d
 scripts/test-new-years-eve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	68	0	0	3246280e476367ace630d19912338804f49d8a3caddaf439cf46e004ae42bec3
-scripts/test-new-years-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	51	0	0	3ed1ee1f781ad9b0012fe0621efba796b12a0e520fcb8899988961deebbebcbd
+scripts/test-new-years-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	55	0	0	27e7b6419ec4e1a74dfc48377db29427c003b30ac6ebff64cad3905abbe76d9f
 scripts/test-newsletter.mjs	0	RENDER	blocks-ci-and-deploy	1	-	89	0	0	3928930fd6382743fd15e1870c44509d54a0612d3d4368351ee9b201b4c23c53
 scripts/test-night-out-identity-first.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	963731c128e78911fd088f109073e1229342a3b83b79539ec91459cc11907136
 scripts/test-night-out-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	119	0	0	813f05e1b0f8fdb9d9869c2e7498ebc1e6aa8a657c88837f20eee7f6b4f11a5f

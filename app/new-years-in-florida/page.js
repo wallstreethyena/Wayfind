@@ -17,7 +17,8 @@ import { TicketCardStyles } from "../components/ChristmasTicketCard";
 import { TopPicks } from "../components/ChristmasTickets";
 import { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "../components/StatewideHolidayHeader";
 import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks";
-import { NYE_BG_GRADIENT, NYE_BULB_COLORS, NYE_BULB_COUNT, NYE_DOODLE_CSS, NYE_LIGHTS_CSS, NYE_WIRE_PATH } from "../../lib/newYearsBackdrop";
+import { NYE_BG_GRADIENT, NYE_BULB_COLORS, NYE_BULB_COUNT, nyeDoodleCss, NYE_LIGHTS_CSS, NYE_WIRE_PATH } from "../../lib/newYearsBackdrop";
+import NewYearsFireworks from "../components/NewYearsFireworks.js";
 import NewYearsHolidayBrowse from "../components/NewYearsHolidayBrowse";
 import NewYearsEveRails from "../components/NewYearsEveRails";
 import { WF_PLACE_CARD_CSS } from "../components/css";
@@ -63,21 +64,28 @@ export function generateMetadata() {
 // design still does not look like the christmas page"): the same top bar with
 // the orange Go to Wayfind button, the same compact opening (title, the resale
 // note, the top picks row, the short intro, a full width Ask Santa beside
-// Share), on a midnight backdrop with its own light string and doodles.
+// Share), with its own light string. The backdrop is a black night sky with
+// real fireworks going off behind everything and gold line drawings of a
+// popping champagne bottle, clinking flutes and the new year's number, the
+// way the Christmas page has its presents and trees (owner 2026-12-02: "i need
+// the background to be black and have fireworks ... champagne ... 2027").
 const RESALE = "Wayfind is a guide, not the ticket seller. Some partners resell tickets, and resale prices can be higher than face value.";
-const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + NYE_LIGHTS_CSS + `
-[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#F0CA83);--wf-holiday-action-text:#1F1721;background:${NYE_BG_GRADIENT}}
+const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_LIGHTS_CSS + `
+[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#F0CA83);--wf-holiday-action-text:#1F1721;--nye-night:#050506;--nye-surface:#141317;--nye-deep:#0C0B0E;background:${NYE_BG_GRADIENT}}
+[data-nye-hub] .nye-fireworks{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.92}
+[data-nye-hub] .xm-hero{position:relative;isolation:isolate}
+[data-nye-hub] .xm-hero::before{position:absolute;z-index:-1;right:-6px;top:-30px;font:italic 700 clamp(96px,24vw,210px)/1 Georgia,'Times New Roman',serif;letter-spacing:-.02em;background:linear-gradient(180deg,#FFF1CF 0%,#F0CA83 45%,#9C7330 100%);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.2;pointer-events:none}
 [data-nye-hub] .xm-ask{border-color:#F0CA83;box-shadow:0 6px 18px rgba(240,202,131,.22)}
-[data-nye-hub] .xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(12,14,38,.6);font-size:15px;line-height:1.45;color:var(--cream)}
-[data-nye-hub] .xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:#F0CA83;color:#1A1840;font:700 13px/1 Georgia,serif}
-[data-nye-hub] .xm-hero h1{text-shadow:0 2px 10px rgba(4,5,26,.6)}
+[data-nye-hub] .xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(10,9,12,.72);font-size:15px;line-height:1.45;color:var(--cream)}
+[data-nye-hub] .xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:#F0CA83;color:#141217;font:700 13px/1 Georgia,serif}
+[data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(0,0,0,.85)}
 [data-nye-hub] .xm-picks-label{color:#FFE6B1}
-[data-nye-hub] .xm-pick{border-color:rgba(240,202,131,.85);background:#1B1C42;box-shadow:0 8px 20px rgba(2,3,16,.5)}
-[data-nye-hub] .xm-pick-photo{background:#141533}
-[data-nye-hub] .xm-pick-ph{background:linear-gradient(180deg,#25245A,#121332);color:#E8E2F2}
+[data-nye-hub] .xm-pick{border-color:rgba(240,202,131,.85);background:#15131A;box-shadow:0 8px 22px rgba(0,0,0,.6)}
+[data-nye-hub] .xm-pick-photo{background:#0E0D11}
+[data-nye-hub] .xm-pick-ph{background:linear-gradient(180deg,#24202C,#0E0D11);color:#E8E2F2}
 [data-nye-hub] .xm-pick-meta{color:#DCD6EA}
 [data-nye-hub] .xm-pick-from-lbl,[data-nye-hub] .xm-pick-via{color:#CFC7DE}
-[data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(4,5,26,.7)}
+[data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(0,0,0,.7)}
 [data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#F0CA83);color:#1F1721;border-color:#F0CA83}
 [data-nye-hub] .xm-goto{position:relative;z-index:2}
 `;
@@ -158,8 +166,10 @@ export default async function Page() {
       {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
       <CommerceClickBeacon surface={NYE_SURFACE} />
       <FieldVitals />
+      <style dangerouslySetInnerHTML={styleHtml(nyeDoodleCss(year + 1) + `\n#nye-hero::before{content:"${year + 1}"}`)} />
       <div className="nye-doodles" aria-hidden="true" />
       <div className="nye-sparkles" aria-hidden="true" />
+      <NewYearsFireworks />
       <div className={theme.sky} aria-hidden="true">
         <span className={theme.sparkles} />
         {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
