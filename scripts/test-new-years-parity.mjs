@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// scripts/test-new-years-parity.mjs — locks the Christmas page features carried
+// onto /new-years-in-florida (owner 2026-12-01: "the new year page needs to look
+// more like the christmas page in functionality"):
+//   1. When to go tabs from each listing's start or confirmed midnight milestone
+//   2. Remind me facts only for listings with their own /florida-events page
+//   3. Nearest first order that uses only exact pins
+//   4. My New Year's plan: share link, vote key, vote route, middleware guard
+//   5. The host (Santa) on the hub, its button and dock copy
+//   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
+import { readFileSync } from "node:fs";
+import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
+import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
+import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
+import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
+import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
+import { christmasPlanKey } from "../lib/christmasPlan.js";
+import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
+import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
+import { isNewYearsPath, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
+
+let n = 0;
+function ok(cond, msg) {
+  n++;
+  if (!cond) { console.error("test-new-years-parity: FAIL — " + msg); process.exit(1); }
+}
+const read = (rel) => readFileSync(new URL("../" + rel, import.meta.url), "utf8");
+
+// 1. Part of the day.
+ok(nyeDaypart("09:30") === "day" && nyeDaypart("12:00") === "day" && nyeDaypart("16:59") === "day", "morning and afternoon starts are daytime");
+ok(nyeDaypart("17:00") === "evening" && nyeDaypart("20:59") === "evening", "5 PM to 9 PM is evening");
+ok(nyeDaypart("21:00") === "late" && nyeDaypart("23:30") === "late" && nyeDaypart("00:00") === "late" && nyeDaypart("01:00") === "late", "a late start is a fact about entry time");
+ok(nyeDaypart(null) === null && nyeDaypart("") === null && nyeDaypart("TBA") === null && nyeDaypart("25:00") === null, "an unknown or invalid time is never filed under a guessed part of the day");
+
+// 2. Row extras, matched by id (never position).
+const cards = [
+  { id: "a", name: "Downtown Countdown", time: "16:30", date: "2026-12-31", city: "Fort Lauderdale", venue: "Downtown", detailHref: "/florida-events/downtown-countdown-fort-lauderdale-2026", slug: "downtown-countdown-fort-lauderdale-2026" },
+  { id: "b", name: "Ticketed party", time: "21:00", city: "Tampa", venue: "Arena", detailHref: null },
+  { id: "c", name: "No time yet", time: null, date: "2026-12-31", city: "Miami", detailHref: "/florida-events/no-time-yet-2026" },
+  { id: "d", name: "Organizer page", time: "19:00", date: "2026-12-31", city: "Naples", detailHref: "https://example.org/nye" },
+];
+const rows = [{ id: "d" }, { id: "c" }, { id: "b" }, { id: "a" }, { id: "zz" }];
+const out = withNyeRowExtras(rows, cards, { today: "2026-12-01" });
+const by = Object.fromEntries(out.map((r) => [r.id, r]));
+ok(by.a.time === "16:30" && by.a.daypart === "day" && by.b.daypart === "late" && by.d.daypart === "evening", "time and part of the day come from the matching listing");
+ok(by.c.time === null && by.c.daypart === null && by.zz.time === null && by.zz.daypart === null, "a listing with no time, or no match, gets no part of the day");
+ok(by.a.remind && by.a.remind.slug === "downtown-countdown-fort-lauderdale-2026" && by.a.remind.start_date === "2026-12-31" && by.a.remind.start_time === "16:30", "a listing with its own event page gets Remind me facts");
+ok(!by.b.remind && !by.d.remind && !by.zz.remind, "ticket only and organizer only listings get no Remind me button");
+const past = withNyeRowExtras(rows, cards, { today: "2027-01-02" });
+ok(past.every((r) => !r.remind), "no reminder once the night has passed");
+const counts = nyeDaypartCounts(out);
+ok(counts.all === 5 && counts.day === 1 && counts.evening === 1 && counts.late === 0, "late starts without a confirmed midnight milestone don't count in the countdown tab");
+
+const curatedPier = {
+  event_id: "curated-st-pete-pier", slug: "nye-on-the-pier-st-petersburg-2026",
+  event_name: "NYE on the Pier", event_status: "scheduled", start_date: NYE_DATE,
+  end_date: "2027-01-01", start_time: "20:00:00", city: "St. Petersburg", state: "FL",
+  venue: "Spa Beach Park", category: "holiday", subcategory: "nye", source_tier: 2,
+  card_hook: "Fireworks at 9 p.m. and midnight.",
+  is_free: true,
+  official_event_url: "https://stpetepier.org/event/nye-on-the-pier-2/",
+  verification_confidence: "high", link_ok: true, timezone: "America/New_York",
+};
+const tonight = "2026-12-01";
+const modelOptions = { now: new Date("2026-12-01T17:00:00Z") };
+const displayedRows = (curated) => {
+  const model = nyeModel(curated, tonight, modelOptions);
+  return withNyeRowExtras(nyeHolidayTicketRows(model), model.all, { today: tonight });
+};
+const fallbackRows = displayedRows([]);
+const pier = fallbackRows.find((r) => r.id === "st-pete-pier-nye-2026");
+const riverwalk = fallbackRows.find((r) => r.id === "tampa-riverwalk-nye-2026");
+const party = fallbackRows.find((r) => r.id === "tm_vvG1VZ_fhrT2GZ");
+const noon = fallbackRows.find((r) => r.id === "quantum-countdown-mosi-2026");
+const mergedRows = displayedRows([curatedPier]);
+const curated = mergedRows.find((r) => r.id === curatedPier.event_id);
+const tampaBay = fallbackRows.filter((r) => r.regionId === "tampa-bay");
+ok(pier?.time === "20:00" && /8pm/.test(pier.when) && matchesNyeWhen(pier, "evening") && matchesNyeWhen(pier, "late"),
+  "the Pier still shows its 8 p.m. start and its main show qualifies for the shared midnight tab");
+ok(riverwalk?.time === null && /Midnight fireworks/.test(riverwalk.when) && matchesNyeWhen(riverwalk, "late"),
+  "Tampa's public fireworks qualify without copying the VIP start into the listing");
+ok(party?.time === "21:00" && matchesNyeWhen(party, "") && !matchesNyeWhen(party, "late"),
+  "Two Friends starts at 9 p.m. but has no organizer-confirmed midnight countdown");
+ok(noon?.time === "10:00" && matchesNyeWhen(noon, "day") && !matchesNyeWhen(noon, "late"),
+  "the MOSI noon countdown belongs to daytime only");
+ok(curated?.time === "20:00" && matchesNyeWhen(curated, "late")
+  && curated.remind?.start_time === "20:00" && curated.remind?.start_date === NYE_DATE
+  && !mergedRows.some((r) => r.id === pier.id),
+  "the curated Pier inherits verified midnight evidence while using the original start and date for its reminder");
+ok(nyeDaypartCounts(tampaBay).late === tampaBay.filter((r) => matchesNyeWhen(r, "late")).length
+  && nyeDaypartCounts(tampaBay).late >= 2,
+  "the scoped tab count is the number of matching rows");
+ok(!matchesNyeWhen({ name: "Midnight Countdown", time: "00:00", daypart: "late" }, "late"),
+  "a title or clock value alone cannot stand in for an explicitly confirmed midnight milestone");
+
+const coastalListings = [
+  ["sarasota-pineapple-drop-2026", "13:00", "day", "2026-12-31T13:00:00-05:00", "2027-01-01T01:00:00-05:00"],
+  ["panama-city-beach-ball-drop-2026", "16:00", "day", "2026-12-31T16:00:00-06:00", "2027-01-01"],
+  ["baytowne-countdown-2026", "18:00", "evening", "2026-12-31T18:00:00-06:00", "2027-01-01T01:00:00-06:00"],
+];
+const fallbackModel = nyeModel([], tonight, modelOptions);
+for (const [id, time, daypart, start, end] of coastalListings) {
+  const browseRow = fallbackRows.find((entry) => entry.id === id);
+  const listing = fallbackModel.all.find((entry) => entry.id === id);
+  ok(browseRow?.time === time && matchesNyeWhen(browseRow, daypart) && matchesNyeWhen(browseRow, "late"),
+    id + " belongs in its start-time tab and the existing Midnight tab");
+  ok(listing?.jsonLd.startDate === start && listing.jsonLd.endDate === end,
+    id + " keeps its Dec 31 local start and the Jan 1 rollover in schema");
+}
+const baytowne = fallbackRows.find((r) => r.id === "baytowne-countdown-2026");
+ok(baytowne?.price?.kind === "free" && baytowne.family && /8 p\.m\. and midnight Central/.test(baytowne.pitch)
+  && /guests 20 and younger need a legal guardian/.test(baytowne.pitch),
+  "Baytowne shows free entry, two fireworks times and the after-10 guardian rule while staying family eligible");
+
+const storedPcb = {
+  ...curatedPier, event_id: "curated-pcb", slug: "new-years-eve-beach-ball-drop-2026",
+  event_name: "New Year's Eve Beach Ball Drop", city: "Panama City Beach", venue: "Pier Park",
+  end_time: "00:15:00", timezone: "America/Chicago",
+  official_event_url: "https://www.visitpanamacitybeach.com/events/holiday-events/new-years-eve/",
+};
+const curatedReader = {
+  from() { return this; }, select() { return this; }, in() { return this; }, order() { return this; },
+  eq() { return this; }, abortSignal() { return this; }, retry() { return this; },
+  async range() { return { data: [storedPcb, curatedPier], error: null }; },
+  async maybeSingle() { return { data: storedPcb, error: null }; },
+};
+const reviewedList = await fetchCuratedEvents({ db: curatedReader, signal: null });
+const reviewedPcb = await fetchCuratedEventBySlug(storedPcb.slug, { db: curatedReader });
+const reviewedBrowse = displayedRows(reviewedList);
+const pcb = reviewedBrowse.find((entry) => entry.id === storedPcb.event_id);
+ok(pcb?.time === "16:00" && /4pm Central/.test(pcb.when) && matchesNyeWhen(pcb, "late")
+  && !reviewedBrowse.some((entry) => entry.id === "panama-city-beach-ball-drop-2026"),
+  "the curated PCB listing stays on its existing ID, shows 4 p.m. Central and takes the fallback's place in Midnight");
+ok(reviewedPcb?.start_time === "16:00" && reviewedPcb.end_date === "2027-01-01"
+  && eventJsonLd(reviewedPcb).endDate === "2027-01-01T00:15:00-06:00"
+  && reviewedList.find((entry) => entry.event_id === curatedPier.event_id)?.start_time === "20:00:00",
+  "the detail reader corrects PCB alone and preserves its after-midnight end and the other edition's start");
+const nowMs = modelOptions.now.getTime();
+const pcbAlarm = resolveReminder(pcb?.remind, NYE_DATE, "2h", { nowMs, today: tonight });
+const pcbIcs = pcbAlarm.ok && buildReminderIcs({
+  facts: pcb.remind, night: NYE_DATE, alarmMs: pcbAlarm.alarmMs,
+  siteUrl: "https://www.gowayfind.com", uid: "a".repeat(64) + "@gowayfind.com", nowMs,
+});
+ok(pcb?.remind?.start_date === NYE_DATE && pcb.remind.start_time === "16:00"
+  && pcb.remind.tz === "America/Chicago" && pcbIcs && pcbIcs.includes("DTSTART;TZID=America/Chicago:20261231T160000")
+  && pcbIcs.includes("TRIGGER;VALUE=DATE-TIME:20261231T200000Z"),
+  "PCB's reminder targets the corrected Dec 31 4 p.m. Central start");
+
+// 3. Nearest first.
+const near = [
+  { id: "t1", regionId: "tampa-bay", lat: 27.95, lng: -82.46 },
+  { id: "m1", regionId: "miami", lat: 25.77, lng: -80.19 },
+  { id: "t0", regionId: "tampa-bay", lat: null, lng: null },
+  { id: "o1", regionId: "orlando", lat: 28.54, lng: -81.38 },
+  { id: "x1", regionId: "tampa-bay", lat: 40.7, lng: -74.0 },
+];
+const fromStPete = nyeNearOrder(near, { lat: "27.77", lng: "-82.64" }).map((r) => r.id);
+ok(fromStPete[0] === "t1" && fromStPete.indexOf("t0") < fromStPete.indexOf("o1") && fromStPete.indexOf("o1") < fromStPete.indexOf("m1"), "the visitor's area comes first, pinned before unpinned, then the rest by distance");
+ok(!exactFloridaPin(near[4]) && !exactFloridaPin(near[2]) && exactFloridaPin(near[0]), "only a listing's own Florida pin counts; no pin is guessed");
+ok(nyeNearOrder(near, null) === near && nyeNearOrder(near, { lat: "x", lng: 1 }) === near, "without a location the order is unchanged");
+
+// 4. Plan, votes, guard.
+ok(nyePlanKey(["b", "a"]) === nyePlanKey("a,b") && /^[a-f0-9]{16}$/.test(nyePlanKey("a,b")), "the plan key is stable and order free");
+ok(nyePlanKey("a,b") !== christmasPlanKey("a,b"), "a New Year's plan never shares a tally with a Christmas plan");
+ok(nyePlanItems(cards, "c,nope,a,a,<x>").map((c) => c.id).join(",") === "c,a", "unknown, duplicate and malformed ids are dropped; order kept");
+ok(nyePlanItems(cards, Array.from({ length: 30 }, (_, i) => "a" + i).join(",")).length === 0, "a plan of unknown ids holds nothing");
+const route = read("app/api/new-years/plan-votes/route.js");
+ok(/nyePageModel\(/.test(route) && /nyePlanItems\(/.test(route) && /nyePlanKey\(/.test(route) && /!ids\.includes\(item\)/.test(route), "the vote route checks the plan and the item against the real listings");
+const mw = read("middleware.js");
+ok(/"\/api\/new-years\/plan-votes"/.test(mw) && /path === "\/api\/new-years\/plan-votes" \? PLAN_VOTES_RL/.test(mw), "the vote route is same origin guarded with its own per IP limit");
+const plan = read("app/components/NewYearsPlan.js");
+ok(/\/new-years-in-florida\?plan=/.test(plan) && /useSavedContentIds\("event"\)/.test(plan) && /\/api\/new-years\/plan-votes/.test(plan) && /json\.available === true/.test(plan), "the plan uses the heart saves, shares a ?plan= link and shows votes only when available");
+
+// 5. Host.
+ok(isNewYearsPath("/new-years-in-florida") && isNewYearsPath("/new-years-in-florida/tampa-bay/") && !isNewYearsPath("/new-years-in-florida-x"), "the New Year's path test is exact");
+ok(santaDockOnPath("/new-years-in-florida") && santaDockOnPath("/new-years-in-florida/orlando") && !santaDockOnPath("/guides/florida-new-years-eve-2026"), "the host is on the hub and its area pages, not on other guides");
+ok(pickCharacter("/new-years-in-florida", "2026-12-31") === "santa" && santaSeasonOpen("2026-12-31") && santaSeasonOpen("2027-01-01"), "Santa hosts the hub through Jan 1");
+const ask = read("app/components/NewYearsAskSanta.js");
+const hubSrc = read("app/new-years-in-florida/page.js");
+ok(/wf:boo-open/.test(ask) && /santaHosts = santaSeasonOpen\(model\.today\) && pickCharacter\(NYE_HUB_PATH, model\.today\) === "santa"/.test(hubSrc) && /\{santaHosts \? <NewYearsAskSanta/.test(hubSrc), "the Ask Santa button opens the companion and renders only while his season is open");
+const dock = read("app/components/SantaDock.js");
+ok(/isNewYearsPath\(path\)\)\s*\{\s*return \{ kind: "link", label: "See top New Year's picks"[^}]*href: "\/new-years-in-florida#nye-ticket-heading"/.test(dock), "the dock sends the visitor to the hub's real top picks, not a chat answer");
+
+// 6. Page and browse wiring.
+const hub = read("app/new-years-in-florida/page.js");
+for (const [rx, what] of [
+  [/<NewYearsAskSanta[\s/>]/, "the Ask Santa button"],
+  [/withNyeRowExtras\(/, "the row extras"],
+  [/<NewsletterSignup source="new-years"/, "the weekly email signup"],
+  [/<HolidayPromoSlot surface="new-years-in-florida"/, "the holiday promo slot"],
+  [/href="\/plan-my-day"/, "the Plan my day link"],
+  [/<FieldVitals\s*\/>/, "field vitals"],
+]) ok(rx.test(hub), "the hub renders " + what);
+const browse = read("app/components/NewYearsHolidayBrowse.js");
+ok(/<NewYearsPlan rows=\{rows\}/.test(browse) && /aria-label="When to go"/.test(browse) && /useChristmasLocation\(/.test(browse) && /nyeNearOrder\(/.test(browse), "the browse shows the plan, the time tabs and nearest first");
+ok(/for \(const key of URL_KEYS\) next\.delete\(key\)/.test(browse) && !/next\.set\("lat"/.test(browse), "only the filter keys are rewritten in the address and the visitor's location never is");
+
+console.log(`test-new-years-parity: OK (${n} assertions)`);

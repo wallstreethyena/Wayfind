@@ -59,6 +59,7 @@ npm run check:seo
 npm run check:events
 node scripts/check-business-events.mjs
 node scripts/check-guides.mjs
+node scripts/test-local-guides.mjs
 node scripts/check-guide-standard.mjs
 node scripts/check-guide-standard.mjs --red-prove
 node scripts/check-editorial-standard.mjs
@@ -180,6 +181,7 @@ node scripts/test-curator-picks.mjs
 node scripts/test-scorelabel.mjs
 node scripts/test-booking-integrity.mjs
 node scripts/test-viator-integrity-lock.mjs
+node scripts/test-viator-image-url.mjs
 node scripts/test-experiences-v3.mjs
 node scripts/test-experiences-location.mjs
 node scripts/test-searched-location.mjs
@@ -2383,6 +2385,7 @@ node scripts/test-place-detail-gallery.mjs
 node scripts/test-place-hero-preload.mjs
 node scripts/test-event-page-static-reads.mjs
 node scripts/test-photo-dedupe.mjs
+node scripts/test-partner-image-url.mjs
 node scripts/test-halloween-tours.mjs
 # 2026-10-30: Christmas ticket cards (premium Halloween style page): same listings as the browse, upcoming only, registry /go hrefs untouched, honest prices, dash free, merit order never reads commission.
 node scripts/test-christmas-tickets.mjs
@@ -2557,6 +2560,11 @@ node scripts/test-search-nearby-first.mjs
 # restores (q + intent + near, capped like their consumers), noindex with
 # canonical to the homepage, never sitemapped, /api/search untouched.
 node scripts/test-shareable-search-url.mjs
+
+# Shared experience facets, rendered chip actions, and the owned discovery route.
+node scripts/test-experience-catalog.mjs
+node scripts/test-experience-card-chips.mjs
+node scripts/test-experience-discovery-search.mjs
 # 2026-10-24 food word search: cuisine synonyms, whole-word names, distance-band order, food places only.
 node scripts/test-search-food-synonyms.mjs
 
@@ -2794,6 +2802,8 @@ node scripts/check-rail-position-counter.mjs
 
 # Portrait photos show whole (contain over blurred fill) on event hero, place sheet, paid landing.
 node scripts/check-portrait-photo-fit.mjs
+node scripts/check-card-photo-framing.mjs
+node scripts/check-guide-cover-photos.mjs
 
 # Metro photo coverage = servable photos (stored/free/owned lanes), never the placeholder photo_ref.
 node scripts/test-metro-photo-coverage.mjs
@@ -2866,6 +2876,7 @@ node scripts/check-partner-deep-links.mjs
 # /latest, the Instagram bio link page (2026-11-25): newest Reel wins, hand-set fallback, no partner URL in source.
 node scripts/test-latest-reel.mjs
 node scripts/test-new-years-eve.mjs
+node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
@@ -2887,6 +2898,8 @@ node scripts/test-live-trip-idb.mjs
 node scripts/test-ai-engine-community.mjs
 node scripts/test-planner-right-now.mjs
 node scripts/test-planner-recommend.mjs
+node scripts/test-santa-smart-picks.mjs
+node scripts/test-santa-multi-part.mjs
 node scripts/test-ai-engine-rls.mjs
 node scripts/test-web-push.mjs
 node scripts/test-web-push-client.mjs

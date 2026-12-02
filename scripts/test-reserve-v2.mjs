@@ -51,7 +51,11 @@ function fakeRepo({ partners = PARTNERS, links = LINKS, inventory = [], profile 
     async listActivePlatformPlaceIds() { log("listActivePlatformPlaceIds"); return links.filter((l) => l.active).map((l) => l.place_id); },
     async listPlatformLinks(ids) { log("listPlatformLinks", ids); return links.filter((l) => l.active && ids.includes(l.place_id)); },
     async getInventoryPlace(id) { log("getInventoryPlace", id); return inventory.find((r) => r.place_id === id) || null; },
-    async searchRestaurants(a) { log("searchRestaurants", a); return inventory.filter((r) => !a.cuisine || (r.cuisines || []).includes(a.cuisine)); },
+    async searchRestaurants(a) {
+      log("searchRestaurants", a);
+      return inventory.filter((row) => (!a.cuisine || (row.cuisines || []).includes(a.cuisine))
+        && (!a.placeIds || a.placeIds.includes(row.place_id))).slice(0, a.limit ?? inventory.length);
+    },
     async slots(place, date, party) { log("slots", { place, date, party }); if (failSlotsFor.includes(place)) throw new ReserveStorageError("RESERVE_STORAGE_UNAVAILABLE", "x"); return slotsByPlace[place] || []; },
     async book(a) {
       log("book", a);
@@ -281,7 +285,7 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const partners = [partner("ChIJwayfindpartner01", "Partner Cubano")];
   const links = [{ place_id: "ChIJopentablelink001", external_id: "555", external_slug: null, active: true }];
   const score = (r) => toDisplayScore(wayfindScore(r.signals.rating, r.signals.reviews));
-  const run = async (req, opts = {}) => findTables({ repository: fakeRepo({ inventory, partners, links, slotsByPlace: { "ChIJwayfindpartner01": ["17:00", "19:30", "20:15"] }, ...opts }), env: PROD, request: cleanFindRequest({ metro: "tampa", ...req }, "2026-11-11") });
+  const run = async (req, opts = {}) => findTables({ repository: fakeRepo({ inventory, partners, links, slotsByPlace: { "ChIJwayfindpartner01": ["17:00", "19:30", "20:15"] }, ...opts }), env: PROD, request: cleanFindRequest({ metro: "tampa", ...req }, "2026-11-11"), nowMs: Date.parse("2026-11-11T20:00:00Z") });
 
   // No area at all (no metro, no point, no name): never a statewide "nearby" list (owner 2026-11-14).
   const noArea = await findTables({ repository: fakeRepo({ inventory, partners, links }), env: PROD, request: cleanFindRequest({ cuisine: "cuban" }, "2026-11-11") });
@@ -317,6 +321,21 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const requestOnly = await run({ recommend: true, cuisine: "cuban", date: "2026-11-14", time: "20:00", party: 4 }, { partners: [partner(A.place_id, A.name, { booking_mode: "request" })] });
   const requestPick = requestOnly.picks.find((p) => p.placeId === A.place_id);
   ok(requestPick?.requestOnly && requestPick.times === undefined && requestPick.reasons.every((reason) => !/available|mile/.test(reason)), "request-only venues stay on the list without availability or distance claims when unverified");
+  const dinnerTime = { recommend: true, lat: 27.95, lng: -82.46, date: "2026-11-14", time: "20:00", party: 2 };
+  const regular = (closeHour) => ({
+    source: "official_website", timezone: "America/New_York",
+    verifiedAt: "2026-11-11T16:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z",
+    periods: [{ open: { day: 6, hour: 17, minute: 0 }, close: { day: 6, hour: closeHour, minute: 0 } }],
+  });
+  const dinner = row("ChIJlatebookingroster01", "Listed Dinner", 4.3, 260, { signals: { rating: 4.3, reviews: 260, owned_hours: regular(22) } });
+  const closed = row("ChIJlatebookingroster02", "Early Dinner", 4.9, 3200, { signals: { rating: 4.9, reviews: 3200, owned_hours: regular(20) } });
+  const overflow = Array.from({ length: 120 }, (_, index) => row(`ChIJfirstpage${index}`, `Cafe ${index}`, 4.9, 3000));
+  const roster = [B, dinner, closed].map((place, index) => ({ place_id: place.place_id, external_id: String(index + 1), active: true }));
+  const lateDinner = await run(dinnerTime, { inventory: [...overflow, B, dinner, closed], links: roster, partners: [] });
+  ok(lateDinner.picks.map((pick) => pick.placeId).join() === [dinner.place_id, B.place_id].join(), "Santa finds online routes beyond the browse cap, favors listed hours, drops known closed places and avoids contact-only filler");
+  ok(lateDinner.picks[0].reasons.includes("Listed open at 8:00 PM") && lateDinner.picks.every((pick) => !pick.times && pick.reasons.every((reason) => !reason.includes("was available"))), "business hours inform the pick without claiming an OpenTable opening");
+  const noOnline = await run(dinnerTime, { inventory: overflow, links: [], partners: [] });
+  ok(noOnline.picks.length === 0, "a timed booking request with no usable online route does not suggest random contact-only venues");
   const far = await run({ cuisine: "cuban", date: "2026-11-14", time: "22:30", party: 4 });
   ok(!far.picks.some((p) => p.path === "wayfind") && far.picks.some((p) => p.path === "opentable"), "no real slot within 60 minutes: the partner is left out (nothing invented), the handoff pick stays");
   const down = await run({ cuisine: "cuban", date: "2026-11-14", time: "20:00", party: 4 }, { failSlotsFor: ["ChIJwayfindpartner01"] });

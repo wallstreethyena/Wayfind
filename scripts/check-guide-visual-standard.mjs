@@ -3,7 +3,7 @@
  * check-guide-visual-standard — enforces docs/design/guide-visual-standard.md
  * (GVS), the owner's written rule for how every Wayfind guide and blog
  * article renders. Read that file first; this guard is its machine-checkable
- * half. Surfaces outside app/guides/** and the two shared Guide* components
+ * half. Surfaces outside app/guides/** and the shared GuideFigure component
  * (the home app shell, city/category landing pages) are explicitly out of
  * scope, by owner instruction — this guard never inspects them.
  *
@@ -21,8 +21,8 @@
  *      app/guides/**, and no file there imports GuidePhoto directly. The
  *      shared GuideFigure (app/components/GuideFigure.js) is the ONLY path.
  *   4. No `column-count` / masonry anywhere in guide CSS.
- *   5. Every guide entry point imports the shared shell (GuideArticleHero)
- *      or the shared figure (GuideFigure).
+ *   5. Every guide entry point imports the shared editorial frame, the
+ *      dedicated guide shell, or the shared figure for directory listings.
  *   6. GVS-5 — a pick's photo render is always GATED on real image data
  *      (never unconditional), and GuideFigure itself renders nothing for a
  *      null image — executed, not just read — so "no photo" is a clean
@@ -77,8 +77,7 @@ for (const must of [
 ]) ok(ENTRY_POINTS.includes(must), `entry-point discovery lost ${must}`);
 ok(PAGE_FILE_RX.test("page.tsx") && PAGE_FILE_RX.test("page.jsx") && !PAGE_FILE_RX.test("page.module.css") && !PAGE_FILE_RX.test("layout.js"), "red-proof: page-file detector matches route files only");
 
-// ── every guide-owned CSS file: app/guides/** *.css, plus the two shared
-// Guide* component stylesheets that live outside app/guides/ ─────────────
+// ── every guide-owned CSS file: app/guides/** *.css and GuideFigure ──────
 function walk(dir, out) {
   for (const name of readdirSync(dir)) {
     const p = path.join(dir, name);
@@ -91,7 +90,6 @@ function walk(dir, out) {
 const GUIDE_CSS_FILES = [
   ...walk(abs("app/guides"), []),
   abs("app/components/GuideFigure.module.css"),
-  abs("app/components/GuideArticleHero.module.css"),
 ].map((p) => path.relative(REPO, p).replace(/\\/g, "/"));
 
 ok(GUIDE_CSS_FILES.length >= 5, `expected several guide CSS files, found ${GUIDE_CSS_FILES.length} — this guard has lost its subject`);
@@ -244,8 +242,8 @@ for (const rel of GUIDE_JS_FILES) {
 // EditorialStandard is the page frame (docs/GUIDE_BLOG_STANDARD.md).
 // GuideStandardShell renders it for every dedicated route, so importing the
 // shell IS rendering through the frame. Pick photos still come through GuideFigure.
-const SHELL_IMPORT_RX = /from\s+["'][^"']*\/(GuideArticleHero|GuideFigure|GuideStandardShell|EditorialStandard)(?:\.js)?["']/;
-ok(SHELL_IMPORT_RX.test('import GuideArticleHero from "../../components/GuideArticleHero";'), "red-proof: shell-import detector fires on a synthetic positive");
+const SHELL_IMPORT_RX = /from\s+["'][^"']*\/(GuideFigure|GuideStandardShell|EditorialStandard)(?:\.js)?["']/;
+ok(SHELL_IMPORT_RX.test('import EditorialStandard from "../../components/EditorialStandard.js";'), "red-proof: shell-import detector fires on a synthetic positive");
 ok(!SHELL_IMPORT_RX.test('import Hero from "../../components/SomeOtherHero";'), "red-proof: shell-import detector stays quiet on a synthetic negative");
 for (const rel of ENTRY_POINTS) {
   const src = read(rel);
@@ -256,7 +254,7 @@ for (const rel of ENTRY_POINTS) {
 // GuideFigure renders nothing for a null image ─────────────────────────────
 {
   // Compile the real GuideFigure + GuidePhoto and EXECUTE them, the same
-  // pattern check-guide-editorial.mjs uses for GuideArticleHero — a static
+  // pattern check-guide-editorial.mjs uses for the editorial frame — a static
   // regex only proves the shape looks right, a call proves it behaves right.
   const cssStub = new Proxy({}, { get: (_t, name) => String(name) });
   const photoCode = ts.transpileModule(readFileSync(abs("app/components/GuidePhoto.js"), "utf8"), {

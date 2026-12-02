@@ -4,7 +4,7 @@ import useSavedPlaceCopy from "./useSavedPlaceCopy.js";
 
 export default function PlacePageTake({ id, name, knownFor, description, address, titleStyle, textStyle }) {
   const saved = useSavedPlaceCopy({ id, name });
-  const line = saved?.line || knownFor;
+  const line = saved?.line || knownFor || saved?.summary?.card_line_1;
   if (line) {
     if (description?.includes(line)) return null;
     return (

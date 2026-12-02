@@ -18,7 +18,8 @@
  * and executed against the AMC deal string and a real Atlas whyGo. A regex
  * over the helper body would pass while still forwarding birthdayWhy.
  */
-import { readFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
+import { JSDOM } from "jsdom";
 import { GUIDES } from "../lib/guides.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -255,6 +256,8 @@ ok(!/wf-place-card-take\}>\{editorial\}/.test(iconicCode) && !/wf-place-card-tak
   "IconicPlaceCard does not render raw {editorial} into the take slot");
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+// The release runner sets NODE_ENV=production; the mounted fixture uses React act().
+process.env.NODE_ENV = "test";
 const React = (await import("react")).default;
 const { renderToStaticMarkup } = await import("react-dom/server");
 const cardMod = await loadComponent(path.join(ROOT, "app/components/IconicPlaceCard.js"), ROOT);
@@ -307,8 +310,149 @@ ok(goldHtml.includes("wf-place-card"),
 ok(goldHtml.includes("wf-place-card-take") && /Cuban Sandwich Festival/.test(goldHtml) && /patio that overlooks a pond/.test(goldHtml),
   "RENDER: the Cracked Pepper gold line still paints — the house bar must not go empty");
 
+// A prefetch and a mounted card may ask for the same owned hotel at once.
+{
+  const { loadSavedPlaceCopies, default: useCopy } = await loadComponent(path.join(ROOT, "app/components/useSavedPlaceCopy.js"), ROOT);
+  const hotelRow = JSON.parse(read("lib/ownedHotels.json")).find(row => row.name === "Days Inn Bradenton - Near the Gulf");
+  const hotel = { id: "wfh-days-inn-bradenton-near-the-gulf-27469", name: hotelRow.name, googlePlaceId: hotelRow.gpid };
+  const exact = hotel.googlePlaceId;
+  const summary = { card_line_1: "The fishing pier sits behind the courtyard.", card_line_2: "Follow the signed path to the dock." };
+  const dom = new JSDOM('<div id="probe"></div>', { url: "https://wayfind.test" });
+  const originals = Object.fromEntries(["window", "document", "fetch", "IS_REACT_ACT_ENVIRONMENT"].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const calls = [];
+  let root;
+  try {
+    globalThis.window = dom.window;
+    globalThis.document = dom.window.document;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    globalThis.fetch = async (url, init) => {
+      if (url !== "/api/known-for") throw new Error("Unexpected reader: " + url);
+      const request = JSON.parse(init.body);
+      calls.push(request);
+      return Response.json({ lines: {}, tiers: {}, facts: { [exact]: "Location · Bradenton Beach" }, summaries: { [exact]: summary } });
+    };
+    const { createRoot } = await import("react-dom/client");
+    root = createRoot(dom.window.document.getElementById("probe"));
+    function Probe({ place }) {
+      const copy = useCopy(place);
+      return React.createElement("output", null, copy?.summary?.card_line_2 || "");
+    }
+    await React.act(async () => { root.render(React.createElement(Probe, { place: hotel })); });
+    const rest = Array.from({ length: 41 }, (_, i) => ({ id: "same-market-" + i }));
+    let copies;
+    await React.act(async () => { copies = await loadSavedPlaceCopies([hotel, { id: exact }, ...rest]); });
+    ok(calls.every(call => call.includeSavedSummary === true && call.ids.length <= 40) && calls.flatMap(call => call.ids).length === 42, "mounted and prefetched cards share bounded batches with exactly one lookup per identity");
+    ok(calls.flatMap(call => call.ids).filter(id => id === exact).length === 1 && !calls.some(call => call.ids.includes(hotel.id)), "owned hotel descriptions are fetched by the exact mapped Google identity");
+    ok(copies[hotel.id]?.summary?.card_line_1 === summary.card_line_1 && copies[exact]?.summary?.card_line_2 === summary.card_line_2 && hotel.id === "wfh-days-inn-bradenton-near-the-gulf-27469", "both summary lines are accessible under the caller's original hotel booking ID");
+    ok(root && dom.window.document.querySelector("output").textContent === summary.card_line_2, "the real mounted card reader receives the second saved summary line");
+    await React.act(async () => { root.render(React.createElement(Probe, { place: { id: rest[0].id, name: hotel.name } })); });
+    ok(dom.window.document.querySelector("output").textContent === "", "a same-name card with another identity cannot inherit the first hotel's saved copy");
+  } finally {
+    if (root) await React.act(async () => { root.unmount(); });
+    for (const [k, desc] of Object.entries(originals)) {
+      if (desc) Object.defineProperty(globalThis, k, desc);
+      else delete globalThis[k];
+    }
+    dom.window.close();
+  }
+}
+
+// Render the actual three cards against a controlled saved answer. SSR does not
+// run effects, so replace just the async reader here. Its real batching and
+// identity lookup are exercised separately, with no network credentials.
+{
+  const place = fixture("Pelican Coffee Room", "ChIJ_Pelican_test");
+  const line = "The back patio looks over the old ferry landing.";
+  const fact = "Location · Cedar Key";
+  const sourceOverrides = new Map();
+  // Preserve named imports that Home may use outside its PlaceCard function.
+  const savedModule = read("app/components/useSavedPlaceCopy.js");
+  const override = savedModule.replace(/export default function useSavedPlaceCopy\([\s\S]*$/, `
+    export default function useSavedPlaceCopy(place) {
+      if (place) globalThis.__wfCardReadIds.push(place.id);
+      return place ? globalThis.__wfCardSavedAnswer : null;
+    }
+  `);
+  sourceOverrides.set(path.join(ROOT, "app/components/useSavedPlaceCopy.js"), override);
+  const entry = path.join(ROOT, "app/home.js");
+  // Home normally loads BookingCTA after hydration. Import its real child in
+  // this SSR fixture so its final hotel link can be checked in the same DOM.
+  sourceOverrides.set(entry, read("app/home.js").replace(
+    /^const BookingCTA = nextDynamic\([^\n]+$/m,
+    'import BookingCTA from "./components/BookingCTA.js";'
+  ));
+  const defaultAction = "app/components/PlaceCardDefaultAction.js";
+  sourceOverrides.set(path.join(ROOT, defaultAction), read(defaultAction).replace(
+    'const BookingCTA = dynamic(() => import("./BookingCTA.js"));',
+    'import BookingCTA from "./BookingCTA.js";'
+  ));
+  let compiledGraph;
+  const home = await loadComponent(entry, ROOT, { sourceOverrides, onGraph(graph) {
+    compiledGraph = graph;
+    const file = graph.get(entry);
+    writeFileSync(file, readFileSync(file, "utf8") + "\nexport { PlaceCard };\n");
+  } });
+  const renderModule = async (file) => {
+    const entry = path.join(ROOT, "app/components", file);
+    const compiled = compiledGraph.get(entry);
+    return compiled ? import(compiled) : loadComponent(entry, ROOT, { sourceOverrides });
+  };
+  const iconic = await renderModule("IconicPlaceCard.js");
+  const rail = await renderModule("RailCard.js");
+  const draw = (component, props) => JSDOM.fragment(renderToStaticMarkup(React.createElement(component, props)));
+  const noop = () => {};
+  const renderers = [
+    ["Home", home.PlaceCard, { p: place, rank: 1, onDetail: noop, onSave: noop, onLike: noop, onDislike: noop, onShareCard: noop }],
+    ["Iconic", iconic.default, { place, rank: 1, href: "/p/" + place.id }],
+    ["Rail", rail.default, { place, title: place.name, href: "/p/" + place.id }],
+  ];
+  globalThis.__wfCardReadIds = [];
+  for (const [name, renderer, props] of renderers) {
+    globalThis.__wfCardSavedAnswer = { line, fact, tier: "known" };
+    const card = draw(renderer, props);
+    ok(card.querySelector(".wf-place-card-take")?.textContent.includes(line), name + " renders the saved description over the fallback fact");
+    const primary = [...card.querySelectorAll("a, button")].filter(el => el.textContent.trim() === "View place");
+    ok(primary.length === 1 && primary[0].getAttribute("href") === "/p/" + place.id, name + " offers one View place action for a venue without verified booking");
+    const summary = { card_line_1: "Limestone steps reach the landing.", card_line_2: "Look for the painted ferry timetable." };
+    globalThis.__wfCardSavedAnswer = { line: "", summary, fact };
+    const take = draw(renderer, props).querySelector(".wf-place-card-take")?.textContent || "";
+    ok(take.includes(summary.card_line_1) && take.includes(summary.card_line_2) && !take.includes(fact), name + " renders both saved summary lines ahead of the thin fact");
+    const callerProp = name === "Home" ? "line" : name === "Iconic" ? "editorial" : "take";
+    const repeated = draw(renderer, { ...props, [callerProp]: summary.card_line_1 }).querySelector(".wf-place-card-take")?.textContent || "";
+    ok(repeated.includes(summary.card_line_1) && repeated.includes(summary.card_line_2), name + " retains both saved lines when its list adapter already supplied the first");
+    const curated = "On Friday mornings the dock hosts a live bluegrass trio.";
+    const distinct = draw(renderer, { ...props, [callerProp]: curated }).querySelector(".wf-place-card-take")?.textContent || "";
+    ok(distinct.includes(toHookLine(curated, place.name)) && !distinct.includes(summary.card_line_2), name + " retains independent caller editorial ahead of a saved summary");
+    globalThis.__wfCardSavedAnswer = { line: "", fact };
+    ok(draw(renderer, props).querySelector("[data-place-fact]")?.textContent === fact, name + " renders the verified fact when the saved description is empty");
+  }
+  const hotelRow = JSON.parse(read("lib/ownedHotels.json")).find(row => row.name === "Days Inn Bradenton - Near the Gulf");
+  const hotel = { ...place, id: "wfh-days-inn-bradenton-near-the-gulf-27469", name: hotelRow.name, googlePlaceId: hotelRow.gpid, types: ["lodging", "hotel"], category: "hotels", address: hotelRow.address, lat: hotelRow.lat, lng: hotelRow.lng };
+  globalThis.__wfCardSavedAnswer = { line, fact };
+  for (const [name, renderer, props] of renderers) {
+    const card = draw(renderer, { ...props, p: hotel, place: hotel, title: hotel.name, href: "/p/" + hotel.id });
+    const links = [...card.querySelectorAll('a[href^="/api/hotels/go?"]')];
+    const url = links.length === 1 && new URL(links[0].getAttribute("href"), "https://wayfind.test");
+    ok(url && url.searchParams.get("content") === hotel.id && url.searchParams.get("name") === hotel.name, name + " preserves the original booking ID on one verified hotel handoff");
+    ok(![...card.querySelectorAll("a, button")].some(el => el.textContent.trim() === "View place"), name + " shows a single primary booking action on a verified hotel");
+  }
+  for (const shaping of [
+    { variant: "guide", guideId: "near-the-pier" },
+    { actionItem: { id: "tour-4", type: "experience", title: "Harbor tour" } },
+    { visitFacts: { name: "Harbor lights festival", start_date: "2026-12-15" } },
+  ]) {
+    const priorReads = globalThis.__wfCardReadIds.length;
+    const card = draw(rail.default, { place, title: "Harbor feature", take: "Caller-owned harbor description.", ...shaping });
+    ok(globalThis.__wfCardReadIds.length === priorReads, "A non-place rail never requests saved copy for its attached venue");
+    ok(card.querySelector(".wf-place-card-take")?.textContent === "Caller-owned harbor description.", "A rail about a guide, experience or event retains its own copy even with an attached place");
+    ok(![...card.querySelectorAll("a, button")].some(el => el.textContent.trim() === "View place"), "A non-place rail keeps its own primary action");
+  }
+  delete globalThis.__wfCardSavedAnswer;
+  delete globalThis.__wfCardReadIds;
+}
+
 if (failn) {
   console.error(`test-place-card-hook: FAIL — ${failn}/${n} assertions`);
   process.exit(1);
 }
-console.log(`test-place-card-hook: OK — ${n} assertions (placeCardHook CALLED on AMC/Bundt/BR + every birthday pick; IconicPlaceCard RENDERED against article blurbs; guide/rail call sites locked)`);
+console.log(`test-place-card-hook: OK — ${n} assertions (placeCardHook CALLED on AMC/Bundt/BR + every birthday pick; real Home, Iconic and Rail cards, mapped hotel identity, booking links and saved copy)`);

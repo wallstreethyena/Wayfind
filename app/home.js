@@ -19,7 +19,7 @@ import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
 import { siteTodayStr } from "../lib/siteTime";
 import { rewardForEvent } from "../lib/heartRewards.js";
-import useSavedPlaceCopy from "./components/useSavedPlaceCopy.js";
+import useSavedPlaceCopy, { loadSavedPlaceCopies, matchesSavedSummaryLead, savedPlaceCopyId } from "./components/useSavedPlaceCopy.js";
 import { useSiteToday } from "../lib/siteDayClock.js";
 import { activeSeasonalMark } from "../lib/seasonalBrand";
 import { lunchRevealCookieValue, lunchRevealCount, lunchRevealLimit } from "../lib/lunchReveal";
@@ -127,7 +127,8 @@ import * as Fam from "../lib/family";
 import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
 import { usePlaceProduct } from "../lib/placeProduct";
-import { placeProductCode } from "../lib/placeProductHref";
+import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
+import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
 import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
 // effects — the rail uses owned artwork and the place cards carry their own
@@ -283,6 +284,7 @@ import { locationPromoAllowed } from "../lib/promoLocation.js";
 import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
+import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -4258,6 +4260,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [searchRecovery, setSearchRecovery] = useState(false);
   const [searchMissing, setSearchMissing] = useState(false);
   const [searchRecoveryNear, setSearchRecoveryNear] = useState("");
+  const searchRetryOptionsRef = useRef(null);
   const [cityTransition, setCityTransition] = useState(null);
   useEffect(() => {
     if (!cityTransition) return;
@@ -5271,8 +5274,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let pending = null;
     try { pending = landingSearchFromSearch(window.location.search); } catch (e) { pending = null; }
     if (!pending) return;
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
-    submitSearch(pending.q, { placeIntent: pending.placeIntent, near: pending.near });
+    if (!pending.catalog) {
+      try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
+    }
+    submitSearch(pending.q, pending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The landing URL's query string, captured during the FIRST RENDER — before
@@ -7248,27 +7253,28 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (Object.keys(map).length) setOffers((prev) => ({ ...prev, ...map }));
     } catch (e) {}
   }
-  const blurbsInFlight = useRef(new Set());
-  // Ids /api/known-for was already asked about (or is being asked right now) — the
-  // dedupe for fetchKnownFor, so the sorted-slice effect never re-requests an id.
-  const knownForAsked = useRef(new Set());
-  // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS (see loadBlurbs). Fails soft: on any
-  // failure the ids are released for a retry and the existing line stays.
-  async function fetchKnownFor(allIds) {
-    const ids = (allIds || []).filter((id) => id && !knownForAsked.current.has(id)).slice(0, 40);
-    if (!ids.length) return;
-    ids.forEach((id) => knownForAsked.current.add(id));
-    try {
-      const kr = await fetch("/api/known-for", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids }),
-      });
-      const kd = await kr.json();
-      if (kd && kd.lines && typeof kd.lines === "object" && Object.keys(kd.lines).length) {
-        setBlurbs((prev) => ({ ...prev, ...kd.lines }));
-        try { setCachedLines(kd.lines); } catch (e) {}
-      }
-    } catch (e) { ids.forEach((id) => knownForAsked.current.delete(id)); }
+  const knownForAsked = useRef(new Map());
+  async function fetchKnownFor(places) {
+    const batch = places.filter((p) => p?.id && knownForAsked.current.get(p.id) !== savedPlaceCopyId(p)).slice(0, 40);
+    if (!batch.length) return;
+    batch.forEach((p) => knownForAsked.current.set(p.id, savedPlaceCopyId(p)));
+    const saved = await loadSavedPlaceCopies(batch);
+    const lines = {}, summaries = {};
+    for (const p of batch) {
+      const id = p.id;
+      const copy = saved[id];
+      if (copy === undefined && knownForAsked.current.get(id) === savedPlaceCopyId(p)) knownForAsked.current.delete(id);
+      if (copy?.line) lines[id] = copy.line;
+      else if (copy?.summary) summaries[id] = copy.summary;
+    }
+    if (!Object.keys(lines).length && !Object.keys(summaries).length) return;
+    const cleaned = stripMdMap(summaries);
+    setBlurbs((prev) => {
+      const next = { ...prev, ...lines };
+      for (const id of Object.keys(cleaned)) if (!next[id]) next[id] = cleaned[id];
+      return next;
+    });
+    try { setCachedLines({ ...summaries, ...lines }); } catch (e) {}
   }
   async function loadBlurbs(list) {
     loadOffers(list);
@@ -7286,62 +7292,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // MERGE, never replace — six sections share this map, and a late caller
     // used to wipe every other section's lines mid-screen.
     setBlurbs((prev) => ({ ...prev, ...seeded }));
-    // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS. wf_editorial holds researched
-    // copy about THIS place — what it is known for, what a regular would order,
-    // what a local would tell you. That is what a row should say. The generated
-    // blurb stays only as the fallback for places we hold no editorial on.
-    //
-    // Runs for the WHOLE list rather than the 3 the blurb path fetches: it is
-    // one query against our own table, so there is no reason to ration it, and
-    // rationing is exactly what left most rows reading generically.
-    //
-    // Fails soft on purpose — if the lookup degrades the existing line stays. A
-    // card must never LOSE text it already had because a lookup blinked.
-    fetchKnownFor(list.map((p) => p.id).filter(Boolean).slice(0, 40));
-    // 2. cacheOnly CARD_SUMMARY for the same id set as known-for (up to 40),
-    //    not just the top 3. Food > Cafés rank 4+ with a 30-day hook were blank
-    //    while a neighbor with wf_editorial showed copy — that hides a sourced
-    //    hook, it is not the empty-slot law. cacheOnly never generates, so this
-    //    path does not pay Places details or invent a sentence. Known-for still
-    //    wins: we only fill ids that do not already have a line.
-    const need = list.filter((p) => p && p.id && !seeded[p.id] && !blurbsInFlight.current.has(p.id)).slice(0, 40);
-    if (!need.length) return;
-    need.forEach((p) => blurbsInFlight.current.add(p.id));
-    try {
-      // /api/blurbs slices `places` to 20 before the cache read. Chunk so the
-      // tail of a café list is not silently dropped.
-      const BLURB_BATCH = 20;
-      for (let i = 0; i < need.length; i += BLURB_BATCH) {
-        const batch = need.slice(i, i + BLURB_BATCH);
-        try {
-          const res = await fetch("/api/blurbs", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            // v6.63 cacheOnly: RENDER PATH. Reads the shared 30-day pool only —
-            // a cold area falls back to no line rather than generating while
-            // the user waits. check-no-llm-in-render-path walks every client
-            // caller for this flag.
-            body: JSON.stringify({
-              cacheOnly: true,
-              city: locName,
-              places: batch.map((p) => ({ id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews })),
-            }),
-          });
-          const data = await res.json();
-          if (data && data.blurbs && typeof data.blurbs === "object") {
-            const cleaned = stripMdMap(data.blurbs);
-            setBlurbs((prev) => {
-              const next = { ...prev };
-              for (const id of Object.keys(cleaned)) {
-                if (!next[id] && cleaned[id]) next[id] = cleaned[id];
-              }
-              return next;
-            });
-            try { setCachedLines(data.blurbs); } catch (e) {}
-          }
-        } catch {}
-      }
-    } finally { need.forEach((p) => blurbsInFlight.current.delete(p.id)); }
+    // The shared reader batches researched copy and cached summaries by place.
+    return fetchKnownFor(list);
   }
   async function loadInsight(p, extra) {
     const detailRequest = detailOpenRequestRef.current;
@@ -9159,7 +9111,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
   }
 
+  function clearCatalogSearchUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("facet") && !url.searchParams.has("similar")) return;
+    for (const name of ["q", "near", "facet", "similar"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   function clearSearch() {
+    clearCatalogSearchUrl();
     onQueryChange("");
     setSugIdx(-1);
     setScopeOpen(false);
@@ -9188,8 +9148,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return typeof href === "string" && href.charAt(0) === "/" && href.charAt(1) !== "/" && !href.includes("\\") && href.length <= 240;
   }
 
-  async function ownedSearch(q, searchCenter) {
+  async function ownedSearch(q, searchCenter, catalog, near) {
     const params = new URLSearchParams({ q });
+    if (catalog) {
+      for (const facet of catalog.facets || []) params.append("facet", facet);
+      if (catalog.similar) params.set("similar", catalog.similar);
+      if (near) params.set("near", near);
+    }
     if (searchCenter && Number.isFinite(searchCenter.lat) && Number.isFinite(searchCenter.lng)) {
       params.set("lat", String(searchCenter.lat));
       params.set("lng", String(searchCenter.lng));
@@ -9231,14 +9196,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         href: isSafeSearchHref(row.href) ? row.href : null,
         kind: row.kind || "place",
         line: typeof row.line === "string" ? row.line : "",
+        ...(row.experienceProfile ? { experienceProfile: row.experienceProfile } : {}),
+        ...(row.photo ? { photo: row.photo } : {}),
+        ...(typeof data.city === "string" ? { _experienceMarket: data.city } : {}),
       };
       for (const k of [
-        "event_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
+        "event_id", "event_name", "place_id", "slug", "event_status", "start_date", "end_date", "start_time", "end_time",
         "timezone", "schedule_note", "venue_name", "seasonal", "_ownedHoursSource", "hoursState",
       ]) {
         if (typeof row[k] === "string" && row[k]) card[k] = row[k];
       }
-      for (const k of ["overnight", "select_nights", "approx", "is_free", "hoursVerified", "openNow"]) {
+      for (const k of ["overnight", "select_nights", "season_undated", "closing_unannounced", "approx", "is_free", "hoursVerified", "openNow"]) {
         if (typeof row[k] === "boolean") card[k] = row[k];
       }
       for (const k of ["occurrence_dates", "closed_dates", "canceled_dates"]) {
@@ -9628,13 +9596,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const q = (typeof qOverride === "string" ? qOverride : query).trim();
     const options = opts && typeof opts === "object" ? opts : {};
     const submittedRequest = cancelMainSearch();
-    const attempt = createSearchAttempt(logEvent, q, { source: options.placeIntent ? "guide" : "search_box" });
+    const catalog = options.catalog;
+    if (!catalog) clearCatalogSearchUrl();
+    searchRetryOptionsRef.current = options;
+    const attempt = createSearchAttempt(logEvent, q, { source: catalog ? "experience_catalog" : options.placeIntent ? "guide" : "search_box" });
     mainSearchAttemptRef.current = attempt;
     setQuery(q);
     setSearchFeedback("");
     setSearchRecovery(false);
     setSearchMissing(false);
-    const guideNear = options.placeIntent && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
+    const guideNear = (options.placeIntent || catalog) && typeof options.near === "string" ? options.near.trim().slice(0, 160) : "";
     setSearchRecoveryNear(guideNear);
     setCityTransition(null);
     setSuggestions([]);
@@ -9658,6 +9629,25 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!q) {
         setSearchFeedback("Type a place, city, or street address to search.");
         attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
+        return;
+      }
+      if (catalog) {
+        const result = await ownedSearch(q, searchCenter, catalog, guideNear);
+        if (!current()) return;
+        if (result.cards.length) {
+          closeSearchLayers();
+          setSearchFeed(result.cards);
+          setSearchFeedQuery(catalog.similar ? `More like ${q}` : q);
+          setScreen("suggested");
+          attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: result.source });
+        } else {
+          setSearchFeed(null);
+          const empty = result.status === "empty";
+          setSearchFeedback(empty ? "No matching experiences in this area yet." : searchFailureMessage(result));
+          setSearchRecovery(!empty);
+          setSearchMissing(false);
+          attempt.finish(empty ? "empty" : "unavailable", { status: result.status, count: 0, reason: result.reason || "no_experience_matches", result_source: result.source });
+        }
         return;
       }
       const nearGeo = guideNear ? await geoTry(guideNear) : null;
@@ -10297,8 +10287,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // 2026-10-06 (richer cards): ask /api/known-for for the cards the user can actually
   // SEE first. loadBlurbs only ever requested the first 40 ids of the UNSORTED fetch
   // order, so the top-ranked rows often got no why line. Keyed on the sorted ids.
-  const _viewTopIds = view.slice(0, 40).map((p) => p.id).join(",");
-  useEffect(() => { if (_viewTopIds) fetchKnownFor(_viewTopIds.split(",")); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const _viewTopIds = view.slice(0, 40).map((p) => [p.id, savedPlaceCopyId(p)].join(":")).join(",");
+  useEffect(() => { if (_viewTopIds) fetchKnownFor(view.slice(0, 40)); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
   // Consolidate the FULL ranked pool before selecting the hero. Doing this
   // after removing the hero stranded its children as peer recommendations:
   // SeaWorld could become the hero while Bayside Stadium survived below as if
@@ -11356,7 +11346,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
         {searchRecovery && query.trim() && !searchBusy && <div className="wf-search-recovery">
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRecoveryNear ? { placeIntent: true, near: searchRecoveryNear } : undefined)}>Try again</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => submitSearch(query, searchRetryOptionsRef.current)}>Try again</button>
           <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([query.trim(), searchRecoveryNear].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
         </div>}
         {searchMissing && searchRecovery && query.trim() && !searchBusy && <div style={{ marginTop: 10 }}>
@@ -11484,11 +11474,22 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
                       <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
-                      <button type="button" onClick={() => { setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
+                      <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => (
+                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                      <RailCard key={p.id}
+                        title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
+                        facts={[p.address].filter(Boolean)}
+                        chips={eventDiscoveryChips([
+                          { key: "schedule", icon: "🗓️", label: "See schedule" },
+                          ...(p.experienceProfile?.facets.includes("free") ? [{ key: "price", icon: "🎟️", label: "Free" }] : []),
+                          ...(p.experienceProfile?.facets.includes("family") ? [{ key: "family", icon: "👪", label: "Family" }] : []),
+                        ], { ...p, detailHref: p.href, city: p._experienceMarket || p.address })}
+                        actionItem={{ id: `wfc:${p.event_id}`, placeId: p.place_id || "", type: "event", title: p.event_name || p.name, url: p.href }}
+                      />
+                    ) : (
                       <PlaceCard key={p.id} p={p} rank={i + 1} saved={isSaved(p.id)} liked={!!liked[p.id]} disliked={!!disliked[p.id]} onDetail={() => { if (p.href && isSafeSearchHref(p.href)) { window.location.assign(p.href); return; } openDetail(p); }} onSave={() => quickSaveFavorite(p)} onLike={(e) => toggleLike(e, p)} onDislike={(e) => toggleDislike(e, p)} onShareCard={(pl) => { try { addShared(pl); giveawayMark(pl.id); } catch (e) {} }} line={p.line || blurbs[p.id]} onBadge={openExperience} onCuisineTap={openCuisine} beachSignal={beachSignals[p.id]} city={cityNow} />
                     ))}
                   </div>
@@ -12858,7 +12859,9 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const cardProduct = usePlaceProduct(p && p.id);
   // Reservation entry (lib/reserveCapability.js): restaurants and bars only; a verified Viator product keeps the card's one money action.
   const reserveEntry = useReserveEntry(p);
-  const ReserveSlot = reserveEntry && !(cardProduct && cardProduct.url) ? reserveEntry.Slot : null;
+  const hotelAction = Aff.hotelGoUrl(p, city);
+  const verifiedProductCode = bookablePlaceProductCode(p, cardProduct);
+  const ReserveSlot = reserveEntry && !isTrueLodging(p) && !verifiedProductCode ? reserveEntry.Slot : null;
   const tapIntent = useCardTapIntent();
   // THE GATE COMES LAST. Every hook above runs on every render; `cardComplete`
   // reads p.photo, which the heal effect above writes, so this gate genuinely
@@ -12890,6 +12893,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const _pcatEarly = primaryCategory(p);
   const _chipCuisine = (_pcatEarly === "Food" || _pcatEarly === "Nightlife") ? Dining.cuisineOf(p) : null;
   const _chipKeys = _engine.map((b) => b.key);
+  const chipNear = p._experienceMarket || experienceDiscoveryNear(p) || city;
   const badges = arrangeChips({
     disclosures: [...(hasCreatorVideo(p) ? ["creatorvideo"] : []), ...(featuredBoost(p) > 0 ? ["featured"] : [])],
     cuisine: _chipCuisine,
@@ -12918,7 +12922,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // If NEITHER exists, this slot renders NOTHING — no rankReason, no
   // templateBlurb. Good evidence shows sharp copy; weak evidence shows
   // nothing, rather than another line every place of this type could wear.
-  const curatedHook = savedCopy?.line || ((curatedFor(p) || {}).hook) || "";
+  const curatedHook = ((curatedFor(p) || {}).hook) || "";
   // v7.06 — THE DEFECT THIS FIXES. /api/known-for returns a plain STRING per
   // place (lib/knownFor.knownForMap). loadBlurbs merges those strings into
   // `blurbs`, and every PlaceCard call site passes `line={blurbs[p.id]}`. But
@@ -12938,8 +12942,10 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // validated CARD_SUMMARY. Same order the ranked rows use — researched copy
   // beats generated copy, and both lose to a human. When none exists the slot
   // renders NOTHING, which is the law.
-  const knownForHook = !curatedHook && typeof line === "string" ? editorialLine(line, p.name) : "";
-  const aiSummary = !curatedHook && !knownForHook && line && typeof line === "object" && line.card_line_1 && line.card_line_2 ? line : null;
+  const suppliedHook = typeof line === "string" && !matchesSavedSummaryLead(line, p.name, savedCopy?.summary) ? editorialLine(line, p.name) : "";
+  const knownForHook = !curatedHook && (savedCopy?.line || suppliedHook);
+  const summary = line?.card_line_1 && line.card_line_2 ? line : savedCopy?.summary;
+  const aiSummary = !curatedHook && !knownForHook ? summary : null;
   const offer = OFFERS[p.id];
   // v6.27 GLOBAL RULE: the Wayfind Score (Bayesian, 0–10) is THE headline number
   // on every card. Invalid/missing wfScore -> null -> no badge (never a fake 0);
@@ -12985,7 +12991,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     ? { rank: cardRank, label: "Wayfind curator's pick", curator: true }
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || (cardProduct && cardProduct.url) ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
@@ -13082,8 +13088,13 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               goes. Scoped to this card only: IconicPlaceCard keeps its swipe lane
               because its LAST pill is the partner ticket link. */}
           <div className="wf-place-card-highlights wf-chip-fit">
-            {badges.map((b) => (
-              <button key={b.key} onClick={(e) => {
+            {badges.map((b) => {
+              const facet = cardExperienceFacet(b.key, b.label);
+              const href = facet && experienceDiscoveryHref({ facet, near: chipNear });
+              if (href) {
+                return <a key={b.key} href={href} data-experience-chip style={{ pointerEvents: "auto" }} aria-label={`Find more ${b.label} experiences`}>{b.icon} {cityFixM(b.label)} ›</a>;
+              }
+              return <button key={b.key} type="button" onClick={(e) => {
                 e.stopPropagation();
                 // v8.17 (owner: "i clicked on the creator video and nothing
                 // happened"). ROOT CAUSE: openExperience() no-ops on any key
@@ -13093,8 +13104,8 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 if (b.key === "creatorvideo") { if (onDetail) onDetail(); return; }
                 if (b.key === "cuisine") { if (onCuisineTap) onCuisineTap(b.label, p); return; }
                 if (onBadge) onBadge(b.key);
-              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>
-            ))}
+              }} style={{ pointerEvents: "auto", cursor: "pointer" }}>{b.icon} {cityFixM(b.label)} ›</button>;
+            })}
             {Array.isArray(p._children) && p._children.length ? <span>+{p._children.length} inside</span> : null}
             {(() => { const _prov = cardAffiliateProvider(p); return (_prov || AFFILIATE_AUDIT) ? <AffiliateChip provider={_prov} /> : null; })()}
           </div>
@@ -13130,12 +13141,16 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               clipped below the fixed 268px card edge. */}
           {isTrueLodging(p) ? (
             <div className="wf-place-card-cta" style={{ pointerEvents: "auto" }} onClick={(e) => e.stopPropagation()}>
-              <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} />
+              {hotelAction ? <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} /> : null}
             </div>
           ) : null}
           {!isTrueLodging(p) && ReserveSlot ? <ReserveSlot place={p} surface="browse_card" lane={reserveEntry.lane} /> : null}
+          {!hotelAction && !ReserveSlot && !verifiedProductCode ? (
+            <PlaceCardDetailAction place={p} onOpen={onDetail} />
+          ) : null}
           <div className="wf-place-card-actions wf-sheet-card-actions" style={{ pointerEvents: "auto" }}>
             {cardProduct && cardProduct.url && placeProductCode(cardProduct.url) && (
+              !hotelAction && verifiedProductCode &&
               <ViatorCommerceLink
                 className="wf-place-card-book"
                 // Partner deep-link audit (2026-11-25): t={p} carried no product
@@ -13146,6 +13161,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 exactProductUrl={cardProduct.url}
                 city={city}
                 surface="place_card"
+                contentId={p.id}
                 rank={rank}
                 onClick={(e) => { e.stopPropagation(); try { logEventAnon("tickets_out", p, { src: "place_card" }); } catch (er) {} }}
               >{/* v8.23 (owner, on Robinson Preserve: "not sure why robinson

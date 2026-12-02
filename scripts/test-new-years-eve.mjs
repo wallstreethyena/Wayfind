@@ -11,6 +11,7 @@ import {
 } from "../lib/newYearsEve.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
+import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -86,6 +87,41 @@ const dup = nyeModel([row({ event_id: "sw", slug: "sw", event_name: "New Year's 
 ok(dup.all.filter((c) => /SeaWorld/.test(c.name)).length === 1, "a curated row replaces the same organizer listing, never shown twice");
 ok(nyeRegionPageIds(nyeModel([], TODAY, { now: NOW })).includes("sarasota-bradenton"), "Sarasota and Bradenton has a page from confirmed listings");
 
+// The holiday cards keep the same exact tracked destinations and source rules.
+const holidayRows = nyeHolidayTicketRows(m);
+const holidayAffiliate = holidayRows.filter((card) => card.cta?.kind === "affiliate");
+ok(holidayRows.length === m.all.length && holidayAffiliate.length === tm.length,
+  "browse preserves every listing and every exact affiliate option");
+ok(holidayAffiliate.every((card) => tm.some((listing) => listing.id === card.id && listing.ticket.href === card.cta.href)),
+  "holiday ticket cards preserve the model's exact tracked route");
+ok(holidayRows.some((card) => card.isFree && !card.cta && card.eventHref),
+  "free events keep a details link and no misleading ticket button");
+const picks = nyeHolidayFeatured(holidayRows);
+ok(picks.length === 8 && new Set(picks.map((card) => card.regionId)).size >= 5
+  && picks.every((card) => card.cta.kind === "affiliate" && !card.isFree),
+  "featured offers are exact ticketed events across multiple Florida areas");
+const invalidSponsor = { ...tm[0], ticket: { ...tm[0].ticket, href: "https://example.org/buy" } };
+ok(!nyeHolidayTicketRows({ all: [invalidSponsor] })[0].cta, "an untracked sponsored URL cannot become a booking button");
+
+const familyRail = nyeThemedRails(m.all).find((rail) => rail.id === "family");
+const familyBrowse = holidayRows.filter((card) => card.family);
+for (const id of ["quantum-countdown-mosi-2026", "brevard-zoo-noon-years-eve-2026"]) {
+  ok(familyRail.cards.some((card) => card.id === id), id + " belongs to the family rail");
+  const card = familyBrowse.find((entry) => entry.id === id);
+  ok(card, id + " also belongs in the Family filter");
+  ok(card.lat === null && card.lng === null, id + " remains list-only without an exact pin");
+}
+const mosi = familyBrowse.find((card) => card.id === "quantum-countdown-mosi-2026");
+const brevard = familyBrowse.find((card) => card.id === "brevard-zoo-noon-years-eve-2026");
+ok(mosi.price?.kind === "note" && mosi.price.text === "$27" && !mosi.isFree, "MOSI shows its published $27 price");
+ok(brevard.price?.kind === "note" && brevard.price.text === "Included with daytime zoo admission" && !brevard.isFree,
+  "Brevard Zoo shows its admission requirement without an invented price");
+ok(familyBrowse.some((card) => card.id === "glazer-downtown-countdown-2026"), "Glazer remains in the Family filter");
+const adultEvent = m.all.find((card) => card.id === "regatta-grove-nye-2026");
+ok(adultEvent?.price === "Ages 21+", "the adult-only control has an explicit age restriction");
+const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["family"], family: true }] });
+ok(adultCard.family === false, "an explicit 21+ restriction overrides conflicting family signals");
+
 // 4. Region pages: only with enough listings; the sitemap and the route use one rule.
 const full = nyeModel([], TODAY, { now: NOW });
 const pages = nyeRegionPageIds(full);
@@ -126,9 +162,9 @@ ok(list.numberOfItems === full.all.length && list.itemListElement.every((li) => 
 
 // 6. Wiring: both routes exist, render per request, and the sitemap lists region pages.
 const hub = readFileSync(new URL("../app/new-years-in-florida/page.js", import.meta.url), "utf8");
-ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsEveListings[\s/>]/.test(hub)
+ok(/export const dynamic\s*=\s*"force-dynamic"/.test(hub) && /<NewYearsHolidayBrowse[\s/>]/.test(hub)
   && /<NewYearsEveRails rails=\{rails\}/.test(hub) && railsMatchEdition(),
-  "the statewide page renders all eight populated category rails and its area listings from the correct dated edition");
+  "the statewide page renders all eight populated category rails and its searchable statewide listings from the correct dated edition");
 const regionPage = new URL("../app/new-years-in-florida/[region]/page.js", import.meta.url);
 ok(existsSync(regionPage), "the region route exists");
 const rp = readFileSync(regionPage, "utf8");

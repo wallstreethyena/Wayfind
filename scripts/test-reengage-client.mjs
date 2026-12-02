@@ -415,7 +415,11 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
   const { createElement, StrictMode } = await import("react");
   const { flushSync } = await import("react-dom");
   const { createRoot } = await import("react-dom/client");
-  const { default: Builder } = await loadComponent(path.join(ROOT, "app/plan-my-day/ItineraryBuilder.js"), ROOT);
+  // These planner fixtures save as a signed-out visitor. Keep the real local
+  // save path without starting Supabase's browser session channel in JSDOM.
+  const { default: Builder } = await loadComponent(path.join(ROOT, "app/plan-my-day/ItineraryBuilder.js"), ROOT, {
+    sourceOverrides: new Map([[path.join(ROOT, "lib/supabase.js"), "export const supabase = null;"]]),
+  });
   const props = { areas: [{ slug: "tampa", name: "Tampa" }, { slug: "orlando", name: "Orlando" }], whens: [{ id: "today", label: "Today" }], vibes: [{ id: "easy", label: "Easy" }] };
   const saved = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch };
   async function waitFor(predicate) {
@@ -469,6 +473,51 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
       globalThis.document = saved.document;
       globalThis.fetch = saved.fetch;
     }
+  }
+
+  const dom = new JSDOM('<div id="root"></div>', { url: "https://www.gowayfind.com/plan-my-day" });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.fetch = async () => { throw new Error("Editing must not generate another plan"); };
+  const date = "2099-12-05";
+  window.localStorage.setItem("wf_itinerary_v1", JSON.stringify({
+    pool: [],
+    itinerary: { title: "Dinner and a performance", city: "Orlando", state: "FL", startDate: date, endDate: date, days: [{ date, label: "Saturday", stops: [
+      { id: "museum", name: "Museum", kind: "place", slot: "10:30 AM" },
+      { id: "dinner", name: "Dinner", kind: "place", slot: "5:15 PM", suggestedBeforeStopId: "show", hoursNote: "Check dinner hours before you go" },
+      { id: "show", name: "The Show", kind: "event", slot: "4:30 PM", fixedTime: "7:30 PM", fixedDate: date, venue: "Margeson Theater" },
+    ] }] },
+  }));
+  const root = createRoot(document.getElementById("root"));
+  const click = (button) => flushSync(() => button.click());
+  const stopText = (id) => document.querySelector(`[data-stop-id="${id}"]`)?.textContent || "";
+  try {
+    flushSync(() => root.render(createElement(Builder, props)));
+    await waitFor(() => stopText("show").includes("Starts 7:30 PM"));
+    ok(stopText("show").includes("Margeson Theater") && !stopText("show").includes("4:30 PM")
+      && stopText("dinner").includes("Suggested 5:15 PM") && stopText("dinner").includes("Check dinner hours before you go"),
+    "the real planner distinguishes confirmed start and suggested dinner and displays the venue and caveat");
+    click(document.querySelector('[aria-label="Remove Museum"]'));
+    ok(stopText("dinner").includes("Suggested 5:15 PM") && stopText("show").includes("Starts 7:30 PM"),
+      "an unrelated removal keeps the valid paired dinner and show timing visible");
+    click(document.querySelector('[aria-label="Remove The Show"]'));
+    ok(!stopText("dinner").includes("5:15 PM"), "removing the show clears its dependent dinner suggestion");
+    click([...document.querySelectorAll("button")].find((button) => button.textContent === "+ Add a stop"));
+    const addShow = [...document.querySelectorAll("li")].find((item) => item.textContent.includes("The Show") && item.querySelector("button"));
+    click(addShow.querySelector("button"));
+    ok(stopText("show").includes("Starts 7:30 PM") && !stopText("dinner").includes("5:15 PM"),
+      "adding the show back retains its date-bound fixed start and never resurrects the discarded suggestion");
+    click([...document.querySelectorAll("button")].find((button) => button.textContent === "Save to Your trips"));
+    const link = () => [...document.querySelectorAll("a")].find((anchor) => anchor.textContent === "View in Your trips");
+    await waitFor(link);
+    const [key] = Object.keys(JSON.parse(window.localStorage.getItem("wayfind_trips")));
+    eq(link().getAttribute("href"), "/itinerary?trip=" + key, "the save result opens exactly the snapshot that was saved instead of the remembered trip");
+  } finally {
+    root.unmount();
+    dom.window.close();
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+    globalThis.fetch = saved.fetch;
   }
 }
 

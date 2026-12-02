@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, buzzPrompt, buzzCandidates, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
+import { GET as runScheduledBuzz } from "../app/api/cron/grok-buzz/route.js";
 import { runBuzzRound } from "../lib/grokBuzzServer.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
 import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS } from "../lib/paidGrok.js";
@@ -108,8 +109,8 @@ ok(saved[0].items.every((item) => !("scores" in item) && !("openai" in item)) &&
 const expired = statusAt("2024-11-30T12:00:00Z");
 const future = statusAt("2026-12-02T12:00:00Z");
 const unlisted = statusAt("2026-11-28T13:00:00Z");
-const firstDay = statusAt("2026-11-22T00:00:00Z");
-const lastDay = statusAt("2026-11-29T23:59:59Z");
+const firstDay = statusAt("2026-11-24T00:00:00Z");
+const lastDay = statusAt("2026-11-30T23:59:59.999Z");
 async function groundedRound(sourceMetadata, selected) {
   const modelReport = {
     matches: places.map(({ placeId }) => ({ placeId, town: "Clearwater", posts: selected })),
@@ -117,21 +118,29 @@ async function groundedRound(sourceMetadata, selected) {
     alerts: [],
   };
   const cache = [], proposals = [];
+  let tool;
   const result = await runBuzzRound({
     env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
-    today: () => "2026-11-29",
-    search: async () => searchReply(modelReport, sourceMetadata),
+    today: () => "2026-11-30",
+    search: async (body) => {
+      [tool] = body.tools;
+      return searchReply(modelReport, sourceMetadata);
+    },
     loadPlaces: async () => places,
     loadEvents: async () => [],
     loadPending: async () => ({ titles: [], room: 3 }),
     saveCache: async (payload) => cache.push(payload),
     saveProposal: async (proposal) => { proposals.push(proposal); return { ok: true }; },
   });
-  return { result, items: cache[0]?.items || [], proposals };
+  return { result, items: cache[0]?.items || [], proposals, tool };
 }
 const unsupported = await groundedRound({ citations: [expired, future] }, [expired, future, unlisted]);
 ok(!unsupported.result.visible && !unsupported.items.length && !unsupported.proposals.length,
   "old, future and model-only links cannot support a public card or proposal");
+const justOutside = [statusAt("2026-11-23T23:59:59.999Z"), statusAt("2026-12-01T00:00:00Z")];
+const outside = await groundedRound({ citations: justOutside }, justOutside);
+ok(outside.tool.from_date === "2026-11-24" && outside.tool.to_date === "2026-12-01", "the public search includes the run day at the UTC month boundary");
+ok(!outside.result.visible && !outside.items.length, "the UTC start boundary and exclusive end apply to fetched evidence");
 const withoutSources = await groundedRound({}, [post]);
 ok(!withoutSources.result.visible && !withoutSources.items.length, "a current model link without source metadata stays off the rail");
 const zeroFetched = await groundedRound({ citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: 0 } } }, [post]);
@@ -410,6 +419,63 @@ const refundedSearchReq = searchRefunds.filter((r) => r.p_sku === "xai_requests"
 const refundedSearchCents = searchRefunds.filter((r) => r.p_sku === "xai_usd_cents").reduce((a, r) => a + r.p_n, 0);
 ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents === 25, "an HTTP 500 from xAI x_search refunds both 1 request and 25 cents");
 
+// Exercise the real authenticated cron, paid wrapper and pulse writer against
+// the Responses API usage shape. Every fetch below is an offline fixture.
+const pulses = [], searches = [], spendOperations = [];
+let fetchedPosts = 13, providerStatus = 200;
+process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
+process.env.CRON_SECRET = "offline-cron-fixture";
+globalThis.fetch = async (url, init = {}) => {
+  const u = String(url);
+  if (u.startsWith("https://ledger.test/rest/v1/rpc/wf_spend_")) {
+    spendOperations.push(u);
+    return Response.json(true);
+  }
+  if (u === "https://ledger.test/rest/v1/wf_job_pulse") {
+    pulses.push(JSON.parse(init.body));
+    return new Response(null, { status: 201 });
+  }
+  if (u === "https://api.x.ai/v1/responses") {
+    searches.push(JSON.parse(init.body));
+    if (providerStatus !== 200) return new Response("private fixture text", { status: providerStatus });
+    return Response.json({
+      output_text: JSON.stringify({ matches: [], unseen: [], alerts: [] }),
+      usage: { cost_in_usd_ticks: 1300000000, server_side_tool_usage_details: { x_search_calls: 1, x_posts_fetched: fetchedPosts } },
+    });
+  }
+  if (u.startsWith("https://ledger.test/rest/v1/") && (!init.method || init.method === "GET")) return Response.json([]);
+  throw new Error("unexpected offline request");
+};
+const cronRequest = () => new Request("https://wayfind.test/api/cron/grok-buzz", {
+  headers: { authorization: "Bearer offline-cron-fixture" },
+});
+const deniedRun = await runScheduledBuzz(new Request("https://wayfind.test/api/cron/grok-buzz"));
+ok(deniedRun.status === 401 && !pulses.length && !searches.length, "unauthorized refresh cannot search or write a pulse");
+process.env.WAYFIND_GROK_BUZZ_ENABLED = "0";
+await runScheduledBuzz(cronRequest());
+ok(pulses.at(-1)?.attempted === 0 && pulses.at(-1)?.failed === 0 && !searches.length, "disabled refresh remains an idle skip");
+process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
+process.env.WAYFIND_GATE = "shut";
+const gateClosed = await runScheduledBuzz(cronRequest());
+ok(!gateClosed.ok && !searches.length && !spendOperations.length, "the shut gate prevents a reservation or provider call");
+process.env.WAYFIND_GATE = "open";
+delete process.env.XAI_API_KEY;
+const noCredentials = await runScheduledBuzz(cronRequest());
+ok(!noCredentials.ok && !searches.length && !spendOperations.length, "missing credentials prevent a reservation or provider call");
+process.env.XAI_API_KEY = searchKey;
+const over = await runScheduledBuzz(cronRequest());
+ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 1
+  && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
+fetchedPosts = 12;
+const atLimit = await runScheduledBuzz(cronRequest());
+ok((await atLimit.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
+ok(searches.length === 2 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
+providerStatus = 429;
+const providerFailure = await runScheduledBuzz(cronRequest());
+ok(providerFailure.status === 500 && !(await providerFailure.json()).ok && pulses.at(-1)?.failed === 1 && /429/.test(pulses.at(-1)?.note)
+  && !JSON.stringify(pulses).includes("private fixture text"), "provider failure records only its HTTP status and never raw text");
+delete process.env.CRON_SECRET;
+delete process.env.WAYFIND_GROK_BUZZ_ENABLED;
 globalThis.fetch = realFetch;
 for (const k of ["WAYFIND_GROK_ENABLED", "WAYFIND_GATE", "XAI_API_KEY", "XAI_MONTHLY_REQUEST_CAP", "XAI_MONTHLY_SPEND_CAP_USD", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
 

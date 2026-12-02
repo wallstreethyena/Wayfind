@@ -28,6 +28,7 @@ import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import SeasonalMoviesRail from "./SeasonalMoviesRail.js";
 import { withMoviesRail } from "../../lib/moviesRailSlot.js";
 import { CHRISTMAS_CARD_LABELS, christmasDistanceLabel, christmasCardChips } from "../../lib/christmasCardCopy.js";
+import { eventDiscoveryChips } from "../../lib/experienceDiscoveryHref.js";
 import { AFFILIATE_DISCLOSURE_TEXT } from "../../lib/affiliateDisclosure.js";
 
 const TICKET_SURFACE = "christmas_intent_rail";
@@ -65,7 +66,7 @@ function eventChips(card, { onOpenVenue = null, today = "" } = {}) {
   const chips = christmasCardChips(card, today);
   for (const rule of eventRestrictionChips(card)) if (!chips.some((c) => c.label === rule)) chips.push({ key: rule, icon: "✓", label: rule });
   if (onOpenVenue) chips.push({ key: "venue", icon: "📍", label: "Venue", title: card.venue || card.name, onClick: onOpenVenue });
-  return chips.slice(0, 4);
+  return eventDiscoveryChips(chips.slice(0, 4), card);
 }
 
 function eventCta(card, onTrack) {

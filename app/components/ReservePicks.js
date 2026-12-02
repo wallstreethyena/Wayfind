@@ -49,7 +49,9 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
       {state.s === "ready" && !state.picks.length && state.needsArea ? <div data-reserve-picks-empty="area" style={{ fontSize: 13, color: C.muted }}>Tell me which city and I'll look there.</div> : null}
       {state.s === "ready" && !state.picks.length && !state.needsArea ? (
         <div data-reserve-picks-empty="none" style={{ fontSize: 13, color: C.muted }}>
-          {wide ? "No matches within 60 miles. Try another city or a restaurant name." : where ? "No matches within 25 miles." : "No matching restaurants."}
+          {santa && intent?.date && intent?.time && intent?.partySize
+            ? (wide ? "I found no online booking options for those details within 60 miles." : "I found no online booking options for those details nearby.")
+            : (wide ? "No matches within 60 miles. Try another city or a restaurant name." : where ? "No matches within 25 miles." : "No matching restaurants.")}
           {!wide && where && !placeId ? (
             <button type="button" data-reserve-picks-wider="1" onClick={() => setWide(true)} disabled={disabled}
               style={{ display: "block", marginTop: 8, minHeight: 44, padding: "8px 14px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, color: C.text, fontSize: 14, fontWeight: 700, cursor: disabled ? "default" : "pointer", fontFamily: "inherit" }}>

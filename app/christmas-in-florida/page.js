@@ -21,6 +21,7 @@ import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks } from "../../lib/christmasTopicPages.js";
+import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
 // sharing, nav, schema, guide sections) plus the full statewide browse,
@@ -172,6 +173,6 @@ export default async function Page() {
       <NewsletterSignup source="christmas" back="/christmas-in-florida" heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px" }} />
 
     </>} />
-    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly />
+    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly className={styles.page} />
   </>;
 }

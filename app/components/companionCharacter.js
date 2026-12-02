@@ -32,10 +32,19 @@ export function santaOffPath(p) {
   return SANTA_OFF_RX.test(cleanPath(p));
 }
 
+// The New Year's Eve hub and its area pages get the same host as the
+// Christmas page (owner 2026-12-01: the New Year's page should work like the
+// Christmas page). Santa's season already runs through Jan 1.
+export const NEW_YEARS_PATH = "/new-years-in-florida";
+export function isNewYearsPath(p) {
+  const s = cleanPath(p);
+  return s === NEW_YEARS_PATH || s.startsWith(NEW_YEARS_PATH + "/");
+}
+
 export function santaDockOnPath(p) {
   const path = cleanPath(p);
   return !santaOffPath(path) && (
-    path === "/" || isChristmasPath(path) || /^\/guides\/(?:[^/]+-)?christmas(?:-[^/]+)?$/.test(path)
+    path === "/" || isChristmasPath(path) || isNewYearsPath(path) || /^\/guides\/(?:[^/]+-)?christmas(?:-[^/]+)?$/.test(path)
   );
 }
 

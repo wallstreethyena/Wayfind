@@ -1363,7 +1363,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   for (const [rel, marker] of [
     ["app/components/DateNightIntentPage.js", 'data-wf-ask-someone="date_night"'],
     ["app/components/DateNightRails.js", "directInvite: true"],
-    ["app/components/ChristmasTicketCard.js", 'data-wf-ask-someone="christmas"'],
+    ["app/components/ChristmasTicketCard.js", 'data-wf-ask-someone={shareSurface}'],
     ["app/events/[city]/[slug]/EventActions.js", 'data-wf-ask-someone="event"'],
     ["app/florida-events/[slug]/page.js", 'label: "Ask someone"'],
     ["app/components/PosterEventCard.js", "directInvite: true"],

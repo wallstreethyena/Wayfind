@@ -154,7 +154,7 @@ function xmasRails(today) {
 }
 
 check("eight Christmas rows are confirmed and in the Nov 15 window; a held card has no year-round venue photo", () => {
-  assert.equal(RAW.length, 869); // Includes the November 22 local Christmas batch.
+  assert.equal(RAW.length, 873); // Includes the November 22 local Christmas batch and the December 1 pulse.
   for (const [id, expect] of Object.entries(XMAS)) {
     const raw = RAW.find((row) => row.id === id);
     assert.ok(raw, id);
