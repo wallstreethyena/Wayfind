@@ -111,6 +111,18 @@
   text-decoration: none;
 }
 .regionNav a:hover { border-color: #ffe6b1; }
+.regionWithArticle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+}
+.regionNav .regionArticle {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .more ul { padding-left: 18px; margin: 7px 0 0; }
 .more li + li { margin-top: 7px; }
 .more a { color: #ffe6b1; text-underline-offset: 3px; }
