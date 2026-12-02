@@ -23,7 +23,7 @@ import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useLocalSantaVoice } from "./santaSpeech.js";
-import { CHRISTMAS_PATH, isChristmasPath } from "./companionCharacter.js";
+import { CHRISTMAS_PATH, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
@@ -62,6 +62,13 @@ export function santaAction(path, guideTitle) {
   if (isChristmasPath(path)) {
     return { kind: "ask", label: "Get 3 Christmas picks", short: "Get 3 picks", prompt: SANTA_TICKET_PROMPT, dest: "santa-chat" };
   }
+  // The New Year's Eve hub (owner 2026-12-01). His button takes the visitor to
+  // the page's own top picks with tickets. It does not ask the chat: the finder
+  // answered "3 New Year's picks" with a generic day itinerary instead of that
+  // night's events, so the button points at the real listings.
+  if (isNewYearsPath(path)) {
+    return { kind: "link", label: "See top New Year's picks", short: "Top picks", href: "/new-years-in-florida#nye-ticket-heading", dest: "/new-years-in-florida#nye-ticket-heading" };
+  }
   if (isGuidePath(path)) {
     const t = String(guideTitle || "").replace(/\s+/g, " ").trim().slice(0, 90);
     return { kind: "ask", label: "Picks like this guide", short: "Similar picks", prompt: t ? "Find me places like the ones in this guide: " + t : "Find me places like the ones in this guide", dest: "santa-finder" };
@@ -73,6 +80,7 @@ export function santaAction(path, guideTitle) {
 export function santaMessage(path, firstOfSession) {
   if (firstOfSession) return HOST_LINE;
   if (isChristmasPath(path)) return "Want a shortlist? I can pull 3 Christmas picks with tickets.";
+  if (isNewYearsPath(path)) return "Planning December 31? Start with the top picks with tickets.";
   if (isGuidePath(path)) return "Enjoying this guide? I can pull a few picks like it.";
   return "";
 }
@@ -82,6 +90,7 @@ export function santaMessage(path, firstOfSession) {
 export const SHORT_LINES = {
   [HOST_LINE]: "Wayfind handles your next plan.",
   "Want a shortlist? I can pull 3 Christmas picks with tickets.": "Want 3 Christmas picks?",
+  "Planning December 31? Start with the top picks with tickets.": "See the top picks?",
   "Enjoying this guide? I can pull a few picks like it.": "Want picks like this?",
 };
 export function shortMessage(line) {
@@ -118,6 +127,7 @@ export function timeQuip(now = new Date()) {
 export function pageQuip(path) {
   const p = cleanPath(path);
   if (isChristmasPath(p)) return "I checked this list twice.";
+  if (isNewYearsPath(p)) return "I'm staying up for this one.";
   if (isGuidePath(p)) return "Good guide. I'm taking notes.";
   if (/^\/(?:places|p)\//.test(p)) return "Nice pick. It's on my list.";
   if (/^\/(?:events|florida-events)(?:\/|$)/.test(p)) return "Tickets fit nicely in a stocking.";

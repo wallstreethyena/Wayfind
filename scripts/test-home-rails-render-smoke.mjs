@@ -80,6 +80,52 @@ for (const [label, props] of CASES) {
   if (!err) ok(typeof html === "string" && html.length > 0, `BestNearby produced markup with ${label}, not an empty string`);
 }
 
+{
+  const TrendingRails = (await load("app/components/TrendingRails.js")).default;
+  const center = { lat: 27.5859, lng: -82.4254 };
+  const now = Date.parse("2026-11-30T19:00:00Z");
+  const ordinary = { ...center, id: "parrish-fixture", name: "Ordinary Parrish Restaurant",
+    locality: "Parrish", primaryType: "restaurant", wfScore: 90 };
+  const trends = { area: "parrish", reason: "no_match", places: [] };
+  const render = (props) => renderToStaticMarkup(createElement(TrendingRails, {
+    places: [ordinary], center, city: "Parrish", now, localTrends: trends, isSignedIn: true, ...props,
+  }));
+  const empty = render();
+  ok((empty.match(/data-trending-ai-status=/g) || []).length === 1 && empty.includes("No verified AI picks near Parrish right now."),
+    "a confirmed empty AI result names the current city exactly once");
+  ok(empty.includes(ordinary.name) && !empty.includes("data-trending-ai-pick="),
+    "the empty AI state leaves ordinary Trending cards visible and unbadged");
+  ok(render({ localTrends: { ...trends, reason: "provider" } }).includes("AI picks are temporarily unavailable."),
+    "a model provider error is distinguishable from a successful empty result");
+  ok(render({ localTrends: { ...trends, reason: "cache_unverified", cached: true } }).includes("AI picks are temporarily unavailable."),
+    "a legacy unknown cache result does not assert that the search found no matches");
+  ok(render({ center: null, localTrends: null }).includes("Choose a Florida city to see AI picks."),
+    "a signed-in reader without a real local center gets the location instruction");
+  ok(!render({ isSignedIn: false }).includes("data-trending-ai-status=") && render({ active: false }) === "",
+    "guests and closed posters do not render AI status");
+  ok(!render({ hasMore: true, localTrends: { ...trends, reason: "ok" } }).includes("data-trending-ai-status="),
+    "the no-picks notice waits for additional place pages when the feed has candidates");
+  const sourced = { ...trends, reason: "ok", places: [
+    { place_id: ordinary.id, signal: "openai", trending: true, sources: ["https://example.com/fixture"] },
+  ] };
+  const weather = { temp: 72, code: 0, observedAt: now };
+  const weatherWaiting = render({ localTrends: sourced });
+  ok(weatherWaiting.includes("AI picks need current local weather.") && !weatherWaiting.includes("No verified AI picks")
+    && !weatherWaiting.includes("data-trending-ai-pick=") && weatherWaiting.includes(ordinary.name),
+    "a sourced match waits for current weather without claiming a verified empty result");
+  ok(render({ localTrends: sourced, weather: { ...weather, observedAt: now - 31 * 60 * 1000 } })
+    .includes("AI picks need current local weather."), "expired weather has the same truthful status as missing weather");
+  ok(render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], place_id: "not-on-the-poster" }] } })
+    .includes("No verified AI picks near Parrish right now."), "only a sourced match on a displayed card needs the weather status");
+  const matched = render({ localTrends: sourced, weather });
+  ok(matched.includes("data-trending-ai-pick=") && !matched.includes("data-trending-ai-status=")
+    && matched.includes('href="https://example.com/fixture" target="_blank" rel="noopener noreferrer"'),
+    "a verified match links its exact citation from the badge and suppresses the empty notice");
+  const invalid = render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], sources: ["https://invalid"] }] }, weather });
+  ok(!invalid.includes("data-trending-ai-pick=") && invalid.includes("No verified AI picks near Parrish right now."),
+    "a malformed source never becomes a flame or a clickable link");
+}
+
 // The shared rail card, rendered in both the shapes the three rails use: a
 // place (a real Wayfind Score) and an event (no score, a when badge instead).
 const RailCard = (await load("app/components/RailCard.js")).default;
@@ -303,4 +349,4 @@ if (fail.length) {
   fail.forEach((f) => console.error("  - " + f));
   process.exit(1);
 }
-console.log(`test-home-rails-render-smoke: OK — ${pass} assertions; BestNearby, RailCard, VideoFacade, IntentRailBody and DateNightRails were CALLED across ${CASES.length + RAIL_CASES.length + INTENT_CASES.length + DN_CASES.length + 6} prop shapes, which is the only check that separates "the source reads right" from "the component runs"`);
+console.log(`test-home-rails-render-smoke: OK — ${pass} assertions; rendered BestNearby, TrendingRails, RailCard, VideoFacade, IntentRailBody and DateNightRails with real component fixtures`);

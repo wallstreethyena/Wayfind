@@ -1470,8 +1470,13 @@ const workingKey = seededCommit.tripKey;
   );
 }
 
-// ── SCENARIO 10: Saved-trip rail renders scored places, events and unrated stops ──
+// ── SCENARIO 10: Saved trip renders scored places, events and unrated stops with the real place card ──
 {
+  const iconicMod = await loadComponent(
+    path.join(REPO, "app/components/IconicPlaceCard.js"),
+    REPO
+  );
+  const RealIconicPlaceCard = iconicMod.default;
   const shapeCatalog = {
     ChIJ_shape_normal_scored: {
       id: "ChIJ_shape_normal_scored",
@@ -1584,22 +1589,27 @@ const workingKey = seededCommit.tripKey;
     "Scenario 10: seasonal event stop preserves kind='event', _event=true, href, and null wfScore"
   );
 
+  function RealPlaceCardBridge({ p, onDetail }) {
+    return createElement(RealIconicPlaceCard, { place: p, city: p.city || "Orlando", onOpen: onDetail });
+  }
+
   const realCardsHtml = renderToStaticMarkup(
     createElement(ItineraryScreen, {
       ctx: makeItineraryCtx({
         activeTrip: shapeCommit.tripKey,
         trips: shapeCommit.nextTrips,
+        PlaceCard: RealPlaceCardBridge,
       }),
     })
   );
 
   ok(
-    (realCardsHtml.match(/<article[^>]*data-wf-stop-id=/g) || []).length === 4 &&
+    (realCardsHtml.match(/<(?:li|article)\b[^>]*data-wf-stop-id=/g) || []).length === 4 &&
       realCardsHtml.includes("Wine Bar George") &&
       realCardsHtml.includes("Dazzling Nights at Harry P. Leu Gardens") &&
       realCardsHtml.includes("Thornton Park Neighborhood Bookshop") &&
       realCardsHtml.includes("The Charles Hosmer Morse Museum of American Art"),
-    "Scenario 10: saved trip rail renders one card per stop for scored places, seasonal events, unrated places, missing photos, and long names"
+    "Scenario 10: the saved trip renders one numbered stop per place with the real place card for scored places, seasonal events, unrated places, missing photos, and long names"
   );
   ok(
     !/0\.[02]\s*\/\s*10/.test(realCardsHtml) &&
@@ -2618,6 +2628,10 @@ const workingKey = seededCommit.tripKey;
     ok(result.status === 200 && result.json.mode === "empty_inventory" && !result.json.proposedPlan
       && /couldn't verify any options near Parrish tonight/i.test(result.json.reply) && /tomorrow/i.test(result.json.reply),
     "The real Santa route offers tomorrow when the remaining night in Parrish has no confirmed options");
+    const freshChat = await postPlanner({ voice: "santa", message: "What can we do tonight in Parrish?" }, "198.51.100.238");
+    ok(freshChat.json.outing?.city === "Parrish" && freshChat.json.mode === "empty_inventory"
+      && /tomorrow/i.test(freshChat.json.reply) && !freshChat.json.proposedPlan,
+      "A fresh chat recognizes the city before a question mark and offers tomorrow when tonight has no verified stops");
     // Send only the bounded transcript and the latest structured outing, like the sheet.
     let outing;
     const turns = [];

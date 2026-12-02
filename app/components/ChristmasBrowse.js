@@ -249,7 +249,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
   const lightsView = query.category === "lights";
   const shownCards = cards.length;
   const hasPartner = cards.some((c) => c.ticketRow && c.ticketRow.cta && c.ticketRow.cta.kind === "affiliate");
-  return <section id="browse" aria-label="Florida Christmas events" style={{ margin: "0 0 28px" }} data-christmas-browse="">
+  return <section id="browse" aria-label="Florida Christmas events" style={{ margin: "0 0 28px" }} data-christmas-browse="" data-holiday-jump-target="">
     <ChristmasPlan />
     <div className="xm-temporal-bar" role="group" aria-label="When to go" data-christmas-temporal-modes="" data-boo-clear="">
       {TEMPORAL_TABS.map((tab) => {

@@ -51,7 +51,9 @@ import {
 import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js";
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
-import { readAsk, askedWhen, asksToEditPlan, rankRecommendations, recommendReply, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { nearFoodRows } from "../../../lib/plannerNearFood.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { askedCount, saidWet, splitAsk } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -210,7 +212,9 @@ async function runOwnedSearchQuery(q, originPoint, { facets = [], similar = null
     qs.set("lng", String(originPoint.lng));
   }
   try {
-    const res = await siteSearch(new Request("https://wayfind.internal/api/search?" + qs.toString()));
+    // includePlannerHours: a place card carries its verified hours, so Santa can say "open now" instead of
+    // "hours not listed" for a place Wayfind already checked (live Dec 1: Brick & Mortar, verified that day).
+    const res = await siteSearch(new Request("https://wayfind.internal/api/search?" + qs.toString()), { includePlannerHours: true });
     const data = await res.json();
     const out = [];
     if (Array.isArray(data && data.cards)) out.push(...data.cards);
@@ -743,11 +747,41 @@ async function answerPlannerWeather({ message, voice, draft, outing, contextCity
   return { ...response, reply: notes.join(" "), ...(known ? { answerKind: "weather" } : {}), ...(picks ? { picks } : {}) };
 }
 
-async function recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }) {
-  const typed = parsePlannerCity(message);
+// Holiday events and light shows carry their server built ticket button (lib/christmasTickets.js ticketAction: one of
+// our go routes or the organizer page), so a fun, kids or events pick can be booked from the chat. Season only, and a
+// failed read only means no holiday cards (the answer still comes from search and the atlas).
+const HOLIDAY_SUBJECTS = new Set(["fun", "kids", "events"]);
+function inHolidayWindow(ymd) { const md = String(ymd || "").slice(5); return md >= "11-01" || md <= "01-05"; }
+async function holidayCards(area) {
+  try {
+    const qs = new URLSearchParams();
+    if (area?.name) qs.set("q", area.name);
+    const res = await christmasBrowseGet(new Request("https://wayfind.internal/api/christmas/browse?" + qs.toString()));
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.cards) ? data.cards : [];
+  } catch { return []; }
+}
+function ticketCtaOf(card) {
+  const cta = card?.ticketRow?.cta;
+  const href = typeof cta?.href === "string" ? cta.href : "";
+  // Our own go routes or an https organizer page, never a script or a relative trick.
+  if (!href || !(/^\/api\/[a-z0-9/_-]+/i.test(href) || /^https:\/\//i.test(href))) return null;
+  const label = String(cta.label || "Tickets").slice(0, 40);
+  return { href, label, rel: href.startsWith("/") ? "nofollow" : "noopener noreferrer sponsored" };
+}
+
+async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }) {
+  // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
+  // when and the weather, which every part shares.
+  const whole = fullMessage || message;
+  const typed = parsePlannerCity(whole);
   const fromContext = contextCity ? parsePlannerCity(contextCity) : null;
   const fromHome = homeCity ? parsePlannerCity(homeCity) : null;
-  const near = /\b(?:near\s+me|nearby|close\s+by|around\s+here|close\s+to\s+me)\b/i.test(message);
+  // "near by", "mear by", "close to me", "nearest": the visitor's own spot (owner 2026-12-01).
+  const partMods = askedModifiers(message);
+  const mods = { ...partMods, near: askedModifiers(whole).near };
+  const near = mods.near;
   // Where to look: a city typed in the message, then "near me" with the visitor's point, then the page's city,
   // then the city they picked on the site (its point, or its name). Unknown only when none exists.
   const cityArea = (c) => (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { name: c.neighborhood || c.name, lat: c.lat, lng: c.lng, state: c.state || "FL" } : null);
@@ -769,20 +803,25 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   const localDate = eventLocalClock({ timezone: timeZone }, now)?.day || siteTodayStr(now);
   const localHour = siteHourFloat(now, timeZone);
   const dayIndex = siteDayOfWeek(now, timeZone);
-  const requestedDates = parsePlannerDates(message, localDate).days || [];
-  const targetDate = outing?.startDate || resolveTargetDayInTrip(message, null, localDate)
+  const requestedDates = parsePlannerDates(whole, localDate).days || [];
+  const targetDate = outing?.startDate || resolveTargetDayInTrip(whole, null, localDate)
     || (requestedDates.length === 1 ? requestedDates[0] : null);
   const dates = requestedDates.length > 1 ? requestedDates : [];
   const forecastDate = dates.find((date) => date >= localDate) || targetDate;
   const future = dates.length ? dates.some((date) => date > localDate) : targetDate && targetDate > localDate;
-  const when = future ? { when: "later" } : askedWhen(message, localHour);
+  const when = future ? { when: "later" } : askedWhen(whole, localHour);
   const indoors = outing?.preferences?.interests?.includes("indoors") || false;
-  const dayPart = /\b(tonight|today)\b/i.exec(message)?.[1].toLowerCase() || outing?.dayPart;
+  // "tonight" typed in this message makes verified hours a must. A "tonight" remembered from an earlier turn only
+  // puts verified evening slots first: it must not empty a new ask (live Dec 1: "date night St Pete" after a tonight
+  // plan found nothing, because no date night room had a verified slot).
+  const saidDayPart = /\b(tonight|today)\b/i.exec(whole)?.[1].toLowerCase();
+  const dayPart = saidDayPart || outing?.dayPart;
   const dayWindow = !future && dayPart && sameDayPlannerWindow({
     raw: dayPart, destination: area,
     dates: { days: [localDate], startDate: localDate, endDate: localDate },
   }, localDate, nowMs);
-  const queries = [...new Set(subject.q.map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
+  const cheapFood = !similar && subject.food && mods.cheap;
+  const queries = [...new Set([...(cheapFood ? ["cheap eats"] : []), ...subject.q].map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
   if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
   const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
   if (facets.length || similar) {
@@ -790,11 +829,23 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     const scopedFacets = subject.food ? [...new Set([...facets.slice(0, 5), "category:food"])] : facets;
     searches.unshift(searchExperienceCatalog(area, { facets: scopedFacets, similar, topic }));
   }
-  const [lists, weather] = await Promise.all([
+  // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
+  // so close places are judged on what they are, not on what a text search happened to return.
+  // A cheap food ask reads them too, because those rows carry the price level the cheap rule needs.
+  const closeFood = !similar && subject.food && (near || subject.quick || cheapFood);
+  const wantsHoliday = !similar && HOLIDAY_SUBJECTS.has(subject.key) && inHolidayWindow(localDate);
+  const [lists, liveWeather, nearFood, holiday] = await Promise.all([
     Promise.all(searches),
     future ? fetchForecast(area, undefined, 1800).then(days => weatherLean(days, [forecastDate])) : fetchCurrentWeather(area),
+    closeFood ? nearFoodRows(anchor || area, { quick: Boolean(subject.quick) }) : Promise.resolve([]),
+    wantsHoliday ? holidayCards(area) : Promise.resolve([]),
   ]);
+  // "it's raining" from the visitor wins over a dry reading: they are looking out the window.
+  const weather = saidWet(whole) && !future && !liveWeather?.wet ? { ...(liveWeather || {}), wet: true, saidWet: true } : liveWeather;
+  const ctaById = new Map(holiday.map((card) => [String(card.id), ticketCtaOf(card)]).filter(([, cta]) => cta));
   const rawGroups = [
+    ...(holiday.length ? [{ sourceKind: "christmas", items: holiday }] : []),
+    ...(nearFood.length ? [{ sourceKind: "owned_search", items: nearFood }] : []),
     ...lists.map((items) => ({ sourceKind: "owned_search", items })),
     ...(similar ? [] : [{ sourceKind: "atlas_places", items: getFirstPartyAtlasPlaces() }]),
   ];
@@ -803,8 +854,11 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .map((c) => withVerifiedHours(c, nowMs));
-  const ranked = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" } : weather, origin: area, when, targetDate, indoors, dayWindow, dates, facets, similar });
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, closedSkipped: ranked.closedSkipped });
+  // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
+  const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
+  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
+  const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -813,9 +867,63 @@ async function recommendPicks({ message, ask, voice, contextCity, homeCity, poin
     picks: ranked.picks,
     ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
     area: { name: area.name, lat: area.lat, lng: area.lng },
-    context: { localHour: Math.round(localHour * 100) / 100, dayIndex, weather, when: when.when },
+    context: {
+      localHour: Math.round(localHour * 100) / 100, dayIndex, weather, when: when.when,
+      ...(fullMessage ? {
+        planDate: forecastDate || localDate,
+        dateLabel: future && !dates.length && forecastDate ? forecastDateLabel(forecastDate) : null,
+      } : {}),
+    },
     planPrompt: area.name && !similar ? `Plan my day ${forecastDate || "today"} in ${area.name} around ${focus}` : null,
     metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped },
+    source: "deterministic",
+  };
+}
+
+// A many-part ask ("cheap dinner then something fun for kids tonight near Lakewood Ranch, it's raining"): each part
+// gets its own grounded picks, the first part runs first and every later part looks near its top pick, so the outing
+// flows from one stop to the next. Same rules as one ask: real Wayfind places only, confirmed open first, honest hours.
+async function recommendParts({ message, parts, voice, contextCity, homeCity, point, nowMs, outing }) {
+  const run = (part, anchor) => recommendPicks({
+    message: part.text, fullMessage: message, anchor,
+    ask: { kind: "picks", count: askedCount(part.text) || 3, countGiven: askedCount(part.text) != null, subject: part.subject },
+    voice, contextCity, homeCity, point, nowMs, outing, facets: catalogFacets(part.text), reference: null, seedPlace: null,
+  });
+  const first = await run(parts[0], null);
+  if (first.mode !== "recommend") return first;
+  const top = first.picks.find((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  const anchor = top ? { name: top.name, lat: top.lat, lng: top.lng } : null;
+  const rest = await Promise.all(parts.slice(1).map((part) => run(part, anchor)));
+  const results = [first, ...rest];
+  const steps = results.map((r, i) => ({
+    subject: parts[i].subject,
+    picks: r.picks || [],
+    cheap: askedModifiers(parts[i].text).cheap,
+    facets: catalogFacets(parts[i].text),
+    anchorName: i > 0 && anchor ? anchor.name : null,
+  }));
+  const label = (step) => {
+    const noun = partNoun(step);
+    const near = step.anchorName ? ` near ${step.anchorName}` : "";
+    return (noun.charAt(0).toUpperCase() + noun.slice(1) + near).slice(0, 80);
+  };
+  const ctx = first.context || {};
+  const wet = results.some((r) => r.context?.weather?.wet) ? (results.find((r) => r.context?.weather?.wet)?.context.weather) : ctx.weather;
+  return {
+    mode: "recommend",
+    voice,
+    reply: recommendPartsReply({
+      parts: steps, areaLabel: first.area?.name, dateLabel: ctx.dateLabel,
+      localHour: ctx.when === "later" ? null : ctx.localHour, dayIndex: ctx.dayIndex,
+      weather: ctx.when === "later" ? null : wet, when: { when: ctx.when || "now" },
+    }),
+    picks: steps.flatMap((step) => step.picks.map((pick) => ({ ...pick, group: label(step) }))),
+    parts: steps.map((step) => ({ subject: step.subject, label: label(step), count: step.picks.length })),
+    ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
+    area: first.area,
+    context: { ...ctx, weather: wet },
+    planPrompt: first.area?.name && ctx.planDate ? `Plan my day ${ctx.planDate} in ${first.area.name} around ${steps.map((step) => partNoun(step)).join(" then ")}` : null,
+    metrics: { parts: steps.length, candidateCount: results.reduce((n, r) => n + (r.metrics?.candidateCount || 0), 0) },
     source: "deterministic",
   };
 }
@@ -949,7 +1057,11 @@ export async function POST(req) {
   const priorWeatherQuestion = requestedWeatherCity && conversationHistory.filter(turn => turn.role === "user").at(-1)?.text;
   const requestedWeatherDate = lastAnswer === WEATHER_DATE_QUESTION && (dateOnlyReply || parsePlannerDates(message, today).days.length > 0);
   const hasRawDraft = body && body.proposedPlan !== undefined && body.proposedPlan !== null;
-  const weatherQuestion = voice === "santa" && !isPlannerOutingDateCorrection(message)
+  // "something fun for kids, it's raining" asks for places and says the weather; it is not a forecast question
+  // (owner 2026-12-01 example). A real weather question ("will it rain Saturday?") still gets the forecast.
+  const statesWeather = saidWet(message) && !/\b(?:weather|forecast|will\s+it|is\s+it\s+going\s+to|chance\s+of|how\s+(?:hot|cold))\b/i.test(message)
+    && readAsk(normalizeAskText(message)).kind === "picks";
+  const weatherQuestion = voice === "santa" && !isPlannerOutingDateCorrection(message) && !statesWeather
     && (requestedWeatherDate || Boolean(requestedWeatherCity) || isOutingWeatherQuestion(message, { isForecastReply, dateOnlyReply }));
   const replanningDate = dateOnlyReply && hasRawDraft && !weatherQuestion;
   const socialReply = voice === "santa" ? santaSocialReply(message, conversationHistory) : null;
@@ -995,7 +1107,7 @@ export async function POST(req) {
   // Picks, in exactly the count asked, when the visitor asks for places and not for a plan (owner 2026-11-28).
   // A plan is only built when they ask for one; the reply offers "Turn this into a plan" instead.
   const hasDraftForAsk = hasRawDraft;
-  const requestText = routed.text || message;
+  const requestText = normalizeAskText(routed.text || message);
   const reference = similarExperienceReference(requestText);
   // A reference can itself contain a category word (e.g. "similar to the Tampa
   // Museum of Art"). Only the request's qualifiers are extra requirements.
@@ -1009,6 +1121,15 @@ export async function POST(req) {
   // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
   // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
   // restaurant" swapped a draft's evening stop). The chat keeps the draft on screen for a "recommend" reply.
+  // Two or three asks in one message get one answer with a step for each (owner 2026-12-01: complex requests).
+  // The planner reader can call a many-part ask a plan ("tonight" reads as planning); only the visitor's own words
+  // ("plan", "itinerary") make it one.
+  const explicitPlan = readAsk(requestText).kind === "plan";
+  const parts = !budgetTurn && !reference && routed.kind !== "reserve" && !explicitPlan && ask.kind !== "other"
+    && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message)) ? splitAsk(requestText) : null;
+  if (parts) {
+    return okJson(await recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }));
+  }
   if (!budgetTurn && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
     return okJson(await recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }));
   }

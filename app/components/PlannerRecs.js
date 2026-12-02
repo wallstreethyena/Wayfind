@@ -27,10 +27,14 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
   if (!list.length) return null;
   return (
     <div data-wf-recs={list.length} style={{ margin: "8px 0 4px", display: "grid", gap: 8 }}>
-      {list.map((p) => {
+      {list.map((p, i) => {
+        // A many-part answer ("dinner then something fun") titles each step once, above its first pick.
+        const heading = p.group && p.group !== list[i - 1]?.group ? p.group : null;
         const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
         return (
-          <div key={p.id} data-wf-rec={p.id} data-wf-rec-status={p.status} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px" }}>
+          <div key={(p.group || "") + p.id} style={{ display: "grid", gap: 6 }}>
+          {heading ? <div data-wf-rec-group={heading} style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.3, textTransform: "uppercase", color: C.accent, marginTop: i ? 6 : 0 }}>{heading}</div> : null}
+          <div data-wf-rec={p.id} data-wf-rec-status={p.status} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px" }}>
             <div style={{ fontSize: 15, fontWeight: 800, color: C.text, overflowWrap: "anywhere" }}>
               {p.href ? <a href={p.href} style={{ color: C.text, textDecoration: "none" }}>{p.name}</a> : p.name}
             </div>
@@ -44,6 +48,7 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
               </a>
             ) : null}
             {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : null}
+          </div>
           </div>
         );
       })}

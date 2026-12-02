@@ -1,0 +1,129 @@
+.plan {
+  background: linear-gradient(160deg, #2a2347, #15142a 80%);
+  border: 1px solid #eac58259;
+  border-radius: 18px;
+  color: #fff6e7;
+  margin: 0 0 18px;
+  padding: 16px;
+}
+
+.title {
+  color: #fff6e7;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.sub {
+  color: #f4e3c5;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 5px 0 0;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.item {
+  align-items: center;
+  background: #0c0c1c66;
+  border: 1px solid #eac58233;
+  border-radius: 14px;
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+}
+
+.thumb {
+  background: linear-gradient(160deg, #3a2f5c, #1c1a33);
+  border-radius: 10px;
+  display: block;
+  flex: none;
+  height: 64px;
+  object-fit: cover;
+  width: 64px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  color: #fff6e7;
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+a.name:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  color: #f4e3c5;
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn {
+  background: transparent;
+  border: 1px solid #eac582;
+  border-radius: 12px;
+  color: #fff1d7;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.btn[aria-pressed="true"] {
+  background: #f3d38c;
+  color: #1f1721;
+}
+
+.quiet {
+  border-color: transparent;
+  color: #eac582;
+  font-weight: 500;
+}
+
+.share {
+  background: linear-gradient(180deg, #ffe9b8, #f3d38c);
+  border: 2px solid #eac582;
+  border-radius: 12px;
+  color: #1f1721;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 14px;
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+.btn:focus-visible,
+.share:focus-visible,
+.name:focus-visible {
+  outline: 2px solid #ffe3a8;
+  outline-offset: 3px;
+}

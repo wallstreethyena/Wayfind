@@ -213,8 +213,7 @@ const EXPECTED_CALL_SITE_FILES = [
   "app/components/css.js",
   "app/group-plans/GroupFrame.js",
   "app/home.js",
-  "app/components/BoHalloweenHaunt.js",
-  "app/components/ChristmasTickets.js",
+  "app/components/StatewideHolidayHeader.js",
   "app/trips/[id]/LiveTripClient.js",
 ].sort();
 const discoveredSorted = [...discovered].sort();

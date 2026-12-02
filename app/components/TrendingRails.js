@@ -15,7 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
-import { selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
+import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
@@ -34,7 +34,20 @@ const prettyType = (value) => {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 };
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, placesLoading, needsWeather }) {
+  if (!isSignedIn || hasPicks) return null;
+  if (!hasLocation || reason === "no_area" || reason === "unknown_area") {
+    return "Choose a Florida city to see AI picks.";
+  }
+  if (!reason || reason === "idle" || (reason === "ok" && placesLoading)) return null;
+  if (needsWeather) return "AI picks need current local weather.";
+  if (reason === "ok" || reason === "no_match" || reason === "no_places") {
+    return city ? `No verified AI picks near ${city} right now.` : "No verified AI picks nearby right now.";
+  }
+  return "AI picks are temporarily unavailable.";
+}
+
+function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
   const railId = "trending-" + rail.id;
@@ -46,7 +59,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
         {places.map((place, index) => {
-          const isAiPick = aiPickIds.has(place.id);
+          const aiPickSource = aiPickSources.get(place.id);
           const facts = [
             place.reviews ? compact(place.reviews) + " reviews" : null,
             priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -57,13 +70,17 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
             rank={eventCards.length + index + 1}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(whyByPlaceId.get(place.id), place.name) || toHookLine(place.editorial, place.name) || null}
-            badge={isAiPick ? (
-              <span data-trending-ai-pick="" title="Recommended by Wayfind AI" style={{ gap: 4 }}>
-                <span aria-hidden="true">🔥</span>AI pick
+            badge={aiPickSource ? (
+              <span data-trending-ai-pick="">
+                <a href={aiPickSource} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Read the source for the AI pick ${place.name}`} style={{ color: "inherit" }}>
+                  <span aria-hidden="true">🔥 </span>AI pick <span aria-hidden="true">↗</span>
+                </a>
               </span>
             ) : null}
+            separateActions={!!aiPickSource}
             cta={null}
-            ariaLabel={`Open ${place.name}${isAiPick ? ", recommended by Wayfind AI" : ""}`}
+            ariaLabel={`Open ${place.name}${aiPickSource ? ", recommended by Wayfind AI" : ""}`}
             onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
             saved={isSaved ? !!isSaved(place.id) : undefined}
             liked={isLiked ? !!isLiked(place.id) : liked ? !!liked[place.id] : undefined}
@@ -82,20 +99,30 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickIds, city
 export default function TrendingRails({
   active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
-  localTrends = null, weather = null, refreshWeather = null, now,
+  localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
   // Owner picks re-score rows before they are split (lib/curatorPicks.js).
   const curated = useCuratedRows(places, { ranked: true });
   const byPlaceRail = useMemo(() => splitTrendingPlaces(curated), [curated]);
-  const aiPickIds = useMemo(() => selectTrendingAiPicks({
-    places: curated,
-    trends: localTrends,
-    center,
-    city,
-    weather,
-    now: now == null ? new Date() : new Date(now),
-  }), [curated, localTrends, center, city, weather, now]);
+  const aiPickSources = useMemo(() => {
+    const sources = new Map();
+    const picks = selectTrendingAiPicks({
+      places: curated,
+      trends: localTrends,
+      center,
+      city,
+      weather,
+      now: now == null ? new Date() : new Date(now),
+    });
+    if (!picks.size) return sources;
+    for (const row of localTrends.places) {
+      if (!picks.has(row?.place_id) || sources.has(row.place_id)) continue;
+      const href = openAiTrendSource(row);
+      if (href) sources.set(row.place_id, href);
+    }
+    return sources;
+  }, [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
   const [buzz, setBuzz] = useState(null);
   const lat = center?.lat;
@@ -146,6 +173,16 @@ export default function TrendingRails({
   }, [active, hasMore, loadingMore, onLoadMore, places.length]);
 
   if (!active) return null;
+  const needsWeather = localTrends?.reason === "ok" && !hasCurrentTrendingWeather(weather, now ?? Date.now())
+    && Array.isArray(localTrends.places) && localTrends.places.some((item) => openAiTrendSource(item)
+      && curated.some((place) => place?.id === item.place_id));
+  const status = aiPicksStatus({
+    isSignedIn, hasPicks: aiPickSources.size > 0, hasLocation: !!intelUrl, city,
+    reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
+  });
+  const aiNotice = status ? (
+    <p role="status" data-trending-ai-status="" style={{ margin: "8px 2px 12px", fontSize: 13, color: C.muted }}>{status}</p>
+  ) : null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
   // The lead is only shown as something a visitor can open (owner, 2026-11-27:
@@ -180,10 +217,15 @@ export default function TrendingRails({
   }
   if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <>{buzzStatus}<p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p></>;
+    return <>
+      {aiNotice}
+      {buzzStatus}
+      <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>
+    </>;
   }
 
   return <>
+    {aiNotice}
     {buzzStatus}
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
     {showLead && leadCard ? (
@@ -214,7 +256,7 @@ export default function TrendingRails({
     {TRENDING_RAIL_DEFS.map((rail) => (
       <TrendingShelf key={rail.id} rail={rail}
         eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
-        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickIds={aiPickIds} city={city} onOpenPlace={onOpenPlace}
+        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
         onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
     ))}
