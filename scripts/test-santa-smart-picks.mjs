@@ -158,6 +158,12 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   eq(tonight("2026-12-25"), [], "Christmas Day still has none: holiday hours are not guessed");
 }
 
+// ---- 5e. the slot reads as words (live Dec 1: "Listed for 7:15 PM on 2026-12-01")
+{
+  const src = readFileSync(new URL("../lib/plannerRecommend.js", import.meta.url), "utf8");
+  ok(src.includes('`Open at ${verifiedSlot} ${dayWindow.tonight ? "tonight" : "today"}`') && !src.includes("Listed for ${verifiedSlot}"), "a verified slot reads \"Open at 7:15 PM tonight\", never a raw date");
+}
+
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
