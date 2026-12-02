@@ -2,7 +2,8 @@
 // links to every real Wayfind boat parade page, read live from wf_events. Only
 // scheduled or sold out Florida rows that are not over show; nothing is typed
 // in by hand; a failed or unconfigured read shows nothing, never a guess.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+const SEASONAL_HUBS = new Set(["/new-years-in-florida"]);
 import { GUIDE_EVENT_LINKS, guideEventLinkConfig, guideEventLinkRows, fetchGuideEventLinks } from "../lib/guideEventLinks.js";
 
 let pass = 0; const fail = [];
@@ -88,12 +89,33 @@ ok((await fetchGuideEventLinks("free-christmas-lights-florida-2026", { today: "2
 const topicSlugs = new Set(Object.keys((await import("../lib/christmasTopicPages.js")).CHRISTMAS_TOPIC_PAGES));
 for (const [slug, c] of Object.entries(GUIDE_EVENT_LINKS)) {
   if (!c.seeAll) continue;
+  // Allowed targets: a real Christmas topic page, or a listed seasonal hub
+  // route that exists in the app (SEO engine 2026-12-02 added the New Year's hub).
   const mt = /^\/christmas-in-florida\/([a-z-]+)$/.exec(c.seeAll.href);
-  ok(mt && topicSlugs.has(mt[1]), slug + " see all link points to a real Christmas topic page on Wayfind");
+  const hubRoute = SEASONAL_HUBS.has(c.seeAll.href) && existsSync(new URL("../app" + c.seeAll.href + "/page.js", import.meta.url));
+  ok((mt && topicSlugs.has(mt[1])) || hubRoute, slug + " see all link points to a real Christmas topic page or seasonal hub on Wayfind");
   ok(c.seeAll.label && c.seeAll.label.length <= 80, slug + " see all link has short, plain anchor text");
 }
 ok(guideEventLinkConfig("florida-christmas-boat-parades-2026").seeAll?.href === "/christmas-in-florida/parades", "boat parade hub links to every Florida Christmas parade");
 ok(page.includes("eventLinks.length || eventLinkCfg?.seeAll") && page.includes("data-wf-guide-topic-link") && page.includes("eventLinks.length ? <div>"), "page renders the topic link, and an empty list never renders an empty grid");
+
+// SEO engine 2026-12-02: the New Year's Eve guide lists every live Florida
+// New Year's Eve page; Lunar New Year never leaks in; it links to the NYE hub.
+const nye = guideEventLinkConfig("florida-new-years-eve-2026");
+ok(nye && /New Year's Eve/.test(nye.heading) && nye.match.length >= 3 && nye.exclude instanceof RegExp, "New Year's Eve guide has an event link config with an exclude rule");
+ok(nye && nye.seeAll?.href === "/new-years-in-florida", "New Year's Eve guide links to the New Year's hub");
+const nrow = [
+  { ...fl, slug: "nye-on-the-pier-st-petersburg-2026", event_name: "NYE on the Pier", city: "St. Petersburg", start_date: "2026-12-31", end_date: "2027-01-01", event_status: "scheduled" },
+  { ...fl, slug: "key-west-red-shoe-drop-2026", event_name: "New Year's Eve Red Shoe Drop", city: "Key West", start_date: "2026-12-31", event_status: "scheduled" },
+  { ...fl, slug: "celebrate-lunar-orlando-2027", event_name: "Celebrate Lunar 2027 (Orlando Lunar New Year Festival)", city: "Orlando", start_date: "2027-02-27", event_status: "scheduled" },
+  { ...fl, slug: "nye-2025", event_name: "Last year's NYE", start_date: "2025-12-31", end_date: "2026-01-01", event_status: "scheduled" },
+];
+const nout = guideEventLinkRows(nrow, { today: "2026-12-02", max: nye.max, exclude: nye.exclude });
+ok(nout.length === 2 && nout.every((l) => !/lunar/.test(l.slug)), "only this season's New Year's Eve pages survive (got " + nout.map((l) => l.slug).join(",") + ")");
+let nseen = "";
+await fetchGuideEventLinks("florida-new-years-eve-2026", { today: "2026-12-02", env, fetcher: async (u) => { nseen = u; return { ok: true, json: async () => nrow }; } });
+const nq = decodeURIComponent(nseen.replace(/\+/g, " "));
+ok(nq.includes("event_name.ilike.*new year*") && !nq.includes("parade"), "New Year's query is scoped to New Year's rows only");
 
 // The hub description stays a real, short search snippet.
 const guides = readFileSync(new URL("../lib/guidesChristmas2026.js", import.meta.url), "utf8");
@@ -101,4 +123,4 @@ const m = guides.match(/"florida-christmas-boat-parades-2026": \{[\s\S]*?descrip
 ok(m && m[1].length <= 155 && !/^Five /.test(m[1]), "boat parade hub description is under 155 characters and no longer says five");
 
 if (fail.length) { console.error("test-guide-event-links: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
-console.log(`test-guide-event-links: OK - ${pass} assertions (boat parade hub and small town Christmas guide link every live Wayfind parade page)`);
+console.log(`test-guide-event-links: OK - ${pass} assertions (parade, Nutcracker and New Year's Eve guides link every live Wayfind event page of their kind)`);
