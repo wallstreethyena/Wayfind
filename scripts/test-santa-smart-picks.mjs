@@ -145,9 +145,14 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const got = rankRecommendations([counter, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 18, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
   ok(!got.includes("poke") && got.includes("room"), "a counter is not a date night, the sit-down room is: " + got.join(","));
   // A breakfast or lunch room is not a date night either (live Dec 1, 7 PM: "Flip Breakfast and Lunch Crêperie").
-  const brunch = { ...room, id: "flip", name: "Flip Breakfast and Lunch Crêperie & Waffles Café", primaryType: "breakfast_restaurant", type: "breakfast_restaurant", tags: ["breakfast_restaurant"] };
-  const evening = rankRecommendations([brunch, room], { count: 2, subject: "fun", nowMs: NOW, localHour: 19, origin: PARRISH, facets: ["datenight"] }).picks.map((p) => p.id);
-  ok(!evening.includes("flip") && evening.includes("room"), "a breakfast and lunch room is not a date night: " + evening.join(","));
+  const brunch = { ...room, id: "flip", name: "Flip Breakfast and Lunch Crêperie & Waffles Café", primaryType: "breakfast_restaurant", type: "breakfast_restaurant", tags: ["breakfast_restaurant"], weekdayDescriptions: week("8:00 AM – 3:00 PM") };
+  const bistro = { ...room, id: "bistro", name: "Brunch and Dinner Bistro", primaryType: "american_restaurant", type: "american_restaurant", tags: ["american_restaurant"], weekdayDescriptions: week("11:00 AM – 9:00 PM") };
+  const unverified = { ...bistro, id: "unverified", name: "Unverified Brunch and Dinner Bistro", hoursVerifiedAt: null };
+  const dateNight = { count: 3, subject: "fun", nowMs: NOW, localHour: 12.97, origin: PARRISH, facets: ["datenight"] };
+  const evening = rankRecommendations([brunch, bistro, unverified, room], dateNight).picks.map((p) => p.id).sort();
+  eq(evening, ["bistro", "room"], "a brunch name with confirmed dinner hours qualifies, while Flip and the unverified bistro do not");
+  const lateTonight = { date: "2026-12-01", earliestMinute: 21 * 60 + 15, tonight: true, timeZone: "America/New_York" };
+  eq(rankRecommendations([bistro], { ...dateNight, dayWindow: lateTonight }).picks, [], "confirmed dinner hours do not satisfy an explicit tonight request after closing");
   // Nothing found reads "date night spots", never "date night spots ... matching Date night".
   const none = recommendReply({ picks: [], count: 3, subject: "fun", areaLabel: "St. Petersburg", facets: ["datenight"] });
   ok(/date night spots near St\. Petersburg/.test(none) && !/matching/.test(none), none);
