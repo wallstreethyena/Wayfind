@@ -2932,3 +2932,5 @@ node scripts/test-place-name-ingest.mjs
 node scripts/test-place-card-fact-corrections.mjs
 # Location-aware OpenAI trends: area key only, cache before any model call, invented and wrong-city places dropped. Off until WAYFIND_LOCAL_TRENDS=on.
 node scripts/test-local-trends.mjs
+# Owner 2026-12-02: Christmas placement holds resale while keeping official tickets and other surfaces.
+node scripts/test-christmas-resale-hold.mjs
