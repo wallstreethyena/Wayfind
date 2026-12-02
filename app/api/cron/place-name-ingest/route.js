@@ -33,7 +33,7 @@ import { getPlaceDetailsDated } from "../../../../lib/placeDetails";
 import { wayfindScore } from "../../../../lib/wayfindScore";
 import { buildInventoryRow } from "../../../../lib/seedPlaces";
 import { toWriteRow, validateInventoryRow, metrosFromRows, bucketMetro, partitionSplitVenues, PROMOTE_METROS } from "../../../../lib/promoteIndex";
-import { pickCandidate, cardDecision, toPlacesObject, INGEST_BATCH, INGEST_MAX_ATTEMPTS } from "../../../../lib/placeNameIngest";
+import { pickCandidate, cardDecision, toPlacesObject, requestAnchor, INGEST_BATCH, INGEST_MAX_ATTEMPTS } from "../../../../lib/placeNameIngest";
 
 const JOB = "place-name-ingest";
 const TEXT_PRO_MASK = [
@@ -129,7 +129,10 @@ async function processOne(s, gkey, metros, req) {
     return "outside_metros";
   }
   const nowIso = new Date().toISOString();
-  const built = buildInventoryRow(toPlacesObject(r, d), metro, { nowIso });
+  // An owner-asserted category (the request's anchor_category) is the same
+  // anchor path data/anchors.json uses: it may disagree with Google's types
+  // (an elephant ranch Google files as an "educational_institution").
+  const built = buildInventoryRow(toPlacesObject(r, d), metro, { nowIso, anchor: requestAnchor(r) });
   if (!built.row) {
     await patchRequest(s, r.id, { ...base, metro, status: "unclassified", last_error: built.reason });
     return "unclassified";

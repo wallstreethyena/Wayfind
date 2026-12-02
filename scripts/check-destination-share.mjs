@@ -97,6 +97,7 @@ const STANDARD = {
   // 2026-09-23: the archive of guides that already happened, a list page like /guides.
   "app/guides/past/page.js": "app/guides/past/page.js",
   "app/guides/[slug]/page.js": "app/guides/[slug]/page.js",
+  "app/guides/local/[city]/[neighborhood]/[activity]/page.js": "app/guides/local/[city]/[neighborhood]/[activity]/page.js",
   "app/guides/florida-fall-festivals-2026/page.js": "app/guides/florida-fall-festivals-2026/page.js",
   "app/guides/pintos-farm-miami-2026/page.js": "app/guides/pintos-farm-miami-2026/page.js",
   "app/guides/disney-world-holiday-food-guide-2026/page.js": "app/guides/disney-world-holiday-food-guide-2026/page.js",

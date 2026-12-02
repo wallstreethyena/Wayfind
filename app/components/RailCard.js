@@ -71,6 +71,7 @@ import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { stayOnRailReaction } from "../../lib/railReaction.js";
 import { safeUrl } from "../../lib/links.js";
@@ -87,6 +88,7 @@ import CreatorCardMark from "./CreatorCardMark";
 import { couponForPlace } from "../../lib/coupons.js";
 import { wayfindAwardFor } from "../../lib/wayfindAwards.js";
 import { AwardSticker, AwardBand, AwardListRank, awardWinnerClass } from "./AwardCardParts";
+import PlaceCardDefaultAction from "./PlaceCardDefaultAction.js";
 import { normalizePlaceCardHref } from "../../lib/placeCardRoute.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { placeCardPhotoPosition } from "../../lib/placeCardPhotoPosition.js";
@@ -459,6 +461,8 @@ export default function RailCard({
   domRef = null,
   // Map cards receive focus from pins and expose their primary action inside the article.
   separateActions = false,
+  savedStopNote = null,
+  titleAction = null,
   // Paid rail buttons only. Visible commission line, inside the card, and a
   // commerce click when `cta.commerce` names the surface, rail and offer.
   disclose = false,
@@ -468,6 +472,8 @@ export default function RailCard({
   // (no cta, no ctaNode; a Directions cta is dropped below, so it counts as empty). One primary action per card.
   const reserveEntry = useReserveEntry(ctaNode || (cta && !isDirectionsCta(cta)) ? null : place);
   const ReserveSlot = reserveEntry && reserveEntry.Slot;
+  const savedCopy = useSavedPlaceCopy(place && !actionItem && !visitFacts && variant !== "guide" ? place : null);
+  take = savedCopy?.line || (matchesSavedSummaryLead(take, title, savedCopy?.summary) ? "" : take);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // Interactive place cards always open the full /p/{id} detail experience.
   // /places/{id} remains the durable SEO document. Normalizing at this shared
@@ -709,12 +715,12 @@ export default function RailCard({
                 : <span className="wf-place-card-category">{shownEyebrow}</span>) : null; })()}
               <AwardListRank award={shownAward} rank={rank} />
               <div className="wf-place-card-name">
-                {separateActions && onOpen ? (
+                {titleAction || (separateActions && onOpen ? (
                   <button type="button" aria-label={ariaLabel || title}
                     style={{ background: "none", border: 0, padding: 0, color: "inherit", font: "inherit", textAlign: "inherit", cursor: "pointer" }}
                     onClick={(e) => { if (e.detail === 0 || tapIntent.shouldOpen()) onOpen(e); }}
                   >{title}</button>
-                ) : title}
+                ) : title)}
               </div>
               {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
@@ -757,7 +763,13 @@ export default function RailCard({
               this place" — the app-wide law (2026-08-09). Rendered only when a
               VERIFIED line exists: no fallback, no template, no generated
               filler. An empty slot is honest; a generic line is not. */}
-          {take ? <div className="wf-place-card-take">{take}</div> : null}
+          {take ? <div className={`wf-place-card-take${savedCopy?.line && savedCopy.tier === "known" ? " is-known-for" : ""}`}>{take}</div>
+            : savedCopy?.summary ? (
+              <div className="wf-place-card-take is-known-for">
+                <div>{savedCopy.summary.card_line_1}</div>
+                <div style={{ marginTop: 2 }}>{savedCopy.summary.card_line_2}</div>
+              </div>
+            ) : savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
 
           {/* Guide-card only (variant="guide", 2026-10-07): the "Top pick" /
               booking line under the teaser. Omitted by every place card, so
@@ -769,6 +781,7 @@ export default function RailCard({
           <CreatorCardMark videos={railCreatorVideos} />
           {!place && actionItem?.type === "experience" ? <ExperienceVideoAction provider={actionItem.provider} id={actionItem.id} /> : null}
 
+          {savedStopNote}
           {ctaNode || (ctaHref || (cta && !cta.external) ? (
             <a
               className="wf-place-card-book wf-rail-card-cta"
@@ -792,7 +805,10 @@ export default function RailCard({
                 if (cta.onClick) cta.onClick(e);
               }}
             >{spooky ? <span className="wf-spooky-ghost" aria-hidden="true">{"\u{1F47B}"}</span> : null}{cta.label}</a>
-          ) : (ReserveSlot ? <ReserveSlot place={place} surface="rail_card" lane={reserveEntry.lane} /> : null))}
+          ) : (ReserveSlot ? <ReserveSlot place={place} surface="rail_card" lane={reserveEntry.lane} />
+            : place?.id && !actionItem && !visitFacts && variant !== "guide" && !external
+              ? <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} onOpen={onOpen} surface="rail_card" rank={rank} disclosed={disclose || cta?.disclose} />
+              : null))}
           {(disclose || (cta && cta.disclose)) ? <p className="wf-rail-earn">{RAIL_CARD_COMMISSION_LINE}</p> : null}
 
           {/* Every card exposes the same four controls. Non-place cards use

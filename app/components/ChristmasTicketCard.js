@@ -141,6 +141,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               height={photo.height}
               sizes="(min-width: 720px) 470px, 100vw"
               loading={i === 0 && priority ? "eager" : "lazy"}
+              style={photo.position ? { objectPosition: photo.position } : undefined}
               fallbackClassName="xm-ph"
               fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
               onFailure={() => onPhotoState?.(photo.src, false)}
@@ -148,9 +149,16 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
             />
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
             {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
+            {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
+            {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
+            {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
-              <p className="xm-credit">
+              <p className="xm-credit" title={photo.modificationNotice || undefined}>
                 {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
+                {photo.license ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
+                  : photo.license}</> : null}
+                {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}
           </div>

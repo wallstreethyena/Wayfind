@@ -49,10 +49,11 @@ const RailCard = RailMod.default;
 ok(typeof RailMod.isDirectionsCta === "function", "RailCard exports isDirectionsCta");
 const place = { id: "no-dir-probe", name: "Card Standard Probe", lat: 27.4, lng: -82.4, types: ["restaurant"] };
 const rail = (cta) => renderToStaticMarkup(React.createElement(RailCard, { title: place.name, place, score: 9.1, cta }));
+const hasViewPlace = (html) => /href="\/p\/no-dir-probe"[^>]*>View place<\/a>/.test(html);
 const labelled = rail({ label: "Directions ↗", href: "https://www.google.com/maps/search/?api=1&query=x", external: true });
-ok(!labelled.includes("wf-rail-card-cta") && !/Directions/i.test(labelled), "RailCard drops a CTA labelled Directions");
+ok(hasViewPlace(labelled) && !/Directions|google\.com\/maps/i.test(labelled), "RailCard replaces Directions with the exact place link");
 const relabelled = rail({ label: "Get there ↗", href: "https://maps.apple.com/?daddr=27.4,-82.4", external: true });
-ok(!relabelled.includes("wf-rail-card-cta"), "RailCard drops a relabelled CTA that points at a maps app");
+ok(hasViewPlace(relabelled) && !/Get there|maps\.apple\.com/i.test(relabelled), "RailCard replaces a relabelled directions action with the exact place link");
 const booking = rail({ label: "See availability ↗", href: "https://www.viator.com/tours/x", external: true });
 ok(booking.includes("wf-rail-card-cta") && booking.includes("See availability"), "POSITIVE CONTROL: a real booking CTA still renders on RailCard");
 for (const key of ["wf-place-card-save", "wf-place-card-like", "wf-place-card-dislike", "wf-place-card-share"]) {

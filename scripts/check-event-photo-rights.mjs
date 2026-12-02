@@ -75,6 +75,21 @@ for (const p of paths) {
   ok(eventPhotos("another-event-at-siesta-beach") === null, "shared venue cannot borrow the supplied photo");
 }
 
+// Owner-supplied Wunder Glow photo (2026-12-02): exact bytes, exact event,
+// the venue credit, and no other event at the same venue may borrow it.
+{
+  const { createHash } = await import("node:crypto");
+  const id = "wunder-glow-dade-city-2026";
+  const src = "/events/wunder-glow-2026-light-trail.webp";
+  const shots = eventPhotos(id);
+  ok(shots?.hero?.src === src, "Wunder Glow resolves the owner-supplied hero");
+  ok(shots?.hero?.w === 1080 && shots?.hero?.h === 720, "Wunder Glow hero dimensions match the hosted 3:2 crop");
+  ok(shots?.credit === "Wunder Glow", "Wunder Glow hero carries the venue credit the photo was supplied with");
+  const bytes = readFileSync(path.join(REPO, "public", src));
+  ok(createHash("sha256").update(bytes).digest("hex") === "b25a2d8355e435a43d34da232662ae1d7ef099743f7489a8f817d556d155a5e4", "Wunder Glow asset is the reviewed crop, byte for byte");
+  ok(eventPhotos("snowcat-ridge-2026") === null, "a different Dade City event cannot borrow the Wunder Glow photo");
+}
+
 /* ── 4. No affiliation claim in a credit line ────────────────────────────── */
 // creatorRights.BANNED_AFFILIATION_PHRASES includes "wayfind partner" for a
 // Lanham Act s.43(a) reason. A business CAN agree to be called a partner, but

@@ -77,6 +77,11 @@ const TOUR = p({
   id: "tour-1", name: "Tampa Bay Sunset Cruise", primaryType: "boat_tour",
   types: ["boat_tour", "tour_agency", "tour"],
 });
+const CRUISE_PLANNER = p({
+  id: "ChIJUaOdhEQ7w4gRbMddWOGsMoo", name: "Marc Bokoff - Cruise Planners",
+  primaryType: "travel_agency", types: ["travel_agency", "point_of_interest", "service", "establishment"],
+  distMi: 9.7,
+});
 const BEACH = p({
   id: "beach-1", name: "Pass-a-Grille Beach", primaryType: "beach",
   types: ["beach", "natural_feature"],
@@ -152,6 +157,14 @@ ok(!isDateDinner(BURGER), "a highly-rated burger shop is not a date dinner, even
 ok(!isDateDinner(DINNER_PLAIN), "a $ pizza is not special enough — hide Dinner rather than fill with a value spot");
 ok(isDateRoomDinner(DINNER) && !isDateRoomDinner(SHAKE), "date-room is a RANK signal; Shake Station is neither dinner nor a room");
 ok(isDateTour(TOUR) && !isDateTour(SHELL_KEY), "Sunset Cruise is a couples tour; Shell Key kayak/glow is generic outdoor rec");
+ok(!isDateTour(CRUISE_PLANNER), "a travel planner's office is not a couple's cruise even when cruise is in its name");
+ok(!isDateTour({ ...CRUISE_PLANNER, types: [...CRUISE_PLANNER.types, "tour_agency"], editorial: "We book private boat tours worldwide" }),
+  "a dual-typed travel planner still needs a direct operator type when its copy mentions private boat tours");
+ok(isDateTour(p({ name: "Bayside Adventures", primaryType: "tour_agency", types: ["tour_agency", "tour"],
+  editorial: "Hosts private boat tours from the downtown marina." })),
+  "private boat tour editorial still qualifies a non-travel-agency venue");
+ok(isDateTour({ ...TOUR, primaryType: "travel_agency", types: ["travel_agency", ...TOUR.types] }),
+  "a local boat-tour operator stays eligible when also typed as a travel agency");
 ok(!isDateTogether(SHELL_KEY), "Shell Key is not Things To Do Together");
 ok(isDateDessert(DESSERT) && !isDateDessert(DINNER), "dessert chip admits a creamery, not a steakhouse");
 ok(isDateSpeakeasy(SPEAKEASY) && !isDateSpeakeasy(CLUB), "speakeasy is cocktail/speakeasy, not a dance club");
@@ -315,6 +328,10 @@ ok(!kayakLead.rails.some((r) => r.places.some((x) => x.id === "shell-1")),
   "Shell Key kayak/glow never appears on Date Night — not even on Together");
 ok(kayakLead.rails.some((r) => r.id === "together") && kayakLead.rails.find((r) => r.id === "together").places.every((x) => x.id === "spa-1"),
   "Together keeps the spa and hides the generic kayak tour");
+const dateStops = composeDateNightRails([CRUISE_PLANNER, TOUR, SPA], GOOD).rails.find((r) => r.id === "together")?.places;
+const expectedStops = composeDateNightRails([TOUR, SPA], GOOD).rails.find((r) => r.id === "together")?.places;
+ok(dateStops?.length === 2 && dateStops.every((place, index) => place.id === expectedStops?.[index]?.id),
+  "Together excludes the live Parrish travel planner and preserves the verified cruise and spa order");
 
 // Dinner ranks special-enough rooms first (existing signal, not a paid boost)
 const dinnerRail = good.rails.find((r) => r.id === "dinner");
