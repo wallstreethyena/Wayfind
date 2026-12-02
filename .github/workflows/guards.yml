@@ -254,6 +254,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # This gate only verifies shard reports. Keep the site's media download
+          # from consuming its five-minute verification budget.
+          sparse-checkout: |
+            /scripts/run-guards.mjs
+            /scripts/guards.txt
+            /scripts/guards-serial.txt
+            /scripts/lib/guardEnv.mjs
+            /scripts/lib/guardShards.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
