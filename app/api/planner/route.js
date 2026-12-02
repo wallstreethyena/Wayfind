@@ -858,7 +858,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
   const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped });
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
