@@ -1388,19 +1388,19 @@
     ]
   },
   "de-soto-national-memorial-bradenton": {
-    "intro": "De Soto National Memorial is a short Bradenton outing for a mangrove shoreline walk, river views and the history of a Spanish expedition and the Indigenous communities it encountered. It fits visitors who want an unhurried stop in one place, especially paired with nearby Robinson Preserve. Build the visit around the grounds and the visitor contact tent while the main visitor center is closed.",
+    "intro": "At De Soto National Memorial in Bradenton, a mangrove trail follows the Manatee River past exhibits about the Indigenous communities who lived here and the Spanish expedition that entered their lands in 1539. Come for the river walk in December. For the hands-on history at Camp Uzita, choose a Friday, Saturday or Sunday from January 8 through April 18, 2027, weather permitting.",
     "sections": [
       {
         "title": "Walk the shoreline and give the history time",
-        "text": "Start at the visitor contact tent for a map and then take an available shoreline route. The National Park Service says the main visitor center remains closed after hurricane damage, and trail access is limited for people who need mobility assistance. Portable restrooms and handwashing stations are available. This memorial sits where the Manatee River meets the larger bay, so watch how the trail changes from wooded edges to water views. The setting helps make sense of the stories of the expedition and its effects. Use park interpretation to understand which parts of the landing story are well established and which are commemorative."
+        "text": "Pick up a trail map at the visitor contact tent outside the main visitor center, which remains closed after hurricane damage. The National Park Service reports limited trail access for people who need mobility assistance. Ask at the tent which stretches are accessible that day. Portable restrooms and handwashing stations are available. Along the shoreline, stop at the trailside panels for the story of the expedition and look out over the mouth of the Manatee River. On a low tide, watch the exposed flats for wading birds."
       },
       {
-        "title": "Check before planning around a living history program",
-        "text": "Camp Uzita is part of the memorial’s interpretation. The National Park Service currently says its winter activities are on hold while staffing and operating procedures change. Use the live calendar or call if a ranger event is what draws you. Treat a confirmed program as a bonus and look for current operating information if you are traveling a long way specifically for it."
+        "title": "Visit Camp Uzita on a winter weekend",
+        "text": "The National Park Service’s 2027 living history season runs January 8 through April 18, Friday through Sunday. At Camp Uzita, you can handle replicas of Indigenous and European artifacts, then try on replica armor to feel its weight. Check at the visitor contact tent for the day’s talks and demonstrations. Rain or severe weather can cancel the outdoor program."
       },
       {
-        "title": "Use the parking gate as your hard turnaround",
-        "text": "The National Park Service distinguishes the grounds and welcome-area hours from the parking gate, which it lists as closing at 5 p.m. Leave enough time for the walk out and any delay before it closes. For a longer outdoor day, start at the memorial and then drive the short distance to Robinson Preserve, where the trail choices, longer walks and observation areas add a separate experience."
+        "title": "Leave time to get back to the parking lot",
+        "text": "The park is closed on Christmas Day, December 25, 2026, and New Year’s Day, January 1, 2027. On an open day, leave enough time to walk back and drive out before the parking gate closes at 5 p.m. For a longer outing, start at the memorial and then head to nearby Robinson Preserve for its salt-marsh trails."
       }
     ],
     "stops": [
@@ -1408,7 +1408,7 @@
         "name": "De Soto National Memorial",
         "address": "8300 De Soto Memorial Highway, Bradenton, FL 34209",
         "why": "A river-mouth park and historical site with mangrove scenery and interpretation in a manageable visit.",
-        "tip": "Check parking gate time and the live events calendar before you go.",
+        "tip": "Ask for a trail map at the visitor contact tent, and get your car out of the lot before the 5 p.m. gate closure.",
         "source": "https://www.nps.gov/deso/planyourvisit/hours.htm"
       }
     ],
@@ -1430,7 +1430,11 @@
     ],
     "sources": [
       {
-        "label": "National Park Service hours and activity status",
+        "label": "National Park Service 2027 winter living history schedule",
+        "url": "https://www.nps.gov/deso/planyourvisit/outdooractivities.htm"
+      },
+      {
+        "label": "National Park Service parking gate and holiday closures",
         "url": "https://www.nps.gov/deso/planyourvisit/hours.htm"
       },
       {
