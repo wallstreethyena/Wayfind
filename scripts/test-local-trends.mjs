@@ -7,6 +7,7 @@
 // cap return empty, and cached empty results retain why they were empty.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
   areaFromLocationState,
@@ -24,7 +25,6 @@ import {
   localTrendsPrompt,
   serveLocalTrends,
 } from "../lib/localTrends.js";
-import { paidOpenAiWebSearch } from "../lib/paidOpenAi.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -443,52 +443,68 @@ for (const [label, documents, inventory, reason] of [
 }
 
 {
-  const env = {
-    WAYFIND_GATE: "open",
-    SUPABASE_URL: "https://ledger.example.test",
-    SUPABASE_SERVICE_ROLE_KEY: "test-ledger-key-not-real",
-    OPENAI_MONTHLY_REQUEST_CAP: "5000",
-  };
-  const previousEnv = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
-  const previousFetch = globalThis.fetch;
-  const calls = [];
   const body = {
     input: "Search for public Tampa evidence.", max_output_tokens: 500, max_tool_calls: 1, tool_choice: "required", store: false,
     tools: [{ type: "web_search" }],
   };
   const request = { model: "gpt-6-luna", apiKey: "test-provider-key-not-real", body };
   const lane = { sku: "openai_local_trends", cap: 12 };
-  try {
-    Object.assign(process.env, env);
-    globalThis.fetch = async (url, init) => {
-      calls.push({ url: String(url), method: init?.method, body: JSON.parse(init?.body || "null") });
-      if (String(url) === "https://ledger.example.test/rest/v1/rpc/wf_spend_take") return Response.json(true);
-      if (String(url) === "https://api.openai.com/v1/responses") return Response.json(columbiaPick());
-      throw new Error("Unexpected network request in paid web-search fixture");
-    };
-    for (const override of [{ max_tool_calls: 2 }, { store: true }, { store: undefined }]) {
-      const result = await paidOpenAiWebSearch({ ...request, body: { ...body, ...override } }, lane);
-      eq([result.status, (await result.json()).reason], [400, "invalid_web_search_payload"],
-        "a payload allowing extra tool calls or storage is rejected");
-    }
-    process.env.WAYFIND_GATE = "shut";
-    const shut = await paidOpenAiWebSearch(request, lane);
-    eq((await shut.json()).reason, "gate_shut", "the real Responses wrapper observes the shutdown gate");
-    eq(calls, [], "neither invalid requests nor a shut gate reaches the ledger or OpenAI");
-    process.env.WAYFIND_GATE = "open";
-    const response = await paidOpenAiWebSearch(request, lane);
-    eq(response.status, 200, "the valid web search returns the provider response");
-    eq(calls, [
-      { url: "https://ledger.example.test/rest/v1/rpc/wf_spend_take", method: "POST", body: { p_sku: lane.sku, p_cap: lane.cap } },
-      { url: "https://api.openai.com/v1/responses", method: "POST", body: { ...body, model: request.model } },
-    ], "one successful grant precedes exactly one Responses API POST");
-  } finally {
-    globalThis.fetch = previousFetch;
-    for (const [key, value] of Object.entries(previousEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  }
+  const ledgerUrl = "https://ledger.example.test/rest/v1/rpc/wf_spend_take";
+  const providerUrl = "https://api.openai.com/v1/responses";
+  const wrapperUrl = new URL("../lib/paidOpenAi.js", import.meta.url).href;
+
+  // The real wrapper reads environment configuration. Run each case with its
+  // own explicit environment and transport instead of reading the caller's.
+  const runWrapper = (gate, allowGrant) => {
+    const source = `
+      import { paidOpenAiWebSearch } from ${JSON.stringify(wrapperUrl)};
+      const request = ${JSON.stringify(request)};
+      const lane = ${JSON.stringify(lane)};
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), method: init?.method, body: JSON.parse(init?.body || "null") });
+        if (url === ${JSON.stringify(ledgerUrl)}) return Response.json(${JSON.stringify(allowGrant)});
+        if (url === ${JSON.stringify(providerUrl)}) return Response.json({ status: "completed" });
+        throw new Error("Unexpected network request in paid web-search fixture");
+      };
+      const invalid = [];
+      for (const override of [{ max_tool_calls: 2 }, { store: true }, { store: undefined }]) {
+        const result = await paidOpenAiWebSearch({ ...request, body: { ...request.body, ...override } }, lane);
+        invalid.push([result.status, (await result.json()).reason]);
+      }
+      const invalidCalls = calls.length;
+      const result = await paidOpenAiWebSearch(request, lane);
+      const payload = await result.json();
+      process.stdout.write(JSON.stringify({ invalid, invalidCalls, status: result.status, providerStatus: payload.status, reason: payload.reason, calls }));
+    `;
+    return JSON.parse(execFileSync(process.execPath, ["--input-type=module", "--eval", source], {
+      env: {
+        WAYFIND_GATE: gate,
+        SUPABASE_URL: "https://ledger.example.test",
+        SUPABASE_SERVICE_ROLE_KEY: "test-ledger-key-not-real",
+        OPENAI_MONTHLY_REQUEST_CAP: "5000",
+      },
+      encoding: "utf8",
+      timeout: 8000,
+    }));
+  };
+
+  const expectedGrant = { url: ledgerUrl, method: "POST", body: { p_sku: lane.sku, p_cap: lane.cap } };
+  const allowed = runWrapper("open", true);
+  eq(allowed.invalid, Array.from({ length: 3 }, () => [400, "invalid_web_search_payload"]),
+    "payloads allowing extra tool calls or storage are rejected");
+  eq(allowed.invalidCalls, 0, "invalid payloads are rejected before reaching the ledger or provider");
+  eq(allowed.status, 200, "the valid web search returns the provider response");
+  eq(allowed.providerStatus, "completed", "the provider payload reaches the caller");
+  eq(allowed.calls, [
+    expectedGrant,
+    { url: providerUrl, method: "POST", body: { ...body, model: request.model } },
+  ], "one successful grant precedes exactly one Responses API POST");
+  const shut = runWrapper("shut", true);
+  eq([shut.reason, shut.calls], ["gate_shut", []], "a shut gate reaches neither the ledger nor the provider");
+  const denied = runWrapper("open", false);
+  eq([denied.reason, denied.calls], ["monthly_request_cap_reached_or_ledger_unavailable", [expectedGrant]],
+    "a denied ledger grant never reaches the provider");
 }
 
 {

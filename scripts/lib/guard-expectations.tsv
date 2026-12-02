@@ -987,7 +987,7 @@ scripts/test-live-trip-route.mjs	0	CALL	blocks-ci-and-deploy	1	-	68	0	0	0c2b56ce
 scripts/test-live-trip-sync.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	796fd44ca2718e41f2180239114f0f42ab64cb0c30cc5dc4697d2d6f16ac841f
 scripts/test-local-guides.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	c5828808b0332ed7e4b4ea3392581d3d694ebdfc91f8c2e698cedb13d8eaf94e
 scripts/test-local-store.mjs	0	CALL	blocks-ci-and-deploy	1	-	48	1	1	47b7a9b8444c4d9b10c47e658e1f14e27cd352bb33908faec637cc82f381215f
-scripts/test-local-trends.mjs	0	CALL	blocks-ci-and-deploy	1	-	97	0	0	f3852da73f9fab73bdea0a775b8a814eba34b2870db29980ae6502337941c1fb
+scripts/test-local-trends.mjs	0	CALL	blocks-ci-and-deploy	1	-	99	0	0	0300f87cabbb6bed98bd08b8751985d7dc4cd5ecb56a309d39f3313a55af2a04
 scripts/test-locality-backfill-evidence.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	bd0f92234926fde785f80b350bfdcbbf4418436bb71b47dc3a4545cd1aabc50f
 scripts/test-locality-fill.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	eb7f48019e611bccdd886db3dccbbef85339a08bc2dca1f9994a989b4e5e9ef2
 scripts/test-location-context.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	afa128e0bbe3f00a87879bdc9116b0606438bab04414c2a64afe1f04eb93645d
