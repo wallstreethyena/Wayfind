@@ -177,6 +177,16 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const lateOpener = { ...verified, id: "late", name: "Late Room", ownedHours: { ...verified.ownedHours, periods: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ open: { day: d, hour: 20, minute: 0 }, close: { day: d, hour: 23, minute: 0 } })) } };
   const opensLater = rankRecommendations([lateOpener], { count: 1, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).picks[0];
   ok(opensLater && opensLater.statusLabel === "Open at 8:00 PM tonight", "a place that opens later tonight shows its first open slot: " + (opensLater && opensLater.statusLabel));
+  // Late at night (live Dec 2, 10:09 PM: "dinner tonight in Sarasota" was empty): when no place has verified hours left,
+  // the unlisted rooms come back, still saying their hours are not listed, and the reply says to call ahead.
+  const lateAt = Date.parse("2026-12-01T22:09:00-05:00");
+  const lateWindow = { date: "2026-12-01", earliestMinute: 22 * 60 + 15, tonight: true, timeZone: "America/New_York" };
+  const lateRanked = rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: lateAt, localHour: 22.15, origin: stPete, facets: ["datenight"], dayWindow: lateWindow });
+  eq(lateRanked.picks.map((p) => p.id), ["ir"], "late at night the unlisted room comes back and the closed verified one stays out");
+  ok(lateRanked.hoursFallback === true && lateRanked.picks[0].status === "unknown" && lateRanked.picks[0].statusLabel === "Hours not listed, check before you go", "the fallback still says hours are not listed");
+  const lateReply = recommendReply({ picks: lateRanked.picks, count: 3, subject: "fun", areaLabel: "St. Petersburg", facets: ["datenight"], hoursFallback: lateRanked.hoursFallback });
+  ok(/list hours for the rest of tonight, so call ahead/.test(lateReply) && !/couldn't find/.test(lateReply) && !/Open now/.test(lateReply), lateReply);
+  ok(rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).hoursFallback === false, "no fallback while a verified place is open");
 }
 
 // ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
@@ -204,6 +214,7 @@ ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(rout
 ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
 ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
 ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
+ok(route.includes("closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback })"), "the reply hears when only unlisted places were left");
 ok(/const saidDayPart = \/\\b\(tonight\|today\)\\b\/i\.exec\(whole\)/.test(route) && /dayWindowStrict: Boolean\(saidDayPart\)/.test(route), "only a typed tonight makes verified hours a must");
 ok(route.includes('qs.toString()), { includePlannerHours: true })'), "Santa's searches carry verified hours on place cards");
 ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
