@@ -60,6 +60,7 @@ ${CHRISTMAS_LIGHTS_CSS}
 /* Page body */
 .xm-main{max-width:720px;margin:0 auto;padding:26px 16px 0}
 .xm-hero h1{margin:0 0 6px;font-size:26px;line-height:1.2;font-weight:700;color:var(--cream);letter-spacing:-.01em;text-wrap:balance;text-shadow:0 2px 10px rgba(30,0,6,.6)}
+.xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(44,6,16,.55);font-size:15px;line-height:1.45;color:var(--cream)}.xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--gold);color:#2C0610;font:700 13px/1 Georgia,serif}
 .xm-lede{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}
 .xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
 .xm-hero-actions{display:flex;align-items:center;gap:10px;margin-top:16px}.xm-ask{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);cursor:pointer;background:linear-gradient(180deg,#E0303F,#B01728);color:#fff;font-size:15px;font-weight:700;box-shadow:0 0 14px rgba(232,180,138,.2)}
@@ -263,6 +264,7 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-main">
         <div className="xm-hero" id="xm-hero" data-boo-clear="">
           <h1 id="xm-title">{chrome.title}</h1>
+          {chrome.resale ? <p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{chrome.resale}</span></p> : null}
           <SocialTopPicks picks={topPicks} />
           <p className="xm-lede">{chrome.lede}</p>
           <div className="xm-hero-actions">
