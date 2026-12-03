@@ -8,7 +8,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { eventOverviewCopy, providerEventStoryCopy } from '../lib/eventOverviewCopy.js';
+import * as eventOverview from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
 import { eventDatesLabel } from '../lib/eventOccurrences.js';
@@ -21,6 +21,7 @@ import * as eventTimeReal from '../lib/eventTime.js';
 import * as crownCampaign from '../lib/crownCampaign.js';
 import * as videoEmbed from '../lib/videoEmbed.js';
 import * as editorialStandardLib from '../lib/editorialStandard.js';
+const { providerEventStoryCopy } = eventOverview;
 let event, curated, photographs, social = [];
 let mapPicks, nearbyPicks;
 const reviewDir = process.argv.includes("--write-review") ? "public/design" : null;
@@ -52,7 +53,7 @@ function page(file) {
   websiteUrl:()=> 'https://www.universalorlando.com',websiteHost:()=> 'universalorlando.com',safeUrl:()=>null,SITE_URL:'https://www.gowayfind.com',
   eventPairings:async()=>Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),
   cachedEventPairings:async()=>({places:Array.from({length:6},(_,i)=>({id:'fixture-place-'+i,name:['A long nearby restaurant name that should wrap cleanly','Nearby coffee and breakfast','A nearby dinner spot'][i%3],lat:27.3+i*.01,lng:-82.5,cat:'Restaurant',wfScore:98,distMi:1.2})),unavailable:false}),pairingHref:()=>'/p/fixture',clockLabel:()=>null,
-  eventSocialPosts:()=>social,eventOverviewCopy,providerEventStoryCopy,
+  eventSocialPosts:()=>social,
   PLATFORM:{instagram:{label:"Instagram",color:"#E1306C"}},
   eventDetailTicketAction:()=>curated?.is_free?null:{kind:'affiliate',href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
   eventTicketCta:()=>curated?.is_free?null:{href:'/api/commerce/go?offer=test',label:'Get tickets ↗'},
@@ -63,6 +64,7 @@ function page(file) {
  const require=(spec)=>{
   if(spec==='react')return React;
   if(spec.includes('eventVisitFacts'))return eventVisitFacts;
+  if(spec.includes('eventOverviewCopy'))return eventOverview;
   if(/\blib\/videoEmbed(?:\.js)?$/.test(spec))return videoEmbed;
   if(spec.endsWith('lib/eventTime.js'))return eventTimeReal;
   if(spec.includes('placeRecommendationOrder'))return {orderPlaceRecommendations};
@@ -77,6 +79,7 @@ function page(file) {
   if(spec.includes('/EventStory') || spec.endsWith('./EventStory.js'))return {default:page('app/events/[city]/[slug]/EventStory.js')};
   if(spec.includes('/EventActions') || spec.endsWith('./EventActions.js'))return {default:page('app/events/[city]/[slug]/EventActions.js')};
   if(spec.includes('SaveEventButton'))return {default:page('app/florida-events/[slug]/SaveEventButton.js')};
+  if(spec.includes('SaveContentButton'))return {default:page('app/components/SaveContentButton.js')};
   if(spec.includes('ShareButton'))return {default:page('app/components/ShareButton.js')};
   if(spec.includes('PortraitAwareImg'))return {default:page('app/components/PortraitAwareImg.js')};
   if(spec.includes('EventPlacePhoto'))return {default:page('app/components/EventPlacePhoto.js')};

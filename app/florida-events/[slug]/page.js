@@ -4,7 +4,7 @@ import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFact
 import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
 import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/experienceDiscoveryHref.js";
 import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
-import { eventOverviewCopy } from "../../../lib/eventOverviewCopy.js";
+import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
@@ -89,7 +89,7 @@ export async function generateMetadata({ params }) {
   // Throws on a failed read. Do not catch — an outage is not "this event
   // has no metadata", and catching would hide the same soft-fail the hub
   // used to cache as a successful empty page.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
   if (!e) {
     // A finished event keeps its page (owner, 2026-11-25): see EndedEvent.js.
     const ended = await fetchEndedEventBySlug(params.slug);
@@ -114,10 +114,12 @@ export async function generateMetadata({ params }) {
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
+  const datedFacts = `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
   const desc = article?.description || (e.christmas_watchlist
     ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
-    : `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.${eventIsFree(e) ? " Free entry." : ""} ${e.card_hook || aiWhyGo || ""} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
+    : usesVerifiedEventFactsOnly(e) ? datedFacts
+      : `${datedFacts} ${e.card_hook || aiWhyGo || ""} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
   // THE SHARE CARD (v9, owner 2026-09-23: "everything on wayfind that is
   // sharable looks premium"). An event that has owned, consent-cleared
   // photography (lib/eventPhotos.js) now previews through the HERO ROUTE
@@ -252,7 +254,7 @@ async function endedEventPage(slug) {
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -650,6 +652,7 @@ export default async function CuratedEventPage({ params }) {
       <EventWhere
         venue={e.venue || e.event_name}
         address={where}
+        drivingDestination={e.driving_destination}
         directionsHref={dirs}
         website={site}
         lat={mapPoint ? mapPoint.lat : NaN}
@@ -671,12 +674,25 @@ export default async function CuratedEventPage({ params }) {
       >
       {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
       {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
-      {e.parking_tip ? (<><h2 style={S.h2}>Getting there</h2><p style={S.p}>{e.parking_tip}</p></>) : null}
+      {e.parking_tip ? (<>
+        <h2 style={S.h2}>Getting there</h2>
+        <p style={S.p}>{e.parking_tip}</p>
+        {e.parking_links?.map(({ label, url }) => {
+          const href = safeUrl(url);
+          return href ? <p key={href} style={S.p}><a style={S.link} href={href} target="_blank" rel="noopener noreferrer">{label}</a></p> : null;
+        })}
+      </>) : null}
       {e.fun_fact ? (<><h2 style={S.h2}>One thing worth knowing</h2><p style={S.p}>{e.fun_fact}</p></>) : null}
       {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
           to match the map pins). The editorial pairing sentence stays here as
           the outing note it always was. */}
-      {e.pairing ? (<><h2 style={S.h2}>Make it an outing</h2><p style={S.p}>{e.pairing}</p></>) : null}
+      {e.pairing ? (<>
+        <h2 style={S.h2}>Make it an outing</h2>
+        <p style={S.p}>
+          {e.pairing}
+          {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
+        </p>
+      </>) : null}
 
       {seriesHubFor(e) ? (
         <p style={S.p}>

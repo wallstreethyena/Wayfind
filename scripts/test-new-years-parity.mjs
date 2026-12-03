@@ -10,7 +10,11 @@
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
+import { loadComponent } from "./lib/jsxLoad.mjs";
+import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
 import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
@@ -98,6 +102,7 @@ ok(!matchesNyeWhen({ name: "Midnight Countdown", time: "00:00", daypart: "late" 
 
 const coastalListings = [
   ["sarasota-pineapple-drop-2026", "13:00", "day", "2026-12-31T13:00:00-05:00", "2027-01-01T01:00:00-05:00"],
+  ["bradenton-alive-nye-2026", "20:00", "evening", "2026-12-31T20:00:00-05:00", "2027-01-01T00:30:00-05:00"],
   ["panama-city-beach-ball-drop-2026", "16:00", "day", "2026-12-31T16:00:00-06:00", "2027-01-01"],
   ["baytowne-countdown-2026", "18:00", "evening", "2026-12-31T18:00:00-06:00", "2027-01-01T01:00:00-06:00"],
 ];
@@ -114,6 +119,10 @@ const baytowne = fallbackRows.find((r) => r.id === "baytowne-countdown-2026");
 ok(baytowne?.price?.kind === "free" && baytowne.family && /8 p\.m\. and midnight Central/.test(baytowne.pitch)
   && /guests 20 and younger need a legal guardian/.test(baytowne.pitch),
   "Baytowne shows free entry, two fireworks times and the after-10 guardian rule while staying family eligible");
+const bradenton = fallbackRows.find((r) => r.id === "bradenton-alive-nye-2026");
+ok(bradenton?.pitch.includes("8 p.m. to 12:30 a.m. Eastern") && bradenton.pitch.includes("midnight ball drop at Third Avenue West and Old Main Street")
+  && bradenton.pitch.includes("City Centre Parking Garage closes to drivers and pedestrians shortly before and during the fireworks"),
+  "Bradenton keeps the advertised hours and shows the city's ball drop location and firework access restriction");
 
 const storedPcb = {
   ...curatedPier, event_id: "curated-pcb", slug: "new-years-eve-beach-ball-drop-2026",
@@ -223,21 +232,96 @@ ok(/for \(const key of URL_KEYS\) next\.delete\(key\)/.test(browse) && !/next\.s
 
 // 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
 // up and the design still does not look like the christmas page").
-ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub) && /className="xm-goto" href="\/">Go to Wayfind/.test(hub), "the hub wears the Christmas page's top bar and compact opening");
+const xmTickets = read("app/components/ChristmasTickets.js");
+const halloween = read("app/components/BoHalloweenHaunt.js");
+for (const [name, source] of [["New Year's Eve", hub], ["Christmas", xmTickets], ["Halloween", halloween]]) {
+  ok(/import\s+StatewideHolidayHeader[,\s]/.test(source)
+    && [...source.matchAll(/<StatewideHolidayHeader\b/g)].length === 1,
+    name + " renders the same statewide header once");
+}
+ok(!/className=["'][^"']*\b(?:xm-topbar|wf-wordmark|xm-goto)\b/.test(hub),
+  "the New Year's route never recreates the statewide header markup");
+const nyeShell = hub + read("app/new-years-in-florida/theme.module.css") + read("app/new-years-in-florida/experience.module.css");
+const headerClass = /\.(?:xm-topbar|xm-topin|wf-topbar(?:-row)?|wf-wordmark(?:-text)?|xm-goto)(?![\w-])/;
+const headerSpacing = /(?:^|;)\s*(?:padding[\w-]*|margin[\w-]*|inset[\w-]*|top|transform|translate)\s*:/;
+ok(![...nyeShell.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selector, declarations]) => (
+  headerClass.test(selector) && headerSpacing.test(declarations)
+)), "the statewide component owns the header spacing across routes");
+ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub), "the hub uses the shared statewide styles and compact opening");
 ok(/<TopPicks picks=\{rows\} surface=\{NYE_SURFACE\} labelId="nye-ticket-heading"/.test(hub), "the top picks row is the Christmas row, measured as the New Year's page, at the id Santa links to");
 ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /Wayfind is a guide, not the ticket seller/.test(hub), "the hub has its fireworks doodles and the resale note, and no light string (owner: remove the lights at the top)");
 ok(/<NewYearsFilter [^>]*types=\{FILTERS\}/.test(browse) && /role="toolbar"/.test(browse) && !/aria-label="Filter by type"/.test(browse) && !/<select/.test(browse), "type, order and area live in one Filters sheet, so the row above the cards is Filters, Map and the count");
 const holidayCss = read("lib/holidayTopPicks.js");
-const xmTickets = read("app/components/ChristmasTickets.js");
 ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
+
+{
+  const browser = await launchRequiredChromium();
+  const results = [];
+  try {
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    const entry = fileURLToPath(new URL("../app/components/StatewideHolidayHeader.js", import.meta.url));
+    const { default: Header, STATEWIDE_HOLIDAY_HEADER_CSS: headerCss } = await loadComponent(entry, root);
+    const decoration = React.createElement("div", { "data-decoration-probe": "", style: { height: 48 } });
+    const headers = [undefined, decoration].map((decoration) => renderToStaticMarkup(React.createElement(Header, { decoration })));
+    const page = await browser.newPage();
+    for (const width of [320, 390, 768, 1512]) {
+      await page.setViewportSize({ width, height: 844 });
+      const measured = [];
+      for (const html of headers) {
+        // Generic Wayfind top-bar styles may appear after the holiday styles.
+        await page.setContent(`<!doctype html><style>body{margin:0;font:16px Arial,sans-serif}
+          ${headerCss}
+          .wf-topbar{padding-top:0}
+        </style>${html}`);
+        measured.push(await page.evaluate(() => {
+          const wordmark = document.querySelector('.xm-topbar a[aria-label="Wayfind home"] .wf-wordmark-text');
+          const action = document.querySelector(".xm-topbar .xm-goto");
+          const measure = (element) => {
+            const { top, left, right, width, height } = element.getBoundingClientRect();
+            return { top, left, right, width, height, centerY: top + height / 2 };
+          };
+          return {
+            width: innerWidth,
+            logo: wordmark && measure(wordmark),
+            action: action && measure(action),
+            decorationHeight: document.querySelector("[data-decoration-probe]")?.getBoundingClientRect().height || 0,
+            homeLinks: [wordmark?.closest("a"), action].map((link) => link?.getAttribute("href")),
+          };
+        }));
+      }
+      results.push({ requestedWidth: width, measured });
+    }
+  } finally {
+    await browser.close();
+  }
+  for (const { requestedWidth, measured: [plain, decorated] } of results) {
+    const { width, logo, action, homeLinks } = plain;
+    ok(width === requestedWidth && logo?.width > 0 && logo.height > 0 && action?.width > 0 && action.height > 0,
+      `statewide logo and navigation render at ${requestedWidth}px`);
+    ok(logo.top >= 52 && action.top >= 52 && Math.abs(logo.centerY - action.centerY) <= 1,
+      `logo and action share a horizontal axis below a 52px minimum top inset at ${width}px (logo: ${logo.top}px, action: ${action.top}px)`);
+    ok(plain.decorationHeight === 0 && decorated.decorationHeight === 48
+      && width === decorated.width && logo.top === decorated.logo?.top && logo.left === decorated.logo?.left
+      && action.top === decorated.action?.top && action.left === decorated.action?.left,
+      `the statewide header keeps its position with and without decorations at ${width}px`);
+    ok(logo.left >= 16 && logo.right <= action.left && action.right <= width - 16
+      && homeLinks.every((href) => href === "/"),
+      `the header links fit in their gutters and both lead home at ${width}px (logo: ${logo.left}–${logo.right}px, action: ${action.left}–${action.right}px, links: ${homeLinks.join(", ")})`);
+  }
+}
 
 // 8. Black sky with real fireworks, champagne and the new year's number (owner
 // 2026-12-02: "i need the background to be black and have fireworks ...
 // champagne fireworks and give it new years vibe like 2027").
 const backdrop = read("lib/newYearsBackdrop.js");
 const fireworks = read("app/components/NewYearsFireworks.js");
-ok(/<NewYearsFireworks \/>/.test(hub) && /\.nye-fireworks\{position:fixed;[^}]*pointer-events:none/.test(hub), "the hub draws live fireworks behind everything, never in the way of a tap");
-ok(/prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/.test(fireworks) && /document\.hidden\) stop\(\)/.test(fireworks) && /MAX_SPARKS/.test(fireworks), "the fireworks respect reduced motion, stop in a hidden tab and cap their sparks");
+const fireworksLayer = nyeShell.match(/\.nye-fireworks\)?\s*\{([^}]*)\}/)?.[1] || "";
+ok(/<NewYearsFireworks\s*\/>/.test(hub) && /position:\s*absolute/.test(fireworksLayer) && /pointer-events:\s*none/.test(fireworksLayer),
+  "the hub confines live fireworks to a decorative layer that lets taps through");
+const showDuration = Number(fireworks.match(/\bSHOW_DURATION\s*=\s*(\d+(?:\.\d+)?)/)?.[1]);
+ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.test(fireworks)
+  && /cancelAnimationFrame\(/.test(fireworks) && showDuration > 0 && showDuration <= 5,
+  "the fireworks respect reduced motion, stop in a hidden tab and run for at most five seconds");
 ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
 ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
 ok(/main\[data-nye-hub\] \.xm-card\{flex-direction:row;counter-increment:nye-rank;border:1\.5px solid #D9AE5F/.test(hub) && /\.xm-photo::before\{content:counter\(nye-rank\)/.test(hub) && /\.xm-actions>button\{min-height:46px;border:1\.5px solid #D9AE5F/.test(hub), "cards follow the reference: photo on the left with its rank, gold outlined pills and buttons on deep navy");

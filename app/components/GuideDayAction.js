@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { track } from "../../lib/track.js";
+import { activationContext } from "../../lib/browserAnalytics.js";
 import { emitCommerce, sanitizeClientClickId } from "../../lib/commerce.js";
 import { mintClickId, withClickId, isEarningGoHref } from "../../lib/hubConversion.js";
 import { GuideCommissionLine } from "./GuideCommissionLine";
@@ -15,7 +16,8 @@ export default function GuideDayAction({ action, slug, region }) {
   const [hydratedId, setHydratedId] = useState(null);
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const earningGo = action?.monetized && isEarningGoHref(action.href);
+  const monetized = !!action?.monetized && action.kind !== "official";
+  const earningGo = monetized && isEarningGoHref(action.href);
   useEffect(() => {
     clickId.current = mintClickId();
     impressed.current = false;
@@ -54,8 +56,8 @@ export default function GuideDayAction({ action, slug, region }) {
         const io = new IntersectionObserver((entries) => {
           if (!entries.some((entry) => entry.intersectionRatio >= .5) || impressed.current) return;
           impressed.current = true;
-          try { track("guide_cta_impression", { slug, region, cta_kind: action.kind, exact: !!action.exact, monetized: !!action.monetized, placement }); } catch {}
-          if (action.monetized) { try { emitCommerce("commerce_impression", commerceProps(placement)); } catch {} }
+          try { track("guide_cta_impression", { slug, region, cta_kind: action.kind, exact: !!action.exact, monetized, placement }); } catch {}
+          if (monetized) { try { emitCommerce("commerce_impression", commerceProps(placement)); } catch {} }
           io.disconnect();
         }, { threshold: .5 });
         io.observe(node);
@@ -79,6 +81,7 @@ export default function GuideDayAction({ action, slug, region }) {
       category: action.kind || null,
       placement,
       click_id: activationId,
+      cta_kind: action.kind, monetized,
     };
   }
   const href = action.href;
@@ -86,7 +89,7 @@ export default function GuideDayAction({ action, slug, region }) {
     ? earningGo ? { rel: "noreferrer sponsored" } : { target: "_blank", rel: "noreferrer sponsored" }
     : action.kind === "directions" ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const anchor = (placement, ref) => <a ref={ref} className={styles.link} href={href}
-    {...attributes} data-commerce-owner={action.monetized ? "GuideDayAction" : undefined}
+    {...attributes} data-commerce-owner={monetized ? "GuideDayAction" : undefined}
     data-guide-conversion={placement} data-guide-action-kind={action.kind}
     onClick={(event) => {
       const now = Date.now();
@@ -107,18 +110,19 @@ export default function GuideDayAction({ action, slug, region }) {
         anchor.removeAttribute("data-wf-click-id");
         anchor.setAttribute("href", withClickId(href, activationId));
       }
-      try { track("guide_cta_clicked", { slug, region, cta_kind: action.kind, monetized: !!action.monetized, exact: !!action.exact, place: action.place || null, placement, click_id: activationId }); } catch {}
-      if (action.monetized) { try { emitCommerce("commerce_cta_clicked", commerceProps(placement, activationId)); } catch {} }
+      const context = activationContext(window, activationId);
+      try { track("guide_cta_clicked", { ...context, slug, region, cta_kind: action.kind, monetized, exact: !!action.exact, place: action.place || null, placement, click_id: activationId }); } catch {}
+      if (monetized) { try { emitCommerce("commerce_cta_clicked", { ...commerceProps(placement, activationId), ...context }); } catch {} }
     }}
   >{action.label}{action.sponsored ? " ↗" : null}</a>;
   return <div ref={hero} className={styles.hero} data-guide-primary-action>
     {anchor("hero", heroAnchor)}
-    {action.sponsored && action.monetized ? <GuideCommissionLine /> : null}
+    {action.sponsored && monetized ? <GuideCommissionLine /> : null}
     {visible && !dismissed ? (
       <aside className={styles.sticky} aria-label="Guide action">
         <div className={styles.stickyMain}>
           {anchor("sticky", stickyAnchor)}
-          {action.sponsored && action.monetized ? <p className={styles.disclosure}>Wayfind may earn a commission.</p> : null}
+          {action.sponsored && monetized ? <p className={styles.disclosure}>Wayfind may earn a commission.</p> : null}
         </div>
         <button type="button" className={styles.close} onClick={() => setDismissed(true)} aria-label="Hide guide action">×</button>
       </aside>

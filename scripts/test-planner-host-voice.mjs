@@ -63,9 +63,9 @@ const openAiReply = (content) => () => Response.json({ choices: [{ message: { co
 
 const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
 let ipN = 0;
-async function post(body) {
+async function post(body, targetRoute = route) {
   ipN += 1; // fresh IP per call so the per-IP limiter never decides a test
-  const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", {
+  const res = await targetRoute.POST(new Request("https://www.gowayfind.com/api/planner", {
     method: "POST",
     headers: { "content-type": "application/json", origin: "https://www.gowayfind.com", "x-forwarded-for": `203.0.113.${ipN}` },
     body: JSON.stringify(body),
@@ -254,31 +254,93 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   ok(r.json.mode !== "clarify", `with the earlier "Tampa" turn the host remembers the city and does not ask again (got ${r.json.mode})`);
 }
 
-// A complex plan uses medium reasoning and only accepted data reaches chat.
+// A weekday museum shop and a restaurant without hours cannot establish
+// activity slots. Exercise the real route after the normal tonight → tomorrow handoff.
 {
-  resetCalls();
-  net.openaiReply = () => {
-    const { CANDIDATES, plannedDays } = JSON.parse(net.openai.at(-1).messages[1].content);
-    const used = new Set();
-    const days = plannedDays.map((date) => {
-      const candidate = CANDIDATES.find((entry) => entry.validDays.includes(date) && !used.has(entry.id));
-      if (!candidate) return { date, stops: [] };
-      used.add(candidate.id);
-      return { date, stops: [{ id: candidate.id }] };
-    });
-    return openAiReply(JSON.stringify({ title: "Invented Title", reply: "Go to Outside Catalog Grill", days }))();
-  };
-  const r = await post({ message: "Plan 2 days in Tampa with Christmas lights and food", voice: "santa" });
-  ok(r.json.source === "openai" && r.json.mode === "propose_trip" && net.openai.length === 1
-    && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
-    "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
-  ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
-    "the model cannot describe an unsupported stop or show an invented title in the finished plan");
-  const [system, user] = net.openai[0]?.messages || [];
-  const prompt = user ? JSON.parse(user.content) : {};
-  ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
-    && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
-  "the existing model receives catalog evidence within its prompt budget");
+  const dir = mkdtempSync(path.join(tmpdir(), "wf-parrish-activity-"));
+  const fixture = path.join(dir, "places.json");
+  const sourceOverrides = new Map([
+    [path.join(REPO, "app/api/search/route.js"), `import { readFileSync } from "node:fs";
+      export function GET() { return Response.json({ places: JSON.parse(readFileSync(${JSON.stringify(fixture)}, "utf8")) }); }`],
+    [path.join(REPO, "lib/plannerLocalInventory.js"), `export const getFirstPartyAtlasPlaces = () => [];
+      export const getPublishedChristmasResearchRows = () => []; export const inferFloridaCityFromAddress = () => null;`],
+    [path.join(REPO, "app/api/christmas/browse/route.js"), "export const GET = () => Response.json({ cards: [] });"],
+  ]);
+  const clock = Date.now;
+  try {
+    Date.now = () => Date.parse("2026-12-04T02:00:00Z"); // Thursday evening in Parrish.
+    const isolatedRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, { sourceOverrides });
+    const location = { city: "Parrish", lat: 27.586, lng: -82.425, businessStatus: "OPERATIONAL" };
+    const ownedHours = {
+      periods: [{ open: { day: 5, hour: 12, minute: 0 }, close: { day: 5, hour: 16, minute: 0 } }],
+      source: "editorial_curated", timezone: "America/New_York", verifiedAt: "2026-12-03T15:00:00Z",
+    };
+    const unknown = { ...location, id: "unknown-hours-cafe", name: "Unknown Hours Cafe", category: "restaurant" };
+    const shop = { ...location, id: "ChIJ______8sw4gRMudh58gsGMU", name: "Florida Railroad Museum", category: "museum", ownedHours };
+    const tour = { ...location, id: "boat-tour-office", name: "Boat Tour Office", primaryType: "boat_tour_agency", ownedHours };
+    const show = { ...location, id: "evening-theater", name: "Evening Theater", primaryType: "performing_arts_theater", ownedHours };
+    const unverified = [unknown, shop, tour, show];
+    const valid = { ...location, id: "verified-hours-gallery", name: "Verified Hours Gallery", category: "museum", ownedHours };
+    writeFileSync(fixture, JSON.stringify(unverified));
+    const tonight = await post({ voice: "santa", message: "What can we do tonight in Parrish?" }, isolatedRoute);
+    const tomorrow = () => post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
+      conversationHistory: [{ role: "assistant", text: tonight.json.reply }] }, isolatedRoute);
+    const empty = await tomorrow();
+    ok(empty.status === 200 && empty.json.mode === "empty_inventory" && !empty.json.proposedPlan
+      && /couldn.t verify any visit times near Parrish/i.test(empty.json.reply),
+      "tomorrow in Parrish offers no timed itinerary for a shop-only museum, tour office, theater without a showtime, or cafe without hours");
+    writeFileSync(fixture, JSON.stringify([...unverified, valid]));
+    for (const gate of ["shut", "open"]) {
+      process.env.WAYFIND_GATE = gate;
+      resetCalls();
+      net.openaiReply = openAiReply(JSON.stringify({ title: "Museum tour", reply: "Visit the Florida Railroad Museum",
+        days: [{ date: "2026-12-04", stops: [{ id: shop.id, slotLabel: "10:00 AM" }, { id: valid.id, slotLabel: "7:00 AM" }] }] }));
+      const checked = await tomorrow();
+      const days = checked.json.proposedPlan?.days || [];
+      const stops = days.flatMap(day => day.stops);
+      ok(checked.status === 200 && checked.json.mode === "propose_trip" && days.length === 1 && days[0].date === "2026-12-04"
+        && checked.json.source === (gate === "open" ? "openai" : "deterministic") && net.openai.length === (gate === "open" ? 1 : 0)
+        && stops.length === 1 && stops[0].id === valid.id && /^(?:12|[1-3]):[0-5]\d PM$/.test(stops[0].slotLabel)
+        && unverified.every(place => !checked.json.reply.includes(place.name)),
+        `tomorrow with the model gate ${gate} schedules only the verified gallery during its listed Friday hours (got ${checked.json.mode}/${checked.json.source}: ${JSON.stringify(stops.map(({ id, slotLabel }) => [id, slotLabel]))})`);
+    }
+
+    // Give the multi-day model contract a verified option on each date.
+    const tampa = { city: "Tampa", lat: 27.95, lng: -82.46, businessStatus: "OPERATIONAL" };
+    const saturday = { ...ownedHours, periods: [{ open: { day: 6, hour: 11, minute: 0 }, close: { day: 6, hour: 18, minute: 0 } }] };
+    writeFileSync(fixture, JSON.stringify([
+      { ...tampa, id: "holiday-gallery", name: "Christmas Lights Gallery", category: "museum", ownedHours,
+        experienceProfile: { category: "arts", subcategory: "gallery", facets: ["christmas"] } },
+      { ...tampa, id: "holiday-cafe", name: "Holiday Cafe", category: "restaurant", ownedHours: saturday },
+    ]));
+    resetCalls();
+    net.openaiReply = () => {
+      const { CANDIDATES, plannedDays } = JSON.parse(net.openai.at(-1).messages[1].content);
+      const used = new Set();
+      const days = plannedDays.map((date) => {
+        const candidate = CANDIDATES.find((entry) => entry.validDays.includes(date) && !used.has(entry.id));
+        if (!candidate) return { date, stops: [] };
+        used.add(candidate.id);
+        return { date, stops: [{ id: candidate.id }] };
+      });
+      return openAiReply(JSON.stringify({ title: "Invented Title", reply: "Go to Outside Catalog Grill", days }))();
+    };
+    const r = await post({ message: "Plan December 4 to 5 in Tampa with Christmas lights and food", voice: "santa" }, isolatedRoute);
+    ok(r.json.source === "openai" && r.json.mode === "propose_trip" && net.openai.length === 1
+      && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
+      "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
+    ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
+      "the model cannot describe an unsupported stop or show an invented title in the finished plan");
+    const [system, user] = net.openai[0]?.messages || [];
+    const prompt = user ? JSON.parse(user.content) : {};
+    ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
+      && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
+    "the existing model receives catalog evidence within its prompt budget");
+  } finally {
+    process.env.WAYFIND_GATE = "open";
+    Date.now = clock;
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // 7. Known city, no dates phrase that asks for dates -> clarifyDates line, no provider call.
@@ -320,11 +382,23 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         place("seed-seed", "Atlas Example Grill", "A waterfront setting"),
         place("roof-match", "Terrace Test Grill", "A rooftop restaurant with a cozy room"),
         place("water-match", "Bay Test Grill", "A waterfront restaurant with a relaxed room"),
+        place("live-dining", "Evening Test Grill", "Live music with dinner"),
+        {
+          ...place("live-bar", "Concert Test Bar", "Live music every evening"),
+          google_types: ["bar"], primary_type: "bar", category: "nightlife", signals: { rating: 5, reviews: 800 },
+        },
       ],
       events: [event("free-test-event", "Free Family Test Event", true), event("paid-test-event", "Paid Family Test Event", false)],
     }));
     const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" });
     ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
+    const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" });
+    ok(liveDining.json.mode === "recommend" && liveDining.json.ask?.subject === "food"
+      && liveDining.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
+    "a live music restaurant request preserves the category and the vibe");
+    const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" });
+    ok(liveMuseum.json.mode === "recommend" && liveMuseum.json.ask?.subject === "museums"
+      && liveMuseum.json.picks?.length === 0, "a museum request with no music matches does not suggest restaurants or bars");
     const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } });
     ok(similar.json.mode === "recommend" && similar.json.picks?.[0]?.id === "water-match", "a similar request excludes the seed and prioritizes a shared vibe");
     const events = await post({ message: "Give me two free family events in Tampa tomorrow" });

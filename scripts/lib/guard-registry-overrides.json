@@ -976,6 +976,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-measurement-v2.mjs": {
+  "protects": "WAY-9 guide and event save requests retain their identity through the persistence result. Map searches and directions remain distinct. A monetized guide tap shares one activation ID with its commerce event, while official planning links stay outside commerce.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Counting failed saves as conversions, or counting an official link or a repeated tap as a paid referral, would misstate engagement and partner traffic in the guide pilot."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/check-earning-integrations.mjs": {
   "protects": "Verified CJ affiliate offers use the correct website PID and creative through the real server handoff, with no untracked fallback or wrong-market link.",
   "blastRadius": {

@@ -43,6 +43,6 @@ export default function EventVenueMapLoader(props) {
   }, [visible, mapController]);
   return <div ref={host}>
     {visible && timedOut && !mapController ? <MapPreviewUnavailable name={props.venue && props.venue.name} /> : (visible ? <EventVenueMap {...props} picks={mapPicks} onMapReady={(controller) => { setMapController(controller); setTimedOut(false); }} /> : <VenueMapLoading />)}
-    {props.showDrivingRoute !== false ? <EventDrivingRoute venue={props.venue} directionsHref={props.directionsHref} mapController={mapController} /> : null}
+    {props.showDrivingRoute !== false ? <EventDrivingRoute venue={props.venue?.drivingDestination || props.venue} directionsHref={props.directionsHref} mapController={mapController} /> : null}
   </div>;
 }

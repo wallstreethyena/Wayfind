@@ -2,158 +2,265 @@
 
 import { useEffect, useRef } from "react";
 
-// Real fireworks behind the New Year's page (owner 2026-12-02: "i need the
-// background to be black and have fireworks in the background like the
-// christmas page has presents and christmas tree ... champagne fireworks").
-// One canvas, fixed behind the content: a rocket climbs with a short trail and
-// opens into gold, champagne and white gold sparks that fall and fade.
-// Shells open toward the sides and the top so the text in the middle stays
-// clean. It draws nothing for visitors who ask for reduced motion (the page's
-// still bursts show instead), stops while the tab is hidden, caps the pixel
-// ratio and the spark count, and launches fewer shells on a phone.
-const PALETTE = [
-  [255, 214, 128], // gold
-  [255, 236, 196], // champagne
-  [255, 248, 236], // white gold
-  [233, 194, 122], // old gold
-  [255, 226, 160], // pale gold
-];
-const MAX_SPARKS = 900;
+const TAU = 2 * Math.PI;
+const SHOW_DURATION = 4.7;
+const MOBILE_WIDTH = 640;
+const CHAMPAGNE = "#ffe0a1";
+const WHITE_GOLD = "#fff4d2";
+const HONEY = "#f4a950";
+const ROSE = "#ed9fb0";
+const LILAC = "#c1b5ff";
 
-function rand(a, b) { return a + Math.random() * (b - a); }
+// Every launch opens beside the year emblem. On phones the shells move closer
+// to the edges, leaving the middle of the smaller sky clear.
+const SHOW = [
+  { time: 0.08, climb: 0.69, x: 0.18, mobileX: 0.08, y: 0.36, drift: -0.035, type: "peony", colors: [CHAMPAGNE, WHITE_GOLD, ROSE] },
+  { time: 0.46, climb: 0.84, x: 0.83, mobileX: 0.93, y: 0.27, drift: 0.04, type: "willow", colors: [HONEY, CHAMPAGNE, WHITE_GOLD] },
+  { time: 1.54, climb: 0.63, x: 0.11, mobileX: 0.10, y: 0.24, drift: -0.045, type: "ring", colors: [LILAC, WHITE_GOLD, CHAMPAGNE] },
+  { time: 1.94, climb: 0.70, x: 0.91, y: 0.44, drift: 0.024, size: 0.78, type: "peony", colors: [ROSE, CHAMPAGNE, WHITE_GOLD] },
+];
+
+const LAYERS = {
+  peony: [
+    { count: 72, speed: [138, 230], life: [1.14, 1.90], drag: 0.57, fall: 66, tail: 0.20, size: 1.46 },
+    { count: 36, speed: [56, 155], life: [0.70, 1.44], drag: 0.70, fall: 92, tail: 0.08, size: 0.82 },
+  ],
+  willow: [
+    { count: 64, speed: [116, 182], life: [1.60, 2.72], drag: 0.70, fall: 70, tail: 0.32, size: 1.35 },
+    { count: 42, speed: [52, 143], life: [1.20, 2.35], drag: 0.88, fall: 86, tail: 0.16, size: 0.82 },
+  ],
+  ring: [
+    { count: 52, speed: [148, 161], life: [0.98, 1.60], drag: 0.50, fall: 56, tail: 0.10, size: 1.24 },
+    { count: 22, speed: [49, 129], life: [0.54, 1.42], drag: 0.75, fall: 90, tail: 0.07, size: 0.72 },
+  ],
+};
+
+function range(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function makeShell(cue) {
+  const rotation = range(0, TAU);
+  const sparks = LAYERS[cue.type].flatMap((layer, index) => (
+    Array.from({ length: layer.count }, (_, i) => {
+      const angle = rotation + TAU * (i + range(-0.34, 0.34)) / layer.count;
+      const speed = range(...layer.speed);
+      return {
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed * (cue.type === "ring" ? 0.74 : 1),
+        life: range(...layer.life),
+        delay: index === 0 ? 0 : range(0.03, 0.14),
+        drag: layer.drag,
+        fall: layer.fall,
+        tail: layer.tail * range(0.66, 1.18),
+        size: layer.size * range(0.68, 1.35),
+        color: cue.colors[index === 0 && i % 4 ? 0 : 1 + (i % 2)],
+        phase: range(0, TAU),
+        shimmer: range(10, 23),
+        glow: index === 0 && i % 7 === 0,
+      };
+    })
+  ));
+  const cinders = Array.from({ length: 12 }, () => ({
+    delay: range(0.07, 0.27),
+    drift: range(-38, 38),
+    size: range(0.65, 1.55),
+  }));
+  return { ...cue, sparks, cinders };
+}
+
+function glowSprite() {
+  const sprite = document.createElement("canvas");
+  sprite.width = 64;
+  sprite.height = 64;
+  const ctx = sprite.getContext("2d");
+  if (!ctx) return null;
+  const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glow.addColorStop(0, "rgba(255, 224, 158, .95)");
+  glow.addColorStop(0.16, "rgba(255, 192, 108, .60)");
+  glow.addColorStop(0.48, "rgba(255, 156, 86, .17)");
+  glow.addColorStop(1, "rgba(255, 139, 80, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 64, 64);
+  return sprite;
+}
+
+function paintGlow(ctx, sprite, x, y, size, alpha) {
+  if (!sprite) return;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+}
+
+function paintStroke(ctx, x1, y1, x2, y2, color, width, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function cometPosition(shell, age, x, y, width, bottom) {
+  const progress = Math.min(1, Math.max(0, age / shell.climb));
+  const remaining = 1 - progress;
+  return {
+    x: x + width * shell.drift * remaining * remaining,
+    y: y + (bottom - y) * Math.pow(remaining, 1.65),
+  };
+}
+
+function paintComet(ctx, sprite, shell, age, x, y, width, bottom, scale) {
+  const tip = cometPosition(shell, age, x, y, width, bottom);
+  const shoulder = cometPosition(shell, age - 0.075, x, y, width, bottom);
+  const tail = cometPosition(shell, age - 0.22, x, y, width, bottom);
+  const opacity = Math.min(1, Math.max(0, (shell.climb + 0.18 - age) / 0.18), age / 0.09);
+  paintStroke(ctx, tail.x, tail.y, shoulder.x, shoulder.y, HONEY, 2.4 * scale, 0.33 * opacity);
+  paintStroke(ctx, shoulder.x, shoulder.y, tip.x, tip.y, CHAMPAGNE, 1.35 * scale, 0.9 * opacity);
+
+  ctx.fillStyle = CHAMPAGNE;
+  for (const cinder of shell.cinders) {
+    const earlier = age - cinder.delay;
+    if (earlier < 0) continue;
+    const point = cometPosition(shell, earlier, x, y, width, bottom);
+    ctx.globalAlpha = (0.65 - cinder.delay) * opacity;
+    ctx.fillRect(point.x + cinder.drift * cinder.delay, point.y + 25 * cinder.delay, cinder.size, cinder.size);
+  }
+
+  paintGlow(ctx, sprite, tip.x, tip.y, 18 * scale, 0.8 * opacity);
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = WHITE_GOLD;
+  ctx.fillRect(tip.x - scale, tip.y - scale, scale * 2, scale * 2);
+}
+
+function sparkDistance(age, drag) {
+  // Drag pulls the sparks inward as gravity bends the trails down.
+  return age / (1 + drag * age);
+}
+
+function paintBurst(ctx, sprite, shell, time, x, y, scale, step) {
+  // Soft local bloom, with a gradual falloff and no full-canvas flash.
+  if (time < 0.46) {
+    const bloom = Math.min(time / 0.06, 1) * (1 - time / 0.46) ** 2;
+    paintGlow(ctx, sprite, x, y, (70 + 110 * time) * scale, 0.62 * bloom);
+  }
+
+  for (let i = 0; i < shell.sparks.length; i += step) {
+    const spark = shell.sparks[i];
+    const age = time - spark.delay;
+    if (age <= 0 || age >= spark.life) continue;
+    const fade = (1 - age / spark.life) ** 1.24 * Math.min(age / 0.045, 1);
+    const shimmer = 0.82 + 0.18 * Math.sin(spark.phase + age * spark.shimmer);
+    const opacity = Math.min(1, fade * shimmer * 1.24);
+    const traveled = sparkDistance(age, spark.drag);
+    const trailAge = Math.max(0, age - spark.tail);
+    const trailTraveled = sparkDistance(trailAge, spark.drag);
+    const sx = x + spark.vx * traveled * scale;
+    const sy = y + (spark.vy * traveled + spark.fall * age * age / 2) * scale;
+    const tx = x + spark.vx * trailTraveled * scale;
+    const ty = y + (spark.vy * trailTraveled + spark.fall * trailAge * trailAge / 2) * scale;
+    const size = spark.size * scale;
+
+    paintStroke(ctx, tx, ty, sx, sy, spark.color, Math.max(0.55, size * 0.8), opacity * 0.5);
+    paintStroke(ctx, sx * 0.68 + tx * 0.32, sy * 0.68 + ty * 0.32, sx, sy, spark.color, Math.max(0.72, size), opacity * 0.88);
+    if (spark.glow) paintGlow(ctx, sprite, sx, sy, 12 * scale, opacity * 0.83);
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = age < 0.65 && spark.glow ? WHITE_GOLD : spark.color;
+    ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
+  }
+}
 
 export default function NewYearsFireworks({ className = "nye-fireworks" }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || typeof window === "undefined") return undefined;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas?.getContext("2d");
     if (!ctx) return undefined;
 
-    let w = 0, h = 0, raf = 0, last = 0, nextLaunch = 0, running = false;
-    const rockets = [];
-    const sparks = [];
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let elapsed = 0;
+    let lastFrame = null;
+    let frameId = null;
+    let sprite;
+    let shells;
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
+    const clear = () => ctx.clearRect(0, 0, width, height);
 
-    const phone = () => w < 640;
+    function canPlay() {
+      return elapsed < SHOW_DURATION && !motion.matches && !document.hidden && width > 0 && height > 0;
+    }
 
-    // Shells open in the side bands or high in the sky, rarely mid page.
-    const launch = () => {
-      const r = Math.random();
-      const x = r < 0.42 ? w * rand(0.04, 0.26) : r < 0.84 ? w * rand(0.74, 0.96) : w * rand(0.34, 0.66);
-      const apex = h * (r >= 0.84 ? rand(0.06, 0.16) : rand(0.1, 0.38));
-      const g = 520;
-      const vy = -Math.sqrt(2 * g * Math.max(80, h + 10 - apex));
-      rockets.push({ x, y: h + 10, px: x, py: h + 10, vx: rand(-18, 18), vy, g, color: PALETTE[(Math.random() * PALETTE.length) | 0] });
-    };
+    function frame(now) {
+      frameId = null;
+      if (!canPlay()) return;
+      if (lastFrame !== null) elapsed += (now - lastFrame) / 1000;
+      lastFrame = now;
+      clear();
+      if (elapsed >= SHOW_DURATION) return;
 
-    const burst = (x, y, color) => {
-      const willow = Math.random() < 0.3; // a long falling gold shell, like champagne pouring
-      const scale = Math.min(1.25, Math.max(0.65, Math.min(w, h) / 820));
-      const n = Math.round((phone() ? 46 : 74) * (willow ? 0.85 : 1));
-      const base = willow ? [255, 214, 140] : color;
-      const accent = PALETTE[(Math.random() * PALETTE.length) | 0];
-      for (let i = 0; i < n && sparks.length < MAX_SPARKS; i += 1) {
-        const a = (i / n) * Math.PI * 2 + rand(-0.06, 0.06);
-        const sp = (willow ? rand(70, 150) : rand(110, 250)) * scale;
-        const c = Math.random() < 0.22 ? accent : base;
-        sparks.push({
-          x, y, px: x, py: y,
-          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          age: 0, life: willow ? rand(2.2, 3.1) : rand(1.2, 2),
-          g: willow ? 70 : 95, drag: willow ? 0.55 : 0.32,
-          c, glitter: Math.random() < (willow ? 0.5 : 0.18), w: willow ? 1.3 : 1.7,
-        });
+      const compact = width <= MOBILE_WIDTH;
+      const scale = Math.max(0.56, Math.min(1.32, Math.min(width, height) / 425));
+      for (const shell of shells) {
+        if (compact && shell.mobileX === undefined) continue;
+        const age = elapsed - shell.time;
+        if (age <= 0) continue;
+        const x = width * (compact ? shell.mobileX : shell.x);
+        const y = height * shell.y;
+        const shellScale = scale * (shell.size ?? 1);
+        if (age < shell.climb + 0.18) paintComet(ctx, sprite, shell, age, x, y, width, height + 16, shellScale);
+        if (age > shell.climb) paintBurst(ctx, sprite, shell, age - shell.climb, x, y, shellScale, compact ? 2 : 1);
       }
-      sparks.push({ x, y, px: x, py: y, vx: 0, vy: 0, age: 0, life: 0.22, g: 0, drag: 1, c: [255, 250, 235], flash: 26 * scale, w: 0 });
-    };
+      frameId = window.requestAnimationFrame(frame);
+    }
 
-    const frame = (t) => {
-      if (!running) return;
-      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
-      last = t;
-
-      // Fade what is already drawn toward transparent, leaving short trails.
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = "rgba(0,0,0,0.2)";
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-
-      if (t >= nextLaunch) {
-        launch();
-        if (!phone() && Math.random() < 0.25) launch();
-        nextLaunch = t + (phone() ? rand(2000, 3400) : rand(1300, 2500));
+    function syncPlayback() {
+      if (!canPlay()) {
+        if (frameId !== null) window.cancelAnimationFrame(frameId);
+        frameId = null;
+        lastFrame = null;
+        clear();
+        return;
       }
-
-      for (let i = rockets.length - 1; i >= 0; i -= 1) {
-        const r = rockets[i];
-        r.px = r.x; r.py = r.y;
-        r.vy += r.g * dt;
-        r.x += r.vx * dt; r.y += r.vy * dt;
-        ctx.strokeStyle = "rgba(255,226,170,0.75)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(r.px, r.py); ctx.lineTo(r.x, r.y); ctx.stroke();
-        if (r.vy >= -20) { burst(r.x, r.y, r.color); rockets.splice(i, 1); }
+      if (frameId === null) {
+        sprite ??= glowSprite();
+        shells ??= SHOW.map(makeShell);
+        frameId = window.requestAnimationFrame(frame);
       }
+    }
 
-      for (let i = sparks.length - 1; i >= 0; i -= 1) {
-        const s = sparks[i];
-        s.age += dt;
-        if (s.age >= s.life) { sparks.splice(i, 1); continue; }
-        const k = 1 - s.age / s.life;
-        if (s.flash) {
-          const grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.flash);
-          grd.addColorStop(0, "rgba(255,250,235," + (0.55 * k).toFixed(3) + ")");
-          grd.addColorStop(1, "rgba(255,250,235,0)");
-          ctx.fillStyle = grd;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.flash, 0, Math.PI * 2); ctx.fill();
-          continue;
-        }
-        s.px = s.x; s.py = s.y;
-        const damp = Math.pow(s.drag, dt);
-        s.vx *= damp; s.vy = s.vy * damp + s.g * dt;
-        s.x += s.vx * dt; s.y += s.vy * dt;
-        let alpha = Math.pow(k, 1.4) * 0.9;
-        if (s.glitter && Math.random() < 0.35) alpha *= 0.25;
-        ctx.strokeStyle = "rgba(" + s.c[0] + "," + s.c[1] + "," + s.c[2] + "," + alpha.toFixed(3) + ")";
-        ctx.lineWidth = s.w;
-        ctx.beginPath(); ctx.moveTo(s.px, s.py); ctx.lineTo(s.x, s.y); ctx.stroke();
+    function resize() {
+      if (elapsed >= SHOW_DURATION) return;
+      const box = canvas.getBoundingClientRect();
+      const nextDpr = Math.min(window.devicePixelRatio || 1, box.width <= MOBILE_WIDTH ? 1.25 : 1.5);
+      if (width !== box.width || height !== box.height || dpr !== nextDpr) {
+        width = box.width;
+        height = box.height;
+        dpr = nextDpr;
+        // Leave a minimal backing bitmap when CSS hides the reduced-motion canvas.
+        canvas.width = Math.max(1, Math.round(width * dpr));
+        canvas.height = Math.max(1, Math.round(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = "round";
       }
-
-      raf = window.requestAnimationFrame(frame);
-    };
-
-    const start = () => {
-      if (running) return;
-      running = true; last = 0;
-      nextLaunch = performance.now() + 250;
-      raf = window.requestAnimationFrame(frame);
-    };
-    const stop = () => {
-      running = false;
-      if (raf) window.cancelAnimationFrame(raf);
-      raf = 0;
-    };
-    const onVisibility = () => { if (document.hidden) stop(); else start(); };
+      syncPlayback();
+    }
 
     resize();
-    start();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
     window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", resize);
+    document.addEventListener("visibilitychange", syncPlayback);
     return () => {
-      stop();
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      observer.disconnect();
       window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", resize);
+      document.removeEventListener("visibilitychange", syncPlayback);
     };
   }, []);
 

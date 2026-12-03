@@ -124,6 +124,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}
         <h3>{row.name}</h3>
         {meta ? <p className="xm-pick-meta">{meta}</p> : null}
+        {row.price?.availabilityNotice ? <p className="xm-pick-meta">{row.price.text}</p> : null}
         <div className="xm-pick-cta-row">
           {row.price && row.price.kind === "from" ? (
             <p className="xm-pick-price" aria-label={"From " + row.price.text}>
@@ -176,7 +177,7 @@ export function TopPicks({ picks, surface = SURFACE, labelId = "xm-picks-label",
 // The page shell: theme, lights, snow, header and hero. The one list of every
 // Christmas listing (ticketed events first, one pill menu) arrives as `browse`
 // (owner direction 2026-11-01). `model` supplies the hero copy.
-export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null, signup = null }) {
+export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null }) {
   const { chrome } = model;
   const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : "browse";
   return (
@@ -186,9 +187,8 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-doodles" aria-hidden="true" />
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
-      <FestivalLights />
       <ChristmasElves />
-      <StatewideHolidayHeader />
+      <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
@@ -200,10 +200,6 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
           </>}>
           <SocialTopPicks picks={topPicks} />
         </StatewideHolidayIntro>
-
-        {/* The weekly email signup, right under the ticket picks (owner 2026-12-02):
-            server markup handed in as a slot, so it adds no client bundle. */}
-        {signup}
 
         <div id="xm-tickets" data-ticket-grid="">{browse}</div>
         {chrome.honest ? <p className="xm-honest">{chrome.honest}</p> : null}

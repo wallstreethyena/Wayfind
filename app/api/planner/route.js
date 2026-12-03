@@ -43,7 +43,7 @@ import {
   buildDraftRevisionClaudePrompt,
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
-import { sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
+import { EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
 import {
   DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
   dinnerPriceReason, draftDinnerCandidate, readDinnerBudgetTurn,
@@ -335,7 +335,7 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
   });
 }
 
-function buildSlimCatalog(proposedPlan, candidates, seedPlace = null) {
+function buildSlimCatalog(proposedPlan, candidates, seedPlace = null, timing = null) {
   const slimCatalog = {};
   const catalogById = new Map((candidates || []).map((c) => [String(c.id), c]));
   if (seedPlace && seedPlace.id && !catalogById.has(String(seedPlace.id))) {
@@ -345,7 +345,9 @@ function buildSlimCatalog(proposedPlan, candidates, seedPlace = null) {
     for (const d of proposedPlan.days) {
       for (const s of (d.stops || [])) {
         const entity = catalogById.get(String(s.id));
-        if (entity) slimCatalog[entity.id] = entity;
+        if (!entity) continue;
+        const verifiedEventTime = entity.itemType === "event" && timing?.applies(d.date) && s.slotLabel;
+        slimCatalog[entity.id] = verifiedEventTime ? { ...entity, startTime: verifiedEventTime } : entity;
       }
     }
   }
@@ -646,6 +648,28 @@ function withVerifiedHours(candidate, nowMs) {
   } catch {
     return candidate;
   }
+}
+
+function verifiedPlannerTiming(parsed, today, nowMs) {
+  const applies = (date) => typeof date === "string" && date >= today;
+  if (!parsed.dates.days.some(applies)) return null;
+  const timeZone = tzForPoint(parsed.destination?.lat, parsed.destination?.lng);
+  const clock = eventLocalClock({ timezone: timeZone }, new Date(nowMs));
+  const evening = /\b(?:tonight|(?:tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+(?:night|evening))\b/i.test(parsed.raw);
+  const checkedSlots = new Map();
+  return {
+    applies,
+    slots(candidate, date) {
+      if (!candidate || candidate.sourceKind === "user_saved" || candidate.sourceKind === "seed") return [];
+      const key = `${candidate.id}:${date}`;
+      if (!checkedSlots.has(key)) {
+        const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
+        const earliestMinute = Math.max(remainingToday, evening ? EVENING_START : 0);
+        checkedSlots.set(key, sameDaySlots(candidate, { date, earliestMinute, timeZone, strictFuture: date > today }));
+      }
+      return checkedSlots.get(key);
+    },
+  };
 }
 
 const WEATHER_CITY_QUESTION = "Which city should I check the weather for?";
@@ -1442,7 +1466,8 @@ export async function POST(req) {
   }
 
   // Safe public cache check ONLY when there is no private user trip, raw draft, history, seedPlace, or savedPlaces.
-  const isPublicCacheable = !activeTrip && !hasRawDraft && !body?.outing && !recent.length
+  const timing = voice === "santa" && !parsed.edit ? verifiedPlannerTiming(parsed, today, nowMs) : null;
+  const isPublicCacheable = !timing && !activeTrip && !hasRawDraft && !body?.outing && !recent.length
     && conversationHistory.length === 0 && !seedPlace && savedPlaces.length === 0
     && outing?.budgetPerPerson == null && outing?.partySize == null;
   const cacheKey = isPublicCacheable
@@ -1454,10 +1479,11 @@ export async function POST(req) {
   }
 
   // 2. Gather grounded candidates from Wayfind's real owned inventory + curated events
-  const [candidates, dailyForecast] = await Promise.all([
+  const [inventory, dailyForecast] = await Promise.all([
     gatherServerCandidates(parsed, { point, savedPlaces }),
     voice === "santa" && !parsed.edit ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
   ]);
+  const candidates = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
   parsed.forecast = tripForecast(dailyForecast, parsed.dates.days || []);
 
   if (candidates.length === 0) {
@@ -1564,7 +1590,7 @@ export async function POST(req) {
     });
     const modelResult = await askPlannerModel(promptObj, { voice });
     if (modelResult.ok) {
-      const validated = parseAndValidateClaudePlan(modelResult.text, parsed, candidates);
+      const validated = parseAndValidateClaudePlan(modelResult.text, parsed, candidates, { timing });
       if (validated.ok) {
         proposedPlan = validated.plan;
         source = modelResult.source;
@@ -1588,7 +1614,7 @@ export async function POST(req) {
   }
 
   if (!proposedPlan) {
-    proposedPlan = buildDeterministicPlan(parsed, candidates, { voice, seedPlace });
+    proposedPlan = buildDeterministicPlan(parsed, candidates, { voice, seedPlace, timing });
     source = "deterministic";
   }
 
@@ -1597,7 +1623,7 @@ export async function POST(req) {
       mode: "empty_inventory",
       voice,
       ...(replanningDate ? { resetDraft: true } : {}),
-      reply: persona.noFit,
+      reply: timing ? `I couldn’t verify any visit times near ${parsed.destination?.name || "that area"} for those dates.` : persona.noFit,
       metrics: {
         tripLength: parsed.dates.dayCount || 0,
         candidateCount: candidates.length,
@@ -1613,7 +1639,7 @@ export async function POST(req) {
   if (forecastLean?.lean) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
   }
-  const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace);
+  const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace, timing);
 
   const responseBody = {
     ok: true,

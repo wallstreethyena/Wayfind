@@ -401,8 +401,7 @@ export default function BoHalloweenHaunt({ model, share = null, initialFilter = 
     <section className="boo-page" aria-labelledby="boo-title" data-analytics-page="halloween_haunts">
       <style dangerouslySetInnerHTML={styleHtml(STATEWIDE_HOLIDAY_HEADER_CSS + XM_CARD_CSS + CSS)} />
       <CommerceClickBeacon surface="halloween_haunts" />
-      <FestivalLights />
-      <StatewideHolidayHeader />
+      <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">
         <StatewideHolidayIntro id="boo-hero" titleId="boo-title" title={chrome.title}

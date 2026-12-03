@@ -1,0 +1,576 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wayfind Measurement v2 additive event envelope",
+  "description": "Candidate only; actual deploy cutover remains null. Existing event consumers may retain additional fields. This schema does not imply deployment. SDK session_id is optional in capture contract but required for the external-reader query.",
+  "type": "object",
+  "required": [
+    "event",
+    "properties"
+  ],
+  "properties": {
+    "event": {
+      "type": "string"
+    },
+    "properties": {
+      "type": "object",
+      "properties": {
+        "measurement_version": {
+          "const": 2
+        },
+        "source_canonical": {
+          "type": "string",
+          "pattern": "^https://www\\.gowayfind\\.com/[^?#]*$"
+        },
+        "page_path": {
+          "type": "string",
+          "pattern": "^/[^?#]*$"
+        },
+        "visit_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "correlation_status": {
+          "enum": [
+            "joined_visit",
+            "missing_visit"
+          ]
+        },
+        "classification_version": {
+          "const": 2
+        },
+        "audience_class": {
+          "enum": [
+            "external",
+            "internal",
+            "preview",
+            "bot",
+            "headless",
+            "unknown"
+          ]
+        },
+        "classification_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "$session_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "internal_traffic": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "is_preview": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "is_bot": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "is_headless": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "active_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "content_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_phase": {
+          "enum": [
+            "request",
+            "result"
+          ]
+        },
+        "save_state": {
+          "enum": [
+            "saved",
+            "unsaved"
+          ]
+        },
+        "persisted": {
+          "type": "boolean"
+        },
+        "local_persisted": {
+          "type": "boolean"
+        },
+        "server_persisted": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "persistence_status": {
+          "enum": [
+            "pending",
+            "confirmed",
+            "failed"
+          ]
+        },
+        "persistence_scope": {
+          "enum": [
+            "pending",
+            "server",
+            "local",
+            "none"
+          ]
+        },
+        "cta_kind": {
+          "type": "string"
+        },
+        "monetized": {
+          "type": "boolean"
+        },
+        "click_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "measurement_version",
+        "source_canonical",
+        "page_path",
+        "visit_id",
+        "correlation_status",
+        "classification_version",
+        "audience_class",
+        "classification_reason",
+        "internal_traffic",
+        "is_preview",
+        "is_bot",
+        "is_headless"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "content_save",
+              "content_save_result",
+              "guide_saved",
+              "map_open",
+              "directions",
+              "guide_cta_clicked",
+              "commerce_cta_clicked"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {},
+            "required": [
+              "activation_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "page_visit",
+              "page_active_time",
+              "page_exit"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "visit_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "page_active_time",
+              "page_exit"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {},
+            "required": [
+              "active_ms"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "content_save"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "event_phase": {
+                "const": "request"
+              },
+              "persisted": {
+                "const": false
+              },
+              "persistence_status": {
+                "const": "pending"
+              },
+              "persistence_scope": {
+                "const": "pending"
+              }
+            },
+            "required": [
+              "content_type",
+              "content_id",
+              "event_phase",
+              "save_state",
+              "persisted",
+              "persistence_status",
+              "persistence_scope"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "content_save_result"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "event_phase": {
+                "const": "result"
+              },
+              "persistence_status": {
+                "enum": [
+                  "confirmed",
+                  "failed"
+                ]
+              },
+              "persistence_scope": {
+                "enum": [
+                  "server",
+                  "local",
+                  "none"
+                ]
+              }
+            },
+            "required": [
+              "content_type",
+              "content_id",
+              "event_phase",
+              "save_state",
+              "persisted",
+              "persistence_status",
+              "persistence_scope",
+              "local_persisted",
+              "server_persisted"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "guide_cta_clicked"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {},
+            "required": [
+              "cta_kind",
+              "monetized"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "enum": [
+              "commerce_cta_clicked"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "monetized": {
+                "const": true
+              },
+              "cta_kind": {
+                "not": {
+                  "const": "official"
+                }
+              }
+            },
+            "required": [
+              "monetized"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "guide_cta_clicked"
+          },
+          "properties": {
+            "properties": {
+              "cta_kind": {
+                "const": "official"
+              }
+            },
+            "required": [
+              "cta_kind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "monetized": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "visit_id": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "visit_id"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "correlation_status": {
+                "const": "missing_visit"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "correlation_status": {
+                "const": "joined_visit"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "content_save_result"
+          },
+          "properties": {
+            "properties": {
+              "persisted": {
+                "const": true
+              }
+            },
+            "required": [
+              "persisted"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "persistence_status": {
+                "const": "confirmed"
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "persistence_scope": {
+                    "const": "server"
+                  },
+                  "server_persisted": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "persistence_scope": {
+                    "const": "local"
+                  },
+                  "local_persisted": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "else": {}
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "content_save_result"
+          },
+          "properties": {
+            "properties": {
+              "persisted": {
+                "const": false
+              }
+            },
+            "required": [
+              "persisted"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "persistence_status": {
+                "const": "failed"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "audience_class": {
+                "const": "external"
+              }
+            },
+            "required": [
+              "audience_class"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "properties": {
+            "properties": {
+              "internal_traffic": {
+                "const": false
+              },
+              "is_preview": {
+                "const": false
+              },
+              "is_bot": {
+                "const": false
+              },
+              "is_headless": {
+                "const": false
+              },
+              "classification_reason": {
+                "const": "production_browser_checks_passed"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

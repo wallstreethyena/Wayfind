@@ -16,7 +16,7 @@
 //      real Apple Maps route link.
 //   5. WIRED. The metered routes sit in middleware's matcher, the why-go cron is
 //      scheduled and CRON_SECRET gated, the page reads blurbs from cache only.
-import { eventOverviewCopy } from "../lib/eventOverviewCopy.js";
+import { eventOverviewCopy, withVerifiedEventFacts } from "../lib/eventOverviewCopy.js";
 import { readFileSync } from "node:fs";
 import { mock } from "node:test";
 import { laneCap, OPENAI_COPY_LANES, openAiCopy, hasBannedCopy, numbersGrounded, namesGrounded, parseJsonObject } from "../lib/openAiCopy.js";
@@ -407,6 +407,33 @@ ok(/eventOverviewCopy\(e, await readWhyGo\(e\)\)/.test(page) && /overview\.reaso
   ok(/350/.test(fresh.summary) && /sensory/.test(fresh.reason) && !fresh.aiReason, "preserve new detail and let a distinct editorial reason win");
   const cache = eventOverviewCopy(repetitive, "Catch aerial silks beside the Dockside Sessions.");
   ok(cache.aiReason && /aerial silks/.test(cache.reason), "keep a specific cache entry that adds information");
+}
+{
+  const event = {
+    slug: "water-street-holiday-promenade-2026",
+    event_name: "The Holiday Promenade at Water Street Tampa",
+    city: "Tampa",
+    state: "FL",
+    start_date: "2026-12-03",
+    end_date: "2026-12-03",
+    start_time: "17:00:00",
+    end_time: "21:00:00",
+    address: "971 Water St, Tampa, FL 33602",
+    is_free: true,
+    category: "holiday",
+    official_url: "https://www.waterstreettampa.com/experience/the-holiday-promenade",
+  };
+  const row = { ...event, card_hook: "Stored hook", editorial_summary: "Stored summary", why_go: "Stored blurb", schedule_note: "Repeated schedule" };
+  const verified = withVerifiedEventFacts(row);
+  const overview = eventOverviewCopy(verified, await readWhyGo(verified));
+  ok(!overview.hook && !overview.summary && !overview.reason && !verified.schedule_note
+    && Object.entries(event).every(([field, value]) => verified[field] === value),
+  "the 2026 Water Street page retains its verified facts and drops optional prose");
+  const control = { ...row, slug: "water-street-holiday-promenade-2027", why_go: null };
+  ok(withVerifiedEventFacts(control) === control
+    && whyGoQueue([{ ...row, why_go: null }, control], "2026-12-03")[0] === control
+    && !whyGoEvidence(row),
+  "the why-go job skips only the opted-out Water Street edition");
 }
 {
   // INCIDENT 2026-11-27: a no-store read inside the ISR event page 500ed every re-rendered event page.

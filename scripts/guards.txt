@@ -40,6 +40,7 @@ node scripts/test-dupes-imports.mjs
 npm run check:env
 node scripts/test-tags.mjs
 node scripts/test-browser-analytics.mjs
+node scripts/test-measurement-v2.mjs
 node scripts/test-card-tap-tracking.mjs
 node scripts/test-card-tap-tracking.mjs --red-prove
 node scripts/test-commerce-emit-queue.mjs
@@ -2551,6 +2552,10 @@ node scripts/test-unified-search.mjs
 node scripts/test-search-free-modifier.mjs
 node scripts/check-search-understand.mjs
 node scripts/test-search-taxonomy.mjs
+# Guide search cards were monograms: guideRecords() never set photo. The card
+# uses the reviewed guideCardPhoto ladder (hero, pick, illustrative hero) and
+# leaves photo unset when that ladder has nothing reviewed.
+node scripts/test-guide-search-card-photos.mjs
 
 # 2026-11-27 owner ask: Florida vibe search ("hidden springs", "family beaches").
 # A place gets a vibe only from our own data (its name and Google type for a
@@ -2888,6 +2893,7 @@ node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
 node scripts/test-holiday-parade-programs.mjs
+node scripts/test-jollywood-ticket-status.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
 node scripts/test-openai-copy-features.mjs
 # 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.

@@ -55,6 +55,20 @@ const surfBeach = { name: "Surf Beach", primary_type: "beach", category: "beach"
 assert.ok(!experienceProfile(surfBeach).facets.includes("family"));
 assert.ok(experienceProfile({ ...surfBeach, editorial: "Great for families with calm waters and lifeguards on duty." }).facets.includes("family"));
 assert.equal(similarExperienceScore(park, tour), 0);
+const waterfrontPark = experienceProfile({
+  place_id: "municipal-park", name: "Bayfront Park", category: "attractions",
+  primary_type: "city_park", google_types: ["tourist_attraction", "amusement_park", "water_park", "playground", "park"],
+});
+const splashPad = experienceProfile({
+  place_id: "splash-pad", name: "Riverside Water Park", category: "attractions",
+  primary_type: "water_park", google_types: ["park", "water_park"],
+});
+assert.equal(waterfrontPark.identity, "park");
+assert.equal(waterfrontPark.subcategory, "outdoors");
+assert.ok(matchesExperienceFacets(waterfrontPark, ["waterfront", "outdoor", "nature"]));
+assert.equal(splashPad.identity, "themePark");
+assert.equal(similarExperienceScore(waterfrontPark, splashPad), 0);
+assert.ok(similarExperienceScore(waterfrontPark, park) > 0);
 assert.equal(similarExperienceScore(thaiProfile, thaiProfile), 0);
 assert.ok(similarExperienceScore(thaiProfile, experienceProfile({ ...thai, place_id: "thai-2" })) > similarExperienceScore(thaiProfile, experienceProfile({ ...thai, place_id: "thai-3", primary_type: "indian_restaurant", cuisines: ["indian"] })));
 const seafood = experienceProfile({ place_id: "seafood", name: "Waterfront Seafood Place", primary_type: "seafood_restaurant", category: "food" });
