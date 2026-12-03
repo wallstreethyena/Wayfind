@@ -236,6 +236,8 @@ async function groundedRound(sourceMetadata, selected) {
 const unsupported = await groundedRound({ citations: [expired, future] }, [expired, future, unlisted]);
 ok(!unsupported.result.visible && !unsupported.items.length && !unsupported.proposals.length,
   "old, future and model-only links cannot support a public card or proposal");
+ok(unsupported.result.pulseNote === "fetched=unknown candidates=3 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
+  "an unsupported result distinguishes missing provider usage from three unsupported candidates");
 const justOutside = [statusAt("2026-11-23T23:59:59.999Z"), statusAt("2026-12-01T00:00:00Z")];
 const outside = await groundedRound({ citations: justOutside }, justOutside);
 ok(outside.tool.from_date === "2026-11-24" && outside.tool.to_date === "2026-12-01", "the public search includes the run day at the UTC month boundary");
@@ -244,6 +246,8 @@ const withoutSources = await groundedRound({}, [post]);
 ok(!withoutSources.result.visible && !withoutSources.items.length, "a current model link without source metadata stays off the rail");
 const zeroFetched = await groundedRound({ citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: 0 } } }, [post]);
 ok(!zeroFetched.result.visible && !zeroFetched.items.length, "a round reporting zero fetched posts cannot publish");
+ok(zeroFetched.result.pulseNote === "fetched=0 candidates=3 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
+  "a provider-confirmed zero stays distinct from unreported usage");
 const annotatedUrl = firstDay.replace("/i/status/", "/i/web/status/") + "?s=20";
 const supported = await groundedRound({
   citations: [lastDay],
@@ -277,6 +281,8 @@ const offRail = combineBuzzAgreement(full.items, { mode: "off" });
 ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
 ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
 
+ok(supported.result.pulseNote === "fetched=unknown candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
+  "the note counts unique current sources and reports candidates through publication");
 const judged = [];
 const mixedSaved = [];
 const mixed = await runBuzzRound({
@@ -307,6 +313,8 @@ ok(judged.length === 1 && judged[0].candidates.length === 3 && judged[0].candida
 ok(!mixed.visible && mixedSaved.length === 1 && mixedSaved[0].items.length === 2 && !mixedSaved[0].items.some((item) => item.placeId === ids[1] || item.placeId === "ChIJnot-a-wayfind-place"), "a scored round publishes only the places both models accept");
 ok(mixedSaved[0].comparison.mode === "both" && mixedSaved[0].comparison.agreed === 2 && mixedSaved[0].comparison.disagreed === 1, "the saved comparison counts agreements and disagreements");
 
+ok(mixed.pulseNote === "fetched=unknown candidates=3 current_sources=1 cited_matches=3 eligible=3 selected=2 visible=false" &&
+  !Object.hasOwn(mixedSaved[0], "pulseNote"), "a below-threshold scoring round records each stage outside the public cache");
 const cappedSaved = [];
 const cappedRound = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
@@ -594,7 +602,10 @@ ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted ==
   && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
 fetchedPosts = 12;
 const atLimit = await runScheduledBuzz(cronRequest());
-ok((await atLimit.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
+const atLimitBody = await atLimit.json();
+ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
+ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
+  !Object.hasOwn(atLimitBody, "pulseNote"), "a successful empty run writes a counts-only note and preserves the refresh response");
 ok(searches.length === 2 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
 providerStatus = 429;
 const providerFailure = await runScheduledBuzz(cronRequest());
