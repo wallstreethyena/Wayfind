@@ -46,6 +46,8 @@ import {
 } from "../lib/itineraryMigrate.js";
 import { readItineraryFlags, EMPTY_ITINERARY_FLAGS } from "../lib/itineraryFlags.js";
 import { addStopToStoredTrips } from "../lib/itineraryAdd.js";
+import { saveDayPlan } from "../lib/saveDayPlan.js";
+import { savedDayPlanSlotLabel } from "../lib/dayPlanTiming.js";
 import {
   encodeItineraryShare,
   decodeItineraryShare,
@@ -1358,6 +1360,118 @@ function northOf(origin, km) {
   ok(sharedItinUi.includes("Anyone with this link can view a copy"), "SharedItinerary.js explains link-access model honestly");
   ok(sharedItinUi.includes('openDetail(it.place, "shared_itinerary")'), "SharedItinerary.js opens place details via the existing public place-detail flow");
   ok(sharedItinUi.includes("resolveOpenableSavedTripKey("), "SharedItinerary.js resolves the exact saved trip key without a compulsory sign-in prompt");
+}
+
+{
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const session = id => async () => ({ auth: { getSession: async () => ({ data: { session: id ? { user: { id } } : null } }) } });
+  const guest = { storage, client: session(null) };
+  const museum = { id: "tampa-museum", name: "Museum", city: "Tampa", kind: "place", href: "/p/tampa-museum" };
+  const show = { id: "stage-show", name: "Show", kind: "event", fixedTime: "7:00 PM", href: "/events/tampa/show", ticket: { href: "/api/commerce/go?p=show", label: "Tickets" } };
+  const plan = { title: "Tampa weekend", city: "Tampa", state: "FL", startDate: "2026-12-05", endDate: "2026-12-06", days: [
+    { date: "2026-12-05", stops: [museum, show] }, { date: "2026-12-06", stops: [museum] },
+  ] };
+  const read = () => JSON.parse(storage.getItem("wayfind_trips") || "{}");
+  const first = await saveDayPlan(plan, guest);
+  const [saved] = Object.values(read());
+  ok(first.created && saved.title === plan.title && saved.items.length === 3, "a completed planner snapshot appears in the canonical Trips store");
+  eq(first.key, saved.key, "the initial save returns the precise saved trip key");
+  ok(saved.items[0].place.detailHref === museum.href && saved.items[1].place.ticketUrl === show.ticket.href && saved.items[1].place.time === show.fixedTime, "saved planner stops retain their actual detail, ticket, and event time");
+  ok(saved.items[2].id !== saved.items[0].id && saved.items[2].place.id === museum.id && saved.items[2].day === plan.endDate, "a repeat visit on another day retains its place and a unique trip item identity");
+  const manualEdit = { ...saved, title: "My title" };
+  storage.setItem("wayfind_trips", JSON.stringify({ [saved.key]: manualEdit }));
+  ok(!(await saveDayPlan(plan, guest)).created && read()[saved.key].title === "My title", "reopening and saving a planner draft preserves previous trip edits");
+  const reordered = { ...plan, days: [{ ...plan.days[0], stops: [show, museum] }, plan.days[1]] };
+  ok((await saveDayPlan(reordered, guest)).created && Object.keys(read()).length === 2 && read()[saved.key].title === "My title", "saving a changed stop order keeps the original trip");
+  storage.setItem("wayfind_trips_owner", "account-a");
+  storage.setItem("wayfind_trips", JSON.stringify({ privateTrip: manualEdit }));
+  await saveDayPlan(plan, { storage, client: session("account-b") });
+  ok(!read().privateTrip && JSON.parse(storage.getItem("wayfind_trips_user:account-a")).privateTrip && storage.getItem("wayfind_trips_owner") === "account-b", "a signed-in planner save isolates other accounts on a shared browser");
+  await saveDayPlan(plan, guest);
+  ok(!storage.getItem("wayfind_trips_owner") && Object.keys(read()).length === 1 && storage.getItem("wayfind_trips_user:account-b"), "signed-out planner saves park the account copy before writing the guest plan");
+  const deniedStorage = { ...storage, setItem: () => { throw new Error("storage denied"); } };
+  let failedWrite = false;
+  try { await saveDayPlan(reordered, { ...guest, storage: deniedStorage }); } catch { failedWrite = true; }
+  ok(failedWrite && Object.keys(read()).length === 1, "a storage error cannot report a completed save");
+
+  const date = "2026-12-05";
+  const dinner = {
+    id: "pinery", name: "The Pinery", kind: "place", slot: "5:15 PM", suggestedBeforeStopId: "carol",
+    hoursNote: "Check dinner hours before you go",
+  };
+  const performance = {
+    id: "carol", name: "A Christmas Carol", kind: "event", slot: "4:30 PM", fixedTime: "7:30 PM",
+    fixedDate: date, venue: "Margeson Theater, Orlando Shakes",
+  };
+  const outing = {
+    title: "Dinner and a show", city: "Orlando", state: "FL", startDate: date, endDate: date,
+    days: [{ date, stops: [{ ...museum, city: "Orlando", slot: "10:30 AM" }, dinner, performance] }],
+  };
+  await saveDayPlan(outing, guest);
+  const snapshot = Object.values(read()).find((trip) => trip.city === "Orlando");
+  const labels = (items, day = date) => items.map((item) => savedDayPlanSlotLabel(item, day, items));
+  eq(labels(snapshot.items), ["Suggested 10:30 AM", "Suggested 5:15 PM", "Starts 7:30 PM"], "a saved pair preserves the suggested dinner and authoritative performance label");
+  ok(!snapshot.items[1].place.time && snapshot.items[2].place.time === "7:30 PM", "only verified fixed starts enter the saved raw time field");
+  const [wire] = tripsToRecords({ [snapshot.key]: snapshot }, "account-b");
+  const synced = recordsToTrips([{ ...wire.itinerary, wf_itinerary_items: wire.items }])[snapshot.key];
+  eq(labels(synced.items), labels(snapshot.items), "a signed-in row roundtrip preserves displayed timing");
+  ok(synced.items[1].place.hoursNote === dinner.hoursNote && synced.items[2].place.venue === performance.venue, "the signed-in roundtrip preserves the venue and caveat");
+  eq(labels(synced.items.slice(1)), ["Suggested 5:15 PM", "Starts 7:30 PM"], "removing an unrelated stop leaves a valid adjacent dinner and performance pair");
+  eq(labels([synced.items[1], synced.items[0], synced.items[2]]), ["", "", "Starts 7:30 PM"], "changing the day order hides stale suggestions and retains the fixed show");
+  eq(labels(synced.items, "2026-12-06"), ["", "", ""], "a changed date cannot inherit the preceding day's suggestions or confirmed show");
+
+  const legacyDinner = { ...snapshot.items[1], note: "5:15 PM suggested dinner at The Pinery, user note.", visited: true,
+    place: { ...snapshot.items[1].place, time: "10:00 AM", slotLabel: "10:00 AM", planTiming: undefined } };
+  const legacyShow = { ...snapshot.items[2], note: "7:30 PM performance of A Christmas Carol at Orlando Shakes, user note.",
+    place: { ...snapshot.items[2].place, time: "4:30 PM", slotLabel: "4:30 PM", planTiming: undefined, venue: undefined } };
+  eq(labels([legacyDinner, legacyShow]), ["Suggested 5:15 PM", "Planned 7:30 PM"], "explicit legacy same-stop notes supersede old guesses without presenting a note as verification");
+  eq(labels([{ ...legacyDinner, note: "5:15 PM suggested dinner at The Pinery Annex" }, { ...legacyShow, note: "Ask someone about the 7:30 PM show" }]),
+    ["Suggested 10:00 AM", "Suggested 4:30 PM"], "other-place and incidental note times never become badges");
+  const legacy = { ...snapshot, title: "My saved holiday", items: [snapshot.items[0], legacyDinner, legacyShow] };
+  storage.setItem("wayfind_trips", JSON.stringify({ ...read(), [snapshot.key]: legacy }));
+  const count = Object.keys(read()).length;
+  const refreshed = await saveDayPlan(outing, guest);
+  const current = read()[snapshot.key];
+  ok(!refreshed.created && refreshed.key === snapshot.key && Object.keys(read()).length === count && current.title === legacy.title, "correcting schedule on the same key preserves and returns the existing saved trip without a duplicate");
+  eq(labels(current.items), labels(snapshot.items), "corrected time metadata replaces both legacy guesses in the reopened trip");
+  ok(current.items[1].note === legacyDinner.note && current.items[1].visited && current.items[2].note === legacyShow.note, "schedule refresh preserves visitor notes and visited marks");
+  const conflict = { ...legacyDinner, note: "6:15 PM suggested dinner at The Pinery, visitor change." };
+  storage.setItem("wayfind_trips", JSON.stringify({ ...read(), [snapshot.key]: { ...legacy, items: [snapshot.items[0], conflict, legacyShow] } }));
+  await saveDayPlan(outing, guest);
+  const conflictItems = read()[snapshot.key].items;
+  ok(conflictItems[1].note === conflict.note && savedDayPlanSlotLabel(conflictItems[1], date, conflictItems) === "Suggested 6:15 PM", "resaving does not silently override a different explicitly planned time");
+
+  const edited = { ...outing, title: "Edited draft", days: [{ ...outing.days[0], edited: true }] };
+  await saveDayPlan(edited, guest);
+  const editedItems = read()[snapshot.key].items;
+  ok(!editedItems[0].place.slotLabel && !editedItems[0].place.time, "resaving an edited draft cannot resurrect a generic slot hidden by the planner");
+
+  const [priorDevice] = tripsToRecords({ [legacy.key]: legacy }, "account-b");
+  storage.setItem("wayfind_trips_owner", "account-b");
+  storage.setItem("wayfind_trips", "{}");
+  const filters = [];
+  const remoteClient = async () => ({
+    ...(await session("account-b")()),
+    from(table) {
+      filters.push(table);
+      return {
+        select() { return this; },
+        eq(name, value) { filters.push([name, value]); return this; },
+        abortSignal() { return this; },
+        then(done) { done({ data: [{ ...priorDevice.itinerary, wf_itinerary_items: priorDevice.items }], error: null }); },
+      };
+    },
+  });
+  const reopened = await saveDayPlan(outing, { storage, client: remoteClient });
+  eq(filters, ["wf_itineraries", ["user_id", "account-b"], ["local_key", snapshot.key]], "a new device searches only for the same trip key under its own signed-in account");
+  ok(!reopened.created && reopened.key === snapshot.key && read()[snapshot.key].items[1].note === legacyDinner.note, "an existing other-device trip keeps its notes and identity when re-saved");
+  await saveDayPlan(plan, { storage, client: session("account-b") });
+  ok(Object.values(read()).some((trip) => trip.title === plan.title), "an unavailable signed-in remote read still allows a local save");
 }
 
 if (failures) {

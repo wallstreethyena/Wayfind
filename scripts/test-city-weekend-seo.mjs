@@ -7,7 +7,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { providerEventJsonLd, parseEventPrice } from "../lib/providerEventJsonLd.js";
-import { cityWeekendRegion, weekendRegion, regionalWeekendPicks } from "../lib/regionalWeekend.js";
+import { cityWeekendRegion, weekendRegion, regionalWeekendPicks, WEEKEND_REGION_KEYS } from "../lib/regionalWeekend.js";
+import { normalizeRegion, regionForCity, regionForEvent } from "../lib/newsletter.js";
 import { LANDING_CITIES } from "../lib/landingCities.js";
 import { EVERGREEN_CITIES } from "../lib/evergreenCities.js";
 
@@ -94,6 +95,19 @@ ok("city pages map to the region they sit in", () => {
   assert.equal(cityWeekendRegion("crystal-river"), null, "no region -> no section, never a guessed one");
   assert.equal(cityWeekendRegion("honolulu"), null);
   assert.equal(cityWeekendRegion("__proto__"), null);
+});
+ok("newsletter picker and database accept the same Florida markets", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261130230000_newsletter_florida_markets.sql", import.meta.url), "utf8");
+  const dbRegions = [...migration.matchAll(/'([a-z-]+)'/g)].map(([, key]) => key);
+  assert.deepEqual(dbRegions.sort(), [...WEEKEND_REGION_KEYS].sort());
+  for (const key of dbRegions) assert.equal(normalizeRegion(key), key);
+  assert.equal(regionForCity("ft-lauderdale"), "fort-lauderdale");
+  assert.equal(regionForCity("Fort Pierce"), "port-st-lucie");
+  assert.equal(regionForCity("Miami Beach"), "miami");
+  assert.equal(regionForCity("30A"), null);
+  assert.equal(regionForEvent({ city: "Fort Pierce", state: "FL", county: "St. Lucie County" }), "port-st-lucie");
+  assert.equal(regionForEvent({ city: "Jacksonville", state: "FL", county: "St. Johns" }), "st-augustine");
+  assert.equal(regionForEvent({ city: "Hollywood", state: "CA" }), null);
 });
 ok("every mapped city is a published things-to-do city", () => {
   for (const slug of [...Object.keys(LANDING_CITIES), ...Object.keys(EVERGREEN_CITIES)]) {

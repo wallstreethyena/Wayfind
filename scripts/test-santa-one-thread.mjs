@@ -23,7 +23,7 @@ const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$
 const read = (f) => readFileSync(path.join(REPO, f), "utf8");
 
 const { classifySantaMessage, reserveVenue } = await import("../lib/santaIntent.js");
-const { normalizeGenericTypos, parseReserveIntent } = await import("../lib/guestReserveIntent.js");
+const { isReserveDelegation, normalizeGenericTypos, parseReserveIntent } = await import("../lib/guestReserveIntent.js");
 const { siteTodayStr } = await import("../lib/siteTime.js");
 const { addDays } = await import("../lib/reserveFormat.js");
 const today = siteTodayStr();
@@ -47,6 +47,15 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
   ok(r5.kind === "reserve" && r5.details.again === true && r5.details.venue === "", `"Book it again next Friday" -> reserve, again, no invented venue (got ${JSON.stringify(r5)})`);
   const r6 = c("Can u book me a redtaurant?");
   ok(r6.kind === "reserve" && r6.details.venue === "", `the owner's own "Can u book me a redtaurant?" -> reserve with no venue (got ${JSON.stringify(r6)})`);
+  const near = c("Book me a table for four tomorrow at 7 in Tampa");
+  ok(near.kind === "reserve" && !near.details.venue && near.details.partySize === 4 && near.details.time === "19:00" && near.details.date === addDays(today, 1),
+    "a party and city on a table request do not name a restaurant");
+  ok(c("Book a table for four at Ulele tomorrow at 7").details.venue === "Ulele", "the venue can follow the party size");
+  ok(c("Book me a table in Tampa").kind === "reserve" && !reserveVenue("Book me a table in Tampa"), "a city on a generic request stays a search area");
+  for (const reply of ["u pick", "i sai du pick"]) {
+    ok(isReserveDelegation(reply) && c(reply, { reserveActive: true }).kind === "reserve" && c(reply).kind === "none", `“${reply}” delegates a live dining choice without starting a booking in an unrelated conversation`);
+  }
+  ok(!isReserveDelegation("you picked a place last night") && !isReserveDelegation("you pick the time"), "delegation preserves distinct time requests and past-tense statements");
   for (const neg of ["bookstore near me", "I read a book", "don't book anything", "dont book anything yet", "We already have a reservation at Bern's", "our table is already booked", "The book was great"]) {
     ok(c(neg).kind === "none", `negative control stays out of booking: "${neg}" (got ${c(neg).kind})`);
   }
@@ -81,14 +90,69 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
     if (/wf_spend_take/.test(u)) return new Response("true", { status: 200 });
     return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   };
-  const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
+  const picksFixture = [
+    ["fixture-restaurant", "Fixture Restaurant", "restaurant"],
+    ["fixture-bar-one", "Fixture Bar One", "bar"],
+    ["fixture-bar-two", "Fixture Bar Two", "bar"],
+    ["fixture-coffee-one", "Fixture Coffee One", "cafe"],
+    ["fixture-coffee-two", "Fixture Coffee Two", "cafe"],
+    ["fixture-coffee-three", "Fixture Coffee Three", "cafe"],
+  ].map(([id, name, primaryType]) => ({ id, name, primaryType, city: "Tampa", state: "FL", lat: 27.95, lng: -82.46, wfScore: 9.7 }));
+  const atlasSource = read("lib/plannerLocalInventory.js").replace("return loadAtlasPlaces();", "return [];");
+  const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, {
+    sourceOverrides: new Map([
+      [path.join(REPO, "lib/plannerLocalInventory.js"), atlasSource],
+      [path.join(REPO, "app/api/search/route.js"), `
+        const places = ${JSON.stringify(picksFixture)};
+        export async function GET(req) {
+          const query = new URL(req.url).searchParams.get("q") || "";
+          const type = query.includes("coffee") ? "cafe" : /bars?|cocktail/.test(query) ? "bar" : "restaurant";
+          return Response.json({ places: places.filter((place) => place.primaryType === type) });
+        }
+      `],
+    ]),
+  });
   let ip = 0;
   const post = async (body) => { ip += 1; const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${ip}` }, body: JSON.stringify(body) })); return res.json(); };
-  for (const m of ["Can u book me a redtaurant?", "book me a table for 4 tonight at 7", "book Ulele Friday at 7 for 4", "find a redtaurant near me"]) {
+  for (const m of ["Can u book me a redtaurant?", "book me a table for 4 tonight at 7", "book Ulele Friday at 7 for 4"]) {
     modelCalls = 0;
     const j = await post({ message: m, voice: "santa" });
     ok(j.ok && j.mode === "reserve" && modelCalls === 0, `/api/planner routes "${m}" to Reserve with zero model calls (got ${j.mode}, ${modelCalls} calls)`);
     ok(!/can'?t book|cannot book/i.test(String(j.reply || "")), `the reply never says it can't book ("${j.reply}")`);
+  }
+  // Discovery is not a booking (owner 2026-11-28: answer exactly what was asked): "find a restaurant near me" is one
+  // restaurant pick from the server, with no model call, and asks for a city only when none is known at all.
+  modelCalls = 0;
+  const find = await post({ message: "find a redtaurant near me", voice: "santa" });
+  ok(find.ok && find.mode === "clarify" && modelCalls === 0, `"find a redtaurant near me" with no known location asks for the city, no model call (got ${find.mode}, ${modelCalls})`);
+  const findHere = await post({ message: "find a redtaurant near me", voice: "santa", point: { lat: 27.95, lng: -82.46 }, homeCity: "Tampa, FL" });
+  ok(findHere.ok && findHere.mode === "recommend" && findHere.ask && findHere.ask.count === 1 && modelCalls === 0, `with the picked city it answers with one restaurant pick, no model call (got ${findHere.mode}, ${JSON.stringify(findHere.ask)})`);
+  // Time references qualify the picks. A reply must not propose or edit either open itinerary.
+  const date = today;
+  const openPlans = [
+    { proposedPlan: { city: "Tampa", startDate: date, endDate: date, days: [{ date, stops: [{ id: "fixture-parade", slotLabel: "6 PM" }] }] } },
+    { activeTrip: { key: "fl_tampa_fixture", city: "Tampa", startDate: date, endDate: date, items: [{ id: "fixture-parade", day: date, place: { name: "Fixture Parade", city: "Tampa" } }] } },
+  ];
+  for (const plan of openPlans) {
+    for (const [message, count, prefix] of [
+      ["Give me one restaurant after the parade", 1, "fixture-restaurant"],
+      ["Suggest two bars before the show", 2, "fixture-bar-"],
+      ["What coffee shops are open later?", 3, "fixture-coffee-"],
+      ["Find a restaurant after the parade", 1, "fixture-restaurant"],
+      ["Find me a restaurant after the parade", 1, "fixture-restaurant"],
+      ["One coffee shop before the parade", 1, "fixture-coffee-"],
+      ["Find a restaurant after the last stop", 1, "fixture-restaurant"],
+    ]) {
+      modelCalls = 0;
+      const reply = await post({ ...plan, message, voice: "santa", homeCity: "Tampa, FL" });
+      ok(reply.ok && reply.mode === "recommend" && reply.picks?.length === count && reply.picks.every((pick) => pick.id.startsWith(prefix))
+        && !("actions" in reply) && !("proposedPlan" in reply) && !("revisionStatus" in reply) && modelCalls === 0,
+      `"${message}" with ${plan.proposedPlan ? "a draft" : "a saved trip"} returns ${count} picks without editing the plan (got ${reply.mode || reply.code})`);
+    }
+  }
+  const { asksToEditPlan } = await import("../lib/plannerAsk.js");
+  for (const message of ["Add a restaurant after the parade", "Swap the park for a beach", "Make dinner later", "Can we do the beach later?", "Find and add a coffee shop after the parade"]) {
+    ok(asksToEditPlan(message), `"${message}" retains edit intent`);
   }
   modelCalls = 0;
   const neg = await post({ message: "I read a book about Tampa", voice: "santa" });
@@ -115,13 +179,15 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
 // ── 4. Wiring of the one thread ─────────────────────────────────────────────
 {
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
-  ok(/const routed = classifySantaMessage\(text,/.test(sheet) && /routed\.kind === "reserve" \|\| routed\.kind === "find_food"[\s\S]{0,80}routeToReserve\(text, routed, \{ showUser: true \}\)/.test(sheet),
-    "every typed turn goes through the one reader, and tables go to Reserve before the planner");
+  ok(/const routed = classifySantaMessage\(text,/.test(sheet) &&
+    /const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks";/.test(sheet) &&
+    /routed\.kind === "reserve" \|\| findTablesRequest[\s\S]{0,100}routeToReserve\(text, routed, \{ showUser: true, voice: effVoice \}\)/.test(sheet),
+    "every typed turn goes through the one reader; tables go to Reserve before the planner, and a request for restaurant picks gets exactly the picks asked for (owner 2026-11-28)");
   ok(/data\.mode === "reserve"[\s\S]{0,200}routeToReserve\(/.test(sheet), "a server-side \"reserve\" answer joins the same booking");
   ok(/<ReserveConcierge[\s\S]{0,120}\bthread\b[\s\S]{0,120}controlRef=\{conciergeRef\}[\s\S]{0,80}onSnapshot=\{onReserveSnapshot\}/.test(sheet), "the existing concierge is mounted in thread mode, once");
   ok(sheet.indexOf("{reserveSeed && (") > -1 && sheet.indexOf("{reserveSeed && (") < sheet.indexOf("{open && ("), "the booking state stays mounted while the sheet is closed (sign in, back)");
-  ok(/conciergeRef\.current\.send\(clean\)/.test(sheet) && /conciergeRef\.current\.choose\(pick\)/.test(sheet), "later turns and picked restaurants continue the same booking, no second request chain");
-  ok(/<ReservePicks[\s\S]{0,140}onPick=\{pickRestaurant\}/.test(sheet), "picks stay in the thread (no separate Reserve sheet)");
+  ok(/conciergeRef\.current\.send\(initialMessage\)/.test(sheet) && /conciergeRef\.current\.choose\(pick, intent\)/.test(sheet), "later turns and picked restaurants continue the same booking with the held details");
+  ok(/<ReservePicks\s[^>]*onPick=\{\(pick\) => pickRestaurant\(pick,/.test(sheet), "picks stay in the thread (no separate Reserve sheet)");
   ok(/if \(reserveSnapRef\.current\.busy\) return;/.test(sheet), "no new turn while a booking request is in flight");
   ok(/resolveOrganizeTrip\(snap,/.test(sheet) && /role: "tripchoice"/.test(sheet) && /noSavedStops/.test(sheet), "organize finds the trip, asks when several, and answers empty honestly");
   ok(/data-wf-organize-apply="1"/.test(sheet) && /applyOrganize\(idx, true\)/.test(sheet), "the organized days are shown first and applied only by a tap");

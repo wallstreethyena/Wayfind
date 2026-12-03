@@ -9,6 +9,7 @@
 // Eligibility (merit score + indexable place page) is checked before any code
 // is handed out, and again by the image route. Never spends Google: loadPlaceNoSpend reads our own
 // tables and the existing details cache only.
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
 import { loadPlaceNoSpend, isIndexable } from "../../../lib/placeData";
@@ -45,7 +46,7 @@ export default async function Page({ params }) {
   const { id } = await params;
   const p = await load(id);
   if (!p || !p.name) notFound();
-  const placeHref = `/places/${encodeURIComponent(id)}`;
+  const placeHref = placePath(id);
   const eligible = badgeEligible({ indexable: isIndexable(p), rating: p.rating, reviews: p.reviews });
 
   if (!eligible) {

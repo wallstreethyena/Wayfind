@@ -32,13 +32,24 @@ let browserMeasured = false;
 if (!launchOpts) console.log("  RENDERED CHECK NOT RUN — Chromium is unavailable; only source assertions ran");
 else {
   const cards = Array.from({ length: 4 }, (_, i) => `<article class="wf-place-card wf-rail-card"><div class="wf-place-card-layout"><div class="wf-place-card-media"></div><div class="wf-place-card-content"><div class="wf-place-card-name">Card ${i}</div></div></div></article>`).join("");
-  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}${CSS}</style><body style="margin:0;padding:0 13px"><div class="wf-rail">${cards}</div>`;
+  const savedStop = '<div class="wf-place-card-list wf-saved-itinerary-card"><article class="wf-place-card"><div class="wf-place-card-layout"><div class="wf-place-card-media"></div><div class="wf-place-card-content"><div class="wf-place-card-name">Saved stop</div><p>A long inline itinerary note.</p></div></div></article></div>';
+  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}${CSS}</style><body style="margin:0;padding:0 13px"><div class="wf-rail">${cards}</div>${savedStop}`;
   const temp = mkdtempSync(join(ROOT, ".wf-rail-width-")); const file = join(temp, "fixture.html"); writeFileSync(file, html);
   const browser = await chromium.launch(launchOpts); browserMeasured = true;
   try {
     for (const width of [320, 390, 768, 900, 1440, 1920]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } }); const page = await context.newPage(); await page.goto("file://" + file);
       const got = await page.evaluate(() => { const card = document.querySelector(".wf-place-card").getBoundingClientRect(); return { innerWidth, width: card.width, height: card.height, scrollWidth: document.documentElement.scrollWidth }; });
+      const saved = await page.locator(".wf-saved-itinerary-card").evaluate((host) => {
+        const card = host.firstElementChild.getBoundingClientRect();
+        const media = host.querySelector(".wf-place-card-media").getBoundingClientRect();
+        const title = host.querySelector(".wf-place-card-name").getBoundingClientRect();
+        const note = host.querySelector("p").getBoundingClientRect();
+        return { fullWidth: Math.abs(host.clientWidth - card.width) <= 1 && card.width - media.width <= 4,
+          ratio: media.width / media.height, titleBelow: title.top >= media.bottom, noteInside: note.bottom <= card.bottom };
+      });
+      ok(saved.fullWidth && saved.titleBelow && saved.noteInside && Math.abs(saved.ratio - (width < 900 ? 1.75 : 2.05)) < .02,
+        `${width}px: saved stops fill the list with a landscape image above the title and inline note`);
       await context.close();
       const expected = Math.min(PLACE_CARD_MAX_WIDTH_PX, (width - PLACE_CARD_PAGE_GUTTER_PX * 2 - (PLACE_CARD_PHONE_PEEK - 1) * PLACE_CARD_GAP_PX) / PLACE_CARD_PHONE_PEEK);
       ok(got.innerWidth === width, `${width}px: achieved viewport was measured`);

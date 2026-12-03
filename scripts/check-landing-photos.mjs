@@ -28,8 +28,8 @@ const code = landing.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^
 if (!/import\s*\{[^}]*\blandingCardPhotoSrc\b[^}]*\}\s*from\s*"\.\/placePhoto\.js"/.test(code)) {
   fail("lib/landing.js no longer imports landingCardPhotoSrc from ./placePhoto.js");
 }
-if (!/landingHeroSrc\(catSlug\)/.test(code)) {
-  fail("landing hero no longer CALLS landingHeroSrc(catSlug)");
+if (/\b(?:PremiumIntentHero|landingHero(?:Src|LcpSrc|LcpWebp))\b/.test(code)) {
+  fail("city shortlist renders or loads introductory artwork");
 }
 if (!/landingCardPhotoSrc\(p\)/.test(code) && !/landingPhoto\(p\)/.test(code)) {
   fail("place-card image no longer goes through landingCardPhotoSrc / landingPhoto(p)");
@@ -79,4 +79,4 @@ if (!isLandingCardImageAllowed("", PANGEA)) {
   fail("empty src must be allowed — placeholder is the correct no-photo state");
 }
 
-console.log("check-landing-photos: OK — owned photo or empty; hero is category chrome not Brettos; live Pexels ids banned");
+console.log("check-landing-photos: OK — owned place photos or empty; no city intro artwork; live Pexels ids banned");

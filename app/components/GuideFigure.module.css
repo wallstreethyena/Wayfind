@@ -110,9 +110,12 @@
   pointer-events: auto;
 }
 
-/* Documentary photographs whose complete composition or signature matters. */
+/* Documentary photographs keep their full credit line under the image, but the
+   photo itself fills the frame like every other guide figure (owner,
+   2026-11-30). object-fit:contain here letterboxed a landscape photo inside the
+   16/9 frame with empty bands; scripts/check-card-photo-framing.mjs keeps it out. */
 .figure[data-full-frame] .img {
-  object-fit: contain;
+  object-fit: cover;
 }
 .figure[data-full-frame] .photoCredit {
   position: static;

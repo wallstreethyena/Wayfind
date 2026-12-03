@@ -16,6 +16,9 @@
 .sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .sectionHead h2 { margin: 0; font: 400 30px/1.2 var(--wf-display), Georgia, serif; letter-spacing: -.025em; }
 .sectionHead span { flex: none; color: #9aa6b3; font-size: 12px; }
+.relatedLinks { margin: 0; padding-left: 18px; }
+.relatedLinks a { display: inline-flex; align-items: center; min-height: 44px; color: #ff9a55; text-underline-offset: 4px; }
+.seasonalPlan { max-width: 780px; margin: 0 auto; padding-top: 20px; border-top: 1px solid #27313d; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .card { position: relative; container-type: inline-size; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; border: 1px solid #26313b; border-radius: 16px; overflow: hidden; background: #0b121b; }
 /* Wayfind Guide Visual Standard (docs/design/guide-visual-standard.md): the
@@ -58,3 +61,8 @@
 .page a:focus-visible { outline: 2px solid #f6a36c; outline-offset: 4px; }
 @media (max-width: 920px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .page { padding: 20px 18px 48px; } .header { padding: 24px 0 30px; } .header h1 { font-size: clamp(36px, 10vw, 48px); } .lead { font-size: 16px; } .description { font-size: 16px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .card h3 { font-size: 27px; } .section { margin-top: 32px; } }
+.localPage { max-width: 760px; margin-inline: auto; }
+.localPage :is(section, footer) a { color: #f6a36c; text-underline-offset: 4px; }
+.localStops { padding-inline-start: 24px; }
+.localStops li { margin-block: 0 24px; padding-inline-start: 6px; scroll-margin-top: 24px; }
+.localStops h3, .localStops p { margin: 0 0 6px; }

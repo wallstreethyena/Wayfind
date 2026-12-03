@@ -256,8 +256,8 @@ ok(/centerAgreesWithLabel\(center, locName\)[\s\S]{0,400}wf_recent_locs/.test(HO
 // READERS. Every consumer of the shared pin validates before trusting it.
 ok(/centerAgreesWithLabel\(\{ lat: c\.lat, lng: c\.lng \}, c\.loc\)/.test(HOME),
   "home.js validates a restored wf_center pair before applying it");
-ok(/centerAgreesWithLabel\(\{ lat: r\.lat, lng: r\.lng \}, r\.loc\)/.test(HOME),
-  "home.js drops incoherent rows out of the recent-locations list on hydration");
+ok(/const clean = validatedRecentLocations\(all\);\s*recentLocsRef\.current = clean;\s*setRecentLocs\(clean\);/.test(HOME),
+  "home.js passes the same validated recent locations to the fallback and location menu");
 for (const [rel, why] of [
   // app/order-in/OrderInClient.js was in this list until 2026-08-26 — the
   // page was deleted with Uber Eats (owner directive).

@@ -104,9 +104,9 @@ ok(/Explore this place/.test(guidePage),
   "positive control: Explore this place is still in the same template, so the /places/ absence check is not scanning an empty file");
 
 const culturePage = strip(readFileSync(new URL("../app/culture/[metro]/page.js", import.meta.url), "utf8"));
-ok(/c\.see\.map[\s\S]{0,200}x\.placeId[\s\S]{0,160}\/places\//.test(culturePage),
+ok(/c\.see\.map[\s\S]{0,200}x\.placeId[\s\S]{0,160}href=\{placePath\(x\.placeId\)\}/.test(culturePage),
   "culture see items with placeId render an <a href=/places/{id}> — role, not a mention");
-ok(/t\[ck\]\.items\.map[\s\S]{0,220}x\.placeId[\s\S]{0,160}\/places\//.test(culturePage),
+ok(/t\[ck\]\.items\.map[\s\S]{0,220}x\.placeId[\s\S]{0,160}href=\{placePath\(x\.placeId\)\}/.test(culturePage),
   "culture town Don't-miss items with placeId render /places/{id}");
 
 const hub = strip(readFileSync(new URL("../app/guides/page.js", import.meta.url), "utf8"));

@@ -8,7 +8,7 @@ import {loadComponent} from './lib/jsxLoad.mjs';
 import {JSDOM} from 'jsdom';
 import {UNIVERSAL_HOLIDAY_FOOD_2026} from '../lib/universalHolidayFood2026.js';
 import {UNIVERSAL_HOLIDAY_MAP_MEDIA} from '../lib/universalHolidayMapMedia.js';
-import {UNIVERSAL_HOLIDAY_CREATOR_POSTS} from '../lib/universalHolidayCreatorPosts.js';
+import {UNIVERSAL_HOLIDAY_CREATOR_POSTS, UNIVERSAL_HOLLYWOOD_BONUS} from '../lib/universalHolidayCreatorPosts.js';
 import {isEmbeddable} from '../lib/videoEmbed.js';
 const rel='app/guides/universal-orlando-christmas-2026/';
 const {default:Page}=await loadComponent(path.resolve(rel+'page.js'), process.cwd());
@@ -55,11 +55,24 @@ for (const route of doc.querySelectorAll('[data-universal-itinerary]')) {
   assert.equal(route.querySelectorAll('ol a[href^="#"]').length, 4, route.id + ' has four linked stops');
 }
 assert.ok(posts.length >= 2, 'multiple real creator reels are available');
-assert.equal(doc.querySelectorAll('[data-creator-post]').length, posts.length);
+assert.equal(doc.querySelectorAll('[data-creator-post]').length, posts.length + UNIVERSAL_HOLLYWOOD_BONUS.posts.length);
 assert.equal(doc.querySelectorAll('[data-creator-post] iframe, a[href*="instagram.com/"]').length, 0, 'Instagram stays inside Wayfind and loads on tap');
 for (const post of posts) {
   assert.ok(isEmbeddable('instagram', post.url), 'only checked inline reels render');
   assert.ok(doc.querySelector(`[data-creator-post="${post.url}"] img[src^="/"]`), 'reel has a local cover: ' + post.label);
+}
+// The supplied Grinch Reel tags Hollywood in California. Keep it useful as
+// a separate bonus without putting a California visit into an Orlando plan.
+const bonus = doc.getElementById(UNIVERSAL_HOLLYWOOD_BONUS.id);
+assert.ok(bonus?.querySelector('h2')?.textContent.includes('California'), 'the Hollywood bonus heading explicitly names California');
+assert.ok(bonus.textContent.includes('Universal Studios Hollywood'), 'the bonus names the correct resort');
+assert.ok(bonus.querySelector(`a[href="${UNIVERSAL_HOLLYWOOD_BONUS.source.url}"]`), 'Hollywood bonus has its own official holiday source');
+assert.ok(!stops.some(stop => stop.target === UNIVERSAL_HOLLYWOOD_BONUS.id), 'California bonus never becomes an Orlando map stop');
+for (const post of UNIVERSAL_HOLLYWOOD_BONUS.posts) {
+  assert.ok(isEmbeddable('instagram', post.url), 'Hollywood bonus has a checked native embed');
+  assert.ok(bonus.querySelector(`[data-creator-post="${post.url}"]`), 'Hollywood Reel stays inside the California bonus');
+  assert.ok(!posts.some(orlandoPost => orlandoPost.url === post.url), 'Hollywood Reel does not join Orlando park creator lists');
+  assert.equal(bonus.querySelectorAll('[data-creator-post] img').length, 0, 'the California bonus uses the native text cover until an appropriate photo is reviewed');
 }
 // The page renders through GuideStandardShell, which emits the standard
 // Article + BreadcrumbList pair (one script each).
@@ -69,6 +82,7 @@ assert.ok(article,'Article schema');
 assert.ok(schemas.some(s=>s['@type']==='BreadcrumbList'),'BreadcrumbList schema');
 assert.equal(article.mainEntityOfPage,'https://www.gowayfind.com/guides/universal-orlando-christmas-2026');
 assert.equal(article.image.url,'https://www.gowayfind.com/guides/universal-orlando-christmas-2026/nintendo-night.webp');
+assert.equal(article.dateModified.slice(0, 10), UNIVERSAL_HOLLYWOOD_BONUS.checked, 'modified date reflects the new bonus; original publication stays intact');
 assert.ok(doc.querySelector('nav[aria-label="Breadcrumb"]'),'standard Back to Wayfind breadcrumb');
 assert.ok(doc.querySelector('.wf-guide-outline nav.wf-guide-contents'),'standard In this guide contents');
 assert.ok(doc.querySelectorAll('section.wf-guide-pick .wf-guide-number').length>=10,'numbered standard sections');
@@ -78,16 +92,21 @@ const broken = new JSDOM(markup);
 broken.window.document.querySelector('[data-guide-map-canvas]').remove();
 assert.throws(() => verifyGuide(broken.window.document), 'removing the approved map must fail the real verifier');
 broken.window.close();
+const wrongRegion = new JSDOM(markup);
+wrongRegion.window.document.getElementById(UNIVERSAL_HOLLYWOOD_BONUS.id).querySelector('h2').textContent = 'The Grinch in Orlando';
+assert.throws(() => verifyGuide(wrongRegion.window.document), /explicitly names California/, 'removing the regional distinction must fail the real verifier');
+wrongRegion.window.close();
 
 console.log('check-universal-holiday-guide: OK — original and new stops, food sources, four linked itineraries, checked creator covers, and guide schema.');
 
 dom.window.close();
 const interactive = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://www.gowayfind.com/guides/universal-orlando-christmas-2026', pretendToBeVisual: true });
-const original = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent };
+const original = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent, MutationObserver: globalThis.MutationObserver };
 globalThis.window = interactive.window; globalThis.document = interactive.window.document;
 globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
 globalThis.cancelAnimationFrame = id => clearTimeout(id);
 globalThis.CustomEvent = interactive.window.CustomEvent;
+globalThis.MutationObserver = interactive.window.MutationObserver;
 interactive.window.matchMedia = () => ({ matches: false });
 interactive.window.HTMLElement.prototype.scrollTo = function(options) { this.scrollLeft = options.left || 0; this.scrollTop = options.top || 0; };
 const { createRoot } = await import('react-dom/client');
@@ -111,9 +130,9 @@ for (const park of Object.keys(UNIVERSAL_VIEW_MAPS)) {
     const image = card.querySelector('img');
     assert.ok(image?.src && fs.existsSync('public' + image.getAttribute('src')), 'map card has a local photo: ' + stop.target);
     assert.ok(card.querySelector('[aria-label^="Photo credit:"]'), 'map card credits its photo: ' + stop.target);
-    if ((stop.photo || UNIVERSAL_HOLIDAY_MAP_MEDIA[stop.target]?.photo)?.preserveFraming) {
-      assert.equal(image.style.objectFit, 'contain', 'editorial photo retains its full frame: ' + stop.target);
-    }
+    // Owner 2026-11-30: a card photo fills its slot edge to edge, editorial
+    // press photos included (contain letterboxed them between empty bands).
+    assert.equal(image.style.objectFit, 'cover', 'map card photo fills its frame: ' + stop.target);
   }
 }
 // Owner 2026-11-20: the card rail sits BELOW the map, never beside it, and a
@@ -139,8 +158,11 @@ assert.ok(cityWalkRows.every((row) => row.dataset.park === 'citywalk'), 'CityWal
 const cover = document.querySelector('[data-creator-post] button');
 flushSync(() => { cover.click(); });
 assert.ok(document.querySelector('[data-creator-post] iframe[src^="https://www.instagram.com/"]'), 'the tapped cover opens its official player in Wayfind');
+const hollywoodPost = document.querySelector(`[data-creator-post="${UNIVERSAL_HOLLYWOOD_BONUS.posts[0].url}"]`);
+flushSync(() => { hollywoodPost.querySelector('button').click(); });
+assert.equal(hollywoodPost.querySelector('iframe')?.getAttribute('src'), 'https://www.instagram.com/reel/DgZCDLmxhBK/embed/', 'the California cover mounts the exact supplied Grinch player inside Wayfind');
 flushSync(() => { root.unmount(); });
 interactive.window.close();
 globalThis.window = original.window; globalThis.document = original.document;
-globalThis.requestAnimationFrame = original.requestAnimationFrame; globalThis.cancelAnimationFrame = original.cancelAnimationFrame; globalThis.CustomEvent = original.CustomEvent;
+globalThis.requestAnimationFrame = original.requestAnimationFrame; globalThis.cancelAnimationFrame = original.cancelAnimationFrame; globalThis.CustomEvent = original.CustomEvent; globalThis.MutationObserver = original.MutationObserver;
 console.log('check-universal-holiday-guide: interaction OK — every pin selects its credited photo card and entry, food filters work, and tapping a cover mounts the player.');

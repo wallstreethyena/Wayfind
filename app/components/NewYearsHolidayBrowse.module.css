@@ -1,0 +1,265 @@
+.browse {
+  color: #fff6e7;
+  margin-block: 24px 32px;
+  min-width: 0;
+  scroll-margin-top: 18px;
+}
+
+.srOnly {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* One row like the Christmas page: Filters, Map, Reset, then the count
+   (owner 2026-12-02: the buttons did not line up). */
+.toolbar {
+  align-items: center;
+  border-bottom: 1px solid #f0ca8338;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 16px;
+  padding-bottom: 16px;
+}
+
+.mapToggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid #f0ca83;
+  border-radius: 999px;
+  box-sizing: border-box;
+  color: #ffe6b1;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+.mapToggle[aria-expanded="true"] {
+  background: #f0ca8322;
+}
+
+.clear {
+  background: transparent;
+  border: 0;
+  color: #f0ca83;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  min-height: 44px;
+  padding: 8px 4px;
+}
+
+.reset {
+  background: transparent;
+  border: 1px solid #f0ca8366;
+  border-radius: 999px;
+  color: #fff1d7;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 7px 14px;
+}
+
+.count {
+  color: #cecce3;
+  font-size: 14px;
+  margin: 0 0 0 auto;
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    gap: 8px;
+    margin-top: 2px;
+    padding-bottom: 10px;
+  }
+
+  .count {
+    font-size: 13px;
+  }
+}
+
+.map {
+  margin-bottom: 14px;
+}
+
+.mapBox {
+  background: #0F1740;
+  border: 1px solid #8e795aad;
+  border-radius: 16px;
+  height: clamp(300px, 55vw, 440px);
+  overflow: hidden;
+  position: relative;
+}
+
+.mapNote,
+.mapLoading {
+  color: #f4e3c5;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.mapLoading {
+  padding: 12px;
+}
+
+.mapPick {
+  align-items: center;
+  background: #0F1740;
+  border: 1px solid #8e795aad;
+  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 10px 12px;
+}
+
+.mapPick p {
+  color: #f4e3c5;
+  font-size: 13px;
+  margin: 2px 0 0;
+}
+
+.mapPick a {
+  align-items: center;
+  color: #ffe3a8;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 750;
+  min-height: 44px;
+  text-underline-offset: 3px;
+}
+
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.empty {
+  align-items: flex-start;
+  background: #0F1740;
+  border: 1px solid #8e795aad;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.more {
+  background: linear-gradient(180deg, #ffe9b5, #eac277);
+  border: 1px solid #ffe3a8;
+  border-radius: 12px;
+  color: #211725;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  font-weight: 800;
+  margin: 16px auto 0;
+  min-height: 48px;
+  padding: 8px 20px;
+}
+
+.mapToggle:focus-visible,
+.clear:focus-visible,
+.mapPick a:focus-visible,
+.reset:focus-visible,
+.item:focus-visible,
+.more:focus-visible {
+  outline: 2px solid #fff3c8;
+  outline-offset: 2px;
+}
+
+@media (min-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dayparts {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px 4px 8px;
+  scrollbar-width: none;
+}
+
+.dayparts::-webkit-scrollbar {
+  display: none;
+}
+
+.daypart {
+  background: #0F1740cc;
+  border: 1px solid #eac58266;
+  border-radius: 999px;
+  color: #fff1d7;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.daypart[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ffe9b8, #f3d38c);
+  border-color: #ffe3a8;
+  color: #1f1721;
+}
+
+.daypart:focus-visible {
+  outline: 2px solid #ffe3a8;
+  outline-offset: 3px;
+}
+
+.daypartCount {
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.browse :global(.xm-credit[data-photo-credit-wrap]) {
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: #070c26e6;
+  color: #fff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.browse :global(.xm-slide:has(.xm-credit[data-photo-credit-wrap]) .xm-photo-context) {
+  top: 52px;
+  bottom: auto;
+}

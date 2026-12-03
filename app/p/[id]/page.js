@@ -139,5 +139,6 @@ export default async function PlaceSharePage({ params, searchParams }) {
   // renders (lib/inventoryDetailGallery.js); bounded at 350ms, never a guess.
   const [{ railMenu, localEditGuides }, heroSrc] = await Promise.all([homeShellData(), placeHeroPreloadSrc(id, { placeParam: s(searchParams.place) })]);
   if (heroSrc) preload(heroSrc, { as: "image", fetchPriority: "high" });
-  return <Home initialPlaceId={id} initialPlaceAction={action || null} railMenu={railMenu} localEditGuides={localEditGuides} />;
+  return <Home initialPlaceId={id} initialPlaceAction={action || null} railMenu={railMenu} localEditGuides={localEditGuides}
+    groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"} />;
 }

@@ -39,7 +39,7 @@ const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 
 // What git actually has. This is the whole point: not what is on disk.
 const tracked = new Set(
-  execSync("git ls-files public", { encoding: "utf8" })
+  execSync("git ls-files public", { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 })
     .trim().split("\n").filter(Boolean).map((p) => p.replace(/^public/, ""))
 );
 ok(tracked.size > 0, "read the tracked asset list from git (an empty list would make every check below vacuous)");
@@ -57,7 +57,8 @@ const SOURCES = ["lib/intentPages.js", "app/home.js", "app/components/screens/Ex
 // with every page added. Keyword branches assigning matching art are fine —
 // only the final default is constrained.
 const CATEGORY_BRANDED = /hidden-gems|date-night|night-out|family-|budget-|best-of-|outdoors-hero/;
-const FALLBACK_FILES = ["app/culture/[metro]/page.js", "lib/guideHero.js"];
+const FALLBACK_FILES = ["lib/guideHero.js"];
+ok(!/PremiumIntentHero|CULTURE_HERO|NEUTRAL_HERO/.test(readFileSync("app/culture/[metro]/page.js", "utf8")), "culture articles start without introductory art");
 
 // Any string literal assigned to an art/hero slot, plus the bare "/cards/..."
 // and "/brand/..." literals in home.js's heroImage ternary, which is a chain of

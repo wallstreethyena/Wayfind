@@ -11,9 +11,9 @@ const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
 const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../lib/landingPage.js", import.meta.url), "utf8");
 const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok(s.includes("async function landingEditorials"), "the verified-editorial join exists");
-ok(s.includes("verified=is.true&select=place_id,hook,why_here,local_tip"), "it reads the verified Wayfind cards");
+ok(s.includes("await readPlaceCardCopy(ids, { includeSavedSummary: true })"), "it reads the verified Wayfind cards");
 ok(/landingWhyFits\(p,\s*eds\[p\.id\]\)/.test(s), "Why it fits CALLS landingWhyFits — sourced two-beat or empty, never whyLine filler");
-ok(/const hook = \(eds\[p\.id\] && eds\[p\.id\]\.hook\) \|\| null/.test(code) && /const take = landingCardLine\(hook \|\| why \|\| "", p\.name\) \|\| null/.test(code) && /editorial=\{take\}/.test(code),
+ok(/const hook = eds\[p\.id\]\?\.cardLine/.test(code) && /const take = landingCardLine\(hook, p\.name\) \|\| landingCardLine\(why, p\.name\)/.test(code) && /editorial=\{take\}/.test(code),
   "the hook renders as the card line (sourced why as the fallback)");
 // 2026-10-01 (owner): the list is one line per card; local_tip lives in the
 // place detail's Wayfind editorial rail, not as a loose line under the card.
@@ -89,10 +89,10 @@ ok(!/take=\{[^}]*r\.editorial/.test(intentRailCode),
 
 // Cafés PlaceCard: cacheOnly CARD_SUMMARY used to ration to the top 3.
 const homeApp = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-ok(/!seeded\[p\.id\] && !blurbsInFlight\.current\.has\(p\.id\)\)\.slice\(0,\s*40\)/.test(homeApp),
-  "loadBlurbs cacheOnly asks about the same 40 as known-for, not the top 3");
-ok(!/!seeded\[p\.id\] && !blurbsInFlight\.current\.has\(p\.id\)\)\.slice\(0,\s*3\)/.test(homeApp),
-  "loadBlurbs no longer hides cached CARD_SUMMARY behind a top-3 cap");
+ok(/const batch = places\.filter\([^\n]+\.slice\(0,\s*40\)/.test(homeApp) && homeApp.includes("await loadSavedPlaceCopies(batch)"),
+  "Home can prefetch saved editorial for forty cards in one batch");
+ok(/fetchKnownFor\(view\.slice\(0,\s*40\)\)/.test(homeApp),
+  "Home also fetches the forty cards at the top of the sorted view");
 
 const siesta = sourcedRankingWhy({
   id: "ChIJjfu2YPBBw4gRo41o9hwHfmg", name: "Siesta Beach", rating: 4.8, reviews: 6058,
@@ -143,19 +143,19 @@ ok(sourcedRankingWhy({
 
 // --- The visible page must state the METHOD, not only the promise ------------
 const wl = s;
-const hero = (wl.match(/<PremiumIntentHero[\s\S]*?\/>/) || [""])[0];
-ok(hero.length > 0, "the landing hero block is findable — every assertion below reads it");
-ok(/review volume/i.test(hero) && /proximity|distance/i.test(hero),
-  "the hero states the METHOD: rating weighted by review volume, then proximity");
+const disclosure = (wl.match(/<div style=\{S\.note\}>([^<]+)<\/div>/) || [])[1] || "";
+ok(disclosure.length > 0, "the landing disclosure block is findable — every assertion below reads it");
+ok(/review volume/i.test(disclosure) && /proximity|distance/i.test(disclosure),
+  "the disclosure states the METHOD: rating weighted by review volume, then proximity");
 // 2026-10-19: these pages carry partner tour rails and an affiliate footer, so
-// "no ads" was false. The hero states the true merit claim instead: rankings
-// are never for sale, and partner links may earn a commission.
-ok(/never for sale/i.test(hero) && /commission/i.test(hero) && !/no ads/i.test(hero),
-  "the hero states the merit claim honestly: rankings never for sale, partner links may earn a commission, no 'no ads' claim");
+// "no ads" was false. The disclosure states the true merit claim instead: rankings
+// are never sells placement, and partner links may earn a commission.
+ok(/never sells placement/i.test(disclosure) && /commission/i.test(disclosure) && !/no ads/i.test(disclosure),
+  "the disclosure states the merit claim honestly: rankings never sells placement, partner links may earn a commission, no 'no ads' claim");
 // 2026-10-01: the scope ("in <City>" / "in and near <Town>") comes from ONE
 // helper, landingScope(), for the H1 and <title> alike (rendered + compared in
 // scripts/test-evergreen-eligibility.mjs).
-ok(/title=\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
+ok(/<h1[^>]*>\{`The best \$\{cat\.label\.toLowerCase\(\)\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "the H1 carries city.state, matching landingMetadata's <title> and the canonical");
 ok(/const title = `Best \$\{cat\.label\} \$\{scope\.where\}, \$\{city\.state\}/.test(wl),
   "landingMetadata's <title> uses the SAME scope.where as the H1 (no surface makes a stricter claim)");

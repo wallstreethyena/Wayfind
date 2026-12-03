@@ -4,6 +4,7 @@
 // fixture events and splitTrendingPlaces on fixture places.
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { localTrendingIntelligence, splitTrendingPlaces, trendingEventRail, trendingPlaceRail, trendRailFromTags, inTrendingWindow, TRENDING_RAIL_IDS } from "../lib/trendingRails.js";
+import { selectTrendingAiPicks } from "../lib/trendingAiPicks.js";
 import { orderFor } from "../lib/dayparts.js";
 import { readFileSync } from "node:fs";
 
@@ -63,6 +64,63 @@ const split = splitTrendingPlaces([
 ok(split.parties.length === 1 && split.food.length === 1 && split.shows.length === 1 && split.more.length === 1 && split.festivals.length === 0,
   "places sort onto Parties / Food / Shows / Everything Else, never Festivals, deduped");
 ok(trendingPlaceRail({ types: ["restaurant", "bar"] }) === "parties", "a bar restaurant reads as nightlife");
+
+{
+  const center = { lat: 27.5859, lng: -82.4254 };
+  const here = { ...center, locality: "Parrish, FL" };
+  const places = [
+    { ...here, id: "coffee", name: "Morning Cafe", primaryType: "cafe", wfScore: 90 },
+    { ...here, id: "cocktails", name: "Local Cocktail Bar", primaryType: "bar", wfScore: 95 },
+    { ...here, id: "garden", name: "Community Garden", primaryType: "botanical_garden", wfScore: 93 },
+    { ...here, id: "museum", name: "Local Museum", primaryType: "museum", wfScore: 92 },
+    { ...here, id: "dinner", name: "Dining Room", primaryType: "restaurant", wfScore: 89 },
+    { ...here, id: "closed", name: "Closed Cafe", primaryType: "cafe", status: "CLOSED_PERMANENTLY", wfScore: 99 },
+    { ...here, id: "closed-hours", name: "Late-Opening Cafe", primaryType: "cafe", wfScore: 98, utcOffset: -300,
+      oh: { periods: [{ open: { day: 6, hour: 17 }, close: { day: 6, hour: 22 } }] } },
+    { ...here, id: "wrong-city", name: "Elsewhere Coffee", primaryType: "cafe", locality: "Miami", wfScore: 99 },
+    { ...here, id: "far-away", name: "Far Away Cafe", primaryType: "cafe", lat: 25.78, lng: -80.2, wfScore: 99 },
+    { ...here, id: "ordinary", name: "Ordinary Cafe", primaryType: "cafe", trending: true, wfScore: 99 },
+    { ...here, id: "grok", name: "Social Cafe", primaryType: "cafe", wfScore: 99 },
+    { ...here, id: "uncited", name: "Uncited Cafe", primaryType: "cafe", wfScore: 99 },
+    { ...here, id: "not-trending", name: "Unverified Cafe", primaryType: "cafe", wfScore: 99 },
+  ];
+  const match = (place_id, overrides) => ({
+    place_id, trending: true, signal: "openai", sources: ["https://example.com/local-source"], ...overrides,
+  });
+  const trends = { area: "parrish", reason: "ok", places: [
+    ...places.slice(0, 9).map((place) => match(place.id)),
+    match("grok", { signal: "grok_buzz_cache" }), match("uncited", { sources: ["http://example.com/unverified"] }),
+    match("not-trending", { trending: false }), match("unlisted"),
+  ] };
+  const morning = new Date("2026-11-21T14:00:00Z");
+  const clear = { temp: 74, feels: null, code: 0, observedAt: morning.getTime() };
+  const opts = { places, trends, center, city: "Parrish, FL", now: morning, weather: clear };
+  const picks = (overrides = {}) => [...selectTrendingAiPicks({ ...opts, ...overrides })].join(",");
+  ok(picks() === "garden,museum,coffee", "the saved Parrish area marks only cited OpenAI matches local and suitable on a clear breakfast-time morning");
+  ok(picks({ weather: { ...clear, code: 63 } }) === "museum,coffee", "current rain excludes exposed outings and keeps verified indoor fits");
+  ok(picks({ weather: { ...clear, code: 95 } }) === "museum,coffee", "a current thunderstorm excludes exposed outings without removing indoor spots");
+  const night = new Date("2026-11-22T01:00:00Z");
+  ok(picks({ now: night, weather: { ...clear, observedAt: night.getTime() } }) === "closed-hours,cocktails,dinner",
+    "at local dinnertime the same pool favors dining and nightlife, omits uncertain daytime stops, and respects confirmed hours");
+  const noonEastern = new Date("2026-11-21T17:00:00Z");
+  const noonWeather = { ...clear, observedAt: noonEastern.getTime() };
+  ok(picks({ now: noonEastern, weather: noonWeather }) === "cocktails,garden,museum", "the Eastern afternoon differs from breakfast");
+  const pensacola = { lat: 30.421, lng: -87.2169 };
+  ok(picks({ center: pensacola, city: "Pensacola", now: noonEastern, weather: noonWeather,
+    places: places.slice(0, 4).map((place) => ({ ...place, ...pensacola, locality: "Pensacola" })),
+    trends: { ...trends, area: "pensacola" },
+  }) === "garden,museum,coffee", "the same instant is still morning in the western Panhandle");
+  ok(picks({ city: "", center }) === "garden,museum,coffee", "without a selected label the genuine point can identify the local area");
+  ok(picks({ city: "Miami, FL" }) === "" && picks({ city: "Unverified town" }) === "" && picks({ center: pensacola }) === "",
+    "a stale packet cannot cross a known city switch or use coordinates to override a named but unresolved city");
+  ok(picks({ weather: null }) === "" && picks({ weather: { ...clear, code: null } }) === ""
+    && picks({ weather: { ...clear, observedAt: clear.observedAt - 30 * 60 * 1000 - 1 } }) === "",
+    "missing, invalid, and stale weather cannot produce a claim of a contextual AI pick");
+  ok(picks({ trends: { ...trends, reason: "provider" } }) === ""
+    && picks({ trends: { ...trends, places: [match("coffee", { signal: undefined, source: "openai" })] } }) === "",
+    "failed reads and lookalike source metadata cannot produce the badge");
+  ok(places.map((row) => row.id).slice(0, 3).join(",") === "coffee,cocktails,garden", "badge selection does not reorder the card input");
+}
 
 const today = "2026-11-23";
 const nearbyEvent = {

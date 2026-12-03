@@ -161,11 +161,11 @@ ok(live.eventTours.every((t) => html.includes('data-tour-id="' + t.id + '"')), "
 for (const gone of ["Top Florida ghost tours", "More ghost tours on Viator", "data-featured-tour=", "data-ghost-dest=", 'class="boo-dests"', 'class="boo-featured"']) {
   ok(!html.includes(gone), "default view no longer renders: " + gone);
 }
-ok(/<a class="boo-buy"/.test(html), "probe control: partner buttons are found by the same markup scan");
+ok(/<a class="boo-buy xm-buy"/.test(html), "probe control: partner buttons are found by the same markup scan");
 for (const view of [html, renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live, initialFilter: "tours" }))]) {
   ok(!view.includes("More ghost tours on Viator") && !/data-ghost-destinations=|data-ghost-dest=|class="boo-dest-link"/.test(view), "the Viator city ghost tour buttons are gone");
 }
-ok(html.includes("Show all") === false && html.includes("Prices, dates and hours for " + (live.haunts.length + live.eventTours.length) + " Florida haunts and Halloween events."), "lede counts haunts and events only");
+ok(html.includes("Show all") === false && html.includes("Prices, dates and hours for " + (live.haunts.length + live.eventTours.filter((tour) => tour.cta?.href).length) + " Florida haunts and Halloween events."), "lede counts current haunts and events only");
 const toursHtml = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model: live, initialFilter: "tours" }));
 ok(toursHtml.includes('id="boo-tours"') && toursHtml.includes("Florida Ghost Tours"), "tour section renders behind the chip");
 const idsOf = (markup, attr) => [...markup.matchAll(new RegExp(attr + '="([^"]+)"', "g"))].map((m) => m[1]);
@@ -200,9 +200,9 @@ const PICK_LINE = "Wayfind may earn a commission, which never changes our picks 
 ok((toursHtml.match(/Wayfind may earn a commission when you book through partner links\./g) || []).length === 1, "page disclosure still appears once");
 ok((toursHtml.match(/which never changes our picks or their order\./g) || []).length === live.tours.length, "tours view: pick disclosure on every partner card (" + live.tours.length + ")");
 ok(toursHtml.includes(PICK_LINE), "pick disclosure wording is the existing sentence");
-const partnerTags = [...toursHtml.matchAll(/<a class="boo-buy"[^>]*>/g)].map((m) => m[0]);
+const partnerTags = [...toursHtml.matchAll(/<a class="boo-buy xm-buy"[^>]*>/g)].map((m) => m[0]);
 ok(partnerTags.length === live.tours.length && partnerTags.every((tag) => tag.includes('target="_blank"') && tag.includes('rel="sponsored nofollow noopener"')), "tours view partner links open in a new tab");
-ok(html.includes('class="boo-jump"') && !html.includes('href="#boo-tours"'), "hero jump is a button that opens the chip, not an anchor to a hidden section");
+ok(html.includes('class="boo-jump"') && !html.includes('href="#boo-tours"'), "ghost tour jump is a button that opens the chip, rather than an anchor to a hidden section");
 const bare = renderToStaticMarkup(createElement(BoHalloweenHaunt, { model }));
 ok(!bare.includes('id="boo-tours"') && !bare.includes('class="boo-jump"') && !bare.includes('data-filter-id="tours"'), "no tours, no chip and no jump button");
 

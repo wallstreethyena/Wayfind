@@ -9,7 +9,13 @@
 .regionHead a { color: #fde68a; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
-.card { display: flex; gap: 14px; padding: 16px; border-radius: 16px; border: 1px solid #252e3a; background: linear-gradient(180deg, #121a26, #0c121b); min-width: 0; }
+.card { border-radius: 16px; border: 1px solid #252e3a; background: linear-gradient(180deg, #121a26, #0c121b); min-width: 0; }
+.card:has(.figure) { border-color: #303a49; background: #1b222f; }
+.details { display: flex; gap: 14px; padding: 16px; }
+.figure { margin: 0; }
+.figure .photoFrame { border-radius: 15px 15px 0 0; }
+.photoCaption { margin: 8px 16px 0; color: #aeb8c5; }
+.card:has(.figure) .name { font-size: 20px; }
 .clock { flex: none; width: 66px; text-align: center; padding-top: 2px; }
 .clockTime { display: block; font: 800 20px/1.1 var(--wf-sans), sans-serif; color: #fde68a; letter-spacing: -.01em; }
 .clockDay { display: block; margin-top: 4px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9aa6b3; }

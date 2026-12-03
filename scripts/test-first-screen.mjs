@@ -199,7 +199,7 @@ ok(/const railMenuBand = railMenu \? \(/.test(code),
       "center", "sponsor", "sponsorCard", "isSaved", "isOnTrip", "initialRail",
       "liked", "disliked", "isLiked", "isDisliked",
       "memberSignalsFor", "applyMemberSignal", "locName", "eventsSlot",
-      "livePosters",
+      "livePosters", "trendingContext",
     ]);
     if (NON_CONTENT.has(name) || /^on[A-Z]/.test(name)) continue;
     ok(/^railMenu\.\w+$/.test(value) || value === "RAILS",
@@ -207,6 +207,13 @@ ok(/const railMenuBand = railMenu \? \(/.test(code),
   }
   const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
   ok(/center = null,/.test(rail), "center must default to null — the rail has to paint before geolocation resolves");
+  // Live weather and AI matches only decorate the selected Trending drop.
+  const trendingDrop = /selRail && selRail\.id === "trending" \? \(\s*<TrendingRails\b[\s\S]*?\/>\s*\) : null/.exec(rail)?.[0];
+  ok(/const TrendingRails = dynamic\(\(\) => import\("\.\/TrendingRails"\), \{ ssr: false \}\)/.test(rail)
+    && trendingDrop?.includes("localTrends={trendingContext?.localTrends}")
+    && trendingDrop.includes("weather={trendingContext?.weather}")
+    && !/\btrendingContext\b/.test(rail.replace(trendingDrop, "").replace("trendingContext = null,", "")),
+  "trending context is optional and read only inside the lazy open drop; it cannot gate first paint");
   // The premise of the `livePosters` exemption above, asserted rather than
   // trusted: it must default to an empty array, and the track must never be
   // gated on it (no early return, no await, no skeleton keyed to it).
