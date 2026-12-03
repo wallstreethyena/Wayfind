@@ -326,6 +326,24 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
 
 // ── 6. Event pages ──────────────────────────────────────────────────────────
 {
+  const slug = "tampa-santa-fest-and-tree-lighting-2026";
+  const event = christmasEventPageRow({
+    event_id: slug, slug, start_date: "2026-12-05", start_time: "13:00:00",
+    venue: "Curtis Hixon Waterfront Park", card_hook: "Ends with the tree lighting at 6:25 PM.",
+  }, slug);
+  ok(event.slug === slug && event.is_free && event.start_time === "13:00:00" && !event.end_time
+    && event.address === "600 N Ashley Drive, Tampa, FL 33602",
+    "Tampa Santa Fest keeps free admission, the downtown park address and an open movie end time");
+  ok(/ShowStars at 6 p\.m\./.test(event.schedule_note) && /tree lighting at 6:25 p\.m\./.test(event.schedule_note)
+    && /The Best Christmas Pageant Ever starts at 6:45 p\.m\./.test(event.schedule_note) && !/ends with/i.test(event.card_hook),
+    "the city program supersedes the legacy hook that ended Santa Fest before its movie");
+  ok(event.insider_tip.includes("Morgan Street and Madison Street") && event.insider_tip.includes("Cass Street")
+    && /staging area closes at 10 a\.m\./.test(event.parking_tip) && /parade route close at noon/.test(event.parking_tip)
+    && event.parking_links?.some((link) => link.url === event.source_url && link.url.startsWith("https://www.tampa.gov/news/"))
+    && event.parking_links?.some((link) => /map/i.test(link.label) && link.url.endsWith(".png")),
+    "the Tampa viewing and road closure advice includes both the dated city advisory and its route map");
+}
+{
   const only = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && !r.season_undated);
   const row = await christmasAwareEventBySlug(only.slug, { fetchRow: async () => null });
   ok(row && row.event_id === only.event_id && row.source_url && row.last_verified_at && row.year === "2026" && row.christmas_price_line, `a research-only listing has its event page with source, last checked and price (${only.slug})`);

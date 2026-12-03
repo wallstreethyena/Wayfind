@@ -674,7 +674,14 @@ export default async function CuratedEventPage({ params }) {
       >
       {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
       {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
-      {e.parking_tip ? (<><h2 style={S.h2}>Getting there</h2><p style={S.p}>{e.parking_tip}</p></>) : null}
+      {e.parking_tip ? (<>
+        <h2 style={S.h2}>Getting there</h2>
+        <p style={S.p}>{e.parking_tip}</p>
+        {e.parking_links?.map(({ label, url }) => {
+          const href = safeUrl(url);
+          return href ? <p key={href} style={S.p}><a style={S.link} href={href} target="_blank" rel="noopener noreferrer">{label}</a></p> : null;
+        })}
+      </>) : null}
       {e.fun_fact ? (<><h2 style={S.h2}>One thing worth knowing</h2><p style={S.p}>{e.fun_fact}</p></>) : null}
       {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
           to match the map pins). The editorial pairing sentence stays here as
