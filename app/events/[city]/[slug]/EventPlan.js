@@ -11,6 +11,7 @@ import { placeCardDetailHref } from "../../../../lib/placeCardRoute.js";
 import { fetchJsonWithDeadline } from "../../../../lib/clientJson";
 import { useResolvedVenuePoint } from "../../../components/useResolvedVenuePoint.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
+import { openWayfindPlanner } from "../../../../lib/plannerCompanionBridge.js";
 
 // How long a provider-venue plan waits for the map's Apple answer before it
 // requests its rails from the provider point anyway. The rails behind
@@ -134,14 +135,27 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
     return () => { dead = true; };
   }, [ready, originLat, originLng, city, venue, time]);
 
-  if (!rails) return null;
+  const plannerCity = typeof city === "string" ? city.trim() : "";
+  if (!rails && !plannerCity) return null;
   return (
     <section aria-label="Complete the plan" style={{ marginTop: 32 }}>
-      <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
       <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: "1.4px", textTransform: "uppercase", color: "#FB923C" }}>Complete the plan</div>
       <h2 style={{ margin: "6px 0 0", color: "#F8FAFC", fontSize: 25, lineHeight: 1.1, letterSpacing: "-.35px" }}>Build the rest of your night.</h2>
-      <div style={{ fontSize: 14, lineHeight: 1.5, color: "#94A3B8", marginTop: 7 }}>Ranked from the event location — not paid placement.</div>
-      {rails.map(({ kind, title, deck, places }) => {
+      {plannerCity && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => openWayfindPlanner({ surface: "event_plan", city: plannerCity })}
+          style={{ marginTop: 12, minHeight: 44, padding: "0 16px", borderRadius: 12, border: "1px solid rgba(249,115,22,.5)", background: "rgba(249,115,22,.14)", color: "#FDBA74", fontSize: 13, fontWeight: 850, cursor: "pointer" }}
+        >
+          Plan {plannerCity}
+        </button>
+      )}
+      {rails && <>
+        <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
+        <div style={{ fontSize: 14, lineHeight: 1.5, color: "#94A3B8", marginTop: 7 }}>Ranked from the event location — not paid placement.</div>
+      </>}
+      {rails?.map(({ kind, title, deck, places }) => {
         const railId = `event-plan-${kind}`;
         return <section key={kind} aria-labelledby={`${railId}-title`} style={{ marginTop: 24 }}>
           <h3 id={`${railId}-title`} style={{ margin: 0, color: "#F8FAFC", fontSize: 19, lineHeight: 1.2 }}>{title}</h3>
@@ -174,7 +188,7 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
           </>}
         </section>;
       })}
-      {rails.some((rail) => rail.kind === "stay" && Array.isArray(rail.places) && rail.places.length) && <div style={{ color: "#64748B", fontSize: 10.5, lineHeight: 1.4, marginTop: 12 }}>We may earn a commission when you book through partner links. It never changes our rankings.</div>}
+      {rails?.some((rail) => rail.kind === "stay" && Array.isArray(rail.places) && rail.places.length) && <div style={{ color: "#64748B", fontSize: 10.5, lineHeight: 1.4, marginTop: 12 }}>We may earn a commission when you book through partner links. It never changes our rankings.</div>}
     </section>
   );
 }
