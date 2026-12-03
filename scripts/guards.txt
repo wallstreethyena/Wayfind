@@ -2552,8 +2552,9 @@ node scripts/test-search-taxonomy.mjs
 # A place gets a vibe only from our own data (its name and Google type for a
 # spring; the beach's own editorial words for family); no model request.
 node scripts/test-search-vibes.mjs
-# 2026-11-27: OpenAI gpt-4o-mini backs up the Gemini search filter only when
-# Gemini cannot answer (no key, cap, blocked, failed), on its own capped lane.
+# 2026-11-27: OpenAI gpt-4o-mini backs up the Gemini search filter when Gemini
+# cannot answer (no key, cap, blocked, failed, or timeout), on its own capped
+# lane. Gemini waits 3.5s; the backup waits 1.5s and then fails closed.
 node scripts/test-search-understand-backup.mjs
 
 # 2026-10-23 word search ("tacos") surfaces nearby places and ranks them above far ones.

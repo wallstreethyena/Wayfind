@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { searchUnderstandEnabled, UNDERSTAND_MODEL, UNDERSTAND_TIMEOUT_MS } from "../lib/searchUnderstand.js";
+import { searchUnderstandEnabled, UNDERSTAND_MODEL, UNDERSTAND_TIMEOUT_MS, OPENAI_BACKUP_TIMEOUT_MS } from "../lib/searchUnderstand.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
@@ -21,7 +21,8 @@ const ok = (condition, message) => {
 ok(searchUnderstandEnabled({}) === false, "absent flag is off");
 ok(searchUnderstandEnabled({ WAYFIND_SEARCH_UNDERSTAND: "on" }) === true, "exact on is the only enable");
 ok(UNDERSTAND_MODEL === "claude-haiku-5-5", "the filter model is claude-haiku-5-5");
-ok(UNDERSTAND_TIMEOUT_MS === 1500, "the filter times out at 1.5s");
+ok(UNDERSTAND_TIMEOUT_MS === 3500, "the filter times out at 3.5s");
+ok(OPENAI_BACKUP_TIMEOUT_MS === 1500 && OPENAI_BACKUP_TIMEOUT_MS < UNDERSTAND_TIMEOUT_MS, "the OpenAI backup stays on a tighter timer than Gemini");
 
 const understand = read("lib/searchUnderstand.js");
 const understandCode = codeOnly(understand);
