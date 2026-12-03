@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { GUIDES } from '../lib/guides.js';
 import { guideHero, GUIDE_HERO_ART, GUIDE_IMAGE_BRIEFS } from '../lib/guideHero.js';
+import { guideHeroDisplaySrc } from '../lib/guideHeroLcp.js';
 import { guideImageProblems, duplicateImageGroups } from '../lib/guideImagePolicy.js';
 import { createHash } from 'node:crypto';
 import { guideRegions } from '../lib/guideIndex.js';
@@ -153,7 +154,7 @@ for (const slug of slugs) {
     continue;
   }
   ok(html.includes('data-editorial-standard="utc-holidays"') && html.includes(`data-editorial-hero-src="${art.src}"`), `${slug}: the shared frame exposes its selected asset for read-only QA`);
-  ok(renderedImageSources(html).includes(art.src), `${slug}: an actual rendered img selects the explicit hero asset`);
+  ok(renderedImageSources(html).includes(guideHeroDisplaySrc(art.src)), `${slug}: the rendered img selects the hero the browser will preload`);
   ok(html.indexOf('<h1') < html.indexOf('href="#guide"') && html.indexOf('<h1') < html.indexOf('>Share</button>'), `${slug}: the answer heading comes before reading and sharing actions`);
   ok(html.includes('data-editorial-credit=""') && html.includes(`href="${art.licenseUrl}"`), `${slug}: the photo credit and reviewed license render in the shared frame`);
   ok(html.includes('href="#guide"') && html.includes('>Share</button>'), `${slug}: reading and sharing actions survive`);
