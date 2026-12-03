@@ -169,6 +169,14 @@ try {
   serverState("no answer");
   eq(nearbyCalls().length, 0, "no answer: no venue-nearby request");
   eq(planCalls().length, 0, "no answer yet: EventPlan holds its metered rail requests while the map's Apple answer is pending");
+  const plannerButton = host.querySelector('section[aria-label="Complete the plan"] button[aria-haspopup="dialog"]');
+  eq(plannerButton?.textContent.trim(), `Plan ${EVENT.city}`, "the inline planner button is available while the map is resolving");
+  eq(dom.window.__wfPendingPlannerOpen, undefined, "rendering EventPlan does not open the planner");
+  let plannerRequest;
+  dom.window.addEventListener("wf:planner-open", (event) => { plannerRequest = event.detail; }, { once: true });
+  plannerButton.click();
+  eq(plannerRequest, { surface: "event_plan", city: EVENT.city }, "tapping the inline button opens the planner for the event city");
+  delete dom.window.__wfPendingPlannerOpen;
   await mount(e(Surface, { venueWaitMs: SHORT_WAIT_MS }));
   await planWaitElapsed();
   eq(planCalls().length, 3, "no answer after the bounded wait: EventPlan makes its three rail requests anyway");

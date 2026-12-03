@@ -1646,6 +1646,10 @@ const workingKey = seededCommit.tripKey;
   const oCity = selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", storage: sCity });
   ok(oCity && oCity.kind === "city" && /Plan Orlando/i.test(oCity.ctaLabel), "Scenario 11a: city destination page triggers 'Plan Orlando'");
 
+  const tampaEventPath = "/events/tampa/south-florida-women-s-basketball-vs-ar-pine-bluff--tm_vvG1VZ_fUEYJvx";
+  ok(selectProactivePlannerOffer({ pathname: tampaEventPath, storage: makeMemoryStorage() }) === null, "Scenario 11a: a city segment in an event detail URL does not trigger a planner pop-up");
+  ok(selectProactivePlannerOffer({ pathname: `${tampaEventPath}/?ref=events`, unassignedSaveCount: 4, storage: makeMemoryStorage() }) === null, "Scenario 11a: saved stops cannot trigger a planner overlay on event details");
+
   const oPartners = selectProactivePlannerOffer({ pathname: "/partners", unassignedSaveCount: 5, storage: makeMemoryStorage() });
   ok(oPartners === null, "Scenario 11a: /partners strictly suppresses proactive planner offers");
 
