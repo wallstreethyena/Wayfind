@@ -1,0 +1,29 @@
+{
+  "schema_version": "owned-hours-source-pack-v1",
+  "researched_at": "2026-12-03",
+  "candidates": [
+    {
+      "place_id": "ChIJ0enaRRklw4gRbih-Q1wLFok",
+      "name": "Restaurant iDalia",
+      "locality": "Parrish",
+      "evidence": [
+        {
+          "source": "https://www.idaliaeats.com/contact",
+          "source_class": "official_venue",
+          "checked_at": "2026-12-03",
+          "supports": [
+            "Restaurant iDalia is open daily from 11 am to 10 pm."
+          ]
+        }
+      ],
+      "editorial": {
+        "facts": [
+          {
+            "claim": "Restaurant iDalia is open daily from 11 am to 10 pm.",
+            "source": "https://www.idaliaeats.com/contact"
+          }
+        ]
+      }
+    }
+  ]
+}
