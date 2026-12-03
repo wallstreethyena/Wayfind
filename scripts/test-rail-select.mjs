@@ -539,6 +539,20 @@ for (const [id, rows] of Object.entries(places)) {
 eq(BEACH_NEAR_MI, 23, "beach keeps the documented 23-mile exception");
 const NEAR_RADIUS_MI = 17;
 const WIDEN_RADIUS_MI = 25;
+
+{
+  const places = [2, 5, 14, 20, 25, 27].map((distMi) => mk("spike-" + distMi, {
+    name: "Venue " + distMi, distMi, trending: true, _s: 60 + distMi,
+  }));
+  places.push(mk("quiet", { name: "Quiet Gallery", distMi: 4, _s: 99 }));
+  const result = fillRails({ "things-to-do": places }, (place) => place, {
+    nearMi: NEAR_RADIUS_MI, widenMi: WIDEN_RADIUS_MI,
+  });
+  eq(result.places.trending.map((place) => place.id).join(","),
+    "spike-25,spike-20,spike-14,spike-5,spike-2",
+    "three close trends do not hide other qualified places within 25 miles");
+}
+
 {
   const near3 = [
     mk("n1", { name: "Near One", types: ["restaurant"], distMi: 4, _s: 90 }),

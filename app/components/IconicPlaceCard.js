@@ -30,6 +30,7 @@ import { directionsHref } from "../../lib/directions.js";
 import { useEffect, useRef, useState } from "react";
 import { hasPlacePhotoRef, ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { usePhotoSrcFilter } from "./photoPolicyContext";
+import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
 import { toHookLine } from "../../lib/editorialHook.js";
 // v8.29 — THE CARD'S OWN HANDS. Save/Like/Dislike used to fall back to
 // <a href="/p/<id>?action=like"> whenever a caller forgot to wire a handler,
@@ -64,6 +65,7 @@ import { topPickAward } from "../../lib/topPickAward";
 import { wayfindAwardFor } from "../../lib/wayfindAwards.js";
 import { AwardSticker, AwardBand, AwardListRank, awardWinnerClass } from "./AwardCardParts";
 import { couponForPlace } from "../../lib/coupons";
+import PlaceCardDefaultAction from "./PlaceCardDefaultAction.js";
 import { normalizePlaceCardHref } from "../../lib/placeCardRoute.js";
 import { useCardTapIntent } from "./useCardTapIntent.js";
 import { trendPulseClass } from "../../lib/trendPulse.js";
@@ -319,13 +321,15 @@ const HeartIcon = ({ filled = false }) => (
   </svg>
 );
 
-function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfind", editorialMore = null, aiSummary, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
+function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTier = "wayfind", editorialMore = null, aiSummary, copyResolved = false, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
   // #1188 — the free permanent photo lane's CC credit. Same prop names as
   // RailCard.js; see its JSDoc. Omit for a photo that needs no credit.
   photoAttr = null, photoAttrHref = null,
   // Event stays can supply a verified booking action. Event plans can also
   // supply a detail action for cards without booking and venue-based facts.
   cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
+  const hasServerCopy = surface === "seo_landing" && (editorial || placeFact || aiSummary);
+  const savedCopy = useSavedPlaceCopy(copyResolved || hasServerCopy ? null : place);
   const scoredPlace = useCuratedPlace(!cardActionsReadOnly ? place : null) || place;
   const userDistance = usePlaceDistance(place);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
@@ -512,9 +516,13 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // (lib/editorialValidator.js already rejected anything generic, a
   // fragment, or card-data-repeating before this ever reached the client).
   // If NEITHER exists, nothing renders in this slot — no template fallback.
-  const take = toHookLine(editorial, place.name);
-  const validAiSummary = !take && aiSummary && typeof aiSummary === "object" && aiSummary.card_line_1 && aiSummary.card_line_2 ? aiSummary : null;
-  const hasTake = !!(take || validAiSummary);
+  const suppliedTake = matchesSavedSummaryLead(editorial, place.name, savedCopy?.summary) ? "" : toHookLine(editorial, place.name);
+  const storedTake = (!suppliedTake || editorialTier !== "wayfind") && savedCopy?.line;
+  const take = storedTake || suppliedTake;
+  const validAiSummary = !take && (aiSummary?.card_line_1 && aiSummary.card_line_2 ? aiSummary : savedCopy?.summary);
+  const fact = savedCopy?.fact || placeFact;
+  const takeTier = storedTake ? savedCopy.tier : editorialTier;
+  const hasTake = !!(take || validAiSummary || fact);
   const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
   // 2026-10-29: NO ACTION IS A LINK ANY MORE — save included. The old
   // pre-hydration <a href="/p/{id}?action=save"> was followed by crawlers and
@@ -768,13 +776,13 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               the flagship reader, but it is not a verdict and does not get to
               look like one. Same slot, same typography, no bar. */}
           {take ? (
-            <div className={"wf-place-card-take" + (editorialTier === "known" ? " is-known-for" : "")}>{take}</div>
+            <div className={"wf-place-card-take" + (takeTier === "known" ? " is-known-for" : "")}>{take}</div>
           ) : validAiSummary ? (
             <div className="wf-place-card-take">
               <div>{validAiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{validAiSummary.card_line_2}</div>
             </div>
-          ) : null}
+          ) : fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{fact}</div> : null}
           {/* 2026-10-01 — the door to the full read (owner: "place it on the
               card so the user will want to open the card"). Opt-in: only a
               caller whose detail view holds the long editorial passes it, and
@@ -794,9 +802,8 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               card's detail sheet. */}
           {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div>
             : ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} />
-            : detailActionLabel && cardHref ? (
-              <a className="wf-place-card-book wf-rail-card-cta" href={cardHref} onClick={(e) => { e.stopPropagation(); if (onOpen) { e.preventDefault(); onOpen(place); } }}>{detailActionLabel}</a>
-            ) : null}
+            : !cardActionsReadOnly && <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} label={detailActionLabel || "View place"}
+                onOpen={onOpen ? () => onOpen(place) : undefined} surface={surface} rank={rank} disclosed={!!(partnerHref && partnerRail)} />}
           <div className="wf-place-card-actions wf-sheet-card-actions">
             {/* v8.11 (owner, 2026-08-18): DIRECTIONS IS OFF THE CARD FACE —
                 "remove the directions from the place cards; only when the user

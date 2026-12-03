@@ -14,6 +14,7 @@ import GuidePhoto from "./GuidePhoto.js";
 import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "./StatewideHolidayHeader.js";
 import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks.js";
 
 const SURFACE = "christmas_tickets";
 
@@ -39,37 +40,11 @@ ${CHRISTMAS_DOODLE_CSS}
 
 ${CHRISTMAS_LIGHTS_CSS}
 
-.xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(44,6,16,.55);font-size:15px;line-height:1.45;color:var(--cream)}.xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--gold);color:#2C0610;font:700 13px/1 Georgia,serif}
+.xm-resale{margin:6px 0 4px;font-size:15px;line-height:1.45;color:var(--cream)}
 .xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
 .xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 
-/* Top picks sit under the title for every visitor (paid Google included).
-   Only the ad's own subject card stays hidden until that landing. Wide cards
-   so the next one peeks and invites a swipe. */
-.xm-pick[data-feature-pick]{display:none}
-.xm-picks-label .xm-picks-from{display:none}
-.xm-pick-from{position:absolute;left:8px;top:8px;z-index:1;margin:0;padding:3px 8px;border-radius:999px;background:#F5C451;color:#4A0610;font-size:11px;font-weight:800;line-height:1.3}
-.xm-picks{margin:12px 0 4px}
-.xm-picks-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#FFE9C8}
-.xm-picks-row{display:flex;gap:10px;margin:0 -16px;padding:0 16px 4px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.xm-picks-row::-webkit-scrollbar{display:none}
-.xm-pick{flex:0 0 min(78vw,300px);min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;border:1px solid rgba(232,180,138,.9);background:#5A0712;box-shadow:0 8px 20px rgba(40,2,8,.5)}
-.xm-pick-photo{position:relative;height:132px;background:#3A0510;overflow:hidden}
-.xm-pick-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.xm-pick-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;background:linear-gradient(180deg,#5A0712,#2A0309);color:#F7DCCB;font-size:12px;font-weight:600}
-.xm-pick-credit{position:absolute;left:6px;right:8px;bottom:5px;margin:0;color:rgba(255,255,255,.7);font-size:9.5px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.xm-pick-body{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}
-.xm-pick h3{margin:0;font-size:15px;line-height:1.3;font-weight:700;color:#FFF6F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xm-pick-meta{margin:0;font-size:12.5px;line-height:1.35;color:#F7DCCB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xm-pick-urgent{align-self:flex-start;display:inline-block;margin:0;padding:2px 8px;border-radius:999px;background:#FFD24A;color:#3A0508;font-size:11px;font-weight:800;line-height:1.35}
-.xm-pick-cta-row{margin-top:auto;padding-top:6px;display:flex;align-items:center;gap:10px}
-.xm-pick-price{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;margin:0;line-height:1.1}
-.xm-pick-from-lbl{font-size:10.5px;color:#E9C3B0}
-.xm-pick-amt{font-size:18px;font-weight:800;color:#FFF6F0;text-shadow:0 1px 2px rgba(40,0,6,.7)}
-.xm-pick-buy{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;border-radius:12px;background:linear-gradient(180deg,#FFE9B8,#F5C451);color:#4A0610;border:2px solid #E8B48A;font-size:14.5px;font-weight:800;line-height:1.2;text-decoration:none;text-align:center}
-.xm-pick-buy:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
-.xm-pick-via{margin:2px 0 0;font-size:11px;line-height:1.3;color:#E9C3B0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#xm-tickets{margin-top:16px;scroll-margin-top:12px}
+${HOLIDAY_TOP_PICKS_CSS}#xm-tickets{margin-top:16px;scroll-margin-top:12px}
 .xm-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;padding-bottom:16px;border-bottom:1px solid rgba(232,180,138,.22)}
 /* Owner 2026-11-26 (mobile clutter): on a phone the first listing card reaches
    the fold. Tighter title, a two line intro (the full text stays in the page),
@@ -122,8 +97,8 @@ function isRegularPick(row) {
   return row && !row.feature && row.cta && Array.isArray(row.photos) && !!row.photos[0];
 }
 
-function PickCard({ row, rank }) {
-  const measure = christmasPickMeasurement(row);
+function PickCard({ row, rank, surface, fallbackText }) {
+  const measure = christmasPickMeasurement(row, surface);
   const ref = useCommerceImpression(measure.commerce, measure.card);
   const photo = row.photos[0];
   const affiliate = row.cta.kind === "affiliate";
@@ -141,14 +116,15 @@ function PickCard({ row, rank }) {
           sizes="(min-width: 720px) 300px, 78vw"
           loading={rank === 1 ? "eager" : "lazy"}
           fallbackClassName="xm-pick-ph"
-          fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
-        /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || "Christmas event"}</div>}
+          fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
+        /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}
         {photo && photo.credit ? <p className="xm-pick-credit">{photo.credit}</p> : null}
       </div>
       <div className="xm-pick-body">
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}
         <h3>{row.name}</h3>
         {meta ? <p className="xm-pick-meta">{meta}</p> : null}
+        {row.price?.availabilityNotice ? <p className="xm-pick-meta">{row.price.text}</p> : null}
         <div className="xm-pick-cta-row">
           {row.price && row.price.kind === "from" ? (
             <p className="xm-pick-price" aria-label={"From " + row.price.text}>
@@ -162,7 +138,7 @@ function PickCard({ row, rank }) {
             target={internal ? undefined : "_blank"}
             rel={internal ? undefined : affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
             data-commerce-owner={affiliate || internal ? undefined : "ChristmasTickets"}
-            onClick={affiliate || internal ? undefined : () => organizerTap(row)}
+            onClick={affiliate || internal ? undefined : () => organizerTap(row, surface)}
             aria-label={row.cta.label + (row.feature ? ": " : ": tickets for ") + row.name}
           >{row.cta.label}</a>
         </div>
@@ -172,23 +148,26 @@ function PickCard({ row, rank }) {
   );
 }
 
-export function TopPicks({ picks }) {
+// `surface` names the page in click and impression events, and `labelId` is
+// the label's id (a page may link to it). Defaults are the Christmas page's.
+export function TopPicks({ picks, surface = SURFACE, labelId = "xm-picks-label", fallbackText = "Christmas event", max = 0 }) {
   // A featured row may carry no photo (its venue has none Wayfind may show):
   // it keeps its designed tile. Every regular pick still needs a real photo.
   const rows = Array.isArray(picks) ? picks.filter((row) => isRegularPick(row) || (
     row?.feature && row.cta && Array.isArray(row.photos) && FEATURE_ID_RX.test(row.id) && (row.photos[0] || row.placeholder)
   )) : [];
   if (!rows.some(isRegularPick)) return null;
+  if (max > 0 && rows.length > max) rows.length = max;
   const featured = rows.filter((r) => r.feature);
   let rank = 0;
   return (
     <div className="xm-picks" id="xm-top-picks" data-holiday-jump-target="" data-top-picks="" data-boo-clear="">
       {featured.length ? <style dangerouslySetInnerHTML={styleHtml(featured.map((r) => `html[data-wf-feature="${r.id}"] .xm-pick[data-feature-pick="${r.id}"]{display:flex}html[data-wf-feature="${r.id}"] .xm-picks-label .xm-picks-from{display:inline}html[data-wf-feature="${r.id}"] .xm-picks-label .xm-picks-plain{display:none}`).join(""))} /> : null}
-      <p className="xm-picks-label" id="xm-picks-label"><span className="xm-picks-plain">Top picks with tickets</span><span className="xm-picks-from">From the video, then top picks</span></p>
-      <ul className="xm-picks-row" aria-labelledby="xm-picks-label">
+      <p className="xm-picks-label" id={labelId}><span className="xm-picks-plain">Top picks with tickets</span><span className="xm-picks-from">From the video, then top picks</span></p>
+      <ul className="xm-picks-row" aria-labelledby={labelId}>
         {rows.map((row) => {
           const shownRank = row.feature ? 0 : ++rank;
-          return <PickCard key={row.id} row={row} rank={shownRank} />;
+          return <PickCard key={row.id} row={row} rank={shownRank} surface={surface} fallbackText={fallbackText} />;
         })}
       </ul>
     </div>
@@ -214,7 +193,7 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
 
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
-          notice={chrome.resale ? <p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{chrome.resale}</span></p> : null}
+          notice={chrome.resale ? <p className="xm-resale" data-resale-note="">{chrome.resale}</p> : null}
           quickLinks={browse ? <StatewideHolidayQuickLinks ticketsId={ticketsId} filtersId="xm-filters-trigger" /> : null}
           actions={<>
             <button type="button" className="xm-ask" data-santa-ask="" onClick={askSanta}>{chrome.ask}</button>

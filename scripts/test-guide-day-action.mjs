@@ -73,11 +73,11 @@ ok(src("app/components/GuideDayAction.js").includes('window.addEventListener("sc
   src("app/components/GuideDayAction.module.css").includes("env(safe-area-inset-bottom"), "sticky is restricted to the reading interval and respects bottom safe area");
 const component = src("app/components/GuideDayAction.js");
 ok(component.includes('if (action?.href && hydratedId && typeof IntersectionObserver !== "undefined")') &&
-  component.includes('track("guide_cta_impression", { slug, region, cta_kind: action.kind, exact: !!action.exact, monetized: !!action.monetized, placement })') &&
-  component.includes('if (action.monetized) { try { emitCommerce("commerce_impression",'), "all visible actions receive product impressions; only monetary actions enter commerce");
-ok(component.includes('track("guide_cta_clicked"') && component.includes('if (action.monetized) { try { emitCommerce("commerce_cta_clicked",') &&
+  component.includes('track("guide_cta_impression", { slug, region, cta_kind: action.kind, exact: !!action.exact, monetized, placement })') &&
+  component.includes('if (monetized) { try { emitCommerce("commerce_impression",'), "all visible actions receive product impressions; only monetary actions enter commerce");
+ok(component.includes('track("guide_cta_clicked"') && component.includes('if (monetized) { try { emitCommerce("commerce_cta_clicked",') &&
   component.includes("entry.intersectionRatio >= .5") && component.includes("impressed.current = true"), "both placements have one viewability-gated impression per action and distinct click taxonomy");
-ok(component.includes('data-commerce-owner={action.monetized ? "GuideDayAction" : undefined}'),
+ok(component.includes('data-commerce-owner={monetized ? "GuideDayAction" : undefined}'),
   "both placements claim beacon ownership only for monetary actions, preventing a second PostHog event");
 ok(component.includes('anchor.getAttribute("data-wf-click-id")') &&
   component.includes('anchor.setAttribute("href", withClickId(href, activationId))') &&

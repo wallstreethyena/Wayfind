@@ -56,7 +56,7 @@ function walk(dir) {
       walk(p);
     } else if (e.name.endsWith(".js") && !seen.has(p)) {
       seen.add(p);
-      const src = readFileSync(p, "utf8");
+      const src = stripComments(readFileSync(p, "utf8"));
       if (!src.includes("/api/blurbs")) continue;
       // server routes and cron jobs are allowed to spend
       if (/^app\/api\//.test(p) && !/route\.js$/.test(p)) continue;

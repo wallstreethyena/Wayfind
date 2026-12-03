@@ -12,7 +12,7 @@ import { scrubGroupPlanTelemetry, isGroupPlanPath } from "../lib/groupPlanPrivac
 import { withShareToken, mintShareToken } from "../lib/shareAttribution.js";
 import { parseZonedDateTime } from "../lib/groupPlanTime.js";
 import { baseSentryOptions } from "../lib/sentryShared.js";
-import { createGroupPlan, applyGroupPlanCommand, organizerPlanView, participantPlanView, settleGroupPlan } from "../lib/groupPlan.js";
+import { createGroupPlan, applyGroupPlanCommand, groupPlanView, organizerPlanView, participantPlanView, settleGroupPlan } from "../lib/groupPlan.js";
 
 const REVISION_MUTATION = process.argv.includes("--mutation-control-child");
 const HOURS_MUTATION = process.argv.includes("--hours-mutation-control-child");
@@ -168,6 +168,20 @@ try {
    const blankTime=hooks(UI.GroupCreateForm,{placeId:"place-1",session:{},onCreated(){},request:async(_path,payload)=>{calls.push(payload);return{plan:{}};}},{effects:false,seeds:["Host",["Alice"],"America/New_York","2026-10-25T18:00",[{start:"",end:null}],{},false,false,""]});blankTime.render();
    await blankTime.tree.props.onSubmit({preventDefault(){}});blankTime.render();eq(calls.length,0);matches(nodes(blankTime.tree).find(n=>typeof n.props?.message==="string"&&n.props.message)?.props.message||"",/Pick a day and start time/);blankTime.dispose();h.dispose();
  });
+ await test("quick Group Vote sends one open group vote in one tap",async()=>{
+   const priorNow=Date.now;Date.now=()=>Date.parse("2026-12-01T12:00:00Z");
+   try{
+     const calls=[];const pool=[{id:"place-1",name:"Original museum",score:92},{id:"place-2",name:"Alternative museum",score:91}];
+     const request=async(_p,payload)=>{calls.push(payload);return{plan:{id:"new-plan",groupToken:"",organizerName:"",places:pool}};};
+     const h=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:[pool,[pool[0]],false,["2026-12-05T18:00"],"America/New_York",""]});h.render();
+     const card=nodes(h.tree).find(n=>n.type==="QuickCard"||n.props?.item?.id==="place-2");yes(card,"the second spot sits in the rail");card.props.onToggle(pool[1]);h.render();
+     const send=nodes(h.tree).find(n=>n.type==="button"&&/Send to group/.test(text(n)));yes(send);matches(text(send),/2 spots/);await send.props.onClick();h.render();
+     eq(calls.length,1);eq(calls[0].selectedPlaceIds,["place-1","place-2"]);eq(calls[0].openGroup,true);eq(calls[0].invitees,[]);eq("organizerName" in calls[0],false,"a blank name is optional, never sent as an empty string");
+     yes(Date.parse(calls[0].deadline)<Date.parse(calls[0].times[0].startsAt),"reply deadline lands before the outing");h.dispose();
+     const empty=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:[pool,[],false,["2026-12-05T18:00"],"America/New_York",""]});empty.render();
+     await nodes(empty.tree).find(n=>n.type==="button"&&/Send to group/.test(text(n))).props.onClick();empty.render();eq(calls.length,1,"nothing picked, nothing created");matches(text(empty.tree),/Tap at least one spot/);empty.dispose();
+   }finally{Date.now=priorNow;}
+ });
  await test("ambiguous time recovery is local to the failing field",async()=>{
    const calls=[];const h=hooks(UI.GroupCreateForm,{placeId:"place-1",session:{},onCreated(){},request:async(_path,payload)=>{calls.push(payload);return{plan:{}};}},{effects:false,seeds:["Host",["Alice"],"America/New_York","2026-10-25T18:00",[{start:"2026-11-01T01:30",end:"2026-11-01T01:45"}],{},false,false,""]});h.render();
    eq(nodes(h.tree).filter(n=>n.type==="select").length,0);await h.tree.props.onSubmit({preventDefault(){}});h.render();eq(calls.length,0);let select=nodes(h.tree).find(n=>n.type==="select");yes(select);matches(text(h.tree),/Option 1 start\s+happens twice/);select.props.onChange({target:{value:"earlier"}});h.render();await h.tree.props.onSubmit({preventDefault(){}});h.render();eq(calls.length,0);matches(text(h.tree),/Option 1 end\s+happens twice/);select=nodes(h.tree).find(n=>n.type==="select");select.props.onChange({target:{value:"later"}});h.render();await h.tree.props.onSubmit({preventDefault(){}});eq(calls[0].times[0],{startsAt:"2026-11-01T05:30:00.000Z",endsAt:"2026-11-01T06:45:00.000Z"});h.dispose();
@@ -195,7 +209,7 @@ try {
    matches(markup(UI.GroupCreateForm,{placeId:"place-1",session:{},onCreated(){}}),/When could you go/);absent(markup(UI.GroupCreateForm,{placeId:"place-1",session:{},onCreated(){}}),/back-and-forth/);h.dispose();
  });
  await test("latest saved ballot refreshes response state",()=>{
-   const props={plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand(){},busy:false};const h=hooks(UI.GroupBallot,props);h.render();const tree=h.render({...props,plan:participantPlanView(first,"guest-1",{now:NOW})});const options=nodes(tree).find(n=>n.type===UI.GroupPlaceOptions);eq(options.props.selected,"place-2");const boxes=nodes(tree).filter(n=>n.type==="input"&&n.props.type==="checkbox");eq(boxes.map(n=>n.props.checked),[false,true]);h.dispose();
+   const props={plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand(){},busy:false};const h=hooks(UI.GroupBallot,props);h.render();const tree=h.render({...props,plan:participantPlanView(first,"guest-1",{now:NOW})});const options=nodes(tree).find(n=>n.type===UI.GroupPlaceOptions);eq(options.props.selected,"place-2");const boxes=nodes(tree).filter(n=>n.type==="input"&&n.props.type==="checkbox");eq(boxes.map(n=>n.props.checked),[false,true,false],"two day chips refreshed; the text opt-in always starts unticked");h.dispose();
  });
  await test("partial/tie/no-overlap needs acknowledgements and permits remake",()=>{
    for(const [plan,label] of [[view(partial),/Not everyone replied\. Finalize anyway/],[view(tie),/It’s a tie\. I’m choosing/]]){const html=markup(UI.GroupOrganizer,{plan,onCommand(){},busy:false});matches(html,label);matches(html,/unconfirmed availability/);matches(html,/Try new times/);const h=hooks(UI.GroupOrganizer,{plan,onCommand(){},busy:false});h.render();eq(button(h.tree,"Confirm the plan").props.disabled,true);h.dispose();}
@@ -217,13 +231,48 @@ try {
    const final=apply(tie,{id:"final-1",type:"finalize",placeId:"place-1",timeId:"time-1",expectedRevision:tie.revision,acknowledgeTie:true,acknowledgeUnavailable:true});const html=markup(UI.GroupFinal,{plan:view(final)});matches(html,/not confirmed for everyone/);matches(html,/organizer resolved a tied place vote/);matches(html,/not a reservation/);absent(html,/Alice Private|Bob Private|fixture-invite-secret|fixture-session-token/);
  });
  await test("participant cannot see another invitee or organizer capabilities",()=>{
-   const html=markup(UI.GroupBallot,{plan:participantPlanView(first,"guest-1",{now:NOW}),onCommand(){},busy:false});matches(html,/Alice Private/);absent(html,/Bob Private|fixture-invite-secret|Confirm the plan|Cancel plan|Share invite/);matches(html,/No text message is sent/);matches(html,/Tap every day that works/);matches(html,/I can’t make it/);matches(html,/Update my vote/);absent(html,/I can’t join|Leave them all unchecked|Send my reply|Update my reply/);
+   const html=markup(UI.GroupBallot,{plan:participantPlanView(first,"guest-1",{now:NOW}),onCommand(){},busy:false});matches(html,/Alice Private/);absent(html,/Bob Private|fixture-invite-secret|Confirm the plan|Cancel plan|Share invite/);matches(html,/Return to this link for the final plan/);matches(html,/Tap every day that works/);matches(html,/I can’t make it/);matches(html,/Update my vote/);absent(html,/I can’t join|Leave them all unchecked|Send my reply|Update my reply/);
    {const calls=[];const h=hooks(UI.GroupBallot,{plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand:c=>calls.push(c),busy:false});h.render();matches(markup(UI.GroupBallot,{plan:participantPlanView(open,"guest-1",{now:NOW}),onCommand(){},busy:false}),/Send my vote/);button(h.tree,"Send my vote").props.onClick();const blocked=h.render();eq(calls.length,0,"no day selected must not issue a command");eq(text(nodes(blocked).find(n=>n.props?.role==="alert")),"Tap at least one day in step 2 first");checkbox(blocked,"").props.onChange({target:{checked:true}});const cleared=h.render();eq(nodes(cleared).filter(n=>n.props?.role==="alert").length,0,"changing a day clears the validation error");button(cleared,"Send my vote").props.onClick();eq(calls.length,1);eq(calls[0].declined,false);yes(calls[0].availableTimeIds.length>0);button(cleared,"I can’t make it").props.onClick();eq(calls[1].declined,true);h.dispose();}
+ });
+ await test("ballot offers only optional Wayfind text list signup even with a stale SMS status",()=>{
+   const variants = [
+     { plan: participantPlanView(open,"guest-1",{now:NOW}), type:"respond", name:"Alice Private" },
+     { plan: { ...groupPlanView(open,{now:NOW}), role:"group" }, type:"join_respond", name:"Maya" },
+   ];
+   for (const {plan,type,name} of variants) {
+     const calls=[];
+     const h=hooks(UI.GroupBallot,{plan:{...plan,smsAvailable:true},onCommand:c=>calls.push(c),busy:false});
+     const hasPhone=tree=>nodes(tree).find(n=>n.type==="input"&&n.props.type==="tel");
+     const consent=tree=>checkbox(tree,"Sign up for Wayfind texts");
+     const smsKeys=command=>Object.keys(command).filter(key=>/phone|sms|subscribe/i.test(key)).sort();
+     const ballot=h.render();
+     eq(consent(ballot).props.checked,false,"text signup starts unchecked");
+     eq(hasPhone(ballot),undefined,"voting without signup requires no phone");
+     if (type==="join_respond") nodes(ballot).find(n=>n.type==="input"&&n.props.autoComplete==="given-name").props.onChange({target:{value:name}});
+     const firstDay=nodes(ballot).find(n=>n.props?.className==="gb-chip");
+     const firstDayBox=nodes(firstDay).find(n=>n.type==="input"&&n.props.type==="checkbox");
+     firstDayBox.props.onChange({target:{checked:true}});
+     button(h.render(),"Send my vote").props.onClick();
+     eq(smsKeys(calls[0]),[],"an unchecked vote submits without SMS or signup fields");
+     consent(h.tree).props.onChange({target:{checked:true}});
+     const optedIn=h.render();
+     const masked=nodes(optedIn).find(n=>n.props?.className==="gb-sms-opt ph-no-capture");
+     eq(masked.props["data-sentry-mask"],"","signup is masked in error replay");
+     hasPhone(masked).props.onChange({target:{value:"(813) 555-0122"}});
+     const ready=h.render();
+     button(ready,"Send my vote").props.onClick();
+     eq(calls[1].type,type);
+     eq(smsKeys(calls[1]),["subscribeConsent","subscribeName","subscribePhone"],"the ballot cannot append transactional SMS consent");
+     eq({consent:calls[1].subscribeConsent,name:calls[1].subscribeName,phone:calls[1].subscribePhone},{consent:true,name,phone:"(813) 555-0122"});
+     button(ready,"I can’t make it").props.onClick();
+     eq(smsKeys(calls[2]),[],"declining never adds SMS or signup fields");
+     h.dispose();
+   }
  });
  await test("verified-email capability cannot leak across organizer account changes",()=>{
    const session={user:{id:"owner-B",email:"owner-b@example.test"},access_token:"fixture-session"};
    for(const [identity,expected] of [["owner:owner-A",undefined],["owner:owner-B",true]]){
-     const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"},{effects:false,seeds:[session,null,null,"",false,{}, {identity,emailAvailable:true,hasVerifiedEmail:true}]});h.render();const form=nodes(h.tree).find(n=>n.type===UI.GroupCreateForm);yes(form);eq(form.props.hasVerifiedEmail,expected,"only the current identity's server capability reaches its form");h.dispose();
+     const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"},{effects:false,seeds:[session,null,null,"",false,{}, {identity,emailAvailable:true,hasVerifiedEmail:true}]});h.render();const form=nodes(h.tree).find(n=>n.type===UI.GroupQuickCreate);yes(form);eq(form.props.hasVerifiedEmail,undefined,"the quick vote form takes no account email capability at all");eq(expected===true||expected===undefined,true);h.dispose();
    }
  });
  await test("signed-out resume keeps return path and signs in in the same tab",()=>{
@@ -245,7 +294,7 @@ try {
    const timers=[];setGlobal("setTimeout",(fn,ms)=>{timers.push({fn,ms});return timers.length;});setGlobal("clearTimeout",()=>{});
    setGlobal("fetch",async()=>Response.json({ok:true,plans:[],emailAvailable:false,hasVerifiedEmail:false}));
    const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"});h.render();const timeout=timers.find(t=>t.ms>0&&t.ms<=15000);yes(timeout,"unsettled auth must have a bounded loading deadline");timeout.fn();const signedOut=h.render();matches(text(signedOut),/Sign in to Wayfind/);absent(text(signedOut),/Loading your group plans/);
-   accountCallback("SIGNED_IN",{user:{id:"fixture-owner"},access_token:"fixture-session-token"});h.render();await flush();const resumed=h.render();yes(nodes(resumed).some(n=>n.type===UI.GroupCreateForm),"account change must resume the existing new-plan page");h.dispose();setGlobal("setTimeout",originals.setTimeout);setGlobal("clearTimeout",originals.clearTimeout);
+   accountCallback("SIGNED_IN",{user:{id:"fixture-owner"},access_token:"fixture-session-token"});h.render();await flush();const resumed=h.render();yes(nodes(resumed).some(n=>n.type===UI.GroupQuickCreate),"account change must resume the existing new-plan page");h.dispose();setGlobal("setTimeout",originals.setTimeout);setGlobal("clearTimeout",originals.clearTimeout);
  });
 
  await test("an older refresh cannot overwrite a newer mutation revision",async()=>{
@@ -261,7 +310,7 @@ try {
  await test("new auth event outranks a stale initial-session lookup",async()=>{
    accountPromise=deferred();setGlobal("fetch",async()=>Response.json({ok:true,plans:[],emailAvailable:false,hasVerifiedEmail:false}));const timers=[],cleared=[];
    setGlobal("setTimeout",(fn,ms)=>{timers.push({fn,ms,id:timers.length+1});return timers.length;});setGlobal("clearTimeout",id=>cleared.push(id));
-   const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"});h.render();const deadline=timers.find(t=>t.ms>0&&t.ms<=15000);accountCallback("SIGNED_IN",{user:{id:"owner-A"},access_token:"fixture-owner-A"});h.render();await flush();yes(cleared.includes(deadline.id),"an auth event must cancel the stale lookup deadline");accountPromise.resolve({data:{session:null}});await flush();const resumed=h.render();yes(nodes(resumed).some(n=>n.type===UI.GroupCreateForm),"late initial null must not overwrite a newer signed-in event");h.dispose();setGlobal("setTimeout",originals.setTimeout);setGlobal("clearTimeout",originals.clearTimeout);
+   const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"});h.render();const deadline=timers.find(t=>t.ms>0&&t.ms<=15000);accountCallback("SIGNED_IN",{user:{id:"owner-A"},access_token:"fixture-owner-A"});h.render();await flush();yes(cleared.includes(deadline.id),"an auth event must cancel the stale lookup deadline");accountPromise.resolve({data:{session:null}});await flush();const resumed=h.render();yes(nodes(resumed).some(n=>n.type===UI.GroupQuickCreate),"late initial null must not overwrite a newer signed-in event");h.dispose();setGlobal("setTimeout",originals.setTimeout);setGlobal("clearTimeout",originals.clearTimeout);
  });
 
  await test("named invite composer contains only its own capability, no roster",()=>{

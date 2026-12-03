@@ -125,6 +125,20 @@ ok(mayfair?.includes('data-creator-embed-action="view-post"') &&
   /<button[^>]*data-creator-video-action="in-app"[^>]*>View post<\/button>/.test(mayfair) &&
   !/Watch in Wayfind|data-creator-play-icon/.test(mayfair), "Mayfair Grill's photo carousel has a View post cover and Details action");
 const cindyCards = creatorCards(html);
+const parrish = featured.cities.find(group => group.city === "Parrish");
+const parrishSection = html.match(/<section><h2[^>]*>Parrish[^<]*[\s\S]*?<\/section>/)?.[0] || "";
+ok(parrish.spots.length === 2 && parrishSection.includes("Parrish — 2 spots") && creatorCards(parrishSection).length === 2,
+  "Parrish has one visible card per venue and counts the two venues");
+for (const venue of parrish.spots) {
+  const venueLink = 'href="/p/' + venue.placeId + '"';
+  const card = creatorCards(parrishSection).find(item => item.includes(venueLink));
+  ok(venue.posts.length === 2 && new Set(venue.posts.map(post => post.video.url)).size === 2 &&
+    card?.includes('data-creator-embed-action=') &&
+    (card.match(/data-creator-embed-action=/g) || []).length === venue.posts.filter(post => isEmbeddable(post.video.platform, post.video.url)).length &&
+    card.includes('1 more post from @cindy.selects') && card.split(venueLink).length === 2,
+    venue.name + ": one venue link, playable primary post, and expandable credit for its other post");
+}
+
 for (const name of ["Orange Blossom Coffee", "Cedar Fox Coffee", "Riviera French Café"]) {
   const card = cindyCards.find((item) => item.includes(">" + name + "<"));
   ok(card?.includes("Instagram post unavailable in Wayfind") && !card.includes("data-creator-video-action"),
@@ -153,12 +167,13 @@ for (const handle of slugs) {
   ok(cards.length === spots.length, `${handle}: every spot is a card`);
   for (const [index, spot] of spots.entries()) {
     const card = cards[index];
-    const embeddable = isEmbeddable(spot.video.platform, spot.video.url);
-    if (!embeddable) auditedUnavailable++;
+    const playable = spot.posts.filter(post => isEmbeddable(post.video.platform, post.video.url)).length;
+    auditedUnavailable += spot.posts.length - playable;
     ok(card?.includes("Explore place") &&
-      card.includes('data-creator-video-action="in-app"') === embeddable &&
-      card.includes("data-creator-post-unavailable") === !embeddable &&
-      !card.includes("href=\"" + spot.video.url), `${handle}: correct media state and place link for ${spot.name}`);
+      (card.match(/data-creator-video-action="in-app"/g) || []).length === playable &&
+      (card.match(/data-creator-post-unavailable/g) || []).length === spot.posts.length - playable &&
+      spot.posts.every(post => !card.includes("href=\"" + post.video.url)), `${handle}: every credited post retains its own media state inside the card for ${spot.name}`);
+
   }
   ok(/aria-label="[^"]* posts"[^>]*role="region"|role="region"[^>]*aria-label="[^"]* posts"/.test(markup) || /Swipe to find your next stop/.test(markup), `${handle}: cards sit in the swipe rail`);
   if (handle === "cindy.selects") ok(markup.includes("THE CINDY SELECTS EDIT"), "Cindy keeps her own label");

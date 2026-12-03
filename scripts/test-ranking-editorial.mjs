@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) { failn++; console.error("FAIL:", m); } };
 const s = readFileSync(new URL("../lib/landing.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../lib/landingPage.js", import.meta.url), "utf8");
 const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok(s.includes("async function landingEditorials"), "the verified-editorial join exists");
-ok(s.includes("await readPlaceCardCopy(ids)"), "it reads the verified Wayfind cards");
+ok(s.includes("await readPlaceCardCopy(ids, { includeSavedSummary: true })"), "it reads the verified Wayfind cards");
 ok(/landingWhyFits\(p,\s*eds\[p\.id\]\)/.test(s), "Why it fits CALLS landingWhyFits — sourced two-beat or empty, never whyLine filler");
 ok(/const hook = eds\[p\.id\]\?\.cardLine/.test(code) && /const take = landingCardLine\(hook, p\.name\) \|\| landingCardLine\(why, p\.name\)/.test(code) && /editorial=\{take\}/.test(code),
   "the hook renders as the card line (sourced why as the fallback)");
@@ -89,10 +89,10 @@ ok(!/take=\{[^}]*r\.editorial/.test(intentRailCode),
 
 // Cafés PlaceCard: cacheOnly CARD_SUMMARY used to ration to the top 3.
 const homeApp = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-ok(/!seeded\[p\.id\] && !blurbsInFlight\.current\.has\(p\.id\)\)\.slice\(0,\s*40\)/.test(homeApp),
-  "loadBlurbs cacheOnly asks about the same 40 as known-for, not the top 3");
-ok(!/!seeded\[p\.id\] && !blurbsInFlight\.current\.has\(p\.id\)\)\.slice\(0,\s*3\)/.test(homeApp),
-  "loadBlurbs no longer hides cached CARD_SUMMARY behind a top-3 cap");
+ok(/const batch = places\.filter\([^\n]+\.slice\(0,\s*40\)/.test(homeApp) && homeApp.includes("await loadSavedPlaceCopies(batch)"),
+  "Home can prefetch saved editorial for forty cards in one batch");
+ok(/fetchKnownFor\(view\.slice\(0,\s*40\)\)/.test(homeApp),
+  "Home also fetches the forty cards at the top of the sorted view");
 
 const siesta = sourcedRankingWhy({
   id: "ChIJjfu2YPBBw4gRo41o9hwHfmg", name: "Siesta Beach", rating: 4.8, reviews: 6058,

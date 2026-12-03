@@ -9,11 +9,14 @@
 //   5. The host (Santa) on the hub, its button and dock copy
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { NYE_DATE, nyeModel } from "../lib/newYearsEve.js";
 import { nyeHolidayTicketRows } from "../lib/newYearsEveHoliday.js";
 import { matchesNyeWhen, nyeDaypart, nyeDaypartCounts, withNyeRowExtras } from "../lib/newYearsEveExtras.js";
 import { exactFloridaPin, nyeNearOrder } from "../lib/newYearsEveNear.js";
 import { nyePlanItems, nyePlanKey } from "../lib/newYearsEvePlan.js";
+import { nyeSarasotaPhoto } from "../lib/newYearsSarasotaPhotos.js";
 import { christmasPlanKey } from "../lib/christmasPlan.js";
 import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
 import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
@@ -146,6 +149,29 @@ ok(pcb?.remind?.start_date === NYE_DATE && pcb.remind.start_time === "16:00"
   && pcbIcs.includes("TRIGGER;VALUE=DATE-TIME:20261231T200000Z"),
   "PCB's reminder targets the corrected Dec 31 4 p.m. Central start");
 
+// The ten reviewed Sarasota photos stay tied to event ids and carry visible source facts.
+const sarasotaIds = [
+  "sarasota-pineapple-drop-2026", "mccurdys-adam-yenser-nye-2026", "utc-nye-2026",
+  "waterside-place-nye-2026", "selby-gardens-nye-gala-2026", "sharkys-beach-bash-2026",
+  "bradenton-alive-nye-2026", "art-ovation-great-pineapple-luau-2026",
+  "st-regis-longboat-key-midnight-2026", "westin-sarasota-nye-soiree-2026",
+];
+const photos = await Promise.all(sarasotaIds.map(async (id) => {
+  const event = fallbackModel.all.find((card) => card.id === id);
+  const photo = event && nyeSarasotaPhoto(event);
+  ok(event?.region === "sarasota-bradenton" && photo?.src?.startsWith("/") && photo.alt && photo.caption
+    && photo.credit && photo.creditHref?.startsWith("https://") && !photo.fullFrame,
+    id + " matches a local photo with alt text, an explanatory caption and a linked on-photo credit");
+  const file = fileURLToPath(new URL("../public" + photo.src, import.meta.url));
+  const { width, height } = await sharp(file).metadata();
+  ok(width === photo.width && height === photo.height, id + " photo has real, accurately recorded dimensions");
+  return photo.src;
+}));
+ok(new Set(photos).size === sarasotaIds.length, "the reviewed Sarasota cards use distinct photos");
+ok(nyeSarasotaPhoto({ id: "local-selby-record", editionPickId: "selby-gardens-nye-gala-2026" })?.license === "CC BY-SA 4.0"
+  && nyeSarasotaPhoto({ id: "unrelated-countdown" }) === null,
+  "a curated match keeps its licensed photo, and unrelated listings receive none");
+
 // 3. Nearest first.
 const near = [
   { id: "t1", regionId: "tampa-bay", lat: 27.95, lng: -82.46 },
@@ -194,5 +220,26 @@ for (const [rx, what] of [
 const browse = read("app/components/NewYearsHolidayBrowse.js");
 ok(/<NewYearsPlan rows=\{rows\}/.test(browse) && /aria-label="When to go"/.test(browse) && /useChristmasLocation\(/.test(browse) && /nyeNearOrder\(/.test(browse), "the browse shows the plan, the time tabs and nearest first");
 ok(/for \(const key of URL_KEYS\) next\.delete\(key\)/.test(browse) && !/next\.set\("lat"/.test(browse), "only the filter keys are rewritten in the address and the visitor's location never is");
+
+// 7. The look of the Christmas page (owner 2026-12-02: "buttons are not lining
+// up and the design still does not look like the christmas page").
+ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub) && /className="xm-goto" href="\/">Go to Wayfind/.test(hub), "the hub wears the Christmas page's top bar and compact opening");
+ok(/<TopPicks picks=\{rows\} surface=\{NYE_SURFACE\} labelId="nye-ticket-heading"/.test(hub), "the top picks row is the Christmas row, measured as the New Year's page, at the id Santa links to");
+ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /Wayfind is a guide, not the ticket seller/.test(hub), "the hub has its fireworks doodles and the resale note, and no light string (owner: remove the lights at the top)");
+ok(/<NewYearsFilter [^>]*types=\{FILTERS\}/.test(browse) && /role="toolbar"/.test(browse) && !/aria-label="Filter by type"/.test(browse) && !/<select/.test(browse), "type, order and area live in one Filters sheet, so the row above the cards is Filters, Map and the count");
+const holidayCss = read("lib/holidayTopPicks.js");
+const xmTickets = read("app/components/ChristmasTickets.js");
+ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
+
+// 8. Black sky with real fireworks, champagne and the new year's number (owner
+// 2026-12-02: "i need the background to be black and have fireworks ...
+// champagne fireworks and give it new years vibe like 2027").
+const backdrop = read("lib/newYearsBackdrop.js");
+const fireworks = read("app/components/NewYearsFireworks.js");
+ok(/<NewYearsFireworks \/>/.test(hub) && /\.nye-fireworks\{position:fixed;[^}]*pointer-events:none/.test(hub), "the hub draws live fireworks behind everything, never in the way of a tap");
+ok(/prefers-reduced-motion: reduce\)"\)\.matches\) return undefined/.test(fireworks) && /document\.hidden\) stop\(\)/.test(fireworks) && /MAX_SPARKS/.test(fireworks), "the fireworks respect reduced motion, stop in a hidden tab and cap their sparks");
+ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
+ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
+ok(/main\[data-nye-hub\] \.xm-card\{flex-direction:row;counter-increment:nye-rank;border:1\.5px solid #D9AE5F/.test(hub) && /\.xm-photo::before\{content:counter\(nye-rank\)/.test(hub) && /\.xm-actions>button\{min-height:46px;border:1\.5px solid #D9AE5F/.test(hub), "cards follow the reference: photo on the left with its rank, gold outlined pills and buttons on deep navy");
 
 console.log(`test-new-years-parity: OK (${n} assertions)`);

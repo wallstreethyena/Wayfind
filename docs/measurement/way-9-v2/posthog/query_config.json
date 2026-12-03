@@ -1,0 +1,62 @@
+{
+  "project_id": 507756,
+  "definition_version": 2,
+  "definition_status": "candidate_not_deployed",
+  "v2_deploy_cutover_utc": null,
+  "v2_deploy_evidence": null,
+  "extraction_timestamp_utc": null,
+  "ingestion_complete_before_utc": null,
+  "ingestion_watermark_evidence": null,
+  "native_timing_grace_seconds": 86400,
+  "save_result_grace_seconds": 300,
+  "session_evidence_lookback_seconds": 86400,
+  "publication_utc": "2026-11-28T03:12:43Z",
+  "timezone": "UTC",
+  "windows": {
+    "onsite_baseline_28d": {
+      "start": "2026-10-31T00:00:00Z",
+      "end_exclusive": "2026-11-28T00:00:00Z",
+      "days": 28
+    },
+    "onsite_postlaunch_28_elapsed_days": {
+      "start": "2026-11-28T03:12:43Z",
+      "end_exclusive": "2026-12-26T03:12:43Z",
+      "days": 28
+    },
+    "onsite_postlaunch_42_elapsed_days": {
+      "start": "2026-11-28T03:12:43Z",
+      "end_exclusive": "2027-01-09T03:12:43Z",
+      "days": 42
+    }
+  },
+  "search_console_companion": {
+    "timezone": "America/Los_Angeles",
+    "prepublication_28d": [
+      "2026-10-30",
+      "2026-11-26"
+    ],
+    "transition_excluded_from_clean_baselines": [
+      "2026-11-27",
+      "2026-11-27"
+    ],
+    "postlaunch_28_full_days": [
+      "2026-11-28",
+      "2026-12-25"
+    ],
+    "postlaunch_42_full_days": [
+      "2026-11-28",
+      "2027-01-08"
+    ],
+    "dates_inclusive": true,
+    "final_signoff_requires_settled_through_at_least": "2027-01-08",
+    "accepted_final_maturity_evidence": [
+      "API finalized-data settled-through date positively verified",
+      "Google Search Console UI explicitly confirms complete-through date; record API settled_through as null for UI-only export"
+    ],
+    "insufficient_maturity_evidence": [
+      "Last updated timestamp alone",
+      "Maximum CSV row date alone",
+      "Assumed fixed reporting lag"
+    ]
+  }
+}

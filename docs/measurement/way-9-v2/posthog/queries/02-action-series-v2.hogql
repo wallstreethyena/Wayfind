@@ -1,0 +1,307 @@
+WITH
+source_events AS (
+    SELECT
+        toString(uuid) AS event_uuid,
+        event,
+        timestamp,
+        ifNull(toString(properties.$host), '') AS host,
+        ifNull(toString(properties.page_path), '') AS page_path,
+        ifNull(toString(properties.source_canonical), '') AS source_canonical,
+        ifNull(toString(properties.visit_id), '') AS visit_id,
+        ifNull(toString(properties.$session_id), '') AS session_id,
+        ifNull(toString(properties.activation_id), '') AS activation_id,
+        ifNull(toString(properties.measurement_version), '') AS measurement_version,
+        ifNull(toString(properties.classification_version), '') AS classification_version,
+        ifNull(toString(properties.audience_class), '') AS declared_audience,
+        ifNull(toString(properties.classification_reason), '') AS classification_reason,
+        ifNull(toString(properties.content_type), '') AS content_type,
+        ifNull(toString(properties.content_id), '') AS content_id,
+        ifNull(toString(properties.event_phase), '') AS event_phase,
+        ifNull(toString(properties.save_state), '') AS save_state,
+        ifNull(toString(properties.persistence_status), '') AS persistence_status,
+        ifNull(toString(properties.persistence_scope), '') AS persistence_scope,
+        ifNull(properties.persisted = true, false) AS persisted,
+        toInt(properties.persisted IS NOT NULL) AS persisted_present,
+        ifNull(properties.local_persisted = true, false) AS local_persisted,
+        ifNull(properties.server_persisted = true, false) AS server_persisted,
+        ifNull(toString(properties.cta_kind), '') AS cta_kind,
+        ifNull(properties.monetized = true, false) AS monetized,
+        ifNull(properties.monetized = false, false) AS explicitly_nonmonetized,
+        toFloatOrNull(toString(properties.active_ms)) AS active_ms,
+        ifNull(session.$channel_type = 'Organic Search', false) AS organic_search,
+        toInt(ifNull(
+            properties.internal_traffic = true OR properties.is_preview = true
+            OR properties.is_bot = true OR properties.is_headless = true
+            OR properties.$internal_or_test_user = true OR properties.$virt_is_bot = true
+            OR properties.audience_class IN ('internal', 'preview', 'bot', 'headless'), false
+        )) AS known_exclusion,
+        toInt(ifNull(
+            properties.measurement_version = 2 AND properties.classification_version = 2
+            AND properties.audience_class = 'external'
+            AND properties.classification_reason = 'production_browser_checks_passed'
+            AND properties.internal_traffic = false AND properties.is_preview = false
+            AND properties.is_bot = false AND properties.is_headless = false, false
+        )) AS verified_external
+    FROM events
+    WHERE timestamp >= toDateTime('{{scan_start}}', 'UTC')
+      AND timestamp < toDateTime('{{observation_end}}', 'UTC')
+),
+marked AS (
+    SELECT *,
+        CASE page_path WHEN '/guides/angell-phelps-chocolate-daytona-beach' THEN 'guide:angell-phelps-chocolate-daytona-beach' WHEN '/guides/la-segunda-bakery-ybor-seminole-heights' THEN 'guide:la-segunda-bakery-ybor-seminole-heights' WHEN '/guides/black-point-wildlife-drive-merritt-island' THEN 'guide:black-point-wildlife-drive-merritt-island' WHEN '/guides/ding-darling-wildlife-drive-sanibel' THEN 'guide:ding-darling-wildlife-drive-sanibel' WHEN '/guides/john-gorrie-museum-apalachicola' THEN 'guide:john-gorrie-museum-apalachicola' WHEN '/guides/gainesville-hawthorne-state-trail-boulware-springs' THEN 'guide:gainesville-hawthorne-state-trail-boulware-springs' WHEN '/guides/renningers-mount-dora-antique-flea-market' THEN 'guide:renningers-mount-dora-antique-flea-market' WHEN '/guides/kermits-key-lime-pie-key-west' THEN 'guide:kermits-key-lime-pie-key-west' WHEN '/guides/st-augustine-lighthouse-with-kids' THEN 'guide:st-augustine-lighthouse-with-kids' WHEN '/florida-events/florida-strawberry-festival-2027' THEN 'wfc:florida-strawberry-festival-2027' ELSE '' END AS expected_content_id,
+        if(page_path = '/florida-events/florida-strawberry-festival-2027', 'event', 'guide') AS expected_content_type,
+        toInt(event = 'page_visit'
+            AND timestamp >= toDateTime('{{effective_start}}', 'UTC')
+            AND timestamp < toDateTime('{{cohort_end}}', 'UTC')
+            AND measurement_version = '2'
+            AND host = 'www.gowayfind.com'
+            AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027')
+            AND source_canonical = concat('https://www.gowayfind.com', page_path)
+            AND visit_id != '') AS cohort_start_row,
+        toInt(event = 'page_visit' AND host = 'www.gowayfind.com'
+            AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027') AND visit_id != '') AS any_native_start_row,
+        if(session_id != '', concat('session:', session_id), concat('event:', event_uuid)) AS session_key
+    FROM source_events
+),
+annotated_session AS (
+    SELECT *,
+        sum(cohort_start_row) OVER (PARTITION BY page_path, visit_id) AS cohort_start_rows,
+        minIf(timestamp, cohort_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS cohort_started_at,
+        sum(any_native_start_row) OVER (PARTITION BY page_path, visit_id) AS all_native_start_rows,
+        minIf(timestamp, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS native_started_at,
+        maxIf(verified_external, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS external_at_start,
+        minIf(session_id, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS session_at_start,
+        max(known_exclusion) OVER (PARTITION BY session_key) AS session_excluded,
+        minIf(timestamp, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS save_requested_at,
+        countIf(event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS save_request_rows,
+        minIf(save_state, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_save_state,
+        minIf(content_type, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_content_type,
+        minIf(content_id, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_content_id,
+        minIf(timestamp, event IN ('content_save', 'guide_saved', 'map_open', 'directions',
+                'guide_cta_clicked', 'guide_official_link_clicked', 'commerce_cta_clicked'))
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS activation_started_at
+    FROM marked
+),
+annotated AS (
+    SELECT *, if(visit_id != '', max(session_excluded) OVER (PARTITION BY page_path, visit_id),
+        session_excluded) AS visit_excluded
+    FROM annotated_session
+),
+action_rows AS (
+    SELECT *,
+        toInt(timestamp >= toDateTime('{{effective_start}}', 'UTC')
+            AND timestamp < toDateTime('{{cohort_end}}', 'UTC')) AS event_inside_window,
+        toInt(activation_started_at >= toDateTime('{{effective_start}}', 'UTC')
+            AND activation_started_at < toDateTime('{{cohort_end}}', 'UTC')
+            AND all_native_start_rows = 1 AND activation_started_at >= native_started_at) AS activation_inside_window,
+        toInt(save_request_rows = 1
+            AND save_requested_at >= toDateTime('{{effective_start}}', 'UTC')
+            AND save_requested_at < toDateTime('{{cohort_end}}', 'UTC')
+            AND timestamp >= save_requested_at
+            AND timestamp < save_requested_at + INTERVAL {{save_grace}} SECOND
+            AND save_state = requested_save_state
+            AND content_type = requested_content_type
+            AND content_id = requested_content_id
+            AND content_type = expected_content_type AND content_id = expected_content_id
+            AND expected_content_id != ''
+            AND all_native_start_rows = 1 AND activation_started_at >= native_started_at) AS save_result_in_grace,
+        toInt(content_type = expected_content_type AND content_id = expected_content_id
+            AND expected_content_id != '') AS is_pilot_content,
+        toInt(cohort_start_rows = 1 AND all_native_start_rows = 1
+            AND activation_started_at >= cohort_started_at
+            AND activation_started_at < toDateTime('{{cohort_end}}', 'UTC')) AS cohort_eligible
+    FROM annotated
+    WHERE measurement_version = '2' AND host = 'www.gowayfind.com'
+      AND source_canonical = concat('https://www.gowayfind.com', page_path)
+      AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027')
+      AND visit_id != '' AND activation_id != ''
+      AND event IN ('content_save', 'content_save_result', 'guide_saved', 'map_open', 'directions',
+          'guide_cta_clicked', 'guide_official_link_clicked', 'commerce_cta_clicked')
+),
+activation_rows AS (
+    SELECT source_canonical, page_path, visit_id, activation_id,
+        max(visit_excluded) AS excluded_session,
+        max(external_at_start) AS external_at_start,
+        min(session_at_start) AS session_at_start,
+        max(all_native_start_rows) AS all_native_start_rows,
+        max(cohort_eligible) AS cohort_eligible,
+        countIf(event_inside_window = 1) AS raw_in_window_events,
+        countIf(event_inside_window = 1 AND action_rows.all_native_start_rows > 0
+            AND activation_started_at < native_started_at) AS before_start_action_rows,
+        countIf(event_inside_window = 1 AND (action_rows.all_native_start_rows != 1
+            OR activation_started_at < native_started_at)) AS invalid_action_correlation_rows,
+        countIf(event IN ('guide_cta_clicked', 'commerce_cta_clicked') AND event_inside_window = 1
+            AND cta_kind = 'official' AND monetized = true) AS official_monetized_contract_rows,
+        countIf(event = 'commerce_cta_clicked' AND event_inside_window = 1
+            AND (explicitly_nonmonetized = true OR cta_kind = 'official')) AS invalid_commerce_contract_rows,
+        countIf(event = 'content_save' AND event_phase = 'request' AND activation_inside_window = 1 AND is_pilot_content = 1) AS save_requests,
+        countIf(event = 'content_save' AND event_phase = 'request' AND activation_inside_window = 1 AND is_pilot_content = 1 AND save_state = 'saved') AS saved_requests,
+        countIf(event = 'content_save' AND event_phase = 'request' AND activation_inside_window = 1 AND is_pilot_content = 1 AND save_state = 'unsaved') AS unsaved_requests,
+        countIf(event = 'content_save' AND event_phase = 'request' AND activation_inside_window = 1 AND is_pilot_content = 0) AS other_content_save_requests,
+        countIf(event = 'content_save_result' AND activation_inside_window = 1 AND is_pilot_content = 0) AS other_content_save_results,
+        uniqExactIf(concat(save_state, '|', persistence_status, '|', persistence_scope, '|', toString(persisted)),
+            event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1) AS result_outcomes,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND save_state = 'saved' AND persistence_status = 'confirmed' AND persisted = true
+            AND persistence_scope = 'server' AND server_persisted = true) AS saved_server_results,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND save_state = 'saved' AND persistence_status = 'confirmed' AND persisted = true
+            AND persistence_scope = 'local' AND local_persisted = true) AS saved_local_results,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND save_state = 'unsaved' AND persistence_status = 'confirmed' AND persisted = true
+            AND persistence_scope = 'server' AND server_persisted = true) AS unsaved_server_results,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND save_state = 'unsaved' AND persistence_status = 'confirmed' AND persisted = true
+            AND persistence_scope = 'local' AND local_persisted = true) AS unsaved_local_results,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND persistence_status = 'failed' AND persisted = false AND persisted_present = 1) AS failed_results,
+        countIf(event = 'content_save_result' AND event_phase = 'result' AND save_result_in_grace = 1
+            AND (persisted_present = 0 OR NOT (
+                (persistence_status = 'failed' AND persisted = false)
+                OR (persistence_status = 'confirmed' AND persisted = true
+                    AND ((persistence_scope = 'server' AND server_persisted = true)
+                        OR (persistence_scope = 'local' AND local_persisted = true)))))) AS invalid_persistence_contract_results,
+        countIf(event = 'content_save_result' AND save_result_in_grace = 0 AND is_pilot_content = 1) AS unmatched_late_or_conflicting_results,
+        countIf(event = 'map_open' AND activation_inside_window = 1) AS map_open_rows,
+        countIf(event = 'directions' AND activation_inside_window = 1) AS directions_rows,
+        countIf(event = 'guide_cta_clicked' AND cta_kind = 'map' AND activation_inside_window = 1) AS guide_cta_map_rows,
+        countIf(event = 'guide_cta_clicked' AND cta_kind = 'directions' AND activation_inside_window = 1) AS guide_cta_directions_rows,
+        countIf(event = 'guide_cta_clicked' AND cta_kind = 'official' AND explicitly_nonmonetized = true
+            AND activation_inside_window = 1) AS official_planning_rows,
+        countIf(event = 'guide_cta_clicked' AND monetized = true AND cta_kind != 'official'
+            AND activation_inside_window = 1) AS monetized_guide_cta_rows,
+        countIf(event = 'commerce_cta_clicked' AND monetized = true AND cta_kind != 'official'
+            AND activation_inside_window = 1) AS commerce_cta_rows,
+        countIf(event = 'guide_official_link_clicked' AND activation_inside_window = 1) AS legacy_official_rows,
+        countIf(event = 'guide_saved' AND activation_inside_window = 1) AS legacy_guide_saved_rows
+    FROM action_rows
+    GROUP BY source_canonical, page_path, visit_id, activation_id
+),
+classified_activations AS (
+    SELECT *,
+        if(excluded_session = 1, 'excluded',
+            if(external_at_start = 1 AND session_at_start != '' AND all_native_start_rows = 1,
+                'external_reader', 'unknown')) AS audience_class,
+        toInt(save_requests = 1 AND result_outcomes = 1 AND invalid_persistence_contract_results = 0) AS unambiguous_save_result
+    FROM activation_rows
+    WHERE raw_in_window_events > 0
+),
+expanded AS (
+    SELECT *, arrayJoin(['raw', 'external_reader', 'unknown', 'excluded']) AS audience_view
+    FROM classified_activations
+),
+metrics AS (
+    SELECT source_canonical, page_path, audience_view,
+        sum(raw_in_window_events) AS raw_correlated_action_events,
+        sum(before_start_action_rows) AS before_start_action_rows,
+        sum(invalid_action_correlation_rows) AS invalid_action_correlation_rows,
+        sum(official_monetized_contract_rows) AS official_monetized_contract_rows,
+        sum(invalid_commerce_contract_rows) AS invalid_commerce_contract_rows,
+        countIf(saved_requests > 0) AS save_requested_activations,
+        countIf(unsaved_requests > 0) AS unsave_requested_activations,
+        countIf(unambiguous_save_result = 1 AND saved_server_results > 0) AS saved_server_activations,
+        countIf(unambiguous_save_result = 1 AND saved_local_results > 0) AS saved_local_activations,
+        countIf(unambiguous_save_result = 1 AND unsaved_server_results > 0) AS unsaved_server_activations,
+        countIf(unambiguous_save_result = 1 AND unsaved_local_results > 0) AS unsaved_local_activations,
+        countIf(unambiguous_save_result = 1 AND failed_results > 0) AS persistence_failed_activations,
+        countIf(save_requests > 0 AND result_outcomes = 0) AS pending_or_unobserved_save_results,
+        countIf(save_requests > 1 OR result_outcomes > 1) AS ambiguous_save_activations,
+        sum(other_content_save_requests) AS other_content_save_request_rows,
+        sum(other_content_save_results) AS other_content_save_result_rows,
+        sum(invalid_persistence_contract_results) AS invalid_persistence_contract_result_rows,
+        sum(unmatched_late_or_conflicting_results) AS unmatched_late_or_conflicting_result_rows,
+        countIf(map_open_rows > 0) AS generic_map_open_activations,
+        countIf(directions_rows > 0) AS explicit_directions_activations,
+        countIf(guide_cta_map_rows > 0) AS guide_cta_map_activations,
+        countIf(guide_cta_directions_rows > 0) AS guide_cta_directions_activations,
+        countIf(official_planning_rows > 0) AS official_nonmonetized_planning_activations,
+        countIf(monetized_guide_cta_rows > 0) AS monetized_guide_cta_activations,
+        countIf(commerce_cta_rows > 0) AS commerce_cta_activations,
+        countIf(monetized_guide_cta_rows > 0 AND commerce_cta_rows > 0) AS monetized_guide_commerce_overlap_activations,
+        countIf(legacy_official_rows > 0) AS legacy_guide_official_link_activations,
+        countIf(legacy_guide_saved_rows > 0) AS legacy_guide_saved_activations,
+        uniqExactIf(visit_id, cohort_eligible = 1 AND unambiguous_save_result = 1
+            AND (saved_server_results > 0 OR saved_local_results > 0)) AS cohort_visits_with_persisted_save,
+        uniqExactIf(visit_id, cohort_eligible = 1 AND directions_rows > 0) AS cohort_visits_with_explicit_directions,
+        uniqExactIf(visit_id, cohort_eligible = 1 AND monetized_guide_cta_rows > 0) AS cohort_visits_with_monetized_guide_cta
+    FROM expanded
+    WHERE audience_view = 'raw' OR audience_view = audience_class
+    GROUP BY source_canonical, page_path, audience_view
+)
+SELECT
+    '{{period_key}}' AS period_key,
+    2 AS measurement_version,
+    'UTC' AS timezone,
+    toDateTime('{{requested_start}}', 'UTC') AS requested_start_inclusive,
+    toDateTime('{{requested_end}}', 'UTC') AS requested_end_exclusive,
+    toDateTime('{{effective_start}}', 'UTC') AS effective_v2_start_inclusive,
+    toDateTime('{{cohort_end}}', 'UTC') AS cohort_end_exclusive,
+    toDateTime('{{cutover}}', 'UTC') AS verified_v2_deploy_cutover,
+    toDateTime('{{extracted_at}}', 'UTC') AS extraction_timestamp,
+    {{watermark_sql}} AS ingestion_complete_before,
+    {{watermark_verified}} AS ingestion_watermark_verified,
+    {{requested_days}} AS requested_elapsed_days,
+    {{covered_days}} AS v2_covered_elapsed_days,
+    {{v2_partial_coverage}} AS v2_partial_coverage,
+    toDateTime('{{observation_end}}', 'UTC') AS timing_observation_end_exclusive,
+    {{timing_grace}} AS timing_grace_seconds,
+    {{save_grace}} AS save_result_grace_seconds,
+    {{session_lookback}} AS session_evidence_lookback_seconds,
+    {{window_mature}} AS bounded_observation_window_mature,
+    source_canonical, page_path, audience_view,
+    raw_correlated_action_events,
+    before_start_action_rows, invalid_action_correlation_rows,
+    official_monetized_contract_rows, invalid_commerce_contract_rows,
+    save_requested_activations, unsave_requested_activations,
+    saved_server_activations, saved_local_activations,
+    unsaved_server_activations, unsaved_local_activations,
+    persistence_failed_activations, pending_or_unobserved_save_results,
+    ambiguous_save_activations, unmatched_late_or_conflicting_result_rows,
+    other_content_save_request_rows, other_content_save_result_rows, invalid_persistence_contract_result_rows,
+    generic_map_open_activations, explicit_directions_activations,
+    guide_cta_map_activations, guide_cta_directions_activations,
+    official_nonmonetized_planning_activations,
+    monetized_guide_cta_activations, commerce_cta_activations,
+    monetized_guide_commerce_overlap_activations,
+    legacy_guide_official_link_activations, legacy_guide_saved_activations,
+    cohort_visits_with_persisted_save,
+    cohort_visits_with_explicit_directions,
+    cohort_visits_with_monetized_guide_cta,
+    (saved_server_activations + saved_local_activations) / {{covered_days}} AS persisted_saves_per_v2_elapsed_day,
+    explicit_directions_activations / {{covered_days}} AS explicit_directions_per_v2_elapsed_day,
+    monetized_guide_cta_activations / {{covered_days}} AS monetized_guide_cta_per_v2_elapsed_day
+FROM metrics
+ORDER BY page_path, audience_view
+LIMIT 100

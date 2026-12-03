@@ -1,0 +1,249 @@
+WITH
+source_events AS (
+    SELECT
+        toString(uuid) AS event_uuid,
+        event,
+        timestamp,
+        ifNull(toString(properties.$host), '') AS host,
+        ifNull(toString(properties.page_path), '') AS page_path,
+        ifNull(toString(properties.source_canonical), '') AS source_canonical,
+        ifNull(toString(properties.visit_id), '') AS visit_id,
+        ifNull(toString(properties.$session_id), '') AS session_id,
+        ifNull(toString(properties.activation_id), '') AS activation_id,
+        ifNull(toString(properties.measurement_version), '') AS measurement_version,
+        ifNull(toString(properties.classification_version), '') AS classification_version,
+        ifNull(toString(properties.audience_class), '') AS declared_audience,
+        ifNull(toString(properties.classification_reason), '') AS classification_reason,
+        ifNull(toString(properties.content_type), '') AS content_type,
+        ifNull(toString(properties.content_id), '') AS content_id,
+        ifNull(toString(properties.event_phase), '') AS event_phase,
+        ifNull(toString(properties.save_state), '') AS save_state,
+        ifNull(toString(properties.persistence_status), '') AS persistence_status,
+        ifNull(toString(properties.persistence_scope), '') AS persistence_scope,
+        ifNull(properties.persisted = true, false) AS persisted,
+        toInt(properties.persisted IS NOT NULL) AS persisted_present,
+        ifNull(properties.local_persisted = true, false) AS local_persisted,
+        ifNull(properties.server_persisted = true, false) AS server_persisted,
+        ifNull(toString(properties.cta_kind), '') AS cta_kind,
+        ifNull(properties.monetized = true, false) AS monetized,
+        ifNull(properties.monetized = false, false) AS explicitly_nonmonetized,
+        toFloatOrNull(toString(properties.active_ms)) AS active_ms,
+        ifNull(session.$channel_type = 'Organic Search', false) AS organic_search,
+        toInt(ifNull(
+            properties.internal_traffic = true OR properties.is_preview = true
+            OR properties.is_bot = true OR properties.is_headless = true
+            OR properties.$internal_or_test_user = true OR properties.$virt_is_bot = true
+            OR properties.audience_class IN ('internal', 'preview', 'bot', 'headless'), false
+        )) AS known_exclusion,
+        toInt(ifNull(
+            properties.measurement_version = 2 AND properties.classification_version = 2
+            AND properties.audience_class = 'external'
+            AND properties.classification_reason = 'production_browser_checks_passed'
+            AND properties.internal_traffic = false AND properties.is_preview = false
+            AND properties.is_bot = false AND properties.is_headless = false, false
+        )) AS verified_external
+    FROM events
+    WHERE timestamp >= toDateTime('{{scan_start}}', 'UTC')
+      AND timestamp < toDateTime('{{observation_end}}', 'UTC')
+),
+marked AS (
+    SELECT *,
+        CASE page_path WHEN '/guides/angell-phelps-chocolate-daytona-beach' THEN 'guide:angell-phelps-chocolate-daytona-beach' WHEN '/guides/la-segunda-bakery-ybor-seminole-heights' THEN 'guide:la-segunda-bakery-ybor-seminole-heights' WHEN '/guides/black-point-wildlife-drive-merritt-island' THEN 'guide:black-point-wildlife-drive-merritt-island' WHEN '/guides/ding-darling-wildlife-drive-sanibel' THEN 'guide:ding-darling-wildlife-drive-sanibel' WHEN '/guides/john-gorrie-museum-apalachicola' THEN 'guide:john-gorrie-museum-apalachicola' WHEN '/guides/gainesville-hawthorne-state-trail-boulware-springs' THEN 'guide:gainesville-hawthorne-state-trail-boulware-springs' WHEN '/guides/renningers-mount-dora-antique-flea-market' THEN 'guide:renningers-mount-dora-antique-flea-market' WHEN '/guides/kermits-key-lime-pie-key-west' THEN 'guide:kermits-key-lime-pie-key-west' WHEN '/guides/st-augustine-lighthouse-with-kids' THEN 'guide:st-augustine-lighthouse-with-kids' WHEN '/florida-events/florida-strawberry-festival-2027' THEN 'wfc:florida-strawberry-festival-2027' ELSE '' END AS expected_content_id,
+        if(page_path = '/florida-events/florida-strawberry-festival-2027', 'event', 'guide') AS expected_content_type,
+        toInt(event = 'page_visit'
+            AND timestamp >= toDateTime('{{effective_start}}', 'UTC')
+            AND timestamp < toDateTime('{{cohort_end}}', 'UTC')
+            AND measurement_version = '2'
+            AND host = 'www.gowayfind.com'
+            AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027')
+            AND source_canonical = concat('https://www.gowayfind.com', page_path)
+            AND visit_id != '') AS cohort_start_row,
+        toInt(event = 'page_visit' AND host = 'www.gowayfind.com'
+            AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027') AND visit_id != '') AS any_native_start_row,
+        if(session_id != '', concat('session:', session_id), concat('event:', event_uuid)) AS session_key
+    FROM source_events
+),
+annotated_session AS (
+    SELECT *,
+        sum(cohort_start_row) OVER (PARTITION BY page_path, visit_id) AS cohort_start_rows,
+        minIf(timestamp, cohort_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS cohort_started_at,
+        sum(any_native_start_row) OVER (PARTITION BY page_path, visit_id) AS all_native_start_rows,
+        minIf(timestamp, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS native_started_at,
+        maxIf(verified_external, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS external_at_start,
+        minIf(session_id, any_native_start_row = 1) OVER (PARTITION BY page_path, visit_id) AS session_at_start,
+        max(known_exclusion) OVER (PARTITION BY session_key) AS session_excluded,
+        minIf(timestamp, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS save_requested_at,
+        countIf(event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS save_request_rows,
+        minIf(save_state, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_save_state,
+        minIf(content_type, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_content_type,
+        minIf(content_id, event = 'content_save' AND event_phase = 'request')
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS requested_content_id,
+        minIf(timestamp, event IN ('content_save', 'guide_saved', 'map_open', 'directions',
+                'guide_cta_clicked', 'guide_official_link_clicked', 'commerce_cta_clicked'))
+            OVER (PARTITION BY source_canonical, page_path, visit_id, activation_id) AS activation_started_at
+    FROM marked
+),
+annotated AS (
+    SELECT *, if(visit_id != '', max(session_excluded) OVER (PARTITION BY page_path, visit_id),
+        session_excluded) AS visit_excluded
+    FROM annotated_session
+),
+visit_rows AS (
+    SELECT
+        source_canonical, page_path, visit_id,
+        max(cohort_start_rows) AS cohort_start_rows,
+        max(all_native_start_rows) AS all_native_start_rows,
+        max(visit_excluded) AS excluded_session,
+        max(external_at_start) AS external_at_start,
+        min(session_at_start) AS session_at_start,
+        maxIf(toInt(organic_search), cohort_start_row = 1) AS organic_search_visit,
+        countIf(event IN ('page_exit', 'page_active_time') AND timestamp >= cohort_started_at) AS timing_event_rows,
+        uniqExactIf(event_uuid, event IN ('page_exit', 'page_active_time') AND timestamp >= cohort_started_at) AS unique_timing_event_uuids,
+        countIf(event = 'page_exit' AND timestamp >= cohort_started_at
+            AND active_ms IS NOT NULL AND active_ms >= 0) AS valid_exit_rows,
+        countIf(event = 'page_active_time' AND timestamp >= cohort_started_at
+            AND active_ms IS NOT NULL AND active_ms >= 0) AS valid_flush_rows,
+        maxIf(active_ms, event = 'page_exit' AND timestamp >= cohort_started_at
+            AND active_ms IS NOT NULL AND active_ms >= 0) AS cumulative_exit_ms,
+        sumIf(active_ms, event = 'page_active_time' AND timestamp >= cohort_started_at
+            AND active_ms IS NOT NULL AND active_ms >= 0) AS incremental_flush_ms,
+        countIf(event IN ('page_exit', 'page_active_time') AND timestamp >= cohort_started_at
+            AND (active_ms IS NULL OR active_ms < 0)) AS invalid_timing_rows,
+        countIf(event IN ('page_exit', 'page_active_time')
+            AND timestamp >= toDateTime('{{cohort_end}}', 'UTC')
+            AND timestamp >= cohort_started_at) AS timing_rows_after_cohort_end,
+        countIf(event IN ('page_exit', 'page_active_time') AND timestamp < cohort_started_at) AS timing_rows_before_start
+    FROM annotated
+    WHERE annotated.cohort_start_rows > 0 AND visit_id != ''
+      AND measurement_version = '2' AND host = 'www.gowayfind.com'
+      AND source_canonical = concat('https://www.gowayfind.com', page_path)
+      AND page_path IN ('/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027')
+      AND event IN ('page_visit', 'page_active_time', 'page_exit')
+    GROUP BY source_canonical, page_path, visit_id
+),
+classified_visits AS (
+    SELECT *,
+        toInt(cohort_start_rows = 1 AND all_native_start_rows = 1) AS eligible,
+        if(excluded_session = 1, 'excluded',
+            if(external_at_start = 1 AND session_at_start != ''
+                AND cohort_start_rows = 1 AND all_native_start_rows = 1,
+                'external_reader', 'unknown')) AS audience_class,
+        if(timing_event_rows != unique_timing_event_uuids, NULL,
+            if(valid_exit_rows > 0, cumulative_exit_ms,
+                if(valid_flush_rows > 0, incremental_flush_ms, NULL))) AS observed_active_ms
+    FROM visit_rows
+),
+expanded AS (
+    SELECT *, arrayJoin(['raw', 'external_reader', 'unknown', 'excluded']) AS audience_view
+    FROM classified_visits
+),
+metrics AS (
+    SELECT source_canonical, page_path, audience_view,
+        count() AS started_visit_keys_raw,
+        countIf(eligible = 1) AS eligible_started_visits,
+        countIf(eligible = 0) AS quarantined_ambiguous_visit_keys,
+        countIf(eligible = 1 AND observed_active_ms IS NOT NULL) AS visits_with_time_observation,
+        countIf(eligible = 1 AND observed_active_ms >= 30000) AS visits_with_30s_observed,
+        countIf(eligible = 1 AND organic_search_visit = 1) AS onsite_organic_search_visits,
+        countIf(eligible = 1 AND organic_search_visit = 1 AND observed_active_ms >= 30000) AS onsite_organic_visits_with_30s,
+        countIf(eligible = 1 AND valid_exit_rows > 0) AS visits_with_cumulative_exit,
+        countIf(eligible = 1 AND valid_exit_rows = 0 AND valid_flush_rows > 0) AS visits_using_incremental_fallback,
+        countIf(eligible = 1 AND valid_exit_rows = 0) AS visits_still_right_censored,
+        sum(invalid_timing_rows) AS invalid_timing_rows,
+        sum(timing_event_rows - unique_timing_event_uuids) AS duplicate_timing_uuid_rows,
+        sum(timing_rows_before_start) AS timing_rows_before_start,
+        sum(timing_rows_after_cohort_end) AS timing_rows_admitted_after_cohort_end,
+        sumIf(observed_active_ms, eligible = 1 AND observed_active_ms IS NOT NULL) AS observed_active_ms_lower_bound
+    FROM expanded
+    WHERE audience_view = 'raw' OR audience_view = audience_class
+    GROUP BY source_canonical, page_path, audience_view
+),
+scaffold AS (
+    SELECT arrayJoin(['/guides/angell-phelps-chocolate-daytona-beach',
+        '/guides/la-segunda-bakery-ybor-seminole-heights',
+        '/guides/black-point-wildlife-drive-merritt-island',
+        '/guides/ding-darling-wildlife-drive-sanibel',
+        '/guides/john-gorrie-museum-apalachicola',
+        '/guides/gainesville-hawthorne-state-trail-boulware-springs',
+        '/guides/renningers-mount-dora-antique-flea-market',
+        '/guides/kermits-key-lime-pie-key-west',
+        '/guides/st-augustine-lighthouse-with-kids',
+        '/florida-events/florida-strawberry-festival-2027']) AS page_path, arrayJoin(['raw', 'external_reader', 'unknown', 'excluded']) AS audience_view
+)
+SELECT
+    '{{period_key}}' AS period_key,
+    2 AS measurement_version,
+    'UTC' AS timezone,
+    toDateTime('{{requested_start}}', 'UTC') AS requested_start_inclusive,
+    toDateTime('{{requested_end}}', 'UTC') AS requested_end_exclusive,
+    toDateTime('{{effective_start}}', 'UTC') AS effective_v2_start_inclusive,
+    toDateTime('{{cohort_end}}', 'UTC') AS cohort_end_exclusive,
+    toDateTime('{{cutover}}', 'UTC') AS verified_v2_deploy_cutover,
+    toDateTime('{{extracted_at}}', 'UTC') AS extraction_timestamp,
+    {{watermark_sql}} AS ingestion_complete_before,
+    {{watermark_verified}} AS ingestion_watermark_verified,
+    {{requested_days}} AS requested_elapsed_days,
+    {{covered_days}} AS v2_covered_elapsed_days,
+    {{v2_partial_coverage}} AS v2_partial_coverage,
+    toDateTime('{{observation_end}}', 'UTC') AS timing_observation_end_exclusive,
+    {{timing_grace}} AS timing_grace_seconds,
+    {{save_grace}} AS save_result_grace_seconds,
+    {{session_lookback}} AS session_evidence_lookback_seconds,
+    {{window_mature}} AS bounded_observation_window_mature,
+    concat('https://www.gowayfind.com', scaffold.page_path) AS source_canonical,
+    scaffold.page_path AS page_path,
+    scaffold.audience_view AS audience_view,
+    ifNull(m.started_visit_keys_raw, 0) AS started_visit_keys_raw,
+    ifNull(m.eligible_started_visits, 0) AS eligible_started_visits,
+    ifNull(m.quarantined_ambiguous_visit_keys, 0) AS quarantined_ambiguous_visit_keys,
+    ifNull(m.visits_with_time_observation, 0) AS visits_with_time_observation,
+    ifNull(m.visits_with_30s_observed, 0) AS visits_with_30s_observed,
+    ifNull(m.onsite_organic_search_visits, 0) AS onsite_organic_search_visits,
+    ifNull(m.onsite_organic_visits_with_30s, 0) AS onsite_organic_visits_with_30s,
+    ifNull(m.visits_with_cumulative_exit, 0) AS visits_with_cumulative_exit,
+    ifNull(m.visits_using_incremental_fallback, 0) AS visits_using_incremental_fallback,
+    ifNull(m.visits_still_right_censored, 0) AS visits_still_right_censored,
+    ifNull(m.invalid_timing_rows, 0) AS invalid_timing_rows,
+    ifNull(m.duplicate_timing_uuid_rows, 0) AS duplicate_timing_uuid_rows,
+    ifNull(m.timing_rows_before_start, 0) AS timing_rows_before_start,
+    ifNull(m.timing_rows_admitted_after_cohort_end, 0) AS timing_rows_admitted_after_cohort_end,
+    if(m.visits_with_time_observation > 0, m.observed_active_ms_lower_bound, NULL) AS observed_active_ms_lower_bound,
+    ifNull(m.eligible_started_visits, 0) / {{covered_days}} AS eligible_visits_per_v2_elapsed_day,
+    m.visits_with_30s_observed / nullIf(m.eligible_started_visits, 0) AS engaged_share_lower_bound,
+    m.visits_with_30s_observed / nullIf(m.visits_with_time_observation, 0) AS engaged_share_of_observed_visits,
+    m.visits_with_time_observation / nullIf(m.eligible_started_visits, 0) AS timing_observation_coverage
+FROM scaffold
+LEFT JOIN metrics AS m ON scaffold.page_path = m.page_path AND scaffold.audience_view = m.audience_view
+ORDER BY page_path, audience_view
+LIMIT 100

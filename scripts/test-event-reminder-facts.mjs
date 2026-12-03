@@ -92,18 +92,18 @@ ok(!!sunsetF && sunsetF.nights.length === 24 && sunsetF.start_time === "18:00" &
 ok(alarm(sunsetF, "2026-12-03", "eve") === "2026-12-02T23:00:00Z" && alarm(sunsetF, "2026-12-03", "2h") === "2026-12-03T21:00:00Z", "Christmas: the day before at 6 PM EST = 23:00Z; 2 hours before 6 PM = 4 PM EST = 21:00Z");
 
 // ── 5. Central Time Panhandle ──────────────────────────────────────────────
-const beach = xmas("pensacola-beach-fireworks-cruise-2026");
-const beachF = facts(beach);
-ok(!!beachF && beachF.tz === "America/Chicago" && beachF.start_time === "18:30", "Panhandle: Pensacola Beach (row timezone America/Chicago) is Central");
-ok(alarm(beachF, "2026-12-04", "2h") === "2026-12-04T22:30:00Z" && alarm(beachF, "2026-12-04", "eve") === "2026-12-04T00:00:00Z", "Panhandle: 2 hours before 6:30 PM CST = 4:30 PM CST = 22:30Z; the day before at 6 PM CST = 00:00Z (Eastern would say 23:00Z)");
+const panamaParade = xmas("panama-city-boat-parade-of-lights-2026");
+const paradeFacts = facts(panamaParade);
+ok(!!paradeFacts && paradeFacts.tz === "America/Chicago" && paradeFacts.start_time === "17:30", "Panhandle: the Panama City boat parade starts at 5:30 PM Central");
+ok(alarm(paradeFacts, "2026-12-12", "2h") === "2026-12-12T21:30:00Z" && alarm(paradeFacts, "2026-12-12", "eve") === "2026-12-12T00:00:00Z", "Panhandle: the two-hour alarm is 3:30 PM CST (21:30Z); the previous evening at 6 PM CST is 00:00Z on parade day");
 {
-  const w = R.eventWindow(beachF, "2026-12-04");
-  ok(iso(w.startMs) === "2026-12-05T00:30:00Z", "Panhandle: 6:30 PM CST is 00:30Z, not the 23:30Z an Eastern clock would give");
+  const w = R.eventWindow(paradeFacts, "2026-12-12");
+  ok(iso(w.startMs) === "2026-12-12T23:30:00Z" && iso(w.endMs) === "2026-12-13T01:30:00Z", "Panhandle: the 5:30 to 7:30 PM CST parade crosses midnight in UTC");
   const countyOnly = facts(xmas("pensacola-downtown-first-city-lights-2026"), { timezone: undefined, start_time: "19:00:00" });
   ok(countyOnly && countyOnly.tz === "America/Chicago", "Panhandle: Escambia County with no stored zone is Central (county rule)");
   const eastern = F.reminderZoneFor({ county: "Orange", lat: 28.5, lng: -81.4 });
   ok(eastern === "America/New_York", "Orange County is Eastern");
-  const dstCt = facts({ ...beach, start_date: "2026-11-01", end_date: "2026-11-01", start_time: "18:00:00", end_time: "21:00:00" });
+  const dstCt = facts({ ...panamaParade, start_date: "2026-11-01", end_date: "2026-11-01", start_time: "18:00:00", end_time: "21:00:00" });
   ok(alarm(dstCt, "2026-11-01", "2h") === "2026-11-01T22:00:00Z" && alarm(dstCt, "2026-11-01", "1w") === "2026-10-25T14:00:00Z", "Panhandle DST: Nov 1 2026 2 hours before 6 PM CST = 22:00Z; 1 week before at 9 AM CDT = 14:00Z");
 }
 {

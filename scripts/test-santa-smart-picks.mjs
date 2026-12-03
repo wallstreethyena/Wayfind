@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { readAsk, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, qualityOutOfTen, isQuickPick, choosePicks, STATUS_LABEL } from "../lib/plannerRecommend.js";
 import { nearFoodIdentity, nearFoodRow, nearFoodRows } from "../lib/plannerNearFood.js";
 import { sameDaySlots } from "../lib/plannerSameDay.js";
+import { buildGroundedCandidatePool, normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -177,6 +178,22 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const lateOpener = { ...verified, id: "late", name: "Late Room", ownedHours: { ...verified.ownedHours, periods: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ open: { day: d, hour: 20, minute: 0 }, close: { day: d, hour: 23, minute: 0 } })) } };
   const opensLater = rankRecommendations([lateOpener], { count: 1, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).picks[0];
   ok(opensLater && opensLater.statusLabel === "Open at 8:00 PM tonight", "a place that opens later tonight shows its first open slot: " + (opensLater && opensLater.statusLabel));
+  // Late at night (live Dec 2, 10:09 PM: "dinner tonight in Sarasota" was empty): when no place has verified hours left,
+  // the unlisted rooms come back, still saying their hours are not listed, and the reply says to call ahead.
+  const lateAt = Date.parse("2026-12-01T22:09:00-05:00");
+  const lateWindow = { date: "2026-12-01", earliestMinute: 22 * 60 + 15, tonight: true, timeZone: "America/New_York" };
+  const lateRanked = rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: lateAt, localHour: 22.15, origin: stPete, facets: ["datenight"], dayWindow: lateWindow });
+  eq(lateRanked.picks.map((p) => p.id), ["ir"], "late at night the unlisted room comes back and the closed verified one stays out");
+  ok(lateRanked.hoursFallback === true && lateRanked.picks[0].status === "unknown" && lateRanked.picks[0].statusLabel === "Hours not listed, check before you go", "the fallback still says hours are not listed");
+  const lateReply = recommendReply({ picks: lateRanked.picks, count: 3, subject: "fun", areaLabel: "St. Petersburg", facets: ["datenight"], hoursFallback: lateRanked.hoursFallback });
+  ok(/list hours for the rest of tonight, so call ahead/.test(lateReply) && !/couldn't find/.test(lateReply) && !/Open now/.test(lateReply), lateReply);
+  ok(rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).hoursFallback === false, "no fallback while a verified place is open");
+  // A 24 hour place at 11:30 PM has no slot left before midnight, yet it is open: it stays a real "Open now" pick.
+  const allDay = { ...verified, id: "diner", name: "All Night Diner", ownedHours: { ...verified.ownedHours, periods: [{ open: { day: 0, hour: 0, minute: 0 } }] } };
+  const nearMidnight = Date.parse("2026-12-01T23:30:00-05:00");
+  const midnightWindow = { date: "2026-12-01", earliestMinute: 23 * 60 + 45, tonight: true, timeZone: "America/New_York" };
+  const diner = rankRecommendations([unlisted, allDay], { count: 3, subject: "fun", nowMs: nearMidnight, localHour: 23.5, origin: stPete, facets: ["datenight"], dayWindow: midnightWindow });
+  eq(diner.picks.map((p) => [p.id, p.statusLabel]), [["diner", "Open now"]], "a place open all night is an Open now pick near midnight, and the unlisted room stays held back");
 }
 
 // ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
@@ -197,6 +214,27 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   ok(src.includes('`Open at ${verifiedSlot} ${dayWindow.tonight ? "tonight" : "today"}`') && !src.includes("Listed for ${verifiedSlot}"), "a verified slot reads \"Open at 7:15 PM tonight\", never a raw date");
 }
 
+// ---- 5d. a guide's title is never a place's description ---------------------------------------------------
+// Live Dec 3: Santa listed Columbia Restaurant with "The 6 Best Restaurants on St. Armands Circle" as its reason,
+// because a search card's `line` (the guide it appears in) was read as the place's take.
+{
+  const GUIDE = "The 6 Best Restaurants on St. Armands Circle";
+  const card = { id: "col", name: "Columbia Restaurant", lat: 27.3, lng: -82.57, kind: "place", primaryType: "spanish_restaurant", line: GUIDE };
+  eq(normalizeGroundedCandidate(card, "owned_search").take, null, "a search card's guide title is not a take");
+  const aka = { id: "ev", name: "Short", lat: 27.3, lng: -82.57, kind: "event", event_name: "Long event title", line: "Long event title" };
+  ok(normalizeGroundedCandidate(aka, "owned_search").take !== "Long event title", "a search card's other name is not a take either");
+  eq(normalizeGroundedCandidate({ id: "map1", name: "Map spot", lat: 27.3, lng: -82.57, line: "Sunset deck over the bay." }, "owned").take, "Sunset deck over the bay.", "another source's line can still be a take");
+  const WHY = "Florida's oldest restaurant, on St. Armands Circle since 1959.";
+  const pool = buildGroundedCandidatePool([
+    { sourceKind: "owned_search", items: [card] },
+    { sourceKind: "atlas_places", items: [{ id: "col", name: "Columbia Restaurant", lat: 27.3, lng: -82.57, why_go: WHY, category: "Restaurant" }] },
+  ], { destination: { name: "Sarasota", lat: 27.33, lng: -82.53 }, maxRadiusKm: 40 });
+  eq(pool.find((c) => c.id === "col")?.take, WHY, "the place keeps Wayfind's own description when a later source has one");
+  const noon = Date.parse("2026-12-03T17:00:00Z");
+  const picked = rankRecommendations([{ ...normalizeGroundedCandidate(card, "owned_search"), regularOpeningHours: null }], { count: 3, subject: "dinner", nowMs: noon, localHour: 12, origin: { name: "Sarasota", lat: 27.33, lng: -82.53 }, when: { when: "today" } }).picks;
+  ok(picked.every((p) => p.fitReason !== GUIDE && p.take !== GUIDE), "Santa never shows the guide title as the reason");
+}
+
 // ---- 6. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
@@ -204,6 +242,7 @@ ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(rout
 ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
 ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
 ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
+ok(route.includes("closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback })"), "the reply hears when only unlisted places were left");
 ok(/const saidDayPart = \/\\b\(tonight\|today\)\\b\/i\.exec\(whole\)/.test(route) && /dayWindowStrict: Boolean\(saidDayPart\)/.test(route), "only a typed tonight makes verified hours a must");
 ok(route.includes('qs.toString()), { includePlannerHours: true })'), "Santa's searches carry verified hours on place cards");
 ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");
