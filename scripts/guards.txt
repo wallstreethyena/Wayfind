@@ -40,6 +40,7 @@ node scripts/test-dupes-imports.mjs
 npm run check:env
 node scripts/test-tags.mjs
 node scripts/test-browser-analytics.mjs
+node scripts/test-measurement-v2.mjs
 node scripts/test-card-tap-tracking.mjs
 node scripts/test-card-tap-tracking.mjs --red-prove
 node scripts/test-commerce-emit-queue.mjs

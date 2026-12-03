@@ -2,6 +2,7 @@ import GuideStandardShell, { GuideSection } from "./GuideStandardShell";
 import GuideFigure from "./GuideFigure";
 import { fieldArticleSections } from "./FloridaFieldArticle";
 import ShareButton from "./ShareButton";
+import SaveContentButton from "./SaveContentButton";
 import { FIELD_ARTICLES } from "../../lib/floridaFieldArticles.js";
 import { FIELD_IMAGES } from "../../lib/fieldGuideImages.js";
 import { guideDayAction } from "../../lib/guideActionPlan.js";
@@ -18,7 +19,7 @@ export function FieldGuideArticle({ slug, guide }) {
     byline={article?.byline} editorialDisclosure={article?.disclosure}
     dayAction={guideDayAction({ slug, guide })} jumpLabel="Read the guide"
     facts={Array.isArray(article?.facts) ? { items: article.facts.map(([label, value]) => ({ label, value })) } : null}
-    actions={<ShareButton url={shareUrl} title={guide.title} text={guide.title} event="guide_share" meta={{ slug, region: guide.region, placement: "hero" }} />}
+    actions={<><SaveContentButton id={`guide:${slug}`} type="guide" title={guide.title} image={FIELD_IMAGES[slug]?.src || null} url={shareUrl} /><ShareButton url={shareUrl} title={guide.title} text={guide.title} event="guide_share" meta={{ slug, region: guide.region, placement: "hero" }} /></>}
     contents={sections.map(({ id, title }) => ({ href: "#" + id, label: title }))}
   >
     <div className={styles.article}>
