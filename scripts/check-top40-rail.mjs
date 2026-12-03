@@ -155,21 +155,20 @@ ok(/take=\{toHookLine\(hooks\[p\.place_id\], p\.name\)\}/.test(code),
 const uh = readFileSync("app/components/useEditorialHooks.js", "utf8");
 ok(/useEditorialHooks\(/.test(code),
   "the rail resolves its line through the shared useEditorialHooks, not a local copy");
-ok(/"\/api\/known-for"/.test(uh) && /cacheOnly: true/.test(uh),
-  "…from the researched wf_editorial hook first, then a VALIDATED cached blurb — never generated on the render path");
-// Precedence is the whole contract, so assert the ORDER and the fill rule, not
-// merely that both endpoint strings are present somewhere in the file.
-ok(uh.indexOf('"/api/known-for"') < uh.indexOf('"/api/blurbs"'),
-  "the researched hook is consulted BEFORE the cached blurb — position, not just presence");
-ok(/if \(!next\[id\] && d\.blurbs\[id\]\)/.test(uh),
-  "the cached blurb only fills ids the researched hook did not already answer — it can never overwrite verified copy");
+const reader = readFileSync("app/components/useSavedPlaceCopy.js", "utf8");
+ok(uh.includes("loadSavedPlaceCopies(places)") && reader.includes('"/api/known-for"') && reader.includes("includeSavedSummary: true"),
+  "the rail shares the saved-only reader with the cards");
+ok(uh.includes("entry?.line || hookTextOf(entry?.summary)"),
+  "a researched hook takes precedence over a cached summary");
+ok(uh.includes("if (!line) continue") && uh.includes("...previous.lines, ...lines"),
+  "empty lookup results cannot clear a previously verified line");
 {
   // No fallback, no template. A place with no verified hook renders no line.
   const takeIdx = code.indexOf("take={toHookLine(");
   const line = code.slice(takeIdx, code.indexOf("\n", takeIdx));
   ok(!/\|\|/.test(line), "the editorial line has NO fallback — an empty slot is honest, a generic line is filler, a generated one is fabrication");
   const rail = readFileSync("app/components/RailCard.js", "utf8");
-  ok(/take \? <div className="wf-place-card-take">\{take\}<\/div> : null/.test(rail),
+  ok(/take \? <div className=\{[^\n]+wf-place-card-take[^\n]*>\{take\}<\/div>\s*:\s*savedCopy\?\.summary/.test(rail),
     "RailCard renders the line only when one exists, in the place card's own take slot");
 }
 ok(/<RailCard\b/.test(code), "the rail renders the shared RailCard, not a fourth bespoke card");

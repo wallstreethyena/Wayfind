@@ -310,6 +310,8 @@ const nextConfig = {
       { source: "/shop", destination: "/things-to-do", permanent: true },
       // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
       { source: "/deals", destination: "/coupons", permanent: true },
+      // The 2026 parade is not taking place; keep old links useful with the update.
+      { source: "/florida-events/pensacola-beach-lighted-boat-parade-2026", destination: "/christmas-in-florida/parades", permanent: false },
     ];
     // December 1, 2026. One Santa Fest page. The research slug 301s to the
     // wf_events listing. Fort Pierce /fairgrounds-festival-of-lights-2026 is not here.

@@ -19,6 +19,7 @@ import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
 import { siteTodayStr } from "../lib/siteTime";
 import { rewardForEvent } from "../lib/heartRewards.js";
+import useSavedPlaceCopy, { loadSavedPlaceCopies, matchesSavedSummaryLead, savedPlaceCopyId } from "./components/useSavedPlaceCopy.js";
 import { useSiteToday } from "../lib/siteDayClock.js";
 import { activeSeasonalMark } from "../lib/seasonalBrand";
 import { lunchRevealCookieValue, lunchRevealCount, lunchRevealLimit } from "../lib/lunchReveal";
@@ -126,7 +127,8 @@ import * as Fam from "../lib/family";
 import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
 import { usePlaceProduct } from "../lib/placeProduct";
-import { placeProductCode } from "../lib/placeProductHref";
+import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
+import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
 import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
 // effects — the rail uses owned artwork and the place cards carry their own
@@ -383,7 +385,7 @@ import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage.js";
 import { createPlaceActionGate } from "../lib/placeActionOnce.js";
 import { planDeepLinkAction, humanConfirmed, deepLinkEventProps, deepLinkPromptLabel } from "../lib/deepLinkAction.js";
 import { isSeedCenter, cityLabel, landingSlugFromLoc, centerAgreesWithLabel, firstPaintRailOrigin, localityFromFormattedAddress, storedPinFresh, storedPlaceHeader } from "../lib/locationHonesty";
-import { centerAfterGeoDecision, landingSearchFromSearch } from "../lib/searchDeepLink";
+import { centerAfterGeoDecision, landingSearchFromSearch, validatedRecentLocations } from "../lib/searchDeepLink";
 // booCoverage.js (the coverage law Boo uses) is loaded on demand: the homepage
 // client sits within 1KB of its 501KB gz budget, and BooCompanion already pulls
 // this module into its own chunk, so the feed shares it instead of inlining it.
@@ -3982,6 +3984,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // writer beside wf_center). Hydrated once from storage; the writer keeps it
   // current afterwards.
   const [recentLocs, setRecentLocs] = useState([]);
+  const recentLocsRef = useRef([]);
   useEffect(() => {
     // v8.46 — hydrate through the pairing law and REWRITE what survives, so a
     // corrupt row already on a reader's device (the owner had one) disappears
@@ -3992,7 +3995,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       const raw = localStorage.getItem("wf_recent_locs");
       if (raw) {
         const all = JSON.parse(raw) || [];
-        const clean = (Array.isArray(all) ? all : []).filter((r) => r && r.loc && isFinite(r.lat) && isFinite(r.lng) && centerAgreesWithLabel({ lat: r.lat, lng: r.lng }, r.loc));
+        const clean = validatedRecentLocations(all);
+        recentLocsRef.current = clean;
         setRecentLocs(clean);
         if (clean.length !== (Array.isArray(all) ? all.length : 0)) localStorage.setItem("wf_recent_locs", JSON.stringify(clean));
       }
@@ -4187,6 +4191,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [lunchAttemptsUsed, setLunchAttemptsUsed] = useState(0);
   const [center, setCenter] = useState(null);
   const [deviceLoc, setDeviceLoc] = useState(null);
+  const [savedRecentLocation, setSavedRecentLocation] = useState(null);
+  const manualRef = useRef(false);
+  const requestedCurrentLocationRef = useRef(false);
+  const startupLocationFallbackRef = useRef(null);
   // v9.0 — WHEN the GPS fix in deviceLoc was taken. recenterToMe() shortcuts
   // to deviceLoc instead of asking the device again, which is right for a fix
   // taken seconds ago and wrong for a tab that has been open since this
@@ -4197,6 +4205,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const GPS_FIX_FRESH_MS = 120000;
   const [locName, setLocName] = useState("");
   const [locResolved, setLocResolved] = useState(false);
+  // The source can change without changing the selected point or its name.
+  const usingSavedRecent = Boolean(savedRecentLocation && !manualRef.current
+    && center?.lat === savedRecentLocation.lat && center?.lng === savedRecentLocation.lng
+    && locName === savedRecentLocation.loc);
   // v8.46 — the committed center, readable from async callbacks. The geo
   // effect's IP fallback fires 2.5s after mount from inside a closure that
   // captured `center` at mount, so it could not ask "where are we NOW?"
@@ -4221,7 +4233,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // location and does not get stored; the last good record stays untouched
     // until a coherent one replaces it.
     try {
-      if (center && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
+      if (center && !usingSavedRecent && isFinite(center.lat) && isFinite(center.lng) && locName && centerAgreesWithLabel(center, locName)) {
         setLocal("wf_center", JSON.stringify({ lat: center.lat, lng: center.lng, loc: locName, manual: !!manualRef.current, ts: Date.now() }));
         // Boo (app/components/BooCompanion.js) re-reads coverage from this record.
         try { window.dispatchEvent(new Event("wf:center")); } catch (e) {}
@@ -4247,7 +4259,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         setRecentLocs(next);
       }
     } catch (e) {}
-  }, [center, locName]);
+  }, [center, locName, usingSavedRecent]);
   // PROTECTED (check-cards.mjs): every card label follows the user's location.
   const cityNow = cityLabel(locName);
   CITY_NOW = cityNow;
@@ -4547,7 +4559,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [newListOpen, setNewListOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("⭐");
-  const manualRef = useRef(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem("wf_center");
@@ -5248,7 +5259,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Trending Now uses the same local trends request for the city on screen.
   const localTrends = useLocalTrends({
     signedIn: !!user,
-    manual: manualRef.current,
+    manual: manualRef.current || usingSavedRecent,
     locName,
     near: searchRecoveryNear,
     center,
@@ -7252,27 +7263,28 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (Object.keys(map).length) setOffers((prev) => ({ ...prev, ...map }));
     } catch (e) {}
   }
-  const blurbsInFlight = useRef(new Set());
-  // Ids /api/known-for was already asked about (or is being asked right now) — the
-  // dedupe for fetchKnownFor, so the sorted-slice effect never re-requests an id.
-  const knownForAsked = useRef(new Set());
-  // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS (see loadBlurbs). Fails soft: on any
-  // failure the ids are released for a retry and the existing line stays.
-  async function fetchKnownFor(allIds) {
-    const ids = (allIds || []).filter((id) => id && !knownForAsked.current.has(id)).slice(0, 40);
-    if (!ids.length) return;
-    ids.forEach((id) => knownForAsked.current.add(id));
-    try {
-      const kr = await fetch("/api/known-for", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids }),
-      });
-      const kd = await kr.json();
-      if (kd && kd.lines && typeof kd.lines === "object" && Object.keys(kd.lines).length) {
-        setBlurbs((prev) => ({ ...prev, ...kd.lines }));
-        try { setCachedLines(kd.lines); } catch (e) {}
-      }
-    } catch (e) { ids.forEach((id) => knownForAsked.current.delete(id)); }
+  const knownForAsked = useRef(new Map());
+  async function fetchKnownFor(places) {
+    const batch = places.filter((p) => p?.id && knownForAsked.current.get(p.id) !== savedPlaceCopyId(p)).slice(0, 40);
+    if (!batch.length) return;
+    batch.forEach((p) => knownForAsked.current.set(p.id, savedPlaceCopyId(p)));
+    const saved = await loadSavedPlaceCopies(batch);
+    const lines = {}, summaries = {};
+    for (const p of batch) {
+      const id = p.id;
+      const copy = saved[id];
+      if (copy === undefined && knownForAsked.current.get(id) === savedPlaceCopyId(p)) knownForAsked.current.delete(id);
+      if (copy?.line) lines[id] = copy.line;
+      else if (copy?.summary) summaries[id] = copy.summary;
+    }
+    if (!Object.keys(lines).length && !Object.keys(summaries).length) return;
+    const cleaned = stripMdMap(summaries);
+    setBlurbs((prev) => {
+      const next = { ...prev, ...lines };
+      for (const id of Object.keys(cleaned)) if (!next[id]) next[id] = cleaned[id];
+      return next;
+    });
+    try { setCachedLines({ ...summaries, ...lines }); } catch (e) {}
   }
   async function loadBlurbs(list) {
     loadOffers(list);
@@ -7290,62 +7302,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // MERGE, never replace — six sections share this map, and a late caller
     // used to wipe every other section's lines mid-screen.
     setBlurbs((prev) => ({ ...prev, ...seeded }));
-    // KNOWN FOR BEATS THE GENERATED LINE, ALWAYS. wf_editorial holds researched
-    // copy about THIS place — what it is known for, what a regular would order,
-    // what a local would tell you. That is what a row should say. The generated
-    // blurb stays only as the fallback for places we hold no editorial on.
-    //
-    // Runs for the WHOLE list rather than the 3 the blurb path fetches: it is
-    // one query against our own table, so there is no reason to ration it, and
-    // rationing is exactly what left most rows reading generically.
-    //
-    // Fails soft on purpose — if the lookup degrades the existing line stays. A
-    // card must never LOSE text it already had because a lookup blinked.
-    fetchKnownFor(list.map((p) => p.id).filter(Boolean).slice(0, 40));
-    // 2. cacheOnly CARD_SUMMARY for the same id set as known-for (up to 40),
-    //    not just the top 3. Food > Cafés rank 4+ with a 30-day hook were blank
-    //    while a neighbor with wf_editorial showed copy — that hides a sourced
-    //    hook, it is not the empty-slot law. cacheOnly never generates, so this
-    //    path does not pay Places details or invent a sentence. Known-for still
-    //    wins: we only fill ids that do not already have a line.
-    const need = list.filter((p) => p && p.id && !seeded[p.id] && !blurbsInFlight.current.has(p.id)).slice(0, 40);
-    if (!need.length) return;
-    need.forEach((p) => blurbsInFlight.current.add(p.id));
-    try {
-      // /api/blurbs slices `places` to 20 before the cache read. Chunk so the
-      // tail of a café list is not silently dropped.
-      const BLURB_BATCH = 20;
-      for (let i = 0; i < need.length; i += BLURB_BATCH) {
-        const batch = need.slice(i, i + BLURB_BATCH);
-        try {
-          const res = await fetch("/api/blurbs", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            // v6.63 cacheOnly: RENDER PATH. Reads the shared 30-day pool only —
-            // a cold area falls back to no line rather than generating while
-            // the user waits. check-no-llm-in-render-path walks every client
-            // caller for this flag.
-            body: JSON.stringify({
-              cacheOnly: true,
-              city: locName,
-              places: batch.map((p) => ({ id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews })),
-            }),
-          });
-          const data = await res.json();
-          if (data && data.blurbs && typeof data.blurbs === "object") {
-            const cleaned = stripMdMap(data.blurbs);
-            setBlurbs((prev) => {
-              const next = { ...prev };
-              for (const id of Object.keys(cleaned)) {
-                if (!next[id] && cleaned[id]) next[id] = cleaned[id];
-              }
-              return next;
-            });
-            try { setCachedLines(data.blurbs); } catch (e) {}
-          }
-        } catch {}
-      }
-    } finally { need.forEach((p) => blurbsInFlight.current.delete(p.id)); }
+    // The shared reader batches researched copy and cached summaries by place.
+    return fetchKnownFor(list);
   }
   async function loadInsight(p, extra) {
     const detailRequest = detailOpenRequestRef.current;
@@ -7710,35 +7668,52 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   useEffect(() => {
     let gotGPS = false;
-    // IP fallback (works on desktop with no GPS). Applied only if GPS hasn't
-    // already set a location, and never overrides a manual search.
+    let cancelled = false;
+    let fallbackSource = null;
+    let ipLookup = null;
+    const canFallback = () => !cancelled && !gotGPS && !manualRef.current
+      && !requestedCurrentLocationRef.current && isSeedCenter(centerRef.current);
+    const restoreSavedRecent = (recentLocation) => {
+      // A recent search is a named fallback, never a new manual search or GPS fix.
+      setSavedRecentLocation(recentLocation);
+      setLocName(recentLocation.loc);
+      setLocApprox(false);
+    };
     const ipFallback = async () => {
-      try { if (!gotGPS) setLocApprox(true); } catch (e) {}
-      try {
-        const r = await fetch("/api/geo", { cache: "no-store" });
-        const d = await r.json();
-        // One decision for the pin and the name. An ok answer inside Florida
-        // replaces the seed. ok:false (no headers, or outside Florida) adopts
-        // the Parrish seed instead of leaving center null, which is what
-        // stranded /?q= before submitSearch could run.
-        const adopted = (!gotGPS && !manualRef.current && isSeedCenter(centerRef.current))
-          ? centerAfterGeoDecision({
+      if (fallbackSource || !canFallback()) return;
+      const recentLocation = recentLocsRef.current[0];
+      let adopted;
+      if (recentLocation) {
+        adopted = centerAfterGeoDecision({ current: centerRef.current, recentLocation });
+      } else {
+        try {
+          // A deferred fallback can reuse an IP response that arrived while
+          // the reader's explicit Current location request was pending.
+          ipLookup ||= fetch("/api/geo", { cache: "no-store" }).then((response) => response.json());
+          const d = await ipLookup;
+          if (fallbackSource || !canFallback()) return;
+          // A refused IP lookup can seed search without supplying a visitor city.
+          adopted = centerAfterGeoDecision({
             ok: !!(d && d.ok),
             lat: d && d.lat,
             lng: d && d.lng,
             name: d && d.name,
-            gotGPS,
-            manual: manualRef.current,
             current: centerRef.current,
-          })
-          : null;
-        if (adopted) {
-          if (adopted.device) setDeviceLoc((prev) => prev || adopted.center);
-          setLocResolved(true);
-          setCenter((prev) => nextCenter(prev, adopted.center));
-        }
-      } catch (e) {}
+          });
+        } catch { return; }
+      }
+      if (!adopted) return;
+      fallbackSource = recentLocation ? "recent" : "ip";
+      if (recentLocation) {
+        restoreSavedRecent(recentLocation);
+      } else {
+        if (adopted.device) setDeviceLoc((prev) => prev || adopted.center);
+        setLocApprox(true);
+      }
+      setLocResolved(true);
+      setCenter((prev) => nextCenter(prev, adopted.center));
     };
+    startupLocationFallbackRef.current = ipFallback;
     // Give GPS a head start; if it hasn't answered in 2.5s, use IP so the page
     // isn't stuck empty. GPS, if it later resolves, still wins via the handler.
     const ipTimer = setTimeout(ipFallback, 2500);
@@ -7746,6 +7721,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     if (navigator.geolocation) {
       cancelLocation = startLandingLocation(navigator, initialPlaceId, () => navigator.geolocation.getCurrentPosition(
         async (pos) => {
+          if (cancelled || requestedCurrentLocationRef.current) return;
           gotGPS = true;
           clearTimeout(ipTimer);
           try { setLocApprox(false); } catch (e) {}
@@ -7777,7 +7753,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             // having MOVED, and pinning them to yesterday's anchor answers
             // the wrong town. Within 2 miles the saved anchor still wins, so
             // refresh stability is untouched.
-            if (savedOk) {
+            if (savedOk && fallbackSource !== "recent") {
               const dLat = (saved.lat - c.lat) * 69;
               const dLng = (saved.lng - c.lng) * 69 * Math.cos((c.lat * Math.PI) / 180);
               const movedMi = Math.sqrt(dLat * dLat + dLng * dLng);
@@ -7790,12 +7766,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               try { localStorage.removeItem("wf_center"); } catch (e2) {}
             }
           } catch (e) {}
-          const name = await reverseGeocode(c.lat, c.lng);
+          const name = await reverseGeocode(c.lat, c.lng).catch(() => "");
           // The reverse geocode takes ~1s. A city the reader picked while it
           // was in flight wins: the fix above was checked against manualRef
           // BEFORE the await, so re-check it after (a late GPS answer used to
           // load Tampa's feed over a just-picked St. Petersburg).
+          if (cancelled || requestedCurrentLocationRef.current) {
+            gotGPS = false;
+            return;
+          }
           if (manualRef.current) return;
+          setSavedRecentLocation(null);
           setCenter((prev) => nextCenter(prev, c));
           setLocResolved(true);
           setLocName(name);
@@ -7810,7 +7791,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     } else {
       ipFallback();
     }
-    return () => { cancelLocation?.(); clearTimeout(ipTimer); };
+    return () => {
+      cancelled = true;
+      startupLocationFallbackRef.current = null;
+      cancelLocation?.();
+      clearTimeout(ipTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -9505,6 +9491,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, []);
 
   function clearSearchedLocation() {
+    requestedCurrentLocationRef.current = true;
     manualRef.current = false; try { localStorage.removeItem("wf_center"); } catch (e) {}
     // v8.46 — BOTH HALVES OR NEITHER. `setLocName("")` was unconditional while
     // the recenter was guarded on having a device fix, so with no fix yet the
@@ -9514,6 +9501,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // left that city.
     if (deviceLoc && isFinite(deviceLoc.lat)) {
       setCenter({ lat: deviceLoc.lat, lng: deviceLoc.lng });
+      setSavedRecentLocation(null);
       setLocResolved(true);
       setLocName("");
     } else {
@@ -9536,8 +9524,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // request below), snaps both the search center AND the map camera there,
   // and names it via the same reverse geocode every other center-set uses.
   async function recenterToMe() {
+    const request = {};
+    requestedCurrentLocationRef.current = request;
     manualRef.current = false;
     try { localStorage.removeItem("wf_center"); } catch (e) {}
+    const stillRequested = () => requestedCurrentLocationRef.current === request && !manualRef.current;
+    const resumeStartupLocation = () => {
+      if (!stillRequested() || (locResolved && locName)) return;
+      requestedCurrentLocationRef.current = false;
+      startupLocationFallbackRef.current?.();
+    };
     // v8.14 (owner, 2026-08-18: "I need the current location to be precise —
     // leverage the map function so it shows exactly what is around the user").
     // An IP-derived deviceLoc (locApprox) can sit MILES from the reader —
@@ -9563,6 +9559,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       // recenterToMe cleared manualRef on entry; set again means the reader
       // picked a city during the geocode, and that pick wins.
       if (manualRef.current) return;
+      if (requestedCurrentLocationRef.current !== request) return;
+      setSavedRecentLocation(null);
       setCenter({ lat: +deviceLoc.lat.toFixed(3), lng: +deviceLoc.lng.toFixed(3) });
       setLocResolved(true);
       setMapFocus({ lat: deviceLoc.lat, lng: deviceLoc.lng, ts: Date.now() });
@@ -9573,11 +9571,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
+      resumeStartupLocation();
       if (screen === "map") try { showToast("Location unavailable — exploring map area"); } catch (e) {}
       return;
     }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        if (requestedCurrentLocationRef.current !== request) return;
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setDeviceLoc(c);
         deviceLocAtRef.current = Date.now();
@@ -9587,7 +9587,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // render, so a failed or slow geocode can never strand the old city's
         // name on a new city's pin.
         const name = await reverseGeocode(c.lat, c.lng).catch(() => "");
-        if (manualRef.current) return; // a city picked during the geocode wins (see above)
+        if (manualRef.current) return;
+        if (requestedCurrentLocationRef.current !== request) return;
+        setSavedRecentLocation(null);
         setCenter(c);
         setLocResolved(true);
         setMapFocus({ ...c, ts: Date.now() });
@@ -9595,6 +9597,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         try { logEvent("recenter_to_me", null, { hadFix: false }); } catch (e) {}
       },
       () => {
+        if (!stillRequested()) return;
+        resumeStartupLocation();
         if (screen === "map") try { showToast("Location is off — exploring map area"); } catch (e) {}
         try { logEvent("recenter_to_me_denied", null, {}); } catch (e) {}
       },
@@ -10340,8 +10344,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // 2026-10-06 (richer cards): ask /api/known-for for the cards the user can actually
   // SEE first. loadBlurbs only ever requested the first 40 ids of the UNSORTED fetch
   // order, so the top-ranked rows often got no why line. Keyed on the sorted ids.
-  const _viewTopIds = view.slice(0, 40).map((p) => p.id).join(",");
-  useEffect(() => { if (_viewTopIds) fetchKnownFor(_viewTopIds.split(",")); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const _viewTopIds = view.slice(0, 40).map((p) => [p.id, savedPlaceCopyId(p)].join(":")).join(",");
+  useEffect(() => { if (_viewTopIds) fetchKnownFor(view.slice(0, 40)); }, [_viewTopIds]); // eslint-disable-line react-hooks/exhaustive-deps
   // Consolidate the FULL ranked pool before selecting the hero. Doing this
   // after removing the hero stranded its children as peer recommendations:
   // SeaWorld could become the hero while Bayside Stadium survived below as if
@@ -10886,6 +10890,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // Keep serving that bootstrap path without giving its pin a local brief.
     hasLocalOrigin: Boolean(locResolved && center && (
       !isSeedCenter(center) || manualRef.current || (deviceLoc?.lat === center.lat && deviceLoc?.lng === center.lng)
+      || usingSavedRecent
     )),
   };
   const railWeather = weather?.originLat === railCenter.lat && weather?.originLng === railCenter.lng
@@ -10927,7 +10932,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
         center={railCenter}
-        trendingContext={{ localTrends, weather: railWeather, refreshWeather: refreshTrendingWeather }}
+        trendingContext={{ localTrends, weather: railWeather, refreshWeather: refreshTrendingWeather, isSignedIn: !!user }}
         // v8.46 — the drop names the reader's own town in its honest-empty
         // copy, and can hand them the one-tap GPS fix. `recenterToMe` is also
         // the SELF-HEAL for a stored pin whose label and coordinates disagree:
@@ -12856,7 +12861,8 @@ function UTDealsRail({ category, onSave, lat, lng, onLog = NOLOG }) {
 // (gated on Aff.isTicketyPlace so it only appears on ticketed venues, never free
 // parks/beaches). The /go route still upgrades to the exact product at click time when
 // one clears the geo-gated resolver; otherwise it's an honest Viator search.
-function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched }) {
+function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, onDislike, onShareCard, line, onBadge, selectedBadge, onCuisineTap, beachSignal, city, onPlaceEnriched, savedStopDetails, savedStopNote }) {
+  const savedCopy = useSavedPlaceCopy(p);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // v6.86: vision-scored, people-free card photo — must run BEFORE the
   // cardComplete early return below (rules of hooks: this hook must run on
@@ -12911,7 +12917,9 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   const cardProduct = usePlaceProduct(p && p.id);
   // Reservation entry (lib/reserveCapability.js): restaurants and bars only; a verified Viator product keeps the card's one money action.
   const reserveEntry = useReserveEntry(p);
-  const ReserveSlot = reserveEntry && !(cardProduct && cardProduct.url) ? reserveEntry.Slot : null;
+  const hotelAction = Aff.hotelGoUrl(p, city);
+  const verifiedProductCode = bookablePlaceProductCode(p, cardProduct);
+  const ReserveSlot = reserveEntry && !isTrueLodging(p) && !verifiedProductCode ? reserveEntry.Slot : null;
   const tapIntent = useCardTapIntent();
   // THE GATE COMES LAST. Every hook above runs on every render; `cardComplete`
   // reads p.photo, which the heal effect above writes, so this gate genuinely
@@ -12992,8 +13000,10 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
   // validated CARD_SUMMARY. Same order the ranked rows use — researched copy
   // beats generated copy, and both lose to a human. When none exists the slot
   // renders NOTHING, which is the law.
-  const knownForHook = !curatedHook && typeof line === "string" ? editorialLine(line, p.name) : "";
-  const aiSummary = !curatedHook && !knownForHook && line && typeof line === "object" && line.card_line_1 && line.card_line_2 ? line : null;
+  const suppliedHook = typeof line === "string" && !matchesSavedSummaryLead(line, p.name, savedCopy?.summary) ? editorialLine(line, p.name) : "";
+  const knownForHook = !curatedHook && (savedCopy?.line || suppliedHook);
+  const summary = line?.card_line_1 && line.card_line_2 ? line : savedCopy?.summary;
+  const aiSummary = !curatedHook && !knownForHook ? summary : null;
   const offer = OFFERS[p.id];
   // v6.27 GLOBAL RULE: the Wayfind Score (Bayesian, 0–10) is THE headline number
   // on every card. Invalid/missing wfScore -> null -> no badge (never a fake 0);
@@ -13039,7 +13049,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
     ? { rank: cardRank, label: "Wayfind curator's pick", curator: true }
     : topPickAward({ category: pcat, rank: cardRank }));
   return (
-    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary) ? " is-no-take" : ""}${ReserveSlot || (cardProduct && cardProduct.url) ? " has-cta" : ""}`} style={{ position: "relative" }}>
+    <div data-wf-position-key={"place-" + p.id} className={`wf-place-card${fallCardClass(p && p.id, siteDay)}${spookyOverFall(p, siteDay)}${awardWinnerClass(cardAward)}${liked ? " is-liked" : ""}${disliked ? " is-disliked" : ""}${isCuratorPick ? " is-curator-pick" : ""}${!(curatedHook || knownForHook || aiSummary || savedCopy?.fact) ? " is-no-take" : ""}${ReserveSlot || verifiedProductCode || hotelAction ? " has-cta" : ""}`} style={{ position: "relative" }}>
       <button type="button" className="wf-place-card-open" onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove} onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel} onClick={(event) => { if (tapIntent.shouldOpen()) onDetail?.(event); }} aria-label={`Open ${p.name}`} style={{ position: "absolute", inset: 0, zIndex: 0, width: "100%", height: "100%", opacity: 0, border: 0, padding: 0, cursor: "pointer", background: "transparent" }} />
       {/* v8.62 (owner, 2026-08-26, live): "top right hand corner of the card,
           not in front of the image." The score badge is a direct child of the
@@ -13165,7 +13175,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               <div>{aiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{aiSummary.card_line_2}</div>
             </div>
-          ) : null}
+          ) : savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
           {/* v6.90 — owner: "the button on the main menu look off, the share
               button is way off to the side... can we make sure these cards
               are the same everywhere, I like image 1 [the sheet cards]."
@@ -13188,14 +13198,20 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
               shared .wf-place-card-cta slot ABOVE .wf-place-card-actions (same
               position as EventStayCards and ReserveSlot) so it never gets
               clipped below the fixed 268px card edge. */}
+          {savedStopDetails?.length > 0 && <div className="wf-saved-stop-details">{savedStopDetails.join(" · ")}</div>}
+          {savedStopNote}
           {isTrueLodging(p) ? (
             <div className="wf-place-card-cta" style={{ pointerEvents: "auto" }} onClick={(e) => e.stopPropagation()}>
-              <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} />
+              {hotelAction ? <BookingCTA variant="primary" detail={p} kind="hotels" label="Check rates" city={city} locName={city} /> : null}
             </div>
           ) : null}
           {!isTrueLodging(p) && ReserveSlot ? <ReserveSlot place={p} surface="browse_card" lane={reserveEntry.lane} /> : null}
+          {!hotelAction && !ReserveSlot && !verifiedProductCode ? (
+            <PlaceCardDetailAction place={p} onOpen={onDetail} />
+          ) : null}
           <div className="wf-place-card-actions wf-sheet-card-actions" style={{ pointerEvents: "auto" }}>
             {cardProduct && cardProduct.url && placeProductCode(cardProduct.url) && (
+              !hotelAction && verifiedProductCode &&
               <ViatorCommerceLink
                 className="wf-place-card-book"
                 // Partner deep-link audit (2026-11-25): t={p} carried no product
@@ -13206,6 +13222,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
                 exactProductUrl={cardProduct.url}
                 city={city}
                 surface="place_card"
+                contentId={p.id}
                 rank={rank}
                 onClick={(e) => { e.stopPropagation(); try { logEventAnon("tickets_out", p, { src: "place_card" }); } catch (er) {} }}
               >{/* v8.23 (owner, on Robinson Preserve: "not sure why robinson

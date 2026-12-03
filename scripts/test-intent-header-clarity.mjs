@@ -135,7 +135,7 @@ const saveControl = iconicSource.slice(iconicSource.indexOf('"wf-place-card-save
 ok(iconicSource.includes("onSave") && /aria-pressed=\{[^}]+\}/.test(saveControl), "sheet cards expose a stateful save control");
 ok(card.includes("data-card-opens-detail"), "the iconic card body opens the full place detail");
 ok(iconicSource.includes('target.closest("a,button,input,select,textarea,[role=\'button\']")'), "card opening excludes its buttons, links, chips, and controls");
-ok(!card.includes("View place") && !card.includes("minHeight:228"), "iconic card does not reintroduce the tall imitation footer");
+ok(/href="\/p\/inside"[^>]*>View place<\/a>/.test(card) && !/min-height:\s*228px/.test(card), "iconic card opens the exact place in the shared action slot without the tall imitation footer");
 
 const intentSource = readFileSync(path.join(ROOT, "app/components/IntentPageClient.js"), "utf8");
 ok(!intentSource.includes("titleBottom={loc.city}"), "the client never appends city unconditionally");

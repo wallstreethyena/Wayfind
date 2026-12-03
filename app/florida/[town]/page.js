@@ -146,6 +146,12 @@ export default async function Page({ params }) {
         <section key={ck}>
           <h2 style={S.h2}>{cl}</h2>
           <p style={S.p}>{sec.line}</p>
+          {sec.event && Date.now() < Date.parse(sec.event.endsAt) ? (
+            <div style={S.card}>
+              <p style={S.name}><a href={sec.event.href} style={S.a}>{sec.event.name}</a></p>
+              <p style={S.story}>{sec.event.story}</p>
+            </div>
+          ) : null}
           {Array.isArray(sec.items) ? sec.items.map((x, i) => (
             <div key={i} style={S.card}>
               <p style={S.name}>{x.name}</p>

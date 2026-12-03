@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { GUIDES } from '../lib/guides.js';
 import { guideHero, GUIDE_HERO_ART, GUIDE_IMAGE_BRIEFS } from '../lib/guideHero.js';
+import { guideHeroDisplaySrc } from '../lib/guideHeroLcp.js';
 import { guideImageProblems, duplicateImageGroups } from '../lib/guideImagePolicy.js';
 import { createHash } from 'node:crypto';
 import { guideRegions } from '../lib/guideIndex.js';
@@ -29,7 +30,7 @@ const hubSource = fs.readFileSync(path.resolve('app/guides/page.js'), 'utf8');
 const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim().split('\n'));
 ok(tracked.size > 0, 'tracked image inventory is nonempty');
 ok(slugs.length > 0, 'the guide registry is nonempty before measuring coverage');
-ok(slugs.length === 106, `the reviewed publication set includes 106 guides (got ${slugs.length})`);
+ok(slugs.length === 107, `the reviewed publication set includes 107 guides (got ${slugs.length})`);
 ok(pageSource.includes('<EditorialStandard') && pageSource.includes('className="wf-guide-editorial"') && !pageSource.includes('<main style={S.page}'), 'guide route renders the shared editorial frame and keeps the article class');
 ok(hubSource.includes('<div className={styles.page}>') && !hubSource.includes('<main className={styles.page}>'), 'guide index uses a div inside the application main landmark');
 ok(!pageSource.includes('Seasonal menus can change'), 'the general source register has no blanket seasonal-menu label');
@@ -153,7 +154,7 @@ for (const slug of slugs) {
     continue;
   }
   ok(html.includes('data-editorial-standard="utc-holidays"') && html.includes(`data-editorial-hero-src="${art.src}"`), `${slug}: the shared frame exposes its selected asset for read-only QA`);
-  ok(renderedImageSources(html).includes(art.src), `${slug}: an actual rendered img selects the explicit hero asset`);
+  ok(renderedImageSources(html).includes(guideHeroDisplaySrc(art.src)), `${slug}: the rendered img selects the hero the browser will preload`);
   ok(html.indexOf('<h1') < html.indexOf('href="#guide"') && html.indexOf('<h1') < html.indexOf('>Share</button>'), `${slug}: the answer heading comes before reading and sharing actions`);
   ok(html.includes('data-editorial-credit=""') && html.includes(`href="${art.licenseUrl}"`), `${slug}: the photo credit and reviewed license render in the shared frame`);
   ok(html.includes('href="#guide"') && html.includes('>Share</button>'), `${slug}: reading and sharing actions survive`);

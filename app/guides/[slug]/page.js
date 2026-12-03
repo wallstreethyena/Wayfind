@@ -997,6 +997,8 @@ export default async function GuidePage({ params }) {
         .wf-guide-events a{justify-content:flex-start}
         .wf-guide-events a span{font-size:11px;color:#94a3b8}
         .wf-guide-events a strong{font-size:13px;line-height:1.3}
+        .wf-guide-events-all{margin:10px 0 0}
+        .wf-guide-events-all a{justify-content:center;font-weight:700;color:#fdba74;border-color:#f97316}
         @media(max-width:760px){.wf-guide-related.wf-guide-events>div{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-guide-events a{padding:8px 9px}}
         @media(max-width:760px){
           .wf-guide-quick>div,.wf-guide-related>div{grid-template-columns:1fr}
@@ -1042,8 +1044,8 @@ export default async function GuidePage({ params }) {
               ))}</div>
             </section>
           ) : null}
-        jumpHref="#guide"
-        jumpLabel={params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide"}
+        jumpHref={g.faqNavigation ? "#" + g.faqNavigation.id : "#guide"}
+        jumpLabel={g.faqNavigation?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
         introduction={g.dek || g.description}
         actions={<ShareButton
           url={shareUrl}
@@ -1253,7 +1255,12 @@ export default async function GuidePage({ params }) {
                   </dl>
                 ) : null;
               })()}
-              {pick.tip ? <p className="wf-guide-tip" style={S.tip}>Insider note — {pick.tip}</p> : null}
+              {pick.tip ? (
+                <p className="wf-guide-tip" style={S.tip}>
+                  Insider note — {pick.tip}
+                  {pick.tipLink ? <>{" "}<a href={pick.tipLink.href} style={S.footerLink}>{pick.tipLink.label}</a></> : null}
+                </p>
+              ) : null}
               {/* guide-inline-book-v1 (lib/guideInlineBook.js): client-only
                   treatment; the server HTML and the control arm are unchanged. */}
               {inlineBookConfig(params.slug, i) && !replacesCityStrip(params.slug) ? <GuidePickDecision slug={params.slug} pickIndex={i} /> : null}
@@ -1313,17 +1320,24 @@ export default async function GuidePage({ params }) {
       {g.cluster !== "christmas-florida-2026" && !seasonalHubsForGuide(params.slug).some((h) => h.slug === "christmas-in-florida")
         ? <ChristmasSeasonLinks place={g.region || ""} /> : null}
       {g.faq && g.faq.length ? (
-        <section className="wf-guide-faq">
-          <h2 style={S.h2}>Good to know</h2>
-          {g.faq.map((f, i) => (<div key={i}><p style={S.faqQ}>{f.q}</p><p style={S.faqA}>{f.a}</p></div>))}
+        <section className="wf-guide-faq" id={g.faqNavigation?.id}>
+          <h2 style={S.h2}>{g.faqNavigation?.heading || "Good to know"}</h2>
+          {g.faq.map((f) => (
+            <div key={f.q}>
+              <p style={S.faqQ}>{f.q}</p>
+              <p style={S.faqA}>{f.a}</p>
+              {f.link ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
+            </div>
+          ))}
         </section>
       ) : null}
       <GuideStays slug={params.slug} />
-      {eventLinks.length ? (
+      {eventLinks.length || eventLinkCfg?.seeAll ? (
         <section className="wf-guide-related wf-guide-events" aria-labelledby="guide-events-title" data-wf-guide-event-links={eventLinks.length}>
           <h2 id="guide-events-title">{eventLinkCfg.heading}</h2>
           {eventLinkCfg.lede ? <p className="wf-guide-events-lede">{eventLinkCfg.lede}</p> : null}
-          <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div>
+          {eventLinks.length ? <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div> : null}
+          {eventLinkCfg.seeAll ? <p className="wf-guide-events-all"><a href={eventLinkCfg.seeAll.href} data-wf-guide-topic-link>{eventLinkCfg.seeAll.label}</a></p> : null}
         </section>
       ) : null}
       {contextLinks.length ? (
@@ -1340,6 +1354,7 @@ export default async function GuidePage({ params }) {
         slug={params.slug}
         region={g.region || "Orlando"}
         cta={primaryCta}
+        fallbackNote={g.faqNavigation ? "The event links above have the current schedule and registration details for each celebration." : undefined}
         primaryPromoted={dayAction?.promoted === true}
         next={chrome.keepExploring ? continueTo : null}
         social={social}

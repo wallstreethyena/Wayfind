@@ -9,7 +9,6 @@ import { orderPlaceRecommendations } from "../../../../lib/placeRecommendationOr
 import { hookTextOf } from "../../../../lib/editorialHook.js";
 import { placeCardDetailHref } from "../../../../lib/placeCardRoute.js";
 import { fetchJsonWithDeadline } from "../../../../lib/clientJson";
-import useEditorialHooks from "../../../components/useEditorialHooks.js";
 import { useResolvedVenuePoint } from "../../../components/useResolvedVenuePoint.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
 
@@ -64,10 +63,6 @@ export function chooseEventPlanPlaces(rows, origin, venueName, excluded = new Se
       wfScore: p.wfScore ?? p.score, _miles: milesBetween(origin, point(p)) }))
     .filter((p) => p._miles == null || p._miles <= 12);
   return orderPlaceRecommendations(admitted).slice(0, limit);
-}
-
-function editorialId(place) {
-  return place.googlePlaceId || place.id;
 }
 
 // `anchorName` is the venue label the map was given (EventWhere), which is how
@@ -139,10 +134,6 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
     return () => { dead = true; };
   }, [ready, originLat, originLng, city, venue, time]);
 
-  const hooks = useEditorialHooks(rails?.flatMap(({ places }) => (places || []).map((place) => ({
-    ...place, id: editorialId(place),
-  }))) || []);
-
   if (!rails) return null;
   return (
     <section aria-label="Complete the plan" style={{ marginTop: 32 }}>
@@ -159,7 +150,6 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
             <RailNav railId={railId} count={places.length} total={places.length} unit="ranked options" />
             <ol className="wf-rail" data-rail={railId} tabIndex={0} aria-label={title} style={{ marginBlock: 0, listStyle: "none" }}>
               {places.map((place, index) => {
-                const id = editorialId(place);
                 const surface = `event_plan_${kind}`;
                 const stayAction = kind === "stay" && hasBookingCTA(place, "hotels")
                   ? <BookingCTA variant="primary" detail={place} kind="hotels" label="Check rates" commerceSurface={surface} />
@@ -171,8 +161,8 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
                   rank={index + 1}
                   showRating
                   distanceLabel={place._miles == null ? null : place._miles < .2 ? "Steps away" : `${place._miles.toFixed(1)} mi`}
-                  editorial={hooks[id] || hookTextOf(place.editorial) || (kind === "stay" ? place.blurb : null)}
-                  editorialTier={hooks.tiers?.[id] || "known"}
+                  editorial={hookTextOf(place.editorial) || (kind === "stay" ? place.blurb : null)}
+                  editorialTier="known"
                   surface={surface}
                   cta={stayAction}
                   detailActionLabel="View place"

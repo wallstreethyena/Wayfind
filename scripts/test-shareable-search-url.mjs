@@ -10,12 +10,15 @@
 // the supported state (q + intent + near, capped like their consumers),
 // and that the /api/search contract home.js relies on is untouched.
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import {
   searchAppTarget,
   searchSharePath,
   searchShareState,
 } from "../lib/searchShareUrl.js";
-import { centerAfterGeoDecision, landingSearchFromSearch, landingSkipsDefaultPoster } from "../lib/searchDeepLink.js";
+import { centerAfterGeoDecision, landingSearchFromSearch, landingSkipsDefaultPoster, validatedRecentLocations } from "../lib/searchDeepLink.js";
+import { nextCenter } from "../lib/centerIdentity.js";
+import { isSeedCenter, storedPinFresh } from "../lib/locationHonesty.js";
 import { resolveSearchIntent } from "../lib/searchIntent.js";
 
 let n = 0, failn = 0;
@@ -105,6 +108,106 @@ ok(api.includes('params.get("q")') && api.includes('params.get("lat")') && api.i
   ok(home.includes("centerAfterGeoDecision("), "ipFallback adopts the geo decision, including a refused answer");
   const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
   ok(rail.includes("landingSkipsDefaultPoster(window.location.search)") && rail.includes("setSelected(null)"), "a search landing closes the default poster before it can show Christmas");
+}
+
+{
+  const parrish = { lat: 27.5689, lng: -82.4393, loc: "Parrish, FL", ts: 3 };
+  const orlando = { lat: "28.5383", lng: "-81.3792", loc: "Orlando, FL", ts: 2 };
+  const recent = validatedRecentLocations([
+    { lat: 35.2619, lng: -81.1264, loc: "Parrish, FL", ts: 4 },
+    { lat: null, lng: 0, loc: "Unknown Town", ts: 4 },
+    { lat: 99, lng: 0, loc: "Unknown Town", ts: 4 },
+    { lat: 27.5689, lng: -82.4393, loc: "  ", ts: 4 },
+    { lat: 27.5689, lng: -82.4393, loc: "", ts: 4 },
+    parrish, orlando,
+  ]);
+  eq(recent.length, 2, "the recent fallback rejects corrupt coordinates, labels and pairings");
+  eq(recent[0].loc, "Parrish, FL", "the newest valid search stays first");
+  eq(recent[1].lat, 28.5383, "a valid older coordinate string is normalized");
+  const geo = { ok: true, lat: 27.3364, lng: -82.5307, name: "Sarasota, FL", recentLocation: recent[0] };
+  const saved = centerAfterGeoDecision(geo);
+  eq(saved?.name, "Parrish, FL", "the saved search wins over approximate IP");
+  eq(saved?.center.lat, parrish.lat, "the saved search keeps its own coordinates, even at the bootstrap point");
+  eq(saved?.device, false, "the saved search does not stand in for device location");
+  eq(centerAfterGeoDecision({ ...geo, gotGPS: true }), null, "a GPS fix prevents a saved search from applying");
+  eq(centerAfterGeoDecision({ ...geo, manual: true }), null, "a manual city prevents a saved search from applying");
+  eq(centerAfterGeoDecision({ ...geo, current: { lat: 28.5383, lng: -81.3792 } }), null,
+    "a resolved center prevents a saved search from applying");
+  ok(/const canFallback = \(\) => !cancelled && !gotGPS && !manualRef\.current\s*&& !requestedCurrentLocationRef\.current/.test(home),
+  "the startup fallback stands down after an explicit Current location request");
+  ok(/center && !usingSavedRecent[^\n]*\{\s*setLocal\("wf_center"/.test(home) && /\[center, locName, usingSavedRecent\]/.test(home),
+    "temporary recent searches are not persisted as fresh device or manual anchors");
+  ok(/useLocalTrends\(\{\s*signedIn: !!user,\s*manual: manualRef\.current \|\| usingSavedRecent/.test(home),
+    "local AI trends use the selected name of the saved recent search");
+
+  const start = home.indexOf("  useEffect(() => {\n    let gotGPS = false;");
+  const end = home.indexOf("\n  useEffect(() => {", start + 1);
+  const provenance = home.match(/const usingSavedRecent = Boolean\([\s\S]*?\);/)?.[0];
+  ok(start >= 0 && end > start && provenance, "the Home startup location effect and render provenance are available for the fixture");
+  let runFallback, receiveFix, center, savedRecentLocation, locName;
+  const centerRef = { current: null };
+  const manualRef = { current: false };
+  const context = {
+    centerAfterGeoDecision, isSeedCenter, nextCenter, storedPinFresh, centerRef, manualRef,
+    recentLocsRef: { current: [parrish] }, requestedCurrentLocationRef: { current: false },
+    startupLocationFallbackRef: { current: null }, deviceLocAtRef: { current: 0 }, initialPlaceId: null,
+    useEffect(callback) { callback(); },
+    setTimeout(callback) { runFallback = callback; }, clearTimeout() {},
+    navigator: { geolocation: { getCurrentPosition(resolve) { receiveFix = resolve; } } },
+    startLandingLocation(_navigator, _placeId, startLocation) { startLocation(); },
+    localStorage: { getItem: () => JSON.stringify({ ...parrish, ts: Date.now() }) },
+    reverseGeocode: async () => parrish.loc,
+    setCenter(update) { center = centerRef.current = update(centerRef.current); },
+    setSavedRecentLocation(value) { savedRecentLocation = value; },
+    setLocName(value) { locName = value; },
+    setLocResolved() {}, setLocApprox() {}, setDeviceLoc() {},
+  };
+  runInNewContext(home.slice(start, end), context);
+  await runFallback();
+  const fallbackCenter = center;
+  const usingSavedRecent = () => runInNewContext(provenance + "\nusingSavedRecent", { center, savedRecentLocation, locName, manualRef });
+  ok(usingSavedRecent() && fallbackCenter.lat === parrish.lat && locName === parrish.loc,
+    "the exact Parrish bootstrap point is recognized as a saved recent search");
+  await receiveFix({ coords: { latitude: parrish.lat, longitude: parrish.lng } });
+  ok(!usingSavedRecent() && center === fallbackCenter && locName === parrish.loc,
+    "a late GPS fix at the same place changes provenance without replacing the center object");
+}
+
+{
+  const start = home.indexOf("async function recenterToMe() {");
+  const end = home.indexOf("\n  // Coverage gate:", start);
+  ok(start >= 0 && end > start, "the homepage Current location handler is available for the fixture");
+  const recenterSource = home.slice(start, end);
+  const simulateCurrentLocation = (locName = "") => {
+    let deny;
+    let fallbackCalls = 0;
+    const request = { current: false };
+    const manual = { current: false };
+    const recenter = runInNewContext(recenterSource + "\nrecenterToMe", {
+      requestedCurrentLocationRef: request,
+      startupLocationFallbackRef: { current: () => { fallbackCalls++; } },
+      manualRef: manual, deviceLocAtRef: { current: 0 }, locResolved: !!locName, locName,
+      localStorage: { removeItem() {} }, navigator: { geolocation: { getCurrentPosition(_, reject) { deny = reject; } } },
+      locApprox: false, deviceLoc: null, screen: "suggested", logEvent() {},
+    });
+    recenter();
+    return { request, manual, deny: () => deny(), fallbackCalls: () => fallbackCalls };
+  };
+  const unresolved = simulateCurrentLocation();
+  ok(!!unresolved.request.current && unresolved.fallbackCalls() === 0,
+    "an explicit Current location request blocks the fallback while permission is pending");
+  unresolved.deny();
+  ok(unresolved.request.current === false && unresolved.fallbackCalls() === 1,
+    "a denied explicit request resumes startup location once when there is no resolved location");
+  unresolved.deny();
+  eq(unresolved.fallbackCalls(), 1, "a repeated denial cannot apply the fallback again");
+  const pickedDuringRequest = simulateCurrentLocation();
+  pickedDuringRequest.manual.current = true;
+  pickedDuringRequest.deny();
+  eq(pickedDuringRequest.fallbackCalls(), 0, "a city chosen during the Current location request wins over fallback");
+  const resolved = simulateCurrentLocation("Parrish, FL");
+  resolved.deny();
+  eq(resolved.fallbackCalls(), 0, "denying Current location does not replace an already resolved town");
 }
 
 console.log(`test-shareable-search-url: ${n - failn}/${n} passed`);

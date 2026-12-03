@@ -45,6 +45,7 @@ const places = [
   ["tampa-gasparilla-parades-2027", "333 S. Franklin"],
   ["sarasota-bradenton-spring-training", "2700 12th"],
   ["jupiter-west-palm-beach-spring-training", "4751 Main"],
+  ["tampa-bay-holiday-planner-december-2-2026", "215 Sydney Washer Road"],
 ];
 assert.deepEqual(Object.keys(FIELD_ARTICLES).sort(), places.map(([slug]) => slug).sort());
 assert.deepEqual(Object.keys(GUIDES).filter((s) => GUIDES[s].fieldArticle).sort(), Object.keys(FIELD_ARTICLES).sort());
@@ -75,7 +76,14 @@ function verifyArticle(document, article) {
   for (const [label, href] of [...article.sources, ...article.related, ["Find the starting point on a map", article.directions]]) {
     assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === href && a.textContent === label), label);
   }
-  assert.ok(document.querySelector('a[href="/about"]').textContent.includes("Gabriel Pereira"));
+  if (article.byline) {
+    assert.ok([...document.querySelectorAll('a[href="/editorial-policy"]')].some((a) => a.textContent === article.byline));
+  } else {
+    assert.ok(document.querySelector('a[href="/about"]').textContent.includes("Gabriel Pereira"));
+  }
+  if (article.disclosure) {
+    assert.equal(document.querySelector("[data-editorial-disclosure] strong")?.textContent, article.disclosure);
+  }
   assert.ok(!/Private editorial review|Editorial handoff|Proposed byline|Publication gate/i.test(document.body.textContent));
 }
 
@@ -107,7 +115,8 @@ for (const [slug, decision] of places) {
   const schema = ld.find((item) => item["@type"] === "Article");
   assert.equal(schema.mainEntityOfPage, expectedUrl);
   assert.equal(schema.image.url, SITE_URL + image.src);
-  assert.equal(schema.author.name, "Gabriel Pereira");
+  assert.equal(schema.author.name, article.byline || "Gabriel Pereira");
+  assert.equal(schema.author["@type"], article.byline ? "Organization" : "Person");
   assert.equal(ld.find((s) => s["@type"] === "BreadcrumbList").itemListElement.at(-1).item, expectedUrl);
   assert.ok(schema.datePublished.startsWith(guide.published));
   const anchors = [...dom.querySelectorAll('nav[aria-label="In this guide"] a')];
@@ -145,4 +154,4 @@ const creditless = eventDom.cloneNode(true);
 creditless.querySelector('figure a').remove();
 assert.throws(() => verifyPhoto(creditless, FIELD_IMAGES[event.slug]), assert.AssertionError);
 assert.throws(() => verifyPhoto(eventDom, daytona), assert.AssertionError);
-console.log("Florida field articles: 13 searchable guides and one existing event enrichment, exact photos, sources, bylines, directions and social credits verified.");
+console.log(`Florida field articles: ${places.length} searchable guides and one existing event enrichment, exact photos, sources, bylines, directions and social credits verified.`);
