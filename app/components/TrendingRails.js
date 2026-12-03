@@ -208,8 +208,8 @@ export default function TrendingRails({
   const hasBuzz = currentBuzz?.items.length >= 3;
   const buzzStatus = !hasBuzz && currentBuzz?.reason === "too_few" ? (
     <p style={{ color: C.muted, fontSize: 13 }}>
-      <a href="/buzzing" style={{ color: "#FDBA74" }}>Grok · Buzzing across Florida</a>
-      {" · "}No verified picks to show right now.
+      Recent Grok picks from X are unavailable.{" "}
+      <a href="/buzzing" style={{ color: "#FDBA74" }}>Explore Wayfind’s Florida field guides →</a>
     </p>
   ) : null;
   if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
