@@ -64,10 +64,11 @@ for (const route of ["new-years-in-florida", "spring-break-in-florida", "valenti
   }
 }
 const nyeHub = strip(read("app/new-years-in-florida/page.js"));
+const holidayHeader = strip(read("app/components/StatewideHolidayHeader.js"));
 const nyeBrowse = nyeHub.indexOf("<NewYearsHolidayBrowse ");
 ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
-  && /<NewYearsHeader\s*\/>/.test(nyeHub)
-  && /href="\/">Go to Wayfind/.test(nyeHub)
+  && /<StatewideHolidayHeader\s*\/>/.test(nyeHub)
+  && /href="\/">Go to Wayfind/.test(holidayHeader)
   && /<ShareButton[\s>]/.test(nyeHub)
   && /<FeaturedTickets[\s>]/.test(nyeHub)
   && nyeBrowse !== -1 && nyeHub.indexOf("<SeasonalSearchHub ") > nyeBrowse
