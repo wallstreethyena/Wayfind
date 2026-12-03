@@ -171,12 +171,9 @@ export async function GET(req) {
             const images = Array.isArray(r.images) ? r.images : [];
             const variants = images.flatMap((img) => Array.isArray(img && img.variants) ? img.variants : [])
               .filter((variant) => variant && typeof variant.url === "string" && variant.url);
-            const preferred = variants
-              .filter((variant) => Number(variant.width) >= 360 && Number(variant.width) <= 900)
-              .sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
-            const largest = variants.sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
+            const largest = variants.slice().sort((a, b) => Number(b.width || 0) - Number(a.width || 0))[0];
             const direct = images.find((img) => img && typeof img.url === "string" && img.url);
-            return (preferred && preferred.url) || (largest && largest.url) || (direct && direct.url) || null;
+            return (largest && largest.url) || (direct && direct.url) || null;
           } catch {
             return null;
           }

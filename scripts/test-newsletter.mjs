@@ -138,6 +138,27 @@ ok(/utm_medium=weekly_email/.test(issue.html) && !/api\/commerce\/go\?[^"]*utm_/
   const vp = await ES.eventVenueEmailPhoto({ short_title: "Christmas Town", venue: "Busch Gardens Tampa Bay", hero_image: "/api/photo?ref=places%2FChIJhRo4DU_GwogRUgjhMAj-pag%2Fphotos%2Fx" }, { findPhoto: async ({ placeId }) => placeId === "ChIJhRo4DU_GwogRUgjhMAj-pag" ? { url: vault, license: "cc-by-sa-4.0", attributionText: "Adog", attributionUrl: "https://x" } : null, lookupVenue: async () => null });
   ok(vp && /width=1120&height=560/.test(vp.src) && /Busch Gardens Tampa Bay/.test(vp.alt) && /Adog/.test(vp.credit) && !/api\/photo/.test(vp.src), "venue photo not used, cropped or credited for an event");
   ok(await ES.eventVenueEmailPhoto({ short_title: "X", venue: "Somewhere" }, { findPhoto: async () => null, lookupVenue: async () => null }) === null, "an event with no licensed venue photo got one");
+  const navarre = "navarre-christmas-in-the-park-and-merry-market-2026";
+  const venuePhoto = ES.eventEmailPhoto({ event_id: navarre, event_name: "Merry Market", venue: "Navarre Park" });
+  ok(venuePhoto?.alt === "Venue photo of Navarre Park" && /j2003af, CC BY-SA 3.0/.test(venuePhoto.credit) && venuePhoto.creditHref?.includes("File:Navarre_Park_"),
+    "licensed venue image must identify Navarre Park and carry its photographer, licence and source link");
+  const saturday = { state: "FL", county: "Santa Rosa County", city: "Navarre", event_status: "scheduled",
+    source_tier: 1, verification_confidence: "high", card_hook: "A local event.", start_time: "10:00", end_time: "14:00", start_date: "2026-12-05", end_date: "2026-12-05", timezone: "America/Chicago" };
+  const high = { ...saturday, slug: "earlier-show", event_id: "earlier-show", event_name: "A concert", venue: "Other Park", editorial_score: 10 };
+  const lower = { ...saturday, slug: navarre, event_id: navarre, event_name: "Merry Market", venue: "Navarre Park", editorial_score: 1 };
+  const day = new Date("2026-11-30T15:00:00Z");
+  const { regionalWeekendPicks } = await import(path.join(REPO, "lib/regionalWeekend.js"));
+  const pensacola = weekendRegionByKey("pensacola");
+  const candidates = [high, lower];
+  const websitePicks = regionalWeekendPicks(candidates, pensacola, day);
+  ok(websitePicks.length === 1 && websitePicks[0].event.slug === high.slug, "regression fixture must place the photo-less event first on the web");
+  const emailPicks = await ES.regionEventPicks("pensacola", day, {
+    readEvents: async () => candidates, findPhoto: async () => null, lookupVenue: async () => null,
+  });
+  const navarreIssue = NL.buildWeeklyIssue({ ...base, region: pensacola, events: emailPicks, places: {} });
+  ok(emailPicks.length === 1 && emailPicks[0].label === "Wayfind pick" && navarreIssue?.html.includes(venuePhoto.creditHref)
+    && navarreIssue.html.includes("Venue photo of Navarre Park") && navarreIssue.html.includes("Merry Market"),
+    "the lower-ranked pictured event must fill the newsletter with a linked venue-photo credit");
   const noPhotoEvent = NL.buildWeeklyIssue({ ...base, events: [{ label: "Free admission", name: "Parade", day: "2026-11-29", where: "Downtown", cost: "Free admission", detailsHref: "/florida-events/parade", ticket: { href: "/api/commerce/go?provider=x&offer=2&surface=weekly_email", label: "Get tickets" } }], places: {} });
   ok(noPhotoEvent === null, "an email with only a photo-less event was built");
   const withPhoto = NL.buildWeeklyIssue({ ...base, events: [{ name: "Lights", day: "2026-11-28", detailsHref: "/florida-events/l", photo: { src: "/events/christmas/selby-lights-in-bloom-2026.jpg", alt: "Lights at Selby", credit: "Kimberli · CC BY-SA 4.0" } }], places: {} });
@@ -156,7 +177,7 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
     { id: "c", name: "Escape A", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "d", name: "Escape B", rating: 4.9, reviews: 3000, primaryType: "escape_room", types: ["escape_room", "tourist_attraction"] },
     { id: "e", name: "Lowry Park Zoo", rating: 4.7, reviews: 9000, primaryType: "zoo", types: ["zoo", "tourist_attraction"] },
-  ];
+  ].map((row) => ({ ...row, locality: "Tampa" }));
   const vaultRow = { url: "https://abc.supabase.co/storage/v1/render/image/public/place-photos/x/y.jpg?width=640&resize=contain&quality=75", license: "cc-by-sa-4.0", attributionText: "Jane Doe", attributionUrl: "https://x" };
   const picks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async () => vaultRow });
   const noPhotoPicks = await srv.regionPlacePicks("tampa", { fetchInventory: async () => rows(), findPhoto: async ({ placeId }) => placeId === "e" ? vaultRow : null });
@@ -165,6 +186,49 @@ ok(NL.buildWeeklyIssue({ ...base, events: [], places: { eat: [{ name: "X", href:
   ok(ids("eat").includes("/places/a") && !ids("eat").includes("/places/b"), "chain branch not deduped: " + JSON.stringify(ids("eat")));
   ok(ids("explore").includes("/places/c") && !ids("explore").includes("/places/d") && ids("explore").includes("/places/e"), "explore repeated a place type: " + JSON.stringify(ids("explore")));
   ok((picks.eat || []).every((p) => !/\s[-\u2013\u2014]\s/.test(p.name)), "a place name kept a spaced dash");
+  const alternatives = await srv.regionPlacePicks("tampa", {
+    fetchInventory: async () => rows(),
+    findPhoto: async ({ placeId }) => ["b", "d"].includes(placeId) ? vaultRow : null,
+  });
+  ok(alternatives.eat?.[0]?.href === "/places/b" && alternatives.explore?.[0]?.href === "/places/d",
+    "a venue without an email-licensed photo hid a photographed branch or same-kind attraction");
+  const lateCandidate = Array.from({ length: 60 }, (_, index) => ({
+    ...rows()[0], id: "food" + index, name: "Lunch spot " + index,
+  }));
+  const deep = await srv.regionPlacePicks("tampa", {
+    fetchInventory: async (cat) => cat === "restaurants" ? lateCandidate : [],
+    findPhoto: async ({ placeId }) => placeId === "food59" ? vaultRow : null,
+  });
+  ok(deep.eat?.[0]?.href === "/places/food59", "a licensed photo at the end of the local candidate pool was missed");
+  // Jacksonville is a covered inventory market without a legacy landing-city entry.
+  const localCafe = { ...rows()[0], id: "local", name: "Harbor Cafe", postalCity: "Jacksonville Beach", locality: null };
+  const cafes = [
+    { ...localCafe, id: "wrong", name: "Coastal Cafe", postalCity: "St. Augustine" },
+    { ...localCafe, id: "unverified", name: "Unknown Cafe", postalCity: null, city: "Jacksonville" },
+    { ...localCafe, id: "wrong-state", address: "10 Main St, Jacksonville, GA 31544" },
+    localCafe,
+  ];
+  const areas = [];
+  const deps = {
+    fetchInventory: async (cat, city) => { areas.push(city); return cat === "restaurants" ? cafes : []; },
+    findPhoto: async () => vaultRow,
+  };
+  const jax = await srv.regionPlacePicks("jacksonville", deps);
+  ok(areas.length > 0 && areas.every((city) => city.name === "Jacksonville" && city.state === "FL"), "covered market missing its own newsletter inventory center");
+  ok(jax.eat?.length === 1 && jax.eat[0].href === "/places/local" && jax.eat[0].where === "Jacksonville Beach",
+    "newsletter must use the venue's own address or postal town and exclude neighbors, search labels, and out-of-state matches");
+  for (const { key } of NL.NEWSLETTER_REGIONS) {
+    const anchored = await srv.regionPlacePicks(key, {
+      fetchInventory: async (cat, city) => cat === "restaurants"
+        ? [{ ...localCafe, postalCity: city.name, id: key }]
+        : [],
+      findPhoto: async () => vaultRow,
+    });
+    ok(anchored.eat?.[0]?.href === "/places/" + key, key + " cannot read its own center's inventory");
+  }
+  const before = areas.length;
+  await srv.regionPlacePicks("honolulu", deps);
+  ok(areas.length === before, "a covered city outside the newsletter registry triggered an inventory lookup");
 }
 
 // ── 1. the send gate (execute the route) ───────────────────────────────────
@@ -224,6 +288,17 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   ok(/\{!browseCat && newsletterSlot\}/.test(home), "home.js no longer renders newsletterSlot in the home feed");
   ok(!/NewsletterSignup/.test(home), "home.js imports the signup component (client bundle cost)");
   ok(/newsletterSlot=\{<NewsletterSignup[\s/>]/.test(strip(read("app/page.js"))), "app/page.js no longer passes the signup into <Home>");
+}
+
+{
+  // Christmas page (owner 2026-12-02): the signup sits right under the ticket
+  // picks, in the Christmas look, not at the bottom under hundreds of cards.
+  const page = strip(read("app/christmas-in-florida/page.js"));
+  ok(/<ChristmasTickets [^]*?signup=\{<NewsletterSignup source="christmas"[^>]*tone="christmas"/.test(page), "Christmas page no longer hands the signup to ChristmasTickets under the picks");
+  const xm = strip(read("app/components/ChristmasTickets.js"));
+  const intro = xm.indexOf("</StatewideHolidayIntro>"), slot = xm.indexOf("{signup}"), grid = xm.indexOf('<div id="xm-tickets"');
+  ok(intro > 0 && slot > intro && grid > slot, "the Christmas signup slot is not between the ticket picks and the listing");
+  ok(/tone = null/.test(form) && /christmas: CHRISTMAS/.test(form), "the signup lost its Christmas look");
 }
 
 // ── 5. wiring ─────────────────────────────────────────────────────────────

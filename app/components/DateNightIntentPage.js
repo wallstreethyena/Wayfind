@@ -103,16 +103,8 @@ export default function DateNightIntentPage() {
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
-      eyebrow={header.eyebrow}
       titleTop={header.title}
       subtitle={header.deck}
-      heroImg={def.art}
-      heroPresentation="poster"
-      heroBackground="#f6bcc2"
-      location={loc.city}
-      imageKicker={header.imageKicker}
-      imageTitle={header.imageTitle}
-      dekLead={header.dekLead}
       actionSlot={(
         <div style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <button

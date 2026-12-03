@@ -344,7 +344,7 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
 {
   const rc = await loadComponent(path.join(ROOT, "lib/reserveClientApi.js"), ROOT);
   const { siteTodayStr } = await loadComponent(path.join(ROOT, "lib/siteTime.js"), ROOT);
-  const { default: Concierge, LiveBrowserCard } = await loadComponent(path.join(ROOT, "app/components/ReserveConcierge.js"), ROOT);
+  const { default: Concierge, AgentProgressCard, LiveBrowserCard } = await loadComponent(path.join(ROOT, "app/components/ReserveConcierge.js"), ROOT);
   const Sheet = await loadComponent(path.join(ROOT, "app/components/ReserveSheet.js"), ROOT);
   const History = await loadComponent(path.join(ROOT, "app/components/ReserveHistory.js"), ROOT);
   const DAY = rc.addDaysIso(siteTodayStr(), 3);
@@ -588,6 +588,63 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   ok(!m.host.querySelector("[data-reserve-card]") && /What day works\?/.test(m.host.textContent), "a null card is just the assistant bubble");
   await m.unmount();
 
+  // Booking help keeps the status alive through a delay and only hands off after a definite stop.
+  reset();
+  const handoff = { type: "handoff", url: `/api/reserve/go?placeId=partner-ot&date=${DAY}&time=19%3A00&party=4` };
+  const agentOffer = { type: "agent_offer", placeId: "partner-1", restaurantName: "Mario's Trattoria", date: DAY, time: "19:00", partySize: 4, handoff };
+  routes["POST /api/reserve/concierge"] = turn({ ...agentOffer, setup: "signin" });
+  m = await mountC({ initialMessage: "Four people on Friday at seven." });
+  const signInLink = q(m)('[data-reserve-card="signin"] a');
+  ok(signInLink?.getAttribute("href") === "/favorites" && q(m)('[data-reserve-go]')?.getAttribute("href") === handoff.url, "a standalone holiday page offers a real sign-in link and an exact direct booking option");
+  signInLink?.addEventListener("click", (event) => event.preventDefault());
+  if (signInLink) await click(signInLink);
+  const savedSlot = JSON.parse(sessionStorage.getItem("wf_reserve_pending_v1") || "null")?.prefill;
+  ok(savedSlot?.date === DAY && savedSlot?.time === "19:00" && savedSlot?.partySize === 4, "sign-in navigation saves the selected booking slot");
+  sessionStorage.removeItem("wf_reserve_pending_v1");
+  await m.unmount();
+
+  let completeProfile = false;
+  routes["POST /api/reserve/concierge"] = async () => turn({ ...agentOffer, setup: completeProfile ? null : "profile" })();
+  const fixtureProfile = { firstName: "Pat", lastName: "Sample", preferredEmail: "sample@example.com", mobilePhone: "+19415550177", consentAt: "2026-11-01T00:00:00Z" };
+  routes["GET /api/reserve/profile"] = async () => [200, { ok: true, profile: fixtureProfile }];
+  routes["PUT /api/reserve/profile"] = async () => { completeProfile = true; return [200, { ok: true, profile: fixtureProfile }]; };
+  m = await mountC({ initialMessage: "Four people on Friday at seven." });
+  await click(bt(m, "Edit Booking Profile"));
+  const inlineProfile = q(m)('[data-reserve-card="agent_setup"] [data-reserve-profile-form]');
+  ok(inlineProfile && !q(m)('[role="dialog"]'), "Booking Profile opens inside the current reservation thread");
+  if (inlineProfile) await submit(inlineProfile);
+  ok(q(m)('[data-booking-agent-fill]') && callsTo("POST", "/api/reserve/agent/start").length === 0, "saving the profile restores the booking offer and waits for a separate consent tap");
+  await m.unmount();
+
+  const runId = "run-id";
+  const progress = (status, sentence, extra) => [200, { ok: true, run: { id: runId, status, sentence, ...extra } }];
+  let result = progress("queued", "Booking help is starting.", { cancellable: true });
+  routes["GET /api/reserve/agent/status"] = async () => result;
+  const realTimeout = globalThis.setTimeout;
+  const realNow = Date.now;
+  const polls = [];
+  globalThis.setTimeout = (fn, ms, ...args) => {
+    if (ms === 2000 || ms === 5000) { polls.push(fn); return null; }
+    return realTimeout(fn, ms, ...args);
+  };
+  try {
+    const waiting = await mount(React.createElement(AgentProgressCard, { card: { runId, handoff } }));
+    ok(polls.length === 1 && q(waiting)('[data-booking-agent-cancel]'), "a queued run keeps checking and gives the guest a cancel action");
+    Date.now = () => realNow() + 31000;
+    await act(async () => { await polls.shift()?.(); });
+    ok(/keep checking/.test(waiting.host.textContent) && !q(waiting)('a[href]') && polls.length === 1, "a delayed run keeps polling without offering a second checkout");
+    result = progress("failed:browser", "Booking help stopped.");
+    await act(async () => { await polls.shift()?.(); });
+    ok(q(waiting)('[data-reserve-card="agent_handback"] a')?.getAttribute("href") === handoff.url && !polls.length, "a terminal failure displays the original exact handoff and stops polling");
+    await waiting.unmount();
+  } finally {
+    globalThis.setTimeout = realTimeout;
+    Date.now = realNow;
+  }
+  const uncertain = await mount(React.createElement(AgentProgressCard, { card: { runId, handoff, run: { status: "unknown_after_submit", sentence: "Check your email from OpenTable before booking again.", checkUrl: handoff.url } } }));
+  ok(/Check your email/.test(uncertain.host.textContent) && !q(uncertain)('a[href]'), "an unconfirmed submission does not link to a duplicate checkout");
+  await uncertain.unmount();
+
   // The embedded booking browser stays in the card and releases a session even if the card was dismissed during launch.
   reset();
   const browserCard = { placeId: "partner-1", restaurantName: "Test Kitchen", provider: "website", date: DAY, time: "19:00", partySize: 4, targetUrl: "https://restaurant.example/reservations" };
@@ -611,6 +668,12 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   finishOpen(browserResponse("session-late"));
   await settle();
   ok(callsTo("DELETE", "/api/reserve/browser").filter((req) => req.body.sessionId === "session-late").length === 1, "a session returned after dismissal is released once");
+
+  routes["POST /api/reserve/browser"] = async () => [503, { ok: false, message: "Live booking browser is unavailable." }];
+  browser = await mount(React.createElement(LiveBrowserCard, { card: browserCard }));
+  await click(q(browser)("[data-live-browser-open]"));
+  ok(q(browser)("a[href]")?.href === browserCard.targetUrl && !q(browser)("[data-live-browser-frame]"), "a failed embed leaves the verified direct booking page available");
+  await browser.unmount();
 
   // (g) the sheet is a host around the concierge
   reset();

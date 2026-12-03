@@ -117,17 +117,22 @@ ok(/published: persistedPublished/.test(atlas) && /const publishedCount = persis
 for (const [file, needle, what] of [
   ["lib/editorialRule.js", 'row.verified !== true', "the shared editorial mapper"],
   ["app/api/editorial/route.js", "verified=is.true", "the per-place detail route"],
-  ["lib/landingPage.js", "verified=is.true", "the landing/ranking pages"],
   ["app/best-beaches/[metro]/page.js", "verified=is.true", "the beaches metro page"],
   ["lib/todaysBest.js", '.eq("verified", true)', "Today's Best / things-to-do hooks"],
   ["app/components/IntentPageClient.js", '.eq("verified", true)', "the intent pages"],
-  ["app/api/known-for/route.js", "verified=is.true", "the rail/sheet known-for route"],
 ]) {
   ok(read(file).includes(needle), `${what} still gates on verified (${file}) — the fix for missing editorial is the flag's VALUE, never removing the gate`);
 }
+const landing = read("lib/landingPage.js");
+const sharedReader = read("lib/readPlaceCardCopy.js");
+ok(/import\s*\{\s*readPlaceCardCopy\s*\}\s*from\s*["']\.\/readPlaceCardCopy\.js["']/.test(landing)
+  && /await\s+readPlaceCardCopy\(\s*ids\s*[,)]/.test(landing),
+  "landing pages obtain their place copy from the same reader as the rail and sheet");
+ok(/\/rest\/v1\/wf_editorial_servable\?[^"']*&verified=is\.true(?:&|["'])/.test(sharedReader),
+  "the shared place-card lookup reads verified rows from the servable editorial view");
 ok(/if \(!row \|\| row\.verified !== true\) return null;/.test(rule),
   "mapWfEditorial fails CLOSED on a missing or unverified row — it returns null rather than a partly-populated card");
-ok(read("app/api/known-for/route.js").includes("atlasLinesFor"),
+ok(read("lib/readPlaceCardCopy.js").includes("atlasLinesFor"),
   "known-for consults the owner's Atlas cards — Siesta/Lido empty was a missing READ of publish-ready Atlas copy, not a reason to skip Atlas");
 ok(read("lib/knownFor.js").includes("row.verified === false"),
   "knownFor.editorialUsable rejects an explicit verified:false — unpublished fleet rows stay off the card");

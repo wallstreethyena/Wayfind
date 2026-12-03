@@ -27,7 +27,7 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     setTimeout, clearTimeout,
     startTransition: fn => fn(), // INP 2026-10-27: React's startTransition runs its callback synchronously; the harness has no scheduler
     query, center:{lat:28.54,lng:-81.38}, deviceLoc:{lat:25.76,lng:-80.19}, locName:'Orlando, FL', screen:'suggested',
-    manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0},
+    manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
     searchInputRef:{current:{focus(){state.inputFocused=true;}}}, mainSearchAbortRef:{current:null}, mainSearchAttemptRef:{current:null}, detailOpenRequestRef:{current:0},
     localCitySuggestions, createSearchAttempt, themeParkIntent, localityFromFormattedAddress, centerAgreesWithLabel, attachOfficialScoreReceipt,
     geocodeCity: async q => knownCityGeocode(q), feelingToMoment:()=>null,
@@ -40,7 +40,11 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     openExperience:key=>state.experience=key, openMoment:feel=>state.moment=feel, openCurated:key=>state.curated=key,
     pickCat:key=>state.category=key, openSurprise:()=>state.surprise=true,
     fetch:async(url,init)=>{state.calls.push({url,init});return {ok:true,json:async()=>response};},
-    window:{scrollTo(){}},
+    window:{
+      scrollTo(){},
+      location:{href:"https://www.gowayfind.com/"},
+      history:{state:{},replaceState(_state,_title,to){target.window.location.href=String(to);}},
+    },
   };
   const ctx = new Proxy(target, {
     has:(obj,key)=>key in obj || typeof key === 'string' && /^set[A-Z]/.test(key),
@@ -53,7 +57,7 @@ function harness(query, response = {status:'ok',places:[row()]}) {
       };
     },
   });
-  for (const name of ['cancelMainSearch','clearSearch','onQueryChange','mainSearchJson','isSafeSearchHref','ownedSearch','searchFailureMessage','fetchSuggestions','closeSearchLayers','goToSearchCity','openSearchPlace','pickSuggestion','submitSearch']) {
+  for (const name of ['cancelMainSearch','clearCatalogSearchUrl','clearSearch','onQueryChange','mainSearchJson','isSafeSearchHref','ownedSearch','searchFailureMessage','fetchSuggestions','closeSearchLayers','goToSearchCity','openSearchPlace','pickSuggestion','submitSearch']) {
     assert(functions.has(name), `${name} exists`);
     target[name]=new Function('ctx', `with(ctx) { return (${functions.get(name)}); }`)(ctx);
   }
@@ -74,6 +78,20 @@ function oneOutcome(state, expected) {
  assert(state.calls[0].init.signal,'request has cancellation/deadline');
  assert.equal(new URL(state.calls[0].url,'https://local').searchParams.get('lat'),'28.54','manual city wins over GPS');
  oneOutcome(state,'place_opened'); assert.equal(state.searchBusy,false);
+}
+{
+ const card = { kind:"event",id:"event:family-fixture",name:"Family fixture",href:"/florida-events/family-fixture",experienceProfile:{kind:"event",facets:["family"]} };
+ const {ctx,state}=harness('Family activities',{status:"ok",places:[],cards:[card],city:"Tampa",source:"owned-experience-catalog"});
+ const discoveryUrl="https://www.gowayfind.com/?q=Family+activities&near=Tampa&facet=family&lang=en#content";
+ ctx.window.location.href=discoveryUrl;
+ await ctx.submitSearch("Family activities",{near:"Tampa",catalog:{facets:["family"]}});
+ const params=new URL(state.calls[0].url,"https://www.gowayfind.com").searchParams;
+ assert.equal(params.get("facet"),"family");
+ assert.equal(params.get("near"),"Tampa");
+ assert.equal(state.searchFeed[0].id,card.id);
+ assert.equal(ctx.window.location.href,discoveryUrl);
+ await ctx.submitSearch("Orlando");
+ assert.equal(ctx.window.location.href,"https://www.gowayfind.com/?lang=en#content");
 }
 {
  const {ctx,state}=harness('123 Main St, Orlando, FL'); await ctx.submitSearch();

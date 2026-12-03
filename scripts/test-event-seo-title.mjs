@@ -37,6 +37,35 @@ ok(eventSeoTitle({ ...snow, christmas_watchlist: true }) === "Now Snowing Nightl
 ok(/Sold Out/.test(eventSeoTitle({ ...snow, ticket_status: "sold_out" })), "sold out wins over a lead");
 ok(eventSearchLead({ ...snow, slug: "other-2026" }) === null, "only listed slugs get a lead");
 
+const motown = {
+  slug: "merry-motown-christmas-symphony-of-the-americas-fort-lauderdale-2026",
+  event_name: "A Merry Motown Christmas: Dionne Warwick, Deborah Cox, Jordin Sparks & Myles Frost (Symphony of the Americas)",
+  year: "2026", start_date: "2026-12-05", start_time: "19:30:00", city: "Fort Lauderdale",
+};
+const sardines = {
+  slug: "hot-sardines-holiday-stomp-fort-lauderdale-2026",
+  event_name: "Gold Coast Jazz: The Hot Sardines Holiday Stomp",
+  year: "2026", start_date: "2026-12-02", start_time: "19:45:00", city: "Fort Lauderdale",
+};
+const delray = {
+  slug: "delray-beach-100-foot-christmas-tree-lighting-holiday-village-2026",
+  event_name: "Delray Beach 100-Foot Christmas Tree Lighting & Holiday Village",
+  year: "2026", start_date: "2026-12-01", end_date: "2027-01-01", city: "Delray Beach", is_free: false,
+};
+const festival = {
+  slug: "palm-beach-food-and-wine-festival-2026",
+  event_name: "Palm Beach Food & Wine Festival",
+  year: "2026", start_date: "2026-12-10", end_date: "2026-12-13", city: "West Palm Beach", is_free: false,
+};
+ok(eventSeoTitle(motown) === "A Merry Motown Christmas 2026: Dec 5, 7:30 PM, Fort Lauderdale", "compact Motown title keeps the show, date, time and city");
+ok(eventSeoTitle(sardines) === "The Hot Sardines Holiday Stomp 2026: Dec 2, 7:45 PM, Fort Lauderdale", "compact Hot Sardines title identifies the band and show");
+ok(eventSeoTitle(delray) === "Delray Beach 100-Foot Christmas Tree 2026: Dec 1 to Jan 1", "compact Delray title keeps the season dates without implying tickets are required");
+ok(eventSeoTitle(festival) === "Palm Beach Food & Wine Festival 2026: Dec 10 to Dec 13, West Palm Beach", "compact festival title keeps the official name, range and city");
+ok(eventSeoTitle({ ...motown, city: "Miami" }).startsWith(motown.event_name), "a compact label only applies to its verified city");
+ok(eventSeoTitle({ ...motown, ticket_status: "sold_out" }).includes("Sold Out"), "a compact label never hides the sold-out status");
+ok(eventSeoTitle({ ...motown, start_date: null, is_free: true }) === "A Merry Motown Christmas 2026: Fort Lauderdale, Free", "compact label keeps verified free admission and skips the time without a date");
+ok(eventSeoTitle({ ...delray, admission_offer: "free_admission_paid_activities" }).endsWith(", Free Entry"), "compact labels distinguish free entry from separately paid activities");
+
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/const title = eventSeoTitle\(e\);/.test(page) && !/Dates, Tickets & What to Know/.test(page), "the event page uses the shared title (static)");
 ok(/eventIsFree\(e\) \? " Free entry\." : ""/.test(page), "the description says Free entry only when the row is free (static)");

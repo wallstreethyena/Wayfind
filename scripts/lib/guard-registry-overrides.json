@@ -16,6 +16,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-viator-image-url.mjs": {
+  "protects": "Viator card and ingest paths choose sharp landscape images without rewriting unsupported or unrelated image URLs.",
+  "blastRadius": {
+   "category": "correctness",
+   "detail": "Low-resolution square tour images or a broken URL can obscure the experience across ticket and tour surfaces."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/check-env.mjs": {
   "protects": "Every revenue- or feature-critical env var (Viator PID, Supabase keys, provider keys) is present and not a placeholder, at build time, with a printed advisory.",
   "blastRadius": {
@@ -29,6 +37,14 @@
   "blastRadius": {
    "category": "revenue",
    "detail": "Top-20 finding #2: MASK_FILES/GATED_FILES are hardcoded arrays; three live routes that call Google Places directly (app/api/places/details, /autocomplete, /api/sources/compare) are in neither array today, so a real overspend of the exact shape this guard exists for is currently invisible to it."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-booking-group-vote.mjs": {
+  "protects": "A booking click on commerce, Viator, or Ticketmaster never calls a model, and the optional booking intent lane stays off unless WAYFIND_BOOKING_INTENT is exactly on.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A model call inside the click redirect would spend on every ticket or tour tap and could change where the visitor is sent. The intent lane is a separate, capped classifier that must not join that path."
   },
   "owner": "Revenue QA"
  },
@@ -1288,11 +1304,27 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-booking-agent-openai.mjs": {
+  "protects": "Reserve chat and the concierge spend on the OpenAI booking lane first, fall back to Claude only when OpenAI is off or capped and Claude has budget, and route tickets, a table or directions without inventing a price, an opening or a partner term.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "The booking agent used to share the exhausted Claude cap. A wrong fallback would keep spending that cap, and a ticket or directions reply that invents a seller, a price or an opening would send a guest to the wrong place."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-valentines.mjs": {
   "protects": "The Valentine's Day 2027 pages (lib/valentines.js): the stated dates (Sunday Feb 14, Presidents Day Feb 15), only curated rows running Feb 12 to 15, 2027 that pass the /florida-events trust gates, real Viator product codes booked through /api/commerce/go and dropped when the sweep proves them dead, no invented price, free or sold-out claim, no ordering by commission, and area pages (and sitemap rows) only with at least 3 real listings, retired after the weekend.",
   "blastRadius": {
    "category": "revenue",
    "detail": "2026-11-27: the Valentine's hub and area pages sell sunset cruises and event tickets months ahead so they can rank. A wrong date or window shows the wrong weekend under Wayfind's name, a dead product sends buyers to a 404, and a thin area page is a low-quality page offered to Google."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/check-universal-holiday-food-affiliate.mjs": {
+  "protects": "The Undercover Tourist supporting link on the Universal Orlando Christmas food guide is wrapped with the existing CJ raw-path tracker (rawPathDeepLink), so a bare undercovertourist.com blog href cannot ship and earn nothing.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Found live on 2026-11-30: https://www.gowayfind.com/guides/universal-orlando-christmas-2026 rendered a bare https://www.undercovertourist.com/blog/universal-orlando-holiday-food/ supporting link with no CJ PID."
   },
   "owner": "Revenue QA"
  }

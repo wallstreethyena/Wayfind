@@ -35,7 +35,7 @@ import { mintClickId, withClickId, isEarningGoHref } from "../../../lib/hubConve
 import { isSearchAsBookHref } from "../../../lib/viatorDenylist";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
 
-export default function GuideConversion({ slug, region, cta, next, social, socialStatus, vacationRental, primaryPromoted = false }) {
+export default function GuideConversion({ slug, region, cta, next, social, socialStatus, vacationRental, fallbackNote, primaryPromoted = false }) {
   const ref = useRef(null);
   const seen = useRef(false);
   const [saved, setSaved] = useState(false);
@@ -194,7 +194,7 @@ export default function GuideConversion({ slug, region, cta, next, social, socia
         </>
       ) : (
         <div style={{ fontSize: 14, color: "#8A97A6", lineHeight: 1.5 }}>
-          Use the place links above for current hours, directions, and any verified booking options available for this outing.
+          {fallbackNote || "Use the place links above for current hours, directions, and any verified booking options available for this outing."}
         </div>
       )}
 

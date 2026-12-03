@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import RailCard, { RailDots, RailNav } from "../../../components/RailCard";
+import { RailDots, RailNav } from "../../../components/RailCard";
+import IconicPlaceCard from "../../../components/IconicPlaceCard.js";
+import BookingCTA, { hasBookingCTA } from "../../../components/BookingCTA.js";
 import { WF_PLACE_CARD_CSS } from "../../../components/css";
-import { cardImageSrc } from "../../../../lib/placePhoto";
-import { orderPlaceRecommendations, placeRecommendationDisplayScore } from "../../../../lib/placeRecommendationOrder.js";
+import { orderPlaceRecommendations } from "../../../../lib/placeRecommendationOrder.js";
+import { hookTextOf } from "../../../../lib/editorialHook.js";
+import { placeCardDetailHref } from "../../../../lib/placeCardRoute.js";
 import { fetchJsonWithDeadline } from "../../../../lib/clientJson";
 import { useResolvedVenuePoint } from "../../../components/useResolvedVenuePoint.js";
-import { priceLabel } from "../../../../lib/price.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
 
 // How long a provider-venue plan waits for the map's Apple answer before it
@@ -57,13 +59,10 @@ export function chooseEventPlanPlaces(rows, origin, venueName, excluded = new Se
   const admitted = (rows || [])
     .filter((p) => p && p.id && !excluded.has(p.id) && textName(p) && textName(p).toLowerCase() !== venue)
     .map((p) => ({ ...p, name: textName(p), rating: rating(p), reviews: reviews(p),
-      wfScore: p.wfScore ?? p.score, _name: textName(p), _miles: milesBetween(origin, point(p)) }))
+      photo: p.photo || (!p.photoNoSpend && (p.photoUrl || p.photo_url || p.image)) || null,
+      wfScore: p.wfScore ?? p.score, _miles: milesBetween(origin, point(p)) }))
     .filter((p) => p._miles == null || p._miles <= 12);
   return orderPlaceRecommendations(admitted).slice(0, limit);
-}
-
-function detailHref(place) {
-  return place && place.id ? `/p/${encodeURIComponent(place.id)}` : null;
 }
 
 // `anchorName` is the venue label the map was given (EventWhere), which is how
@@ -149,25 +148,28 @@ export default function EventPlan({ lat, lng, city, venue, time, anchorName, awa
           <p className="wf-rail-deck" style={{ marginTop: 4, color: "#A8B2C2" }}>{deck}</p>
           {places === null ? <div role="status" style={{ color: "#7F8A9C", fontSize: 12.5, padding: "14px 0" }}>Finding nearby picks…</div> : !places.length ? <p style={{ color: "#7F8A9C", fontSize: 12.5 }}>No nearby option clears Wayfind&apos;s quality bar yet.</p> : <>
             <RailNav railId={railId} count={places.length} total={places.length} unit="ranked options" />
-            <div className="wf-rail" data-rail={railId} tabIndex={0} role="region" aria-label={title}>
+            <ol className="wf-rail" data-rail={railId} tabIndex={0} aria-label={title} style={{ marginBlock: 0, listStyle: "none" }}>
               {places.map((place, index) => {
-                const href = detailHref(place);
-                const score = placeRecommendationDisplayScore(place);
-                return <RailCard
+                const surface = `event_plan_${kind}`;
+                const stayAction = kind === "stay" && hasBookingCTA(place, "hotels")
+                  ? <BookingCTA variant="primary" detail={place} kind="hotels" label="Check rates" commerceSurface={surface} />
+                  : null;
+                return <IconicPlaceCard
                   key={place.id}
                   place={place}
-                  photo={place.photoUrl || place.photo_url || place.image || place.photo || cardImageSrc(place, 640)}
-                  title={place._name}
-                  eyebrow={title}
+                  href={placeCardDetailHref(place.id)}
                   rank={index + 1}
-                  score={score}
-                  facts={[rating(place) ? `${rating(place).toFixed(1)}★` : null, reviews(place) ? `${reviews(place).toLocaleString()} reviews` : null, priceLabel(place.priceLevel ?? place.priceNum), place._miles != null ? (place._miles < .2 ? "Steps away" : `${place._miles.toFixed(1)} mi`) : null].filter(Boolean)}
-                  href={href}
-                  ariaLabel={`Open ${place._name}`}
+                  showRating
+                  distanceLabel={place._miles == null ? null : place._miles < .2 ? "Steps away" : `${place._miles.toFixed(1)} mi`}
+                  editorial={hookTextOf(place.editorial) || (kind === "stay" ? place.blurb : null)}
+                  editorialTier="known"
+                  surface={surface}
+                  cta={stayAction}
+                  detailActionLabel="View place"
                   eagerMedia={index < 3}
                 />;
               })}
-            </div>
+            </ol>
             <RailDots railId={railId} count={places.length} />
           </>}
         </section>;

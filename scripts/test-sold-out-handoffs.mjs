@@ -140,7 +140,10 @@ for (const note of [
 const { planRowOrganizerClick } = await import("../lib/partnerClick.js");
 const planChristmasOrganizerTap = (row, o) => planRowOrganizerClick(row, "christmas_tickets", o);
 const cardSrc = (await import("node:fs")).readFileSync(new URL("../app/components/ChristmasTicketCard.js", import.meta.url), "utf8");
-ok(/planRowOrganizerClick\(row, SURFACE, \{[^}]*mint: mintClickId \}\)/.test(cardSrc) && !/merchant: new URL\(row\.cta\.href\)\.hostname/.test(cardSrc), "the hub card uses the shared plan, not its own raw hostname (static)");
+ok(/const SURFACE = "christmas_tickets"/.test(cardSrc)
+  && /organizerTap\(row, surface = SURFACE\)/.test(cardSrc)
+  && /planRowOrganizerClick\(row, surface, \{[^}]*mint: mintClickId \}\)/.test(cardSrc)
+  && !/merchant: new URL\(row\.cta\.href\)\.hostname/.test(cardSrc), "the shared card routes organizer taps through the central planner and defaults to the Christmas surface (static)");
 const tap = planChristmasOrganizerTap({ id: "enchant-stpete-2026", slug: "enchant-christmas-st-petersburg-2026", cta: { href: "https://www.rutheckerdhall.com/events/x" } }, { locationHost: "www.gowayfind.com", mint: () => "wf-abc-123" });
 ok(tap && tap.ctx.click_id === "wf-abc-123" && tap.ctx.merchant === "rutheckerdhall.com" && tap.ctx.content_id === "enchant-christmas-st-petersburg-2026" && tap.ctx.surface === "christmas_tickets" && tap.ctx.provider === "organizer", "hub organizer tap: click id, clean merchant, canonical slug (got " + JSON.stringify(tap && tap.ctx) + ")");
 ok(planChristmasOrganizerTap({ id: "x", cta: { href: "https://example.org/t" } }, { mint: () => "wf-a-b" }).ctx.content_id === "x", "no slug: falls back to the row id");

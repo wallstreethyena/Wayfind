@@ -15,7 +15,7 @@ import { FIELD_IMAGES } from "../lib/fieldGuideImages.js";
 import { guideHero, GUIDE_IMAGE_BRIEFS } from "../lib/guideHero.js";
 import { guideImageProblems } from "../lib/guideImagePolicy.js";
 import { guideRegions } from "../lib/guideIndex.js";
-import { currentGuides } from "../lib/guideLifecycle.js";
+import { currentGuides, isGuidePast } from "../lib/guideLifecycle.js";
 import { buildSearchCatalog } from "../lib/searchCatalog.js";
 import { guideCardPhoto } from "../lib/guideCardPhoto.js";
 import { resolveGuideHeroSource } from "../lib/heroSource.js";
@@ -29,8 +29,8 @@ const route = await loadComponent(guidePage, root, { sourceOverrides: new Map([
   [guidePage, readFileSync(guidePage, "utf8").replace('from "next/navigation"', 'from "next/navigation.js"')],
 ]) });
 const components = await loadComponent(path.join(root, "app/components/FloridaFieldArticle.js"), root);
-const docs = buildSearchCatalog({ today: "2026-11-27" });
-const hub = guideRegions(currentGuides(GUIDES, "2026-11-27")).flatMap((group) => group.guides);
+const docs = buildSearchCatalog({ today: "2026-11-30" });
+const hub = guideRegions(currentGuides(GUIDES, "2026-11-30")).flatMap((group) => group.guides);
 const places = [
   ["angell-phelps-chocolate-daytona-beach", "has ended its guided tours"],
   ["la-segunda-bakery-ybor-seminole-heights", "5150 N. Florida Avenue"],
@@ -41,6 +41,11 @@ const places = [
   ["renningers-mount-dora-antique-flea-market", "Friday office hours are for market business"],
   ["kermits-key-lime-pie-key-west", "200 Elizabeth Street"],
   ["st-augustine-lighthouse-with-kids", "44 inches"],
+  ["apollo-beach-manatee-viewing-center", "6990 Dickman"],
+  ["tampa-gasparilla-parades-2027", "333 S. Franklin"],
+  ["sarasota-bradenton-spring-training", "2700 12th"],
+  ["jupiter-west-palm-beach-spring-training", "4751 Main"],
+  ["tampa-bay-holiday-planner-december-2-2026", "215 Sydney Washer Road"],
 ];
 assert.deepEqual(Object.keys(FIELD_ARTICLES).sort(), places.map(([slug]) => slug).sort());
 assert.deepEqual(Object.keys(GUIDES).filter((s) => GUIDES[s].fieldArticle).sort(), Object.keys(FIELD_ARTICLES).sort());
@@ -71,7 +76,14 @@ function verifyArticle(document, article) {
   for (const [label, href] of [...article.sources, ...article.related, ["Find the starting point on a map", article.directions]]) {
     assert.ok([...document.querySelectorAll("a")].some((a) => a.getAttribute("href") === href && a.textContent === label), label);
   }
-  assert.ok(document.querySelector('a[href="/about"]').textContent.includes("Gabriel Pereira"));
+  if (article.byline) {
+    assert.ok([...document.querySelectorAll('a[href="/editorial-policy"]')].some((a) => a.textContent === article.byline));
+  } else {
+    assert.ok(document.querySelector('a[href="/about"]').textContent.includes("Gabriel Pereira"));
+  }
+  if (article.disclosure) {
+    assert.equal(document.querySelector("[data-editorial-disclosure] strong")?.textContent, article.disclosure);
+  }
   assert.ok(!/Private editorial review|Editorial handoff|Proposed byline|Publication gate/i.test(document.body.textContent));
 }
 
@@ -90,18 +102,21 @@ for (const [slug, decision] of places) {
   assert.equal(meta.alternates.canonical, expectedUrl);
   assert.equal(meta.title, guide.seoTitle + " | Wayfind");
   assert.equal(meta.openGraph.title, guide.seoTitle);
-  assert.equal(meta.robots.index, true);
+  assert.equal(meta.robots.index, !isGuidePast(guide));
   const dom = page(await route.default({ params }));
   assert.equal(dom.querySelectorAll("h1").length, 1);
   assert.equal(dom.querySelector("h1").textContent, guide.title);
   assert.ok(dom.body.textContent.includes(decision), slug);
-  assert.ok(dom.querySelector('[data-guide-conversion="hero"]').getAttribute("href") === guide.officialAction.href);
+  const heroAction = dom.querySelector('[data-guide-conversion="hero"]');
+  if (isGuidePast(guide)) assert.notEqual(heroAction?.getAttribute("href"), guide.officialAction.href);
+  else assert.equal(heroAction?.getAttribute("href"), guide.officialAction.href);
   assert.ok(dom.body.textContent.includes("may earn a commission"));
   const ld = [...dom.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
   const schema = ld.find((item) => item["@type"] === "Article");
   assert.equal(schema.mainEntityOfPage, expectedUrl);
   assert.equal(schema.image.url, SITE_URL + image.src);
-  assert.equal(schema.author.name, "Gabriel Pereira");
+  assert.equal(schema.author.name, article.byline || "Gabriel Pereira");
+  assert.equal(schema.author["@type"], article.byline ? "Organization" : "Person");
   assert.equal(ld.find((s) => s["@type"] === "BreadcrumbList").itemListElement.at(-1).item, expectedUrl);
   assert.ok(schema.datePublished.startsWith(guide.published));
   const anchors = [...dom.querySelectorAll('nav[aria-label="In this guide"] a')];
@@ -139,4 +154,4 @@ const creditless = eventDom.cloneNode(true);
 creditless.querySelector('figure a').remove();
 assert.throws(() => verifyPhoto(creditless, FIELD_IMAGES[event.slug]), assert.AssertionError);
 assert.throws(() => verifyPhoto(eventDom, daytona), assert.AssertionError);
-console.log("Florida field articles: 9 searchable guides and one existing event enrichment, exact photos, sources, bylines, directions and social credits verified.");
+console.log(`Florida field articles: ${places.length} searchable guides and one existing event enrichment, exact photos, sources, bylines, directions and social credits verified.`);

@@ -59,8 +59,10 @@ npm run check:seo
 npm run check:events
 node scripts/check-business-events.mjs
 node scripts/check-guides.mjs
+node scripts/test-local-guides.mjs
 node scripts/check-guide-standard.mjs
 node scripts/check-guide-standard.mjs --red-prove
+node scripts/check-editorial-standard.mjs
 # 2026-09-23 (owner): guides that already happened move to /guides/past via
 # endsOn (lib/guideLifecycle.js); never deleted, never promoted as current.
 node scripts/check-guide-lifecycle.mjs
@@ -179,6 +181,7 @@ node scripts/test-curator-picks.mjs
 node scripts/test-scorelabel.mjs
 node scripts/test-booking-integrity.mjs
 node scripts/test-viator-integrity-lock.mjs
+node scripts/test-viator-image-url.mjs
 node scripts/test-experiences-v3.mjs
 node scripts/test-experiences-location.mjs
 node scripts/test-searched-location.mjs
@@ -384,6 +387,7 @@ node scripts/check-no-disney-sources.mjs
 # a guard could not be written and then silently left out of prebuild.
 node scripts/test-seasonal-picks.mjs
 node scripts/test-place-suggestions.mjs
+node scripts/test-taxonomy-suggest.mjs
 node scripts/test-comment-photos.mjs
 node scripts/check-outdoors-cache-first.mjs
 node scripts/test-osm-regional.mjs
@@ -623,6 +627,11 @@ node scripts/check-intent-partner-picks.mjs
 # url:null by design, and tpDeepLink required one, so a VENUE_OFFERS row
 # like nyc-budget-911-memorial could never surface there).
 node scripts/check-place-page-partner.mjs
+# Place pages print only what the venue record holds. Layout chrome has no
+# "best", no dash, and no "right now". Address, hours, phone and website
+# surface from the record. A seasonal window renders only when the hours
+# record carries one.
+node scripts/test-place-page-layout.mjs
 node scripts/check-partner-offer-holds.mjs
 # 2026-09-10 — a visible Book button must have a product behind it. 16 of 35
 # pinned Viator codes had no wf_experiences row; each painted a CTA that 302'd
@@ -708,6 +717,7 @@ node scripts/check-home-bundle-splits.mjs
 # against the REAL lib/creatorSignals.js, across the whole curated corpus,
 # and red-proves five ways the comparison could otherwise be vacuous.
 node scripts/check-creator-signal-equivalence.mjs
+node scripts/check-creator-place-key.mjs
 node scripts/check-chef-picks.mjs
 node scripts/check-creator-events.mjs
 node scripts/check-guard-integrity.mjs
@@ -1267,6 +1277,9 @@ node scripts/check-rail-drop-images.mjs
 # THE $1,878 GUARD — no atmosphere-tier fields in server masks, every metered
 # Google call site behind the WAYFIND_GATE spend gate, radius ladder present.
 node scripts/check-spend-guard.mjs
+# Claude grant waste: refund provider failures, attribute per feature without a
+# new cap, and stop hook/insight/story stampedes and immediate retries.
+node scripts/test-anthropic-grant-refund.mjs
 # 2026-09-30: check-spend-guard proves a gate EXISTS in front of every Google
 # call; this proves it debits the RIGHT ledger row. Executes each Text/Nearby
 # Search caller with the network recorded and asserts the SKU implied by the
@@ -1940,6 +1953,9 @@ node scripts/test-owned-editorial-review.mjs
 # disposition, and local_press is descriptive-only (press-operational-claim).
 node scripts/test-owned-editorial-rules.mjs
 node scripts/check-guide-editorial.mjs
+# Guide heroes preload whatever URL the img names. Heavy reviewed originals
+# must ship a committed <=160KB derivative or the phone headline waits on them.
+node scripts/check-guide-hero-lcp.mjs
 
 # Every guide and blog article renders through ONE premium editorial standard
 # (docs/design/guide-visual-standard.md): the shared GuideFigure is the only
@@ -2079,6 +2095,7 @@ node scripts/test-owned-hotel-identity.mjs
 node scripts/test-event-poster.mjs
 node scripts/check-live-event-poster-laws.mjs
 node scripts/test-rays-world-series-poster.mjs
+node scripts/test-leftover-venue-copy.mjs
 node scripts/test-live-event-posters-location.mjs
 
 # /go/florida (paid Florida Google Ads landing): noindex, no dash in visible
@@ -2311,6 +2328,7 @@ node scripts/test-unified-share-flow.mjs
 node scripts/test-global-share-entrypoints.mjs
 
 node scripts/test-group-plan.mjs
+node scripts/test-booking-group-vote.mjs
 
 node scripts/test-group-plan-time.mjs
 
@@ -2333,6 +2351,8 @@ node scripts/test-group-vote-frame.mjs
 # Shared tours start Group Vote on that tour; picker counts category searches.
 node scripts/test-group-vote-tours.mjs
 node scripts/test-group-vote-keep-place.mjs
+node scripts/test-group-vote-quick.mjs
+node scripts/test-group-vote-distinct-picks.mjs
 
 node scripts/test-place-share-metadata.mjs
 node scripts/test-cached-place-identity.mjs
@@ -2362,11 +2382,14 @@ node scripts/test-seasonal-search.mjs
 node scripts/test-halloween-haunt.mjs
 # 2026-10-30 Santa chat (Claude powered Christmas guide, /api/santa-chat): catalog honesty, /go + https hrefs, no dashes, parser rejections.
 node scripts/test-santa-chat.mjs
+node scripts/test-santa-lane.mjs
+node scripts/test-santa-openai-failover.mjs
 node scripts/test-haunt-photos.mjs
 node scripts/test-place-detail-gallery.mjs
 node scripts/test-place-hero-preload.mjs
 node scripts/test-event-page-static-reads.mjs
 node scripts/test-photo-dedupe.mjs
+node scripts/test-partner-image-url.mjs
 node scripts/test-halloween-tours.mjs
 # 2026-10-30: Christmas ticket cards (premium Halloween style page): same listings as the browse, upcoming only, registry /go hrefs untouched, honest prices, dash free, merit order never reads commission.
 node scripts/test-christmas-tickets.mjs
@@ -2413,6 +2436,7 @@ node scripts/test-photo-monitor-surface.mjs
 node scripts/test-photo-recovered-evidence.mjs
 node scripts/test-photo-repair-stored-recovery.mjs
 node scripts/test-photo-visitor-cap.mjs
+node scripts/test-unclassified-card-photo-budget.mjs
 node scripts/test-photo-not-place-id.mjs
 node scripts/test-image-publication-gate.mjs
 node scripts/check-new-content-images.mjs
@@ -2462,6 +2486,8 @@ node scripts/check-guide-place-addresses.mjs
 # Shared retained Google bytes, exact attribution, lease/cost and removal behavior.
 node scripts/test-google-photo-store.mjs
 node scripts/test-shared-google-photo-serving.mjs
+# Saved Google photos are kept on the CDN for a year; misses are never cached and owner removal deletes the copy.
+node scripts/test-stored-photo-cdn.mjs
 
 # 2026-10-18 audit: stale sponsored snapshots publish no score, affiliate
 # disclosure is visible text, and a definitive photo miss is not refetched.
@@ -2530,8 +2556,9 @@ node scripts/test-search-taxonomy.mjs
 # A place gets a vibe only from our own data (its name and Google type for a
 # spring; the beach's own editorial words for family); no model request.
 node scripts/test-search-vibes.mjs
-# 2026-11-27: OpenAI gpt-4o-mini backs up the Gemini search filter only when
-# Gemini cannot answer (no key, cap, blocked, failed), on its own capped lane.
+# 2026-11-27: OpenAI gpt-4o-mini backs up the Gemini search filter when Gemini
+# cannot answer (no key, cap, blocked, failed, or timeout), on its own capped
+# lane. Gemini waits 3.5s; the backup waits 1.5s and then fails closed.
 node scripts/test-search-understand-backup.mjs
 
 # 2026-10-23 word search ("tacos") surfaces nearby places and ranks them above far ones.
@@ -2541,6 +2568,11 @@ node scripts/test-search-nearby-first.mjs
 # restores (q + intent + near, capped like their consumers), noindex with
 # canonical to the homepage, never sitemapped, /api/search untouched.
 node scripts/test-shareable-search-url.mjs
+
+# Shared experience facets, rendered chip actions, and the owned discovery route.
+node scripts/test-experience-catalog.mjs
+node scripts/test-experience-card-chips.mjs
+node scripts/test-experience-discovery-search.mjs
 # 2026-10-24 food word search: cuisine synonyms, whole-word names, distance-band order, food places only.
 node scripts/test-search-food-synonyms.mjs
 
@@ -2699,6 +2731,8 @@ node scripts/test-reserve-schema.mjs
 node scripts/test-reserve-v2.mjs
 # 2026-11-13: Reserve concierge (lib/reserveConcierge.js, lib/reserveProviders/*, POST /api/reserve/concierge) with NO AI key and an injected fake repository: instant times card from real slots only, returning guest "book it again", OpenTable handoff card never says booked or available, no provider alternatives, request lane (request, accept, decline), the model request never carries name, phone, email or ids, nothing books from model output.
 node scripts/test-reserve-concierge.mjs
+# 2026-11-30: booking agent spends on OpenAI (openai_booking_agent). Claude only when OpenAI is off or capped and Claude has budget. Intent routes tickets, table, directions. Go routes stay model-free.
+node scripts/test-booking-agent-openai.mjs
 # 2026-11-17: phone request prototype. Fake Twilio and fake voice only. Flag off, allowlist, hours, one call per Confirm, signature, payment, disclosure. No live call.
 node scripts/test-reserve-phone.mjs
 # 2026-11-12: Reserve v2, guest app (real render: wayfind confirm card, OpenTable handoff card never shows times or says booked, none state, profile reuse, name question collected outside the chat, similar picks, history, profile editor consent/save/delete, Santa reserve chips, no dashes, 44px targets).
@@ -2770,11 +2804,14 @@ node scripts/test-home-landing-thanksgiving.mjs
 
 # Universal holiday atlas: real targets and actual food media, not screenshot crops.
 node scripts/check-universal-holiday-guide.mjs
+node scripts/check-universal-holiday-food-affiliate.mjs
 node scripts/check-creator-video-rules.mjs
 node scripts/check-rail-position-counter.mjs
 
 # Portrait photos show whole (contain over blurred fill) on event hero, place sheet, paid landing.
 node scripts/check-portrait-photo-fit.mjs
+node scripts/check-card-photo-framing.mjs
+node scripts/check-guide-cover-photos.mjs
 
 # Metro photo coverage = servable photos (stored/free/owned lanes), never the placeholder photo_ref.
 node scripts/test-metro-photo-coverage.mjs
@@ -2799,7 +2836,9 @@ node scripts/test-primary-cta-gap.mjs
 node scripts/test-indexnow.mjs
 # 2026-11-23 SEO engine: Sarasota guide and Christmas hub headlines carry the searched words, real picks only.
 node scripts/test-seo-money-headlines.mjs
-# 2026-11-23 Group Vote overhaul: site-wide share prefill, Wayfind IP suggestions + experiences (1-5), optional Santa AI, 1-tap group link + compliant first-party Twilio SMS, Wayfind native theme (no purple), and vote history deletion.
+# 2026-11-28 SEO engine: the Florida boat parade hub links every live Wayfind boat parade page, read from wf_events, failing closed.
+node scripts/test-guide-event-links.mjs
+# Group Vote: share prefill, suggestions, device sharing, vote history, legacy SMS helpers, and outbound SMS disabled for the public app and deadline worker.
 node scripts/test-group-vote-overhaul.mjs
 # 2026-11-23 Card photo delivery: wf_inventory signals.photo_gallery serves exact-place photos with license/venue credit and zero Google spend.
 node scripts/test-inventory-gallery-card-photo.mjs
@@ -2819,6 +2858,14 @@ node scripts/test-official-event-covers.mjs
 # Main-site guide action coverage and tracking boundaries.
 node scripts/test-guide-day-action.mjs
 node scripts/test-ai-board.mjs
+# 2026-11-29: Grok's owner-board seat. Key, kill switch, request cap, ledger grant.
+node scripts/test-grok-board.mjs
+# 2026-11-29: Florida buzzing rail. Flag off, cache-only page, exact place match, $20 cap.
+node scripts/test-grok-buzz.mjs
+# 2026-11-30: Florida monitor asks Grok at most once a day. Planners read the cache only.
+node scripts/test-grok-intel.mjs
+# 2026-11-30: Buzzing near you shelf. Same town, three matches, score order unchanged.
+node scripts/test-grok-near.mjs
 # Trip log rewards (2026-11-25): RLS, points rule, anti spam (PGlite) and the
 # rules, server flow and renders of Log your visit and the rewards drawer.
 node scripts/test-trip-rewards-rls.mjs
@@ -2837,8 +2884,10 @@ node scripts/check-partner-deep-links.mjs
 # /latest, the Instagram bio link page (2026-11-25): newest Reel wins, hand-set fallback, no partner URL in source.
 node scripts/test-latest-reel.mjs
 node scripts/test-new-years-eve.mjs
+node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
+node scripts/test-holiday-parade-programs.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
 node scripts/test-openai-copy-features.mjs
 # 2026-11-27 Valentine's Day 2027 pages: Feb 12 to 15 window, real Viator codes via /api/commerce/go, thin areas 404.
@@ -2857,6 +2906,9 @@ node scripts/test-live-trip-route.mjs
 node scripts/test-live-trip-idb.mjs
 node scripts/test-ai-engine-community.mjs
 node scripts/test-planner-right-now.mjs
+node scripts/test-planner-recommend.mjs
+node scripts/test-santa-smart-picks.mjs
+node scripts/test-santa-multi-part.mjs
 node scripts/test-ai-engine-rls.mjs
 node scripts/test-web-push.mjs
 node scripts/test-web-push-client.mjs
@@ -2881,6 +2933,13 @@ node scripts/test-guide-map-pin-reveal.mjs
 node scripts/test-reengage-server.mjs
 node scripts/test-reengage-client.mjs
 node scripts/check-reengage-schema.mjs
+node scripts/test-place-name-ingest.mjs
+# November 30, 2026 place card facts: closed water park, ended park events, Christmas Lane hours.
+node scripts/test-place-card-fact-corrections.mjs
+# Location-aware OpenAI trends: area key only, cache before any model call, invented and wrong-city places dropped. Off until WAYFIND_LOCAL_TRENDS=on.
+node scripts/test-local-trends.mjs
+# Owner 2026-12-02: Christmas placement holds resale while keeping official tickets and other surfaces.
+node scripts/test-christmas-resale-hold.mjs
 
 # 2026-11-28 re-engagement PR 2 (sender): dispatcher, conversion suppression seam, signal route, Resend webhook; sealed push kernel; UTM and no go links on every message.
 node scripts/test-reengage-dispatch.mjs

@@ -66,7 +66,7 @@ ok(/setRails\(EVENT_PLAN_RAILS\.map[\s\S]+places: null/.test(plan) && /Finding n
 ok(/publish\("food", food\)[\s\S]+publish\("after", after\)[\s\S]+publish\("stay", stay\)/.test(plan), "each event-plan rail publishes progressively instead of waiting for the slowest source");
 ok(/fetchJsonWithDeadline\(`\/api\/places\/search/.test(plan) && /fetchJsonWithDeadline\(`\/api\/hotels/.test(plan), "every event-plan browser request has a deadline");
 ok(/const used = new Set\(\)/.test(plan), "event plan must deduplicate choices across all three rails");
-ok(/<RailCard/.test(plan) && /<RailNav/.test(plan) && /<RailDots/.test(plan), "event plan recommendations must use the canonical rail composition");
+ok(/<IconicPlaceCard/.test(plan) && /<RailNav/.test(plan) && /<RailDots/.test(plan), "event plan recommendations must use the canonical place card and rail controls");
 
 // The global floating CTA is removed by construction, not hidden with CSS.
 const openAppFile = join(ROOT, "app/components/OpenAppCTA.js");

@@ -271,6 +271,7 @@ const render = async (c, s, city) => {
     recordReaderPhotoMiss: async () => false, recordPhotoOutcome: async () => {}, recordPhotoDeniedCeiling: async () => {},
     waitUntil: task => scheduledPhotoWork.push(task),
     recordPhotoPurchase: async () => false, takeVisitorToken: async () => ({ ok: true, reason: "test-noop" }), bucketHash: () => null, idempotencyKey: () => "", uaClass: () => "other",
+    unclassifiedCardPhotoGrant: async () => ({ ok: true, reason: "evergreen-harness" }),
     photosCeiling: () => 0,
     refundToLedger: async () => true,
     googlePhotoBackfillEligible: () => false,

@@ -17,13 +17,16 @@ const mod = await import(path.join(root, "next.config.js"));
 const cfg = mod.default || mod;
 const list = await cfg.redirects();
 const plain = list.filter((r) => /^\/[a-z0-9-]+$/.test(r.source) && /^\/[a-z0-9-/]+$/.test(r.destination) && !r.has);
-ok(plain.length >= 8, `found ${plain.length} plain-path redirects (positive control: the category set plus /christmas)`);
+ok(plain.length >= 9, `found ${plain.length} plain-path redirects (positive control: the category set plus /christmas and /deals)`);
 const routeExists = (p) => existsSync(path.join(root, "app", ...p.split("/").filter(Boolean), "page.js"));
 for (const r of plain) ok(routeExists(r.destination), `${r.source} -> ${r.destination}: no app${r.destination}/page.js`);
 const xmas = list.find((r) => r.source === "/christmas");
 ok(!!xmas && xmas.destination === "/christmas-in-florida", "/christmas redirects to the Christmas hub /christmas-in-florida");
 ok(!routeExists("/christmas"), "no app/christmas page shadows the redirect (negative control)");
+const deals = list.find((r) => r.source === "/deals");
+ok(!!deals && deals.destination === "/coupons" && deals.permanent === true, "/deals permanently redirects to the coupons and deals page /coupons");
+ok(!routeExists("/deals"), "no app/deals page shadows the redirect (negative control)");
 ok(!routeExists("/no-such-hub-route"), "the route probe reports a missing route as missing (negative control)");
 
 if (fail.length) { console.error(`check-bare-path-redirects: FAIL — ${fail.length}:\n  ` + fail.join("\n  ")); process.exit(1); }
-console.log(`check-bare-path-redirects: OK — ${pass} assertions; ${plain.length} plain-path redirects from next.config.js redirects() all land on an existing app route; /christmas reaches /christmas-in-florida`);
+console.log(`check-bare-path-redirects: OK — ${pass} assertions; ${plain.length} plain-path redirects from next.config.js redirects() all land on an existing app route; /christmas reaches /christmas-in-florida; /deals reaches /coupons`);

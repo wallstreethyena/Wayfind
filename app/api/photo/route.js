@@ -8,6 +8,7 @@ import { FALLBACK_PATH, PHOTO_REF_RX, placeIdFromRef, resolvePlacePhoto } from "
 import { findFreePhoto, LICENSED_SOURCES } from "../../../lib/freePhoto";
 import { recordPhotoOutcome, recordPhotoDeniedCeiling, ledgerOutcomeClass } from "../../../lib/photoOutcomes";
 import { recordPhotoPurchase, bucketHash, idempotencyKey, uaClass } from "../../../lib/photoPurchaseLog";
+import { unclassifiedCardPhotoGrant } from "../../../lib/unclassifiedCardPhotoBudget";
 import { recordReaderPhotoMiss } from "../../../lib/photoReaderMissQueue";
 import { isAutomatedPhotoReader } from "../../../lib/crawler.js";
 import { creditedRequest } from "../../../lib/apiGuard.js";
@@ -239,14 +240,31 @@ async function handlePhotoGet(req) {
       if (shut) return { ok: false, reason: "shut" };
       if (sku === "photos" && free) return { ok: false, reason: "free-photo" };
       // No per-visitor cutoff. Each paid photo still requires the global grant.
-      return sku === "photos" ? spendAllowPhotosDetailed().then(async (main) => {
-        if ((main && main.ok) || !backfillEligible) return main;
-        const extra = await takeGoogleBackfillPhotoGrant(place).catch(() => ({ ok: false, reason: "http" }));
-        if (!extra.ok) return main; // the main allowance's own refusal stays the recorded reason
-        backfillGrants.push(extra);
-        backfillUsed = true;
-        return { ok: true, reason: "granted-backfill" };
-      }) : spendAllow(sku);
+      // Card surface + ua_class "other" also has its own billed-grant budget
+      // (lib/unclassifiedCardPhotoBudget.js). Classified browsers and the
+      // detail surface do not. Stored and free photos never reach this take.
+      const take = () => {
+        return sku === "photos" ? spendAllowPhotosDetailed().then(async (main) => {
+          if ((main && main.ok) || !backfillEligible) return main;
+          const extra = await takeGoogleBackfillPhotoGrant(place).catch(() => ({ ok: false, reason: "http" }));
+          if (!extra.ok) return main; // the main allowance's own refusal stays the recorded reason
+          backfillGrants.push(extra);
+          backfillUsed = true;
+          return { ok: true, reason: "granted-backfill" };
+        }) : spendAllow(sku);
+      };
+      if (sku === "photos" && searchParams.get("s") === "card") {
+        let klass = null;
+        try { klass = uaClass(ua); } catch { klass = null; }
+        if (klass === "other") {
+          const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+          return unclassifiedCardPhotoGrant({ ua, ip, placeId: recoveryPlaceId, env: process.env }).then((decision) => {
+            if (!decision || decision.ok === false) return { ok: false, reason: (decision && decision.reason) || "other-card-budget" };
+            return take();
+          });
+        }
+      }
+      return take();
     }),
     serverKey: process.env.GOOGLE_MAPS_SERVER_KEY || "",
   }, { refund: refundPhotoGrants });

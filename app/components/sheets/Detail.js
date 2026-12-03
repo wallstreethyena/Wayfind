@@ -26,7 +26,9 @@ import { siteTodayStr } from "../../../lib/siteTime";
 import { couponForPlace, couponIsLive, couponEndsLabel } from "../../../lib/coupons";
 import { eventWhenLabel } from "../../../lib/eventTime";
 import { detailLocationLine, localityFromFormattedAddress, placeHeaderLabel } from "../../../lib/locationHonesty.js";
+import { displayHourLine } from "../../../lib/placePageFacts.js";
 import { placeCity } from "../../../lib/placeCity.js";
+import { experienceDiscoveryHref } from "../../../lib/experienceDiscoveryHref.js";
 import * as Dining from "../../../lib/dining";
 import * as Ranking from "../../../lib/ranking";
 import * as Tags from "../../../lib/tags";
@@ -51,7 +53,7 @@ import { pairsWellWith } from "../../../lib/pairsWellWith";
 import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
 import { detailNearbyPool, detailDistanceMi, DETAIL_NEARBY_RADIUS_MI } from "../../../lib/detailNearby.js";
 import { askShareIntent } from "../shareIntentSheet";
-import { placeKinds } from "../../../lib/dateInvite";
+import { placeKinds } from "../../../lib/placeKinds";
 import { hasRealPlacePhoto, detailHeroLayout } from "../../../lib/detailHero";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../../../lib/placeDetailPhotoStandard.js";
 import { railPhotoSrc } from "../../../lib/cardPhotoRequest.js";
@@ -205,7 +207,7 @@ export function WayfindTakeRail({ editorial, alreadyShown = null }) {
     ["insiderMove", "Insider move", "🔑", C.gold], ["proMove", "Pro move", "⚡", C.green],
     ["proof", "Why it stands out", "💎", C.green],
     ["goodToKnow", "Good to know", "💡", "#7DD3FC"], ["watchOut", "Heads up", "⚠️", "#E8B84B"],
-    ["bestFor", "Best for", "🎯", C.accent], ["move", "Best move", "✨", C.accent],
+    ["bestFor", "Who it's for", "🎯", C.accent], ["move", "A good move", "✨", C.accent],
     ["foodMove", "Food move", "🍽️", C.gold], ["drinkMove", "Drink move", "🍸", C.gold],
     ["story", "The story", "📖", "#7DD3FC"], ["vibe", "Vibe check", "🎭", C.accent],
     ["funFact", "Fun fact", "💡", C.gold],
@@ -670,7 +672,7 @@ export function detailFeedbackPath(detail) {
 }
 
 export default function DetailSheet({ ctx }) {
-  const { detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides, placeKind, isBeach, suggested, places, offers, locName, blurbs, blurbLine, liked, disliked, user, authReady, sheetDragStart, sheetDragMove, sheetDragEnd, quickSaveFavorite, isSaved, toggleLike, toggleDislike, addShared, giveawayMark, logEvent, openExternal, openCuisine, openExperience, openDetail, setAuthOpen, ticketUrl, formatEventDate, shareLink, showToast, dedupePlaces, primaryCategory, experienceBadges, Critter, FallbackImg, liveOpen, weather, isSharedPlaceArrival, isOnTrip, addToItinerary, BUILD_ID } = ctx;
+  const { detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides, placeKind, isBeach, suggested, places, offers, locName, blurbs, blurbLine, liked, disliked, user, authReady, sheetDragStart, sheetDragMove, sheetDragEnd, quickSaveFavorite, isSaved, toggleLike, toggleDislike, addShared, giveawayMark, logEvent, openExternal, openCuisine, openExperience, openDetail, setAuthOpen, ticketUrl, formatEventDate, shareLink, showToast, dedupePlaces, primaryCategory, experienceBadges, Critter, FallbackImg, liveOpen, weather, isSharedPlaceArrival, isOnTrip, addToItinerary, BUILD_ID } = ctx;
   const userDistance = usePlaceDistance(detail);
   const venueNearby = useVenueNearby(detail, [...(suggested || []), ...(places || [])], !detail?._event);
   const [lunchChallengeView, setLunchChallengeView] = useState(false);
@@ -783,6 +785,27 @@ export default function DetailSheet({ ctx }) {
   // hours periods (hydrated with detailExtra.oh or owned editorial hours when
   // the place arrived from wf_inventory without cached periods), never a stale cached openNow.
   const hydratedDetail = hydrateDetailHours(detail, detailExtra, Date.now(), effectiveEditorialForTruth);
+  const recordStreet = [detail && detail.address, detail && detail.formattedAddress, detail && detail.formatted_address, detail && detail.officialAddress, detail && detail.official_address, detailExtra && detailExtra.formattedAddress, detailExtra && detailExtra.address]
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .find((v) => v && /\d/.test(v)) || "";
+  const hourLines = (() => {
+    const extra = detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0 ? detailExtra.hours : null;
+    const fromDetail = detail && detail.oh && Array.isArray(detail.oh.weekdayDescriptions) && detail.oh.weekdayDescriptions.length > 0 ? detail.oh.weekdayDescriptions : null;
+    const fromHydrated = hydratedDetail && hydratedDetail.oh && Array.isArray(hydratedDetail.oh.weekdayDescriptions) && hydratedDetail.oh.weekdayDescriptions.length > 0 ? hydratedDetail.oh.weekdayDescriptions : null;
+    const fromEditorial = effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim() ? [effectiveEditorial.hoursText.trim()] : null;
+    const lines = extra || fromDetail || fromHydrated || fromEditorial;
+    if (!lines) return null;
+    const seen = new Set();
+    const out = [];
+    for (const raw of lines) {
+      const line = displayHourLine(raw);
+      const key = line.toLowerCase();
+      if (!line || seen.has(key)) continue;
+      seen.add(key);
+      out.push(line);
+    }
+    return out.length ? out : null;
+  })();
   const rawOpenState = (typeof liveOpen === "function" ? (liveOpen(hydratedDetail) ?? liveOpen(detail)) : (detail && detail.openNow != null ? detail.openNow : null));
   const curatedNotesList = detail && !detail._event && typeof wayfindNotes === "function" ? wayfindNotes(detail.name) : null;
   const curatedObj = detail && typeof curatedNote === "function" ? curatedNote(detail) : null;
@@ -1338,10 +1361,9 @@ export default function DetailSheet({ ctx }) {
               {/* 1. Basics */}
 
               {(() => {
-                // Events keep the venue address. A place shows its street, or
-                // its stored city. The nearest covered market is only the
-                // fallback when no city is stored (#1690).
-                const where = detail._event ? (detail.address || "") : detailLocationLine(detail);
+                // Events keep the venue address. A place shows a street from
+                // its own record, then the shared location line.
+                const where = detail._event ? (detail.address || "") : (recordStreet || detailLocationLine(detail));
                 return where ? (
                 <a href={detail.mapsUrl} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12.5, color: C.muted, textDecoration: "none", marginBottom: 14, lineHeight: 1.4 }}>{where}</a>
               ) : null; })()}
@@ -1365,14 +1387,12 @@ export default function DetailSheet({ ctx }) {
                   return (<>
                     <span style={{ color: C.border }}>·</span>
                     <span style={{ fontWeight: 800, color: diff != null && diff < 0 ? C.muted : C.accent }}>{label}</span>
-                    {openState != null && (<span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 600, fontSize: 11.5, color: C.muted }}>Venue hours</span>)}
+                    {hourLines && (<span style={{ fontWeight: 600, fontSize: 11.5, color: C.muted }}>Venue hours</span>)}
                   </>);
                 })() : (<>
                   <span style={{ color: C.border }}>·</span>
-                  {openState == null ? (
-                    <span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 700, fontSize: 12, color: C.muted }}>{(detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0) || (hydratedDetail && hydratedDetail.oh && Array.isArray(hydratedDetail.oh.weekdayDescriptions) && hydratedDetail.oh.weekdayDescriptions.length > 0) || (effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()) ? "See hours" : "Hours unavailable"}<span style={{ fontSize: 8.5, marginLeft: 3, display: "inline-block", transform: hoursOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▼</span></span>
-                  ) : (
-                    <span onClick={() => setHoursOpen((o) => !o)} style={{ cursor: "pointer", fontWeight: 800, color: openState ? C.green : C.red }}>{openState ? "Open now" : "Closed"}<span style={{ fontSize: 8.5, marginLeft: 3, display: "inline-block", transform: hoursOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▼</span></span>
+                  {openState == null ? null : (
+                    <span style={{ fontWeight: 800, color: openState ? C.green : C.red }}>{openState ? "Open now" : "Closed"}</span>
                   )}
                 </>)}
                 {userDistance != null && (<><span style={{ color: C.border }}>·</span><a href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail, { src: "meta" }); } catch (e) {} }} style={{ color: C.light, fontWeight: 700, textDecoration: "none" }}>{userDistance.toFixed(1)} mi ▸</a></>)}
@@ -1383,7 +1403,7 @@ export default function DetailSheet({ ctx }) {
               {!detail._event && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, marginTop: -4, marginBottom: 12 }}>May require park admission.</div>
               )}
-              {hoursOpen && (
+              {hourLines && (
                 <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
                   {(() => {
                     // v6.31: hours come from whichever source we already have — the
@@ -1395,15 +1415,7 @@ export default function DetailSheet({ ctx }) {
                         || (!(detail.oh && Array.isArray(detail.oh.weekdayDescriptions) && detail.oh.weekdayDescriptions.length > 0)
                           && (Boolean(hydratedDetail && hydratedDetail.oh && (hydratedDetail.oh.source === "wayfind_editorial_hours" || hydratedDetail.oh.source === "wayfind_owned_truth" || hydratedDetail.oh._source === "atlas_editorial"))
                             || Boolean(effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()))));
-                    const lines = (detailExtra && Array.isArray(detailExtra.hours) && detailExtra.hours.length > 0)
-                      ? detailExtra.hours
-                      : (detail.oh && Array.isArray(detail.oh.weekdayDescriptions) && detail.oh.weekdayDescriptions.length > 0
-                          ? detail.oh.weekdayDescriptions
-                          : (hydratedDetail && hydratedDetail.oh && Array.isArray(hydratedDetail.oh.weekdayDescriptions) && hydratedDetail.oh.weekdayDescriptions.length > 0
-                              ? hydratedDetail.oh.weekdayDescriptions
-                              : (effectiveEditorial && typeof effectiveEditorial.hoursText === "string" && effectiveEditorial.hoursText.trim()
-                                  ? [effectiveEditorial.hoursText.trim()]
-                                  : null)));
+                    const lines = hourLines;
                     if (lines) {
                       return (<>
                         {lines.map((line, i) => {
@@ -1415,8 +1427,8 @@ export default function DetailSheet({ ctx }) {
                             </div>
                           );
                         })}
-                        {/* v6.34: attribution renders only under real hours — it used
-                            to sit beneath "Hours not listed" too, crediting Google
+                        {/* v6.34: attribution renders only under real hours. It used
+                            to sit under an empty hours panel too, crediting Google
                             for hours we don't have. */}
                         {(() => {
                           const asOfMs = typeof hydratedDetail?.hoursAsOf === "number"
@@ -1447,7 +1459,7 @@ export default function DetailSheet({ ctx }) {
                         })()}
                       </>);
                     }
-                    return <div style={{ fontSize: 12.5, color: C.muted }}>{detailExtra === null ? "Loading hours…" : "Hours not listed for this place."}</div>;
+                    return null;
                   })()}
                 </div>
               )}
@@ -1640,7 +1652,7 @@ export default function DetailSheet({ ctx }) {
                 </div>
               ); })()}
 
-              {(() => { const _ins = insider[detail.id]; if (!_ins || _ins.none) return null; const _cf = curatedFor && curatedFor(detail); const rows = [["🗝️", "Insider tip", _ins.tip], ["🕐", "Best time", _ins.bestTime], ["⭐", "Don't miss", _ins.dontMiss], ["💡", "Fun fact", (_cf && _cf.funFact) || _ins.funFact]].filter((r) => r[2]); if (!rows.length) return null; return (
+              {(() => { const _ins = insider[detail.id]; if (!_ins || _ins.none) return null; const _cf = curatedFor && curatedFor(detail); const rows = [["🗝️", "Insider tip", _ins.tip], ["🕐", "When to go", _ins.bestTime], ["⭐", "Don't miss", _ins.dontMiss], ["💡", "Fun fact", (_cf && _cf.funFact) || _ins.funFact]].filter((r) => r[2]); if (!rows.length) return null; return (
                 <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
                   <div style={{ fontSize: 10.5, fontWeight: 800, color: C.gold, letterSpacing: "0.6px", textTransform: "uppercase", marginBottom: 8 }}>🔑 Insider intel</div>
                   {_ins.special ? <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text, marginBottom: 8, lineHeight: 1.4 }}>{_ins.special}</div> : null}
@@ -2197,11 +2209,12 @@ export default function DetailSheet({ ctx }) {
                 const simPool = venueNearby.places;
                 const badgesOf = (x) => { try { return new Set(experienceBadges(x, null, 99).map((b) => b.key)); } catch (er) { return new Set(); } };
                 const sim = similarPlaces(simPool, detail, 4, badgesOf);
-                if (sim.length === 0) return null;
+                const discovery = experienceDiscoveryHref({ title: detail.name, similar: detail.id });
+                if (!discovery && sim.length === 0) return null;
                 return (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>
-                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Spots nearby with a similar vibe and crowd, matched on what this place is known for.</div>
+                    {sim.length > 0 && <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>}
+                    {discovery && <a href={discovery} style={{ display: "inline-block", marginBottom: 10, fontSize: 13, fontWeight: 800, color: C.accent }}>Explore similar places ›</a>}
                     {sim.map((p) => (
                       <div key={"sim-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
                         <FallbackImg src={railPhotoSrc(p)} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />

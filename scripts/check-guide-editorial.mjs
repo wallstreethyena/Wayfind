@@ -11,9 +11,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { GUIDES } from '../lib/guides.js';
 import { guideHero, GUIDE_HERO_ART, GUIDE_IMAGE_BRIEFS } from '../lib/guideHero.js';
+import { guideHeroDisplaySrc } from '../lib/guideHeroLcp.js';
 import { guideImageProblems, duplicateImageGroups } from '../lib/guideImagePolicy.js';
 import { createHash } from 'node:crypto';
 import { guideRegions } from '../lib/guideIndex.js';
+import { loadComponent } from './lib/jsxLoad.mjs';
 
 let checks = 0;
 function ok(value, message) { assert.ok(value, message); checks++; }
@@ -25,11 +27,11 @@ function dimensionsMatch(art, dimensions) {
 const slugs = Object.keys(GUIDES);
 const pageSource = fs.readFileSync(path.resolve('app/guides/[slug]/page.js'), 'utf8');
 const hubSource = fs.readFileSync(path.resolve('app/guides/page.js'), 'utf8');
-const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8' }).trim().split('\n'));
+const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim().split('\n'));
 ok(tracked.size > 0, 'tracked image inventory is nonempty');
 ok(slugs.length > 0, 'the guide registry is nonempty before measuring coverage');
-ok(slugs.length === 102, `the reviewed publication set includes 102 guides (got ${slugs.length})`);
-ok(pageSource.includes('<div style={S.page} className="wf-guide-editorial">') && !pageSource.includes('<main style={S.page}'), 'guide route uses a div inside the application main landmark');
+ok(slugs.length === 107, `the reviewed publication set includes 107 guides (got ${slugs.length})`);
+ok(pageSource.includes('<EditorialStandard') && pageSource.includes('className="wf-guide-editorial"') && !pageSource.includes('<main style={S.page}'), 'guide route renders the shared editorial frame and keeps the article class');
 ok(hubSource.includes('<div className={styles.page}>') && !hubSource.includes('<main className={styles.page}>'), 'guide index uses a div inside the application main landmark');
 ok(!pageSource.includes('Seasonal menus can change'), 'the general source register has no blanket seasonal-menu label');
 function missingArt(guides, art) { return Object.keys(guides).filter((slug) => !Object.hasOwn(art, slug)); }
@@ -91,38 +93,8 @@ ok(new Set(hub).size === hub.length, 'each guide appears once in the hub');
 const extra = guideRegions({ ...GUIDES, 'new-region': { title: 'New region', region: 'Test Region' } });
 ok(extra.some((group) => group.region === 'Test Region' && group.guides.some((guide) => guide.slug === 'new-region')), 'new regions remain discoverable without editing an allowlist');
 
-// Compile the real server component. Stub CSS class names only; no layout claim.
-const filename = path.resolve('app/components/GuideArticleHero.js');
-const src = fs.readFileSync(filename, 'utf8');
-const compiled = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
 const photoFile = path.resolve('app/components/GuidePhoto.js');
 const photoCode = ts.transpileModule(fs.readFileSync(photoFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
-const photoModule = { exports: {} };
-vm.runInNewContext(photoCode, { module: photoModule, exports: photoModule.exports, require }, { filename: photoFile });
-// GuideArticleHero renders its photo through the shared GuideFigure (Wayfind
-// Guide Visual Standard, docs/design/guide-visual-standard.md) rather than
-// GuidePhoto directly — compile and wire it the same way, reusing photoModule
-// so it is the SAME executed GuidePhoto, not a second stub.
-const figureFile = path.resolve('app/components/GuideFigure.js');
-const figureCode = ts.transpileModule(fs.readFileSync(figureFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
-const figureModule = { exports: {} };
-// GuideFigure's external credit links render through the shared PhotoCreditLink
-// (#1601). Compile the REAL one so the figure still executes end to end.
-const creditLinkFile = path.resolve('app/components/PhotoCreditLink.js');
-const creditLinkCode = ts.transpileModule(fs.readFileSync(creditLinkFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
-const creditLinkModule = { exports: {} };
-vm.runInNewContext(creditLinkCode, { module: creditLinkModule, exports: creditLinkModule.exports, require }, { filename: creditLinkFile });
-const figureCss = new Proxy({}, { get: (_target, name) => String(name) });
-const captionModule = await import(path.resolve('lib/guideCaption.js'));
-const googlePhotoModule = await import(path.resolve('lib/googlePhotoSrc.js'));
-vm.runInNewContext(figureCode, { module: figureModule, exports: figureModule.exports, require: (name) => {
-  if (name === './GuidePhoto') return photoModule.exports;
-  if (name === './PhotoCreditLink') return creditLinkModule.exports;
-  if (name === '../../lib/guideCaption.js') return captionModule;
-  if (name === '../../lib/googlePhotoSrc.js') return googlePhotoModule;
-  if (name.endsWith('.css')) return { __esModule: true, default: figureCss };
-  return require(name);
-} }, { filename: figureFile });
 // Exercise real component callbacks with controlled hook state: broken sources must
 // terminate, and stale decode results must not suppress the next image.
 let photoFailed = false;
@@ -156,39 +128,49 @@ await Promise.resolve();
 ok(!photoFailed, 'detached stale decode does not blank the current source');
 ok(callbackModule.exports.default({ ...photoProps, src: '/guides/new.webp' }).key !== wrapper.key, 'new source resets keyed error state');
 
-const mod = { exports: {} };
-const css = new Proxy({}, { get: (_target, name) => String(name) });
-vm.runInNewContext(compiled, { module: mod, exports: mod.exports, require: (name) => {
-  if (name === './GuidePhoto') return photoModule.exports;
-  if (name === './GuideFigure') return figureModule.exports;
-  if (name.endsWith('.css')) return { __esModule: true, default: css };
-  if (name.includes('seasonalBrand')) return { activeSeasonalMark: () => null, NORMAL_MARK: { png: '/brand/wayfind-wordmark-original-v3.png', width: 1707, height: 441 } };
-  return require(name);
-} }, { filename });
-const Hero = mod.exports.default;
+const { default: EditorialStandard, EditorialHeroMedia, EditorialHeroCredit } = await loadComponent(
+  path.resolve('app/components/EditorialStandard.js'), process.cwd()
+);
+const where = React.createElement('section', null, 'Where it is');
+function renderEditorial(title, image) {
+  return renderToStaticMarkup(React.createElement(EditorialStandard, {
+    title, where, jumpHref: '#guide',
+    actions: React.createElement('button', null, 'Share'),
+    media: React.createElement(EditorialHeroMedia, { image }),
+    credit: React.createElement(EditorialHeroCredit, { image }),
+  }, React.createElement('article', { id: 'guide' })));
+}
 function renderedImageSources(html) {
   return [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
 }
-ok(renderedImageSources('<header data-guide-hero-src="/marker-only.webp"><h1>Guide</h1></header>').length === 0, 'negative control does not mistake a QA data attribute for a rendered image');
+ok(renderedImageSources('<div data-editorial-hero-src="/marker-only.webp"><h1>Guide</h1></div>').length === 0, 'negative control does not mistake a QA data attribute for a rendered image');
 for (const slug of slugs) {
   const guide = GUIDES[slug], art = guideHero(slug);
-  const html = renderToStaticMarkup(React.createElement(Hero, { ...guide, image: art, actions: React.createElement('button', null, 'Share') }));
+  const html = renderEditorial(guide.title, art);
   ok((html.match(/<h1\b/g) || []).length === 1, `${slug}: one semantic headline`);
   if (art.kind === 'unavailable') {
-    ok(!html.includes('<figure') && !html.includes('data-guide-hero-src'), `${slug}: no rejected photo or deceptive fallback is rendered`);
+    ok(!html.includes('data-editorial-hero-src') && !html.includes('data-editorial-credit') && renderedImageSources(html).length === 1, `${slug}: only the site wordmark renders when hero art is unavailable`);
     ok(html.includes('href="#guide"') && html.includes('>Share</button>'), `${slug}: source gap preserves reading and sharing`);
     continue;
   }
-  ok(html.includes('data-guide-hero="true"') && html.includes(`data-guide-hero-src="${art.src}"`), `${slug}: rendered hero exposes its selected asset for read-only QA`);
-  ok(renderedImageSources(html).includes(art.src), `${slug}: an actual rendered img selects the explicit hero asset`);
-  ok(html.indexOf('<h1') < html.indexOf('<figure'), `${slug}: answer heading comes before hero photograph`);
+  ok(html.includes('data-editorial-standard="utc-holidays"') && html.includes(`data-editorial-hero-src="${art.src}"`), `${slug}: the shared frame exposes its selected asset for read-only QA`);
+  ok(renderedImageSources(html).includes(guideHeroDisplaySrc(art.src)), `${slug}: the rendered img selects the hero the browser will preload`);
+  ok(html.indexOf('<h1') < html.indexOf('href="#guide"') && html.indexOf('<h1') < html.indexOf('>Share</button>'), `${slug}: the answer heading comes before reading and sharing actions`);
+  ok(html.includes('data-editorial-credit=""') && html.includes(`href="${art.licenseUrl}"`), `${slug}: the photo credit and reviewed license render in the shared frame`);
   ok(html.includes('href="#guide"') && html.includes('>Share</button>'), `${slug}: reading and sharing actions survive`);
   ok(!html.includes('A better decision') && !html.includes('distilled into'), `${slug}: no generic marketing gate`);
   ok(html.includes('loading="eager"') && html.toLowerCase().includes('fetchpriority="high"'), `${slug}: hero is prioritized`);
 }
-const noImage = renderToStaticMarkup(React.createElement(Hero, { title: 'A useful guide', image: null }));
-ok(noImage.includes('A useful guide') && !noImage.includes('<figure'), 'missing art preserves readable content without a broken image');
-assert.throws(() => renderToStaticMarkup(React.createElement(Hero, {})), /requires a title/); checks++;
+const noImage = renderEditorial('A useful guide', null);
+ok(noImage.includes('A useful guide') && renderedImageSources(noImage).length === 1, 'missing art preserves readable content without a broken image');
+const googlePhoto = { src: '/api/photo?ref=fixture', source: 'google' };
+const uncredited = renderEditorial('A useful guide', googlePhoto);
+ok(!uncredited.includes('data-editorial-hero-src') && !uncredited.includes('data-editorial-credit'), 'Google media without required credit is withheld');
+const credited = renderEditorial('A useful guide', {
+  ...googlePhoto, credit: 'Fixture Photographer', providerHref: 'https://maps.google.com/fixture',
+});
+ok(renderedImageSources(credited).includes(googlePhoto.src) && credited.includes('Photo: Fixture Photographer') && credited.includes('href="https://maps.google.com/fixture"'), 'Google media with a visible author and provider link is eligible');
+assert.throws(() => renderEditorial(null, null), /requires a title/); checks++;
 // Read the actual navigation for each article, including the longest list.
 const navFile = path.resolve('app/guides/[slug]/GuideEditorial.js');
 const navCode = ts.transpileModule(fs.readFileSync(navFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;

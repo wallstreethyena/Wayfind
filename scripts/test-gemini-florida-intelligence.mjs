@@ -588,7 +588,7 @@ async function scheduledRouteFixture() {
   ok(KEY_SHAPES.some((s) => s.key === "GOOGLE_AI_API_KEY") && !envProbe({ GOOGLE_AI_API_KEY: authKey }).malformed.includes("GOOGLE_AI_API_KEY"), "the Gemini key alias validates Google authorization keys");
   ok(envProbe({ GEMINI_API_KEY: "AQ.short", GOOGLE_AI_API_KEY: "sk-proj-wrong-provider-key" }).malformed.length === 2, "truncated authorization keys and wrong-provider aliases remain malformed");
   const defModel = envProbe({}).model;
-  ok(defModel.value === "gemini-2.5-flash" && defModel.status === "default", "GEMINI_MODEL defaults to gemini-2.5-flash");
+  ok(defModel.value === "gemini-4-hydrogen" && defModel.status === "default", "GEMINI_MODEL defaults to gemini-4-hydrogen");
   ok(envProbe({ GEMINI_MODEL: "gpt-4o" }).model.status === "malformed", "non-Gemini GEMINI_MODEL is flagged malformed");
 
   // Score boundary purity: intelligence modules never touch displayed Wayfind Score

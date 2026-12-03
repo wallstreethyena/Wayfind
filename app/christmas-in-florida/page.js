@@ -21,6 +21,7 @@ import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks } from "../../lib/christmasTopicPages.js";
+import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
 // sharing, nav, schema, guide sections) plus the full statewide browse,
@@ -162,16 +163,19 @@ export default async function Page() {
     <script dangerouslySetInnerHTML={{ __html: SOCIAL_AD_SCRIPT }} />
     <FieldVitals />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ticketsSchema).replace(/</g, "\\u003c") }} />
-    <ChristmasTickets model={tickets} topPicks={topPicks} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
+    {/* 2026-12-02 (owner): the weekly email signup moved from the very bottom
+        (under hundreds of cards, where almost nobody reached it) to right under
+        the ticket picks, in the picks' burgundy and gold. */}
+    <ChristmasTickets model={tickets} topPicks={topPicks} signup={<NewsletterSignup source="christmas" back="/christmas-in-florida" tone="christmas"
+      heading="Never miss a Christmas weekend" blurb="Every Thursday: the best Christmas events, lights and things to do near you that weekend, picked by Wayfind."
+      style={{ padding: 0, margin: "4px 0 24px", maxWidth: "none" }} />} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
       <HolidayPromoSlot surface="christmas-in-florida" today={today} />
       <ChristmasCreatorPosts posts={creatorPosts} covers={creatorCovers} />
       <ChristmasTopicNav today={today} />
       <ChristmasCityGuides today={today} />
-      <NewsletterSignup source="christmas" back="/christmas-in-florida" heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px" }} />
-
     </>} />
-    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly />
+    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly className={styles.page} />
   </>;
 }

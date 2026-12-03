@@ -4,7 +4,8 @@
 import { searchOwnedPlaces } from "../../../lib/directSearch.js";
 import { resolveSearchIntent } from "../../../lib/searchIntent.js";
 import { searchLibrary } from "../../../lib/unifiedSearch.js";
-import { searchResultCards, isFreeOwnedPlace } from "../../../lib/searchCards.js";
+import { searchExperienceCatalogCards, searchResultCards, isFreeOwnedPlace } from "../../../lib/searchCards.js";
+import { experienceSearchParams } from "../../../lib/searchShareUrl.js";
 import { pluralFallbackQuery } from "../../../lib/searchRank.js";
 import { evaluateMomentSemanticEligibility } from "../../../lib/searchSemantics.js";
 import { countryFromHeaders } from "../../../lib/adConsentRegion.js";
@@ -14,8 +15,31 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0" };
 
-export async function GET(request) {
+export async function GET(request, context) {
   const params = new URL(request.url).searchParams;
+  if (params.has("facet") || params.has("similar")) {
+    const query = String(params.get("q") || "").trim().slice(0, 160);
+    const { facets, similar } = experienceSearchParams(params);
+    const failed = (reason) => ({
+      status: "unavailable", source: "owned-experience-catalog", query, reason, places: [], cards: [],
+    });
+    let discovery;
+    try {
+      discovery = facets.length || similar
+        ? await searchExperienceCatalogCards({
+            query, facets, similar,
+            near: String(params.get("near") || "").trim().slice(0, 160),
+            lat: params.get("lat"),
+            lng: params.get("lng"),
+            includePlannerHours: context?.includePlannerHours === true,
+          })
+        : failed("invalid_experience_query");
+    } catch (error) {
+      console.error("[experience-catalog] unavailable:", error.message);
+      discovery = failed("source_unavailable");
+    }
+    return Response.json(discovery, { status: 200, headers: NO_STORE });
+  }
   const includeTrace = params.get("trace") === "1";
   let result;
   try {
@@ -116,6 +140,7 @@ export async function GET(request) {
         filters,
         env: process.env,
         includeTrace,
+        includePlannerHours: context?.includePlannerHours === true,
       });
       if (cards.cards && cards.cards.length) {
         const next = { ...result, status: "ok", cards: cards.cards };

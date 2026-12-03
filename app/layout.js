@@ -1,3 +1,4 @@
+import { grokBuzzEnabled } from "../lib/grokBuzz.js";
 import Script from "next/script";
 import { Suspense } from "react";
 import { TRANSLATE_DOM_GUARD_SCRIPT } from "../lib/translateDomGuard.js";
@@ -304,6 +305,7 @@ export default function RootLayout({ children }) {
           // frame, shown until the image decodes. Reduced-motion (above)
           // freezes the sweep to a static tint.
           + ".wf-skeleton{background:linear-gradient(100deg,#161B22 30%,#232B3A 50%,#161B22 70%);background-size:200% 100%;animation:wfShimmer 1.4s ease-in-out infinite}"
+          + "#wf-impact-verify{display:none!important}"
           + "@keyframes wfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}"
           // v6.08 (PR-C, mobile): iOS Safari auto-zooms on focus of any text
           // control whose font-size is below 16px and never zooms back out. A
@@ -340,7 +342,7 @@ export default function RootLayout({ children }) {
         {/* impact literal-form mirror: some verifiers substring-match the EXACT pasted snippet (single quotes), which JSX cannot render as an attribute. The script body carries it verbatim; DOM parsers ignore script text and use the real meta above. Same GUID — always swapped together. */}
         <script id="impact-verify-mirror" dangerouslySetInnerHTML={{ __html: "// <meta name='impact-site-verification' value='b9afb8d7-5514-4a1c-871b-dbac1a41e2a8'>" }} />
         {/* impact content-edit verification segment (their checker substring-matches the raw HTML) */}
-        <span aria-hidden="true" style={{ display: "none" }}>Impact-Site-Verification: 3e7546fd-175c-41ae-86c1-5e5cf141df51</span>
+        <span id="wf-impact-verify" aria-hidden="true" hidden style={{ display: "none" }}>Impact-Site-Verification: 3e7546fd-175c-41ae-86c1-5e5cf141df51</span>
         {/* Stay22 LinkSwap moved OFF the global layout 2026-09-22 (click-hijack
             fix — owner report: guide pages "popped up to Expedia" on their
             own. See app/components/Stay22LinkSwap.js and
@@ -432,6 +434,7 @@ export default function RootLayout({ children }) {
                 <a href="/map">Map view</a>
                 <a href="/creators">Local creators</a>
                 <a href="/trending">Trending places</a>
+                {grokBuzzEnabled() && <a href="/buzzing">Grok’s Florida picks on X</a>}
               </div>
             </nav>
             <nav className="wf-footer-company" aria-label="About Wayfind">

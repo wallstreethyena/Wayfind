@@ -66,6 +66,20 @@ const SERVER_PICKS = [1, 2, 3].map((i) => pick("srv", i));
 const SERVER_STAYS = [1, 2].map((i) => stay("srvstay", i));
 const API_PICKS = [1, 2, 3, 4].map((i) => pick("api", i));
 const API_STAYS = [1, 2, 3].map((i) => stay("apistay", i));
+const PLAN_FOOD = pick("plan-food", 1, {
+  types: ["hamburger_restaurant", "restaurant"],
+  photo_url: "/test-plan-burger.webp",
+});
+const PLAN_AFTER = pick("plan-after", 1, { types: ["cafe"], name: "Plan Cafe" });
+const PLAN_HOTEL = {
+  ...stay("plan-hotel", 1), id: "wfh-hampton-inn-tampa-downtown-channel-district-27950",
+  name: "Hampton Inn Tampa Downtown Channel District",
+  googlePlaceId: "ChIJvQuE3_XEwogR-IEje3CmvTU",
+  address: "1155 E Kennedy Blvd, Tampa, FL",
+  blurb: "A rooftop pool overlooks the Channel District near the downtown waterfront.",
+};
+const PLAN_FOOD_LINE = "Thin griddled burgers come with crisp edges and house pickles";
+const PLAN_STAY_LINE = "A rooftop pool above the Channel District looks out toward downtown";
 const apiBody = (over = {}) => ({ picks: API_PICKS, stays: API_STAYS, unavailable: { picks: false, stays: false }, point: CORRECTED, ...over });
 const corrected = (over = {}) => ({ status: "corrected", point: CORRECTED, source: "apple-place", driftMeters: 3500, ...over });
 
@@ -76,8 +90,16 @@ globalThis.fetch = (url, init = {}) => {
   const entry = { url: String(url), signal: init.signal };
   fetchLog.push(entry);
   if (entry.url.startsWith("/api/events/venue-nearby")) return nearbyHandler(entry);
-  if (entry.url.startsWith("/api/places/search")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ places: [] }) });
-  if (entry.url.startsWith("/api/hotels")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ hotels: [{ id: "plan-hotel", name: "Plan Hotel", lat: 27.74, lng: -82.64, rating: 4.4, reviews: 300 }] }) });
+  if (entry.url.startsWith("/api/places/search")) {
+    const { searchParams } = new URL(entry.url, "https://www.gowayfind.com");
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ places: [searchParams.get("cat") === "food" ? PLAN_FOOD : PLAN_AFTER] }) });
+  }
+  if (entry.url.startsWith("/api/hotels")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ hotels: [PLAN_HOTEL] }) });
+  if (entry.url === "/api/known-for") {
+    const stored = { [PLAN_FOOD.id]: PLAN_FOOD_LINE, [PLAN_HOTEL.googlePlaceId]: PLAN_STAY_LINE };
+    const lines = Object.fromEntries(JSON.parse(init.body).ids.filter((id) => stored[id]).map((id) => [id, stored[id]]));
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ lines }) });
+  }
   return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
 };
 const nearbyCalls = () => fetchLog.filter((c) => c.url.startsWith("/api/events/venue-nearby"));
@@ -151,6 +173,19 @@ try {
   await planWaitElapsed();
   eq(planCalls().length, 3, "no answer after the bounded wait: EventPlan makes its three rail requests anyway");
   ok(planCalls().every((c) => { const [la, ln] = originOf(c); return la === 27.7373 && ln === -82.6461; }), "no answer: EventPlan requests are centred on the provider point");
+  const foodRail = host.querySelector('[data-rail="event-plan-food"]');
+  const afterRail = host.querySelector('[data-rail="event-plan-after"]');
+  const stayRail = host.querySelector('[data-rail="event-plan-stay"]');
+  eq(foodRail?.querySelector(".wf-place-card-take")?.textContent, PLAN_FOOD_LINE, "food cards show the existing write-up by exact place id");
+  ok(foodRail?.textContent.includes("4.6★"), "the original review rating remains visible with the Wayfind score");
+  eq(foodRail?.querySelector(".wf-place-card-media img")?.getAttribute("src"), PLAN_FOOD.photo_url, "the shared card retains an existing search photo");
+  eq(foodRail?.querySelector(".wf-place-card-book")?.getAttribute("href"), `/p/${PLAN_FOOD.id}`, "a place without a booking action can open its full card");
+  ok(afterRail?.querySelector(".wf-place-card-category")?.textContent && !afterRail.querySelector(".wf-place-card-take"), "a venue without saved copy still shows its category and gets no generic write-up");
+  eq(afterRail?.querySelector(".wf-place-card-book")?.getAttribute("href"), `/p/${PLAN_AFTER.id}`, "the after-event action goes to its own full card");
+  eq(stayRail?.querySelector(".wf-place-card-take")?.textContent, PLAN_STAY_LINE, "owned hotels reuse the exact mapped place write-up");
+  const rates = stayRail?.querySelector('a[data-commerce-owner="BookingCTA"]');
+  ok(rates?.textContent.includes("Check rates") && new URL(rates.href).searchParams.get("content") === PLAN_HOTEL.id, "rates use the verified owned hotel identity");
+  ok(!stayRail?.querySelector(".wf-place-card-book"), "verified hotel booking keeps a single primary action");
   ok(!status(), "no answer: no status line");
   await mount(e(Surface, { awaitVenue: false }));
   eq(planCalls().length, 3, "a verified venue (no wait requested) requests its rails at once");

@@ -77,6 +77,7 @@ try {
   ok(fallback.includes("One of the strongest nearby") && fallback.includes(local.name) && !fallback.includes(dc.name), "comparison fallback uses same destination gate");
   const farOnly = render(seed, [dc]);
   ok(!farOnly.includes("More like ") && !farOnly.includes("Worth comparing nearby") && !farOnly.includes("One of the strongest nearby"), "no destination-local pool hides all nearby recommendation claims");
+  ok(farOnly.includes("Explore similar places") && /href="\/search\?[^"]*similar=/.test(farOnly), "catalog discovery remains available as an action without promising nearby results");
   const unknown = render({ ...seed, lat: null }, [dc, local]);
   ok(!unknown.includes("More like ") && !unknown.includes("Worth comparing nearby"), "unknown destination coordinates never fall back to visitor origin");
   ok(requests === 0, "all real renders made zero network requests");

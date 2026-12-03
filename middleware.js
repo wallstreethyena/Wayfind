@@ -63,6 +63,8 @@ export const config = {
     "/api/group-plans/:path*",
     // Friend votes on a shared Christmas plan (anonymous voter token, service role write): same-origin + per-IP rate limit.
     "/api/christmas/plan-votes",
+    // Same for a shared New Year's Eve plan (same table, same limit).
+    "/api/new-years/plan-votes",
     // Weekly email signup (2026-11-27): a plain same-origin form post that
     // stores one address (sends nothing). Same-origin + a tight per-IP limit.
     "/api/newsletter/subscribe",
@@ -105,6 +107,9 @@ export const config = {
     // Full same-origin + per-IP protection, like the other model routes.
     "/api/plan-my-day",
     "/api/reviews/summary",
+    // Area trends (lib/localTrends.js): metered OpenAI search, same-origin only.
+    // Off unless WAYFIND_LOCAL_TRENDS=on. Founder approval before that switch.
+    "/api/trends/local",
     "/api/local/report",
     // Buzz hero (v6.56): metered Anthropic proxy for the trending why-line.
     "/api/buzz/why",
@@ -272,6 +277,9 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
+    "/api/buzzing",
+    "/api/buzzing/near",
   ],
 };
 
@@ -313,6 +321,7 @@ export function middleware(req) {
   // Apple pin budget: its own 10/min per-IP window (lib/apiGuard.APPLE_BUDGET_RL).
   const routeLimit = path === "/api/maps/apple-budget" ? APPLE_BUDGET_RL
     : path === "/api/christmas/plan-votes" ? PLAN_VOTES_RL
+    : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
     : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
