@@ -72,6 +72,7 @@ export { eventNearbyPlaces };
  * @param {{
  *   venue: string,                 // venue name (falls back to the event name)
  *   address: string,               // lib/placeWhere.addressLine(row)
+ *   drivingDestination?: { name: string, address: string, lat: number, lng: number },
  *   directionsHref: string|null,   // lib/placeWhere.appleDirectionsUrl(row)
  *   website: string|null,          // gated URL, or null
  *   lat?: number, lng?: number,
@@ -92,10 +93,12 @@ export { eventNearbyPlaces };
  *   },
  * }} props
  */
-export default function EventWhere({ venue, address, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "" }) {
+export default function EventWhere({ venue, address, drivingDestination, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "" }) {
   const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   if (!venue && !address) return null;
   const host = website ? websiteHost(website) : "";
+  const driveName = drivingDestination?.name || venue || address;
+  const addressText = drivingDestination ? drivingDestination.name + ", " + drivingDestination.address : address;
   const pins = eventNearbyPlaces(picks, hasPoint);
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
@@ -105,22 +108,22 @@ export default function EventWhere({ venue, address, directionsHref, website, la
           <div style={{ minWidth: 0, flex: "1 1 260px" }}>
             <p className="wfw-k">Where it is</p>
             <h2 className="wfw-name">{venue || address}</h2>
-            {address && address !== venue ? (
-              <p className="wfw-addr">{directionsHref
-                ? <a href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Open " + address + " in Apple Maps"}>{address}</a>
-                : address}</p>
+            {addressText && addressText !== venue ? (
+              <p className="wfw-addr">{drivingDestination ? "Spectator directions · " : ""}{directionsHref
+                ? <a href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Open " + addressText + " in Apple Maps"}>{addressText}</a>
+                : addressText}</p>
             ) : null}
             {approximate ? <p className="wfw-addr" data-location-precision="approximate">{APPROXIMATE_LOCATION_LINE}</p> : null}
           </div>
           {hasPoint || directionsHref || website ? (
             <div className="wfw-acts">
               {hasPoint ? (
-                <EventRouteJump>→ Plan your drive</EventRouteJump>
+                <EventRouteJump>→ Plan your drive{drivingDestination ? " to " + driveName : ""}</EventRouteJump>
               ) : directionsHref ? (
-                <a className="wfw-btn wfw-dir" href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Get directions to " + (venue || address)}>{"→ Get directions"}</a>
+                <a className="wfw-btn wfw-dir" href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Get directions to " + driveName}>{"→ Get directions"}</a>
               ) : null}
               {hasPoint && directionsHref ? (
-                <a className="wfw-btn wfw-site" href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Open in Apple Maps for " + (venue || address)}>Open in Apple Maps <span aria-hidden="true">↗</span></a>
+                <a className="wfw-btn wfw-site" href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Open in Apple Maps for " + driveName}>Open in Apple Maps <span aria-hidden="true">↗</span></a>
               ) : null}
               {website ? (
                 <a className="wfw-btn wfw-site wfw-official" href={website} target="_blank" rel={(sponsoredWebsite ? "sponsored " : "") + "nofollow noopener"} {...(ticketLink ? { "data-wf-ticket": "1" } : {})}>
@@ -132,7 +135,7 @@ export default function EventWhere({ venue, address, directionsHref, website, la
         </div>
         {hasPoint ? (
           <div className="wfw-map">
-            <EventVenueMapLoader key={`${venue || address}:${lat}:${lng}`} venue={{ name: venue || address, lat, lng, locationTrust: location.trust, street: location.street, city: location.city, state: location.state, segment: location.segment, id: placeId || undefined }} picks={pins} directionsHref={directionsHref} parkingEnabled={!approximate} />
+            <EventVenueMapLoader key={`${venue || address}:${lat}:${lng}:${drivingDestination?.lat || ""}:${drivingDestination?.lng || ""}`} venue={{ name: venue || address, lat, lng, locationTrust: location.trust, street: location.street, city: location.city, state: location.state, segment: location.segment, id: placeId || undefined, drivingDestination }} picks={pins} directionsHref={directionsHref} parkingEnabled={!approximate} />
           </div>
         ) : null}
         {hasPoint ? <div className="wfw-foot" aria-label="Map key"><span><b className="wfw-key-venue" aria-hidden="true">★</b> Event</span>{pins.length > 0 ? <>{" "}<span><b className="wfw-key-nearby" aria-hidden="true">●</b> Places</span></> : null}</div> : null}
