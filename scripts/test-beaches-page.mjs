@@ -91,8 +91,7 @@ const og = readFileSync(new URL("../app/api/og/beaches/route.js", import.meta.ur
 // SUPERSEDED 2026-08-12 (owner: "I want every image we have used for text share
 // deleted. I want to work on new ones."). The beaches OG card no longer paints a
 // photo at all, so pinning it to the beach hero JPEG would fail the build for
-// obeying that instruction. The image itself still ships — the beaches PAGE uses
-// it — it is only the SHARE render that went photo-free.
+// obeying that instruction. The page heading is also photo-free.
 //
 // The claim underneath was "the share card and the page do not drift apart".
 // That is now held one level up by check-share-card.mjs, which asserts NO
@@ -160,16 +159,11 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   ok(src.includes("The Best Beaches Near {NEAR_LABEL[params.metro]"), "H1 lost the search-language Near form");
   ok(src.includes("Looking for a quick answer?") && src.includes("Best overall:"), "the quick-answer block is gone — decision-first is the page's whole point");
   ok(src.includes("QUICK_LABEL[b.id]") && !/Best sand:.*hardcoded/.test(src), "quick answers render ONLY for beaches actually present and serving");
-  // v6.72: the hero's markup and CSS moved to app/components/EditorialLandingHero
-  // so the cuisine chooser inherits this look instead of copying it. The
-  // composition RULE is unchanged — the split image/panel hero must still exist —
-  // but it is now the page PLUS the template, read together. Same treatment
-  // test-brand.mjs already applies to the ranked shell.
-  const composed = src + "\n" + readFileSync(new URL("../app/components/EditorialLandingHero.js", import.meta.url), "utf8");
-  ok(composed.includes("-hero`") && composed.includes("-panel`") && composed.includes("-media`"), "premium split hero lost its image/panel composition");
-  ok(/prefix = "wf-beach-premium"/.test(composed), "the beaches page still renders under its original class prefix — the extraction was proven byte-identical against it");
-  ok(src.includes('variant="premium"') && src.includes("No paid placement. No sponsored rankings."), "premium hero lost its share action or trust signal");
-  ok(src.includes("Stop searching. Start choosing.") && src.includes("the shortlist we’d send a friend"), "premium hero lost its confident editorial hook");
+  const editorialHero = readFileSync(new URL("../app/components/EditorialLandingHero.js", import.meta.url), "utf8");
+  ok(/<EditorialLandingHero[\s/>]/.test(src) && !/\bheroImg=/.test(src), "the beaches page uses the shared photo-free heading");
+  ok(/prefix = "wf-beach-premium"/.test(editorialHero) && /editorialHeroCss\(\)/.test(src), "the beaches page uses its shared CSS namespace");
+  ok(src.includes('variant="premium"') && src.includes("No paid placement. No sponsored rankings."), "the heading keeps its share action and ranking disclosure");
+  ok(src.includes("dekBody=") && src.includes("honest tradeoffs"), "the beach heading explains what the shortlist offers");
   ok(src.includes("How we verified this") && src.includes("<details"), "the depth must collapse behind How-we-verified-this — too many words on a phone otherwise");
   ok(!src.includes("Why Wayfind ranked them this way") && !src.includes("One Bayesian formula"), "the beach list explains the beaches, never the scoring method (owner 2026-10-08)");
   ok(src.includes("Partner stay option — it does not affect this ranking."), "the stay card lost its no-conflict label — it clashes with no-paid-placement without it");
@@ -178,7 +172,6 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   // own prefix. The beach page remains on its original prefix above; this
   // assertion protects the back-control handoff through the new template.
   const rep = readFileSync(new URL("../app/components/RankedExperiencePage.js", import.meta.url), "utf8");
-  const editorialHero = readFileSync(new URL("../app/components/EditorialLandingHero.js", import.meta.url), "utf8");
   ok(/backControl=\{topLeft\}/.test(rep), "RankedExperiencePage no longer forwards the back control to its editorial hero");
   // v9 (lib/seasonalBrand.js): the raw path became a resolver call
   // (`src={seasonalWordmark.png}`) so the mark can go seasonal; accept either

@@ -62,6 +62,14 @@
     "lat": 28.371583, "lng": -81.518348, "label": "Jock Lindsey’s Hangar Bar",
     "source": "https://touringplans.com/disney-springs/dining/jock-lindseys-hangar-bar"
   },
+  "vivoli-affogato": {
+    "lat": 28.371475, "lng": -81.517902, "label": "Vivoli il Gelato",
+    "source": "https://touringplans.com/disney-springs/dining/vivoli-il-gelato"
+  },
+  "amorettes-hot-cocoa-mickey": {
+    "lat": 28.370903, "lng": -81.515568, "label": "Amorette’s Patisserie",
+    "source": "https://touringplans.com/disney-springs/dining/amorettes"
+  },
   "epcot-hot-cocoa-funnel-cake": {
     "lat": 28.368031, "lng": -81.550031, "label": "Funnel Cake kiosk",
     "source": "https://touringplans.com/epcot/dining/funnel-cakes"

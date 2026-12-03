@@ -70,17 +70,15 @@ ok((knownForLine(punctuated) || "").includes("curry. Come"), "an already-punctua
 
 // ---- wiring, asserted on the call not the string ----
 const home = code(readFileSync(new URL("../app/home.js", import.meta.url), "utf8"));
-const api = code(readFileSync(new URL("../app/api/known-for/route.js", import.meta.url), "utf8"));
+const api = code(readFileSync(new URL("../lib/readPlaceCardCopy.js", import.meta.url), "utf8"));
 const lib = code(readFileSync(new URL("../lib/knownFor.js", import.meta.url), "utf8"));
 
-ok(/fetch\("\/api\/known-for"/.test(home), "home.js never calls /api/known-for, so no card can show a known-for line");
-// Editorial must be applied AFTER the seeded cache and be able to overwrite the
-// generated blurb. Merging in the other order would let the generic line win.
-ok(/\.\.\.kd\.lines/.test(home), "known-for lines are not merged into the card line map");
-// fetchKnownFor (the one place that merges kd.lines) is only CALLED from loadBlurbs after the
-// seeded cache + inventory-editorial seed, and its merge is async, so it lands last.
-ok(home.indexOf("...seeded") < home.indexOf("fetchKnownFor(list.map"), "known-for must be requested AFTER the cached generic line is seeded, or the generic line wins");
-ok(/async function fetchKnownFor[\s\S]{0,900}\.\.\.prev, \.\.\.kd\.lines/.test(home), "fetchKnownFor merges kd.lines over the previous map (verified hooks overwrite the seed)");
+const reader = code(readFileSync(new URL("../app/components/useSavedPlaceCopy.js", import.meta.url), "utf8"));
+ok(/loadSavedPlaceCopies\(batch\)/.test(home) && reader.includes('"/api/known-for"'), "Home reads saved place copy through the shared known-for reader");
+ok(/copy\?\.line\) lines\[id\] = copy\.line/.test(home), "verified lines are collected under their original card identities");
+const seed = home.indexOf("...seeded");
+ok(seed >= 0 && home.indexOf("return fetchKnownFor(list)", seed) > seed, "known-for is requested after seeding existing local lines");
+ok(home.includes("const next = { ...prev, ...lines }") && home.includes("if (!next[id]) next[id] = cleaned[id]"), "verified hooks override the seed and cached summaries fill only missing lines");
 
 ok(/knownForMap\(/.test(api), "the route does not use the shared composer, so the tested behaviour is not the shipped behaviour");
 ok(!/openai|anthropic|aiKey|generate|completion/i.test(api), "the known-for route reaches a model — this text must be research we already hold, never generated");
@@ -116,13 +114,11 @@ ok(knownForLine(unpublished) === null, "a verified:false row produced a card lin
   globalThis.fetch = async (u) => {
     const url = String(u);
     if (url.includes("wf_editorial_servable")) return respond([{ place_id: "kfA", name: "Alpha Grill", hook: "Hand-cut steaks and a patio over the water.", verified: true, issues: null }]);
-    if (url.includes("editorial_card")) return respond([
+    if (url.includes("wf_inventory") && url.includes("editorial_card")) return respond([
       { place_id: "kfA", name: "Alpha Grill", whyGo: "Card line that must lose to the verified hook.", bestFor: null },
-      { place_id: "kfB", name: "Bravo Cafe", whyGo: "Fresh-pressed Cuban sandwiches with a pond-view patio.", bestFor: "Bestfor line that loses to whyGo." },
-      { place_id: "kfC", name: "Charlie Pub", whyGo: null, bestFor: "A quiet corner pub with live blues on Fridays." },
-    ]);
-    if (url.includes("wf_inventory")) return respond([
-      { place_id: "kfB", editorial: INV }, { place_id: "kfC", editorial: INV }, { place_id: "kfD", editorial: INV },
+      { place_id: "kfB", name: "Bravo Cafe", editorial: INV, whyGo: "Fresh-pressed Cuban sandwiches with a pond-view patio.", bestFor: "Bestfor line that loses to whyGo." },
+      { place_id: "kfC", name: "Charlie Pub", editorial: INV, whyGo: null, bestFor: "A quiet corner pub with live blues on Fridays." },
+      { place_id: "kfD", editorial: INV },
     ]);
     return respond([]);
   };

@@ -1,3 +1,4 @@
+import { grokBuzzEnabled } from "../lib/grokBuzz.js";
 import Script from "next/script";
 import { Suspense } from "react";
 import { TRANSLATE_DOM_GUARD_SCRIPT } from "../lib/translateDomGuard.js";
@@ -433,6 +434,7 @@ export default function RootLayout({ children }) {
                 <a href="/map">Map view</a>
                 <a href="/creators">Local creators</a>
                 <a href="/trending">Trending places</a>
+                {grokBuzzEnabled() && <a href="/buzzing">Grok’s Florida picks on X</a>}
               </div>
             </nav>
             <nav className="wf-footer-company" aria-label="About Wayfind">

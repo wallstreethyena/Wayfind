@@ -29,6 +29,7 @@ import {
   santaReserveAnswer,
   santaReserveIntent,
   santaSmallTalk,
+  santaTicketPicks,
   santaWrapReply,
 } from "../../../lib/santaChat.js";
 
@@ -137,19 +138,22 @@ async function gagResponse(page, req) {
 }
 
 export async function POST(req) {
-  const model = await santaModel();
   let message = "";
   let page = null;
   let turn = 1;
   let mode = "";
+  let area = null;
   try {
     const body = await req.json();
     message = String(body && body.message || "").trim().slice(0, SANTA_MAX_INPUT_CHARS);
     page = sanitizePageContext(body && body.page);
     turn = sanitizeBoTurn(body && body.turn);
-    mode = body && body.mode === "gag" ? "gag" : "";
+    mode = body?.mode;
+    area = body?.area;
   } catch { message = ""; }
+  if (mode === "ticket-picks" && message) return answer(await santaTicketPicks(message, area));
   if (mode === "gag" && !message) return gagResponse(page, req);
+  const model = await santaModel();
   const fallback = (reason) => {
     if (reason) traceSantaAnswer("chat", "catalog", { reason });
     return answer({ ...santaFallback(message, model), source: "fallback", provider: "catalog" });

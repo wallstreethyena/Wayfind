@@ -2,6 +2,7 @@ import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCovers.js";
 import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
 import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
+import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/experienceDiscoveryHref.js";
 import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
@@ -17,10 +18,9 @@ import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 //
 // The answer box comes FIRST. Nobody wants 500 words before the date.
 import EventPlacePhoto from "../../components/EventPlacePhoto.js";
-import { EventHeroPhotoProvider, EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
+import { EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
 import EventDetailShell from "../../components/EventDetailShell.js";
-import EventSectionNav from "../../components/EventSectionNav.js";
-import EventExperienceStyles from "../../components/EventExperienceStyles.js";
+import EditorialStandard from "../../components/EditorialStandard.js";
 import { notFound, permanentRedirect } from "next/navigation";
 import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
@@ -258,6 +258,11 @@ export default async function CuratedEventPage({ params }) {
   if (!e) await redirectRetiredChristmasEvent(params.slug);
   if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
   if (!e) notFound();
+  const similarHref = e.event_id && !e.christmas_watchlist ? experienceDiscoveryHref({
+    title: e.event_name,
+    similar: `event:${e.event_id}`,
+    near: experienceDiscoveryNear(e),
+  }) : null;
   // Stored why-go blurb for a listing with no hand-written why_go (cache read only).
   const overview = eventOverviewCopy(e, await readWhyGo(e));
 
@@ -407,33 +412,21 @@ export default async function CuratedEventPage({ params }) {
   };
 
   return (
-    <main className="wf-event-experience wf-page-canvas"><EventExperienceStyles />{crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}<div className="wf-event-wrap">
+    <EditorialStandard
+      heroSrc={heroSrc}
+      beacon={crownTracked ? <CrownOutbound slug={params.slug} /> : <CommerceClickBeacon surface="florida_event_page" />}
+      homeLink={<ReturnToWayfind style={S.back} />}
+      headerRowStyle={S.backRow}
+      headerAction={<EventSignIn returnPath={"/florida-events/" + e.slug} />}
+      backExtra={<a style={S.back} href="/florida-events">&lsaquo; Florida Events</a>}
+      leading={<>
       {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
-
-      {/* v8.88 — THE WAY BACK (owner: "you need to put a way to go back to
-          Wayfind from that page … there's no way to get back").
-          Every route into this page was one-way: the paid rail card on the
-          homepage, the augtober drop, /florida-events, and every shared link.
-          Browser back covers the first three and covers NOTHING for the reader
-          who arrived from a text message — which, for an event page, is most of
-          them, because sharing is the whole point of the surface (there are two
-          share controls on this page and were zero ways out).
-
-          Two doors, because they answer different questions: the product, and
-          the shelf this event sits on. */}
-      <div className="wf-event-brand"><a href="/" aria-label="Wayfind home"><img src="/brand/wayfind-official-white.png" alt="Wayfind" width="145" height="42" /></a><div style={S.backRow}>
-        <ReturnToWayfind style={S.back} />
-        <a style={S.back} href="/florida-events">&lsaquo; Florida Events</a>
-        <EventSignIn returnPath={"/florida-events/" + e.slug} />
-      </div>
-
-      </div>
-      <EventSectionNav />
-      <EventHeroPhotoProvider src={heroSrc}>
-      <EventDetailShell
+      </>}
+      overview={<EventDetailShell
         soldOut={soldOut}
         title={eventTitleWithYear(e.event_name, e.year)}
+        similarHref={similarHref}
         facts={[
           { label: "When", value: `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}` },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
@@ -445,12 +438,12 @@ export default async function CuratedEventPage({ params }) {
           // A verdict can say "book a November date"; never on a sold out page.
           { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
         ]}
+        scheduleNote={e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
         story={<>
-          {e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
-          {overview.hook ? <p style={S.hook}>{overview.hook}</p> : null}
-          {overview.summary ? <p style={S.p}>{overview.summary}</p> : null}
+          {overview.hook ? <p style={S.hook} data-editorial-summary="">{overview.hook}</p> : null}
+          {overview.summary ? <p style={S.p} data-editorial-summary="">{overview.summary}</p> : null}
           {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
         </>}
         quickAction={<>
@@ -612,10 +605,12 @@ export default async function CuratedEventPage({ params }) {
           style={S.credit}
           linkStyle={S.link}
         />}
-      />
-      </EventHeroPhotoProvider>
+      />}
+      between={<>
+      {["childrens-gasparilla-2027", "gasparilla-pirate-fest-2027"].includes(e.slug) && <p>
+        <a style={S.link} href="/guides/tampa-gasparilla-parades-2027">Compare the Gasparilla parade routes, viewing spots and return trips</a>
+      </p>}
       {e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? <EventFieldArticle article={STRAWBERRY_FESTIVAL_ARTICLE} /> : null}
-
       {/* A Fall card that names a creator must pay that promise off before the
           map and nearby recommendations. The map can be more than a viewport
           tall on mobile; placing the post after it made the card marker look
@@ -650,11 +645,8 @@ export default async function CuratedEventPage({ params }) {
           </CreatorVideoRail>
         </section>
       ) : null}
-
-      {/* v8.99 — WHERE IT IS, ON A MAP, WITH YOUR ROUTE AND WHAT IS NEARBY.
-          One shared block (app/components/EventWhere.js) — the rule for every
-          event page, curated or live. Sits right under the answer box because
-          "where" is part of the answer. */}
+      </>}
+      where={(
       <EventWhere
         venue={e.venue || e.event_name}
         address={where}
@@ -668,13 +660,15 @@ export default async function CuratedEventPage({ params }) {
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
       />
-      {pairingResult.unavailable ? (
+      )}
+      afterWhere={pairingResult.unavailable ? (
         <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
           Nearby picks are temporarily unavailable.
         </p>
       ) : null}
-
-      <div className="wf-event-content" id="event-planning" data-event-section={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined} tabIndex={-1}>
+      contentId="event-planning"
+      contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
+      >
       {e.skip_if ? (<><h2 style={S.h2}>Who should skip it</h2><p style={S.p}>{e.skip_if}</p></>) : null}
       {e.insider_tip ? (<><h2 style={S.h2}>The move</h2><p style={S.p}>{e.insider_tip}</p></>) : null}
       {e.parking_tip ? (<><h2 style={S.h2}>Getting there</h2><p style={S.p}>{e.parking_tip}</p></>) : null}
@@ -736,7 +730,6 @@ export default async function CuratedEventPage({ params }) {
         {safeUrl(e.source_url) ? <>{" "}<a style={S.link} href={safeUrl(e.source_url)} rel="nofollow noopener" target="_blank">Verification source</a>.</> : null}
         {" "}More in <a style={S.link} href="/florida-events">Florida Events</a>.
       </p>
-      </div></div>
-    </main>
+    </EditorialStandard>
   );
 }

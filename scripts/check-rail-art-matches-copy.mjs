@@ -86,6 +86,8 @@ const PAIRS = {
   // Re-pinned 2026-10-09 (Christmas v3, lead decision): the copy now reads "Lights, parades,
   // parties & pop up bars"; the art is unchanged and names no rail, so it still matches.
   christmas: { copy: "6767f881b1a24730", art: "89e374eef72e7a0f" },
+  // The reusable poster reads "New Year’s Eve in Florida" over waterfront fireworks.
+  newyear: { copy: "609527e679e69ab8", art: "7abf0ebd77872701" },
   beach: { copy: "bc2e671d898c25b0", art: "10af9b34c86feb0b" },
   // Owner portrait, September 9: no baked text; DaypartRail overlays the live title and CTA.
   cindy: { copy: "30d97235cfc066b7", art: "a5712afd8afe9338" },

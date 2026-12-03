@@ -272,8 +272,8 @@ ok(/listPublishReadyAtlasIds\(\)/.test(idx) && /listGuidePlaceIds\(\)/.test(idx)
 }
 
 // ── 5. editorial / known-for wiring still Atlas-first; JSON stays server-only
-const knownFor = code("app/api/known-for/route.js");
-ok(/atlasLinesFor/.test(knownFor) && /editorial-cards\.json/.test(read("app/api/known-for/route.js")),
+const knownFor = code("lib/readPlaceCardCopy.js");
+ok(/atlasLinesFor/.test(knownFor) && /editorial-cards\.json/.test(read("lib/readPlaceCardCopy.js")),
   "known-for lost Atlas cards");
 const editorial = code("app/api/editorial/route.js");
 ok(/cardToEditorial/.test(editorial) && /editorial-cards\.json/.test(read("app/api/editorial/route.js")),

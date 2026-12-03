@@ -110,11 +110,12 @@ for (const fixture of resalePerformances) {
     && secondaryEventTicketAction(event, { today: TODAY, primaryAction: { kind: "affiliate", provider: "viator", href: "/api/commerce/go?provider=viator" } }) === null,
     fixture.id + ": invalid clock or absent/unrelated official primary cannot show resale");
   const model = christmasTicketsModel([event], TODAY).rows[0];
-  ok(model.secondaryCta?.label === action.label && new URL(model.secondaryCta.href, "https://www.gowayfind.com").searchParams.get("offer") === fixture.offer,
-    fixture.id + ": featured model retains reviewed secondary action");
+  ok(model.secondaryCta === null && model.cta.href === primary.href,
+    fixture.id + ": Christmas featured model holds resale and preserves the primary action");
   const published = reviewedResaleListings.find((card) => card.id === fixture.id);
-  ok(published && christmasTicketsModel([published], TODAY).rows[0]?.secondaryCta?.label === action.label,
-    fixture.id + ": actual merged research card satisfies the identity gate and exposes the reviewed performance");
+  ok(published && christmasTicketsModel([published], TODAY).rows[0]?.secondaryCta === null
+    && secondaryEventTicketAction(published, { today: TODAY })?.label === action.label,
+    fixture.id + ": Christmas holds the published resale choice while other surfaces retain it");
   const feed = curatedToFeedEvent(published);
   ok(feed.url === published.official_ticket_url && !/TicketNetwork/.test(feed.ticketVia || ""),
     fixture.id + ": main Events feed keeps official primary without generic venue-ticket substitution");
@@ -193,8 +194,8 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   void ids;
 }
 
-// Enchant is an official FIRST checkout, with one labeled CJ-attributed
-// SECONDARY resale browser. The listing is NOT an event/date ticket promise.
+// Enchant keeps its official FIRST checkout. The Christmas guide temporarily
+// holds resale; other surfaces retain the reviewed dated resale choice.
 {
   const enchant = base({
     id: "enchant-stpete-2026", title: "Enchant Christmas St. Petersburg",
@@ -205,23 +206,24 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   const row = m.rows[0];
   ok(row.cta.kind === "organizer" && row.cta.label === "Official Tickets" && row.cta.href === enchant.official_ticket_url,
     "Enchant official ticket checkout remains primary");
-  ok(row.secondaryCta?.kind === "affiliate" && /^\/api\/commerce\/go\?/.test(row.secondaryCta.href)
-    && new URL(row.secondaryCta.href, "https://www.gowayfind.com").searchParams.get("provider") === "ticketsmarter"
-    && new URL(row.secondaryCta.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-nov20-ticketsmarter",
-    "Enchant secondary resale link on Nov 20 earns through the dated TicketSmarter page");
-  const afterDated = christmasTicketsModel([enchant], "2026-11-23").rows[0];
-  ok(new URL(afterDated.secondaryCta.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-nov25-ticketsmarter",
+  const secondary = secondaryEventTicketAction(enchant, { today: "2026-11-20" });
+  ok(row.secondaryCta === null && secondary?.kind === "affiliate" && /^\/api\/commerce\/go\?/.test(secondary.href)
+    && new URL(secondary.href, "https://www.gowayfind.com").searchParams.get("provider") === "ticketsmarter"
+    && new URL(secondary.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-nov20-ticketsmarter",
+    "Enchant holds Christmas resale while its other surfaces retain the exact dated TicketSmarter page");
+  const afterDated = secondaryEventTicketAction(enchant, { today: "2026-11-23" });
+  ok(new URL(afterDated.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-nov25-ticketsmarter",
     "after Nov 22, Enchant uses the next listed night, not the venue page");
-  const shown = christmasTicketsModel([{ ...enchant, start_date: "2026-12-06", end_date: "2026-12-06" }], "2026-11-20").rows[0];
-  ok(new URL(shown.secondaryCta.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-dec6-ticketsmarter",
+  const shown = secondaryEventTicketAction({ ...enchant, start_date: "2026-12-06", end_date: "2026-12-06" }, { today: "2026-11-20" });
+  ok(new URL(shown.href, "https://www.gowayfind.com").searchParams.get("offer") === "enchant-stpete-dec6-ticketsmarter",
     "a card that shows one date uses that night's ticket listing");
   ok(secondaryEventTicketAction({ ...enchant, start_date: "2026-11-23", end_date: "2026-11-23" }, { today: "2026-11-20" }) === null,
     "a shown date with no TicketSmarter listing gets no resale button");
-  ok(!String(row.secondaryCta.href).includes("enchant-stpete-ticketsmarter")
-    && !String(afterDated.secondaryCta.href).includes("venues"),
+  ok(!String(secondary.href).includes("enchant-stpete-ticketsmarter")
+    && !String(afterDated.href).includes("venues"),
     "Enchant resale never uses the Tropicana Field venue page");
-  ok(/resale/i.test(row.secondaryCta.label + " " + row.secondaryCta.via) && /fees vary/i.test(row.secondaryCta.via)
-    && /commission/i.test(row.secondaryCta.via), "resale, variable fees and earning disclosure are explicit");
+  ok(/resale/i.test(secondary.label + " " + secondary.via) && /fees vary/i.test(secondary.via)
+    && /commission/i.test(secondary.via), "resale, variable fees and earning disclosure are explicit on other surfaces");
   ok(secondaryEventTicketAction({ ...enchant, is_free: true }, { today: "2026-11-20" }) === null
     && secondaryEventTicketAction({ ...enchant, ticket_status: "sold_out" }, { today: "2026-11-20" }) === null
     && secondaryEventTicketAction({ ...enchant, official_ticket_url: "https://www.enchantchristmas.com/other-city/" }, { today: "2026-11-20" }) === null
@@ -354,8 +356,8 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   const vaultNoCredit = { url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/four.jpg", source_ref: "y.jpg" };
   const withPhotos = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => [vaultOk, vaultHalloween, vaultTagged, vaultNoCredit, vaultOk] });
   const row = withPhotos.rows[0];
-  ok(row.photos.length === 3, "own photo plus one stored Google photo plus one vaulted photo (got " + row.photos.length + ")");
-  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640" && row.photos[1].source === "google" && row.photos[2].source === "vault", "the card's own photo leads, then Google, then the vault");
+  ok(row.photos.length === 1, "untagged holiday cards keep only their own photo, never a year round venue rail (got " + row.photos.length + ")");
+  ok(row.photos[0].src === "/api/photo?place=ChIJfixture0000&g=2&w=640", "the card's own photo stays the only frame");
   ok(row.photos.every((p) => p.credit), "every extra photo carries its credit");
   ok(!christmasVaultPhoto(row, vaultHalloween) && !christmasVaultPhoto(row, vaultTagged) && !christmasVaultPhoto(row, vaultNoCredit), "Halloween, event tagged and uncredited vault photos are skipped");
   ok(!christmasGooglePhoto(row, { src: "https://evil.example/x.jpg", source: "google", credit: { name: "x" } }), "a Google photo must be our stored route");
@@ -365,7 +367,7 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
   ok(none.rows[0].photos.length === 0 && none.rows[0].placeholder.label, "no photo anywhere: the designed tile");
   const manyVault = Array.from({ length: 10 }, (_, n) => ({ url: "https://abc.supabase.co/storage/v1/object/public/place-photos/ChIJfixture0000/v" + n + ".jpg", attribution_text: "Venue Owner", source_ref: "lights-" + n + ".jpg" }));
   const capped = await withChristmasTicketPhotos(m, { noMemo: true, readTagged: async () => [], readGoogle: async () => google, readVault: async () => manyVault });
-  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 6, "no tagged photos: the venue rail stays capped at 6 (got " + capped.rows[0].photos.length + ")");
+  ok(CHRISTMAS_TICKETS_MAX_PHOTOS === 6 && capped.rows[0].photos.length === 1, "no tagged photos: a year round venue rail is not attached (got " + capped.rows[0].photos.length + ")");
   ok(capped.rows[0].photos[0].src === row.photos[0].src && capped.rows[0].placeId === "ChIJfixture0000", "no tagged photos: the card's own photo still leads and its place id is unchanged");
 }
 
@@ -508,6 +510,9 @@ ok(!html.includes("xm-bloom") && html.includes('data-pattern="twinkle"') && html
 // Owner 2026-11-01: the top menu looked detached and its links (Food, ...) led
 // off the page. The header is the logo plus one way back to Wayfind, nothing else.
 ok(html.includes('class="xm-goto" href="/"') && html.includes('class="wf-wordmark') && !/wf-navtab|wf-search-row|wf-dest/.test(html), "the header is only the logo and Go to Wayfind: no category tabs, search bar or shortcut row");
+ok(/<nav class="wf-holiday-quick-links"[^>]*>[\s\S]*?href="#browse"[^>]*>Tickets<\/a>[\s\S]*?href="#xm-filters-trigger"[^>]*>Filters<\/a>/.test(html)
+  && html.includes('id="browse"') && /<button[^>]*id="xm-filters-trigger"[^>]*aria-haspopup="dialog"/.test(html),
+  "when there are no featured picks, Tickets reaches the browse and Filters reaches the real dialog trigger");
 ok(/<canvas[^>]*class="xm-snow"[^>]*aria-hidden="true"/.test(html) && /\.xm-snow\{[^}]*pointer-events:none/.test(html) && /\.xm-snow\{[^}]*z-index:1/.test(html) && /\.xm-main\{[^}]*z-index:2/.test(html), "the snow is hidden from assistive tech, ignores pointer events and sits behind the content");
 ok(html.indexOf('class="xm-controls"') > 0 && html.indexOf('class="xm-controls"') < html.indexOf('data-ticket-id="'), "one compact control precedes the ticket cards");
 ok(!html.includes('class="xm-filters"'), "the hidden horizontal category rail is removed");
@@ -548,10 +553,22 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     "top picks lead with monetized partner rows with a real photo and a way in, at most three");
   ok(christmasTopPicks({ rows: [] }).length === 0 && christmasTopPicks(null).length === 0, "no rows, no picks");
   const plainHtml = renderPage(partnerModel, partnerList);
-  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks renders the page exactly as before");
+  ok(!plainHtml.includes("data-top-picks") && !plainHtml.includes("Top picks with tickets"), "a visit without picks has no featured rail");
   const pickHtml = renderPage(partnerModel, partnerList, { topPicks: picks });
   const title = pickHtml.indexOf('id="xm-title"'), row = pickHtml.indexOf("data-top-picks"), lede = pickHtml.indexOf('class="xm-lede"');
-  ok(picks.length > 0 && title > -1 && title < row && row < lede, "the picks sit right under the title, above the lede and the list");
+  const links = pickHtml.indexOf('class="wf-holiday-quick-links"');
+  ok(picks.length > 0 && title > -1 && title < links && links < row && row < lede
+    && pickHtml.includes('href="#xm-top-picks"') && pickHtml.includes('id="xm-top-picks"'),
+    "Tickets and Filters follow the title, then the featured picks appear before the lede and the browse");
+  // Google Ads event ticket policy: the resale note sits right under the title,
+  // ahead of every ticket button, cannot be closed, and is body text size or larger.
+  for (const html of [plainHtml, pickHtml]) {
+    const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored");
+    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="wf-holiday-quick-links"') && (firstBtn === -1 || note < firstBtn)
+      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above the quick links and every ticket button");
+  }
+  ok(/\.xm-resale\{[^}]*font-size:15px/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
+    "the resale note matches the body text size and has no close button");
   ok((pickHtml.match(/data-pick-id="/g) || []).length === picks.length && picks.every((r) => pickHtml.includes('data-pick-id="' + r.id + '"')
     && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && pickHtml.includes(r.photos[0].src)),
     "each pick shows its photo and the exact registry href and label of its ticket button");
@@ -561,8 +578,9 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   const pickVisible = pickHtml.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
   ok(!DASH.test(pickVisible) && ((pickVisible.match(/Wayfind may earn a commission/g)) || []).length === 1, "with picks the page is still dash free and keeps one commission line");
   ok(!renderPage(partnerModel, partnerList, { topPicks: [{ ...picks[0], photos: [] }] }).includes("data-top-picks"), "a pick without a photo is never drawn as an empty slot");
-  const comp = strip(read("app/components/ChristmasTickets.js"));
-  ok(/data-commerce-owner=\{affiliate \|\| internal \? undefined : "ChristmasTickets"\}/.test(comp.slice(comp.indexOf("function PickCard"))) && /onClick=\{affiliate \|\| internal \? undefined : \(\) => organizerTap\(row\)\}/.test(comp) && /import \{ XM_CARD_CSS, organizerTap \} from "\.\/ChristmasTicketCard\.js"/.test(comp) && !/commerce_cta_clicked/.test(comp),
+  // The top picks styles live in lib/holidayTopPicks.js, shared with the New Year's page.
+  const comp = strip(read("app/components/ChristmasTickets.js")) + "\n" + strip(read("lib/holidayTopPicks.js"));
+  ok(/data-commerce-owner=\{affiliate \|\| internal \? undefined : "ChristmasTickets"\}/.test(comp.slice(comp.indexOf("function PickCard"))) && /onClick=\{affiliate \|\| internal \? undefined : \(\) => organizerTap\(row, surface\)\}/.test(comp) && /TopPicks\(\{ picks, surface = SURFACE,/.test(comp) && /import \{ XM_CARD_CSS, organizerTap \} from "\.\/ChristmasTicketCard\.js"/.test(comp) && !/commerce_cta_clicked/.test(comp),
     "pick organizer taps are recorded once here and /go taps by the beacon, under the same christmas_tickets surface");
   const page = strip(read("app/christmas-in-florida/page.js"));
   ok(/const topPicks = \[\.\.\.featured, \.\.\.christmasTopPicks\(tickets/.test(page) && /<ChristmasTickets model=\{tickets\} topPicks=\{topPicks\}/.test(page) && /if \(isSocialAdLanding\(params\) \|\| feature\) root\.setAttribute\(SOCIAL_AD_ATTR, ""\)/.test(comp) && /<SocialTopPicks picks=\{topPicks\} \/>/.test(comp) && /<div data-social-picks="">/.test(comp) && !/\[data-social-picks\]\{display:none\}/.test(comp),
@@ -780,7 +798,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(/import \{ TicketCard \} from "\.\/ChristmasTicketCard\.js"/.test(browseSrc) && /<TicketCard[\s/]/.test(browseSrc), "the browse renders the one TicketCard");
   ok(/import \{ XM_CARD_CSS(?:, organizerTap)? \} from "\.\/ChristmasTicketCard\.js"/.test(ticketsSrc) && !/<TicketCard[\s/]/.test(ticketsSrc), "the shell carries the one card's CSS; the only place cards render is the browse list (the social top picks are a compact strip, not a second card)");
   ok(!/RailCard|WF_PLACE_CARD_CSS|wf-christmas|wf-place-card/.test(browseSrc), "the browse no longer uses RailCard or the red .wf-christmas skin");
-  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "no second section heading and no jump button: one list under the hero");
+  ok(!/<h2/.test(browseSrc) && !/Verified Christmas outings/.test(browseSrc) && !/<h2/.test(ticketsSrc) && !/xm-jump|xm-all/.test(ticketsSrc), "the quick links lead to one browse list without a duplicate listing heading or button");
   ok(/aria-label="Florida Christmas events"/.test(browseSrc), "the one list section is labelled for assistive tech");
   ok(/card-bg-640\.webp/.test(cardSrc) && /#5A0712/.test(cardSrc) && /card-bg-1100\.webp/.test(cardSrc) && !/wf-christmas/.test(cardSrc), "the card wears the red skin's gradient and doodle art without applying .wf-christmas");
   ok(/\.xm-buy\{[^}]*background:linear-gradient\(180deg,#FFE9B8,#F5C451\)[^}]*color:var\(--xm-ink\)/.test(cardSrc), "the ticket button is gold with dark red text so it stands out on the red card");
@@ -806,34 +824,29 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const event = base({ ...fixture, state: "FL", event_status: "scheduled", official_event_url: fixture.official_ticket_url });
     const card = through([event])[0];
     const html = draw(card);
-    const secondary = /<p[^>]*data-secondary-resale=""[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] || "";
-    ok(text(secondary).includes("Check " + fixture.label + " resale tickets at TicketSmarter")
-      && text(secondary).includes("this performance only") && text(secondary).includes("We may earn a commission.")
-      && secondary.includes('rel="sponsored nofollow noopener"') && secondary.includes(card.ticketRow.secondaryCta.href.replace(/&/g, "&amp;")),
-      fixture.id + ": real browse card renders dated resale handoff and disclosure");
+    ok(!html.includes("data-secondary-resale") && !html.includes("ticketsmarter")
+      && html.includes(card.ticketRow.cta.href.replace(/&/g, "&amp;")),
+      fixture.id + ": real browse card holds resale and renders its primary ticket handoff");
     const after = attachBrowseTickets({ cards: [christmasBrowseCardJson(event)] }, [event], fixture.after).cards[0];
     ok(!draw(after).includes("data-secondary-resale"), fixture.id + ": real card omits expired single-performance resale link");
   }
   const tmHtml = draw(through([reviewedTmEvent])[0]);
-  ok(tmHtml.includes("data-secondary-resale") && tmHtml.includes("/api/ticketmaster/go?") && text(tmHtml).includes("Check Dec 23, 7 PM resale tickets"),
-    "real browse card supports reviewed tracked official Ticketmaster primary with dated secondary resale");
+  ok(!tmHtml.includes("data-secondary-resale") && tmHtml.includes("/api/ticketmaster/go?") && !/ticketsmarter/i.test(tmHtml),
+    "real browse card retains reviewed tracked official Ticketmaster primary without resale");
 
   // Exercise the real browse-to-TicketCard path: a correct model alone cannot
-  // catch a dropped secondaryCta prop, missing markup or missing disclosure.
+  // catch a resale action still reaching the Christmas markup.
   const enchant = base({ id: "enchant-stpete-2026", title: "Enchant Christmas St. Petersburg",
     official_ticket_url: "https://www.enchantchristmas.com/st-petersburg/",
     start_date: "2026-11-20", end_date: "2026-12-27", detailHref: "/florida-events/enchant-christmas-st-petersburg-2026" });
   const enchantCard = through([enchant])[0];
   const enchantHtml = draw(enchantCard);
-  const resale = /<p[^>]*data-secondary-resale=""[^>]*>([\s\S]*?)<\/p>/.exec(enchantHtml)?.[1] || "";
-  const resaleHref = enchantCard.ticketRow.secondaryCta.href.replace(/&/g, "&amp;");
-  ok(resale.includes('href="' + resaleHref + '"') && resale.includes('rel="sponsored nofollow noopener"')
-    && resale.includes('target="_blank"'), "Enchant renders the exact attributed resale link with sponsored external-link semantics");
-  ok(text(resale).includes("Check Nov 20 resale tickets at TicketSmarter") && text(resale).includes("this performance only")
-    && text(resale).includes("We may earn a commission."), "Enchant's rendered resale choice on Nov 20 is the dated page and still discloses commission");
-  ok(enchantHtml.includes('href="' + enchant.official_ticket_url + '"') && enchantHtml.indexOf("Official Tickets") >= 0
-    && enchantHtml.indexOf("Official Tickets") < enchantHtml.indexOf("data-secondary-resale"), "Enchant's real official checkout renders before the secondary resale choice");
-  ok(enchantHtml.includes('href="' + enchant.detailHref + '"'), "Enchant keeps its event detail link alongside the resale choice");
+  ok(enchantCard.ticketRow.secondaryCta === null && !enchantHtml.includes("data-secondary-resale"),
+    "Enchant emits no Christmas secondary resale action or button");
+  ok(!/ticketsmarter/i.test(enchantHtml), "Enchant renders no Christmas TicketSmarter destination");
+  ok(enchantHtml.includes('href="' + enchant.official_ticket_url + '"') && enchantHtml.includes("Official Tickets"),
+    "Enchant's real official checkout remains visible");
+  ok(enchantHtml.includes('href="' + enchant.detailHref + '"'), "Enchant keeps its event detail link unchanged");
   for (const [label, patch] of [
     ["free", { is_free: true }], ["sold out", { ticket_status: "sold_out" }],
     ["missing official checkout", { official_ticket_url: "" }],
@@ -844,7 +857,8 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       "the real card omits resale for " + label);
   }
   for (const cta of [null, { kind: "affiliate", href: "/api/commerce/go?provider=fixture", label: "Partner tickets", via: "Partner" }]) {
-    ok(!draw({ ...enchantCard, ticketRow: { ...enchantCard.ticketRow, cta } }).includes("data-secondary-resale"),
+    const secondaryCta = secondaryEventTicketAction(enchant, { today: TODAY });
+    ok(secondaryCta && !draw({ ...enchantCard, ticketRow: { ...enchantCard.ticketRow, secondaryCta, cta } }).includes("data-secondary-resale"),
       "a stale secondary resale choice cannot render without an organizer primary: " + (cta?.kind || "none"));
   }
 

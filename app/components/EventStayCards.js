@@ -6,7 +6,7 @@ import { orderPlaceRecommendations } from "../../lib/placeRecommendationOrder.js
 import useEditorialHooks from "./useEditorialHooks.js";
 
 import IconicPlaceCard from "./IconicPlaceCard";
-import BookingCTA from "./BookingCTA";
+import BookingCTA, { hasBookingCTA } from "./BookingCTA";
 import EventPlaceRail from "./EventPlaceRail";
 
 export default function EventStayCards({ places, title = "Stay near this event", description = "Top stays within 12 miles.", label = "Hotels near the event", surface = "event_stays", headingAction = null }) {
@@ -30,7 +30,7 @@ export default function EventStayCards({ places, title = "Stay near this event",
       <ul className="wf-event-stay-card">
       <IconicPlaceCard eagerMedia place={place} rank={index + 1} href={place.detailHref}
         editorial={hooks[place.id] || place.blurb || null} editorialTier={(hooks.tiers && hooks.tiers[place.id]) || "known"} surface={surface}
-        cta={<BookingCTA variant="primary" detail={place} kind="hotels" label="Check rates" commerceSurface={surface} />} />
+        cta={!place.mapsOnly && hasBookingCTA(place, "hotels") ? <BookingCTA variant="primary" detail={place} kind="hotels" label="Check rates" commerceSurface={surface} /> : null} />
       </ul>
       {place.mapsOnly ? <a href={place.detailHref} style={{ display: "inline-block", color: "#aab4c2", marginTop: 10 }}>View in Apple Maps</a> : null}
     </li>)}

@@ -97,7 +97,11 @@ export default function EventSectionNav() {
     if (rail) rail.scrollBy({ left: direction * Math.max(160, rail.clientWidth * 0.7), behavior: "smooth" });
   };
 
-  return <nav ref={ref} className="wf-event-section-nav" aria-label="Explore this event" hidden={!sections.length} data-more-left={more.left ? "" : undefined} data-more-right={more.right ? "" : undefined}>
+  // Pending (no links yet) is NOT the hidden attribute. That attribute is
+  // display:none !important, so the bar popped in after hydration and pushed
+  // the hero down (measured 0.065 CLS on a 390px guide). CSS reserves the
+  // bar's height whenever the page already has sections.
+  return <nav ref={ref} className="wf-event-section-nav" aria-label="Explore this event" data-section-nav={sections.length ? undefined : "pending"} aria-hidden={sections.length ? undefined : true} data-more-left={more.left ? "" : undefined} data-more-right={more.right ? "" : undefined}>
     <div ref={railRef} className="wf-event-section-rail">
       {sections.map(section => <a key={section.id} href={`#${section.id}`} aria-current={active === section.id ? "true" : undefined} onClick={() => {
         const target = document.getElementById(section.id);

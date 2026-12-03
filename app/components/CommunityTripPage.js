@@ -16,7 +16,7 @@ import CommunityTripClient from "./CommunityTripClient";
 import { SITE_URL } from "../../lib/site";
 import { categoryLabel } from "../../lib/communityGuides";
 import { SLOT_LABEL } from "../../lib/itineraryTemplates";
-import { measureItineraryShare } from "../../lib/itineraryShare";
+import { measureItineraryShare, NOTE_MAX } from "../../lib/itineraryShare";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest";
 
 const INK = "#0D1117", CARD = "#1C2230", HAIR = "#2D3748", TEXT = "#F1F5F9", MUTE = "#94A3B8", LIGHT = "#CBD5E1", GOLD = "#FBBF24";
@@ -59,11 +59,31 @@ function stopPhoto(s) {
   return null;
 }
 
-function tripFor(stops, title, city) {
-  return {
-    title, city, state: "FL",
-    items: stops.filter((s) => s.kind === "place").map((s, i) => ({ id: s.ref_id, order: i, place: { id: s.ref_id, name: s.name, type: categoryLabel(s.category) } })),
-  };
+function templateStopNote(stop, limit) {
+  const schedule = [`Day ${stop.day || 1}`, SLOT_LABEL[stop.slot]].filter(Boolean).join(" · ");
+  if (!stop.blurb || !limit) return schedule;
+  const prefix = schedule + ". ";
+  if (prefix.length + stop.blurb.length <= limit) return prefix + stop.blurb;
+  const excerpt = stop.blurb.slice(0, limit - prefix.length - 1).replace(/[\uD800-\uDBFF]$/, "");
+  return prefix + excerpt.replace(/\s+\S*$/, "") + "…";
+}
+
+function tripShare(kind, stops, title, city) {
+  const places = stops.filter((s) => s.kind === "place");
+  const items = places.map((s, order) => ({
+    id: s.ref_id, order, place: { id: s.ref_id, name: s.name, type: categoryLabel(s.category) },
+  }));
+  const trip = { title, city, state: "FL", items };
+  if (kind === "template") {
+    // A relative day is a suggestion, not a calendar date. Keep it with the
+    // public stop explanation, shortening the excerpt first on long links.
+    for (const limit of [NOTE_MAX, 56, 0]) {
+      const withNotes = items.map((item, i) => ({ ...item, note: templateStopNote(places[i], limit) }));
+      const share = measureItineraryShare({ ...trip, items: withNotes }, SITE_URL);
+      if (share.ok && !share.requiresConfirm) return share;
+    }
+  }
+  return measureItineraryShare(trip, SITE_URL);
 }
 
 /**
@@ -75,8 +95,9 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
   const surface = kind === "guide" ? "community_guide" : "itinerary_template";
   const shareUrl = SITE_URL + path;
   const days = [...new Set(stops.map((s) => s.day || 1))].sort((a, b) => a - b);
-  const share = measureItineraryShare(tripFor(stops, doc.title, doc.city), SITE_URL);
+  const share = tripShare(kind, stops, doc.title, doc.city);
   const saveHref = share && share.ok ? share.queryUrl.replace(SITE_URL, "") : null;
+  const saveLabel = kind === "template" && share.includedStops < stops.length ? "Save places from this trip" : "Save this trip";
   const videoStops = stops.slice(0, 8).map((s) => ({ name: s.name, category: categoryLabel(s.category), dayNumber: s.day || 1, photo: s.photo && s.photo.url ? { url: s.photo.url, credit: s.photo.credit || "" } : null }));
   const ld = {
     "@context": "https://schema.org",
@@ -105,7 +126,7 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
           {stops.length} stops · {days.length > 1 ? `${days.length} days` : "1 day"}
         </p>
         <div style={S.actions}>
-          {saveHref ? <a href={saveHref} style={S.save} data-save-trip="1">Save this trip</a> : null}
+          {saveHref ? <a href={saveHref} style={S.save} data-save-trip="1">{saveLabel}</a> : null}
           <ShareButton url={shareUrl} title={doc.title} text={`${doc.title} on Wayfind`} label="Share" event={kind === "guide" ? "community_guide_share" : "itinerary_template_share"} />
         </div>
         <CommunityTripClient kind={kind} slug={doc.slug} video={{ title: doc.title, city: doc.city, days: days.length, stops: videoStops }} />

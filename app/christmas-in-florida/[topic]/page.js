@@ -1,9 +1,12 @@
 import { SITE_URL } from "../../../lib/site";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
+import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import { browseTicketFields } from "../../../lib/christmasTickets.js";
 import { christmasTopicData } from "../../../lib/christmasTopicData.js";
+import { guideHero } from "../../../lib/guideHero.js";
+import { guidePickPhoto } from "../../../lib/guidePickPhotos.js";
 import {
   CHRISTMAS_TOPIC_SLUGS, christmasTopicPage, christmasTopicPath, christmasTopicCards, christmasTopicRows,
   groupChristmasTopicCards, christmasTopicSchema, christmasTopicLinks, christmasTopicMap, christmasTopicLongDate,
@@ -44,16 +47,12 @@ export function generateMetadata({ params }) {
 }
 
 const CSS = `
-.xt{max-width:780px;margin:0 auto;padding:22px 16px 64px;color:#E6EDF3;font-family:var(--wf-sans,system-ui,sans-serif);line-height:1.6}
+.xt{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px)}
 .xt a{color:#efd0a6}
-.xt-crumbs{font-size:13px;color:#9aa4ae;margin:0 0 14px}
-.xt-crumbs a{color:#9aa4ae;text-decoration:none}
-.xt h1{font-family:Georgia,serif;font-size:clamp(28px,7vw,40px);line-height:1.15;margin:0 0 12px;color:#fff}
-.xt-intro{font-size:16px;color:#cbd5df;margin:0 0 16px}
 .xt-count{font-size:14px;color:#9aa4ae;margin:0 0 18px}
 .xt-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
 .xt-jump a{display:inline-block;padding:7px 12px;border:1px solid #2d3743;border-radius:999px;font-size:13.5px;text-decoration:none;color:#E6EDF3;background:#151c25}
-.xt-region{margin:0 0 30px;scroll-margin-top:72px}
+.xt-region{margin:0 0 30px;scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px)}
 .xt-region h2{font-size:21px;margin:0 0 10px;color:#fff;border-bottom:1px solid #26303B;padding-bottom:6px}
 .xt-row{padding:14px 0;border-bottom:1px solid #1d2630}
 .xt-row h3{margin:0 0 4px;font-size:17px;line-height:1.35}
@@ -73,7 +72,6 @@ const CSS = `
 .xt-faq{margin:30px 0 0}
 .xt-faq h3{font-size:16px;margin:14px 0 4px;color:#fff}
 .xt-faq p{margin:0;color:#cbd5df;font-size:15px}
-.xt-note{margin:26px 0 0;font-size:13px;color:#8b95a0}
 .xt-map{margin:0 0 26px;padding:12px;border:1px solid #26303B;border-radius:14px;background:#0f151d}
 .xt-map svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
 .xt-map figcaption{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:8px;font-size:13px;color:#9aa4ae}
@@ -81,6 +79,13 @@ const CSS = `
 .xt-key i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .xt-key-note{flex-basis:100%;text-align:center;font-size:12px;color:#7d8792}
 `;
+
+const TOPIC_HERO = {
+  parades: guideHero("florida-christmas-boat-parades-2026"),
+  "light-shows": guideHero("free-christmas-lights-florida-2026"),
+  "zoo-lights": guidePickPhoto("jacksonville-christmas-by-area-budget-2026", "ZOOLights at Jacksonville Zoo and Botanical Gardens"),
+  nutcracker: guidePickPhoto("florida-nutcracker-and-holiday-shows-2026", "The Nutcracker at Orlando Ballet"),
+};
 
 const label = (n, word) => (n === 1 ? word : word + "s");
 
@@ -138,37 +143,42 @@ export default async function ChristmasTopicPage({ params }) {
   const schema = christmasTopicSchema(topic, groups, SITE_URL);
   const others = christmasTopicLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
   const shareUrl = SITE_URL + christmasTopicPath(topic.slug);
-  return <main className="xt" data-christmas-topic={topic.slug}>
+  const share = <ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} />;
+  const leading = <>
     <style dangerouslySetInnerHTML={styleHtml(CSS)} />
     <CommerceClickBeacon surface="christmas_topic_page" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    <nav className="xt-crumbs" aria-label="Breadcrumb"><a href="/">Wayfind</a> › <a href="/christmas-in-florida">Christmas in Florida</a> › {topic.label}</nav>
-    <h1>{topic.h1}</h1>
-    <p className="xt-intro">{topic.intro}</p>
-    <div style={{ margin: "0 0 18px" }}><ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} /></div>
-    {cards.length ? <>
-      {map ? <p className="xt-count" data-topic-stats>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.{map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
-        : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {groups.length === 1 ? "region" : "regions"}, soonest first in each region.</p>}
-      <TopicMap map={map} label={topic.label} />
-      {groups.length > 1 ? <ul className="xt-jump" aria-label="Jump to a region">
-        {groups.map((g) => <li key={g.id}><a href={"#" + g.id}>{g.region} ({g.cards.length})</a></li>)}
-      </ul> : null}
-      {groups.map((g) => <section key={g.id} id={g.id} className="xt-region" aria-label={topic.label + " in " + g.region}>
-        <h2>{topic.label} in {g.region}</h2>
-        {g.cards.map((card) => <TopicRow key={card.id} card={card} />)}
-      </section>)}
-    </> : <p className="xt-empty">No {topic.label.toLowerCase()} are listed right now. See <a href="/christmas-in-florida">everything on for Christmas in Florida</a>.</p>}
-    <section className="xt-more" aria-label="More Christmas in Florida">
-      <h2>More Christmas in Florida</h2>
-      <ul>
-        <li><a href="/christmas-in-florida">Christmas events in Florida 2026: everything in one place</a></li>
-        {others.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
-      </ul>
-    </section>
-    <section className="xt-faq" aria-label="Questions">
-      <h2>Good to know</h2>
-      {topic.faq.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
-    </section>
-    <p className="xt-note">Dates, times and prices come from each organizer and are checked through the season. Confirm on the event's own page before you go.</p>
-  </main>;
+  </>;
+  return <SeasonalEditorialPage title={topic.h1} summary={topic.intro} image={TOPIC_HERO[topic.slug]} region="Florida"
+    facts={{ when: "Christmas season 2026", cost: "Varies by event" }}
+    backHref="/christmas-in-florida" backLabel="Christmas in Florida" actions={share}
+    jumpHref={cards.length ? "#christmas-topic-listings" : null} jumpLabel="Browse listings"
+    note="Dates, times and prices come from each organizer and are checked through the season. Confirm on the event's own page before you go."
+    leading={leading} wideContent={false}>
+    <div id="christmas-topic-listings" className="xt" data-christmas-topic={topic.slug}>
+      {cards.length ? <>
+        {map ? <p className="xt-count" data-topic-stats>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.{map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
+          : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {groups.length === 1 ? "region" : "regions"}, soonest first in each region.</p>}
+        <TopicMap map={map} label={topic.label} />
+        {groups.length > 1 ? <ul className="xt-jump" aria-label="Jump to a region">
+          {groups.map((g) => <li key={g.id}><a href={"#" + g.id}>{g.region} ({g.cards.length})</a></li>)}
+        </ul> : null}
+        {groups.map((g) => <section key={g.id} id={g.id} className="xt-region" aria-label={topic.label + " in " + g.region}>
+          <h2>{topic.label} in {g.region}</h2>
+          {g.cards.map((card) => <TopicRow key={card.id} card={card} />)}
+        </section>)}
+      </> : <p className="xt-empty">No {topic.label.toLowerCase()} are listed right now. See <a href="/christmas-in-florida">everything on for Christmas in Florida</a>.</p>}
+      <section className="xt-more" aria-label="More Christmas in Florida">
+        <h2>More Christmas in Florida</h2>
+        <ul>
+          <li><a href="/christmas-in-florida">Christmas events in Florida 2026: everything in one place</a></li>
+          {others.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </section>
+      <section className="xt-faq" aria-label="Questions">
+        <h2>Good to know</h2>
+        {topic.faq.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
+      </section>
+    </div>
+  </SeasonalEditorialPage>;
 }

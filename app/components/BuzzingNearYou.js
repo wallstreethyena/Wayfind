@@ -4,12 +4,12 @@
 import RailCard from "./RailCard";
 import RailHeading from "./RailHeading";
 
-export default function BuzzingNearYou({ items }) {
+export default function BuzzingNearYou({ items, statewide = false }) {
   const cards = Array.isArray(items) ? items : [];
   if (cards.length < 3) return null;
   return (
-    <section aria-labelledby="buzzing-near-you" data-buzz-shelf="near">
-      <RailHeading id="buzzing-near-you" title="Buzzing near you" description="Places in your town people are talking about on X." />
+    <section aria-labelledby="buzzing-near-you" data-buzz-shelf={statewide ? "florida" : "near"}>
+      <RailHeading id="buzzing-near-you" title={statewide ? "Buzzing across Florida" : "Buzzing near you"} description={statewide ? "Grok found these places in public posts on X across Florida." : "Grok found these places in public posts on X in your town."} />
       <div className="wf-rail">
         {cards.map((card) => (
           <div key={card.placeId + card.href}>

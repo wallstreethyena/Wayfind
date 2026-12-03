@@ -28,6 +28,7 @@ import { eventWhenLabel } from "../../../lib/eventTime";
 import { detailLocationLine, localityFromFormattedAddress, placeHeaderLabel } from "../../../lib/locationHonesty.js";
 import { displayHourLine } from "../../../lib/placePageFacts.js";
 import { placeCity } from "../../../lib/placeCity.js";
+import { experienceDiscoveryHref } from "../../../lib/experienceDiscoveryHref.js";
 import * as Dining from "../../../lib/dining";
 import * as Ranking from "../../../lib/ranking";
 import * as Tags from "../../../lib/tags";
@@ -52,7 +53,7 @@ import { pairsWellWith } from "../../../lib/pairsWellWith";
 import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
 import { detailNearbyPool, detailDistanceMi, DETAIL_NEARBY_RADIUS_MI } from "../../../lib/detailNearby.js";
 import { askShareIntent } from "../shareIntentSheet";
-import { placeKinds } from "../../../lib/dateInvite";
+import { placeKinds } from "../../../lib/placeKinds";
 import { hasRealPlacePhoto, detailHeroLayout } from "../../../lib/detailHero";
 import { PLACE_DETAIL_PHOTO_STANDARD } from "../../../lib/placeDetailPhotoStandard.js";
 import { railPhotoSrc } from "../../../lib/cardPhotoRequest.js";
@@ -2208,11 +2209,12 @@ export default function DetailSheet({ ctx }) {
                 const simPool = venueNearby.places;
                 const badgesOf = (x) => { try { return new Set(experienceBadges(x, null, 99).map((b) => b.key)); } catch (er) { return new Set(); } };
                 const sim = similarPlaces(simPool, detail, 4, badgesOf);
-                if (sim.length === 0) return null;
+                const discovery = experienceDiscoveryHref({ title: detail.name, similar: detail.id });
+                if (!discovery && sim.length === 0) return null;
                 return (
                   <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>
-                    <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.45, marginBottom: 10 }}>Spots nearby with a similar vibe and crowd, matched on what this place is known for.</div>
+                    {sim.length > 0 && <div style={{ fontSize: 15, fontWeight: 800, color: C.text, marginBottom: 3 }}>More like {detail.name}</div>}
+                    {discovery && <a href={discovery} style={{ display: "inline-block", marginBottom: 10, fontSize: 13, fontWeight: 800, color: C.accent }}>Explore similar places ›</a>}
                     {sim.map((p) => (
                       <div key={"sim-" + p.id} onClick={() => openDetail(p)} style={{ display: "flex", gap: 11, alignItems: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 10, marginBottom: 8, cursor: "pointer" }}>
                         <FallbackImg src={railPhotoSrc(p)} icon="📍" style={{ width: 58, height: 58, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />

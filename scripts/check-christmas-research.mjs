@@ -16,6 +16,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHRISTMAS_RESEARCH_ROWS as RAW } from "../lib/christmasResearch.js";
+import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
   CHRISTMAS_RESEARCH_CORRECTIONS, CHRISTMAS_SEASON_UNDATED_LINE, mergeChristmasResearch, researchPrice, parseSelectNights, parseResearchTimes,
@@ -40,6 +41,21 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
+
+// A seasonal production may offer two curtains, one curtain, or none on consecutive days.
+const carolSlug = "a-christmas-carol-orlando-shakes-2026";
+const carolOn = (date, city = "Orlando") => scheduledPerformancesForDate(city, date).find((show) => show.slug === carolSlug);
+const saturdayCarol = carolOn("2026-12-05");
+ok(saturdayCarol?.startTimes.join(",") === "14:00,19:30" && saturdayCarol.durationMinutes === 110 && saturdayCarol.timezone === "America/New_York",
+  "the box office lists a Saturday matinee and evening curtain with the production's exact runtime");
+ok(saturdayCarol?.id === "event:" + carolSlug && saturdayCarol.href === "/florida-events/" + carolSlug
+  && saturdayCarol.placeId === "ChIJdZyA4pl654gRe829ktxXMOo" && saturdayCarol.venue === "Margeson Theater, Orlando Shakes"
+  && saturdayCarol.sourceUrl === "https://www.orlandoshakes.org/show/carol26/" && new URL(saturdayCarol.scheduleUrl).hostname === "tickets.orlandoshakes.org",
+  "the timed performance points to the published Wayfind event, exact venue, production page and box office");
+ok(carolOn("2026-12-06")?.startTimes.join(",") === "14:00" && carolOn("2026-12-24")?.startTimes.join(",") === "11:00,16:00",
+  "a Sunday matinee and the special Christmas Eve schedule have their own curtain times");
+ok(!carolOn("2026-12-07") && !carolOn("2026-12-26") && !carolOn("2026-12-05", "Winter Park"),
+  "a date inside the season, a different weekend or a neighboring city cannot imply a performance");
 
 // A hermetic stand in for the live wf_events rows: one row per mapped id, named
 // like its research row, with null coordinates (as several live rows are).
@@ -83,7 +99,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 869, `the research file holds the 869 researched rows (got ${RAW.length})`);
+ok(RAW.length === 873, `the research file holds the 873 researched rows (got ${RAW.length})`);
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
@@ -204,8 +220,66 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   ok(christmasBrowsePage(listings, parseChristmasBrowseQuery({ q: "nutcracker" }), TODAY).total >= 10, "search by name works");
   const json = JSON.stringify(christmasBrowsePage(listings, parseChristmasBrowseQuery({}), TODAY));
   ok(!/evidence_quote|coord_source|other_sources/.test(json), "the browse JSON sends only card fields, never the research working notes");
-  ok(/browse=\{/.test(read("app/christmas-in-florida/page.js")) && /<ChristmasBrowse /.test(read("app/christmas-in-florida/page.js")) && /\{browse \? /.test(read("app/components/SeasonalSearchHub.js")), "the hub page server renders the browse (static)");
+  const hubPage = read("app/christmas-in-florida/page.js");
+  const ticketShell = read("app/components/ChristmasTickets.js");
+  ok(/<ChristmasTickets\b[\s\S]*?\bbrowse=\{<>[\s\S]*?<ChristmasBrowse\b/.test(hubPage)
+    && /data-ticket-grid="">\{browse\}<\/div>/.test(ticketShell), "the hub passes server-rendered browse into the ticket shell (static)");
   ok(/"@type": "ItemList"/.test(read("app/christmas-in-florida/page.js")), "the browse carries an ItemList of events (static)");
+}
+
+// Planner candidates must be neutral before cutting the first page.
+{
+  const today = "2026-12-02";
+  const date = "2026-12-05";
+  const q = "Tampa planner fixture lights";
+  const browse = parseChristmasBrowseQuery({ q, date });
+  const planner = { ...browse, rank: "planner" };
+  const rows = Array.from({ length: 25 }, (_, index) => {
+    const number = String(index + 1).padStart(2, "0");
+    return {
+      event_id: `planner-fixture-lights-${number}`,
+      event_name: `${q} ${number}`,
+      card_hook: "A verified holiday light display.",
+      city: "Tampa", state: "FL", lat: 27.95, lng: -82.46,
+      start_date: date, end_date: date, christmas_rail: "lights",
+      event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+      is_free: false, price_min: 20,
+      official_event_url: "https://events.example.org/lights",
+      official_ticket_url: "https://events.example.org/lights/tickets",
+    };
+  });
+  const firstId = rows[0].event_id;
+  const lastId = rows.at(-1).event_id;
+  const ticketmaster = "https://www.ticketmaster.com/event/123";
+  const withCheckout = (id, url) => rows.map((row) => row.event_id === id ? { ...row, official_ticket_url: url } : row);
+  const page = (fixtures, query) => christmasBrowsePage(christmasBrowseListings(fixtures, today), query, today);
+  const ids = (result) => result.cards.map((card) => card.id).join(",");
+  const expected = rows.slice(0, 24).map((row) => row.event_id).join(",");
+
+  const partnerFirst = withCheckout(firstId, ticketmaster);
+  const partnerLast = withCheckout(lastId, ticketmaster);
+  const publicFirst = page(partnerFirst, browse);
+  const publicLast = page(partnerLast, browse);
+  ok(publicFirst.total === 25 && publicFirst.cards.length === 24 && publicFirst.hasMore,
+    "the planner checkout fixture has 25 eligible same-city events across two browse pages");
+  ok(publicFirst.cards[0]?.id === firstId && publicLast.cards[0]?.id === lastId && ids(publicFirst) !== ids(publicLast),
+    "the dedicated Christmas browse still moves the event with a partner checkout onto the first page");
+  ok(ids(page(partnerFirst, planner)) === expected && ids(page(partnerLast, planner)) === expected,
+    "swapping organizer and partner checkout URLs leaves the planner page membership and order unchanged");
+  ok(ids(page(withCheckout(firstId, ""), planner)) === expected,
+    "an event without a checkout URL keeps its editorial position in the planner");
+
+  let reads = 0;
+  const fetchRows = async () => { reads += 1; return partnerLast; };
+  const cacheOptions = { fetchPlaces: async () => [], fetchTours: async () => [], now: Date.parse(`${today}T17:00:00Z`) };
+  const publicRead = await christmasBrowseCached(browse, today, fetchRows, cacheOptions);
+  const plannerRead = await christmasBrowseCached(planner, today, fetchRows, cacheOptions);
+  const warmPublic = await christmasBrowseCached(browse, today, fetchRows, cacheOptions);
+  const warmPlanner = await christmasBrowseCached(planner, today, fetchRows, cacheOptions);
+  ok(reads === 1 && publicRead.cached !== true && plannerRead.cached !== true && warmPublic.cached === true && warmPlanner.cached === true
+    && ids(publicRead.page) === ids(publicLast) && ids(warmPublic.page) === ids(publicLast)
+    && ids(plannerRead.page) === expected && ids(warmPlanner.page) === expected,
+    "alternating dedicated and planner reads share the listings but keep independent warm pages");
 }
 
 // The detail and collection share the same verified admission, without
@@ -294,10 +368,11 @@ function CITIES() {
 
 // ── 8. The published spectator location corrections ─────────────────────────
 {
-  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 6
+  ok(Object.keys(CHRISTMAS_RESEARCH_CORRECTIONS).length === 8
+    && CHRISTMAS_RESEARCH_CORRECTIONS["kissimmee-festival-of-lights-parade-2026"].place === "Kissimmee City Hall"
     && CHRISTMAS_RESEARCH_CORRECTIONS["winterfest-boat-parade-2026"].viewing === "Ticketed viewing"
     && CHRISTMAS_RESEARCH_CORRECTIONS["deck-the-chairs-2026"].address === "75 1st Street North, Jacksonville Beach, FL 32250",
-  "six published corrections including Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
+  "eight published corrections including the two city parade sites, Winterfest’s ticketed viewing area and the Deck the Chairs visitor address");
   const deckTheChairs = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === "deck-the-chairs-2026");
   ok(deckTheChairs?.start_date === "2026-11-27" && deckTheChairs?.end_date === "2027-01-01", "Deck the Chairs starts November 27 after the organizer’s announced date change");
   for (const [rid, fix] of Object.entries(CHRISTMAS_RESEARCH_CORRECTIONS)) {

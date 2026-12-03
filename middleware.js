@@ -63,6 +63,8 @@ export const config = {
     "/api/group-plans/:path*",
     // Friend votes on a shared Christmas plan (anonymous voter token, service role write): same-origin + per-IP rate limit.
     "/api/christmas/plan-votes",
+    // Same for a shared New Year's Eve plan (same table, same limit).
+    "/api/new-years/plan-votes",
     // Weekly email signup (2026-11-27): a plain same-origin form post that
     // stores one address (sends nothing). Same-origin + a tight per-IP limit.
     "/api/newsletter/subscribe",
@@ -319,6 +321,7 @@ export function middleware(req) {
   // Apple pin budget: its own 10/min per-IP window (lib/apiGuard.APPLE_BUDGET_RL).
   const routeLimit = path === "/api/maps/apple-budget" ? APPLE_BUDGET_RL
     : path === "/api/christmas/plan-votes" ? PLAN_VOTES_RL
+    : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
     : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();

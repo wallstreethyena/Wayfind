@@ -23,7 +23,7 @@ const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$
 const read = (f) => readFileSync(path.join(REPO, f), "utf8");
 
 const { classifySantaMessage, reserveVenue } = await import("../lib/santaIntent.js");
-const { normalizeGenericTypos, parseReserveIntent } = await import("../lib/guestReserveIntent.js");
+const { isReserveDelegation, normalizeGenericTypos, parseReserveIntent } = await import("../lib/guestReserveIntent.js");
 const { siteTodayStr } = await import("../lib/siteTime.js");
 const { addDays } = await import("../lib/reserveFormat.js");
 const today = siteTodayStr();
@@ -47,6 +47,15 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
   ok(r5.kind === "reserve" && r5.details.again === true && r5.details.venue === "", `"Book it again next Friday" -> reserve, again, no invented venue (got ${JSON.stringify(r5)})`);
   const r6 = c("Can u book me a redtaurant?");
   ok(r6.kind === "reserve" && r6.details.venue === "", `the owner's own "Can u book me a redtaurant?" -> reserve with no venue (got ${JSON.stringify(r6)})`);
+  const near = c("Book me a table for four tomorrow at 7 in Tampa");
+  ok(near.kind === "reserve" && !near.details.venue && near.details.partySize === 4 && near.details.time === "19:00" && near.details.date === addDays(today, 1),
+    "a party and city on a table request do not name a restaurant");
+  ok(c("Book a table for four at Ulele tomorrow at 7").details.venue === "Ulele", "the venue can follow the party size");
+  ok(c("Book me a table in Tampa").kind === "reserve" && !reserveVenue("Book me a table in Tampa"), "a city on a generic request stays a search area");
+  for (const reply of ["u pick", "i sai du pick"]) {
+    ok(isReserveDelegation(reply) && c(reply, { reserveActive: true }).kind === "reserve" && c(reply).kind === "none", `“${reply}” delegates a live dining choice without starting a booking in an unrelated conversation`);
+  }
+  ok(!isReserveDelegation("you picked a place last night") && !isReserveDelegation("you pick the time"), "delegation preserves distinct time requests and past-tense statements");
   for (const neg of ["bookstore near me", "I read a book", "don't book anything", "dont book anything yet", "We already have a reservation at Bern's", "our table is already booked", "The book was great"]) {
     ok(c(neg).kind === "none", `negative control stays out of booking: "${neg}" (got ${c(neg).kind})`);
   }
@@ -170,13 +179,15 @@ const c = (m, extra = {}) => classifySantaMessage(m, { today, ...extra });
 // ── 4. Wiring of the one thread ─────────────────────────────────────────────
 {
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
-  ok(/const routed = classifySantaMessage\(text,/.test(sheet) && /routed\.kind === "reserve" \|\| \(routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks"\)[\s\S]{0,80}routeToReserve\(text, routed, \{ showUser: true \}\)/.test(sheet),
+  ok(/const routed = classifySantaMessage\(text,/.test(sheet) &&
+    /const findTablesRequest = routed\.kind === "find_food" && readAsk\(routed\.text \|\| text\)\.kind !== "picks";/.test(sheet) &&
+    /routed\.kind === "reserve" \|\| findTablesRequest[\s\S]{0,100}routeToReserve\(text, routed, \{ showUser: true, voice: effVoice \}\)/.test(sheet),
     "every typed turn goes through the one reader; tables go to Reserve before the planner, and a request for restaurant picks gets exactly the picks asked for (owner 2026-11-28)");
   ok(/data\.mode === "reserve"[\s\S]{0,200}routeToReserve\(/.test(sheet), "a server-side \"reserve\" answer joins the same booking");
   ok(/<ReserveConcierge[\s\S]{0,120}\bthread\b[\s\S]{0,120}controlRef=\{conciergeRef\}[\s\S]{0,80}onSnapshot=\{onReserveSnapshot\}/.test(sheet), "the existing concierge is mounted in thread mode, once");
   ok(sheet.indexOf("{reserveSeed && (") > -1 && sheet.indexOf("{reserveSeed && (") < sheet.indexOf("{open && ("), "the booking state stays mounted while the sheet is closed (sign in, back)");
-  ok(/conciergeRef\.current\.send\(clean\)/.test(sheet) && /conciergeRef\.current\.choose\(pick\)/.test(sheet), "later turns and picked restaurants continue the same booking, no second request chain");
-  ok(/<ReservePicks[\s\S]{0,140}onPick=\{pickRestaurant\}/.test(sheet), "picks stay in the thread (no separate Reserve sheet)");
+  ok(/conciergeRef\.current\.send\(initialMessage\)/.test(sheet) && /conciergeRef\.current\.choose\(pick, intent\)/.test(sheet), "later turns and picked restaurants continue the same booking with the held details");
+  ok(/<ReservePicks\s[^>]*onPick=\{\(pick\) => pickRestaurant\(pick,/.test(sheet), "picks stay in the thread (no separate Reserve sheet)");
   ok(/if \(reserveSnapRef\.current\.busy\) return;/.test(sheet), "no new turn while a booking request is in flight");
   ok(/resolveOrganizeTrip\(snap,/.test(sheet) && /role: "tripchoice"/.test(sheet) && /noSavedStops/.test(sheet), "organize finds the trip, asks when several, and answers empty honestly");
   ok(/data-wf-organize-apply="1"/.test(sheet) && /applyOrganize\(idx, true\)/.test(sheet), "the organized days are shown first and applied only by a tap");

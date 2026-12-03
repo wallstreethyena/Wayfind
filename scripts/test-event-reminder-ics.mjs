@@ -56,7 +56,7 @@ const real = (id) => [...FALL, ...XMAS].find((r) => r.event_id === id);
 
 // One case = a stored row, a night and a reminder, plus what must come out.
 const stress = { slug: "stress-test-2026", event_id: "stress-test-2026", event_name: "Lights, Camera; Action \\ \"Quotes\" and a very long event name that must fold across several content lines ☃ \u{1F384} café 中文", start_date: "2026-11-21", end_date: "2026-11-21", start_time: "19:00:00", end_time: "21:00:00", venue: "The Hall, Annex; Room \\ 5", city: "St. Petersburg", state: "FL", address: "100 Central Ave, Suite 2", county: "Pinellas", lat: 27.77, lng: -82.64, card_hook: "Line one, with commas; semicolons \\ backslashes\nand a second line ☃ that is long enough to need folding on its own, definitely past 75 octets.", event_status: "scheduled" };
-const dstCt = { ...real("pensacola-beach-fireworks-cruise-2026"), start_date: "2026-11-01", end_date: "2026-11-01", start_time: "18:00:00", end_time: "21:00:00", event_id: "ct-dst-test", slug: "ct-dst-test" };
+const dstCt = { ...real("panama-city-boat-parade-of-lights-2026"), start_date: "2026-11-01", end_date: "2026-11-01", start_time: "18:00:00", end_time: "21:00:00", event_id: "ct-dst-test", slug: "ct-dst-test" };
 const CASES = [
   { id: "fall-eve", row: real("fruitville-grove-pumpkin-2026"), night: "2026-10-17", remind: "eve", alarm: ["2026-10-16", "18:00"] },
   { id: "fall-oct31-2h", row: real("fruitville-grove-pumpkin-2026"), night: "2026-10-31", remind: "2h", alarm: ["2026-10-31", "08:00"] },
@@ -65,7 +65,7 @@ const CASES = [
   { id: "christmas-eve", row: real("sunset-walk-holiday-nights-2026"), night: "2026-12-03", remind: "eve", alarm: ["2026-12-02", "18:00"] },
   { id: "christmas-ticket-2h", row: real("jollywood-nights-2026"), night: "2026-12-05", remind: "2h", alarm: ["2026-12-05", "17:30"], ticket: true },
   { id: "jan2027-overnight", row: real("jollywood-nights-2026"), night: "2027-01-05", remind: "2h", alarm: ["2027-01-05", "17:30"], ticket: true },
-  { id: "panhandle-2h", row: real("pensacola-beach-fireworks-cruise-2026"), night: "2026-12-04", remind: "2h", alarm: ["2026-12-04", "16:30"] },
+  { id: "panhandle-2h", row: real("panama-city-boat-parade-of-lights-2026"), night: "2026-12-12", remind: "2h", alarm: ["2026-12-12", "15:30"] },
   { id: "panhandle-dst-2h", row: dstCt, night: "2026-11-01", remind: "2h", alarm: ["2026-11-01", "16:00"] },
   { id: "panhandle-1w-cdt", row: dstCt, night: "2026-11-01", remind: "1w", alarm: ["2026-10-25", "09:00"] },
   { id: "stress", row: stress, night: "2026-11-21", remind: "eve", alarm: ["2026-11-20", "18:00"] },

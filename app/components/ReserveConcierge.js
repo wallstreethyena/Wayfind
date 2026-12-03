@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { C } from "./kit";
 import { mainBtn, quietBtn, linkBtn, field, label, chip, errStyle, keepVisible, Bubble } from "./reserveUi.js";
 import ReservePicks from "./ReservePicks.js";
+import { ReserveProfileView } from "./ReserveProfile.js";
 import {
   RESERVE_LIMITS, conciergeTurn, bookTable, confirmPhoneRequest, getPhoneRequest, cancelBooking, saveProfile, profileBody, cleanPhoneInput, newIdempotencyKey,
   addToItinerary, directionsUrl, addHandoff, downloadIcs, timeLabel, dateLabel, weekdayLabel,
@@ -18,6 +19,7 @@ import {
   openLiveBrowser, closeLiveBrowser,
 } from "../../lib/reserveClientApi.js";
 import { consentParagraph } from "../../lib/bookingAgent/copy.js";
+import { isTerminal } from "../../lib/bookingAgent/stateMachine.js";
 import { trackReserve, savePendingReserve, clearPendingReserve } from "../../lib/reserveOpen.js";
 import { phoneGuestLine } from "../../lib/reservePhone/copy.js";
 
@@ -43,13 +45,6 @@ export function RouteCard({ card }) {
 
 function greeting(name) {
   return name ? "What day and time for " + name + ", and how many people?" : "Which restaurant, what day and time, and how many people?";
-}
-
-// The site's own sign in sheet lives in the home shell: a visitor opens it with the header .wf-signin-button.
-function openSignIn() {
-  const door = safe(() => document.querySelector(".wf-signin-button"));
-  if (!door) return false;
-  try { door.click(); return true; } catch (e) { return false; }
 }
 
 function Note({ children }) { return <div style={{ fontSize: 12.5, color: C.muted, marginTop: 6, overflowWrap: "anywhere" }}>{children}</div>; }
@@ -165,10 +160,12 @@ function ProfileCard({ busy, error, onSubmit }) {
   );
 }
 
-function SigninCard({ onSignedIn, place }) {
-  const [state, setState] = useState("idle"); // idle | waiting | nodoor
+function SigninCard({ onSignedIn, place, prefill }) {
+  const [waiting, setWaiting] = useState(false);
+  const door = safe(() => document.querySelector(".wf-signin-button"));
+  const remember = () => savePendingReserve(place, prefill);
   useEffect(() => {
-    if (state !== "waiting") return undefined;
+    if (!waiting) return undefined;
     let sub = null; let dead = false;
     import("../../lib/supabase").then((m) => {
       if (dead || !m.supabase) return;
@@ -176,12 +173,13 @@ function SigninCard({ onSignedIn, place }) {
       sub = res && res.data && res.data.subscription;
     }).catch(() => {});
     return () => { dead = true; safe(() => sub && sub.unsubscribe()); };
-  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div data-reserve-card="signin" style={{ margin: "0 0 10px" }}>
-      <button type="button" style={mainBtn} onClick={() => { savePendingReserve(place); safe(() => window.dispatchEvent(new CustomEvent("wf:reserve-signin"))); setState(openSignIn() ? "waiting" : "nodoor"); }}>Sign in to book</button>
-      {state === "nodoor" ? <a href="/" style={{ ...linkBtn, marginTop: 8 }}>Open Wayfind to sign in</a> : null}
-      {state === "waiting" ? <Note>I'll pick up right where we left off.</Note> : null}
+      {door ? (
+        <button type="button" style={mainBtn} onClick={() => { remember(); setWaiting(true); window.dispatchEvent(new CustomEvent("wf:reserve-signin")); door.click(); }}>Sign in to book</button>
+      ) : <a href="/favorites" style={linkBtn} onClick={remember}>Sign in to book</a>}
+      {waiting ? <Note>I'll pick up right where we left off.</Note> : null}
     </div>
   );
 }
@@ -298,9 +296,21 @@ function RequestedCard({ card, place }) {
   );
 }
 
-export function AgentOfferCard({ card, state, place, busy, sms, onStart }) {
+export function AgentOfferCard({ card, state, place, busy, sms, onStart, onRefresh }) {
   const handoff = card.handoff || {};
   const [textMe, setTextMe] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  if (card.setup) {
+    return (
+      <div data-reserve-card="agent_setup" style={box}>
+        <HandoffCard card={handoff} state={state} place={place} />
+        <Note>Want Wayfind to help fill the form? {card.setup === "signin" ? "Sign in to use your Booking Profile." : "Save your first and last name, email and mobile number in your Booking Profile."}</Note>
+        {card.setup === "signin" ? <SigninCard onSignedIn={onRefresh} place={place} prefill={card} /> : editingProfile ? (
+          <ReserveProfileView inline onClose={() => setEditingProfile(false)} onSaved={onRefresh} />
+        ) : <button type="button" style={{ ...quietBtn, marginTop: 8 }} disabled={busy} onClick={() => setEditingProfile(true)}>Edit Booking Profile</button>}
+      </div>
+    );
+  }
   return (
     <div data-reserve-card="agent_offer" data-booking-agent-consent={card.consentVersion || "agent-consent-v1"} style={box}>
       <div style={{ fontSize: 14.5, color: C.light, lineHeight: 1.45 }}>{consentParagraph({ restaurantName: card.restaurantName, date: card.date, time: card.time, party: card.partySize })}</div>
@@ -312,17 +322,16 @@ export function AgentOfferCard({ card, state, place, busy, sms, onStart }) {
       ) : null}
       <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
         <button type="button" data-booking-agent-fill="1" style={{ ...mainBtn, opacity: busy ? 0.7 : 1 }} disabled={busy} onClick={() => onStart(textMe)}>Fill it in for me</button>
-        <a data-booking-agent-self="1" href={handoff.url} target="_blank" rel="noopener noreferrer" style={{ ...quietBtn, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>I'll do it myself</a>
       </div>
-      <div style={{ marginTop: 8 }}><HandoffCard card={handoff} state={state} place={place} /></div>
+      {!busy && <div style={{ marginTop: 8 }}><HandoffCard card={handoff} state={state} place={place} /></div>}
     </div>
   );
 }
 
 export function AgentProgressCard({ card }) {
-  const [view, setView] = useState(null);
-  const [gone, setGone] = useState(false);
-  const [stalled, setStalled] = useState(false);
+  const [view, setView] = useState(card.run || null);
+  const [delayed, setDelayed] = useState(false);
+  const [cancelled, setCancelled] = useState(null);
   const [smsCode, setSmsCode] = useState("");
   const [codeBusy, setCodeBusy] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
@@ -336,20 +345,20 @@ export function AgentProgressCard({ card }) {
       if (dead) return;
       const run = r && r.run;
       if (run) setView(run);
-      const status = run && run.status;
-      const done = status && !["queued", "opening", "selecting_slot", "form_ready", "filling", "review", "submitting", "awaiting_sms_code", "awaiting_user_action"].includes(status);
-      if (done) return;
+      if (isTerminal(run?.status)) return;
       const elapsed = Date.now() - startedAt;
-      if (status !== "awaiting_sms_code" && status !== "awaiting_user_action" && ((status === "queued" || !status) ? elapsed >= 30000 : elapsed >= 95000)) {
-        setStalled(true);
-        return;
-      }
-      timer = setTimeout(tick, 2000);
+      const slow = elapsed >= 30000;
+      setDelayed(slow);
+      timer = setTimeout(tick, slow ? 5000 : 2000);
     };
-    tick();
+    if (!cancelled && !isTerminal(card.run?.status)) tick();
     return () => { dead = true; if (timer) clearTimeout(timer); };
-  }, [card.runId]);
-  const run = view;
+  }, [card.runId, card.run?.status, cancelled]);
+  const run = cancelled || view;
+  const cancel = async () => {
+    const r = await cancelBookingAgent(card.runId);
+    if (r?.ok && r.run) setCancelled(r.run);
+  };
   const sentence = (run && run.sentence) || "Wayfind is filling OpenTable's form for you.";
   if (run && run.status === "confirmed") {
     return (
@@ -359,23 +368,24 @@ export function AgentProgressCard({ card }) {
     );
   }
   if (run && run.status === "unknown_after_submit") {
-    const checkUrl = run.checkUrl || run.handoffUrl || (card.handoff && card.handoff.url) || null;
     return (
       <div data-reserve-card="agent_unknown" style={box}>
         <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{sentence}</div>
-        {checkUrl ? <a href={checkUrl} target="_blank" rel="noopener noreferrer" style={{ ...linkBtn, marginTop: 10 }}>Check on OpenTable</a> : null}
       </div>
     );
   }
-  if (run && (String(run.status).indexOf("handback:") === 0 || run.status === "refused_kill_switch" || run.status === "refused_flag_off")) {
+  if (run?.status === "cancelled_by_user") {
+    return <div data-reserve-card="agent_cancelled" style={box}><div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Wayfind stopped booking help.</div></div>;
+  }
+  if (isTerminal(run?.status)) {
+    const handoffUrl = run.handoffUrl || card.handoff?.url;
     return (
       <div data-reserve-card="agent_handback" style={box}>
         <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{sentence}</div>
-        {run.handoffUrl ? <a href={run.handoffUrl} target="_blank" rel="noopener noreferrer" style={{ ...linkBtn, marginTop: 10 }}>Finish on OpenTable</a> : null}
+        {handoffUrl ? <a href={handoffUrl} target="_blank" rel="noopener noreferrer" style={{ ...linkBtn, marginTop: 10 }}>Finish on OpenTable</a> : null}
       </div>
     );
   }
-  if (gone) return <div data-reserve-card="agent_cancelled" style={box}><div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Cancelled. Nothing was submitted to OpenTable.</div></div>;
   if (run && run.status === "awaiting_user_action" && run.liveViewUrl) {
     return (
       <div data-reserve-card="agent_live_view" style={box}>
@@ -389,7 +399,7 @@ export function AgentProgressCard({ card }) {
             style={{ width: "100%", height: "100%", border: 0, display: "block" }}
           />
         </div>
-        {run.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 10 }} onClick={async () => { const r = await cancelBookingAgent(card.runId); if (r && r.ok) setGone(true); }}>Cancel</button> : null}
+        {run.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 10 }} onClick={cancel}>Cancel</button> : null}
       </div>
     );
   }
@@ -415,24 +425,14 @@ export function AgentProgressCard({ card }) {
             <button type="submit" data-booking-agent-sms-submit="1" style={{ ...mainBtn, opacity: codeBusy ? 0.7 : 1 }} disabled={codeBusy}>Submit code</button>
           </div>
         )}
-        {run.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 8 }} onClick={async () => { const r = await cancelBookingAgent(card.runId); if (r && r.ok) setGone(true); }}>Cancel</button> : null}
+        {run.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 8 }} onClick={cancel}>Cancel</button> : null}
       </form>
-    );
-  }
-  if (stalled) {
-    const fallbackUrl = (run && run.handoffUrl) || (card.handoff && card.handoff.url) || null;
-    return (
-      <div data-reserve-card="agent_stalled" style={box}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.4 }}>Booking help is taking longer than expected. You can cancel here or finish on OpenTable.</div>
-        {fallbackUrl ? <a href={fallbackUrl} target="_blank" rel="noopener noreferrer" style={{ ...linkBtn, marginTop: 10 }}>Finish on OpenTable</a> : null}
-        {(!run || run.cancellable) ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 8 }} onClick={async () => { const r = await cancelBookingAgent(card.runId); if (r && r.ok) setGone(true); }}>Cancel</button> : null}
-      </div>
     );
   }
   return (
     <div data-reserve-card="agent_progress" style={box}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{sentence}</div>
-      {run && run.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 10 }} onClick={async () => { const r = await cancelBookingAgent(card.runId); if (r && r.ok) setGone(true); }}>Cancel</button> : null}
+      <div role="status" style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.4 }}>{delayed ? "Booking help is taking longer than expected. We'll keep checking here." : sentence}</div>
+      {run?.cancellable ? <button type="button" data-booking-agent-cancel="1" style={{ ...quietBtn, marginTop: 10 }} onClick={cancel}>Cancel</button> : null}
     </div>
   );
 }
@@ -451,6 +451,7 @@ export function LiveBrowserCard({ card }) {
   }, []);
   const summary = [card.date ? exactDay(card.date) : "", card.time ? timeLabel(card.time) : "", card.partySize ? partyWord(card.partySize) : ""].filter(Boolean).join(" · ");
   const via = card.provider && card.provider !== "website" ? card.provider : "restaurant site";
+  const directUrl = typeof card.targetUrl === "string" && card.targetUrl.startsWith("https://") ? card.targetUrl : null;
   const launch = async () => {
     if (pendingOpen.current || sessionRef.current) return;
     const attempt = {};
@@ -468,7 +469,7 @@ export function LiveBrowserCard({ card }) {
       setSession({ id: r.sessionId, liveViewUrl: r.liveViewUrl });
       return;
     }
-    setError((r && r.message) || "The booking page didn't open. Try again here.");
+    setError((r && r.message) || "The booking page didn't open inside Wayfind.");
   };
   const close = async () => {
     const sid = sessionRef.current || (session && session.id);
@@ -502,6 +503,7 @@ export function LiveBrowserCard({ card }) {
       {error ? <div role="alert" style={errStyle}>{error}</div> : null}
       <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
         <button type="button" data-live-browser-open="1" style={{ ...mainBtn, opacity: opening ? 0.7 : 1 }} disabled={opening} onClick={launch}>{opening ? "Opening live browser..." : `Book on ${via} right here`}</button>
+        {error && directUrl ? <a href={directUrl} target="_blank" rel="noopener noreferrer" style={linkBtn}>Open the booking page</a> : null}
       </div>
     </div>
   );
@@ -720,10 +722,18 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
     if (!alive.current) return;
     setBusyBoth(false);
     if (r && r.ok && r.run && r.run.id) {
-      push({ card: { type: "agent_progress", runId: r.run.id, handoff: card.handoff } });
+      push({ card: { type: "agent_progress", runId: r.run.id, run: r.run, handoff: card.handoff } });
       return;
     }
-    push({ text: (r && r.message) || "We could not start that. You can still open OpenTable yourself.", card: card.handoff || { type: "handoff", url: "/api/reserve/go", label: "Open on OpenTable" } });
+    if (r?.status === 401 || r?.error === "PROFILE_INCOMPLETE") {
+      push({ text: r.message, card: { ...card, setup: r.status === 401 ? "signin" : "profile" } });
+      return;
+    }
+    if (!r || r.status === 0 || r.error === "BAD_RESPONSE" || r.status >= 500) {
+      push({ text: "We couldn't check whether booking help started. Try again to check the same request.", card: { type: "agent_retry", offer: card, textMe } });
+      return;
+    }
+    push({ text: r.message || "We could not start booking help. You can still open OpenTable yourself.", card: card.handoff });
   }, [push]);
 
   const choose = (r) => {
@@ -742,11 +752,15 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
   };
 
   // A pick tapped in the chat (or offered by the chat): the same path as a tapped alternative.
-  const choosePick = (p) => {
+  const choosePick = (p, prefill) => {
     if (!p || !p.placeId || busyRef.current) return;
-    convo.current.push({ role: "user", content: p.name || "" });
+    const content = [p.name, prefill?.datePhrase].filter(Boolean).join(" ");
+    convo.current.push({ role: "user", content });
     pid.current = p.placeId;
-    srv.current = Object.assign({}, srv.current, { placeId: p.placeId, restaurantName: p.name, lane: undefined, time: srv.current.time || null });
+    const details = prefill
+      ? { date: prefill.date || null, time: prefill.time || null, partySize: prefill.partySize || null }
+      : { time: srv.current.time || null };
+    srv.current = { ...srv.current, ...details, placeId: p.placeId, restaurantName: p.name, lane: undefined };
     place.current = { id: p.placeId, name: p.name };
     if (!thread) push({ role: "user", text: p.name });
     runTurn();
@@ -766,7 +780,8 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
       case "phone_request": return <PhoneRequestCard card={c} name={srv.current.restaurantName || (pl && pl.name)} busy={busy} onConfirm={() => confirmPhone({ date: c.date, time: c.time, partySize: c.partySize })} />;
       case "phone_outcome": return <PhoneOutcomeCard card={c} />;
       case "handoff": return <HandoffCard card={c} state={srv.current} place={pl} />;
-      case "agent_offer": return <AgentOfferCard card={c} state={srv.current} place={pl} busy={busy} sms={sms} onStart={(textMe) => startAgent(c, textMe)} />;
+      case "agent_offer": return <AgentOfferCard card={c} state={srv.current} place={pl} busy={busy} sms={sms} onStart={(textMe) => startAgent(c, textMe)} onRefresh={runTurn} />;
+      case "agent_retry": return <button type="button" style={quietBtn} disabled={busy} onClick={() => startAgent(c.offer, c.textMe)}>Check booking request</button>;
       case "agent_progress": return <AgentProgressCard card={c} />;
       case "live_browser": return <LiveBrowserCard card={c} />;
       case "profile": return <ProfileCard busy={busy} error={cardError} onSubmit={submitProfile} />;

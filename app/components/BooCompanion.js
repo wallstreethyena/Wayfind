@@ -1646,7 +1646,13 @@ export default function BooCompanion() {
     // The legacy Santa sheet is never shown again; Boo (October) keeps his own sheet.
     if (santaNow()) {
       track("boo_companion_open", { source: src || "tap", path: pathRef.current, to: "santa_thread" });
-      openWayfindPlanner({ surface: "santa_" + String(src || "tap").replace(/[^a-z0-9_-]/gi, "").slice(0, 24), voice: "santa", pathname: pathRef.current, ...(prompt ? { prompt: String(prompt).slice(0, 300) } : {}) });
+      openWayfindPlanner({
+        surface: "santa_" + String(src || "tap").replace(/[^a-z0-9_-]/gi, "").slice(0, 24),
+        voice: "santa",
+        pathname: pathRef.current,
+        ...(src === "dock-hear" ? { focus: "santa-audio" } : {}),
+        ...(prompt ? { prompt: String(prompt).slice(0, 300) } : {}),
+      });
       return;
     }
     if (zapT.current.length) { stopZap(); setZap(null); setAntic(null); }
@@ -1671,8 +1677,8 @@ export default function BooCompanion() {
     setPose("idle");
     setOpen(false);
     setMsgs((m) => (m.some((x) => x.fresh) ? m.map((x) => (x.fresh ? { ...x, fresh: false } : x)) : m));
-    // Focus goes back to whatever opened the chat: his tap target, or Santa's dock avatar.
-    try { const back = hitRef.current || document.querySelector(".wf-sd-av"); if (back) back.focus({ preventScroll: true }); } catch { /* ignore */ }
+    // Focus goes back to the companion's chat launcher.
+    try { const back = hitRef.current || document.querySelector(".wf-sd-chat"); if (back) back.focus({ preventScroll: true }); } catch { /* ignore */ }
   }, []);
   closeSheetRef.current = closeSheet;
 

@@ -240,5 +240,72 @@ const libSrc = strip(readFileSync(new URL("../lib/osmRegional.js", import.meta.u
 const sbCalls = (libSrc.match(/fetchImpl\(`\$\{sb\.url\}/g) || []).length;
 const boundedCalls = (libSrc.match(/fetchImpl\(`\$\{sb\.url\}[^\n]*?(bounded\(|signal: ctrl\.signal)/g) || []).length;
 ok(sbCalls >= 5 && boundedCalls === sbCalls, `every Supabase call is time-bounded (${boundedCalls}/${sbCalls})`);
+ok(/deadlineMs: 38000, perAttemptMs: 18000/.test(cw), "the briefing warm stays on its 38s box inside the 60s function");
 
-console.log(`test-osm-regional: OK — ${pass} assertions (simulated Overpass + Supabase; persistence across invocations, failure kinds, breaker, lease, time box, rotation, briefing reconciliation, protected access)`);
+// 10. Per-region budget: one timeout cannot starve the other regions, and
+//     the dedicated parks cron is scheduled before the briefing with a box
+//     that can actually finish a 20–30 km query.
+{
+  const short = M.regionAttemptPlan(38000, M.REGIONS.length, 18000);
+  ok(short.mode === "greedy" && short.maxHosts === 1 && short.regionBudgetMs === 18000, "a 38s box shared by every region allows one host attempt, not two");
+  const long = M.regionAttemptPlan(M.OSM_PARKS_DEADLINE_MS, M.REGIONS.length, M.OSM_PARKS_PER_ATTEMPT_MS);
+  ok(long.mode === "fair" && long.maxHosts === M.OSM_HOSTS.length && long.regionBudgetMs >= M.OSM_PARKS_PER_ATTEMPT_MS, "the parks-cron budget gives every due region a full attempt, and a fast failure can still fail over");
+  const tiny = M.regionAttemptPlan(8000, 4, 18000);
+  ok(tiny.mode === "time_box" && tiny.maxHosts === 0, "less than one useful attempt left starts nothing");
+  const serverS = Math.max(5, Math.floor(M.OSM_PARKS_PER_ATTEMPT_MS / 1000) - 2);
+  ok(serverS >= 30, `the parks attempt tells Overpass to run at least 30s (briefing box was 16s); got ${serverS}s`);
+  ok(M.OSM_PARKS_MAX_DURATION_S * 1000 - M.OSM_PARKS_DEADLINE_MS >= 60000, "the parks warm leaves at least 60s under maxDuration for lease release and the pulse");
+  ok(M.REGIONS.length * M.OSM_PARKS_PER_ATTEMPT_MS <= M.OSM_PARKS_DEADLINE_MS, "one full attempt per region fits in the parks deadline");
+
+  const starved = makeStore();
+  const { f: slowAll } = makeFetch(starved, async () => ({ status: 200, body: overpassBody(3), ms: 50000 }));
+  const timed = await M.warmRegions(SB, { fetchImpl: slowAll, now, deadlineMs: M.OSM_PARKS_DEADLINE_MS, perAttemptMs: M.OSM_PARKS_PER_ATTEMPT_MS });
+  const timedSlugs = timed.attempts.map((a) => a.region);
+  const timedCounts = {};
+  for (const slug of timedSlugs) timedCounts[slug] = (timedCounts[slug] || 0) + 1;
+  const doubled = Object.entries(timedCounts).filter(([, n]) => n > 1);
+  ok(timed.deferred === 0 && timed.unavailable === timed.total && timed.total === M.REGIONS.length && Object.keys(timedCounts).length === timed.total, "a full timeout still reaches every region");
+  ok(timed.attempts.every((a) => a.kind === "timeout") && doubled.length <= 1 && (doubled.length === 0 || doubled[0][0] === timedSlugs[timedSlugs.length - 1]), "a second host runs only for a region with no peer still due; earlier timeouts stay inside their own share");
+
+  const briefStore = makeStore();
+  const { f: briefSlow } = makeFetch(briefStore, async () => ({ status: 200, body: overpassBody(3), ms: 25000 }));
+  const brief = await M.warmRegions(SB, { fetchImpl: briefSlow, now, deadlineMs: 38000, perAttemptMs: 18000 });
+  const briefSlugs = [...new Set(brief.attempts.map((a) => a.region))];
+  ok(brief.attempts.length === 2 && briefSlugs.length === 2 && brief.deferred === brief.total - 2 && brief.unavailable === 2, "inside the 38s briefing box a timeout spends one host, then the next region — not both hosts on the first");
+
+  let failoverCalls = 0;
+  const failoverStore = makeStore();
+  const { f: failover } = makeFetch(failoverStore, async () => {
+    failoverCalls++;
+    if (failoverCalls === 1) return { status: 502, body: "", ms: 400 };
+    return { status: 200, body: overpassBody(3), ms: 2000 };
+  });
+  const failedOver = await M.warmRegions(SB, { fetchImpl: failover, now, deadlineMs: M.OSM_PARKS_DEADLINE_MS, perAttemptMs: M.OSM_PARKS_PER_ATTEMPT_MS, only: ["sarasota"] });
+  ok(failedOver.refreshed === 1 && failedOver.attempts.length === 2 && failedOver.attempts[0].kind === "http_502" && failedOver.attempts[1].kind === "ok" && failedOver.attempts[1].region === "sarasota", "a fast host failure fails over to the second host when the region's share still holds a full attempt");
+
+  const doneStore = makeStore();
+  const { f: fast } = makeFetch(doneStore, async () => ({ status: 200, body: overpassBody(4), ms: 3000 }));
+  const done = await M.warmRegions(SB, { fetchImpl: fast, now, deadlineMs: M.OSM_PARKS_DEADLINE_MS, perAttemptMs: M.OSM_PARKS_PER_ATTEMPT_MS });
+  ok(done.refreshed === done.total && done.deferred === 0 && done.total === 6, "when Overpass answers, the parks budget refreshes all 6 regions");
+  for (const rr of [timed, brief, failedOver, done]) ok(["refreshed", "cached", "stale", "unavailable", "deferred"].reduce((t, k) => t + rr[k], 0) === rr.total, "fairness runs still put every region in exactly one status");
+}
+
+const parksRoute = strip(readFileSync(new URL("../app/api/cron/osm-parks/route.js", import.meta.url), "utf8"));
+const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+const parksCron = (vercel.crons || []).filter((c) => String(c.path || "").split("?")[0] === "/api/cron/osm-parks");
+const briefingCron = (vercel.crons || []).find((c) => c.path === "/api/cron");
+ok(parksCron.length === 1 && parksCron[0].schedule === "20 10 * * *", "vercel.json schedules /api/cron/osm-parks once, daily at 10:20 UTC");
+ok(briefingCron && briefingCron.schedule === "0 11 * * *", "the owner briefing stays at 11:00 UTC, after the parks refresh");
+{
+  const [pMin, pHour] = parksCron[0].schedule.split(" ").map((x) => Number(x));
+  const [bMin, bHour] = briefingCron.schedule.split(" ").map((x) => Number(x));
+  ok(pHour < bHour || (pHour === bHour && pMin < bMin), "the parks cron is earlier in the UTC day than the briefing");
+}
+ok(/export const maxDuration = 300/.test(parksRoute), "the parks cron uses the long-cron maxDuration");
+ok(/OSM_PARKS_DEADLINE_MS/.test(parksRoute) && /OSM_PARKS_PER_ATTEMPT_MS/.test(parksRoute) && /warmRegions\(/.test(parksRoute), "the parks cron warms in-process with the shared budget");
+ok(/if \(!secret\b/.test(parksRoute) && /Bearer/.test(parksRoute) && /status: 401/.test(parksRoute), "the parks cron is fail-closed on CRON_SECRET");
+ok(/recordPulse\(/.test(parksRoute) && /jobCannotRun\(/.test(parksRoute) && /jobFailed\(/.test(parksRoute), "the parks cron pulses, and missing config or a thrown warm is not a 200");
+ok(!/overpass-api|interpreter/.test(parksRoute), "the parks route never builds an Overpass request itself");
+ok(!/ok:\s*false/.test(parksRoute), "the parks route does not return a failure body of its own (jobFail owns the non-2xx)");
+
+console.log(`test-osm-regional: OK — ${pass} assertions (simulated Overpass + Supabase; persistence across invocations, failure kinds, breaker, lease, time box, per-region fairness, parks cron budget, rotation, briefing reconciliation, protected access)`);

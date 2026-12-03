@@ -16,8 +16,9 @@ import { christmasBrowsePins } from "../../../../lib/christmasMap.js";
 import { christmasWeekendGroups } from "../../../../lib/christmasWeekend.js";
 import { attachBrowseTickets, fetchChristmasTicketDeals, withBrowseTicketPhotos } from "../../../../lib/christmasTickets.js";
 
-export async function GET(request) {
+export async function GET(request, context) {
   const query = parseChristmasBrowseQuery(new URL(request.url).searchParams);
+  if (context?.itinerary === true) query.rank = "planner";
   const today = siteTodayStr();
   try {
     const params = new URL(request.url).searchParams;

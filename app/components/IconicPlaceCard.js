@@ -30,6 +30,7 @@ import { directionsHref } from "../../lib/directions.js";
 import { useEffect, useRef, useState } from "react";
 import { hasPlacePhotoRef, ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { usePhotoSrcFilter } from "./photoPolicyContext";
+import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
 import { toHookLine } from "../../lib/editorialHook.js";
 // v8.29 — THE CARD'S OWN HANDS. Save/Like/Dislike used to fall back to
 // <a href="/p/<id>?action=like"> whenever a caller forgot to wire a handler,
@@ -64,10 +65,12 @@ import { topPickAward } from "../../lib/topPickAward";
 import { wayfindAwardFor } from "../../lib/wayfindAwards.js";
 import { AwardSticker, AwardBand, AwardListRank, awardWinnerClass } from "./AwardCardParts";
 import { couponForPlace } from "../../lib/coupons";
+import PlaceCardDefaultAction from "./PlaceCardDefaultAction.js";
 import { normalizePlaceCardHref } from "../../lib/placeCardRoute.js";
 import { useCardTapIntent } from "./useCardTapIntent.js";
 import { trendPulseClass } from "../../lib/trendPulse.js";
 import { storedPlaceHeader } from "../../lib/locationHonesty.js";
+import { cardExperienceFacet, experienceDiscoveryHref, experienceDiscoveryNear } from "../../lib/experienceDiscoveryHref.js";
 import { useCuratedPlace } from "../../lib/curatorPicks.js";
 import { useReserveEntry } from "../../lib/reserveClient.js";
 // The button itself rides inside the lazy partners chunk (see lib/reserveClient.js); the hook hands the card that component.
@@ -318,16 +321,15 @@ const HeartIcon = ({ filled = false }) => (
   </svg>
 );
 
-function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfind", editorialMore = null, aiSummary, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
+function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTier = "wayfind", editorialMore = null, aiSummary, copyResolved = false, badge, rankingNote, onShare, saved, liked, disliked, inTrip, onSave, onItinerary, onLike, onDislike, onOpen, onBadge, cardActionsReadOnly = false, surface = "place_card", eagerMedia = false, mediaPriority = null, memoKey = null,
   // #1188 — the free permanent photo lane's CC credit. Same prop names as
   // RailCard.js; see its JSDoc. Omit for a photo that needs no credit.
   photoAttr = null, photoAttrHref = null,
-  // Stay-card value fix (fix/stay-card-value-copy) — an optional booking CTA
-  // slot rendered INSIDE the card, directly above the Save/Like/Dislike/Share
-  // row. Absent on every surface except EventStayCards, which is the only
-  // caller passing it. A caller that never sets it gets byte-identical output
-  // to before this prop existed.
-  cta = null }) {
+  // Event stays can supply a verified booking action. Event plans can also
+  // supply a detail action for cards without booking and venue-based facts.
+  cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
+  const hasServerCopy = surface === "seo_landing" && (editorial || placeFact || aiSummary);
+  const savedCopy = useSavedPlaceCopy(copyResolved || hasServerCopy ? null : place);
   const scoredPlace = useCuratedPlace(!cardActionsReadOnly ? place : null) || place;
   const userDistance = usePlaceDistance(place);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
@@ -453,6 +455,8 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   const stablePlacePhoto = photoSrcFilter(ownedPlacePhotoSrc(place.place_id || place.id, 640, !!place.photoNoSpend));
   const samePlacePhotoFallback = stablePlacePhoto && stablePlacePhoto !== primaryPhoto ? stablePlacePhoto : "";
   const expTags = experienceTags(place, CARD_CHIP_CAP);
+  const placeWhere = storedPlaceHeader(place);
+  const experienceNear = expTags.length ? experienceDiscoveryNear(place) : "";
   // Resolve the offer in the shared card itself so every IconicPlaceCard
   // surface (browse, map, saved, guides and intent pages) gets the same
   // location-safe deal marker. couponForPlace is identity-first and fails
@@ -469,9 +473,12 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
     utcOffset: place.utcOffset != null ? place.utcOffset : place.utcOffsetMinutes,
   });
   const state = status.open === true ? "Open" : status.open === false ? "Closed" : null;
-  const distance = userDistance == null ? null : formatDistanceMiles(userDistance) + " mi";
+  const distance = distanceLabel !== undefined
+    ? distanceLabel
+    : userDistance == null ? null : formatDistanceMiles(userDistance) + " mi";
   const isCuratorPick = scoredPlace._members?.ownerPick === true;
   const facts = [
+    showRating && Number(place.rating) > 0 ? `${Number(place.rating).toFixed(1)}★` : null,
     place.reviews ? compactCount(place.reviews) + " reviews" : null,
     priceLabel(place.priceLevel ?? place.price_level ?? place.priceNum),
     state,
@@ -509,9 +516,13 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
   // (lib/editorialValidator.js already rejected anything generic, a
   // fragment, or card-data-repeating before this ever reached the client).
   // If NEITHER exists, nothing renders in this slot — no template fallback.
-  const take = toHookLine(editorial, place.name);
-  const validAiSummary = !take && aiSummary && typeof aiSummary === "object" && aiSummary.card_line_1 && aiSummary.card_line_2 ? aiSummary : null;
-  const hasTake = !!(take || validAiSummary);
+  const suppliedTake = matchesSavedSummaryLead(editorial, place.name, savedCopy?.summary) ? "" : toHookLine(editorial, place.name);
+  const storedTake = (!suppliedTake || editorialTier !== "wayfind") && savedCopy?.line;
+  const take = storedTake || suppliedTake;
+  const validAiSummary = !take && (aiSummary?.card_line_1 && aiSummary.card_line_2 ? aiSummary : savedCopy?.summary);
+  const fact = savedCopy?.fact || placeFact;
+  const takeTier = storedTake ? savedCopy.tier : editorialTier;
+  const hasTake = !!(take || validAiSummary || fact);
   const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
   // 2026-10-29: NO ACTION IS A LINK ANY MORE — save included. The old
   // pre-hydration <a href="/p/{id}?action=save"> was followed by crawlers and
@@ -641,7 +652,7 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               <span className="wf-place-card-category">{category}</span>
               <AwardListRank award={award} rank={rank} />
               <a className="wf-place-card-name" href={cardHref} onClick={onOpen ? (e) => { e.preventDefault(); e.stopPropagation(); onOpen(place); } : undefined} style={{ display: "block", color: "#F8F5EE", textDecoration: "none" }}>{place.name}</a>
-              {(() => { const where = storedPlaceHeader(place); return where ? <div className="wf-place-card-where">{where}</div> : null; })()}
+              {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
           </div>
 
@@ -672,20 +683,8 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               in css.js carries the nowrap/scroll/fade treatment. */}
           <div className="wf-place-card-highlights-wrap">
           <div className="wf-place-card-highlights" ref={laneRef}>
-            {/* v6.89 (owner: "I need the cards to look like the cards from the
-                main menu"): real experience-tag chips, computed by
-                experienceTags() above from data this row actually carries —
-                see that function's header comment for exactly what it can and
-                cannot ground. Direct <button> children of
-                .wf-place-card-highlights so they inherit the SAME orange-pill
-                CSS (app/components/css.js) home.js's canonical PlaceCard chips
-                use — no separate styling to drift. stopPropagation matches
-                every other action in this card (Save/Like/Dislike/Share
-                below): the outer <li> navigates to the detail page on click,
-                and a chip tap must not also trigger that. Falls back to the
-                same ?exp=<key> deep link ThingsToDoList/HookDetail already use
-                since this card is portable
-                and cannot assume an in-app navigation handler exists. */}
+            {/* Catalog-backed chips open discovery with the place's city. The
+                older experience handlers still serve keys outside the catalog. */}
             {/* v7.15 (owner, 2026-08-11) removed these — "i told you i don't
                 like the bubbles either".
 
@@ -714,20 +713,17 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               <span className="wf-place-card-deal" title={cardCoupon.title || "Deal available"}>🏷️ Deal</span>
             ) : null}
             {badge || null}
-            {expTags.map((tag) => tag.key === "cuisine" ? (
-              <span key="cuisine">{tag.icon} {tag.label}</span>
-            ) : (
-              <button
-                key={tag.key}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  if (onBadge) onBadge(tag.key, place);
-                  else if (typeof window !== "undefined") window.location.href = "/?exp=" + tag.key;
-                }}
-              >{tag.icon} {tag.label} ›</button>
-            ))}
+            {expTags.map((tag) => {
+              const facet = cardExperienceFacet(tag.key, tag.label);
+              const discoveryHref = facet && experienceDiscoveryHref({ facet, near: experienceNear });
+              if (discoveryHref) return <a key={tag.key} href={discoveryHref} data-experience-chip="" onClick={(e) => e.stopPropagation()}>{tag.icon} {tag.label} ›</a>;
+              if (tag.key === "cuisine") return <span key={tag.key}>{tag.icon} {tag.label}</span>;
+              return <button key={tag.key} type="button" onClick={(e) => {
+                e.stopPropagation();
+                if (onBadge) onBadge(tag.key, place);
+                else window.location.assign("/?exp=" + encodeURIComponent(tag.key));
+              }}>{tag.icon} {tag.label} ›</button>;
+            })}
             {partnerHref ? (
               <a
                 href={partnerHref}
@@ -780,13 +776,13 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
               the flagship reader, but it is not a verdict and does not get to
               look like one. Same slot, same typography, no bar. */}
           {take ? (
-            <div className={"wf-place-card-take" + (editorialTier === "known" ? " is-known-for" : "")}>{take}</div>
+            <div className={"wf-place-card-take" + (takeTier === "known" ? " is-known-for" : "")}>{take}</div>
           ) : validAiSummary ? (
             <div className="wf-place-card-take">
               <div>{validAiSummary.card_line_1}</div>
               <div style={{ marginTop: 2 }}>{validAiSummary.card_line_2}</div>
             </div>
-          ) : null}
+          ) : fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{fact}</div> : null}
           {/* 2026-10-01 — the door to the full read (owner: "place it on the
               card so the user will want to open the card"). Opt-in: only a
               caller whose detail view holds the long editorial passes it, and
@@ -804,7 +800,10 @@ function IconicPlaceCard({ place, rank, href, editorial, editorialTier = "wayfin
           {/* Stay-card / Reserve CTA lives directly above the Save/Like/Dislike/Share
               row. stopPropagation keeps a tap on the CTA from also opening the
               card's detail sheet. */}
-          {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div> : (ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} /> : null)}
+          {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div>
+            : ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} />
+            : !cardActionsReadOnly && <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} label={detailActionLabel || "View place"}
+                onOpen={onOpen ? () => onOpen(place) : undefined} surface={surface} rank={rank} disclosed={!!(partnerHref && partnerRail)} />}
           <div className="wf-place-card-actions wf-sheet-card-actions">
             {/* v8.11 (owner, 2026-08-18): DIRECTIONS IS OFF THE CARD FACE —
                 "remove the directions from the place cards; only when the user

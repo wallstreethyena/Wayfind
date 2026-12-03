@@ -2,6 +2,7 @@ import { EVENT_SERIES_HUBS } from "../lib/eventSeriesHubs.js";
 // v4.16 — sitemap for the indexable SEO layer.
 // lastmod is factual (guide `updated`) or omitted. Request-time `new Date()`
 // made 678 URLs share one churning lastmod and taught crawlers nothing.
+import { localGuideSitemapRows } from "../lib/localGuides.js";
 import { GUIDES } from "../lib/guides";
 import { currentGuides } from "../lib/guideLifecycle";
 import { STANDALONE_GUIDE_INDEX } from "../lib/guideDedicatedRoutes";
@@ -18,7 +19,9 @@ import { LANDING_CITIES as CITY_STATES } from "../lib/landingCities";
 import { trendingCitySlugs } from "../lib/trending";
 import { creatorSlugs } from "../lib/creatorPages";
 import { sponsorSlugs } from "../lib/sponsoredPlaces";
-import { listIndexedIds } from "../lib/placeIndex";
+import { atlasContentUpdated } from "../lib/atlasPlaceAllowlist.js";
+import { excludeInventoryClosedPlaces, listIndexedIds } from "../lib/placeIndex";
+import { placePath } from "../lib/placePaths.js";
 import { floridaEventSitemapRows } from "../lib/curatedEvents";
 import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
@@ -55,12 +58,12 @@ export const dynamic = "force-dynamic";
 // and a plain cached read for the place-id list (a few dozen KB). Freshness
 // is unchanged: data is at most one hour old, as `revalidate` always promised.
 const getSitemapEvents = cachedCuratedEventList("sitemapEvents", ["sitemap-curated-events-v1"]);
-const getSitemapPlaceIds = unstable_cache(() => listIndexedIds(500), ["sitemap-place-ids-v1"], { revalidate: 3600 });
+const getSitemapPlaceIds = unstable_cache(async () => excludeInventoryClosedPlaces(await listIndexedIds(500)), ["sitemap-place-ids-v2"], { revalidate: 3600 });
 
 export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal
   // query variants, or infinite share-state. Durable events live at
-  // /events/{city}/{window}. Durable places live at /places/{id}.
+  // /events/{city}/{window}. Durable places use their canonical /places/ path.
   const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
   const guides = Object.keys(currentGuides(GUIDES)).map((slug) => {
     const updated = GUIDES[slug] && GUIDES[slug].updated;
@@ -98,13 +101,13 @@ export default async function sitemap() {
   // sitemap"). Only upcoming, trusted Florida rows, the same gate the hub and
   // the single-event page apply. A failed read drops the events, never the
   // whole sitemap.
-  // Started now, awaited at the /places assembly below, so a cold (hourly)
-  // regeneration runs the place read concurrently with the events read
-  // instead of serially after it. The noop catch only keeps an early
-  // rejection from surfacing as unhandled before the await; the await
-  // itself still throws exactly as a direct call would.
-  const placeIdsPromise = getSitemapPlaceIds();
-  placeIdsPromise.catch(() => {});
+  // Start both reads together. On a cold inventory outage, keep the other
+  // sitemap sections and withhold uncertain place details for this response.
+  // Catch outside unstable_cache so a recovery can repopulate it immediately.
+  const placeIdsPromise = getSitemapPlaceIds().catch(() => {
+    console.warn("[sitemap] Place inventory unavailable; omitting place details for this response");
+    return [];
+  });
   let events = [];
   let eventRows = [];
   try { events = floridaEventSitemapRows(await getSitemapEvents().then((rows) => (eventRows = rows)), SITE_URL); } catch { events = []; eventRows = []; }
@@ -123,7 +126,12 @@ export default async function sitemap() {
   // it; a slug that IS in GUIDES is already listed and is skipped here.
   const dedicatedGuides = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]).map(({ slug }) => ({ url: `${SITE_URL}/guides/${slug}` }));
   const placeIds = await placeIdsPromise;
-  const places = [`${SITE_URL}/places`, ...placeIds.map((id) => `${SITE_URL}/places/${encodeURIComponent(id)}`)].map((url) => ({ url }));
+  const places = [{ url: `${SITE_URL}/places` }, ...placeIds.map((id) => {
+    const row = { url: SITE_URL + placePath(id) };
+    const updated = atlasContentUpdated(id);
+    if (updated) row.lastModified = updated;
+    return row;
+  })];
   // Seasonal movie pages (/movies/<id>), one per live registry movie, each with Movie JSON-LD.
   const movies = movieSitemapRows(SITE_URL, siteTodayStr());
   const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}` }));
@@ -154,5 +162,5 @@ export default async function sitemap() {
     const [tpl, cg] = await Promise.all([listTemplates(cfg).catch(() => []), listPublishedGuides(cfg, { limit: 48 }).catch(() => [])]);
     community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}`, lastModified: t.generated_at ? new Date(t.generated_at) : undefined })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
   } catch {}
-  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...guides, ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
 }
