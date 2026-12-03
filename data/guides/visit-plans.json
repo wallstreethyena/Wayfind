@@ -2275,6 +2275,18 @@
       {
         "label": "Mote SEA visitor information",
         "url": "https://mote.org/aquarium/"
+      },
+      {
+        "label": "Sarasota Audubon’s Celery Fields map and boardwalk directions",
+        "url": "https://www.sarasotaaudubon.org/online-guide-favorite-local-birding-hotspots"
+      },
+      {
+        "label": "Sarasota Audubon’s volunteer bird naturalist schedule",
+        "url": "https://www.sarasotaaudubon.org/volunteer"
+      },
+      {
+        "label": "Sarasota Audubon’s Southeast Quad restoration and walking paths",
+        "url": "https://www.sarasotaaudubon.org/re-wilding-the-quads"
       }
     ]
   },
