@@ -187,6 +187,12 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const lateReply = recommendReply({ picks: lateRanked.picks, count: 3, subject: "fun", areaLabel: "St. Petersburg", facets: ["datenight"], hoursFallback: lateRanked.hoursFallback });
   ok(/list hours for the rest of tonight, so call ahead/.test(lateReply) && !/couldn't find/.test(lateReply) && !/Open now/.test(lateReply), lateReply);
   ok(rankRecommendations([unlisted, verified], { count: 3, subject: "fun", nowMs: at, localHour: 19, origin: stPete, facets: ["datenight"], dayWindow: window }).hoursFallback === false, "no fallback while a verified place is open");
+  // A 24 hour place at 11:30 PM has no slot left before midnight, yet it is open: it stays a real "Open now" pick.
+  const allDay = { ...verified, id: "diner", name: "All Night Diner", ownedHours: { ...verified.ownedHours, periods: [{ open: { day: 0, hour: 0, minute: 0 } }] } };
+  const nearMidnight = Date.parse("2026-12-01T23:30:00-05:00");
+  const midnightWindow = { date: "2026-12-01", earliestMinute: 23 * 60 + 45, tonight: true, timeZone: "America/New_York" };
+  const diner = rankRecommendations([unlisted, allDay], { count: 3, subject: "fun", nowMs: nearMidnight, localHour: 23.5, origin: stPete, facets: ["datenight"], dayWindow: midnightWindow });
+  eq(diner.picks.map((p) => [p.id, p.statusLabel]), [["diner", "Open now"]], "a place open all night is an Open now pick near midnight, and the unlisted room stays held back");
 }
 
 // ---- 5d. "tonight" (live Dec 1: "dinner tonight near Lakewood Ranch" found nothing). Nearly every verified hours row
