@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { FIELD_GUIDES } from "../lib/fieldGuideIndex.js";
+import { siteTodayStr } from "../lib/siteTime.js";
 import { guideHero } from "../lib/guideHero.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -19,10 +20,13 @@ process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.SUPABASE_URL = "https://cache.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "local-fixture";
 
+// X post IDs encode creation time. Keep the ready fixture inside the public citation window.
+const postTime = Date.parse(siteTodayStr() + "T12:00:00Z");
+const firstPostId = (BigInt(postTime) - 1288834974657n) << 22n;
 const items = [1, 2, 3].map((id) => ({
   placeId: "fixture" + id, href: "/p/fixture" + id, name: "Florida venue " + id, town: "Tampa",
   address: id + " Bay St, Tampa, FL 33602", mapsUrl: "https://www.google.com/maps/search/?api=1&query=fixture" + id,
-  photo: "/fixture-" + id + ".jpg", citations: ["https://x.com/fixture/status/" + id],
+  photo: "/fixture-" + id + ".jpg", citations: ["https://x.com/fixture/status/" + (firstPostId + BigInt(id))],
 }));
 const requests = [];
 let cached = [];

@@ -1,5 +1,5 @@
 // The buzzing rail uses the shared place card. Citations sit outside the card.
-import RailCard, { RailNav } from "./RailCard";
+import RailCard, { RailDots, RailNav } from "./RailCard";
 import { BUZZ_MIN_ITEMS } from "../../lib/grokBuzz.js";
 import styles from "../buzzing/page.module.css";
 import RailHeading from "./RailHeading";
@@ -33,6 +33,7 @@ export default function BuzzingNowRail({ items }) {
           />
         ))}
       </div>
+      <RailDots railId="buzzing-picks" count={cards.length} />
       {posts.length ? (
         <details className={styles.sources}>
           <summary>View source posts on X ({posts.length})</summary>
