@@ -77,7 +77,11 @@ function guideDoc(slug, placeIds) {
     assert.equal(card.reviews, 0, `${slug} must not invent a review count`);
     if (exactSrc) {
       assert.equal(card.photo, exactSrc, `${slug} photo url`);
-      assert.equal(art.credit, credit, `${slug} ladder credit`);
+      assert.deepEqual(
+        { credit: card.photoAttr, source: card.photoAttrHref },
+        { credit, source: art.creditHref },
+        `${slug} displayed photo credit and source`,
+      );
       assert.equal(art.rung, "hero");
     }
     for (const row of guides) {
@@ -137,7 +141,7 @@ function guideDoc(slug, placeIds) {
   });
   const card = result.cards.find((row) => row.kind === "guide");
   assert.ok(card, "a guide with no reviewed photo is still a card");
-  assert.equal(card.photo, undefined, "a place-rung or monogram must not be copied onto the search card");
+  assert.deepEqual([card.photo, card.photoAttr, card.photoAttrHref], [undefined, undefined, undefined], "a place-rung or monogram has no guide-search photo or credit");
   assert.equal(card.rating, null);
   assert.equal(card.reviews, 0);
   assert.equal(guideCardPhoto({ slug, placeIds: ["ChIJN1t_tDeuEmsRUsoyG83frY4"] }).rung, "place", "positive control: the ladder does have a place-photo rung for this fixture");
