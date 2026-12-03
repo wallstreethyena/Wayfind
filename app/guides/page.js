@@ -8,12 +8,14 @@ import { FLORIDA_CITY_GUIDES } from "../../lib/guidesCoverage2026";
 import { guideHero } from "../../lib/guideHero";
 import { guideRegions } from "../../lib/guideIndex";
 import { currentGuides, pastGuides } from "../../lib/guideLifecycle";
+import { STANDALONE_GUIDE_INDEX } from "../../lib/guideDedicatedRoutes";
 import styles from "./guides.module.css";
 import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { experienceGoUrl } from "../../lib/affiliates";
 import HubConversion from "../components/HubConversion";
 import GuideFigure from "../components/GuideFigure";
+import { listLocalGuides } from "../../lib/localGuides.js";
 import PhotoCreditLink from "../components/PhotoCreditLink";
 
 // Re-evaluate hourly so a dated guide leaves the hub the morning after its
@@ -46,6 +48,8 @@ export default function GuidesHub() {
   // Current guides only. Anything that already happened lives on /guides/past
   // (owner, 2026-09-23); its article URL is untouched.
   const regions = guideRegions(currentGuides(GUIDES));
+  const localGuides = listLocalGuides();
+  const standalonePast = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]);
   const pastCount = pastGuides(GUIDES).length;
   return (
     <div className={styles.page}>
@@ -70,6 +74,7 @@ export default function GuidesHub() {
             meta={{ surface: "guides_index", placement: "header" }}
           />
         </div>
+        <p className={styles.description}>Want fresh stories and local finds? <a style={S.link} href="https://blog.gowayfind.com/">Read the Wayfind Blog</a>.</p>
         <nav className={styles.regions} aria-label="Browse guides by destination">
           {regions.map(({ region }, i) => <a key={region} href={"#destination-" + i}>{region}</a>)}
         </nav>
@@ -84,6 +89,14 @@ export default function GuidesHub() {
           {Object.entries(FLORIDA_CITY_GUIDES).map(([city, slug]) => <a key={city} href={"/guides/" + slug}>{city.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")}</a>)}
         </nav>
       </section>
+      {localGuides.length > 0 ? (
+        <section className={styles.section} aria-labelledby="local-guide-title">
+          <div className={styles.sectionHead}><h2 id="local-guide-title">Neighborhood guides</h2></div>
+          <nav className={styles.regions} aria-label="Browse neighborhood guides">
+            {localGuides.map((guide) => <a key={guide.path} href={guide.path}>{guide.title}</a>)}
+          </nav>
+        </section>
+      ) : null}
       {regions.map(({ region, guides }, i) => (
         <section key={region} id={"destination-" + i} className={styles.section}>
           <div className={styles.sectionHead}>
@@ -108,7 +121,7 @@ export default function GuidesHub() {
               </div>
             </a>
               {imageCaption || art?.credit || art?.license ? <div className={styles.imageNote}>
-                {imageCaption ? <p className={styles.cardCaption}>{imageCaption}{art.modificationNotice ? " Resized; display crop. Source license retained." : ""}</p> : null}
+                {imageCaption ? <p className={styles.cardCaption}>{imageCaption}{art.fullFrame ? " Full frame. Source license retained." : art.modificationNotice ? " Resized; display crop. Source license retained." : ""}</p> : null}
                 {art?.credit || art?.license ? <p className={styles.credit}>
                   {art.credit ? <PhotoCreditLink href={art.source}>Image: {art.credit}</PhotoCreditLink> : null}
                   {art.credit && art.license ? " · " : ""}
@@ -134,7 +147,7 @@ export default function GuidesHub() {
         category="tours"
         cta={{
           label: "See tours & tickets in Orlando",
-          href: experienceGoUrl("things to do", "Orlando", "guides_hub"),
+          href: experienceGoUrl("things to do", "Orlando", "guides_hub", null, { surface: "guides_hub" }),
           provider: "viator",
           offerId: "guides_hub:orlando",
           monetized: true,
@@ -143,12 +156,13 @@ export default function GuidesHub() {
         }}
         next={{ label: "Read the Orlando guide", href: "/guides/things-to-do-orlando-not-theme-parks" }}
       />
-      {pastCount ? (
+      {pastCount || standalonePast.length ? (
         <section className={styles.section} aria-labelledby="guides-past-title" data-guides-past-link>
           <div className={styles.sectionHead}>
             <h2 id="guides-past-title">Already happened</h2><span>{pastCount} {pastCount === 1 ? "guide" : "guides"}</span>
           </div>
           <p className={styles.description}>Event weekends and seasonal editions that have wrapped. <a href="/guides/past" style={S.link}>See past guides</a></p>
+          {standalonePast.map(({ slug, label }) => <p key={slug} className={styles.description}><a href={`/guides/${slug}`} style={S.link}>{label}</a></p>)}
         </section>
       ) : null}
       <p style={S.foot}>Planning around a specific spot? <a href="/" style={S.link}>Open Wayfind</a> and search it, or start with what each city is known for: <a href="/culture/orlando" style={S.link}>Orlando</a>, <a href="/culture/sarasota" style={S.link}>Sarasota</a>, <a href="/culture/tampa" style={S.link}>Tampa</a>.</p>

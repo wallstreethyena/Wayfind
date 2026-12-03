@@ -137,12 +137,17 @@ const nextConfig = {
     // (scripts/check-christmas-research.mjs locks the list).
     "/api/events": ["./data/christmas-2026-research.json"],
     "/api/events/christmas": ["./data/christmas-2026-research.json"],
+    "/api/search": ["./data/christmas-2026-research.json"],
     "/api/christmas/browse": ["./data/christmas-2026-research.json"],
     "/api/christmas/plan-votes": ["./data/christmas-2026-research.json"],
     "/api/cron/affiliate-coverage": ["./data/christmas-2026-research.json"],
     "/christmas-in-florida": ["./data/christmas-2026-research.json"],
     "/florida-events/[slug]": ["./data/christmas-2026-research.json"],
     "/sitemap.xml": ["./data/christmas-2026-research.json"],
+    // 2026-11-27: the why-go cron reads event pages through lib/christmasEventPage.js;
+    // the itinerary builder reaches the research through /api/christmas/browse (same as /api/planner).
+    "/api/cron/ai-why-go": ["./data/christmas-2026-research.json"],
+    "/api/plan-my-day": ["./data/christmas-2026-research.json"],
     // 2026-09-23 (v9) — app/api/og/card.jsx loads its Archivo fonts via
     // fs.readFileSync(path.join(process.cwd(), …)) when running on Node.js
     // (app/api/og/hero/route.js is the one Node caller; every other OG route
@@ -153,9 +158,9 @@ const nextConfig = {
     // missing the three .ttf files and every request 500s despite a green
     // local build (scripts/test-og-bodies.mjs's hero cases are the guard
     // that actually fetches this route and would have caught it).
-    "/api/og/hero": ["./app/api/og/fonts/*.ttf"],
+    "/api/og/hero": ["./app/api/og/fonts/*.ttf", "./public/brand/wayfind/derived/wayfind-logo-white-og.png"],
     // /api/og/movie reads the Archivo fonts and the self-hosted movie posters with fs (Node runtime).
-    "/api/og/movie": ["./app/api/og/fonts/*.ttf", "./public/movies/*.webp"],
+    "/api/og/movie": ["./app/api/og/fonts/*.ttf", "./public/movies/*.webp", "./public/brand/wayfind/derived/wayfind-logo-white-og.png"],
     // Atlas paid lane priority list is read with fs at runtime (lib/atlasPaidLane.js).
     "/api/cron/atlas-build": ["./data/atlas/priority-place-ids.json"],
     // Wayfind Planner reads seasonal research & first-party Atlas cards on the server via fs.
@@ -191,6 +196,15 @@ const nextConfig = {
   experimental: { scrollRestoration: true },
   async headers() {
     return [
+      // Live Trips service worker (2026-11-27): always revalidate so a fix to
+      // the worker reaches phones on their next visit. Scope is /trips/ only.
+      {
+        source: "/trips-sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [
@@ -294,11 +308,21 @@ const nextConfig = {
       { source: "/tours", destination: "/things-to-do", permanent: true },
       { source: "/stay", destination: "/things-to-do", permanent: true },
       { source: "/shop", destination: "/things-to-do", permanent: true },
+      // 2026-11-30: /deals 404s. The coupons and deals page lives at /coupons.
+      { source: "/deals", destination: "/coupons", permanent: true },
+      // The 2026 parade is not taking place; keep old links useful with the update.
+      { source: "/florida-events/pensacola-beach-lighted-boat-parade-2026", destination: "/christmas-in-florida/parades", permanent: false },
     ];
-    if (process.env.VERCEL_ENV === "preview") return [...blogRedirects, ...categoryRedirects];
+    // December 1, 2026. One Santa Fest page. The research slug 301s to the
+    // wf_events listing. Fort Pierce /fairgrounds-festival-of-lights-2026 is not here.
+    const eventRedirects = [
+      { source: "/florida-events/tampa-santa-fest-parade-tree-lighting-2026", destination: "/florida-events/tampa-santa-fest-and-tree-lighting-2026", permanent: true },
+    ];
+    const { placeRedirects } = await import("./lib/placePaths.js");
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, ...placeRedirects()];
+    if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
-      ...blogRedirects,
-      ...categoryRedirects,
+      ...publicRedirects,
       {
         source: "/:path((?!api/cron|api/hooks).*)",
         has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],

@@ -9,6 +9,7 @@ import path from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 
 const ROOT = process.cwd();
@@ -16,24 +17,32 @@ let n = 0; const bad = [];
 const ok = (c, m) => { n++; if (!c) bad.push(m); };
 
 const entry = path.join(ROOT, "app/home.js");
-const mod = await loadComponent(entry, ROOT, { onGraph(graph) {
+const chipsPath = path.join(ROOT, "lib/cardChips.js");
+const chipsSrc = readFileSync(chipsPath, "utf8");
+const cuisineBranch = 'if (cuisine) push("cuisine", "cuisine");';
+const sourceOverrides = process.argv.includes("--mutate")
+  ? new Map([[chipsPath, chipsSrc.replace(cuisineBranch, "")]])
+  : undefined;
+const mod = await loadComponent(entry, ROOT, { sourceOverrides, onGraph(graph) {
   const compiled = graph.get(entry);
   writeFileSync(compiled, readFileSync(compiled, "utf8") + "\nexport { PlaceCard };\n");
 } });
 const PlaceCard = mod.PlaceCard;
 const noop = () => {};
-const chipsOf = (p, extra = {}) => {
-  const html = renderToStaticMarkup(React.createElement(PlaceCard, { p, rank: 1, saved: false, liked: false, disliked: false, onDetail: noop, onSave: noop, onLike: noop, onDislike: noop, onShareCard: noop, line: null, onBadge: noop, onCuisineTap: noop, city: "Sarasota", ...extra }));
-  const m = html.match(/class="wf-place-card-highlights[^"]*"[^>]*>([\s\S]*?)<\/div>/);
-  const lane = m ? m[1] : "";
-  const labels = [...lane.matchAll(/<(?:button|span)[^>]*>([\s\S]*?)<\/(?:button|span)>/g)].map((x) => x[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim());
-  return { html, labels };
+const chipsOf = (p) => {
+  const html = renderToStaticMarkup(React.createElement(PlaceCard, { p, rank: 1, saved: false, liked: false, disliked: false, onDetail: noop, onSave: noop, onLike: noop, onDislike: noop, onShareCard: noop, line: null, onBadge: noop, onCuisineTap: noop, city: "Sarasota" }));
+  const { document } = new JSDOM(html, { url: "https://www.gowayfind.com/" }).window;
+  const lane = document.querySelector(".wf-place-card-highlights");
+  const chips = [...(lane?.children || [])].filter((child) => child.matches("button, span, a[data-experience-chip]"));
+  const labels = chips.map((chip) => chip.textContent.replace(/\s*›\s*$/, "").replace(/^[^\p{L}\p{N}]+/u, "").trim());
+  return { html, chips, labels };
 };
 const base = { lat: 27.3, lng: -82.5, distMi: 2.1, openNow: null, photo: "/x.jpg", reviews: 320, rating: 4.5 };
 
 // Thai + price 2 + lunch tag -> Thai and Great value (and the lunch meal chip).
 const thai = { ...base, id: "t1", name: "Siam Garden", types: ["thai_restaurant", "restaurant"], primaryType: "thai_restaurant", cuisines: ["thai"], tags: ["lunch"], priceNum: 2 };
-const a = chipsOf(thai).labels, b = chipsOf(thai).labels;
+const thaiCard = chipsOf(thai);
+const a = thaiCard.labels, b = chipsOf(thai).labels;
 ok(a.includes("Thai"), `a Thai restaurant wears its cuisine chip (got ${JSON.stringify(a)})`);
 ok(a.includes("Great value"), `a $$ place rated 4.5 wears Great value now that price reaches the card (got ${JSON.stringify(a)})`);
 ok(a.includes("Lunch"), `the lunch tag earns the Lunch chip (got ${JSON.stringify(a)})`);
@@ -63,16 +72,15 @@ ok(!e.includes("Quick bite") && !e.includes("Lunch"), `a state_park never gets a
 const qb = { ...base, id: "t5", name: "Taco Stand", types: ["mexican_restaurant", "restaurant"], tags: ["quickbites"], cuisines: ["mexican"], priceNum: 1 };
 ok(chipsOf(qb).labels.includes("Quick bite"), "a restaurant with the quickbites tag earns Quick bite");
 
-// Cuisine tap is wired to the cuisine handler.
-let tapped = null;
-{
-  const html = chipsOf(thai, { onCuisineTap: (l) => { tapped = l; } }).html;
-  ok(/wf-place-card-highlights/.test(html), "the chip lane renders");
+// The catalog-backed pills are native links to the exact facets they display.
+for (const [label, facet] of [["Thai", "cuisine:thai"], ["Lunch", "lunch"], ["Great value", "value"]]) {
+  const element = thaiCard.chips[a.indexOf(label)];
+  const url = element?.matches("a[href][data-experience-chip]") ? new URL(element.href) : null;
+  ok(url?.pathname === "/search" && url.searchParams.get("facet") === facet, `${label} links to its ${facet} discovery facet`);
 }
 
 // Source-level guards: the cuisine branch exists where the test expects (red-prove target).
-const chipsSrc = readFileSync(path.join(ROOT, "lib/cardChips.js"), "utf8");
-ok(/if \(cuisine\) push\("cuisine", "cuisine"\);/.test(chipsSrc), "lib/cardChips.js keeps its cuisine branch");
+ok(chipsSrc.includes(cuisineBranch), "lib/cardChips.js keeps its cuisine branch");
 
 // 2026-10-08 (owner: "the cut off food card chip"). The browse lane wears up to 4 chips;
 // on a narrow card the 4th was cut mid-pill by the swipe strip. The lane now carries
@@ -80,7 +88,7 @@ ok(/if \(cuisine\) push\("cuisine", "cuisine"\);/.test(chipsSrc), "lib/cardChips
 // rendered lane must carry the class, and css.js must define it with wrap + hidden overflow
 // + a row gap that beats the inline gap:6 (else a sliver of row two shows under the crop).
 {
-  const html = chipsOf(thai).html;
+  const { html } = thaiCard;
   ok(/class="wf-place-card-highlights wf-chip-fit"/.test(html), "the browse PlaceCard chip lane carries wf-chip-fit (whole-chip fit, never half cut)");
   const cssSrc = readFileSync(path.join(ROOT, "app/components/css.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rule = (cssSrc.match(/\.wf-place-card \.wf-place-card-highlights\.wf-chip-fit[^{]*\{([^}]*)\}/) || [])[1] || "";

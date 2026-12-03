@@ -1,5 +1,8 @@
-import ReturnToWayfind from "../../components/ReturnToWayfind";
 import SeasonalSearchNav from "../../components/SeasonalSearchNav";
+import { placePath } from "../../../lib/placePaths.js";
+import ReturnToWayfind from "../../components/ReturnToWayfind";
+import GuideVisitPlan, { guideVisitPlan } from "../../components/GuideVisitPlan";
+import { haversineMiles } from "../../../lib/mapLocationTruth.js";
 import { seasonalHubsForGuide } from "../../../lib/seasonalSearch";
 // v4.16 — Server-rendered SEO guide pages. No "use client": these render to
 // HTML at build time so search engines index the full content. Each pick can
@@ -25,6 +28,8 @@ import { guidePrimaryCta, guideContinue, guideIntent, paintGuideCta, ctaProofSco
 import { guidePickTicket } from "../../../lib/guidePickTicket";
 import { withPageParam } from "../../../lib/commerce";
 import GuideConversion from "./GuideConversion";
+import GuideDayAction from "../../components/GuideDayAction";
+import { guideDayAction, guideEventOfferEnded, scopedGuideBodyCta, visibleQuickChoices } from "../../../lib/guideActionPlan.js";
 import { noSaleEvents, unavailableDestination } from "../../../lib/ticketAvailability.js";
 import GuideStays from "../../components/GuideStays";
 import { GuideFacts, GuideReadingNav, guidePickImage, guidePickFigureImage, GUIDE_EDITORIAL_CSS } from "./GuideEditorial";
@@ -52,9 +57,12 @@ import ShareButton from "../../components/ShareButton";
 import { guideDealIds, guideDealCommerce } from "../../../lib/guideDeals";
 import { guideCommerceChrome } from "../../../lib/guideEditorialMode";
 import GuideEmailCapture from "./GuideEmailCapture";
+import ChristmasSeasonLinks from "../../components/ChristmasSeasonLinks";
 import GuidePickDecision from "./GuidePickDecision";
 import { inlineBookConfig } from "../../../lib/guideInlineBook";
 import GuidePickOffer from "./GuidePickOffer";
+import GuideBundle from "./GuideBundle";
+import { guideBundleItems } from "../../../lib/guideBundle";
 import PlaceDealOffer from "../../components/PlaceDealOffer";
 import { placeDealFor, GUIDE_PICK_DEAL_SURFACE } from "../../../lib/placeDeal";
 import { guidePickOffers, replacesCityStrip } from "../../../lib/guidePickOffers";
@@ -417,7 +425,7 @@ import { guidePickMayResolvePlaceCard, resolveGuidePickPlaceId } from "../../../
 import { WF_PLACE_CARD_CSS } from "../../components/css";
 import { GUIDE_STANDARD_CSS } from "../../../lib/guideStandardCss.js";
 import DiscoveryPaths from "../../components/DiscoveryPaths";
-import GuideArticleHero from "../../components/GuideArticleHero";
+import EditorialStandard, { EditorialHeroMedia, EditorialHeroCredit } from "../../components/EditorialStandard.js";
 import GuideFigure from "../../components/GuideFigureWithFallback.js";
 import GuideNeutralFigure from "../../components/GuideNeutralFigure.js";
 import { guideFinalRung, guideUsesNeutralFallback } from "../../../lib/guideNeutralFallback.js";
@@ -431,8 +439,10 @@ import IntentPartnerPick from "../../components/IntentPartnerPick";
 import { guideRailIntent } from "../../../lib/railPlacement";
 import { LANDING_CITIES, evergreenLinksForTown } from "../../../lib/landing";
 import { isSsgBuild, guideFetch } from "../../../lib/landingInventory";
+import { FieldGuideArticle } from "../../components/FieldGuideArticle";
 import { ssrPartnerInventory } from "../../../lib/landingRails";
 import { guideArticleImage, guideContextLinks, guideQuickChoices } from "../../../lib/guideSeo";
+import { fetchGuideEventLinks, guideEventLinkConfig } from "../../../lib/guideEventLinks.js";
 // Event guides reuse the ONE event "where" block (map, route, numbered nearby
 // picks) that /florida-events/[slug] renders, fed by the same curated row and
 // the same cached pairings, so a guide can never draw a second map rule.
@@ -441,6 +451,7 @@ import { fetchCuratedEventBySlug, eventWebsiteUrl } from "../../../lib/curatedEv
 import { cachedEventPairings } from "../../../lib/eventPairingsCache";
 import { pairingHref } from "../../../lib/eventPairings";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
+import { guideEditorialFacts, guideEditorialWhere, NEARBY_EMPTY, NEARBY_ON_MAP } from "../../../lib/editorialStandard.js";
 
 // 15 minutes. Long enough that the weather fetch is nearly free, short enough
 // that "97° right now" is never a lie. A guide whose live block is stale is
@@ -478,16 +489,16 @@ export async function generateMetadata({ params }) {
   // route's own cache-selection comment in app/api/og/hero/route.js.
   const heroV = art && art.kind !== "unavailable" && art.reviewedAt
     ? "&v=" + encodeURIComponent(art.reviewedAt + "." + HERO_CARD_DESIGN_V) : "";
-  const heroUrl = `${SITE_URL}/api/og/hero?kind=guide&id=${encodeURIComponent(params.slug)}&t=${encodeURIComponent(g.title)}&cat=Guide&loc=${encodeURIComponent(g.region || "")}${heroV}`;
+  const heroUrl = `${SITE_URL}/api/og/hero?kind=guide&id=${encodeURIComponent(params.slug)}&t=${encodeURIComponent(g.shareTitle || g.title)}&cat=Guide&loc=${encodeURIComponent(g.region || "")}${heroV}`;
   const indexable = !isGuidePast(g) && !guideAwaitingPhotos(params.slug, g);
   return {
-    title: `${g.title} | Wayfind`,
+    title: `${g.seoTitle || g.title} | Wayfind`,
     description: g.description,
     keywords: g.relatedKeywords || (g.keyword ? [g.keyword] : undefined),
     alternates: { canonical: url },
     robots: { index: indexable, follow: true, googleBot: { index: indexable, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
-    openGraph: { title: g.title, description: g.description, url, siteName: "Wayfind", type: "article", images: [{ url: heroUrl, width: 1200, height: 630, type: "image/jpeg", alt: `${g.title} on Wayfind` }] },
-    twitter: { card: "summary_large_image", title: g.title, description: g.description, images: [heroUrl] },
+    openGraph: { title: g.seoTitle || g.title, description: g.description, url, siteName: "Wayfind", type: "article", images: [{ url: heroUrl, width: 1200, height: 630, type: "image/jpeg", alt: `${g.title} on Wayfind` }] },
+    twitter: { card: "summary_large_image", title: g.seoTitle || g.title, description: g.description, images: [heroUrl] },
   };
 }
 
@@ -532,6 +543,8 @@ export default async function GuidePage({ params }) {
   // v5.75 (SEO): return a real 404 for unknown guide slugs instead of a
   // 200-status "not found" body — otherwise Google indexes infinite junk URLs.
   if (!g) notFound();
+  if (g.fieldArticle) return <FieldGuideArticle slug={params.slug} guide={g} />;
+  const visitPlan = guideVisitPlan(params.slug);
   // Picks with no registered photo stay in the record and off the page
   // (owner, 2026-11-23). They must not render "Photo unavailable".
   const shippingPicks = (Array.isArray(g.picks) ? g.picks : [])
@@ -561,12 +574,15 @@ export default async function GuidePage({ params }) {
   // /api/commerce/go re-checks every click within five minutes regardless.
   const unavailable = await noSaleEvents({ revalidate: 900 });
   const unavailableFor = (id) => (id ? unavailable.get(String(id)) || null : null);
-  let primaryCta = guidePrimaryCta(past || unavailableFor(g.eventTicket) ? { ...g, eventTicket: undefined } : g);
+  let primaryCta = guidePrimaryCta(past || guideEventOfferEnded(params.slug, g.eventTicket) || unavailableFor(g.eventTicket) ? { ...g, eventTicket: undefined } : g);
   const vacationRental = past ? null : guideVacationRentalCta(params.slug);
   const liveGuides = currentGuides(GUIDES);
   const continueTo = guideContinue(g, params.slug, liveGuides);
   const contextLinks = guideContextLinks(params.slug, liveGuides);
-  const quickChoices = guideQuickChoices(params.slug);
+  // Hub guides list every real Wayfind event page of their kind (lib/guideEventLinks.js).
+  const eventLinkCfg = past ? null : guideEventLinkConfig(params.slug);
+  const eventLinks = eventLinkCfg ? await fetchGuideEventLinks(params.slug, { today: siteTodayStr() }) : [];
+  const quickChoices = visibleQuickChoices(guideQuickChoices(params.slug), shippingPicks);
   const articleImage = guideArticleImage(guideHero(params.slug));
 
   // ── UPGRADE A bookQuery PICK INTO A PRODUCT, at render time ──────────────
@@ -603,6 +619,8 @@ export default async function GuidePage({ params }) {
   // The earning link opens with rel="noreferrer", so the redirect cannot read
   // the page from a Referer: name it in the href for the Viator campaign tag.
   if (primaryCta && primaryCta.href) primaryCta = { ...primaryCta, href: withPageParam(primaryCta.href, "g-" + params.slug) };
+  const dayAction = guideDayAction({ slug: params.slug, guide: g, shippingPicks, primary: primaryCta, noSale: unavailableFor(g.eventTicket) });
+  primaryCta = scopedGuideBodyCta(primaryCta, shippingPicks, params.slug);
 
   // LIVE DEAL CARDS. A guide opts in by listing REGISTRY IDS — it cannot supply
   // an offer, a price or a URL of its own, so an unregistered deal has no route
@@ -880,17 +898,27 @@ export default async function GuidePage({ params }) {
   // v4.18: FAQ structured data — makes these guides eligible for expanded
   // FAQ rich results in search, which lifts click-through beyond position.
   const guideUrl = SITE_URL + "/guides/" + params.slug;
-  const itemListLd = shippingPicks.length >= 3 ? {
+  // One entry per destination: two picks at the same place (a guide naming a
+  // place twice) listed one /places/ URL twice (2026-11-27 audit).
+  const pickLinks = [];
+  const pickUrls = new Set();
+  shippingPicks.forEach(({ pick }, i) => {
+    const url = pick.placeId ? SITE_URL + placePath(pick.placeId) : pick.eventSlug ? SITE_URL + "/florida-events/" + encodeURIComponent(pick.eventSlug) : guideUrl + "#pick-" + (i + 1);
+    if (pickUrls.has(url)) return;
+    pickUrls.add(url);
+    pickLinks.push({ name: pick.name, url });
+  });
+  const itemListLd = pickLinks.length >= 3 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: g.title,
-    numberOfItems: shippingPicks.length,
+    numberOfItems: pickLinks.length,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
-    itemListElement: shippingPicks.map(({ pick }, i) => ({
+    itemListElement: pickLinks.map(({ name, url }, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      name: pick.name,
-      url: pick.placeId ? SITE_URL + "/places/" + encodeURIComponent(pick.placeId) : pick.eventSlug ? SITE_URL + "/florida-events/" + encodeURIComponent(pick.eventSlug) : guideUrl + "#pick-" + (i + 1),
+      name,
+      url,
     })),
   } : null;
   const faqLd = g.faq && g.faq.length ? {
@@ -926,7 +954,10 @@ export default async function GuidePage({ params }) {
   if (bridgeCity && !isSsgBuild()) {
     try {
       const ranked = await inventoryPlacesForRegion(g.region, 80);
-      bridgePicks = ranked.slice(0, 3).map((p) => ({
+      bridgePicks = ranked.filter((p) => {
+        const milesFromCity = haversineMiles(bridgeCity, p);
+        return milesFromCity != null && milesFromCity <= 12;
+      }).slice(0, 3).map((p) => ({
         id: p.id, name: p.name, rating: p.rating, reviews: p.reviews,
         distMi: p.distMi, openNow: p.openNow, photoRef: p.photoRef || null,
         // Inventory editorial is sourced; absence stays empty.
@@ -935,13 +966,10 @@ export default async function GuidePage({ params }) {
     } catch (e) { bridgePicks = []; }
   }
 
+  const art = guideHero(params.slug);
+  const standardWhere = eventMap || guideEditorialWhere(g, params.slug, pickPlaces);
   return (
-    <div style={S.page} className="wf-guide-editorial">
-      {/* v8.22 — same rule as the /guides hub: every guide page carries a
-          visible way back into the app. */}
-      <nav aria-label="Breadcrumb" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 18 }}>
-        <ReturnToWayfind style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "#161B22", border: "1px solid #21262D", color: "#FF8A3D", fontSize: 13.5, fontWeight: 800, textDecoration: "none" }} />
-      </nav>
+    <>
       <style dangerouslySetInnerHTML={styleHtml(`
         /* RIGHT NOW block — server-rendered, so it is in the indexed HTML. */
         .wf-guide-now{margin:26px 0 8px;padding:18px 20px;border-radius:14px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.30)}
@@ -965,6 +993,13 @@ export default async function GuidePage({ params }) {
         .wf-guide-quick strong{font-size:13px;line-height:1.35}
         .wf-guide-related>div{grid-template-columns:repeat(2,minmax(0,1fr))}
         .wf-guide-related a{font-size:13px;line-height:1.4;justify-content:center}
+        .wf-guide-events-lede{margin:0 0 10px;font-size:13px;line-height:1.45;color:#a8b3c2}
+        .wf-guide-events a{justify-content:flex-start}
+        .wf-guide-events a span{font-size:11px;color:#94a3b8}
+        .wf-guide-events a strong{font-size:13px;line-height:1.3}
+        .wf-guide-events-all{margin:10px 0 0}
+        .wf-guide-events-all a{justify-content:center;font-weight:700;color:#fdba74;border-color:#f97316}
+        @media(max-width:760px){.wf-guide-related.wf-guide-events>div{grid-template-columns:repeat(2,minmax(0,1fr))}.wf-guide-events a{padding:8px 9px}}
         @media(max-width:760px){
           .wf-guide-quick>div,.wf-guide-related>div{grid-template-columns:1fr}
           .wf-guide-actions a{margin:7px 0 0!important;padding:8px 13px!important;font-size:12.5px!important}
@@ -990,41 +1025,28 @@ export default async function GuidePage({ params }) {
         <strong style={{ color: "#F4DECB" }}>This already happened{guideEndsOn(g) ? <> · ended {endedLabel(guideEndsOn(g))}</> : null}</strong>
         <p style={{ margin: "6px 0 0" }}>This guide is kept as an archive, so its dates, prices and schedules may no longer apply. For what is on now, <a href="/florida-events" style={{ color: "#FDBA74" }}>see upcoming Florida events</a>. <a href="/guides/past" style={{ color: "#FDBA74" }}>More past guides</a>.</p>
       </aside> : null}
-      <GuideArticleHero
-        // v8.23 — ONE destination each. "All guides" used to appear twice on
-        // every guide page: here, and again in the breadcrumb above. The
-        // breadcrumb keeps "‹ Back to Wayfind" (check-guides pins that anchor);
-        // the hero chrome keeps "‹ All guides" (check-hero-chrome pins this
-        // prop). Neither guard was wrong — the page was just carrying both.
+      <EditorialStandard
+        homeLink={<ReturnToWayfind style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "#161B22", border: "1px solid #21262D", color: "#FF8A3D", fontSize: 13.5, fontWeight: 800, textDecoration: "none" }} />}
         backHref="/guides"
         backLabel="All guides"
-        category="Local guide"
-        region={g.region || "Florida"}
+        heroSrc={art && art.src ? art.src : ""}
         title={g.title}
-        description={g.dek || g.description}
-        image={guideHero(params.slug)}
-        // v8.23 — "Personalize these picks" is GONE, on the owner's call: "this
-        // button makes no sense, a user clicked on it and it went back to the
-        // main page — lets get rid of these buttons that dont serve a purpose on
-        // the blogs globally."
-        //
-        // It sent "/?intent=" + g.keyword, and g.keyword is an SEO PHRASE. 21 of
-        // 39 of them name no place at all ("birthday freebies bradenton
-        // sarasota", "things to do in orlando besides theme parks"), so the
-        // search the homepage runs for them can only come back empty — and the
-        // effect that runs it is gated on `center`, so a visitor who has not
-        // granted location gets literally nothing. Two independent reasons the
-        // promise could not be kept.
-        //
-        // What is left is what actually works: the guide itself, one tap down.
-        // The money CTA is unchanged and still lives once, in GuideConversion.
-        jumpHref="#guide"
-        jumpLabel={params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide"}
-        // v8.23 (owner: "why is it that none of these blog has a share button
-        // ... i want a share button on all of them"). Third action, quiet tone:
-        // it must not out-shout the CTA that earns. The URL is resolved on the
-        // SERVER from SITE_URL — never from window.location, which on a preview
-        // deploy is a host the recipient cannot open (lib/site.js).
+        facts={guideEditorialFacts(g)}
+        media={<EditorialHeroMedia image={art} />}
+        credit={<EditorialHeroCredit image={art} />}
+        note="We may earn a commission when you book through partner links. It never changes our rankings."
+        primaryAction={dayAction ? <GuideDayAction action={dayAction} slug={params.slug} region={g.region} /> : null}
+        quickChoices={chrome.chooseQuickly && quickChoices.length ? (
+            <section className="wf-guide-quick" aria-labelledby="guide-quick-title" style={{ margin: 0 }}>
+              <h2 id="guide-quick-title">Choose quickly</h2>
+              <div>{quickChoices.map((choice) => (
+                <a key={choice.href} href={choice.href}><span>{choice.need}</span><strong>{choice.label}</strong></a>
+              ))}</div>
+            </section>
+          ) : null}
+        jumpHref={g.faqNavigation ? "#" + g.faqNavigation.id : "#guide"}
+        jumpLabel={g.faqNavigation?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
+        introduction={g.dek || g.description}
         actions={<ShareButton
           url={shareUrl}
           title={g.title}
@@ -1033,49 +1055,41 @@ export default async function GuidePage({ params }) {
           event="guide_share"
           meta={{ slug: params.slug, region: g.region || null, placement: "hero" }}
         />}
+        story={<>
+          {g.teaser && !visitPlan ? (
+            <p className="wf-guide-teaser" style={{ margin: "0 0 14px", fontSize: 16.5, lineHeight: 1.5, color: "#FBBF24", fontWeight: 650 }}>
+              {g.teaser}
+            </p>
+          ) : null}
+          {visitPlan ? (
+            <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{visitPlan.intro}</p>
+          ) : (
+            <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
+          )}
+          <GuideVisitPlan plan={visitPlan} />
+          {g.companionGuide ? (
+            <p style={S.p}>
+              For an active indoor plan, see our picks for <a href={g.companionGuide.href} style={S.footerLink}>{g.companionGuide.label}</a>.
+            </p>
+          ) : null}
+          {params.slug === "things-to-do-orlando-not-theme-parks" ? (
+            <p style={S.p}>
+              Follow the <a href="https://blog.gowayfind.com/orlando-day-itinerary-without-theme-parks" style={S.footerLink}>seven-stop Orlando itinerary</a> for a full day downtown and in Winter Park. If it rains, take the kids to <a href="/guides/orlando-in-the-rain#pick-6" style={S.footerLink}>Orlando Science Center</a>. Set aside a separate day for <a href="#pick-7" style={S.footerLink}>Kennedy Space Center</a>.
+            </p>
+          ) : null}
+
+        </>}
+        where={<EventWhere {...standardWhere} />}
+        afterWhere={<section data-editorial-nearby="" aria-label="Before and after">
+          <h2>Before and after</h2>
+          <p>{eventMap && eventMap.picks && eventMap.picks.length ? NEARBY_ON_MAP : NEARBY_EMPTY}</p>
+        </section>}
       >
-        {/* 2026-11-11 (owner: "Choose quickly directly under the title, in the
-            first phone screen"). It rendered below the intro, the facts and the
-            event map: 1,147 to 1,428px down at 390x844, where most phone
-            visitors never reach. It is now the hero's children, so on a phone
-            it sits between the title block and the photo. Same markup, same
-            styles, same on/off rule; static server HTML, so nothing shifts.
-            The choices are authored in lib/guideSeo.js (each quotes its guide)
-            and audited by scripts/check-guide-seo-audit.mjs. */}
-        {chrome.chooseQuickly && quickChoices.length ? (
-          <section className="wf-guide-quick" aria-labelledby="guide-quick-title" style={{ margin: 0 }}>
-            <h2 id="guide-quick-title">Choose quickly</h2>
-            <div>{quickChoices.map((choice) => (
-              <a key={choice.href} href={choice.href}><span>{choice.need}</span><strong>{choice.label}</strong></a>
-            ))}</div>
-          </section>
-        ) : null}
-      </GuideArticleHero>
+      <div className="wf-guide-editorial">
       <article id="guide" className="wf-guide-article">
       <SeasonalSearchNav hubs={seasonalHubsForGuide(params.slug)} />
       <div style={S.meta}>By <a href="/about" style={{ color: "#CBD5E1", textDecoration: "none", fontWeight: 700 }}>Gabriel Pereira</a> · {g.published ? <>Published {g.published} · </> : null}Updated {g.updated}</div>
-      {/* §2 OPEN LOOP, above the fold. One honest line the body resolves — a
-          reader who wants the answer scrolls. Every teaser is derived from that
-          guide's own tips (lib/guides.js) and check-guide-teasers.mjs proves the
-          grounding, because a teaser promising something the body never delivers
-          is the dark pattern the directive rules out. */}
-      {g.teaser ? (
-        <p className="wf-guide-teaser" style={{ margin: "0 0 14px", fontSize: 16.5, lineHeight: 1.5, color: "#FBBF24", fontWeight: 650 }}>
-          {g.teaser}
-        </p>
-      ) : null}
-      <p className="wf-guide-intro" style={S.p}>{g.intro}</p>
-      {params.slug === "things-to-do-orlando-not-theme-parks" ? (
-        <p style={S.p}>
-          Follow the <a href="https://blog.gowayfind.com/orlando-day-itinerary-without-theme-parks" style={S.footerLink}>seven-stop Orlando itinerary</a> for a full day downtown and in Winter Park. If it rains, take the kids to <a href="/guides/orlando-in-the-rain#pick-6" style={S.footerLink}>Orlando Science Center</a>. Set aside a separate day for <a href="#pick-7" style={S.footerLink}>Kennedy Space Center</a>.
-        </p>
-      ) : null}
       <GuideFacts facts={g.facts} />
-      {eventMap ? (
-        <div className="wf-guide-event-map">
-          <EventWhere {...eventMap} />
-        </div>
-      ) : null}
       <GuideReadingNav guide={{ ...g, picks: shippingPicks.map(({ pick }) => pick) }} />
       {chrome.exploreBridge ? <ExploreBridge city={bridgeCity} picks={bridgePicks} entryPage={"/guides/" + params.slug} pageType="guide" /> : null}
       {/* AUDIT F2 (2026-08-02) — guides took ~276 of the 685 visitors across
@@ -1109,7 +1123,24 @@ export default async function GuidePage({ params }) {
       {params.slug === "things-to-do-orlando-not-theme-parks" ? (
         <GuidePickOffer entry={orlandoExactTiqetsEntry()} slug={params.slug} />
       ) : null}
-      <div className="wf-guide-disclosure">We may earn a commission when you book through partner links. It never changes our rankings.</div>
+      {/* Make it a full day: 2 to 3 bookable options high on the page (lib/guideBundle.js).
+          Same tickets, offers and deals the picks loop and deal block use; editorial guides render nothing. */}
+      {chrome.bookableHighlights ? (
+        <GuideBundle
+          slug={params.slug}
+          items={guideBundleItems({
+            slug: params.slug,
+            picks: shippingPicks.map(({ pick, index }) => ({
+              key: index,
+              name: pick.name,
+              pickId: pick.id,
+              ticket: unavailableFor(pick.eventSlug) ? null : guidePickTicket(pick.ticket),
+              offerEntry: guidePickOffers(params.slug, pick),
+            })),
+            deals: chrome.liveDeals ? dealCards : [],
+          })}
+        />
+      ) : null}
       {/* v6.71 — the per-pick link wall is GONE. Each pick used to carry
           "Check tours & tickets" + "Check rates" + "Open in Wayfind"; measured
           dwell here is 0-25s and bounce ~50%, so almost nobody reached the end
@@ -1186,10 +1217,13 @@ export default async function GuidePage({ params }) {
           railIdPrefix={params.slug}
         />
       ) : null}
+      {dayAction?.href === "#guide-plan-options" ? <div id="guide-plan-options" style={{ scrollMarginTop: 16 }} /> : null}
       {shippingPicks.map(({ pick, index: i }, visibleIndex) => {
+        const arrival = visitPlan?.stops.find((stop) => stop.officialEntrance && stop.name === pick.name);
         const resolved = pickPlaces[i];
         const noSale = unavailableFor(pick.eventSlug);
         const ticket = noSale ? null : guidePickTicket(pick.ticket);
+        const relatedGuide = pick.relatedGuide;
         // One editorial photograph per recommendation. Curated images win;
         // otherwise use the same venue-owned source as discovery cards.
         const pickImage = curatedPickImages[i] || editorialImages.get(pickPlaceIds[i]);
@@ -1199,12 +1233,15 @@ export default async function GuidePage({ params }) {
             <div>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "1.4px", textTransform: "uppercase", color: "#F97316" }}>{pick.eyebrow || (i === 0 ? "The essential" : "The local edit")}</div>
               <h2 style={{ ...S.h2, marginTop: 5, fontFamily: "var(--wf-display)", fontSize: 28 }}>{pick.placeId ? <a href={guidePlacePath(pick.placeId)} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}>{pick.name}</a> : pick.name}</h2>
-              <GuidePickWhere where={guidePickWhere(pick, params.slug)} />
+              <GuidePickWhere where={arrival ? { address: arrival.address, mapsUrl: arrival.source } : guidePickWhere(pick, params.slug)} />
               {neutralPickFigures[i] ? <GuideNeutralFigure name={pick.name} className="wf-guide-pick-figure" /> : null}
               {pickImage ? (
                 <GuideFigure role="pick" image={pickImage} fallbackImage={fallbackPickImages[i]} className="wf-guide-pick-figure" />
               ) : null}
               <p style={S.p}>{pick.blurb}</p>
+              {relatedGuide?.label && liveGuides[relatedGuide.slug] ? (
+                <p style={S.p}><a href={"/guides/" + encodeURIComponent(relatedGuide.slug)} style={S.footerLink}>{relatedGuide.label}</a></p>
+              ) : null}
               {(() => {
                 const facts = guidePickFacts(pick, g);
                 return facts.length ? (
@@ -1273,13 +1310,31 @@ export default async function GuidePage({ params }) {
       {chrome.liveDeals && dealCards.length ? (
         <GuideDealCards slug={params.slug} region={g.region || "Orlando"} deals={dealCards} />
       ) : null}
+      {/* 2026-11-25 (owner): the busiest guides point to the Christmas hub and
+          its overview pages while the season runs; Christmas guides already do. */}
+      {g.cluster !== "christmas-florida-2026" && !seasonalHubsForGuide(params.slug).some((h) => h.slug === "christmas-in-florida")
+        ? <ChristmasSeasonLinks place={g.region || ""} /> : null}
       {g.faq && g.faq.length ? (
-        <section className="wf-guide-faq">
-          <h2 style={S.h2}>Good to know</h2>
-          {g.faq.map((f, i) => (<div key={i}><p style={S.faqQ}>{f.q}</p><p style={S.faqA}>{f.a}</p></div>))}
+        <section className="wf-guide-faq" id={g.faqNavigation?.id}>
+          <h2 style={S.h2}>{g.faqNavigation?.heading || "Good to know"}</h2>
+          {g.faq.map((f) => (
+            <div key={f.q}>
+              <p style={S.faqQ}>{f.q}</p>
+              <p style={S.faqA}>{f.a}</p>
+              {f.link ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
+            </div>
+          ))}
         </section>
       ) : null}
       <GuideStays slug={params.slug} />
+      {eventLinks.length || eventLinkCfg?.seeAll ? (
+        <section className="wf-guide-related wf-guide-events" aria-labelledby="guide-events-title" data-wf-guide-event-links={eventLinks.length}>
+          <h2 id="guide-events-title">{eventLinkCfg.heading}</h2>
+          {eventLinkCfg.lede ? <p className="wf-guide-events-lede">{eventLinkCfg.lede}</p> : null}
+          {eventLinks.length ? <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div> : null}
+          {eventLinkCfg.seeAll ? <p className="wf-guide-events-all"><a href={eventLinkCfg.seeAll.href} data-wf-guide-topic-link>{eventLinkCfg.seeAll.label}</a></p> : null}
+        </section>
+      ) : null}
       {contextLinks.length ? (
         <aside className="wf-guide-related" aria-labelledby="guide-related-title">
           <h2 id="guide-related-title">Compare another plan</h2>
@@ -1294,6 +1349,8 @@ export default async function GuidePage({ params }) {
         slug={params.slug}
         region={g.region || "Orlando"}
         cta={primaryCta}
+        fallbackNote={g.faqNavigation ? "The event links above have the current schedule and registration details for each celebration." : undefined}
+        primaryPromoted={dayAction?.promoted === true}
         next={chrome.keepExploring ? continueTo : null}
         social={social}
         socialStatus={socialStatus}
@@ -1350,6 +1407,8 @@ export default async function GuidePage({ params }) {
       </section>
       <GuideEmailCapture slug={params.slug} region={g.region || "Orlando"} />
       </article>
-    </div>
+      </div>
+    </EditorialStandard>
+    </>
   );
 }

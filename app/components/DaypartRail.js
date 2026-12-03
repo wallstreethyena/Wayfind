@@ -119,7 +119,7 @@ import { landingSkipsDefaultPoster } from "../../lib/searchDeepLink.js";
 import { HOME_SHELF_ATTR } from "../../lib/homeLanding.js";
 import { siteHourFloat, tzForPoint } from "../../lib/nowContext.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { useSiteToday } from "../../lib/siteDayClock.js";
+import { useNewYearsPosterYear, useSiteToday } from "../../lib/siteDayClock.js";
 import { railOnPosterTrack } from "../../lib/posterSeasons.js";
 import { firstDropPosterId, posterSeasonLive } from "../../lib/posterSeasons.js";
 import { railArt, railArtSrcSet, railArtFallback, railTint, RAIL_ART_SIZES, railArtSize } from "../../lib/rails.js";
@@ -131,6 +131,7 @@ import { servableRows, isNowRail } from "../../lib/daylight.js";
 // `cityLabel` is aliased because this component already takes a prop by that
 // name. The import is the LAW (never "you", never "your area"); the prop is a
 // string the caller handed down.
+import KeyWestOpeningPick from "./KeyWestOpeningPick";
 import { emptyRailLive, liveFromRailsResponse, mergeRailPage, isFailedRailsResponse, cityLabel as honestCityLabel } from "../../lib/locationHonesty.js";
 // Paging and Lunch Break need this only after a poster opens. Keep the reuse
 // machinery outside the homepage's eager graph and its fixed bundle budget.
@@ -402,6 +403,7 @@ export default function DaypartRail({
   //
   // Nullable for /v8, which has no live event feed.
   eventsSlot = null,
+  trendingContext = null,
   // v8.4 — SAVE AND ITINERARY. This surface had NEITHER, and it is the one the
   // owner looks at most: the homepage rail drop. All four come from app/home.js
   // so the state is the SAME store every other surface reads — a place saved
@@ -476,6 +478,7 @@ export default function DaypartRail({
   initialRail = null,
 }) {
   const siteDay = useSiteToday(); // re-renders at midnight Eastern
+  const newYear = useNewYearsPosterYear();
   const raysPoster = useRaysWorldSeriesPoster(siteDay);
   const [daypart, setDaypart] = useState(initialDaypart);
   // THE RAIL FOLLOWS THE READER. Server props are the flagship metro's ranking
@@ -586,8 +589,8 @@ export default function DaypartRail({
   }, [daypart, rails, sponsor, livePosters, siteDay, raysPoster]);
   const visiblePosterIds = useMemo(() => order.filter((id) => {
     const r = railById.get(id);
-    return railOnPosterTrack(r, siteDay) && !(raysPoster && isRaysLivePoster(r));
-  }), [order, railById, siteDay, raysPoster]);
+    return railOnPosterTrack(r, siteDay) && (id !== "newyear" || newYear != null) && !(raysPoster && isRaysLivePoster(r));
+  }), [order, railById, siteDay, raysPoster, newYear]);
   const featuredPosterId = firstDropPosterId(visiblePosterIds, (id) => railById.get(id));
   const fallPosterLive = posterSeasonLive("augtober", siteDay);
   const initialPosterId = initialRail && railById.has(initialRail) && (initialRail !== "augtober" || fallPosterLive) ? initialRail : null;
@@ -1477,10 +1480,12 @@ export default function DaypartRail({
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     if (!isNowRail(selected)) return undefined;
-    // Ten minutes: fine enough that a phone left open through sunset corrects
-    // itself, coarse enough to cost nothing. Sunset is the only boundary this
-    // has to catch and it does not move while you are looking at it.
-    const t = setInterval(() => setNowTick(Date.now()), 600000);
+    const tick = () => setNowTick(Date.now());
+    const trending = selected === "trending";
+    if (trending) tick();
+    // Trending uses this clock for local hours and weather freshness. Other
+    // now rails only need to catch daylight boundaries.
+    const t = setInterval(tick, trending ? 60_000 : 600_000);
     return () => clearInterval(t);
   }, [selected]);
   const _selRaw = useMemo(() => {
@@ -1830,13 +1835,14 @@ export default function DaypartRail({
     <div className={`wf8 is-${daypart}${selected && (selected !== "augtober" || fallPosterLive) ? " is-open" : ""}`} data-daypart={daypart}>
       <section className="wf8-railsec" aria-label="What to do right now">
         <div className="wf8-in">
+          <KeyWestOpeningPick locName={locName} resolved={center?.hasLocalOrigin} live={live} />
           <div className="wf8-railwrap">
             <div className="wf8-track" data-wf-scroll-key="poster-track" ref={trackRef}>
               {visiblePosterIds.map((id, i) => {
                 const r = railById.get(id);
                 if (!r) return null;
                 if (r.artStale || r.retiredInto) return null;
-                const base = railArt(r, shown.region);
+                const base = id === "newyear" && newYear === 2027 ? "newyear-2027" : railArt(r, shown.region);
                 const railDest = railHref(r, shown.region, shown.citySlug);
                 // These four posters own qualified in-place answers, while
                 // their registry hrefs are broad category fallbacks. A normal
@@ -1858,7 +1864,7 @@ export default function DaypartRail({
                     lng: (center && Number.isFinite(center.lng) ? center.lng : lng),
                   })
                   : railDest);
-                const eager = i < 2;
+                const eager = i === 0;
                 const tileClass = `wf8-tile${selected === id ? " is-sel" : ""}${artReady[id] ? " is-art-ready" : ""}${id === raysPoster?.id ? " wf8-rays" : ""}`;
                 const artBox = railArtSize(id);
                 // A LIVE EVENT TILE carries a remote, per-reader poster image
@@ -2244,7 +2250,13 @@ export default function DaypartRail({
               loadingMore={railPageState[selectedPageScope] === "loading"}
               onLoadMore={loadSelectedRailPage}
               eventsSlot={eventsSlot}
-              city={resolvedCityLabel}
+              city={dropCity}
+              buzzTown={center?.hasLocalOrigin ? honestCityLabel(locName) : ""}
+              localTrends={trendingContext?.localTrends}
+              isSignedIn={trendingContext?.isSignedIn}
+              weather={trendingContext?.weather}
+              refreshWeather={trendingContext?.refreshWeather}
+              now={Math.max(nowTick, trendingContext?.weather?.observedAt ?? 0)}
               onOpenPlace={(p) => { if (!p || !p.id) return; if (onOpenPlace) { onOpenPlace(p); return; } if (typeof window !== "undefined") window.location.assign("/p/" + encodeURIComponent(p.id)); }}
               isSaved={isSaved || undefined}
               liked={liked || undefined}

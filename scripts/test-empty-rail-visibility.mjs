@@ -130,12 +130,17 @@ try {
   const bodyClick = { target: { closest: () => null } };
   sportsArticle.onClick(bodyClick);
   assert.deepEqual(assigned, ["/events/game-1"], "a raw sports event body opens its exact truthful destination");
+  const article = { click: () => sportsArticle.onClick(bodyClick) };
   for (const key of ["Enter", " "]) {
     let prevented = false;
-    sportsArticle.onKeyDown({ key, preventDefault: () => { prevented = true; }, currentTarget: { click: () => sportsArticle.onClick(bodyClick) } });
+    sportsArticle.onKeyDown({ key, preventDefault: () => { prevented = true; }, target: article, currentTarget: article });
     assert.equal(prevented, true, `${key} activates the real sports card without scrolling the page`);
   }
   assert.deepEqual(assigned, Array(3).fill("/events/game-1"), "pointer, Enter and Space agree on the event destination");
+  let childKeyPrevented = false;
+  sportsArticle.onKeyDown({ key: "Enter", target: { tagName: "A" }, currentTarget: article, preventDefault: () => { childKeyPrevented = true; } });
+  assert.equal(childKeyPrevented, false, "the article leaves the focused child link's keyboard action intact");
+  assert.equal(assigned.length, 3, "Enter on a child link does not also activate the card");
   sportsArticle.onClick({ target: { closest: () => ({ tagName: "BUTTON" }) } });
   assert.equal(assigned.length, 3, "a nested action must not also navigate the event body");
   const external = renderSportsCard({ id: "game-2", name: "Official Match", dest: "https://www.ticketmaster.com/event/fixture", destKind: "external" });
@@ -202,7 +207,7 @@ assert.equal((guidedMarkup.match(/data-guide-rail=/g) || []).length, 1, "a cover
 const guideMarkup = guidedMarkup.match(/<article\b[^>]*data-guide-id="fixture-local-guide"[\s\S]*?<\/article>/)?.[0] || "";
 assert.match(guideMarkup, /wf-rail-card/, "the guide renders with the standard rail card layout");
 assert.doesNotMatch(guideMarkup, /example.test\/credit|Illustrative/, "the guide card carries no stock photo credit or disclaimer");
-assert.match(guidedMarkup, /Illustrative photo for Covered Place/, "the actual place card labels its local fallback photo");
+assert.match(guidedMarkup, /class="wf-place-card-monogram wf-place-photo-unavailable"><span aria-hidden="true">CP<\/span><span>Photo unavailable<\/span><\/div>/, "the covered place has its own initials and no substitute image");
 assert.equal((guidedMarkup.match(/data-rail=/g) || []).length, 2, "the guide wrapper preserves both original place rails");
 assert.match(guidedMarkup, /Covered Place/);
 assert.match(guidedMarkup, /Other Place/);

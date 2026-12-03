@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL } from "./lib/apiGuard";
+import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
 // unauthenticated proxies to METERED third-party APIs — Google Places
@@ -34,12 +34,51 @@ export const config = {
     // a same-origin XHR (app/components/EventNearbyReanchor.js), no metered
     // upstream; same-origin + per-IP rate limit, exactly like /api/search.
     "/api/events/venue-nearby",
+    // Homepage "This week in Florida" fallback (2026-11-27): a same-origin GET
+    // from app/components/ThisWeekEvents.js when the cached HTML had no events.
+    // One cached Supabase read, no metered upstream; it can also mark "/" for
+    // regeneration, so same-origin + per-IP rate limit keeps that bounded.
+    "/api/events/this-week",
+    // Opt-in nearby picks (2026-11-27): a same-origin POST of a rounded point,
+    // free owned-inventory reads only (lib/nearbyPicksServe.js). Same-origin +
+    // per-IP rate limit, like /api/events/venue-nearby.
+    "/api/nearby-picks",
     // In-app feedback and recommendations write to the existing review inbox.
     "/api/feedback",
+    // Log your visit / rewards read (2026-11-25): signed in members only, the
+    // route verifies the session itself; this adds same-origin + per-IP limits.
+    "/api/trip-log",
+    // Live Trips (2026-11-27): signed-in members only, each route verifies the
+    // session and membership itself; this adds same-origin + per-IP limits.
+    "/api/trips/live",
+    "/api/trips/live/:path*",
+    // AI engine (2026-11-27): publish/unpublish community guides (an OpenAI
+    // call per publish, capped per member), leaderboard name changes (OpenAI
+    // moderation) and web push subscribe. Each route verifies the session
+    // itself; this adds same-origin + per-IP limits.
+    "/api/community-guides",
+    "/api/leaderboard",
+    "/api/push/web",
     // Private group ballots use their own capability/owner authorization too.
     "/api/group-plans/:path*",
     // Friend votes on a shared Christmas plan (anonymous voter token, service role write): same-origin + per-IP rate limit.
     "/api/christmas/plan-votes",
+    // Same for a shared New Year's Eve plan (same table, same limit).
+    "/api/new-years/plan-votes",
+    // Weekly email signup (2026-11-27): a plain same-origin form post that
+    // stores one address (sends nothing). Same-origin + a tight per-IP limit.
+    "/api/newsletter/subscribe",
+    // Re-engagement (PR 1): "email me this plan" sends one email through Resend,
+    // so it gets the full same-origin guard plus the tight per-IP limit below.
+    // The unsubscribe route is rate limit ONLY (RATE_LIMIT_ONLY_ROUTES): a mail
+    // app's one click POST is cross-site by design and must not be blocked.
+    "/api/reengage/email",
+    "/api/reengage/unsubscribe",
+    // "Open my plan" in the itinerary email: a GET-302 from a mail app, rate limit only.
+    "/api/reengage/open",
+    // The page's own same-origin POST that confirms a contact after that click:
+    // full same-origin guard plus the per-IP limit.
+    "/api/reengage/confirm",
     "/api/places/search",
     // Free Apple Maps pins: same-origin POST that reserves units against the
     // one daily Apple service-call ceiling (lib/applePlaceIds.js). Not a cost
@@ -63,6 +102,14 @@ export const config = {
     // Event detail editorial upgrade: provider-resolved evidence enters a
     // metered Anthropic call. Full same-origin + per-IP protection applies.
     "/api/events/story",
+    // OpenAI copy features (2026-11-27, lib/openAiCopy.js): the itinerary
+    // builder and the review quick take are metered model proxies.
+    // Full same-origin + per-IP protection, like the other model routes.
+    "/api/plan-my-day",
+    "/api/reviews/summary",
+    // Area trends (lib/localTrends.js): metered OpenAI search, same-origin only.
+    // Off unless WAYFIND_LOCAL_TRENDS=on. Founder approval before that switch.
+    "/api/trends/local",
     "/api/local/report",
     // Buzz hero (v6.56): metered Anthropic proxy for the trending why-line.
     "/api/buzz/why",
@@ -100,6 +147,9 @@ export const config = {
     // Santa's Christmas ticket chat: same gate as Bo (shared Anthropic gate in
     // lib/paidAi.js), full same-origin + per-IP guard.
     "/api/santa-chat",
+    // Insider-tips homepage mockup (2026-11-27, noindex preview): one capped Gemini
+    // lane per question; same-origin + per-IP limit like the other AI routes.
+    "/api/preview/insider-tips",
     // Reserve a table chat: same shared Anthropic gate as Santa (lib/paidAi.js),
     // full same-origin + per-IP guard. Signed in users only (the route verifies).
     "/api/reserve-chat",
@@ -222,6 +272,14 @@ export const config = {
     // server-witnessed sponsor outbound GET 302 (navigation rate-limit only).
     "/api/partner/inquire",
     "/api/partner/outbound",
+    // AI team board (owner order 2026-11-25: "not accessible to scrapers hackers
+    // anybody from the outside"). Owner-only route: requireOwner() inside is the
+    // authority; this adds the same-origin block + per-IP rate limit in front so
+    // an off-site script is refused before any owner check or database read.
+    "/api/command-center/ai-board",
+    // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
+    "/api/buzzing",
+    "/api/buzzing/near",
   ],
 };
 
@@ -246,7 +304,7 @@ const IMAGE_ROUTES = new Set(["/api/photo", "/api/creator-avatar"]);
 // Unmetered routes for Reserve a table (book, cancel, proposal, manage, slots): per-IP rate limit, no middleware
 // same-origin block (the routes check the exact Origin themselves; a restaurant
 // opening an emailed link may arrive with stripped browser headers).
-const RATE_LIMIT_ONLY_ROUTES = new Set(["/api/reserve/slots", "/api/reserve/book", "/api/reserve/cancel", "/api/reserve/proposal", "/api/reserve/manage", "/api/reserve/path", "/api/reserve/find", "/api/reserve/profile", "/api/reserve/history", "/api/reserve/go", "/api/reserve/agent/start", "/api/reserve/agent/status", "/api/reserve/agent/cancel", "/api/reserve/agent/code", "/api/reserve/phone", "/api/reserve/browser"]);
+const RATE_LIMIT_ONLY_ROUTES = new Set(["/api/reserve/slots", "/api/reserve/book", "/api/reserve/cancel", "/api/reserve/proposal", "/api/reserve/manage", "/api/reserve/path", "/api/reserve/find", "/api/reserve/profile", "/api/reserve/history", "/api/reserve/go", "/api/reserve/agent/start", "/api/reserve/agent/status", "/api/reserve/agent/cancel", "/api/reserve/agent/code", "/api/reserve/phone", "/api/reserve/browser", "/api/reengage/unsubscribe", "/api/reengage/open"]);
 
 export function middleware(req) {
   const path = req.nextUrl && req.nextUrl.pathname;
@@ -262,6 +320,9 @@ export function middleware(req) {
     || isOperatorDiagnostic(path, req.nextUrl && req.nextUrl.searchParams);
   // Apple pin budget: its own 10/min per-IP window (lib/apiGuard.APPLE_BUDGET_RL).
   const routeLimit = path === "/api/maps/apple-budget" ? APPLE_BUDGET_RL
-    : path === "/api/christmas/plan-votes" ? PLAN_VOTES_RL : undefined;
+    : path === "/api/christmas/plan-votes" ? PLAN_VOTES_RL
+    : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
+    : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
+    : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
 }

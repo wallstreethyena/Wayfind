@@ -68,6 +68,8 @@ import {
 import {
   buildGroundedCandidatePool,
   buildDeterministicPlan,
+  rankSameDayPlannerCandidates,
+  buildSameDayPlannerPlan,
   resolveDeterministicEditActions,
   buildPlannerClaudePrompt,
   parseAndValidateClaudePlan,
@@ -80,6 +82,7 @@ import {
   buildDraftRevisionClaudePrompt,
   parseAndValidateClaudeDraftRevision,
 } from "../lib/wayfindPlanner.js";
+import { sameDayPlannerWindow } from "../lib/plannerSameDay.js";
 import { addPlaceToTrips, setNote, toggleVisited } from "../lib/trips.js";
 import { setStopDate, moveItem, removePlaceFromTrip } from "../lib/tripDays.js";
 import { tripsToRecords, recordsToTrips } from "../lib/itineraryMigrate.js";
@@ -334,9 +337,17 @@ async function postPlanner(payload, ip = "198.51.100.10") {
 // or ambient shell dependency.
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.LLM_API_KEY;
+delete process.env.OPENAI_API_KEY;
 delete process.env.SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// Pin the daily forecast so the planner contract stays independent of the network.
+let forecastDates = [];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (url, ...args) => String(url).startsWith("https://api.open-meteo.com/v1/forecast?")
+  ? Promise.resolve(Response.json({ daily: { time: forecastDates, precipitation_probability_max: [85], apparent_temperature_max: [74] } }))
+  : originalFetch(url, ...args);
 
 // ── 0. Action Contract, Entitlement Seam, Privacy Analytics, & Proactive Cap ──
 {
@@ -404,18 +415,20 @@ delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     "Missing destination triggers a single concise clarifying question instead of hallucinating a city"
   );
 
-  // Proactive assistant moments & strict session cap (<= 2 per session)
+  // Proactive assistant moments & strict session cap: ONE unsolicited
+  // interruption per visit across every surface (owner rule 2026-11-25,
+  // lib/interruptionBudget.js).
   const sess = makeMemoryStorage();
   const placeOffer = selectProactivePlannerOffer({ pathname: "/p/ChIJ_test_place", storage: sess });
   ok(placeOffer && placeOffer.kind === "place" && /whole day/i.test(placeOffer.message) && /build a day around this/i.test(placeOffer.ctaLabel), "Place page surfaces contextual 'build a day around this' offer");
   recordProactiveShown(sess, placeOffer.kind);
 
-  const xmasOffer = selectProactivePlannerOffer({ pathname: "/christmas-in-florida", storage: sess });
+  const xmasSess = makeMemoryStorage();
+  const xmasOffer = selectProactivePlannerOffer({ pathname: "/christmas-in-florida", storage: xmasSess });
   ok(xmasOffer && xmasOffer.kind === "christmas" && /Christmas plan/i.test(xmasOffer.message), "Christmas page surfaces contextual Christmas plan offer");
-  recordProactiveShown(sess, xmasOffer.kind);
 
-  const cappedOffer = selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", unassignedSaveCount: 5, storage: sess });
-  ok(MAX_PROACTIVE_OFFERS_PER_SESSION === 2 && cappedOffer === null, "Proactive offers strictly stop after 2 impressions per session (non-spammy)");
+  const cappedOffer = selectProactivePlannerOffer({ pathname: "/christmas-in-florida", unassignedSaveCount: 5, storage: sess });
+  ok(MAX_PROACTIVE_OFFERS_PER_SESSION === 1 && cappedOffer === null, "Proactive offers strictly stop after 1 impression per session (one interruption per visit)");
 
   const sess2 = makeMemoryStorage();
   const savesOffer = selectProactivePlannerOffer({ pathname: "/", unassignedSaveCount: 4, storage: sess2 });
@@ -433,6 +446,10 @@ delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     ok(proactiveWaitsForAdPicks(fakeDoc(true, { top: 120, bottom: 470, height: 350 }), 553) === true, "An ad visitor's picks row on screen holds the unsolicited planner offer");
     ok(proactiveWaitsForAdPicks(fakeDoc(true, { top: -400, bottom: -50, height: 350 }), 553) === false, "Once the picks row is scrolled away the offer may show");
     ok(proactiveWaitsForAdPicks(fakeDoc(true, { top: 0, bottom: 0, height: 0 }), 553) === false, "A hidden picks row never holds the offer");
+    {
+      const askDoc = (rect) => ({ documentElement: {}, querySelector: (sel) => (sel === "[data-santa-ask]" ? { getBoundingClientRect: () => rect } : null) });
+      ok(proactiveWaitsForAdPicks(askDoc({ top: 400, bottom: 448, height: 48 }), 844) === true && proactiveWaitsForAdPicks(askDoc({ top: -200, bottom: -152, height: 48 }), 844) === false, "the hero Ask Santa button on screen holds the Santa offer; scrolled away, it may show (owner 2026-11-26)");
+    }
     ok(proactiveWaitsForAdPicks(fakeDoc(false, { top: 120, bottom: 470, height: 350 }), 553) === true && proactiveWaitsForAdPicks(fakeDoc(true, null), 553) === false && proactiveWaitsForAdPicks(null, 553) === false,
       "Any visible picks row (Google, organic, or Meta) holds the offer, while pages without the picks row keep the offer as before");
     const loaderSrc = readFileSync(path.join(REPO, "app/components/WayfindPlannerLoader.js"), "utf8");
@@ -455,6 +472,31 @@ let orlandoCatalog = {};
   );
   ok(planRes.status === 200 && planRes.json.ok === true && planRes.json.mode === "propose_trip", "Scenario 1: /api/planner returns a proposed multi-day trip");
   const { proposedPlan, candidateCatalog } = planRes.json;
+  forecastDates = ["2026-11-20"];
+  const weatherOnly = await postPlanner({ voice: "santa", message: "Will it rain in Orlando November 20?" });
+  ok(weatherOnly.json.answerKind === "weather" && weatherOnly.json.reply.includes("85%") && !weatherOnly.json.proposedPlan && !weatherOnly.json.actions,
+    "Weather works without a draft and does not build or edit an itinerary");
+  const weatherCityQuestion = await postPlanner({ voice: "santa", message: "Will it rain November 20?" });
+  const weatherCityAnswer = await postPlanner({ voice: "santa", message: "Orlando", conversationHistory: [
+    { role: "user", text: "Will it rain November 20?" }, { role: "assistant", text: weatherCityQuestion.json.reply },
+  ] });
+  ok(!weatherCityQuestion.json.answerKind && weatherCityAnswer.json.answerKind === "weather" && weatherCityAnswer.json.reply.includes("Nov 20"),
+    "A city-only reply resolves a pending weather question and preserves its original date");
+  const weatherTurn = await postPlanner({ voice: "santa", proposedPlan, message: "Will it rain Friday?" });
+  ok(weatherTurn.json.reply.includes("85%") && weatherTurn.json.reply.includes("Nov 20") && !weatherTurn.json.proposedPlan,
+    "A weather question answers for the selected draft day without revising it");
+  const nextDay = await postPlanner({ voice: "santa", proposedPlan, message: "And Saturday?",
+    conversationHistory: [{ role: "assistant", text: weatherTurn.json.reply }] });
+  ok(nextDay.json.reply.includes("Nov 21") && nextDay.json.reply.includes("don’t have a forecast") && !nextDay.json.reply.includes("85%") && !nextDay.json.answerKind,
+    "A follow-up keeps the weather topic and never borrows Friday’s reading for Saturday");
+  const weatherAck = await postPlanner({ voice: "santa", proposedPlan, message: "yes",
+    conversationHistory: [{ role: "assistant", text: weatherTurn.json.reply }] });
+  ok(weatherAck.json.mode === "clarify" && !weatherAck.json.proposedPlan && !weatherAck.json.actions,
+    "Acknowledging a forecast never applies an unrelated draft edit");
+  const discussion = await postPlanner({ voice: "santa", proposedPlan, message: "Why that stop on Friday?" });
+  ok(discussion.json.mode === "clarify" && !discussion.json.proposedPlan,
+    "Asking about a stop cannot mutate the draft when the model is unavailable");
+  forecastDates = [];
   orlandoCatalog = candidateCatalog || {};
 
   ok(proposedPlan.city === "Orlando" && proposedPlan.state === "FL", "Scenario 1: destination parsed as Orlando, FL");
@@ -1428,14 +1470,13 @@ const workingKey = seededCommit.tripKey;
   );
 }
 
-// ── SCENARIO 10: Real IconicPlaceCard + ItineraryScreen Rendering Across All 7 Card Shapes ──
+// ── SCENARIO 10: Saved trip renders scored places, events and unrated stops with the real place card ──
 {
   const iconicMod = await loadComponent(
     path.join(REPO, "app/components/IconicPlaceCard.js"),
     REPO
   );
   const RealIconicPlaceCard = iconicMod.default;
-
   const shapeCatalog = {
     ChIJ_shape_normal_scored: {
       id: "ChIJ_shape_normal_scored",
@@ -1563,11 +1604,12 @@ const workingKey = seededCommit.tripKey;
   );
 
   ok(
-    realCardsHtml.includes("Wine Bar George") &&
+    (realCardsHtml.match(/<(?:li|article)\b[^>]*data-wf-stop-id=/g) || []).length === 4 &&
+      realCardsHtml.includes("Wine Bar George") &&
       realCardsHtml.includes("Dazzling Nights at Harry P. Leu Gardens") &&
       realCardsHtml.includes("Thornton Park Neighborhood Bookshop") &&
       realCardsHtml.includes("The Charles Hosmer Morse Museum of American Art"),
-    "Scenario 10: Real IconicPlaceCard renders normal scored place, seasonal event, unrated place, photoless place, and long place name inside ItineraryScreen"
+    "Scenario 10: the saved trip renders one numbered stop per place with the real place card for scored places, seasonal events, unrated places, missing photos, and long names"
   );
   ok(
     !/0\.[02]\s*\/\s*10/.test(realCardsHtml) &&
@@ -2522,6 +2564,107 @@ const workingKey = seededCommit.tripKey;
       !JSON.stringify(userBRes16.json).includes("Secret User A"),
     "Scenario 12.16: POST /api/planner never sets cached:true or leaks stops/history across two distinct visitors"
   );
+}
+
+// November 27 screenshot regression: it was already 8 PM in Parrish.
+{
+  const date = "2026-11-27";
+  const now = Date.parse("2026-11-28T01:00:00Z");
+  const parsed = parsePlannerRequest("tonight", { contextCity: "Parrish", todayYmd: date });
+  const window = sameDayPlannerWindow(parsed, date, now);
+  ok(window?.date === date && window?.earliestMinute > 20 * 60,
+    "Tonight uses the remaining local evening, even when UTC is already tomorrow");
+  const loc = { city: "Parrish", lat: 27.586, lng: -82.425 };
+  const hours = (open, close) => [{ open: { day: 5, hour: open, minute: 0 }, close: { day: 5, hour: close, minute: 0 } }];
+  const restaurant = (id, name, periods, specialHours = null) => ({
+    ...loc, id, name, category: "restaurant", businessStatus: "OPERATIONAL",
+    ownedHours: { periods, specialHours, verifiedAt: "2026-11-26T14:00:00Z", timezone: "America/New_York", source: "editorial_curated" },
+  });
+  const event = (id, startTime, props = {}) => ({
+    ...loc, id, name: id, itemType: "event", startDate: date, endDate: date, startTime, isFree: true,
+    eventStatus: "scheduled", ...props,
+  });
+  const rows = [
+    restaurant("granary", "The Granary", hours(7, 14)),
+    restaurant("unsure", "Unverified Holiday Hours", hours(11, 22)),
+    { ...loc, id: "museum", name: "Florida Railroad Museum", category: "museum" },
+    event("event:train", "7:15 PM", { isFree: false, ticketUrl: "https://example.test/booking", ticketStatus: "sold_out" }),
+    event("event:train-unknown", "9:15 PM", { isFree: false, ticketUrl: "https://example.test/booking" }),
+    event("event:tomorrow", "9:00 PM", { startDate: "2026-11-28", endDate: "2026-11-28" }),
+    event("event:canceled", "9:00 PM", { canceledDates: [date] }),
+    event("event:early", "6:00 PM"),
+    event("event:confirmed", "9:00 PM"),
+  ];
+  const pool = buildGroundedCandidatePool([{ sourceKind: "owned", items: rows }], { destination: parsed.destination, maxRadiusKm: 16 });
+  const options = rankSameDayPlannerCandidates(parsed, window, pool);
+  ok(options.length === 1 && options[0].candidate.id === "event:confirmed" && options[0].slotLabel === "9:00 PM",
+    "Remaining-evening options exclude expired times, unknown hours and tickets, sold-out stops, cancellations, and tomorrow");
+  if (options.length) {
+    const plan = buildSameDayPlannerPlan(parsed, window, options[0]);
+    const stop = plan.days[0].stops[0];
+    ok(plan.days[0].date === date && plan.explanation.includes(stop.name) && plan.explanation.includes(stop.slotLabel),
+      "The itinerary and chat name the same accepted event at its published time");
+  } else {
+    ok(false, "The itinerary and chat use a verified later stop");
+  }
+  const validRestaurant = restaurant("verified", "Verified Hours", hours(17, 23), [{ date, periods: hours(17, 23) }]);
+  validRestaurant.weekdayDescriptions = ["Friday: Closed"];
+  const [normalized] = buildGroundedCandidatePool([[validRestaurant]], { destination: parsed.destination });
+  const [validOption] = rankSameDayPlannerCandidates(parsed, window, [normalized]);
+  ok(validOption?.slotLabel === "8:15 PM",
+    "Explicit holiday hours allow a restaurant only for a visit with enough time before closing");
+  ok(rankSameDayPlannerCandidates(parsed, { ...window, earliestMinute: 22 * 60 + 59 }, [normalized]).length === 0,
+    "A closing-soon restaurant is not proposed when there is no time for the visit");
+
+  const holidayPlan = validOption && buildSameDayPlannerPlan(parsed, window, validOption);
+  const saved = holidayPlan && commitProposedPlanToTrips({}, holidayPlan, { [normalized.id]: normalized });
+  ok(saved?.ok === true && holidayPlan.days[0].stops[0].confidence.label === "Hours verified",
+    "The plan displays the date-specific verification and saves even when the weekly schedule says closed");
+
+  const realNow = Date.now;
+  try {
+    Date.now = () => now;
+    const result = await postPlanner({ voice: "santa", message: "tonight", contextCity: "Parrish", recent: ["Parrish"] }, "198.51.100.247");
+    ok(result.status === 200 && result.json.mode === "empty_inventory" && !result.json.proposedPlan
+      && /couldn't verify any options near Parrish tonight/i.test(result.json.reply) && /tomorrow/i.test(result.json.reply),
+    "The real Santa route offers tomorrow when the remaining night in Parrish has no confirmed options");
+    const freshChat = await postPlanner({ voice: "santa", message: "What can we do tonight in Parrish?" }, "198.51.100.238");
+    ok(freshChat.json.outing?.city === "Parrish" && freshChat.json.mode === "empty_inventory"
+      && /tomorrow/i.test(freshChat.json.reply) && !freshChat.json.proposedPlan,
+      "A fresh chat recognizes the city before a question mark and offers tomorrow when tonight has no verified stops");
+    // Send only the bounded transcript and the latest structured outing, like the sheet.
+    let outing;
+    const turns = [];
+    async function continueOuting(message) {
+      const result = await postPlanner({ voice: "santa", message, outing,
+        conversationHistory: turns.slice(-4), recent: turns.filter(t => t.role === "user").slice(-3).map(t => t.text) }, "198.51.100.249");
+      outing = result.json.outing;
+      turns.push({ role: "user", text: message }, { role: "assistant", text: result.json.reply });
+      return result.json;
+    }
+    await continueOuting("Plan tonight in Parrish for two people, indoors");
+    await continueOuting("Under $30 each");
+    await continueOuting("Tell me a Christmas joke");
+    await continueOuting("Another joke");
+    forecastDates = [date];
+    const rainReply = await continueOuting("What if it rains?");
+    ok(rainReply.answerKind === "weather" && rainReply.reply.includes("85%") && !rainReply.proposedPlan,
+      "The Parrish outing answers a weather question without a draft or replaying the first turn");
+    const tomorrow = await continueOuting("Actually, tomorrow");
+    ok(outing?.city === "Parrish" && outing.startDate === "2026-11-28" && outing.partySize === 2 && outing.budgetPerPerson === 30
+      && JSON.stringify(outing.preferences).includes("indoor") && (!tomorrow.proposedPlan || tomorrow.proposedPlan.days.every(day => day.date === outing.startDate)),
+      "A date correction keeps two people, their per-person budget and indoor preference beyond the transcript window");
+    forecastDates = [];
+    const retry = await postPlanner({
+      voice: "santa",
+      message: "tonight",
+      proposedPlan: { city: "Parrish", days: [{ date, stops: [{ id: "granary", slotLabel: "11:30 AM" }] }] },
+    }, "198.51.100.248");
+    ok(retry.status === 200 && retry.json.mode === "empty_inventory" && retry.json.resetDraft === true && !retry.json.proposedPlan,
+      "Repeating tonight clears a stale itinerary rather than revising the morning stops");
+  } finally {
+    Date.now = realNow;
+  }
 }
 
 if (failures > 0) {

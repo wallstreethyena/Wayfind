@@ -210,7 +210,7 @@ try {
     if (target.includes("/rest/v1/rpc/wf_spend_take")) return json(true);
     if (target.includes("generativelanguage.googleapis.com")) {
       await new Promise((resolve, reject) => {
-        const timer = setTimeout(resolve, 5000);
+        const timer = setTimeout(resolve, 8000);
         init.signal?.addEventListener("abort", () => {
           clearTimeout(timer);
           const error = new Error("aborted");
@@ -226,7 +226,7 @@ try {
   const timed = await searchLibrary({ query: "scalloping", ...SARASOTA, requestCountry: "US", env: FLAG_ON });
   const elapsed = Date.now() - started;
   assert.equal(timed.meta.understand, "timeout");
-  assert.ok(elapsed < 4000, `timeout must land near 1.5s, took ${elapsed}ms`);
+  assert.ok(elapsed >= 3000 && elapsed < 6000, `timeout must land near 3.5s, took ${elapsed}ms`);
   assert.ok(timed.results.some((row) => row.href === "/guides/florida-scalloping-crystal-river-homosassa"), "a timed-out model falls back to the catalog");
   assert.ok(slowCalls.some((url) => url.includes("generativelanguage.googleapis.com")));
 } finally {

@@ -1,0 +1,52 @@
+{
+ "batch": "2026-11-30-sweep",
+ "note": "Daily picture intent sweep Nov 30 2026. One venue website photo credited to the venue and one Wikimedia Commons photo credited to its author.",
+ "places": {
+  "ChIJiQYx6JiD3YgRGKwhW35QY0E": {
+   "name": "Krush Brau Park",
+   "page": "Florida Christmas lights and holiday pages",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-30-sweep/ChIJiQYx6JiD3YgRGKwhW35QY0E/of_24cfba00a634da53.jpg",
+     "bytes": 229277,
+     "phash": "e13e4203abc1af67",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://krushbrau.com/",
+     "author": "Krush Brau Park",
+     "title": "Krush Brau Park biergarten with Christmas trees and lights",
+     "storage_path": null,
+     "attribution_url": "https://krushbrau.com/",
+     "attribution_text": "Photo: Krush Brau Park",
+     "original_url": "https://krushbrau.com/assets/img/site/venue-biergarten.jpg",
+     "content_type": "image/jpeg"
+    }
+   ]
+  },
+  "ChIJhS6CJtf2wogRF3KX4LwQviY": {
+   "name": "Pier 60 Clearwater",
+   "page": "Florida holiday pages",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-30-sweep/ChIJhS6CJtf2wogRF3KX4LwQviY/pl_d1c3c963184cc2e9.jpg",
+     "bytes": 286967,
+     "phash": "dbca85b4314c73d8",
+     "width": 1280,
+     "height": 853,
+     "source": "wikimedia",
+     "license": "cc-by-sa-4.0",
+     "source_ref": "File:Clearwater-beach-florida-pier-60.jpg",
+     "author": "TampaThings.com",
+     "title": "Clearwater Beach Pier 60 at dusk",
+     "storage_path": null,
+     "attribution_url": "https://commons.wikimedia.org/wiki/File:Clearwater-beach-florida-pier-60.jpg",
+     "attribution_text": "TampaThings.com, CC BY SA 4.0, via Wikimedia Commons",
+     "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Clearwater-beach-florida-pier-60.jpg",
+     "content_type": "image/jpeg"
+    }
+   ]
+  }
+ }
+}

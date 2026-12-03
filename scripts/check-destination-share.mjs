@@ -57,12 +57,31 @@ const strip = (src) => src
 // STANDARD: page -> the file that renders its ShareButton, or file#Function when
 // a renderer module serves several pages (the button must be in THAT function).
 const STANDARD = {
+  // 2026-11-27: AI engine pages. Guide and itinerary detail share via the shared renderer; hubs carry their own.
+  "app/community/[slug]/page.js": "app/components/CommunityTripPage.js",
+  "app/itineraries/[slug]/page.js": "app/components/CommunityTripPage.js",
+  "app/community/page.js": "app/community/page.js",
+  "app/itineraries/page.js": "app/itineraries/page.js",
+  "app/leaderboard/page.js": "app/leaderboard/page.js",
   "app/guides/universal-orlando-christmas-2026/page.js": "app/guides/universal-orlando-christmas-2026/page.js",
   "app/fall-in-florida/page.js": "app/components/SeasonalSearchHub.js",
   "app/halloween-in-florida/page.js": "app/halloween-in-florida/page.js",
   "app/sarasota-halloween-crown/page.js": "app/sarasota-halloween-crown/page.js",
   "app/christmas-in-florida/page.js": "app/components/SeasonalSearchHub.js",
-  "app/new-years-in-florida/page.js": "app/components/SeasonalSearchHub.js",
+  // 2026-11-25: Christmas overview pages (parades, light shows, zoo lights, Nutcracker), own ShareButton.
+  "app/christmas-in-florida/[topic]/page.js": "app/christmas-in-florida/[topic]/page.js",
+  "app/new-years-in-florida/page.js": "app/new-years-in-florida/page.js",
+  "app/plan-my-day/page.js": "app/plan-my-day/page.js",
+  "app/buzzing/page.js": "app/buzzing/page.js",
+  // 2026-11-25: New Year's Eve area pages, own ShareButton.
+  "app/new-years-in-florida/[region]/page.js": "app/new-years-in-florida/[region]/page.js",
+  // 2026-11-25: spring break 2027 hub and area pages, own ShareButton.
+  "app/spring-break-in-florida/page.js": "app/spring-break-in-florida/page.js",
+  "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
+  "app/spring-break-in-florida/[region]/page.js": "app/spring-break-in-florida/[region]/page.js",
+  // 2026-11-27: Valentine's Day 2027 hub and area pages, own ShareButton.
+  "app/valentines-day-in-florida/page.js": "app/valentines-day-in-florida/page.js",
+  "app/valentines-day-in-florida/[region]/page.js": "app/valentines-day-in-florida/[region]/page.js",
   "app/florida-events/page.js": "app/florida-events/page.js",
   // 2026-11-12: tour hub (Cosmic Baseball Florida), own ShareButton.
   "app/cosmic-baseball-florida/page.js": "app/cosmic-baseball-florida/page.js",
@@ -74,10 +93,12 @@ const STANDARD = {
   "app/nightlife/page.js": "app/components/CategoryHub.js",
   "app/beaches/page.js": "app/components/CategoryHub.js",
   "app/florida-events/[slug]/page.js": "app/florida-events/[slug]/page.js",
+  "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js": "app/florida-events/pensacola-beach-fireworks-cruise-2026/page.js",
   "app/guides/page.js": "app/guides/page.js",
   // 2026-09-23: the archive of guides that already happened, a list page like /guides.
   "app/guides/past/page.js": "app/guides/past/page.js",
   "app/guides/[slug]/page.js": "app/guides/[slug]/page.js",
+  "app/guides/local/[city]/[neighborhood]/[activity]/page.js": "app/guides/local/[city]/[neighborhood]/[activity]/page.js",
   "app/guides/florida-fall-festivals-2026/page.js": "app/guides/florida-fall-festivals-2026/page.js",
   "app/guides/pintos-farm-miami-2026/page.js": "app/guides/pintos-farm-miami-2026/page.js",
   "app/guides/disney-world-holiday-food-guide-2026/page.js": "app/guides/disney-world-holiday-food-guide-2026/page.js",
@@ -128,8 +149,11 @@ const EQUIVALENT = {
 // hand off (the item then opens inside the app shell, which has its own Share
 // on every card and sheet).
 const EXEMPT = {
+  "app/preview/insider-tips/page.js": { kind: "internal", why: "noindex homepage mockup for the owner to review before anything ships; not a public destination, and each tip card links to its place page, which carries the standard share" },
   "app/group-plans/page.js": { kind: "internal", why: "private signed-in organizer dashboard; individual invite/final-plan capabilities are shared from inside the plan" },
+  "app/trips/[id]/page.js": { kind: "internal", why: "private signed-in Live Trip; the address alone opens nothing for a stranger, and its Invite friends button shares the private invite link (code in the fragment) through shareOut" },
   "app/group-plans/new/page.js": { kind: "internal", why: "private plan-creation form; no recipient link exists until a plan is created" },
+  "app/group-plans/preview/page.js": { kind: "internal", why: "preview-build-only demo of the Group Vote redesign; 404 in production" },
   "app/reserve/manage/[token]/page.js": { kind: "internal", why: "private restaurant dashboard opened from a bearer link; the link is a secret for one restaurant and must never be shared, so it carries no share button" },
   "app/reserve/test/page.js": { kind: "internal", why: "preview only test page for the Reserve a table flow; it is a 404 in production and never indexed, so it carries no share button" },
   "app/page.js": { kind: "shell", why: "the app shell itself; every card and sheet in it carries its own share" },
@@ -147,6 +171,7 @@ const EXEMPT = {
   "app/itinerary/page.js": { kind: "handoff", why: "route shim: a person's own plan, shared from inside the shell" },
   "app/go/[city]/page.js": { kind: "paid", why: "paid-ad landing: one conversion action, and a share would forward the ad click's attribution" },
   "app/go/florida/page.js": { kind: "paid", why: "paid-ad landing (Google Ads): same reason" },
+  "app/latest/page.js": { kind: "landing", why: "Instagram bio link landing (noindex): one tap from a Reel to its place; it changes with every Reel, and each card opens the event or place page, which carries its own Share" },
   "app/halloween-tickets/page.js": { kind: "handoff", why: "social shortlink: permanent redirect to /halloween-in-florida, not a second destination" },
   "app/go/halloween-tickets/page.js": { kind: "handoff", why: "social shortlink: permanent redirect to /halloween-in-florida, not a second destination" },
   "app/ask/page.js": { kind: "invite", why: "invite reply page: its primary action already IS a native share of the reply" },
@@ -158,6 +183,8 @@ const EXEMPT = {
   "app/how-wayfind-ranks/page.js": { kind: "policy", why: "methodology page" },
   "app/command-center/page.js": { kind: "internal", why: "owner-only operations console" },
   "app/badge/[id]/page.js": { kind: "internal", why: "noindex owner tool that hands a business its Top Rated badge embed code; the badge itself links to the shareable place page" },
+  "app/newsletter/thanks/page.js": { kind: "internal", why: "weekly email signup confirmation (noindex), shown only after a form post, not a destination to share" },
+  "app/unsubscribe/page.js": { kind: "internal", why: "weekly email unsubscribe screen reached from a reader's own email link (noindex), carries a private token, never shared" },
   "app/oauth/consent/page.js": { kind: "internal", why: "one-time OAuth approval screen for an authenticated account, not a destination to share" },
   "app/design/beach-review/page.js": { kind: "internal", why: "internal design review surface" },
   "app/v8/page.js": { kind: "internal", why: "internal rail preview" },
@@ -321,22 +348,22 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
 }
 
 // ── 4a. Legible on the surface it sits on ──────────────────────────────────
-// PremiumIntentHero's panel and EditorialLandingHero's action slot (which
-// RankedExperiencePage renders) are CREAM. ShareButton's "dark" tone is a light
-// label on a transparent pill: on cream it renders as an empty outline. That
-// shipped in this PR's first preview on /culture and the city landing pages,
-// found in the 390px screenshots, so it is pinned per placement.
+// Collection headings now sit on the dark page canvas. Their Share labels
+// need the same contrast as the Share controls on the dark city pages.
 {
-  const CREAM = {
-    "app/culture/[metro]/page.js": "PremiumIntentHero actions",
-    "lib/landingShare.js": "PremiumIntentHero actions (via LandingPage)",
+  const collectionHeaders = {
     "app/eat/[metro]/page.js": "EditorialLandingHero actionSlot",
     "app/summer-picks/client.js": "RankedExperiencePage actionSlot",
   };
-  for (const [f, where] of Object.entries(CREAM)) {
+  for (const [f, where] of Object.entries(collectionHeaders)) {
     const tags = shareTags(read(f));
     ok(tags.length > 0, "positive control: no ShareButton found in " + f);
-    for (const t of tags) ok(/\btone="hero"/.test(t), f + ": the ShareButton on the cream " + where + " is not tone=\"hero\" — its label would be invisible");
+    for (const t of tags) ok(/\btone="dark"/.test(t), f + ": ShareButton needs the dark tone in " + where);
+  }
+  for (const file of ["app/culture/[metro]/page.js", "lib/landingShare.js"]) {
+    const tags = shareTags(read(file));
+    ok(tags.length > 0, file + " renders Share");
+    ok(tags.every((tag) => /\btone="dark"/.test(tag)), file + " uses the dark surface tone");
   }
   const onDark = shareTags(read("app/florida-events/page.js"));
   ok(onDark.every((t) => /\btone="dark"/.test(t)), "control: the dark Florida Events page must keep the dark tone");
@@ -345,11 +372,10 @@ ok(!PAGE_HANDOFF.test("import ShareRedirect from \"../ShareRedirect\";\nreturn <
 // ── 4c. The city landing pages: built apart, rendered by LandingPage ────────
 {
   const landing = strip(read("lib/landingPage.js")); // LandingPage moved here from lib/landing.js (2026-10-01)
-  const hero = fnBody(landing, "LandingHero") || "";
   const page = fnBody(landing, "LandingPage") || "";
   ok(/export async function LandingPage\(\{[^}]*\bshareAction\b/.test(landing), "LandingPage no longer takes shareAction — the four city pages lose their Share");
-  ok(/<PremiumIntentHero\b[\s\S]*?\bactions=\{shareAction\}/.test(hero), "LandingHero does not hand shareAction to the hero's actions slot, so it never renders");
-  ok(/<LandingHero\b[^>]*\bshareAction=\{shareAction\}/.test(page), "LandingPage does not pass shareAction into LandingHero");
+  ok(/\{shareAction\}/.test(page), "LandingPage renders the city Share control");
+  ok(!/<PremiumIntentHero\b/.test(page), "city shortlist starts without an intro card");
   for (const c of ["things-to-do", "restaurants", "beaches", "nightlife"]) {
     const src = strip(read(`app/${c}/[city]/page.js`));
     ok(new RegExp(`shareAction: landingShareAction\\("${c}", params\\.city\\)`).test(src), `app/${c}/[city]/page.js does not pass its own landingShareAction("${c}", ...) — a wrong category shares the wrong page`);

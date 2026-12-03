@@ -15,6 +15,8 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
+import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
+import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
@@ -32,7 +34,20 @@ const prettyType = (value) => {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 };
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, placesLoading, needsWeather }) {
+  if (!isSignedIn || hasPicks) return null;
+  if (!hasLocation || reason === "no_area" || reason === "unknown_area") {
+    return "Choose a Florida city to see AI picks.";
+  }
+  if (!reason || reason === "idle" || (reason === "ok" && placesLoading)) return null;
+  if (needsWeather) return "AI picks need current local weather.";
+  if (reason === "ok" || reason === "no_match" || reason === "no_places") {
+    return city ? `No verified AI picks near ${city} right now.` : "No verified AI picks nearby right now.";
+  }
+  return "AI picks are temporarily unavailable.";
+}
+
+function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
   const railId = "trending-" + rail.id;
@@ -44,6 +59,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
         {places.map((place, index) => {
+          const aiPickSource = aiPickSources.get(place.id);
           const facts = [
             place.reviews ? compact(place.reviews) + " reviews" : null,
             priceLabel(place.priceLevel != null ? place.priceLevel : place.priceNum) || null,
@@ -54,8 +70,17 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
             rank={eventCards.length + index + 1}
             score={toDisplayScore(railScoreOf(place))}
             facts={facts} take={toHookLine(whyByPlaceId.get(place.id), place.name) || toHookLine(place.editorial, place.name) || null}
+            badge={aiPickSource ? (
+              <span data-trending-ai-pick="">
+                <a href={aiPickSource} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Read the source for the AI pick ${place.name}`} style={{ color: "inherit" }}>
+                  <span aria-hidden="true">🔥 </span>AI pick <span aria-hidden="true">↗</span>
+                </a>
+              </span>
+            ) : null}
+            separateActions={!!aiPickSource}
             cta={null}
-            ariaLabel={`Open ${place.name}`}
+            ariaLabel={`Open ${place.name}${aiPickSource ? ", recommended by Wayfind AI" : ""}`}
             onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
             saved={isSaved ? !!isSaved(place.id) : undefined}
             liked={isLiked ? !!isLiked(place.id) : liked ? !!liked[place.id] : undefined}
@@ -73,18 +98,53 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, city, onOpenPla
 
 export default function TrendingRails({
   active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
-  eventsSlot = null, center = null, city = "", onOpenPlace = null,
+  eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
+  localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
 }) {
   // Owner picks re-score rows before they are split (lib/curatorPicks.js).
   const curated = useCuratedRows(places, { ranked: true });
   const byPlaceRail = useMemo(() => splitTrendingPlaces(curated), [curated]);
+  const aiPickSources = useMemo(() => {
+    const sources = new Map();
+    const picks = selectTrendingAiPicks({
+      places: curated,
+      trends: localTrends,
+      center,
+      city,
+      weather,
+      now: now == null ? new Date() : new Date(now),
+    });
+    if (!picks.size) return sources;
+    for (const row of localTrends.places) {
+      if (!picks.has(row?.place_id) || sources.has(row.place_id)) continue;
+      const href = openAiTrendSource(row);
+      if (href) sources.set(row.place_id, href);
+    }
+    return sources;
+  }, [curated, localTrends, center, city, weather, now]);
   const [intelligence, setIntelligence] = useState(null);
+  const [buzz, setBuzz] = useState(null);
   const lat = center?.lat;
   const lng = center?.lng;
   const intelUrl = active && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
     ? `/api/intelligence/florida?${new URLSearchParams({ lat, lng, mi: NIGHT_OUT_MAX_MI })}`
     : null;
+  useEffect(() => {
+    if (intelUrl) refreshWeather?.();
+  }, [intelUrl, now, refreshWeather]);
+  useEffect(() => {
+    if (!active) return undefined;
+    let current = true;
+    const url = "/api/buzzing/near?" + new URLSearchParams({ city: buzzTown, fallback: "florida" });
+    fetchJsonWithDeadline(url)
+      .then((data) => {
+        if (current) setBuzz({ town: buzzTown, items: Array.isArray(data?.items) ? data.items : [], scope: data?.scope, reason: data?.reason });
+      })
+      .catch(() => { if (current) setBuzz({ town: buzzTown, items: [], scope: null }); });
+    return () => { current = false; };
+  }, [active, buzzTown]);
+
   useEffect(() => {
     setIntelligence(null);
     if (!intelUrl) return undefined;
@@ -113,8 +173,28 @@ export default function TrendingRails({
   }, [active, hasMore, loadingMore, onLoadMore, places.length]);
 
   if (!active) return null;
+  const needsWeather = localTrends?.reason === "ok" && !hasCurrentTrendingWeather(weather, now ?? Date.now())
+    && Array.isArray(localTrends.places) && localTrends.places.some((item) => openAiTrendSource(item)
+      && curated.some((place) => place?.id === item.place_id));
+  const status = aiPicksStatus({
+    isSignedIn, hasPicks: aiPickSources.size > 0, hasLocation: !!intelUrl, city,
+    reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
+  });
+  const aiNotice = status ? (
+    <p role="status" data-trending-ai-status="" style={{ margin: "8px 2px 12px", fontSize: 13, color: C.muted }}>{status}</p>
+  ) : null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
+  // The lead is only shown as something a visitor can open (owner, 2026-11-27:
+  // "No placecard?"). An event lead is the real event card when the feed holds
+  // it, else a link to its published page; with neither it is not shown.
+  const leadCard = leadEvent && leadEvent.slug && eventSurface && typeof eventSurface.leadCard === "function"
+    ? eventSurface.leadCard(leadEvent.slug) : null;
+  const leadLink = leadEvent && !leadCard && leadEvent.href ? leadEvent.href : null;
+  const showLead = leadEvent
+    ? !eventSurface?.pending && !!(leadCard || leadLink)
+    : !!(leadPlace && onOpenPlace);
+  const withoutLead = (cards) => leadCard ? cards.filter((card) => card?.key !== leadCard.id) : cards;
   const total = TRENDING_RAIL_DEFS.reduce((n, rail) => n
     + (Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id].length : 0)
     + byPlaceRail[rail.id].length, 0);
@@ -124,26 +204,59 @@ export default function TrendingRails({
   // @gowayfind.app (lib/creatorVideos.js, lib/eventSocial.js); the
   // reconciliation monitor checks every such post is on its card.
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
-  if (!lead && !total && pending) return <RailLoading label="Finding what's trending" />;
-  if (!lead && !total) {
+  const currentBuzz = buzz?.town === buzzTown ? buzz : null;
+  const hasBuzz = currentBuzz?.items.length >= 3;
+  const buzzStatus = !hasBuzz && currentBuzz?.reason === "too_few" ? (
+    <p style={{ color: C.muted, fontSize: 13 }}>
+      <a href="/buzzing" style={{ color: "#FDBA74" }}>Grok · Buzzing across Florida</a>
+      {" · "}No verified picks to show right now.
+    </p>
+  ) : null;
+  if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
+    return <>{buzzStatus}<RailLoading label="Finding what's trending" /></>;
+  }
+  if (!showLead && !total && !hasBuzz) {
     const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>;
+    return <>
+      {aiNotice}
+      {buzzStatus}
+      <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>
+    </>;
   }
 
   return <>
-    {lead ? (
-      <aside aria-label={leadEvent ? "Coming up nearby" : "Local standout"} style={{ margin: "16px 0 0", padding: "10px 14px", borderLeft: "2px solid #FB923C" }}>
-        <p style={{ margin: "0 0 4px", color: "#FDBA74", fontSize: 12, fontWeight: 700 }}>{leadEvent ? "Coming up nearby" : "Local standout"}</p>
-        <strong style={{ color: "#F8FAFC", fontWeight: 800 }}>{lead.name}</strong>
-        <p style={{ margin: "4px 0 0", color: "#AAB4C5", fontSize: 14, lineHeight: 1.5 }}>{lead.why}</p>
-      </aside>
+    {aiNotice}
+    {buzzStatus}
+    <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
+    {showLead && leadCard ? (
+      <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
+        <RailHeading title="Coming up nearby" description={lead.why} />
+        <div className="wf-rail wf-rail-exploding" data-rail="trending-lead" role="region" aria-label="Coming up nearby">
+          {leadCard.node}
+        </div>
+      </section>
+    ) : showLead && leadLink ? (
+      <a href={leadLink} data-trending-lead="link" aria-label={`Open ${lead.name}, dates and tickets`}
+        style={{ display: "block", margin: "16px 0 0", padding: "14px 16px", borderRadius: 14, background: "#151B26", border: "1px solid #2D3748", textDecoration: "none" }}>
+        <span style={{ display: "block", margin: "0 0 4px", color: "#FDBA74", fontSize: 12, fontWeight: 700 }}>Coming up nearby</span>
+        <strong style={{ display: "block", color: "#F8FAFC", fontWeight: 800, fontSize: 17 }}>{lead.name}</strong>
+        <span style={{ display: "block", margin: "4px 0 8px", color: "#AAB4C5", fontSize: 14, lineHeight: 1.5 }}>{lead.why}</span>
+        <span style={{ color: "#FB923C", fontSize: 14, fontWeight: 800 }}>See dates and tickets →</span>
+      </a>
+    ) : showLead && leadPlace ? (
+      <button type="button" onClick={() => onOpenPlace(leadPlace)} data-trending-lead="place" aria-label={`Open ${lead.name}`}
+        style={{ display: "block", width: "100%", textAlign: "left", margin: "16px 0 0", padding: "12px 14px", borderRadius: 14, background: "#151B26", border: "1px solid #2D3748", cursor: "pointer", font: "inherit" }}>
+        <span style={{ display: "block", margin: "0 0 4px", color: "#FDBA74", fontSize: 12, fontWeight: 700 }}>Local standout</span>
+        <strong style={{ display: "block", color: "#F8FAFC", fontWeight: 800 }}>{lead.name}</strong>
+        <span style={{ display: "block", margin: "4px 0 0", color: "#AAB4C5", fontSize: 14, lineHeight: 1.5 }}>{lead.why}</span>
+      </button>
     ) : null}
     {!total && pending ? <RailLoading label="Finding what's trending" /> : null}
     {total > 0 && eventSurface && eventSurface.failed ? <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Wayfind could not reach this week&rsquo;s event inventory. Trending places are still shown.</p> : null}
     {TRENDING_RAIL_DEFS.map((rail) => (
       <TrendingShelf key={rail.id} rail={rail}
-        eventCards={Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : []}
-        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} city={city} onOpenPlace={onOpenPlace}
+        eventCards={withoutLead(Array.isArray(eventsByRail[rail.id]) ? eventsByRail[rail.id] : [])}
+        places={byPlaceRail[rail.id]} whyByPlaceId={whyByPlaceId} aiPickSources={aiPickSources} city={city} onOpenPlace={onOpenPlace}
         isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
         onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />
     ))}

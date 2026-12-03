@@ -5,6 +5,8 @@ import { mapPinUrl } from "../lib/mapPinStandard.js";
 // responses, timeout handling, and teardown are exercised rather than inferred.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { createAppleMapController } from "../lib/appleMapsRuntime.js";
 import { formatDistance, formatDuration, routeSummary, validateRouteInput } from "../lib/appleEventRouting.js";
@@ -66,7 +68,7 @@ check(eventMapFamily(merged[0]) === "food" && eventMapFamily({ cat: "Night out" 
 check(eventMapGlyph(stays[0]) === EVENT_MAP_FAMILY.stay.icon && EVENT_MAP_FAMILY.stay.color === "#058ADB" && EVENT_MAP_FAMILY.food.color === "#F97316" && EVENT_MAP_FAMILY.cafe.color === "#A66A3F", "event pin presentation matches the blue-bed, orange-food and brown-coffee reference families");
 
 let selected = null; const errors = [];
-const controller = createAppleMapController({ mapkit: fakeKit, container: {}, venue, picks: [{ id: "pick-1", name: "Nearby", lat: 27.31, lng: -82.49, cat: "Restaurant" }], onSelect: (id) => { selected = id; }, onError: (message) => errors.push(message) });
+const controller = createAppleMapController({ mapkit: fakeKit, container: { clientWidth: 390, clientHeight: 340 }, venue, picks: [{ id: "pick-1", name: "Nearby", lat: 27.31, lng: -82.49, cat: "Restaurant" }], onSelect: (id) => { selected = id; }, onError: (message) => errors.push(message) });
 check(controller.map.annotations.length === 2 && controller.map.annotations[0].image[1] === mapPinUrl("food") && !controller.map.annotations[0].anchorOffset && controller.map.annotations[1].image[1] === mapPinUrl("event"), "venue star and a white-on-orange food pictogram share one native Apple map");
 controller.map.listener.fn({ annotation: controller.map.annotations[0] });
 check(selected === "pick-1", "nearby annotation selection reaches the UI callback");
@@ -136,7 +138,7 @@ callbacks[callbackCount - 1].resolve({ routes: [{ polyline: {}, distance: 10, ex
 await Promise.resolve();
 check(errors.length === 1, "callbacks after unmount are ignored and their promise is cancelled");
 
-const timeoutController = createAppleMapController({ mapkit: fakeKit, container: {}, venue, requestTimeoutMs: 1 });
+const timeoutController = createAppleMapController({ mapkit: fakeKit, container: { clientWidth: 390, clientHeight: 340 }, venue, requestTimeoutMs: 1 });
 const timedRoute = timeoutController.routeFromCoordinate({ lat: 27.4, lng: -82.4 });
 await assert.rejects(timedRoute, /timed out/);
 check(callbacks.at(-1).directions.cancelledRequest, "a directions promise that never settles times out and is passed to MapKit cancel");
@@ -145,7 +147,7 @@ await assert.rejects(timedSearch, /timed out/);
 check(searches.at(-1).search.cancelledRequest, "a search promise that never settles times out and is passed to MapKit cancel");
 timeoutController.destroy();
 
-const lateController = createAppleMapController({ mapkit: fakeKit, container: {}, venue, venueKind: "place" });
+const lateController = createAppleMapController({ mapkit: fakeKit, container: { clientWidth: 390, clientHeight: 340 }, venue, venueKind: "place" });
 check(lateController.map.annotations[0].image[1] === mapPinUrl("other"), "ordinary place venues do not get an event star");
 const lateRoute = lateController.routeFromCoordinate({ lat: 28, lng: -82 });
 lateController.setParkingMode(true, parking);
@@ -171,7 +173,7 @@ try {
       PointsOfInterestSearch: class { search() { return Promise.reject(new Error("HTTP 400 private-query")); } },
       Search: class { search() { return fails ? Promise.reject(new Error("fallback down")) : Promise.resolve({ places: [] }); } },
     };
-    const diagnosticController = createAppleMapController({ mapkit: recoveryKit, container: {}, venue });
+    const diagnosticController = createAppleMapController({ mapkit: recoveryKit, container: { clientWidth: 390, clientHeight: 340 }, venue });
     if (fails) await assert.rejects(diagnosticController.searchParking(), /could not load nearby parking/);
     else await diagnosticController.searchParking();
     diagnosticController.destroy();
@@ -203,3 +205,10 @@ dispatchCheck.equal(consoleRows.map(row => row[0]).join(","), "info,warning", "c
 dispatchCheck.equal(JSON.stringify(telemetry[0]?.tags), JSON.stringify({ service: "parking-poi-fallback", reason: "request" }), "failure diagnostics contain only enumerated service and reason tags");
 dispatchCheck.equal(JSON.stringify(breadcrumbs[0]?.data), JSON.stringify({ service: "parking-poi-fallback", reason: "request" }), "recovery breadcrumbs contain only enumerated service and reason data");
 console.log(`test-event-apple-maps: OK — ${pass} assertions (category pins, exact/deduped card identity, streamed updates that preserve routes, MapKit JS 6 promises, cancellation, timeouts, and teardown)`);
+
+// The place sheet and durable place page add explicit device controls to this controller.
+execFileSync(process.execPath, ["--test", fileURLToPath(new URL("../tests/places/device-location.test.mjs", import.meta.url))], {
+  // React selects its act() implementation when the test process imports it.
+  env: { ...process.env, NODE_ENV: "test" },
+  stdio: "inherit",
+});

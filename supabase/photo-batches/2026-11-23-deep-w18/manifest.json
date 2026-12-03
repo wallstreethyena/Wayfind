@@ -1,0 +1,402 @@
+{
+ "batch": "2026-11-23-deep-w18",
+ "note": "Deep scrape of empty browse place cards Nov 23 2026, wave w18. 10 cards use venue or operator website photos credited to that venue or operator. No Google photos.",
+ "places": {
+  "ChIJIZ6jniIC2YgRsqE4BzlH974": {
+   "name": "Mom's Kitchen",
+   "credit": "Photo: Mom's Kitchen",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJIZ6jniIC2YgRsqE4BzlH974/of_f4a052ce3216db80.jpg",
+     "bytes": 129100,
+     "phash": "393870f8f4cce60b",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://momskitchenrestaurant.com/",
+     "author": "Mom's Kitchen",
+     "title": "Mom's Kitchen official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://momskitchenrestaurant.com/",
+     "attribution_text": "Photo: Mom's Kitchen",
+     "original_url": "https://momskitchenrestaurant.com/pluto-images/funnel/images/8de7b8cb-85ed-4dee-aa8a-2bc65f41adb1?w=1920&quality=60&fit=cover"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJIZ6jniIC2YgRsqE4BzlH974/of_092194b80747b8fa.jpg",
+     "bytes": 181810,
+     "phash": "037a3b2e8ede7231",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://momskitchenrestaurant.com/",
+     "author": "Mom's Kitchen",
+     "title": "Mom's Kitchen official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://momskitchenrestaurant.com/",
+     "attribution_text": "Photo: Mom's Kitchen",
+     "original_url": "https://momskitchenrestaurant.com/pluto-images/funnel/images/038f8697-a554-421e-a540-88dfc2689373?w=1920&fit=cover"
+    }
+   ]
+  },
+  "ChIJaXDYCGKz2YgRZcbuI00YQuY": {
+   "name": "Watr at the 1 Rooftop",
+   "credit": "Photo: 1 Hotel South Beach",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJaXDYCGKz2YgRZcbuI00YQuY/of_4c4cbd1f62c257d4.jpg",
+     "bytes": 188543,
+     "phash": "10c17225c1e3a1e9",
+     "width": 1280,
+     "height": 853,
+     "source": "official_operator_website",
+     "license": "Courtesy of 1 Hotel South Beach",
+     "source_ref": "https://www.1hotels.com/south-beach/taste/watr-at-the-rooftop",
+     "author": "1 Hotel South Beach",
+     "title": "Watr at the 1 Rooftop official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://www.1hotels.com/south-beach/taste/watr-at-the-rooftop",
+     "attribution_text": "Photo: 1 Hotel South Beach",
+     "original_url": "https://www.1hotels.com/sites/1hotels.com/files/styles/showcase/public/brandfolder/vfnwnj86px3cffkcw7rf6m3/Watr3Revision2WithSunFlareh1320.webp?h=22f6ab40&itok=Zi6a1-xQ"
+    }
+   ]
+  },
+  "ChIJkwRTevG02YgRQqy7_cHUWGQ": {
+   "name": "Stubborn Seed - Miami Beach",
+   "credit": "Photo: Stubborn Seed",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJkwRTevG02YgRQqy7_cHUWGQ/of_8246f4fbbcdef299.jpg",
+     "bytes": 197124,
+     "phash": "340c8f272333370c",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.stubbornseed.com/",
+     "author": "Stubborn Seed",
+     "title": "Stubborn Seed official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://www.stubbornseed.com/",
+     "attribution_text": "Photo: Stubborn Seed",
+     "original_url": "https://popmenucloud.com/cdn-cgi/image/width%3D1440%2Cheight%3D1440%2Cfit%3Dscale-down%2Cformat%3Dauto%2Cquality%3D60/tdyrnsco/94c1cec0-a826-4e3f-9377-56acc84bf2fe.jpg"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJkwRTevG02YgRQqy7_cHUWGQ/of_4a0e1a6ab88394c1.jpg",
+     "bytes": 181610,
+     "phash": "8e3333716923078c",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.stubbornseed.com/",
+     "author": "Stubborn Seed",
+     "title": "Stubborn Seed official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://www.stubbornseed.com/",
+     "attribution_text": "Photo: Stubborn Seed",
+     "original_url": "https://popmenucloud.com/cdn-cgi/image/width%3D1440%2Cheight%3D1440%2Cfit%3Dscale-down%2Cformat%3Dauto%2Cquality%3D60/tdyrnsco/597111d5-9804-4be5-8a79-a7df799ca50e.jpg"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJkwRTevG02YgRQqy7_cHUWGQ/of_01d8111264f5e84c.jpg",
+     "bytes": 189274,
+     "phash": "4f075d3135158f8e",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.stubbornseed.com/",
+     "author": "Stubborn Seed",
+     "title": "Stubborn Seed official photo 3",
+     "storage_path": null,
+     "attribution_url": "https://www.stubbornseed.com/",
+     "attribution_text": "Photo: Stubborn Seed",
+     "original_url": "https://popmenucloud.com/cdn-cgi/image/width%3D1440%2Cheight%3D1440%2Cfit%3Dscale-down%2Cformat%3Dauto%2Cquality%3D20/tdyrnsco/acb84f63-09b5-46a2-8770-b2680298e78d.jpg"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJkwRTevG02YgRQqy7_cHUWGQ/of_52088ddb899a528e.jpg",
+     "bytes": 183346,
+     "phash": "dfbb3567670316cd",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.stubbornseed.com/",
+     "author": "Stubborn Seed",
+     "title": "Stubborn Seed official photo 4",
+     "storage_path": null,
+     "attribution_url": "https://www.stubbornseed.com/",
+     "attribution_text": "Photo: Stubborn Seed",
+     "original_url": "https://popmenucloud.com/cdn-cgi/image/width%3D1440%2Cheight%3D1440%2Cfit%3Dscale-down%2Cformat%3Dauto%2Cquality%3D60/tdyrnsco/bdec0dc7-1274-4fac-a3a4-86d91501ed78.jpg"
+    }
+   ]
+  },
+  "ChIJ73_RRgCl2YgRDk8p1zRQHYY": {
+   "name": "Shawarma Shack",
+   "credit": "Photo: Shawarma Shack",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJ73_RRgCl2YgRDk8p1zRQHYY/of_aa4e7bed44cdd4f5.jpg",
+     "bytes": 192817,
+     "phash": "3e33e1e2b26070a0",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://shawarmashackfl.com/",
+     "author": "Shawarma Shack",
+     "title": "Shawarma Shack official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://shawarmashackfl.com/",
+     "attribution_text": "Photo: Shawarma Shack",
+     "original_url": "https://shawarmashackfl.com/pluto-images/funnel/images/2cc2243a-442c-458b-95e0-ee00ae060a21?w=1920&quality=60&fit=cover"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJ73_RRgCl2YgRDk8p1zRQHYY/of_094a91d7cf43a2e0.jpg",
+     "bytes": 177257,
+     "phash": "8f3ccc9a8caca0d1",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://shawarmashackfl.com/",
+     "author": "Shawarma Shack",
+     "title": "Shawarma Shack official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://shawarmashackfl.com/",
+     "attribution_text": "Photo: Shawarma Shack",
+     "original_url": "https://shawarmashackfl.com/pluto-images/funnel/images/30e6b902-b2e7-455d-96ce-cf948e290a9d?w=1920&fit=cover"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJ73_RRgCl2YgRDk8p1zRQHYY/of_da78b9b9ec5af1cb.jpg",
+     "bytes": 154897,
+     "phash": "cf47d4955be6e6cc",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://shawarmashackfl.com/",
+     "author": "Shawarma Shack",
+     "title": "Shawarma Shack official photo 3",
+     "storage_path": null,
+     "attribution_url": "https://shawarmashackfl.com/",
+     "attribution_text": "Photo: Shawarma Shack",
+     "original_url": "https://shawarmashackfl.com/pluto-images/funnel/images/9390ea21-0985-48c1-b39a-e9a4266ea4ef?w=1920&fit=cover"
+    }
+   ]
+  },
+  "ChIJcyy30Xq12YgR8R5bvV3wbJk": {
+   "name": "Gordon Ramsay Hell's Kitchen - Miami",
+   "credit": "Photo: Gordon Ramsay Hell's Kitchen",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJcyy30Xq12YgR8R5bvV3wbJk/of_90ebf50e54204193.jpg",
+     "bytes": 139242,
+     "phash": "575b5b5633311f7c",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://gordonramsayhellskitchen.com/",
+     "author": "Gordon Ramsay Hell's Kitchen",
+     "title": "Gordon Ramsay Hell's Kitchen official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://gordonramsayhellskitchen.com/",
+     "attribution_text": "Photo: Gordon Ramsay Hell's Kitchen",
+     "original_url": "https://media.gordonramsayhellskitchen.com/hells-kitchen/wp-content/uploads/sites/3/2026/10/HK-Miami_Food-Images_September-2023-448.jpg"
+    }
+   ]
+  },
+  "ChIJk_ue2Qe72YgRZ2lBHVcRJwI": {
+   "name": "Sushi Sake Miami Springs",
+   "credit": "Photo: Sushi Sake",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJk_ue2Qe72YgRZ2lBHVcRJwI/of_edda36e2b2e2e824.jpg",
+     "bytes": 160992,
+     "phash": "01070b171f3771f3",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://sushisakemiami.com/sushi-sake-miami-springs/",
+     "author": "Sushi Sake",
+     "title": "Sushi Sake Miami Springs official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://sushisakemiami.com/sushi-sake-miami-springs/",
+     "attribution_text": "Photo: Sushi Sake",
+     "original_url": "https://sushisakemiami.com/wp-content/themes/sushi-sake-premium/static/assets/menu-new/08-SS-ThaiDonuts.jpg"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJk_ue2Qe72YgRZ2lBHVcRJwI/of_4f15515d8fad9992.jpg",
+     "bytes": 152756,
+     "phash": "01111b1773a6d671",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://sushisakemiami.com/sushi-sake-miami-springs/",
+     "author": "Sushi Sake",
+     "title": "Sushi Sake Miami Springs official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://sushisakemiami.com/sushi-sake-miami-springs/",
+     "attribution_text": "Photo: Sushi Sake",
+     "original_url": "https://sushisakemiami.com/wp-content/themes/sushi-sake-premium/static/assets/menu-new/08-SS-TempuraIceCream.jpg"
+    }
+   ]
+  },
+  "ChIJbUMPtC-z2YgRgX6iht_IizA": {
+   "name": "Osteria",
+   "credit": "Photo: Osteria",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJbUMPtC-z2YgRgX6iht_IizA/of_167388f90ec296b3.jpg",
+     "bytes": 181310,
+     "phash": "0b233dcd4d50448c",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.osteria.miami/",
+     "author": "Osteria",
+     "title": "Osteria official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://www.osteria.miami/",
+     "attribution_text": "Photo: Osteria",
+     "original_url": "https://www.osteria.miami/wp-content/uploads/2026/05/Coming-soon.webp"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJbUMPtC-z2YgRgX6iht_IizA/of_e26819946a3f0fe1.jpg",
+     "bytes": 186546,
+     "phash": "89f177254d47477d",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://www.osteria.miami/",
+     "author": "Osteria",
+     "title": "Osteria official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://www.osteria.miami/",
+     "attribution_text": "Photo: Osteria",
+     "original_url": "https://www.osteria.miami/wp-content/uploads/2026/05/Portada-v1.webp"
+    }
+   ]
+  },
+  "ChIJLZiHooSs2YgRczHMplUuIRo": {
+   "name": "Golden Isles Tennis Center",
+   "credit": "Photo: Golden Isles Tennis Center",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJLZiHooSs2YgRczHMplUuIRo/of_b3bfc2a1ab80f5f5.jpg",
+     "bytes": 196337,
+     "phash": "6c18c6d66a0960e0",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://goldenislestenniscenter.com/",
+     "author": "Golden Isles Tennis Center",
+     "title": "Golden Isles Tennis Center official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://goldenislestenniscenter.com/",
+     "attribution_text": "Photo: Golden Isles Tennis Center",
+     "original_url": "https://paybycourts3.s3.amazonaws.com/uploads/page_builder/image/file/2394/Document.jpg"
+    }
+   ]
+  },
+  "ChIJ_03_jfOx2YgRjMjZjOk9RGE": {
+   "name": "Crab Du Jour Cajun Seafood & Sports Bar",
+   "credit": "Photo: Crab Du Jour",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJ_03_jfOx2YgRjMjZjOk9RGE/of_2cc591383928e755.jpg",
+     "bytes": 183091,
+     "phash": "0204040318080011",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://crabdujour.com/",
+     "author": "Crab Du Jour",
+     "title": "Crab Du Jour Cajun Seafood & Sports Bar official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://crabdujour.com/",
+     "attribution_text": "Photo: Crab Du Jour",
+     "original_url": "https://crabdujour.com/static/banner1.321ed45f.png"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJ_03_jfOx2YgRjMjZjOk9RGE/of_c96e1ea32d812c1b.jpg",
+     "bytes": 106917,
+     "phash": "0616010103020705",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://crabdujour.com/",
+     "author": "Crab Du Jour",
+     "title": "Crab Du Jour Cajun Seafood & Sports Bar official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://crabdujour.com/",
+     "attribution_text": "Photo: Crab Du Jour",
+     "original_url": "https://crabdujour.com/static/banner2.a01a74b4.png"
+    }
+   ]
+  },
+  "ChIJLUEBTXa32YgR1rQJDDFoACs": {
+   "name": "Five Iron Golf",
+   "credit": "Photo: Five Iron Golf",
+   "photos": [
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJLUEBTXa32YgR1rQJDDFoACs/of_655344c25aa655d4.jpg",
+     "bytes": 175898,
+     "phash": "b0320f2d2cad4362",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://fiveirongolf.com/",
+     "author": "Five Iron Golf",
+     "title": "Five Iron Golf official photo 1",
+     "storage_path": null,
+     "attribution_url": "https://fiveirongolf.com/",
+     "attribution_text": "Photo: Five Iron Golf",
+     "original_url": "https://images.contentstack.io/v3/assets/bltc76d48ae1399ca34/bltcae0f4ba2e227016/6af3614a7111f563852f949e/07_table_handhelds_hot-honey-crispy-chicken-sandwich.jpg?width=3840&quality=60&auto=webp"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJLUEBTXa32YgR1rQJDDFoACs/of_72dba8d1c85ee9c6.jpg",
+     "bytes": 183928,
+     "phash": "22321a8899edd090",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://fiveirongolf.com/",
+     "author": "Five Iron Golf",
+     "title": "Five Iron Golf official photo 2",
+     "storage_path": null,
+     "attribution_url": "https://fiveirongolf.com/",
+     "attribution_text": "Photo: Five Iron Golf",
+     "original_url": "https://images.contentstack.io/v3/assets/bltc76d48ae1399ca34/bltdb54b9d37b25491c/6af769d439580f1fb58bbb5b/AZ1A0234.jpg?width=3840&quality=60&auto=webp"
+    },
+    {
+     "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w18/ChIJLUEBTXa32YgR1rQJDDFoACs/of_032909b46a021bd1.jpg",
+     "bytes": 172889,
+     "phash": "870bfa63c95d4d41",
+     "width": 1280,
+     "height": 853,
+     "source": "official_website",
+     "license": "Courtesy of venue",
+     "source_ref": "https://fiveirongolf.com/",
+     "author": "Five Iron Golf",
+     "title": "Five Iron Golf official photo 3",
+     "storage_path": null,
+     "attribution_url": "https://fiveirongolf.com/",
+     "attribution_text": "Photo: Five Iron Golf",
+     "original_url": "https://images.contentstack.io/v3/assets/bltc76d48ae1399ca34/blt3932f30d3b1d2d89/6af3614cd1a90d22783fc705/02_bay-grid_wings-platter-sharing.jpg?width=3840&quality=60&auto=webp"
+    }
+   ]
+  }
+ }
+}

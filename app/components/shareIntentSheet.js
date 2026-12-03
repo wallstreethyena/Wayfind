@@ -3,6 +3,12 @@ import { encodeInvite, decodeInvite, invitePath, inviteShareText, activityForPla
 // v8.46 — the pairing law. wf_center is shared state; every reader validates.
 import { centerAgreesWithLabel } from "../../lib/locationHonesty";
 import { shareOut } from "../../lib/shareOut.js";
+// Re-exported so pages that need the share chooser only on tap (Live Trips'
+// Invite friends) can load it through this module's existing lazy chunk.
+// A separate import("lib/shareOut.js") from another route makes the bundler
+// regroup the shared share/attribution code and copy ~3KB into the homepage's
+// first-load bundle (measured 2026-11-27); this chunk is already async.
+export { shareOut };
 import { beginShareFlow } from "../../lib/shareAttribution.js";
 import { groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
 import { captureOrQueue } from "../../lib/browserAnalytics";
@@ -327,7 +333,11 @@ export function askShareIntent(o) {
 
   // groupId is a Group Vote-only subject (a tour's "vx_" key). It never feeds
   // the invite or preview above, which only understand inventory place ids.
-  const groupHref = groupPlanHref(opt.groupId || opt.id, name);
+  // A card that is one place (it has place kinds, or says so) but sent no id
+  // still opens the vote searching that name, never a blank picker. Events
+  // without a venue id keep the plain picker: their title is not a place.
+  const singleSubject = Boolean(opt.kind || opt.groupSearch);
+  const groupHref = groupPlanHref(opt.groupId || opt.id, name, undefined, singleSubject ? name : "");
   if (groupHref) card.appendChild(button(false, "Group Vote",
     "Friends vote on the spot and day", () => { window.location.href = groupHref; }));
 

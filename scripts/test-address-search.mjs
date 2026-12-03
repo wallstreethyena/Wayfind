@@ -8,7 +8,7 @@ import { themeParkIntent } from '../lib/themeParks.js';
 import { attachOfficialScoreReceipt } from '../lib/lawfulOrder.js';
 import { readableScoreReceipt } from '../lib/scoreExplanation.js';
 import { resolveSearchIntent } from '../lib/searchIntent.js';
-import { cardComplete } from '../lib/score.js';
+import { cardComplete, searchEditorialCard } from '../lib/score.js';
 
 // Run the actual UI handlers. React setters, the network and sheet rendering
 // are the only boundaries mocked here; no copied search algorithm.
@@ -27,11 +27,11 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     setTimeout, clearTimeout,
     startTransition: fn => fn(), // INP 2026-10-27: React's startTransition runs its callback synchronously; the harness has no scheduler
     query, center:{lat:28.54,lng:-81.38}, deviceLoc:{lat:25.76,lng:-80.19}, locName:'Orlando, FL', screen:'suggested',
-    manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0},
+    manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
     searchInputRef:{current:{focus(){state.inputFocused=true;}}}, mainSearchAbortRef:{current:null}, mainSearchAttemptRef:{current:null}, detailOpenRequestRef:{current:0},
     localCitySuggestions, createSearchAttempt, themeParkIntent, localityFromFormattedAddress, centerAgreesWithLabel, attachOfficialScoreReceipt,
     geocodeCity: async q => knownCityGeocode(q), feelingToMoment:()=>null,
-    resolveSearchIntent, cardComplete,
+    resolveSearchIntent, cardComplete, searchEditorialCard,
     EXPERIENCES:{ pizza:{label:'Pizza',keyword:'pizza'}, coffee:{label:'Coffee',keyword:'coffee shop'}, citytrap:{label:'Best of Sarasota',keyword:'Sarasota highlights'} },
     C:{accent:'#ff7a12'},
     logEvent:(name,place,extra)=>state.events.push({name,place,...extra}),
@@ -40,7 +40,11 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     openExperience:key=>state.experience=key, openMoment:feel=>state.moment=feel, openCurated:key=>state.curated=key,
     pickCat:key=>state.category=key, openSurprise:()=>state.surprise=true,
     fetch:async(url,init)=>{state.calls.push({url,init});return {ok:true,json:async()=>response};},
-    window:{scrollTo(){}},
+    window:{
+      scrollTo(){},
+      location:{href:"https://www.gowayfind.com/"},
+      history:{state:{},replaceState(_state,_title,to){target.window.location.href=String(to);}},
+    },
   };
   const ctx = new Proxy(target, {
     has:(obj,key)=>key in obj || typeof key === 'string' && /^set[A-Z]/.test(key),
@@ -53,7 +57,7 @@ function harness(query, response = {status:'ok',places:[row()]}) {
       };
     },
   });
-  for (const name of ['cancelMainSearch','clearSearch','onQueryChange','mainSearchJson','ownedSearch','searchFailureMessage','fetchSuggestions','closeSearchLayers','goToSearchCity','openSearchPlace','pickSuggestion','submitSearch']) {
+  for (const name of ['cancelMainSearch','clearCatalogSearchUrl','clearSearch','onQueryChange','mainSearchJson','isSafeSearchHref','ownedSearch','searchFailureMessage','fetchSuggestions','closeSearchLayers','goToSearchCity','openSearchPlace','pickSuggestion','submitSearch']) {
     assert(functions.has(name), `${name} exists`);
     target[name]=new Function('ctx', `with(ctx) { return (${functions.get(name)}); }`)(ctx);
   }
@@ -76,6 +80,20 @@ function oneOutcome(state, expected) {
  oneOutcome(state,'place_opened'); assert.equal(state.searchBusy,false);
 }
 {
+ const card = { kind:"event",id:"event:family-fixture",name:"Family fixture",href:"/florida-events/family-fixture",experienceProfile:{kind:"event",facets:["family"]} };
+ const {ctx,state}=harness('Family activities',{status:"ok",places:[],cards:[card],city:"Tampa",source:"owned-experience-catalog"});
+ const discoveryUrl="https://www.gowayfind.com/?q=Family+activities&near=Tampa&facet=family&lang=en#content";
+ ctx.window.location.href=discoveryUrl;
+ await ctx.submitSearch("Family activities",{near:"Tampa",catalog:{facets:["family"]}});
+ const params=new URL(state.calls[0].url,"https://www.gowayfind.com").searchParams;
+ assert.equal(params.get("facet"),"family");
+ assert.equal(params.get("near"),"Tampa");
+ assert.equal(state.searchFeed[0].id,card.id);
+ assert.equal(ctx.window.location.href,discoveryUrl);
+ await ctx.submitSearch("Orlando");
+ assert.equal(ctx.window.location.href,"https://www.gowayfind.com/?lang=en#content");
+}
+{
  const {ctx,state}=harness('123 Main St, Orlando, FL'); await ctx.submitSearch();
  assert.equal(state.detail.id,'known-cafe');
  assert(!JSON.stringify(state.events).includes('123 Main'),'street query never reaches analytics');
@@ -90,6 +108,26 @@ for(const places of [[row({exactMatch:false})],[row(),row({id:'second'})]]) {
  ctx.pickSuggestion(state.suggestions[0]);
  assert.equal(state.detail.id,'known-cafe'); assert.equal(state.detail._searchId,searchId);
  assert.equal(outcomes(state).length,1,'choosing a submitted result does not doublecount terminal outcome');
+}
+{
+ const native = row({id:'wfadd_siesta_key_area',displayName:{text:'Siesta Key'},location:{latitude:27.274813,longitude:-82.549327}});
+ const response = {status:'ok',places:[native],results:[{kind:'event',title:'Island festival',href:'/florida-events/island'}],cards:[{kind:'event',id:'festival',name:'Island festival',href:'/florida-events/island'}]};
+ const {ctx,state}=harness('Siesta Key',response);
+ await ctx.submitSearch('Siesta Key',{placeIntent:true,near:'Sarasota, FL'});
+ assert.equal(state.detail.id,native.id,'explicit place scope opens the sole exact area even with an unrelated event');
+ oneOutcome(state,'place_opened');
+ const ordinary=harness('Siesta Key',response); await ordinary.ctx.submitSearch();
+ assert.equal(ordinary.state.calls.length,0,'ordinary city search still recenters without a venue read');
+ oneOutcome(ordinary.state,'city_changed');
+ const missing=harness('Siesta Key',{status:'empty',places:[]});
+ await missing.ctx.submitSearch('Siesta Key',{placeIntent:true,near:'Sarasota, FL'});
+ oneOutcome(missing.state,'city_changed');
+ const other = row({id:'terminal-cafe', exactMatch:false});
+ const ambiguous=harness('Tampa International Airport',{...response,places:[row({id:'airport'}),other]});
+ await ambiguous.ctx.submitSearch('Tampa International Airport',{placeIntent:true,near:'Tampa, FL'});
+ assert.equal(ambiguous.state.detail.id,'old','multiple venue candidates are never auto-opened');
+ assert.equal(ambiguous.state.suggestions[0].placeId,'airport','exact venue remains available above unrelated ranked content');
+ oneOutcome(ambiguous.state,'choices_shown');
 }
 for(const query of ['Orlando','Sarasota','Sarasota, Florida']) {
  const {ctx,state}=harness(query); await ctx.submitSearch();

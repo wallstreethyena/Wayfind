@@ -4,6 +4,7 @@
 // (real places with ratings and review counts in the initial HTML — not
 // after geolocation or JS). Every CTA deep-links the exact place with its
 // town, so location intent survives the jump into the app.
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { TOWN_HUBS } from "../../../lib/cultureHubs";
@@ -18,6 +19,9 @@ import { WF_PLACE_CARD_CSS } from "../../components/css";
 import { listIndexedIds } from "../../../lib/placeIndex.js";
 import { selectEligiblePlaceLinks } from "../../../lib/hubPlaceLinks.js";
 import { styleHtml } from "../../../lib/styleHtml.js";
+import NewsletterSignup from "../../components/NewsletterSignup";
+import { regionForCity } from "../../../lib/newsletter.js";
+import { townTopListLd } from "../../../lib/townHubSchema.js";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -88,10 +92,10 @@ export default async function Page({ params }) {
   return (
     <main style={S.page} className="wf-page-canvas">
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Florida", item: SITE_URL + "/culture/sarasota" }, { "@type": "ListItem", position: 3, name: t.title, item: SITE_URL + "/florida/" + params.town }] }) }} />
-      {topTen.length >= 3 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: `Top things to do in ${t.title}, Florida`, itemListElement: topTen.map((p, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "LocalBusiness", name: p.name } })) }) }} /> : null}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Florida guides", item: SITE_URL + "/guides" }, { "@type": "ListItem", position: 3, name: t.title, item: SITE_URL + "/florida/" + params.town }] }) }} />
+      {topTen.length >= 3 ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(townTopListLd(t.title, topTen, placeNavIds)) }} /> : null}
       <div style={S.kicker}>Wayfind · Florida destinations</div>
-      <h1 style={S.h1}>{t.title}, Florida</h1>
+      <h1 style={S.h1}>Things to do in {t.title}, Florida</h1>
       <p style={S.tag}>{t.tag}</p>
       <div style={{ margin: "0 0 16px" }}>
         <ShareButton
@@ -128,7 +132,7 @@ export default async function Page({ params }) {
               <p style={S.links}><b style={{ color: "#FFFFFF" }}>Place pages in this list:</b>{" "}
                 {placeNavIds.map((id, i) => (
                   <span key={id}>
-                    <a style={S.a} href={`/places/${encodeURIComponent(id)}`}>{placeNavNames.get(id)}</a>
+                    <a style={S.a} href={placePath(id)}>{placeNavNames.get(id)}</a>
                     {i < placeNavIds.length - 1 ? " · " : ""}
                   </span>
                 ))}
@@ -142,6 +146,12 @@ export default async function Page({ params }) {
         <section key={ck}>
           <h2 style={S.h2}>{cl}</h2>
           <p style={S.p}>{sec.line}</p>
+          {sec.event && Date.now() < Date.parse(sec.event.endsAt) ? (
+            <div style={S.card}>
+              <p style={S.name}><a href={sec.event.href} style={S.a}>{sec.event.name}</a></p>
+              <p style={S.story}>{sec.event.story}</p>
+            </div>
+          ) : null}
           {Array.isArray(sec.items) ? sec.items.map((x, i) => (
             <div key={i} style={S.card}>
               <p style={S.name}>{x.name}</p>
@@ -162,6 +172,7 @@ export default async function Page({ params }) {
         {nearby.map(([k, slug], i) => (<span key={slug}><a style={S.a} href={`/florida/${slug}`}>{TOWN_PROFILES[k].title}</a>{i < nearby.length - 1 ? " · " : ""}</span>))}
         {" "}· <a style={S.a} href="/culture/sarasota">Sarasota &amp; the Cultural Coast</a>
       </p>
+      <NewsletterSignup source="town" region={regionForCity(params.town)} back={`/florida/${params.town}`} style={{ padding: 0 }} />
       <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>.</div>
     </main>
   );

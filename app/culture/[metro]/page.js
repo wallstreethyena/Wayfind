@@ -2,6 +2,7 @@
 // cards render, served as real HTML so search engines can read it. These are
 // the trust-and-authority pages in the middleman structure: they earn links
 // and pass authority to the guides and the app through internal links.
+import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { CULTURE } from "../../../lib/cultureCorpus";
@@ -10,11 +11,11 @@ import ExploreBridge from "../../components/ExploreBridgeGate";
 import { LANDING_CITIES, rankedFor, whyLine } from "../../../lib/landing";
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
+import ReturnToWayfind from "../../components/ReturnToWayfind";
 import ShareButton from "../../components/ShareButton";
 import { viatorProductGoUrl, experienceGoUrl } from "../../../lib/affiliates";
 import { commerceHref } from "../../../lib/commerce";
 import { guidePickOffers } from "../../../lib/guidePickOffers";
-import PremiumIntentHero from "../../components/PremiumIntentHero";
 import HubConversion from "../../components/HubConversion";
 import TrackedOfferLink from "../../components/TrackedOfferLink";
 
@@ -59,27 +60,6 @@ const S = {
   footerLink: { color: "#2EC9A6", textDecoration: "none", fontWeight: 700 },
 };
 
-// The fallback for a metro with no hero of its own MUST assert no category.
-// It used to be the hidden-gems photo, so /culture/miami, /keys, /boston and
-// /hawaii each opened with a Sarasota-area image branded "hidden gems" —
-// the same category error as /hidden-gems once rendering date-night.jpg,
-// but silent, because a fallback looks deliberate. This is the app's own
-// default hero, already the neutral choice in home.js and for /nearby.
-// v7.29 PERF — the WebP derivative, not the 473KB original. This is the LCP
-// element on this route too, and it is full-bleed, so the 1600px candidate is
-// the same pixels the JPEG delivered at 31%% of the bytes (473KB -> 144.8KB).
-// WebP and not AVIF because this is a bare <img src> with no <picture> to fall
-// back from, and WebP is the format every browser we support can decode.
-// Built by scripts/build-brand-derivatives.mjs.
-export const NEUTRAL_HERO = "/brand/opt/hero-1600.webp";
-
-const CULTURE_HERO = {
-  orlando: "/brand/orlando-night-wheel-portrait.jpg",
-  sarasota: "/cards/beach-adobestock-216195684.jpeg",
-  // v8.24 (owner: "I never want to see this image ever again") — the AI neon-concert composite (night-out.jpg) is BANNED and deleted; real concert-crowd photo instead.
-  tampa: "/cards/tonight-alfonso-scarpa-unsplash.jpg",
-};
-
 export default async function CulturePage({ params }) {
   const c = CULTURE[params.metro];
   // v5.75 (crash fix): the old not-found branch referenced c.title while c was
@@ -107,35 +87,10 @@ export default async function CulturePage({ params }) {
           not-found branch (which crashed), so the REAL culture pages shipped
           with no structured data. Moved here, onto the actual page Google reads. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: "What " + c.title + " Is Known For", description: "What to eat in " + c.title + ", must-do experiences, and how locals talk.", author: { "@type": "Organization", name: "Wayfind" }, publisher: { "@type": "Organization", name: "WAYFIND LLC", logo: { "@type": "ImageObject", url: SITE_URL + "/icon-512.png" } }, mainEntityOfPage: SITE_URL + "/culture/" + params.metro }) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: "Cities", item: SITE_URL }, { "@type": "ListItem", position: 3, name: c.title, item: SITE_URL + "/culture/" + params.metro }] }) }} />
-      <PremiumIntentHero
-        eyebrow="Know before you go"
-        location={c.title}
-        title={`Know ${c.title} like someone sent you.`}
-        description="The food locals defend, the experiences worth crossing town for, and the details that turn a visit into a story—not another generic city guide."
-        image={CULTURE_HERO[params.metro] || NEUTRAL_HERO}
-        // v8.23 — the primary CTA is removed here with the guides' copy of it, and
-        // for the same reason: "/?intent=local favorites in Tampa" is not a place,
-        // so the search it triggers returns nothing and the reader lands on the
-        // bare homepage. "Globally" in the owner's instruction means here too.
-        secondaryHref="#local-edit"
-        secondaryLabel="Read the local edit"
-        // 2026-09-23: the hero's actions slot now carries the page Share
-        // (destination audit). tone="hero": this panel is cream (#f6efe5), and
-        // the dark tone's light label is invisible on it.
-        actions={<ShareButton
-          url={pageShareUrl("/culture/" + params.metro)}
-          title={`What ${c.title} is known for`}
-          text={`What ${c.title} is known for: the food locals defend and what is worth crossing town for. On Wayfind.`}
-          tone="hero"
-          event="page_share"
-          meta={{ surface: "culture", metro: params.metro, placement: "hero" }}
-        />}
-      />
-      <article id="local-edit" style={{ maxWidth: 860, margin: "0 auto" }}>
-      <div style={{ ...S.kicker, marginBottom: 8 }}>The local edit</div>
-      <h2 style={{ ...S.h1, fontFamily: "var(--wf-display)", fontSize: 42, lineHeight: 1.05 }}>Arrive knowing what matters.</h2>
-      <p style={{ ...S.sub, maxWidth: 680 }}>Wayfind gives you the context a search result cannot: what deserves your time, what locals actually order, and the small details that make the day better.</p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL }, { "@type": "ListItem", position: 2, name: c.title, item: SITE_URL + "/culture/" + params.metro }] }) }} />
+      <article id="local-edit" style={{ maxWidth: 860, margin: "0 auto", paddingTop: 24 }}>
+      <ReturnToWayfind style={{ ...S.footerLink, display: "inline-flex", alignItems: "center", minHeight: 44 }} />
+      <h1 style={S.h1}>What is {c.title} known for?</h1>
       <ExploreBridge city={bridgeCity} picks={bridgePicks} entryPage={"/culture/" + params.metro} pageType="culture" />
       <h2 style={S.h2}>Eat like a local</h2>
       {c.eat.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.name}</p><p style={S.story}>{x.story}</p></div>))}
@@ -173,7 +128,7 @@ export default async function CulturePage({ params }) {
         );
       })}
       <h2 style={S.h2}>Worth your eyes</h2>
-      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "inherit", textDecoration: "none" }}>{x.name}</a> : x.name}</p><p style={S.story}>{x.story}</p></div>))}
+      {c.see.map((x, i) => (<div key={i} style={S.item}><p style={S.name}>{x.placeId ? <a href={placePath(x.placeId)} style={{ color: "inherit", textDecoration: "none" }}>{x.name}</a> : x.name}</p><p style={S.story}>{x.story}</p></div>))}
       <h2 style={S.h2}>Talk like a local</h2>
       {c.say.map((x, i) => (<p key={i} style={S.item}><span style={S.phrase}>{x.phrase}</span><span style={S.meaning}> — {x.meaning}</span></p>))}
       <h2 style={S.h2}>Good to know</h2>
@@ -207,7 +162,7 @@ export default async function CulturePage({ params }) {
                   <p key={ck} style={{ fontSize: 13.5, color: "#C9D1D9", margin: "0 0 7px" }}>
                     <b style={{ color: "#FFFFFF" }}>{cl}:</b> {t[ck].line}
                     {Array.isArray(t[ck].items) && t[ck].items.length ? <span style={{ color: "#8B949E" }}> Don&apos;t miss: {t[ck].items.map((x, xi) => (
-                      <span key={xi}>{xi ? " · " : null}{x.placeId ? <a href={"/places/" + encodeURIComponent(x.placeId)} style={{ color: "#CBD5E1", fontWeight: 700, textDecoration: "none" }}>{x.name}</a> : x.name}</span>
+                      <span key={xi}>{xi ? " · " : null}{x.placeId ? <a href={placePath(x.placeId)} style={{ color: "#CBD5E1", fontWeight: 700, textDecoration: "none" }}>{x.name}</a> : x.name}</span>
                     ))}.</span> : null}
                   </p>
                 ) : null)}
@@ -228,7 +183,7 @@ export default async function CulturePage({ params }) {
         category="tours"
         cta={{
           label: `See tours & tickets in ${c.title}`,
-          href: experienceGoUrl("things to do", c.title, "culture"),
+          href: experienceGoUrl("things to do", c.title, "culture", null, { surface: "culture_hub", contentId: params.metro }),
           provider: "viator",
           offerId: "culture:" + params.metro,
           monetized: true,
@@ -249,6 +204,14 @@ export default async function CulturePage({ params }) {
       <p style={{ fontSize: 15, color: "#C9D1D9", marginTop: 26 }}>
         Visiting {c.title}? <a href="/" style={S.footerLink}>Wayfind</a> ranks every restaurant, attraction, and hotel near you with live hours and honest scores{params.metro === "orlando" ? <>, and our <a href="/guides/things-to-do-orlando-not-theme-parks" style={S.footerLink}>non-theme-park Orlando guide</a> covers the days between parks</> : null}.
       </p>
+      <ShareButton
+          url={pageShareUrl("/culture/" + params.metro)}
+          title={`What ${c.title} is known for`}
+          text={`What ${c.title} is known for: the food locals defend and what is worth crossing town for. On Wayfind.`}
+          tone="dark"
+          event="page_share"
+          meta={{ surface: "culture", metro: params.metro, placement: "article" }}
+        />
       </article>
     </main>
   );

@@ -20,8 +20,10 @@ import { useEffect, useRef, useState } from "react";
 import CardPhoto from "./CardPhoto.js";
 import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
+import { upgradePartnerImageUrl } from "../../lib/partnerImageUrl.js";
 
-export default function SafeImg({ src, alt = "", style, className, icon, category, compact, fallbackStyle, onError, ...rest }) {
+export default function SafeImg({ src: srcProp, alt = "", style, className, icon, category, compact, fallbackStyle, onError, ...rest }) {
+  const src = upgradePartnerImageUrl(srcProp);
   const [failed, setFailed] = useState(null);
   const ref = useRef(null);
   useEffect(() => {

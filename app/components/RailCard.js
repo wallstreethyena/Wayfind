@@ -50,7 +50,7 @@ import { compactWhen } from "../../lib/whenCompact.js";
 import { useEffect, useRef, useState } from "react";
 import { PosterSpotlightBadge, usePosterSpotlight } from "./PosterSpotlight.js";
 import CardPhoto from "./CardPhoto";
-import PlaceCardPhotoFallback from "./PlaceCardPhotoFallback.js";
+import PlaceCardPhotoFallback, { placeInitials } from "./PlaceCardPhotoFallback.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
 // v8.29.2 — the same fallback hands IconicPlaceCard grew in v8.29. RailCard's
 // thumbs were WORSE than a navigation: `onClick={... if (onLike) onLike(e)}`
@@ -72,6 +72,7 @@ import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { stayOnRailReaction } from "../../lib/railReaction.js";
 import { safeUrl } from "../../lib/links.js";
@@ -88,12 +89,15 @@ import CreatorCardMark from "./CreatorCardMark";
 import { couponForPlace } from "../../lib/coupons.js";
 import { wayfindAwardFor } from "../../lib/wayfindAwards.js";
 import { AwardSticker, AwardBand, AwardListRank, awardWinnerClass } from "./AwardCardParts";
+import PlaceCardDefaultAction from "./PlaceCardDefaultAction.js";
 import { normalizePlaceCardHref } from "../../lib/placeCardRoute.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import { placeCardPhotoPosition } from "../../lib/placeCardPhotoPosition.js";
 import { usePhotoSrcFilter } from "./photoPolicyContext";
 import { useCardTapIntent } from "./useCardTapIntent.js";
 import { trendPulseClass, trendPulseLabel } from "../../lib/trendPulse.js";
 import { storedPlaceHeader } from "../../lib/locationHonesty.js";
+import { cardExperienceFacet, experienceDiscoveryHref, experienceDiscoveryNear } from "../../lib/experienceDiscoveryHref.js";
 
 // Same glyphs as IconicPlaceCard's action row, so a thumb is one drawing in
 // this app rather than two that almost match.
@@ -156,7 +160,6 @@ export function isDirectionsCta(cta) {
     || /^https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps|maps\.google\.|maps\.apple\.com)/i.test(href);
 }
 
-const initialsOf = (name) => String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 // THE "THERE IS MORE" ROW (owner, 2026-08-08: "use a sign above the card to let
 // the user know there is more, i want the card size to be full").
@@ -409,7 +412,7 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  * @param {object}   p.when        { label, value, tone } — events only, never places
  * @param {string[]} p.facts       meta row, middot-separated by CSS
  * @param {object}   p.award       { icon, label, tone } tone: 1|2|3|creator
- * @param {object[]} p.chips       [{ key, icon, label, onClick }] — onClick makes it a pill button
+ * @param {object[]} p.chips       [{ key, icon, label, href, onClick }] — destinations are links and local actions are buttons
  * @param {object[]} p.creatorVideos compact, pre-verified creator reels for a
  *   non-place card; place cards continue to resolve their own creator signals
  * @param {node}     p.badge       caller-owned node in the chip row (a flame, a "Selling fast")
@@ -457,6 +460,10 @@ export default function RailCard({
   // `<RailCard ref={…}>`, so a prop avoids forwardRef's wrapper cost for the
   // common case (every card that is NOT the sentinel passes nothing).
   domRef = null,
+  // Map cards receive focus from pins and expose their primary action inside the article.
+  separateActions = false,
+  savedStopNote = null,
+  titleAction = null,
   // Paid rail buttons only. Visible commission line, inside the card, and a
   // commerce click when `cta.commerce` names the surface, rail and offer.
   disclose = false,
@@ -466,6 +473,8 @@ export default function RailCard({
   // (no cta, no ctaNode; a Directions cta is dropped below, so it counts as empty). One primary action per card.
   const reserveEntry = useReserveEntry(ctaNode || (cta && !isDirectionsCta(cta)) ? null : place);
   const ReserveSlot = reserveEntry && reserveEntry.Slot;
+  const savedCopy = useSavedPlaceCopy(place && !actionItem && !visitFacts && variant !== "guide" ? place : null);
+  take = savedCopy?.line || (matchesSavedSummaryLead(take, title, savedCopy?.summary) ? "" : take);
   const siteDay = useSiteToday(); // re-renders at midnight Eastern so the season skin flips without a reload
   // Interactive place cards always open the full /p/{id} detail experience.
   // /places/{id} remains the durable SEO document. Normalizing at this shared
@@ -508,7 +517,8 @@ export default function RailCard({
     placeId: (actionItem && (actionItem.placeId || actionItem.place_id)) || "",
     type: (actionItem && actionItem.type) || "experience",
     title: (actionItem && (actionItem.title || actionItem.name)) || title,
-    image: (actionItem && (actionItem.image || actionItem.photo)) || photo || null,
+    // Editorial-only images stay on the guide when the entry is saved or shared.
+    image: actionItem?.omitPhoto ? null : (actionItem && (actionItem.image || actionItem.photo)) || photo || null,
     url: (actionItem && actionItem.url) || cardHref || "",
     provider: actionItem && actionItem.provider,
   } : null;
@@ -553,10 +563,22 @@ export default function RailCard({
   // Keep filtering other Google URLs on guide surfaces.
   const photoSrcFilter = (src) => typeof src === "string" && /^\/api\/photo\/stored\/[A-Za-z0-9_-]+(?:[?#]|$)/.test(src) ? src : routePhotoFilter(src);
   const placeFallback = place && !visitFacts && !actionItem
-    ? <PlaceCardPhotoFallback place={place} category={eyebrow} name={title} eager={eagerMedia} /> : null;
+    ? <PlaceCardPhotoFallback name={title} /> : null;
   const shownPhoto = photoSrcFilter(photo);
   const usingFallback = !!fallbackPhoto && fallbackPhoto.primary === shownPhoto;
   const displayedPhoto = usingFallback ? fallbackPhoto.src : shownPhoto;
+  // A caller that kept the default crop gets the reviewed focal point for this
+  // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
+  const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
+    ? (placeCardPhotoPosition(place.id, displayedPhoto) || photoPosition) : photoPosition;
+  // Owner, 2026-11-30 ("wtf is wrong with these pictures"): a card photo ALWAYS
+  // fills its media slot edge to edge. The old `fullFramePhoto` prop drew the
+  // image with objectFit:contain, so a landscape photo in this tall, narrow
+  // slot shrank to a small centered strip between two empty gray bands, with
+  // the credit floating on the empty band below it. Full-frame display belongs
+  // on the guide page figure, never in a card slot;
+  // scripts/check-card-photo-framing.mjs fails the build if contain returns.
+  const shownPhotoStyle = { objectFit: "cover", objectPosition: shownPhotoPosition };
   if (visitFacts) {
     const photoEvent = usingFallback ? { ...visitFacts, image_is_venue: false, imageIsVenue: false, photoAttr: null, photoAttrHref: null } : visitFacts;
     if (usingFallback) { photoAttr = null; photoAttrHref = null; }
@@ -595,7 +617,8 @@ export default function RailCard({
   // device-only source shared by every place rail. Unknown location stays blank.
   const list = [...(Array.isArray(facts) ? facts.filter(Boolean) : []),
     ...(place && distanceLabel !== null ? [distanceLabel + " mi"] : [])];
-  const pills = Array.isArray(chips) ? chips.filter(Boolean).map((chip) => ({ ...chip })) : [];
+  const pills = Array.isArray(chips) ? chips.filter(Boolean) : [];
+  const placeWhere = place ? storedPlaceHeader(place) : "";
   // Deal ownership belongs to the shared card, not to whichever rail happened
   // to remember the lookup. Exact place-id matching wins; the coupon resolver
   // deliberately returns null for an ambiguous branch or expired offer.
@@ -612,13 +635,13 @@ export default function RailCard({
       data-guide-id={variant === "guide" && guideId ? guideId : undefined}
       data-guide-matched-id={variant === "guide" && guideId && guideMatchedId ? guideMatchedId : undefined}
       className={`wf-place-card wf-rail-card${fallCardClass(place && place.id, siteDay)}${spooky ? " wf-spooky-card" : ""}${trendPulseClass(place)}${awardWinnerClass(shownAward)}${variant === "guide" ? " wf-guide-card" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${ReserveSlot ? " has-cta" : ""}${className ? " " + className : ""}`}
-      role="button"
-      tabIndex={0}
+      role={separateActions ? undefined : "button"}
+      tabIndex={separateActions ? -1 : 0}
       onPointerDown={tapIntent.onPointerDown}
       onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp}
       onPointerCancel={tapIntent.onPointerCancel}
-      onKeyDown={KB_CLICK}
+      onKeyDown={(e) => { if (e.target === e.currentTarget) KB_CLICK(e); }}
       onClick={(e) => {
         const t = e && e.target;
         // Same nested-interactive contract as IconicPlaceCard: a tap that
@@ -662,10 +685,10 @@ export default function RailCard({
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 onError={handleImageError}
                 fallbackCategory={photoFallbackCategory}
-                style={{ objectFit: "cover", objectPosition: photoPosition }}
+                style={shownPhotoStyle}
               />
             : placeholder ? <EventPlaceholderTile tile={placeholder} />
-              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{initialsOf(title)}</div>}
+              : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}
           {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={shownAward} />
           {/* CC-license credit for the free permanent photo lane. A tiny line
@@ -696,9 +719,16 @@ export default function RailCard({
                 ? <button type="button" className="wf-place-card-category is-tappable" onClick={(e) => { e.stopPropagation(); e.preventDefault(); onEyebrow(e); }}>{shownEyebrow} ›</button>
                 : <span className="wf-place-card-category">{shownEyebrow}</span>) : null; })()}
               <AwardListRank award={shownAward} rank={rank} />
-              <div className="wf-place-card-name">{title}</div>
+              <div className="wf-place-card-name">
+                {titleAction || (separateActions && onOpen ? (
+                  <button type="button" aria-label={ariaLabel || title}
+                    style={{ background: "none", border: 0, padding: 0, color: "inherit", font: "inherit", textAlign: "inherit", cursor: "pointer" }}
+                    onClick={(e) => { if (e.detail === 0 || tapIntent.shouldOpen()) onOpen(e); }}
+                  >{title}</button>
+                ) : title)}
+              </div>
               {posterPick && !isDislikedNow ? <PosterSpotlightBadge /> : null}
-              {place ? (() => { const where = storedPlaceHeader(place); return where ? <div className="wf-place-card-where">{where}</div> : null; })() : null}
+              {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
           </div>
 
@@ -718,14 +748,16 @@ export default function RailCard({
           {pills.length || badge || (cardCoupon && !hasCallerDeal) ? (
             <div className="wf-place-card-highlights">
               {cardCoupon && !hasCallerDeal ? <span className="wf-place-card-deal" title={cardCoupon.title || "Deal available"}>🏷️ Deal</span> : null}
-              {pills.map((chip) => (chip.onClick
-                /* v8.22: chips may carry a `title` — the long form of a
-                   deliberately short label (e.g. "Trending" whose full trend
-                   text lives in the section header). Hover/AT keep the detail
-                   without the pill ever needing to be long enough to cut. */
-                ? <button key={chip.key} type="button" title={chip.title || undefined} onClick={(e) => { e.stopPropagation(); e.preventDefault(); chip.onClick(e); }}>{chip.icon} {chip.label} ›</button>
-                : <span key={chip.key} title={chip.title || undefined}>{chip.icon} {chip.label}</span>
-              ))}
+              {pills.map((chip) => {
+                if (chip.onClick) return <button key={chip.key} type="button" title={chip.title || undefined} onClick={(e) => { e.stopPropagation(); e.preventDefault(); chip.onClick(e); }}>{chip.icon} {chip.label} ›</button>;
+                const facet = place && cardExperienceFacet(chip.key, chip.label);
+                const href = safeUrl(chip.href) || (facet && experienceDiscoveryHref({ facet, near: experienceDiscoveryNear(place) }));
+                if (!href) return <span key={chip.key} title={chip.title || undefined}>{chip.icon} {chip.label}</span>;
+                const opensNewTab = !href.startsWith("/");
+                return <a key={chip.key} href={href} data-experience-chip="" title={chip.title || undefined}
+                  target={opensNewTab ? "_blank" : undefined} rel={opensNewTab ? "noopener noreferrer" : undefined}
+                  onClick={(e) => e.stopPropagation()}>{chip.icon} {chip.label} {opensNewTab ? "↗" : "›"}</a>;
+              })}
               {/* Caller-owned node, exactly like IconicPlaceCard's `badge`: the
                   trending flame and the "Selling fast" scarcity tag are built by
                   the surface that has the evidence for them, never here. */}
@@ -737,7 +769,13 @@ export default function RailCard({
               this place" — the app-wide law (2026-08-09). Rendered only when a
               VERIFIED line exists: no fallback, no template, no generated
               filler. An empty slot is honest; a generic line is not. */}
-          {take ? <div className="wf-place-card-take">{take}</div> : null}
+          {take ? <div className={`wf-place-card-take${savedCopy?.line && savedCopy.tier === "known" ? " is-known-for" : ""}`}>{take}</div>
+            : savedCopy?.summary ? (
+              <div className="wf-place-card-take is-known-for">
+                <div>{savedCopy.summary.card_line_1}</div>
+                <div style={{ marginTop: 2 }}>{savedCopy.summary.card_line_2}</div>
+              </div>
+            ) : savedCopy?.fact ? <div className="wf-place-card-take is-known-for" data-place-fact>{savedCopy.fact}</div> : null}
 
           {/* Guide-card only (variant="guide", 2026-10-07): the "Top pick" /
               booking line under the teaser. Omitted by every place card, so
@@ -749,6 +787,7 @@ export default function RailCard({
           <CreatorCardMark videos={railCreatorVideos} />
           {!place && actionItem?.type === "experience" ? <ExperienceVideoAction provider={actionItem.provider} id={actionItem.id} /> : null}
 
+          {savedStopNote}
           {ctaNode || (ctaHref || (cta && !cta.external) ? (
             <a
               className="wf-place-card-book wf-rail-card-cta"
@@ -772,7 +811,10 @@ export default function RailCard({
                 if (cta.onClick) cta.onClick(e);
               }}
             >{spooky ? <span className="wf-spooky-ghost" aria-hidden="true">{"\u{1F47B}"}</span> : null}{cta.label}</a>
-          ) : (ReserveSlot ? <ReserveSlot place={place} surface="rail_card" lane={reserveEntry.lane} /> : null))}
+          ) : (ReserveSlot ? <ReserveSlot place={place} surface="rail_card" lane={reserveEntry.lane} />
+            : place?.id && !actionItem && !visitFacts && variant !== "guide" && !external
+              ? <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} onOpen={onOpen} surface="rail_card" rank={rank} disclosed={disclose || cta?.disclose} />
+              : null))}
           {(disclose || (cta && cta.disclose)) ? <p className="wf-rail-earn">{RAIL_CARD_COMMISSION_LINE}</p> : null}
 
           {/* Every card exposes the same four controls. Non-place cards use

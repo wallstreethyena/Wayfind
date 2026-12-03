@@ -1,4 +1,4 @@
-import GuideArticleHero from "./GuideArticleHero";
+import SeasonalEditorialPage from "./SeasonalEditorialPage";
 import GuideFigure from "./GuideFigure";
 import SeasonalSearchNav from "./SeasonalSearchNav";
 import ShareButton from "../components/ShareButton";
@@ -22,9 +22,8 @@ export function seasonalSearchMetadata(slug) {
   };
 }
 
-// seoOnly: a hub page that renders its own hero and browse above (the
-// Christmas ticket page) keeps only the guide content and schema here.
-export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse = null, seoOnly = false }) {
+// A hub with listings above the planning guide supplies its own page frame.
+export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, facts, className }) {
   const hub = seasonalSearchHub(slug);
   if (!hub) throw new Error("Unknown seasonal search hub: " + slug);
   const sections = seasonalSearchSections(hub, today);
@@ -32,7 +31,8 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
   const usedSrc = new Set();
   const hubTopic = slug === "new-years-in-florida" ? "fireworks"
     : slug === "christmas-in-florida" ? "holiday-lights"
-    : slug === "halloween-in-florida" ? "halloween" : "farm";
+    : slug === "halloween-in-florida" ? "halloween"
+    : slug === "valentines-day-in-florida" ? "dining" : "farm";
   const hero = guideContextPhoto(slug, { name: hub.title }, hub, { topic: hubTopic, usedSrc });
   const sectionTopics = {
     lights: "holiday-lights",
@@ -48,6 +48,10 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
     "after-dark": "cocktails",
     haunts: "haunts",
     food: slug === "halloween-in-florida" ? "halloween-food" : "dining",
+    dinner: "dining",
+    sunset: "beach",
+    "weekend-events": "culture",
+    getaway: "hotel",
   };
   // These statewide overviews can illustrate a format with a named Florida
   // setting; the photo alt still identifies that setting, never a 2026 edition.
@@ -66,15 +70,10 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
       ] }
     ]
   };
-  return <div className={styles.page} data-seasonal-search={slug}>
+  const content = <div className={className} data-seasonal-search={slug}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-    {seoOnly ? null : <GuideArticleHero title={hub.title} description={hub.intro} category={hub.label} region="Florida"
-      image={hero} jumpHref="#plan" jumpLabel="Choose your plan"
-      actions={<ShareButton url={shareUrl} title={hub.title} text={hub.description} tone="dark" event="page_share" meta={{ surface: "seasonal_search", slug }} />} />}
     <SeasonalSearchNav />
-    {/* Christmas v4: the statewide browse renders here when a hub page passes one. */}
-    {browse ? <div style={{ maxWidth: 1180 }}>{browse}</div> : null}
-    <article id="plan" style={{ maxWidth: 780, borderTop: "2px solid " + hub.accent, paddingTop: 20 }}>
+    <article id="plan" className={styles.seasonalPlan}>
       <nav className={styles.regions} aria-label="Choose your seasonal outing">
         {sections.map((section) => <a href={"#" + section.id} key={section.id}>{section.title}</a>)}
       </nav>
@@ -99,4 +98,10 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), browse
       </section>
     </article>
   </div>;
+  if (seoOnly) return content;
+  return <SeasonalEditorialPage title={hub.title} summary={hub.intro} image={hero} region="Florida" facts={facts}
+    wideContent={false} jumpHref="#plan" jumpLabel="Choose your plan"
+    actions={<ShareButton url={shareUrl} title={hub.title} text={hub.description} tone="dark" event="page_share" meta={{ surface: "seasonal_search", slug }} />}>
+    {content}
+  </SeasonalEditorialPage>;
 }

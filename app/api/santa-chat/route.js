@@ -1,10 +1,15 @@
 // Live Santa chat for /christmas-in-florida (mirrors app/api/bo-haunt/route.js). The Anthropic request goes through
-// lib/paidAi.js (one ledger grant, fail closed). A missing key, a shut gate,
-// a tripped billing breaker, a rate limit, or an ungrounded model payload
-// returns Santa's deterministic catalog fallback so the ticket buttons still render.
+// lib/paidAi.js (one ledger grant, fail closed). Claude is the primary model.
+// When Claude's cap, Santa's reserve, a 429, a 529/overload, or a network
+// error stops that call, lib/santaOpenAi.js asks OpenAI with the same prompt
+// and the same parser. A missing key, a shut gate, a tripped billing breaker,
+// our own rate limit, or a reply that fails validation still returns Santa's
+// catalog answer. No new visitor copy.
 import { aiKey } from "../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../lib/paidAi.js";
-import { breakerOpen, tripBreaker, classifyProviderFailure } from "../../../lib/providerHealth.js";
+import { breakerOpen } from "../../../lib/providerHealth.js";
+import { readSantaReply, writeSantaReply, santaAnthropicLane, SANTA_CHAT_CACHE, SANTA_REPLY_TTL_MS } from "../../../lib/santaLane.js";
+import { resolveSantaModel, santaCachedAnswer, traceSantaAnswer } from "../../../lib/santaOpenAi.js";
 import {
   SANTA_MAX_INPUT_CHARS,
   SANTA_WRAP_TURN,
@@ -24,6 +29,7 @@ import {
   santaReserveAnswer,
   santaReserveIntent,
   santaSmallTalk,
+  santaTicketPicks,
   santaWrapReply,
 } from "../../../lib/santaChat.js";
 
@@ -90,20 +96,29 @@ let gagSeed = 0;
 async function gagResponse(page, req) {
   const kind = santaPageKind(page);
   const model = await santaModel();
-  const localGag = () => answer({ ...santaGagFallback(page, gagSeed++), source: "fallback" });
+  const localGag = (reason) => {
+    if (reason) traceSantaAnswer("gag", "catalog", { reason });
+    return answer({ ...santaGagFallback(page, gagSeed++), source: "fallback", provider: "catalog" });
+  };
   const cacheKey = "gag:" + (model.catalogVersion || "v1") + ":" + kind;
-  const cached = readCachedReply(cacheKey);
-  if (cached) return answer({ ...cached, source: "claude", cached: true });
+  const cached = readCachedReply(cacheKey) || await readSantaReply(SANTA_CHAT_CACHE, cacheKey);
+  if (cached) {
+    writeCachedReply(cacheKey, cached);
+    const mark = santaCachedAnswer(cached);
+    traceSantaAnswer("gag", mark.provider, { cached: true });
+    return answer({ ...cached, source: mark.source, provider: mark.provider, cached: true });
+  }
   const key = aiKey();
-  if (!key) return localGag();
-  if (isRateLimited(clientIp(req))) return localGag();
+  if (!key) return localGag("no_key");
+  if (isRateLimited(clientIp(req))) return localGag("rate");
   try {
-    if (await breakerOpen("anthropic")) return localGag();
-  } catch { return localGag(); }
+    if (await breakerOpen("anthropic")) return localGag("breaker");
+  } catch { return localGag("breaker"); }
   const prompt = santaGagPrompt(page);
-  let res;
-  try {
-    res = await paidAnthropicRequest({
+  const settled = await resolveSantaModel({
+    surface: "gag",
+    prompt,
+    callClaude: () => paidAnthropicRequest({
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
@@ -112,38 +127,37 @@ async function gagResponse(page, req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    });
-  } catch { return localGag(); }
-  if (!res || !res.ok) {
-    let errText = "";
-    try { errText = await res.text(); } catch { errText = ""; }
-    const failKind = classifyProviderFailure(res ? res.status : 0, errText);
-    if (failKind) { try { await tripBreaker("anthropic", failKind, errText); } catch { /* fail soft */ } }
-    return localGag();
-  }
-  let data = {};
-  try { data = await res.json(); } catch { return localGag(); }
-  const parsed = parseSantaGag((data.content || [])[0]?.text || "");
-  if (!parsed) return localGag();
-  writeCachedReply(cacheKey, parsed);
-  return answer({ ...parsed, source: "claude" });
+    }, santaAnthropicLane() || { feature: "anthropic_santa" }),
+    parse: (text) => parseSantaGag(text),
+  });
+  if (!settled.value) return answer({ ...santaGagFallback(page, gagSeed++), source: "fallback", provider: "catalog" });
+  const stored = { ...settled.value, provider: settled.provider };
+  writeCachedReply(cacheKey, stored);
+  await writeSantaReply(SANTA_CHAT_CACHE, cacheKey, stored, SANTA_REPLY_TTL_MS);
+  return answer({ ...stored, source: settled.provider === "openai_failover" ? "openai_failover" : "claude" });
 }
 
 export async function POST(req) {
-  const model = await santaModel();
   let message = "";
   let page = null;
   let turn = 1;
   let mode = "";
+  let area = null;
   try {
     const body = await req.json();
     message = String(body && body.message || "").trim().slice(0, SANTA_MAX_INPUT_CHARS);
     page = sanitizePageContext(body && body.page);
     turn = sanitizeBoTurn(body && body.turn);
-    mode = body && body.mode === "gag" ? "gag" : "";
+    mode = body?.mode;
+    area = body?.area;
   } catch { message = ""; }
+  if (mode === "ticket-picks" && message) return answer(await santaTicketPicks(message, area));
   if (mode === "gag" && !message) return gagResponse(page, req);
-  const fallback = () => answer({ ...santaFallback(message, model), source: "fallback" });
+  const model = await santaModel();
+  const fallback = (reason) => {
+    if (reason) traceSantaAnswer("chat", "catalog", { reason });
+    return answer({ ...santaFallback(message, model), source: "fallback", provider: "catalog" });
+  };
 
   // Wrap turn: deterministic goodbye that pushes the ticket buttons. No model
   // call, no ledger grant, no rate bucket: it costs nothing.
@@ -159,7 +173,7 @@ export async function POST(req) {
     });
   }
 
-  if (!message) return fallback();
+  if (!message) return fallback("empty");
 
   // Small talk (hi, who are you, lol, a joke): local in character answer, zero
   // cards, no pitch, no model call, no rate bucket.
@@ -171,28 +185,32 @@ export async function POST(req) {
   if (chat) return answer({ ...chat, source: "smalltalk" });
 
   const norm = normalizeBoQuery(message);
-  if (!norm) return fallback();
+  if (!norm) return fallback("empty");
   // Coarse page kind only (christmas page vs other), never the full path.
   const cacheKey = (model.catalogVersion || "v1") + ":" + santaPageKind(page) + ":" + norm;
-  const cached = readCachedReply(cacheKey);
+  const cached = readCachedReply(cacheKey) || await readSantaReply(SANTA_CHAT_CACHE, cacheKey);
   if (cached) {
-    return answer({ ...cached, source: "claude", cached: true });
+    writeCachedReply(cacheKey, cached);
+    const mark = santaCachedAnswer(cached);
+    traceSantaAnswer("chat", mark.provider, { cached: true });
+    return answer({ ...cached, source: mark.source, provider: mark.provider, cached: true });
   }
 
   const key = aiKey();
-  if (!key) return fallback();
+  if (!key) return fallback("no_key");
 
   const ip = clientIp(req);
-  if (isRateLimited(ip)) return fallback();
+  if (isRateLimited(ip)) return fallback("rate");
 
   try {
-    if (await breakerOpen("anthropic")) return fallback();
-  } catch { return fallback(); }
+    if (await breakerOpen("anthropic")) return fallback("breaker");
+  } catch { return fallback("breaker"); }
 
   const prompt = santaPrompt(model, message, { page, turn });
-  let res;
-  try {
-    res = await paidAnthropicRequest({
+  const settled = await resolveSantaModel({
+    surface: "chat",
+    prompt,
+    callClaude: () => paidAnthropicRequest({
       method: "POST",
       headers: {
         "x-api-key": key,
@@ -205,24 +223,15 @@ export async function POST(req) {
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
       }),
-    });
-  } catch { return fallback(); }
+    }, santaAnthropicLane() || { feature: "anthropic_santa" }),
+    parse: (text) => parseSantaReply(text, model, message),
+  });
+  if (!settled.value) return answer({ ...santaFallback(message, model), source: "fallback", provider: "catalog" });
 
-  if (!res || !res.ok) {
-    let errText = "";
-    try { errText = await res.text(); } catch { errText = ""; }
-    const kind = classifyProviderFailure(res ? res.status : 0, errText);
-    if (kind) { try { await tripBreaker("anthropic", kind, errText); } catch { /* fail soft */ } }
-    return fallback();
-  }
-
-  let data = {};
-  try { data = await res.json(); } catch { return fallback(); }
-  const text = (data.content || [])[0]?.text || "";
-  const parsed = parseSantaReply(text, model, message);
-  if (!parsed) return fallback();
-
-  const out = { ...parsed, antic: sanitizeAntic(parsed.antic), cards: santaCards(parsed.recommendedIds, model), wrap: false };
+  const parsed = settled.value;
+  const source = settled.provider === "openai_failover" ? "openai_failover" : "claude";
+  const out = { ...parsed, antic: sanitizeAntic(parsed.antic), cards: santaCards(parsed.recommendedIds, model), wrap: false, provider: settled.provider };
   writeCachedReply(cacheKey, out);
-  return answer({ ...out, source: "claude" });
+  await writeSantaReply(SANTA_CHAT_CACHE, cacheKey, out, SANTA_REPLY_TTL_MS);
+  return answer({ ...out, source });
 }

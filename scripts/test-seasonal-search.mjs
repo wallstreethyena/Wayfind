@@ -9,8 +9,9 @@ import { GUIDES } from "../lib/guides.js";
 
 const root = process.cwd();
 const { default: Hub, seasonalSearchMetadata } = await loadComponent(path.join(root, "app/components/SeasonalSearchHub.js"), root);
-assert.equal(SEASONAL_SEARCH_HUBS.length, 4);
-assert.equal(new Set(SEASONAL_SEARCH_HUBS.map((h) => h.slug)).size, 4);
+// 2026-11-27: fifth hub, Valentine's Day in Florida (lib/valentines.js page).
+assert.equal(SEASONAL_SEARCH_HUBS.length, 5);
+assert.equal(new Set(SEASONAL_SEARCH_HUBS.map((h) => h.slug)).size, 5);
 assert.equal(seasonalSearchHub("missing"), null);
 assert.throws(() => seasonalSearchMetadata("missing"));
 assert.throws(() => seasonalSearchSections(SEASONAL_SEARCH_HUBS[0], ""));
@@ -55,10 +56,13 @@ assert.equal(sponsoredCount("halloween-in-florida"), 1, "halloween hub drops the
 const fall = SEASONAL_SEARCH_HUBS[0];
 assert.ok(seasonalSearchSections(fall, "2026-11-30")[0].links.some((l) => l.href.includes("fall-festivals")));
 assert.ok(!seasonalSearchSections(fall, "2026-12-01")[0].links.some((l) => l.href.includes("fall-festivals")));
+const fallLinksOnNov30 = seasonalSearchSections(fall, "2026-11-30").flatMap((section) => section.links);
+assert.ok(!fallLinksOnNov30.some((link) => link.href === "/guides/florida-thanksgiving-weekend-2026"), "Thanksgiving weekend guide leaves the fall hub on November 30");
+assert.ok(!fallLinksOnNov30.some((link) => link.href === "/guides/fall-events-orlando-2026"), "Orlando fall guide leaves the fall hub on November 30");
 assert.ok(seasonalHubsForGuide("florida-holiday-nights-out-2026").some((h) => h.slug === "christmas-in-florida"));
 assert.equal(seasonalHubsForGuide("unrelated-guide").length, 0);
 const sitemap = readFileSync("app/sitemap.js", "utf8");
 assert.match(sitemap, /SEASONAL_SEARCH_HUBS\.map/);
 assert.match(sitemap, /return \[\.\.\.core, \.\.\.seasonal,/);
 for (const file of ["app/layout.js", "app/guides/page.js", "app/guides/[slug]/page.js"]) assert.match(readFileSync(file, "utf8"), /<SeasonalSearchNav[\s/>]/);
-console.log("PASS: four rendered seasonal hubs, real guide destinations, canonical/schema parity, expiration boundaries and discovery links");
+console.log("PASS: five rendered seasonal hubs, real guide destinations, canonical/schema parity, expiration boundaries and discovery links");

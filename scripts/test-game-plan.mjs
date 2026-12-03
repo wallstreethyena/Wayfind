@@ -883,8 +883,8 @@ function makeDetailCtx(overrides = {}) {
   const slowHtml = renderToStaticMarkup(createElement(DetailSheet, {
     ctx: makeDetailCtx({ detail: slowPlace, detailExtra: null, initialEditorial: null, insight: null }),
   }));
-  ok(slowHtml.includes("Mote Science Education Aquarium") && slowHtml.includes("Hours unavailable"),
-    "Case 13a (Slow connection): renders cleanly while async detailExtra and editorial are still in flight");
+  ok(slowHtml.includes("Mote Science Education Aquarium") && !slowHtml.includes("Hours unavailable") && !slowHtml.includes("Loading hours"),
+    "Case 13a (Slow connection): renders the place without an empty hours filler while detailExtra is still in flight");
   ok(!hasForbiddenPlaceholder(slowHtml) && !slowHtml.includes("Go now"),
     "Case 13a (Slow connection): never flashes Go now or Unknown placeholders on slow connection");
 

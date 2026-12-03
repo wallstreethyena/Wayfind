@@ -4,6 +4,7 @@
 // fixture events and splitTrendingPlaces on fixture places.
 import { selectPosterEvents } from "../lib/posterEvents.js";
 import { localTrendingIntelligence, splitTrendingPlaces, trendingEventRail, trendingPlaceRail, trendRailFromTags, inTrendingWindow, TRENDING_RAIL_IDS } from "../lib/trendingRails.js";
+import { selectTrendingAiPicks } from "../lib/trendingAiPicks.js";
 import { orderFor } from "../lib/dayparts.js";
 import { readFileSync } from "node:fs";
 
@@ -64,6 +65,63 @@ ok(split.parties.length === 1 && split.food.length === 1 && split.shows.length =
   "places sort onto Parties / Food / Shows / Everything Else, never Festivals, deduped");
 ok(trendingPlaceRail({ types: ["restaurant", "bar"] }) === "parties", "a bar restaurant reads as nightlife");
 
+{
+  const center = { lat: 27.5859, lng: -82.4254 };
+  const here = { ...center, locality: "Parrish, FL" };
+  const places = [
+    { ...here, id: "coffee", name: "Morning Cafe", primaryType: "cafe", wfScore: 90 },
+    { ...here, id: "cocktails", name: "Local Cocktail Bar", primaryType: "bar", wfScore: 95 },
+    { ...here, id: "garden", name: "Community Garden", primaryType: "botanical_garden", wfScore: 93 },
+    { ...here, id: "museum", name: "Local Museum", primaryType: "museum", wfScore: 92 },
+    { ...here, id: "dinner", name: "Dining Room", primaryType: "restaurant", wfScore: 89 },
+    { ...here, id: "closed", name: "Closed Cafe", primaryType: "cafe", status: "CLOSED_PERMANENTLY", wfScore: 99 },
+    { ...here, id: "closed-hours", name: "Late-Opening Cafe", primaryType: "cafe", wfScore: 98, utcOffset: -300,
+      oh: { periods: [{ open: { day: 6, hour: 17 }, close: { day: 6, hour: 22 } }] } },
+    { ...here, id: "wrong-city", name: "Elsewhere Coffee", primaryType: "cafe", locality: "Miami", wfScore: 99 },
+    { ...here, id: "far-away", name: "Far Away Cafe", primaryType: "cafe", lat: 25.78, lng: -80.2, wfScore: 99 },
+    { ...here, id: "ordinary", name: "Ordinary Cafe", primaryType: "cafe", trending: true, wfScore: 99 },
+    { ...here, id: "grok", name: "Social Cafe", primaryType: "cafe", wfScore: 99 },
+    { ...here, id: "uncited", name: "Uncited Cafe", primaryType: "cafe", wfScore: 99 },
+    { ...here, id: "not-trending", name: "Unverified Cafe", primaryType: "cafe", wfScore: 99 },
+  ];
+  const match = (place_id, overrides) => ({
+    place_id, trending: true, signal: "openai", sources: ["https://example.com/local-source"], ...overrides,
+  });
+  const trends = { area: "parrish", reason: "ok", places: [
+    ...places.slice(0, 9).map((place) => match(place.id)),
+    match("grok", { signal: "grok_buzz_cache" }), match("uncited", { sources: ["http://example.com/unverified"] }),
+    match("not-trending", { trending: false }), match("unlisted"),
+  ] };
+  const morning = new Date("2026-11-21T14:00:00Z");
+  const clear = { temp: 74, feels: null, code: 0, observedAt: morning.getTime() };
+  const opts = { places, trends, center, city: "Parrish, FL", now: morning, weather: clear };
+  const picks = (overrides = {}) => [...selectTrendingAiPicks({ ...opts, ...overrides })].join(",");
+  ok(picks() === "garden,museum,coffee", "the saved Parrish area marks only cited OpenAI matches local and suitable on a clear breakfast-time morning");
+  ok(picks({ weather: { ...clear, code: 63 } }) === "museum,coffee", "current rain excludes exposed outings and keeps verified indoor fits");
+  ok(picks({ weather: { ...clear, code: 95 } }) === "museum,coffee", "a current thunderstorm excludes exposed outings without removing indoor spots");
+  const night = new Date("2026-11-22T01:00:00Z");
+  ok(picks({ now: night, weather: { ...clear, observedAt: night.getTime() } }) === "closed-hours,cocktails,dinner",
+    "at local dinnertime the same pool favors dining and nightlife, omits uncertain daytime stops, and respects confirmed hours");
+  const noonEastern = new Date("2026-11-21T17:00:00Z");
+  const noonWeather = { ...clear, observedAt: noonEastern.getTime() };
+  ok(picks({ now: noonEastern, weather: noonWeather }) === "cocktails,garden,museum", "the Eastern afternoon differs from breakfast");
+  const pensacola = { lat: 30.421, lng: -87.2169 };
+  ok(picks({ center: pensacola, city: "Pensacola", now: noonEastern, weather: noonWeather,
+    places: places.slice(0, 4).map((place) => ({ ...place, ...pensacola, locality: "Pensacola" })),
+    trends: { ...trends, area: "pensacola" },
+  }) === "garden,museum,coffee", "the same instant is still morning in the western Panhandle");
+  ok(picks({ city: "", center }) === "garden,museum,coffee", "without a selected label the genuine point can identify the local area");
+  ok(picks({ city: "Miami, FL" }) === "" && picks({ city: "Unverified town" }) === "" && picks({ center: pensacola }) === "",
+    "a stale packet cannot cross a known city switch or use coordinates to override a named but unresolved city");
+  ok(picks({ weather: null }) === "" && picks({ weather: { ...clear, code: null } }) === ""
+    && picks({ weather: { ...clear, observedAt: clear.observedAt - 30 * 60 * 1000 - 1 } }) === "",
+    "missing, invalid, and stale weather cannot produce a claim of a contextual AI pick");
+  ok(picks({ trends: { ...trends, reason: "provider" } }) === ""
+    && picks({ trends: { ...trends, places: [match("coffee", { signal: undefined, source: "openai" })] } }) === "",
+    "failed reads and lookalike source metadata cannot produce the badge");
+  ok(places.map((row) => row.id).slice(0, 3).join(",") === "coffee,cocktails,garden", "badge selection does not reorder the card input");
+}
+
 const today = "2026-11-23";
 const nearbyEvent = {
   kind: "event", name: "Florida Turkey Trot", scope: "local", distMi: 14.8,
@@ -98,6 +156,15 @@ for (const rejected of [{ ...packet, stale: true }, { ...packet, today: "2026-11
   const result = localTrendingIntelligence(rejected, options);
   ok(!result.available && !result.leadEvent && !result.whyByPlaceId.size, "an absent, failed, stale or previous-day packet cannot produce a lead or place note");
 }
+// 2026-11-27 (owner: "No placecard for medieval?"): the lead carries the
+// published curated slug so the shelf can render the real event card.
+const fair = { ...nearbyEvent, name: "Sarasota Medieval Fair", slug: "sarasota-medieval-fair-2026", href: "/florida-events/sarasota-medieval-fair-2026" };
+const fairLead = localTrendingIntelligence({ ...packet, trendingPicks: [fair] }, options).leadEvent;
+ok(fairLead?.slug === fair.slug && fairLead.href === fair.href, "a published curated event lead carries its slug and its own page link");
+ok(localTrendingIntelligence({ ...packet, trendingPicks: [{ ...fair, href: "https://evil.example/x" }] }, options).leadEvent?.href === null,
+  "an href that is not the slug's own /florida-events page is never carried");
+ok(localTrendingIntelligence({ ...packet, trendingPicks: [{ ...fair, slug: "../x", href: "/florida-events/../x" }] }, options).leadEvent?.slug === null,
+  "a malformed slug is dropped");
 ok(localTrendingIntelligence({ ...packet, trendingPicks: [] }, options).available,
   "a healthy feed with no candidates is distinct from a failed feed");
 ok(localTrendingIntelligence({ ...packet, trendingPicks: [nearbyEvent] }, options).leadEvent?.name === nearbyEvent.name,
@@ -122,4 +189,30 @@ ok(/intelUrl = active &&/.test(surface) && /fetchJsonWithDeadline\(intelUrl\)/.t
   "the bounded read runs only for the open poster with a valid center");
 ok(/if \(current\) setIntelligence/.test(surface) && /return \(\) => \{ current = false; \}/.test(surface) && /intelligence\?\.url === intelUrl/.test(surface),
   "a closed or superseded request cannot write and a previous center cannot display");
+const surfaceCode = surface.replace(/^\s*\/\/.*$/gm, "");
+ok(!/<aside[^>]*Coming up nearby/.test(surfaceCode) && !/leadEvent \? "Coming up nearby"/.test(surfaceCode),
+  "the event lead is never a plain-text aside again");
+ok(/eventSurface\.leadCard\(leadEvent\.slug\)/.test(surfaceCode) && /\{leadCard\.node\}/.test(surfaceCode),
+  "the lead renders the feed's real event card when the feed holds it");
+ok(/href=\{leadLink\}/.test(surfaceCode) && /!!\(leadCard \|\| leadLink\)/.test(surfaceCode),
+  "otherwise it links to the event page, and with neither it is not shown");
+ok(/withoutLead\(Array\.isArray\(eventsByRail\[rail\.id\]\)/.test(surfaceCode), "the lead card is not repeated on its shelf");
+ok(/leadCard: mode === "trending" \? \(slug\) =>/.test(home) && /row\.curatedSlug === slug && row\.dest/.test(home),
+  "home hands Trending a lead card lookup by curated slug");
+// 2026-11-27 (owner screenshot): Dry Dock's #1 Trending Food card showed only
+// sky because a centered crop of its wide cover photo fills a 96 x 268 column.
+{
+  const { placeCardPhotoPosition, PLACE_CARD_PHOTO_POSITION } = await import("../lib/placeCardPhotoPosition.js");
+  const DRY = "ChIJ38CBz8Vqw4gRg0oFYUGBU_s";
+  ok(placeCardPhotoPosition(DRY, `/api/photo?ref=places%2F${DRY}%2Fphotos%2Fwfplacediscovery&g=2&w=640`) === "80% 50%",
+    "Dry Dock's own Google photo aims at the dock and diners");
+  ok(placeCardPhotoPosition(DRY, `/api/photo?place=${DRY}&g=2&w=640`) === "80% 50%", "the same-place retry keeps the focal point");
+  ok(placeCardPhotoPosition(DRY, "/api/photo?ref=places%2FChIJother%2Fphotos%2Fx") === null && placeCardPhotoPosition(DRY, "https://cdn.example/x.jpg") === null,
+    "another photo (fallback, other venue) keeps the default crop");
+  ok(placeCardPhotoPosition("ChIJnotlisted", `/api/photo?place=ChIJnotlisted`) === null && placeCardPhotoPosition("__proto__", "x") === null, "unlisted places are untouched");
+  ok(Object.values(PLACE_CARD_PHOTO_POSITION).every((v) => /^\d{1,3}% \d{1,3}%$/.test(v)), "every entry is a plain percentage position");
+  const rc = readFileSync("app/components/RailCard.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  ok(/placeCardPhotoPosition\(place\.id, displayedPhoto\)/.test(rc) && /objectPosition: shownPhotoPosition/.test(rc),
+    "RailCard applies the reviewed focal point to the photo it paints");
+}
 console.log(`test-trending-rails: OK — ${pass} assertions (shelf routing, evidence gate incl. marquee venues, window, place split, poster order) by CALL`);

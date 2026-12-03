@@ -160,15 +160,22 @@ function notifyMutation() {
   observers[0].trigger();
   flushEffectsAndRenders();
 }
+// The links live in the inner scrolling rail (2026-11-27 rail redesign); the
+// nav also carries the two edge arrow buttons.
+function railOf(t) {
+  const kids = [].concat(t.props.children);
+  return kids.find((kid) => kid && kid.props && kid.props.className === "wf-event-section-rail") || null;
+}
 function links() {
-  const children = tree.props.children;
+  const rail = railOf(tree);
+  const children = rail ? rail.props.children : null;
   return Array.isArray(children) ? children : children ? [children] : [];
 }
 
 render();
-check(tree.props.hidden === true, "the navigation starts hidden when the event has no rendered sections");
+check(tree.props.hidden == null && tree.props["data-section-nav"] === "pending" && tree.props["aria-hidden"] === true, "the navigation starts pending, not hidden, when the event has no rendered sections");
 flushEffectsAndRenders();
-check(tree.props.hidden === true, "an initially empty event remains hidden after the first effect scan");
+check(tree.props["data-section-nav"] === "pending", "an initially empty event stays pending after the first effect scan");
 check(observers[0].target === eventWrap, "the observer is attached to the closest .wf-event-wrap");
 check(observers[0].options.subtree && observers[0].options.childList && observers[0].options.attributes, "streamed children and section attributes are observed");
 check(observers[0].options.attributeFilter.join(",") === "hidden,id,data-event-section", "only section visibility and identity attributes are observed");
@@ -182,7 +189,7 @@ const unmarked = new ElementStub("section", { id: "unmarked" });
 // into this event's navigation.
 eventWrap.children = [unmarked, stays, video, hiddenPlanning];
 notifyMutation();
-check(tree.props.hidden === false, "navigation appears when streamed sections arrive");
+check(tree.props["data-section-nav"] == null && tree.props["aria-hidden"] == null, "navigation appears when streamed sections arrive");
 check(links().length === 2, "only visible sections in the event wrapper become links");
 check(links().map((link) => link.props.href).join(",") === "#event-stays,#event-video", "stays and video links preserve rendered section order");
 check(links().map((link) => link.props.children).join("|") === "Where to stay|Watch the guide", "link labels come from data-event-section");
@@ -194,7 +201,8 @@ function toReact(element) {
   if (Array.isArray(element)) return element.map(toReact);
   if (!element || typeof element !== "object") return element;
   const { children, ref, ...props } = element.props;
-  return React.createElement(element.type, props, toReact(children));
+  const kids = toReact(children);
+  return Array.isArray(kids) ? React.createElement(element.type, props, ...kids) : React.createElement(element.type, props, kids);
 }
 const rendered = renderToStaticMarkup(toReact(tree));
 assert.match(rendered, /<nav[^>]+aria-label="Explore this event"/);
@@ -215,7 +223,7 @@ stays.hidden = true;
 video.hidden = true;
 eventWrap.children = [stays, video, hiddenPlanning];
 notifyMutation();
-check(tree.props.hidden === true && links().length === 0, "removing or hiding stays and video hides an empty navigation");
+check(tree.props["data-section-nav"] === "pending" && links().length === 0, "removing or hiding stays and video returns the navigation to pending");
 
 const details = new ElementStub("details", { id: "event-details", label: "Read the details" });
 eventWrap.children = [details];
@@ -223,7 +231,15 @@ notifyMutation();
 const detailsLink = links()[0];
 check(detailsLink.props.href === "#event-details", "a details section receives an anchor link");
 detailsLink.props.onClick();
+flushEffectsAndRenders();
 check(details.open === true, "clicking a details anchor opens the target details element");
+check(links()[0].props["aria-current"] === "true", "the clicked section becomes the highlighted tab");
+{
+  const kids = [].concat(tree.props.children);
+  const arrows = kids.filter((kid) => kid && kid.type === "button" && kid.props.className === "wf-event-section-more");
+  check(arrows.length === 2 && arrows.map((a) => a.props["data-side"]).join(",") === "left,right" && arrows.every((a) => /sections/.test(a.props["aria-label"])), "the rail carries labeled left and right arrow buttons for the sideways cue");
+  check(tree.props["data-more-left"] === undefined && tree.props["data-more-right"] === undefined, "without a measured overflow neither edge claims more tabs, so the arrows stay hidden");
+}
 check(details.focusCalls.length === 1 && details.focusCalls[0]?.preventScroll === true, "clicking an anchor focuses its target without an extra scroll");
 
 const rendersBeforeCleanup = renderCount;
@@ -234,4 +250,8 @@ observers[0].trigger();
 flushEffectsAndRenders();
 check(renderCount === rendersBeforeCleanup, "a disconnected observer cannot update state after unmount");
 
-console.log(`test-event-section-nav: OK — ${checks} assertions (React hook harness; empty/streamed/hidden sections, attribute updates, details focus, cleanup)`);
+const css = fs.readFileSync(new URL("../app/components/EventExperienceStyles.js", import.meta.url), "utf8");
+check(css.includes('.wf-event-section-nav[data-section-nav="pending"]{display:none}') && css.includes('.wf-event-wrap:has([data-event-section][id])>.wf-event-section-nav[data-section-nav="pending"]{display:block;visibility:hidden;min-height:58px'), "a page that already has sections reserves the nav row before the client fills it");
+check(!/hidden=\{!sections\.length\}/.test(fs.readFileSync(new URL("../app/components/EventSectionNav.js", import.meta.url), "utf8")), "the nav must not use the hidden attribute, which is display:none !important and cannot reserve space");
+
+console.log(`test-event-section-nav: OK — ${checks} assertions (React hook harness; empty/streamed/pending sections, attribute updates, details focus, cleanup)`);

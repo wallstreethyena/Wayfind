@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { GET } from "../app/api/search/route.js";
+import { searchExperienceCatalogCards } from "../lib/searchCards.js";
+import { experienceDiscoveryHref } from "../lib/experienceDiscoveryHref.js";
+import { landingSearchFromSearch } from "../lib/searchDeepLink.js";
+import { searchAppTarget } from "../lib/searchShareUrl.js";
+
+const nowMs = Date.parse("2026-11-30T22:00:00Z");
+const center = { lat: 27.9659, lng: -82.8001 };
+const place = (id, options = {}) => ({
+  place_id: id, name: id, ...center, locality: "Clearwater", category: "food",
+  primary_type: "seafood_restaurant", google_types: ["restaurant", "seafood_restaurant"],
+  status: "OPERATIONAL", signals: { rating: 4.6, reviews: 200 }, ...options,
+});
+const event = (id, options = {}) => ({
+  event_id: id, slug: id, event_name: id, venue: "Central Park", place_id: "shared-venue",
+  city: "Clearwater", state: "FL", ...center, category: "holiday", subcategory: "light display",
+  tags: ["christmas"], audience: ["families"], start_date: "2026-11-30", end_date: "2026-12-30",
+  event_status: "scheduled", card_hook: "Holiday light display in the park.",
+  verification_confidence: "high", source_tier: 2, price_band: "free", is_free: true,
+  admission_offer: "free_admission", ...options,
+});
+const places = [
+  place("seed-seafood", { tags: ["waterfront"] }),
+  place("related-seafood", { tags: ["waterfront"] }),
+  place("closed-seafood", { tags: ["waterfront"], status: "CLOSED_PERMANENTLY" }),
+  place("unrated-seafood", { tags: ["waterfront"], signals: {} }),
+  place("far-seafood", { tags: ["waterfront"], lat: 28.5384, lng: -81.3789, locality: "Orlando" }),
+  place("unrelated-coffee", { primary_type: "coffee_shop", google_types: ["coffee_shop"], tags: ["waterfront"] }),
+  place("public-playground", { name: "Sunshine Playground", category: "attractions", primary_type: "playground", google_types: ["playground"] }),
+];
+const events = [
+  event("lighting-one"),
+  event("lighting-two"),
+  event("family-parade", { subcategory: "parade" }),
+  event("free-tier-only", { admission_offer: "free_tier_conditions" }),
+  event("paid-activities", { admission_offer: "free_admission_paid_activities" }),
+  event("ended", { start_date: "2026-11-22", end_date: "2026-11-29" }),
+  event("cancelled", { event_status: "canceled" }),
+  event("adult-only", { minimum_age: 21 }),
+  event("unverified", { verification_confidence: "low" }),
+];
+const fixture = { nowMs, places, events };
+const waterfront = await searchExperienceCatalogCards({ ...fixture, query: "Seafood", near: "Clearwater, FL", facets: ["waterfront", "seafood"] });
+assert.deepEqual(new Set(waterfront.cards.map((item) => item.id)), new Set(["seed-seafood", "related-seafood"]));
+assert.ok(waterfront.cards.every((c) => c.experienceProfile.category === "food"));
+
+const freeFamily = await searchExperienceCatalogCards({ ...fixture, query: "Free family events", near: "Clearwater, FL", facets: ["family", "free"] });
+assert.deepEqual(new Set(freeFamily.cards.map((item) => item.id)), new Set(["event:lighting-one", "event:lighting-two", "event:family-parade"]));
+assert.ok(freeFamily.cards.every((c) => c.href === "/florida-events/" + c.event_id && c.name === c.event_id));
+const freePlaces = await searchExperienceCatalogCards({ ...fixture, query: "Free things to do", near: "Clearwater, FL", facets: ["free"] });
+assert.ok(freePlaces.cards.some((c) => c.id === "public-playground"));
+assert.ok(!freePlaces.cards.some((c) => /paid-activities|free-tier-only/.test(c.id)));
+
+const related = await searchExperienceCatalogCards({ ...fixture, query: "seed-seafood", similar: "seed-seafood" });
+assert.deepEqual(related.cards.map((c) => c.id), ["related-seafood"]);
+const sameEventSeries = await searchExperienceCatalogCards({ ...fixture, query: "lighting-one", similar: "event:lighting-one", facets: ["free", "family"] });
+assert.deepEqual(sameEventSeries.cards.map((c) => c.id), ["event:lighting-two"]);
+assert.equal((await searchExperienceCatalogCards({ ...fixture, near: "Gastonia, NC", facets: ["family"] })).reason, "unsupported_location");
+assert.equal((await searchExperienceCatalogCards({ ...fixture, ...center, query: "Family events in Gastonia, NC", facets: ["family"] })).reason, "unsupported_location");
+const weekend = await searchExperienceCatalogCards({
+  ...fixture, query: "Free family events this weekend", near: "Clearwater", facets: ["family", "free"],
+  events: [
+    event("this-weekend", { start_date: "2026-12-05", end_date: "2026-12-05" }),
+    event("next-weekend", { start_date: "2026-12-12", end_date: "2026-12-12" }),
+    event("unconfirmed-occurrence", { select_nights: true, schedule_note: "Select nights" }),
+  ],
+});
+assert.deepEqual(weekend.cards.map((c) => c.id), ["event:this-weekend"]);
+
+let inventoryPages = 0;
+const exhaustive = await searchExperienceCatalogCards({
+  nowMs, near: "Clearwater", query: "Waterfront seafood", facets: ["waterfront", "seafood"],
+  env: { SUPABASE_URL: "https://production-fixture.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-key" },
+  fetchImpl: async (input, { headers }) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/wf_events")) return Response.json([]);
+    assert.equal(url.searchParams.has("category") || url.searchParams.has("or"), false, "legacy categories are read too");
+    inventoryPages += 1;
+    if (headers.Range === "0-999") {
+      return Response.json(Array.from({ length: 1000 }, (_, i) => place(`early-${i}`)));
+    }
+    assert.equal(headers.Range, "1000-1999");
+    return Response.json([place("late-waterfront", { tags: ["waterfront"] })]);
+  },
+});
+assert.equal(inventoryPages, 2);
+assert.deepEqual(exhaustive.cards.map((c) => c.id), ["late-waterfront"], "catalog filtering reaches beyond the first inventory page");
+
+const url = experienceDiscoveryHref({ title: "Family seafood nearby", facet: ["family", "seafood"], near: "Clearwater, FL" });
+const appUrl = searchAppTarget(new URL(url, "https://www.gowayfind.com").searchParams);
+const state = landingSearchFromSearch(new URL(appUrl, "https://www.gowayfind.com").searchParams);
+assert.deepEqual(state, { q: "Family seafood nearby", near: "Clearwater, FL", placeIntent: false, catalog: { facets: ["family", "seafood"], similar: "" } });
+
+const dir = mkdtempSync(join(tmpdir(), "wf-experience-search-"));
+const file = join(dir, "catalog.json");
+const settings = ["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "WAYFIND_SEARCH_CARD_FIXTURE"];
+try {
+  writeFileSync(file, JSON.stringify({ places, events: [] }));
+  for (const key of settings) delete process.env[key];
+  process.env.WAYFIND_SEARCH_CARD_FIXTURE = file;
+  const result = await GET(new Request("https://www.gowayfind.com/api/search?q=Seafood&near=Clearwater&facet=waterfront&facet=seafood"));
+  assert.equal(result.status, 200);
+  const body = await result.json();
+  assert.equal(body.source, "owned-experience-catalog");
+  assert.equal(body.places.length, 0);
+  assert.deepEqual(new Set(body.cards.map((c) => c.id)), new Set(["seed-seafood", "related-seafood"]));
+  const malformed = await GET(new Request("https://www.gowayfind.com/api/search?q=Seafood&facet=not-a-facet"));
+  assert.equal((await malformed.json()).reason, "invalid_experience_query");
+  delete process.env.WAYFIND_SEARCH_CARD_FIXTURE;
+  const offline = await GET(new Request("https://www.gowayfind.com/api/search?q=Seafood&facet=seafood"));
+  assert.equal((await offline.json()).reason, "not_configured");
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log("test-experience-discovery-search: OK");

@@ -16,7 +16,7 @@
 // button tap; merely opening the menu never sends or copies anything.
 import { useEffect, useRef, useState } from "react";
 import { openShareFlow } from "../../lib/shareFlow.js";
-import { placeKinds } from "../../lib/dateInvite.js";
+import { placeKinds } from "../../lib/placeKinds.js";
 import { track } from "../../lib/track";
 
 const Glyph = () => (
@@ -105,7 +105,7 @@ export default function ShareButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={said || (title ? "Share: " + title : "Share this page")}
+      aria-label={said || (title ? `${label}: ${title}` : label)}
       style={{
         display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
         padding: "11px 18px", borderRadius: 999, cursor: "pointer",

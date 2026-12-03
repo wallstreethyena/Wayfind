@@ -25,6 +25,7 @@ export const SANTA = {
 // Off the Christmas page Santa finds anything on Wayfind (/api/santa).
 export const SANTA_FINDER_CHIPS = ["Christmas lights near me?", "Brunch this weekend?", "Things to do with kids?"];
 export const SANTA_CHIPS = ["Best Christmas lights near Tampa?", "Kid friendly this weekend?", "Free holiday events?"];
+export const SANTA_TICKET_PROMPT = "Show me 3 great Christmas events near me with tickets";
 
 export const SANTA_GAGS = [
   "Ho ho hold on, these lights sell out fast.",

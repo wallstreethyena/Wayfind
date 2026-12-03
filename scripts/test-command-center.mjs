@@ -39,7 +39,7 @@ const ok = (c, m) => { if (!c) fail(m); };
     todayKey: "2026-10-04",
     asOf: new Date("2026-10-04T16:00:00.000Z"),
     dailyHist: good(Array.from({ length: 14 }, (_, i) => ({ day: `2026-${i < 11 ? "09" : "10"}-${String(i < 11 ? i + 20 : i - 10).padStart(2, "0")}`, devices: 110, sessions: 100, out_clicks: 10 }))),
-    trafficPace: good(Array.from({ length: 14 }, (_, i) => ({ day: `2026-${i < 11 ? "09" : "10"}-${String(i < 11 ? i + 20 : i - 10).padStart(2, "0")}`, devices: 100, sessions: 90 }))),
+    trafficPace: good(Array.from({ length: 14 }, (_, i) => ({ day: `2026-${i < 11 ? "09" : "10"}-${String(i < 11 ? i + 20 : i - 10).padStart(2, "0")}`, devices: 100, sessions: 90, out_clicks: 5 }))),
     todayK: good({ active_devices: 39, sessions: 40, out_clicks: 0 }),
     signupHist: good(Array.from({ length: 14 }, (_, i) => ({ day: `2026-${i < 11 ? "09" : "10"}-${String(i < 11 ? i + 20 : i - 10).padStart(2, "0")}`, signups: 10 }))),
     signupToday: good([{ signups: 0 }]),
@@ -47,7 +47,7 @@ const ok = (c, m) => { if (!c) fail(m); };
   };
   const has = (report, id) => report.alerts.some((a) => a.id === id);
   const measured = buildAlertsReport(fixture);
-  ok(has(measured, "traffic_drop") && has(measured, "signup_drop"), "alerts assembly: genuine measured drops still warn");
+  ok(has(measured, "traffic_drop") && has(measured, "signup_drop") && has(measured, "out_clicks_drop"), "alerts assembly: genuine measured drops still warn");
   const trackingGap = buildAlertsReport({ ...fixture, todayK: good({ active_devices: 39, sessions: 0, out_clicks: 0 }) });
   ok(has(trackingGap, "visit_tracking_gap") && !has(trackingGap, "traffic_drop"), "alerts assembly: a repaired-era session regression suppresses the unreliable downturn claim and shows the tracking gap instead");
   const inverseTrackingGap = buildAlertsReport({ ...fixture, todayK: good({ active_devices: 0, sessions: 9, out_clicks: 0 }) });
@@ -324,6 +324,26 @@ const histDays = (n, devices = 40, extra = {}) => Array.from({ length: n }, (_, 
   const fine = computeAlerts({ fractionOfDay: 0.5, dailyHistory: histDays(10), trafficPaceHistory: histDays(10, 20), today: { devices: 25, out_clicks: 6, searches: 12, no_result_searches: 1 } });
   ok(!fine.find((a) => a.id === "traffic_drop"), "alerts: no drop alert when tracking at baseline");
 }
+
+// Nov 24 production replay: a full-day estimate predicted five early clicks,
+// but the measured 05:00 ET median was 1.5 and one click was recorded.
+{
+  const sameTimeClicks = [1, 4, 2, 3, 0, 0, 0, 2, 1, 3, 1, 1, 8, 5];
+  const bundle = {
+    fractionOfDay: 5 / 24,
+    dailyHistory: histDays(14, 100, { out_clicks: 24 }),
+    trafficPaceHistory: sameTimeClicks.map((out_clicks) => ({ out_clicks })),
+    today: { out_clicks: 1 },
+  };
+  const clickAlert = (report) => computeAlerts(report).find((a) => a.id === "out_clicks_drop");
+  ok(!clickAlert(bundle), "partner pace: the real 1-vs-1.5 morning count does not alert");
+  ok(!clickAlert({ ...bundle, trafficPaceHistory: [] }), "partner pace: missing samples cannot revive the full-day estimate");
+  const highPace = { ...bundle, trafficPaceHistory: histDays(7, 100, { out_clicks: 5 }) };
+  ok(clickAlert(highPace)?.baseline === "5 by the same ET time", "partner pace: genuine 1-vs-5 same-time drop warns");
+  ok(clickAlert({ ...highPace, today: { out_clicks: 0 } })?.current === "0", "partner pace: a measured zero still warns");
+  ok(!clickAlert({ ...highPace, today: {} }), "partner pace: a missing current count is not a measured zero");
+  ok(!clickAlert({ ...highPace, trafficPaceHistory: [...highPace.trafficPaceHistory.slice(1), { out_clicks: null }] }), "partner pace: fewer than seven measured samples stay silent");
+}
 // Oct 29 regression: midnight is not 2% of a full day, and missing
 // comparisons never fall back to a uniform estimate. Replay production counts.
 {
@@ -339,9 +359,10 @@ const histDays = (n, devices = 40, extra = {}) => Array.from({ length: n }, (_, 
     ok(zonedParts(to).hh === 0 && zonedParts(to).mm === 7 && zonedParts(to).ss === 33, "traffic pace: every historical cutoff matches 00:07:33 ET");
     ok(to > from && to - from === 453000, "traffic pace: samples cover seven minutes, not full days");
     active--;
-    return { source: srcOk("fixture"), data: { active_devices: partialCounts[index], sessions: partialCounts[index] } };
+    return { source: srcOk("fixture"), data: { active_devices: partialCounts[index], sessions: partialCounts[index], out_clicks: index } };
   });
   ok(reads === 14 && maxActive <= 4 && pace.source.connected && pace.data.length === 14, "traffic pace: all 14 clean days are measured with bounded concurrency");
+  ok(pace.data.every((row, i) => row.out_clicks === i), "partner pace: the same historical KPI calls supply outbound counts");
   const bundle = { fractionOfDay: 0.02, trafficHistory: history, trafficPaceHistory: pace.data, today: { devices: 0, sessions: 0 } };
   ok(!computeAlerts(bundle).some((a) => a.id === "traffic_drop"), "traffic pace: real Oct 29 midnight sample no longer sends the false 0-vs-7 alarm");
   ok(!computeAlerts({ ...bundle, trafficPaceHistory: [] }).some((a) => a.id === "traffic_drop"), "traffic pace: missing same-time history cannot revive the linear estimate");
@@ -735,6 +756,36 @@ const histDays = (n, devices = 40, extra = {}) => Array.from({ length: n }, (_, 
   ok(!failed.source.connected && failed.data === null, "sentry: a provider failure is unavailable, never a zero");
   const alert = computeAlerts({ sentryUnresolved: 500, sentryHasMore: true, sentryIssues: [row(1)] }).find((a) => a.id === "sentry_unresolved");
   ok(alert.current === "500+" && alert.detail.includes("At least 500") && alert.detail.includes("WF-1: TypeError"), "sentry: bounded counts and latest issue identity survive the shared alert used by email and dashboard");
+
+  // WAYFIND-1M: a parse error's title alone says nothing about where it came
+  // from. The latest event names the browser, page and script; keep only labels.
+  const { summarizeSentryEvent, describeLatestEvents } = await import("../lib/commandCenter/sources/sentry.js");
+  const fixtureEvent = {
+    dateCreated: "2026-11-26T16:59:10Z",
+    tags: [{ key: "browser", value: "Chrome 86.0.4240" }, { key: "os", value: "Android 9" }, { key: "url", value: "https://www.gowayfind.com/guides/things-to-do-sarasota?gclid=SECRET&email=private@example.com" }, { key: "early_source", value: "same" }],
+    context: { early_filename: "https://www.gowayfind.com/_next/static/chunks/4821-abc.js?dpl=SECRET", early_lineno: 1 },
+    entries: [{ type: "exception", data: { values: [{ type: "SyntaxError", value: "Unexpected token '{'", stacktrace: { frames: [{ abs_path: "https://www.gowayfind.com/_next/static/chunks/4821-abc.js", function: "?" }] } }] } }],
+    user: { email: "private@example.com", ip_address: "127.0.0.1" },
+  };
+  const sum = summarizeSentryEvent(fixtureEvent);
+  ok(sum && sum.browser === "Chrome 86.0.4240" && sum.os === "Android 9" && sum.page === "/guides/things-to-do-sarasota" && sum.early_file === "4821-abc.js" && sum.early_line === 1 && sum.early_source === "same", "sentry: latest event names browser, OS, page path and the script that failed to parse");
+  ok(!/SECRET|private@example|127\.0\.0\.1|gclid/.test(JSON.stringify(sum)), "sentry: latest-event summary keeps no query string, email, IP or click id");
+  ok(summarizeSentryEvent([1, 2]) === null && summarizeSentryEvent(null) === null && summarizeSentryEvent({}) === null, "sentry: an unreadable event adds nothing rather than inventing context");
+  const third = summarizeSentryEvent({ tags: [{ key: "url", value: "https://evil.example/x" }], context: { early_filename: "https://cdn.thirdparty.example/lib/widget.js" } });
+  ok(third.early_file === "cdn.thirdparty.example/widget.js", "sentry: a third-party script keeps its host so it is told apart from our own chunks");
+  const evCalls = [];
+  const described = await describeLatestEvents(c, [row(7), row(8), row(9), row(10)], { fetchImpl: async (url, init) => {
+    evCalls.push({ url: String(url), init });
+    if (String(url).includes("/issues/8/")) return new Response("denied", { status: 403 });
+    if (String(url).includes("/issues/9/")) throw new Error("network");
+    return new Response(JSON.stringify(fixtureEvent));
+  } });
+  ok(evCalls.length === 3 && evCalls[0].url === "https://sentry.io/api/0/organizations/fixture/issues/7/events/latest/" && evCalls.every(({ init }) => init.redirect === "error" && init.headers.Authorization === "Bearer fixture-only"), "sentry: at most three latest-event reads, our own URL only, fail-closed redirects");
+  ok(described.length === 3 && described[0].latest && described[0].latest.browser && !described[1].latest && !described[2].latest, "sentry: a failed latest-event read keeps the issue without context instead of failing the panel");
+  const enriched = await sentryIssues({ env: { SENTRY_AUTH_TOKEN: "fixture-only", SENTRY_ORG: "fixture" }, cacheImpl: noCache, log: () => {}, fetchImpl: async (url) => String(url).includes("/events/latest/") ? new Response(JSON.stringify(fixtureEvent)) : reply([row(1), row(2), row(3), row(4)]) });
+  ok(enriched.data.issues.length === 4 && enriched.data.issues[0].latest && enriched.data.issues[2].latest && !enriched.data.issues[3].latest && enriched.data.unresolved_24h === 4, "sentry: enrichment keeps every listed issue and the measured count");
+  const where = computeAlerts({ sentryUnresolved: 1, sentryIssues: [{ ...row(1), latest: sum }] }).find((a) => a.id === "sentry_unresolved");
+  ok(where.detail.includes("Chrome 86.0.4240 on /guides/things-to-do-sarasota in 4821-abc.js"), "sentry: the alert email and dashboard say which browser, page and script");
 }
 
 if (failures) { console.error(`test-command-center: ${failures} failure(s)`); process.exit(1); }

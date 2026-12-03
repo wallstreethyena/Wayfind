@@ -23,7 +23,8 @@ if (!home.includes("!!w.wet !== wetRef.current")) fail("wet/dry flip detection m
 // scan and never double-generate or clobber each other's lines.
 if (!home.includes("fetchOffersOnce")) fail("offers single-flight gone — every loadBlurbs call runs a full offers table scan again");
 if ((home.match(/from\("offers"\)\.select\("\*"\)/g) || []).length !== 1) fail("more than one offers table scan site — the single-flight must be the only reader");
-if (!home.includes("blurbsInFlight")) fail("blurb in-flight dedupe gone — overlapping sections double-generate the same AI lines");
+const savedCopy = readFileSync(new URL("../app/components/useSavedPlaceCopy.js", import.meta.url), "utf8");
+if (!home.includes("await loadSavedPlaceCopies(batch)") || !savedCopy.includes("return entry.promise") || !savedCopy.includes("expires: Infinity")) fail("overlapping Home and mounted-card lookups must share one pending promise per place");
 if (!home.includes("setBlurbs((prev) => ({ ...prev, ...seeded }))")) fail("blurb seeding replaces instead of merging — a late caller wipes every other section's lines");
 
 console.log("check-cwv: OK — hourly rotation, env key, storage, thresholds, no secrets in code, single-build feed, single-flight offers");

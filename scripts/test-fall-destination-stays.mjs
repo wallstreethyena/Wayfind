@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createElement } from "react";
+import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fileURLToPath } from "node:url";
 import { FALL_DESTINATION_NAME_DEDUPE_MI, fallStayDestinations } from "../lib/fallStayDestinations.js";
@@ -35,19 +36,15 @@ assert.deepEqual(seaworldDestinations.map(({ id }) => id), [
   "point:28.41140,-81.46330", "place:same-name-distant", "place:neighbor",
 ], "a nearby normalized-name event/place pair dedupes while same-name distant and differently named nearby destinations remain separate");
 
-// 2026-09-23: "Check rates" now requires a booking-verification record
-// (lib/hotelBookingVerification.js), so these fixtures carry REAL verified
-// hotel ids. With the old "lower"/"higher" placeholders the rail renders zero
-// booking controls and the assertions below would be testing an empty rail.
-const LOWER = "wfh-days-inn-bradenton-near-the-gulf-27469";
-const HIGHER = "wfh-courtyard-by-marriott-bradenton-sarasota-riverfr-27499";
-const stay = (id, score, extra = {}) => ({ id, name: id, types: ["hotel", "lodging"], lat: 28.48, lng: -81.47, address: "1 Hotel Way, Orlando, FL", wfScore: score, rating: 4.8, reviews: 1000, ...extra });
-const selected = selectEventStays([stay(LOWER, 88), stay(HIGHER, 97), stay(HIGHER, 97), stay("wrong-city", 100, { lat: 27.3, lng: -82.5 })], orlando);
-assert.deepEqual(selected.map(({ id }) => id), [HIGHER, LOWER], "hotel results dedupe, reject wrong-city rows, and remain Wayfind Score descending");
-
-// The gate on this rail: an unverified stay renders no booking control at all.
-const unverifiedSelected = selectEventStays([stay("wfh-never-verified-00000", 97)], orlando);
-assert.equal(unverifiedSelected.length, 1, "the unverified stay is still selected as a place");
+// The first row uses the exact verified Marriott Orlando Downtown identity from owned inventory.
+const verified = { id: "ChIJhdv-nfh654gRt191l96-wd8", name: "Marriott Orlando Downtown",
+  lat: 28.5468243, lng: -81.3842998, address: "400 W Livingston St" };
+const unverified = { id: "ChIJUnverifiedOrlandoFixture", name: "Unverified Orlando Hotel",
+  lat: 28.48, lng: -81.47, address: "1 Hotel Way, Orlando, FL" };
+const stay = (place, score) => ({ ...place, types: ["hotel", "lodging"], wfScore: score, rating: 4.8, reviews: 1000 });
+const selected = selectEventStays([stay(unverified, 88), stay(verified, 97), stay(verified, 97),
+  stay({ ...unverified, id: "wrong-city", lat: 27.3, lng: -82.5 }, 100)], orlando);
+assert.deepEqual(selected.map(({ id }) => id), [verified.id, unverified.id], "hotel results dedupe, reject wrong-city rows, and remain Wayfind Score descending");
 
 let staysOrigin = null;
 let exactReads = 0;
@@ -61,7 +58,7 @@ assert.equal(exactReads, 0, "destination mode does not reinterpret the visitor o
 assert.equal((await tripConnections({ mode: "stays", lat: 0, lng: 0 }, { readStays: async () => { throw new Error("must not read"); } })).invalid, true);
 
 const strictFailure = await completeEventStays(orlando, {
-  readOwned: async () => [stay("partial", 99)],
+  readOwned: async () => [stay({ ...unverified, id: "partial" }, 99)],
   readInventory: async () => { throw new Error("offline"); },
 });
 assert.deepEqual(strictFailure, { places: [], unavailable: true }, "strict poster mode exposes a partial-source failure instead of rendering an incomplete top list");
@@ -72,7 +69,7 @@ const poolRow = {
   // are keyed by Google place id rather than by owned-hotel card key, which is
   // why the gate resolves either. With a synthetic id this row renders no
   // control and the assertions below go vacuous.
-  place_id: "ChIJx26IQRNAw4gRgUI4V2RHDfY", name: "Inventory Orlando Hotel", lat: 28.48, lng: -81.47,
+  place_id: verified.id, name: verified.name, lat: verified.lat, lng: verified.lng,
   category: "hotels", primary_type: "hotel", google_types: ["hotel", "lodging"], status: "OPERATIONAL", excluded: false, metro: "orlando",
   signals: { rating: 4.9, reviews: 2500 }, editorial: "A verified inventory stay.",
 };
@@ -117,24 +114,21 @@ const readyHtml = renderToStaticMarkup(createElement(DestinationStaysContent, {
 }));
 assert.match(readyHtml, /Stay Near the Action/);
 assert.match(readyHtml, /Great stays a short drive from Actual Event Gate, best rated first/);
-assert.equal((readyHtml.match(/data-iconic-place-card/g) || []).length, 2, "the mounted rail uses the two canonical IconicPlaceCard instances");
-assert.equal((readyHtml.match(/Check rates/g) || []).length, 2, "every stay receives the shared verified hotel booking control");
-const unverifiedHtml = renderToStaticMarkup(createElement(DestinationStaysContent, {
-  state: { key: "selected", status: "ready", places: unverifiedSelected }, currentKey: "selected", destination: destinations[0], onRetry: () => {},
-}));
-assert.equal((unverifiedHtml.match(/Check rates/g) || []).length, 0, "an unverified stay renders no booking control on this rail either");
-assert.equal((readyHtml.match(/class="wf-place-card-cta"/g) || []).length, 2, "every stay gets its own booking-CTA slot on the card face");
+const cards = [...JSDOM.fragment(readyHtml).querySelectorAll("li[data-iconic-place-card]")];
+assert.deepEqual(cards.map(card => card.dataset.placeId), [verified.id, unverified.id], "each selected property renders its own ranked IconicPlaceCard");
+const rates = cards[0].querySelector(".wf-place-card-cta a");
+assert.match(rates?.textContent.trim() || "", /^Check rates\s*↗?$/, "the verified property's own primary-action slot contains its booking link");
+const bookingUrl = new URL(rates.getAttribute("href"), "https://wayfind.test");
+assert.equal(bookingUrl.pathname, "/api/hotels/go", "check rates uses the tracked hotel redirect");
+assert.equal(bookingUrl.searchParams.get("content"), verified.id, "the redirect carries the exact verified property identity");
+assert.equal(bookingUrl.searchParams.get("name"), verified.name);
+assert.equal(bookingUrl.searchParams.get("address"), verified.address);
+assert.equal(cards[0].querySelector(".wf-rail-card-cta"), null, "the verified card has no extra detail action");
+assert.equal(cards[1].querySelector('a[href^="/api/hotels/go"]'), null, "the unverified property has no booking link");
+const view = cards[1].querySelector("a.wf-rail-card-cta");
+assert.equal(view?.textContent, "View place", "the unverified property's own action opens its details");
+assert.equal(view.getAttribute("href"), "/p/" + unverified.id);
 assert.doesNotMatch(readyHtml, /commission/, "the rail no longer renders a separate commission-disclosure line below the card");
-// "Check rates" must render INSIDE the first stay's own <li data-iconic-place-card>
-// element — specifically inside its .wf-place-card-cta slot — not as a sibling
-// control floating below the card (the pre-fix layout).
-const firstCardOpen = readyHtml.indexOf("data-iconic-place-card");
-const firstCardClose = readyHtml.indexOf("</li>", firstCardOpen);
-assert.ok(firstCardOpen >= 0 && firstCardClose > firstCardOpen, "the rendered rail contains a place card <li> to search inside");
-const firstCta = readyHtml.indexOf("wf-place-card-cta", firstCardOpen);
-assert.ok(firstCta > firstCardOpen && firstCta < firstCardClose, "the booking-CTA slot renders inside the stay's own card, not as a sibling below it");
-const firstCheckRates = readyHtml.indexOf("Check rates", firstCta);
-assert.ok(firstCheckRates > firstCta && firstCheckRates < firstCardClose, "Check rates renders inside the wf-place-card-cta slot, inside the card");
 const ownMarketHtml = renderToStaticMarkup(createElement(DestinationStaysContent, {
   state: { key: "selected", status: "ready", places: completeSelected }, currentKey: "selected", destination: destinations[0], onRetry: () => {},
 }));

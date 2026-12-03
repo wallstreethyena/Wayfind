@@ -43,13 +43,13 @@ import { captureServerInBackground, distinctIdFromCookies } from "../../../../li
 import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { PROVIDERS, FALLBACK, resolveOffer } from "../../../../lib/commerceProviders.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
 import { viatorCampaign, viatorPageHint } from "../../../../lib/affiliates.js";
 import { attributedTravelpayoutsDestination } from "../../../../lib/travelpayoutsAttribution.js";
 import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
 import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 import { ensureDurableClippEvidenceHydrated } from "../../../../lib/clippDurableStore.js";
-import { noSaleEvent, unavailableDestination } from "../../../../lib/ticketAvailability.js";
+import { EVENT_UNAVAILABLE_HEADER, noSaleEvent, unavailableDestination } from "../../../../lib/ticketAvailability.js";
 
 const ATTRIBUTED_TP = new Set(["tiqets", "klook", "gocity"]);
 
@@ -97,7 +97,7 @@ export async function GET(req) {
   const emit = (event, extra) => {
     // commercePayload enforces the field whitelist, so nothing outside the
     // schema can leave here even if a caller passes it.
-    const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), ...(extra || {}) });
+    const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
     // Deliberately NOT awaited: a slow analytics POST must not delay the user's
     // redirect. Errors are swallowed inside captureServer.
     // Visitor UA/IP attach inside captureServer (after the whitelist). Passing
@@ -166,6 +166,7 @@ export async function GET(req) {
       try { emit("provider_redirect_refused", { refusal_class: "unavailable", refusal_reason: "event_" + unavailable.kind }); } catch {}
       return new Response(null, { status: 302, headers: {
         Location: new URL(dest, req.url).toString(),
+        [EVENT_UNAVAILABLE_HEADER]: "1",
         ...noStoreHeaders(),
         "Referrer-Policy": "no-referrer",
       } });

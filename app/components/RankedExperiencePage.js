@@ -1,14 +1,4 @@
-// RankedExperiencePage — THE standard shell for hero-card destination pages
-// (owner, 2026-07-21: /best-beaches is the visual standard; date-night,
-// family, and everything after stamp from this). Pure presentational, no
-// hooks — usable from server and client pages alike. No logo box over the
-// photo (a quiet wordmark link instead); medals top-3; green Scores;
-// metric-honest why-lines arrive from the caller.
-//
-// The beach landing remains the visual reference but not an implementation
-// dependency. EditorialLandingHero is the shared, subject-neutral extraction;
-// this page gives it a separate class namespace so changing an intent sheet
-// cannot restyle /best-beaches.
+// Shared collection page and ranked rows for destination and in-app lists.
 import EditorialLandingHero, { editorialHeroCss } from "./EditorialLandingHero";
 import SafeImg from "./SafeImg";
 import { WF_PLACE_CARD_CSS } from "./css";
@@ -76,41 +66,25 @@ export function RankedRow({ i, href, onClick, img, imgEl, title, score, why, edi
 }
 
 export default function RankedExperiencePage({
-  eyebrow,
   titleTop,
   titleBottom,
   subtitle,
-  heroImg,
-  heroPresentation = "photo",
-  heroBackground = null,
   children,
   footNote,
   footerSlot = null,
   topLeft,
-  location,
-  imageKicker = "THE WAYFIND LOCAL EDITION",
-  imageTitle = "A better plan starts with the right shortlist.",
-  dekLead = "Know what earns the stop.",
   actionSlot = null,
   trustLines = ["Ranked from real evidence, never paid placement.", "The Wayfind Score does not change for advertisers."],
 }) {
-  const title = titleBottom ? <>{titleTop}<br />{titleBottom}</> : titleTop;
+  const title = titleBottom ? <>{titleTop} {titleBottom}</> : titleTop;
   return (
     <article style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
       <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-intent-editorial") + WF_PLACE_CARD_CSS)} />
       <EditorialLandingHero
         prefix="wf-intent-editorial"
         backControl={topLeft}
-        heroImg={heroImg}
-        heroPresentation={heroPresentation}
-        heroBackground={heroBackground}
-        imageKicker={imageKicker}
-        imageTitle={imageTitle}
-        toplineLeft={eyebrow}
-        toplineRight={location}
         headlineId="wf-intent-title"
         headline={title}
-        dekLead={dekLead}
         dekBody={subtitle}
         actionSlot={actionSlot}
         trustLines={trustLines}

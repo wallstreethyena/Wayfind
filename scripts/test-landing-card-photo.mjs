@@ -188,8 +188,8 @@ ok(isLandingCardImageAllowed("/api/photo?ref=" + encodeURIComponent(SHAMROCK_REF
   ok(land.length > 500, "positive control: landing.js has a body after comment-strip");
   ok(/landingCardPhotoSrc\(/.test(land),
     "LandingPage CALLS landingCardPhotoSrc — a mention is the substring trap");
-  ok(/landingHeroSrc\(catSlug\)/.test(land),
-    "LandingPage CALLS landingHeroSrc(catSlug) — hero is not fromPool");
+  ok(!/landingHero(?:Src|LcpSrc|LcpWebp)\(catSlug\)/.test(land),
+    "LandingPage does not request a category intro photo");
   ok(!/\bstockPhotoPool\b/.test(land),
     "landing.js must not call stockPhotoPool — that pool painted Shamrock on Pangea");
   ok(!/\bfromPool\b/.test(land),

@@ -40,8 +40,8 @@ for (const forbidden of ["textQuery", "searchText", "places.googleapis.com", "qu
 // ─────────────────────────────────────────────────────────────────────────────
 // TRANSLATED FOR THE v3 REDESIGN (owner-signed, docs/mocks/eat-hero-chips-mock-v3.html)
 //
-// The chooser moved INSIDE the cream hero card and became two tiers — six
-// gold-framed featured cards plus a dotted-leader index — with NO pills anywhere.
+// The chooser has two tiers — six gold-framed featured cards and a
+// dotted-leader index — with no pills.
 // Several assertions below were written against the old pill/thin markup and would
 // now fail on a design the owner signed. Each was REPLACED, not deleted, by one
 // protecting the SAME property under the new markup:
@@ -180,9 +180,10 @@ ok(/from "\.\.\/\.\.\/components\/EditorialLandingHero"/.test(sheet),
   "the sheet imports EditorialLandingHero rather than copying /best-beaches markup");
 ok(/prefix="wf-eat-premium"/.test(sheet), "it passes its OWN class prefix");
 ok(/editorialHeroCss\("wf-eat-premium"\)/.test(sheet), "and generates CSS for that prefix");
-ok(/\/cards\/food-choices-adobestock-301125732\.jpeg/.test(sheet), "the spec's hero image is used");
-ok(existsSync(path.resolve("public/cards/food-choices-adobestock-301125732.jpeg")),
-  "the hero image is COMMITTED — it was sitting untracked in the working tree");
+ok(/<EditorialLandingHero[\s/>]/.test(sheet) && !/\bheroImg=/.test(sheet),
+  "the cuisine chooser uses the shared photo-free heading");
+ok(/<CuisineMenu\s+chips=\{menuChips\}/.test(sheet) && /<ShareButton\s+url=/.test(sheet),
+  "the cuisine menu and its share action both render");
 
 // An unknown metro must 404, not 200. A 200 with an apology body is one
 // indexable URL per typo, every one of them empty.

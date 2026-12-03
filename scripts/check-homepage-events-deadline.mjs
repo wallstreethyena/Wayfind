@@ -73,9 +73,13 @@ const veil = compile(read("app/components/ProofVeil.js"), { react: React });
 const deps = {
   react: React,
   "./home": { default: Home },
+  "./homeHeading.module.css": { default: { heading: "fixture-home-heading" } },
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
+  // Weekly email signup: a static server form passed into <Home> as markup; no data read.
+  "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
   "./components/PosterSpotlight.js": { PosterPlanSeed: function PosterPlanSeed({ children }) { return children; } },
   "../lib/siteTime": siteTime,
+  "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),
   "./components/ProofVeil": veil,
   "../lib/locationHonesty": { homeProofCopy: () => ({ kicker: "Example", heading: "Fixture proof", sub: "Verified control" }) },
   "../lib/landing": { rankedFor: (...args) => { proofCalls.push(args); return proofLookup(); }, whyLine: place => `About ${place.name}` },
@@ -89,6 +93,7 @@ const deps = {
   "../lib/thisWeekEvents": { weeklyTrendGuideCard },
   "../lib/christmasHubCard": { christmasHubStripCard },
   "../lib/floridaIntelligenceServer": { readFloridaIntelligence: async () => null },
+  "../lib/homeSeo": await import("../lib/homeSeo.js"),
   "../lib/railsData": { railMenuData: async slug => {
     railCalls.push(slug);
     if (resolveRailCity(slug, {}) !== null) throw new Error("Unexpected location-specific homepage work");
@@ -105,6 +110,17 @@ const homeProps = tree => {
 // AbortSignal.timeout is unref'd; the real server keeps the event loop alive.
 const keepAlive = setInterval(() => {}, 1000);
 try {
+  // `next build` (2026-11-27): the build-phase skip must happen OUTSIDE the
+  // hourly data cache. Inside it, every deploy stored an empty success for
+  // today's key and the homepage strip stayed blank for up to an hour, and
+  // the first regeneration read that stale [] back. Executed, not grepped.
+  process.env.NEXT_PHASE = "phase-production-build";
+  const buildRows = await server.thisWeekEventsForHome(siteTime.siteTodayStr());
+  delete process.env.NEXT_PHASE;
+  ok(Array.isArray(buildRows) && buildRows.length === 0 && requests.length === 0,
+    "a build-phase homepage read returns no strip without touching Supabase");
+  ok(writes.length === 0 && entries.size === 0,
+    "a build-phase homepage read never writes an empty success into the hourly data cache");
   const started = Date.now();
   const stalled = homeProps(await Page());
   const elapsed = Date.now() - started;

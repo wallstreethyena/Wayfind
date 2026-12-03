@@ -24,7 +24,7 @@ import {
   proactiveWaitsForAdPicks,
 } from "../../lib/plannerProactive.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { pickCharacter, santaOffPath } from "./companionCharacter.js";
+import { isChristmasPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
 import { resolveOrganizeTrip } from "../../lib/organizeTrips.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
@@ -34,7 +34,7 @@ const PlannerSantaOffer = dynamic(() => import("./PlannerSantaOffer"), { ssr: fa
 
 function santaSeasonOn(pathname) {
   try {
-    if (santaOffPath(pathname)) return false;
+    if (!santaDockOnPath(pathname)) return false;
     return pickCharacter(pathname, siteTodayStr()) === "santa";
   } catch {
     return false;
@@ -100,8 +100,12 @@ function countUnassignedStops(trips) {
 export default function WayfindPlannerLoader() {
   const pathname = usePathname() || "/";
   const [sheetMounted, setSheetMounted] = useState(false);
-  const [proactiveOffer, setProactiveOffer] = useState(null);
+  const [routeOffer, setProactiveOffer] = useState(null);
+  const proactiveOffer = routeOffer?.path === pathname ? routeOffer.offer : null;
   const [ctxTick, setCtxTick] = useState(0);
+  // An offer already on screen steps aside while the Ask Santa button or the
+  // picks row is visible again (owner 2026-11-26: never two Santa CTAs at once).
+  const [offerHeld, setOfferHeld] = useState(false);
 
   useEffect(() => {
     const onOpen = (e) => {
@@ -130,7 +134,9 @@ export default function WayfindPlannerLoader() {
   }, []);
 
   useEffect(() => {
-    if (sheetMounted) {
+    // The Christmas dock already gives visitors Santa's trip tools. Keep its
+    // chat and audio controls visible while they browse.
+    if (sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr()))) {
       setProactiveOffer(null);
       return undefined;
     }
@@ -164,7 +170,7 @@ export default function WayfindPlannerLoader() {
         });
         if (offer) {
           recordProactiveShown(sess, offer.kind);
-          setProactiveOffer(offer);
+          setProactiveOffer({ path: pathname, offer });
         } else {
           setProactiveOffer(null);
         }
@@ -177,6 +183,24 @@ export default function WayfindPlannerLoader() {
       if (onScroll) document.removeEventListener("scroll", onScroll, true);
     };
   }, [pathname, sheetMounted, ctxTick]);
+
+  useEffect(() => {
+    if (!proactiveOffer) { setOfferHeld(false); return undefined; }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      try { setOfferHeld(proactiveWaitsForAdPicks(document, window.innerHeight)); } catch { setOfferHeld(false); }
+    };
+    const onMove = () => { if (!frame) frame = window.requestAnimationFrame(check); };
+    check();
+    document.addEventListener("scroll", onMove, { capture: true, passive: true });
+    window.addEventListener("resize", onMove, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [proactiveOffer]);
 
   const dismissOffer = () => {
     if (!proactiveOffer) return;
@@ -204,7 +228,7 @@ export default function WayfindPlannerLoader() {
       pathname,
     });
   };
-  const santaOffer = Boolean(proactiveOffer && !sheetMounted && santaSeasonOn(pathname));
+  const santaOffer = Boolean(proactiveOffer && !sheetMounted && !offerHeld && santaSeasonOn(pathname));
 
   return (
     <>
@@ -216,7 +240,7 @@ export default function WayfindPlannerLoader() {
           onDismiss={dismissOffer}
         />
       )}
-      {proactiveOffer && !sheetMounted && !santaOffer && (
+      {proactiveOffer && !sheetMounted && !offerHeld && !santaOffer && (
         <>
           <style dangerouslySetInnerHTML={styleHtml(PROACTIVE_CSS)} />
           <aside

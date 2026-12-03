@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {deliverGroupPlanEmail,groupEmailReady,processGroupPlanEmails} from '../lib/groupPlanEmail.js';
 import {groupPlanPreview} from '../lib/groupPlanPreview.js';
+import {groupInviteMetadataCopy,GROUP_INVITE_OG_REV} from '../lib/groupPlanShareText.js';
 import {scrubGroupPlanTelemetry} from '../lib/groupPlanPrivacy.js';
 import {heroCardModel,heroFallbackModel} from '../lib/heroCard.js';
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};const ok=(a)=>{assert.ok(a);n++;};
@@ -27,10 +28,15 @@ const enabled={NEXT_PUBLIC_GROUP_PLANS_ENABLED:'1',WF_GROUP_PLANS_ENABLED:'1',WF
 const now=Date.parse('2026-10-04T12:00:00Z');let previewCalls=[];
 const previewFetch=async(url)=>{previewCalls.push(url);return Response.json(url.includes('wf_group_plans')?[{status:'open',expires_at:'2027-01-01T00:00:00Z',original:'place-real'}]:[{place_id:'place-real',name:'Verified place',refreshed_at:'2026-10-02T00:00:00Z',excluded:false}]);};
 const preview=await groupPlanPreview(ids.plan,{env:enabled,fetchImpl:previewFetch,now});eq(preview.title,'Verified place');ok(preview.image.includes('/api/og/hero?'));ok(preview.image.includes('purpose=group'));ok(!JSON.stringify(preview).includes(ids.owner));ok(previewCalls.every((url)=>!url.includes('invite_secret')&&!url.includes('invitees')));
+eq(new URL(preview.image).searchParams.get('v'),GROUP_INVITE_OG_REV);
+eq(groupInviteMetadataCopy(preview).title,'Group vote: Verified place');
+eq(groupInviteMetadataCopy(null).title,'You’re invited to a group vote');
+ok(groupInviteMetadataCopy(null).description.includes('mark the dates'));
+eq(groupInviteMetadataCopy({title:'Verified place',finalized:true}).description,'Open to see the place and time your group picked.');
 eq(await groupPlanPreview(ids.plan,{env:{},fetchImpl:previewFetch,now}),null);
 eq(await groupPlanPreview('bad',{env:enabled,fetchImpl:previewFetch,now}),null);
 const staleFetch=async(url)=>url.includes('wf_group_plans')?previewFetch(url):Response.json([{place_id:'place-real',name:'Stale name',refreshed_at:'2026-09-01T00:00:00Z'}]);eq(await groupPlanPreview(ids.plan,{env:enabled,fetchImpl:staleFetch,now}),null);
-eq(heroCardModel({kind:'place',purpose:'group',title:'Verified place'}).cta,'PICK YOUR PLAN');eq(heroFallbackModel({kind:'place',purpose:'group',title:'Verified place'}).cta,'PICK YOUR PLAN');
+eq(heroCardModel({kind:'place',purpose:'group',title:'Verified place'}).cta,'OPEN BALLOT');eq(heroFallbackModel({kind:'place',purpose:'group',title:'Verified place'}).cta,'OPEN BALLOT');
 eq(heroCardModel({kind:'place',title:'Verified place'}).cta,'SEE THE SPOT');
 eq(heroCardModel({kind:'place',purpose:'group_final',title:'Verified place'}).cta,'SEE THE PLAN');eq(heroFallbackModel({kind:'place',purpose:'group_final',title:'Verified place'}).cta,'SEE THE PLAN');
 const token=`${ids.notice}.${'x'.repeat(43)}`;

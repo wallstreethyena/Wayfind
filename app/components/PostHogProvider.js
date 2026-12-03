@@ -20,7 +20,10 @@
 // drive-by visitor — only identify() calls (real sign-ins) create one.
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { supabase } from "../../lib/supabase";
+// The Supabase client (~53KB gz with auth-js) loads behind a dynamic import
+// AFTER the page opens. A static import here put it in the root layout's
+// first-load JS on every route (2026-11-28, homepage size gate).
+import { getSupabase } from "../../lib/lazySupabase";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
 import {
   EARLY_DISTINCT_KEY,
@@ -28,6 +31,7 @@ import {
   EARLY_SESSION_KEY,
   PRE_READY_QUEUE_KEY,
   analyticsSuppressionReason,
+  captureOrQueue,
   captureSpaPageview,
   clearPreReadyQueue,
   createPageVisitTracker,
@@ -39,7 +43,7 @@ import {
   sanitizeAnalyticsProperties,
 } from "../../lib/browserAnalytics";
 import { readCrownCampaign } from "../../lib/crownCampaign.js";
-import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
+import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
 import { isNative } from "../../lib/native";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
@@ -51,7 +55,7 @@ export default function PostHogProvider({ children }) {
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     if (typeof window === "undefined" || window._phInit) return;
-    if (isGroupPlanPath(window.location.pathname)) { window.__WF_ANALYTICS_SUPPRESSED="private_group_plan"; clearPreReadyQueue(window); return; }
+    if (isGroupPlanPath(window.location.pathname)) { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan"; clearPreReadyQueue(window); return; }
     // SHARE ATTRIBUTION v2 (2026-11-13, lib/shareAttribution.js). First, so
     // wf_st leaves the address bar before landing capture or any app effect
     // reads the URL, and so refresh/back cannot recount the visit. Fail-open.
@@ -87,6 +91,7 @@ export default function PostHogProvider({ children }) {
     const pendingEvents = [];
 
     const suppress = (reason) => {
+      window.__wfTakeChunkIncident?.();
       window.__WF_ANALYTICS_SUPPRESSED = reason;
       try { if (window.posthog) window.posthog.opt_out_capturing(); } catch (e) {}
       phClient = null;
@@ -154,6 +159,9 @@ export default function PostHogProvider({ children }) {
           const sess = attributionProps(st, "sess");
           if (Object.keys(ft).length) ph.register(ft);
           if (Object.keys(sess).length && typeof ph.register_for_session === "function") ph.register_for_session(sess);
+          // First visit or a return (a device count, no identity): lets every event split new from returning visitors.
+          const visit = visitorProps(safeLocalStorage());
+          if (Object.keys(visit).length && typeof ph.register_for_session === "function") ph.register_for_session(visit);
           // The landing's own utm_* and click ids, so the session keeps its
           // source even when the page rewrote the address before this boot.
           const landing = sessionCampaignProps(st);
@@ -166,6 +174,8 @@ export default function PostHogProvider({ children }) {
         phClient = ph;
         window.posthog = ph;
         window._phInit = "ready";
+        const incident = window.__wfTakeChunkIncident?.();
+        if (incident) captureOrQueue(window, "chunk_recovery", incident);
         while (pendingEvents.length) {
           const [event, properties, timestamp] = pendingEvents.shift();
           ph.capture(event, properties, { timestamp });
@@ -189,7 +199,7 @@ export default function PostHogProvider({ children }) {
       if (cancelled) return;
       const blocked = reason(user);
       if (blocked) { suppress(blocked); return; }
-      if (!key) return;
+      if (!key) { window.__wfTakeChunkIncident?.(); return; }
       bootUser = user;
       // Start measuring before the idle-loaded SDK is ready. Events stay only
       // in memory, and are discarded if auth later proves this is the owner.
@@ -207,13 +217,15 @@ export default function PostHogProvider({ children }) {
       else timerHandle = setTimeout(boot, 1500);
     };
 
-    if (supabase) {
+    getSupabase().then((supabase) => {
+      if (cancelled) return;
+      if (!supabase) { schedule(null); return; }
       try {
         const result = supabase.auth.onAuthStateChange((_event, session) => noteAuthUser(session && session.user));
         authSubscription = result && result.data && result.data.subscription;
       } catch (e) {}
       supabase.auth.getSession().then(({ data }) => schedule(data && data.session && data.session.user)).catch(() => schedule(null));
-    } else schedule(null);
+    }, () => schedule(null));
 
     return () => {
       cancelled = true;
@@ -230,7 +242,7 @@ export default function PostHogProvider({ children }) {
   const landingPageview = useRef(false);
   useEffect(() => {
     if (isGroupPlanPath(pathname)) {
-      try { window.__WF_ANALYTICS_SUPPRESSED="private_group_plan";window.posthog?.opt_out_capturing();window.__WF_PAGE_TRACKER?.stop({emitExit:false});clearPreReadyQueue(window); } catch (e) {}
+      try { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan";window.posthog?.opt_out_capturing();window.__WF_PAGE_TRACKER?.stop({emitExit:false});clearPreReadyQueue(window); } catch (e) {}
       return;
     }
     try { if (window.__WF_PAGE_TRACKER) window.__WF_PAGE_TRACKER.navigate(pathname); } catch (e) {}

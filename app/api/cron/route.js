@@ -10,10 +10,13 @@ import { dayStr } from "../../../lib/commandCenter/time.js";
 
 const CANON = "https://www.gowayfind.com";
 
-// OSM parks / beaches / piers: refreshed in-process by the shared regional
-// warm (lib/osmRegional.js) — no HTTP self-call, so a firewall challenge on
-// our own domain cannot masquerade as a provider outage. The result carries
-// one status per REGION (refreshed / cached / stale / unavailable / deferred,
+// OSM parks / beaches / piers: a short in-process warm (lib/osmRegional.js)
+// so the briefing still carries one status per REGION. The full refresh is
+// /api/cron/osm-parks, scheduled before this run — no HTTP self-call, so a
+// firewall challenge on our own domain cannot masquerade as a provider
+// outage. This 60s function keeps the 38s box; one slow region defers the
+// rest instead of consuming both Overpass hosts. The result carries one
+// status per REGION (refreshed / cached / stale / unavailable / deferred,
 // summing to the region total) plus the sanitized per-attempt log.
 async function warmOsm() {
   try {

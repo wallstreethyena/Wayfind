@@ -1,3 +1,4 @@
+import { grokBuzzEnabled } from "../lib/grokBuzz.js";
 import Script from "next/script";
 import { Suspense } from "react";
 import { TRANSLATE_DOM_GUARD_SCRIPT } from "../lib/translateDomGuard.js";
@@ -6,6 +7,7 @@ import DocumentPosition from "./components/DocumentPosition";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./links.css";
 import "./placeCardPhoto.css";
+import "./siteFooter.css";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
 import SeasonalSearchNav from "./components/SeasonalSearchNav";
@@ -30,6 +32,7 @@ import FooterVeil from "./components/FooterVeil";
 import PoweredByStrip from "./components/PoweredByStrip";
 import NativeShellInit from "./components/NativeShellInit";
 import NativeOfflineOverlay from "./components/NativeOfflineOverlay";
+import ReengageMount from "./components/ReengageMount";
 // Boo, the Halloween companion (Oct 1 to Nov 1). The loader is a client component
 // holding the next/dynamic ssr:false boundary (scripts/check-boo-companion.mjs).
 import BooCompanionLoader from "./components/BooCompanionLoader";
@@ -38,6 +41,8 @@ import { styleHtml } from "../lib/styleHtml.js";
 import WayfindPlannerLoader from "./components/WayfindPlannerLoader";
 import ChristmasSiteBackdrop from "./components/ChristmasSiteBackdrop";
 import { christmasBackdropActive, christmasBackdropBootScript } from "../lib/christmasBackdrop.js";
+import { siteGraph } from "../lib/brandEntity.js";
+import { FLORIDA_HUB_LINKS, footerCultureKeys } from "../lib/floridaHubLinks.js";
 
 // Origin of the Supabase photo vault, for the preconnect hint below. Server-only
 // read (never a NEXT_PUBLIC_* template href); an invalid/missing URL renders no hint.
@@ -300,6 +305,7 @@ export default function RootLayout({ children }) {
           // frame, shown until the image decodes. Reduced-motion (above)
           // freezes the sweep to a static tint.
           + ".wf-skeleton{background:linear-gradient(100deg,#161B22 30%,#232B3A 50%,#161B22 70%);background-size:200% 100%;animation:wfShimmer 1.4s ease-in-out infinite}"
+          + "#wf-impact-verify{display:none!important}"
           + "@keyframes wfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}"
           // v6.08 (PR-C, mobile): iOS Safari auto-zooms on focus of any text
           // control whose font-size is below 16px and never zooms back out. A
@@ -336,7 +342,7 @@ export default function RootLayout({ children }) {
         {/* impact literal-form mirror: some verifiers substring-match the EXACT pasted snippet (single quotes), which JSX cannot render as an attribute. The script body carries it verbatim; DOM parsers ignore script text and use the real meta above. Same GUID — always swapped together. */}
         <script id="impact-verify-mirror" dangerouslySetInnerHTML={{ __html: "// <meta name='impact-site-verification' value='b9afb8d7-5514-4a1c-871b-dbac1a41e2a8'>" }} />
         {/* impact content-edit verification segment (their checker substring-matches the raw HTML) */}
-        <span aria-hidden="true" style={{ display: "none" }}>Impact-Site-Verification: 3e7546fd-175c-41ae-86c1-5e5cf141df51</span>
+        <span id="wf-impact-verify" aria-hidden="true" hidden style={{ display: "none" }}>Impact-Site-Verification: 3e7546fd-175c-41ae-86c1-5e5cf141df51</span>
         {/* Stay22 LinkSwap moved OFF the global layout 2026-09-22 (click-hijack
             fix — owner report: guide pages "popped up to Expedia" on their
             own. See app/components/Stay22LinkSwap.js and
@@ -385,7 +391,7 @@ export default function RootLayout({ children }) {
         {/* v4.55 PROTECTED (check-seo.mjs): server-rendered SEO layer. A real
             H1, description, and crawlable links to guides, cities, and legal
             pages, rendered below the app so the visual design is untouched. */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite", name: "Wayfind", url: SITE_URL, description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.", potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: SITE_URL + "/?q={search_term_string}" }, "query-input": "required name=search_term_string" } }, { "@type": "Organization", name: "WAYFIND LLC", url: SITE_URL, email: "hello@gowayfind.com", logo: SITE_URL + "/icon-512.png", sameAs: ["https://www.instagram.com/gowayfind.app/"] }] }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph()) }} />
         {/* v6.44: on "/" this footer is the last thing standing between the app
             and a document that is exactly as tall as the screen. FooterVeil
             keeps every link in the rendered DOM for crawlers and removes it
@@ -393,62 +399,61 @@ export default function RootLayout({ children }) {
             treatment ProofVeil already gives the SSR proof block above.
             Article routes are unaffected and render it normally. */}
         <FooterVeil>
-        <footer className="wf-site-footer" style={{ background: "#040810", borderTop: "1px solid #1F2937", padding: "28px 20px 40px", fontFamily: "var(--wf-sans)" }}>
-          <div style={{ maxWidth: 880, margin: "0 auto" }}>
+        <footer className="wf-site-footer">
+          <div className="wf-footer-inner">
             <SeasonalSearchNav />
-            <nav aria-label="Guides and cities" style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Local guides</div>
+            <nav className="wf-footer-grid" aria-label="Explore Wayfind">
+              <div className="wf-footer-guides">
+                <h2>Local guides</h2>
                 {Object.entries(currentGuides(GUIDES)).slice(0, 8).map(([k, guide]) => (
-                  <a key={k} href={"/guides/" + k} style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>{guide.title}</a>
+                  <a key={k} href={"/guides/" + k}>{guide.title}</a>
                 ))}
-                <a href="/guides" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#CBD5E1", textDecoration: "none", padding: "0", fontWeight: 700 }}>All guides</a>
+                <a className="wf-footer-all-guides" href="/guides">All guides <span aria-hidden="true">→</span></a>
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Cities</div>
-                {Object.keys(CULTURE).map((m) => (
-                  <a key={m} href={"/culture/" + m} style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0", textTransform: "capitalize" }}>{(CULTURE[m].title || m).replace(/ in \d+ seconds/i, "")}</a>
+                <h2>Cities</h2>
+                {footerCultureKeys(CULTURE).map((m) => (
+                  <a key={m} href={"/culture/" + m}>{(CULTURE[m].title || m).replace(/ in \d+ seconds/i, "")}</a>
                 ))}
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Quick plans</div>
-                <a href="/?go=events" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Find something to do tonight</a>
-                <a href="/guides/things-to-do-orlando-not-theme-parks" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Plan a family day out</a>
-                <a href="/?go=map" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>See the best places on a map</a>
-                <a href="/guides" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Skip the tourist traps</a>
+                <h2>Things to do in Florida</h2>
+                {FLORIDA_HUB_LINKS.map((l) => (
+                  <a key={l.href} href={l.href}>{l.label}</a>
+                ))}
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Explore</div>
-                <a href="/events" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Events near you</a>
-                <a href="/map" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Map view</a>
-                {/* v8.33 — the indexable creator layer needs a site-wide entry
-                    point or every /creators/* page is an orphan no crawler
-                    reaches from the homepage. This is that link. */}
-                <a href="/creators" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Local creators</a>
-                <a href="/trending" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Trending places</a>
-                {/* v8.43.1 — same reason as the creator link above: without a
-                    site-wide entry point every /partners/* page is an orphan no
-                    crawler reaches. It doubles as the honest, permanently linked
-                    answer to "does Wayfind take money from businesses?" */}
-                <a href="/partners" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Partners</a>
-                <a href="/terms" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Terms</a>
-                <a href="/privacy" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Privacy</a>
-                <a href="/about" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>About</a>
-                <a href="/editorial-policy" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Editorial policy</a>
-                <a href="/how-wayfind-ranks" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>How we rank</a>
+                <h2>Quick plans</h2>
+                <a href="/?go=events">Find something to do tonight</a>
+                <a href="/guides/things-to-do-orlando-not-theme-parks">Plan a family day out</a>
+                <a href="/?go=map">See the best places on a map</a>
               </div>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 8 }}>Follow</div>
-                <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener" style={{ display: "flex", alignItems: "center", minHeight: 44, fontSize: 12.5, color: "#94A3B8", textDecoration: "none", padding: "0" }}>Instagram</a>
+                <h2>Explore</h2>
+                <a href="/events">Events near you</a>
+                <a href="/map">Map view</a>
+                <a href="/creators">Local creators</a>
+                <a href="/trending">Trending places</a>
+                {grokBuzzEnabled() && <a href="/buzzing">Grok’s Florida picks on X</a>}
               </div>
             </nav>
-            <p style={{ fontSize: 13, color: "#C5D0DC", lineHeight: 1.45, margin: "20px 0 0" }}>Some links on this page are affiliate links. We may earn a commission if you book through them. It never changes our rankings. Operated by WAYFIND LLC.</p>
-            <PoweredByStrip />
+            <nav className="wf-footer-company" aria-label="About Wayfind">
+              <a href="/about">About</a>
+              <a href="/how-wayfind-ranks">How we rank</a>
+              <a href="/editorial-policy">Editorial policy</a>
+              <a href="/partners">Partners</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+              <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>
+            </nav>
+            <p className="wf-footer-disclosure">Some links on this page are affiliate links. We may earn a commission if you book through them. It never changes our rankings. Operated by WAYFIND LLC.</p>
+            <PoweredByStrip compact />
           </div>
         </footer>
         </FooterVeil>
         </div>
         <Suspense fallback={null}><SiteFeedback /></Suspense>
+        <ReengageMount />
         </PostHogProvider>
       </body>
     </html>

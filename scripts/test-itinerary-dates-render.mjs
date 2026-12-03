@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { addPlaceToTrips } from "../lib/trips.js";
 import { setStopDate } from "../lib/tripDays.js";
@@ -137,6 +138,58 @@ function baseCtx(overrides = {}) {
   ok(html.includes('aria-expanded="false"'), "closed date toggle button exposes aria-expanded='false'");
   ok(html.includes('aria-label="Set date for Owen&#x27;s Fish Camp"'), "date toggle button has an explicit accessible label");
   ok(!html.includes("data-wf-date-picker"), "inline date picker is hidden until Set date is tapped");
+}
+
+// A scheduled event and an ordinary place share one numbered list and one
+// stop shape (owner-approved simple itinerary, 2026-12-01): stops stay in trip
+// order with a number, the note stays inside its stop, and the extras sit
+// behind that stop's one menu button.
+{
+  const homeEntry = fileURLToPath(new URL("../app/home.js", import.meta.url));
+  const { PlaceCard } = await loadComponent(homeEntry, REPO, { onGraph(graph) {
+    const file = graph.get(homeEntry);
+    writeFileSync(file, readFileSync(file, "utf8") + "\nexport { PlaceCard };\n");
+  } });
+  const dinnerId = "ChIJ1234567890abcdefghijkl";
+  const showHref = "/florida-events/a-christmas-carol-orlando-shakes-2026";
+  const showPhoto = "/place-photos/batch-2026-11q/a-christmas-carol-orlando-shakes-2026/ev_cbbf0f5ca0cfc6aa.jpg";
+  let trips = addPlaceToTrips({}, makePlace(dinnerId, "Neighborhood Kitchen with a long name", 27.33, -82.54), 100);
+  const show = { ...makePlace("show", "A Christmas Carol", 27.32, -82.53), kind: "event", itemType: "event",
+    href: showHref, detailHref: showHref, type: "Theater", venue: "Orlando Shakes", photo: showPhoto, rating: null, reviews: 0 };
+  trips = addPlaceToTrips(trips, show, 200);
+  trips = addPlaceToTrips(trips, { ...makePlace("unscored", "Unrated stop", 27.32, -82.53), rating: null, reviews: 0 }, 300);
+  const trip = trips.fl_sarasota;
+  trip.items = trip.items.map(item => ({ ...item, slotLabel: item.id === dinnerId ? "Suggested 5:15 PM" : "Starts 7:30 PM", note: "Note inside " + item.id }));
+  const markup = (overrides = {}) => renderToStaticMarkup(createElement(ItineraryScreen, { ctx: baseCtx({ trips, PlaceCard, ...overrides }) }));
+  const render = (overrides = {}) => new JSDOM(markup(overrides)).window.document;
+  const document = render();
+  ok(!document.querySelector('[aria-label="Filter stops"],[aria-label="Order stops"]'), "mixed stops keep trip order without filter or sort controls");
+  [dinnerId, "show", "unscored"].forEach((id, n) => {
+    const stop = document.querySelector(`li[data-wf-stop-id="${id}"]`);
+    const card = stop?.querySelector(".wf-saved-itinerary-card > .wf-place-card");
+    const time = stop?.querySelector(".wf-itin-time");
+    ok(card?.querySelector(".wf-itin-note")?.textContent === "Note inside " + id && card.querySelector(".wf-place-card-media")
+      && (time.compareDocumentPosition(card) & 4) && stop.querySelector('[data-wf-stop-number="' + (n + 1) + '"]')
+      && stop.querySelector('[aria-label^="More for "]') && !stop.textContent.includes("Mark visited"),
+      "the " + id + " stop keeps its time above the photo card, its note inside, and its extra actions in the menu");
+    const editor = render({ tripNoteEdit: id }).querySelector(`[data-wf-stop-id="${id}"] .wf-place-card form`);
+    ok(editor?.querySelector('textarea[name="note"]')?.textContent === "Note inside " + id && editor.querySelector('button[type="submit"]') && !editor.closest("a,button"),
+      "the " + id + " editor and save action stay inside the card and outside its detail control");
+  });
+  const dinner = document.querySelector(`[data-wf-stop-id="${dinnerId}"]`);
+  ok(dinner.querySelector(".wf-place-card-media [data-card-photo-request]")?.getAttribute("data-card-photo-request")?.includes("place=" + dinnerId)
+    && dinner.querySelector("button.wf-place-card-open"), "a saved place without a photo uses its own credited photo resolver and its place detail button");
+  const performance = document.querySelector('[data-wf-stop-id="show"]');
+  ok(performance.querySelector(".wf-place-card-name a")?.getAttribute("href") === showHref
+    && performance.querySelector(".wf-place-card-media img")?.getAttribute("src") === showPhoto
+    && performance.textContent.includes("Orlando Shakes") && !performance.querySelector(".wf-place-card-score"),
+    "the saved performance links to the real event, keeps its stored image and venue, and does not invent a score");
+  const eventItem = trip.items.find(item => item.id === "show");
+  for (const badHref of ["//example.com", "/florida-events/../account", "/events/orlando", "https://example.com"]) {
+    eventItem.place = { ...eventItem.place, detailHref: badHref, href: badHref };
+    ok(!render().querySelector('[data-wf-stop-id="show"] .wf-saved-stop-link'), "a saved event cannot navigate to " + badHref);
+  }
+  eventItem.place = show;
 }
 
 // ── 2. Dated trip: upcoming first, past labeled 'Past · ...', Unscheduled last ──
@@ -423,6 +476,97 @@ function baseCtx(overrides = {}) {
       !signedInItinHtml.includes('data-wf-guest-sync-banner="itinerary"'),
     "ItineraryScreen renders 'Saved on this device. Sign in to sync across devices.' with one voluntary Sign in button when signed out, and hides it when signed in"
   );
+}
+
+{
+  const renderIndex = (user) => renderToStaticMarkup(
+    createElement(ItineraryScreen, { ctx: baseCtx({ activeTrip: null, user }) })
+  );
+  const plannerLink = /<a\b[^>]*\bhref="\/plan-my-day\?from=trips"[^>]*>Plan my day\b/;
+  ok(plannerLink.test(renderIndex(null)), "The guest trip index links to Plan my day");
+  ok(plannerLink.test(renderIndex({ id: "user-123" })), "The signed-in trip index links to Plan my day");
+}
+
+// ── 7. A remount keeps the open trip (owner 2026-11-28: "it just took me right
+// back to the top and told me to rebuild the itinerary") ─────────────────────
+{
+  const { JSDOM } = await import("jsdom");
+  const { flushSync } = await import("react-dom");
+  const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: "https://www.gowayfind.com/itinerary", pretendToBeVisual: true });
+  const saved = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  dom.window.matchMedia = () => ({ matches: false });
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+  try {
+    let trips = {};
+    trips = addPlaceToTrips(trips, makePlace("s1", "Owen's Fish Camp", 27.33, -82.54), 100);
+    trips = addPlaceToTrips(trips, makePlace("s2", "Selby Gardens", 27.32, -82.53), 200);
+    const { createRoot } = await import("react-dom/client");
+
+    // (a) Opening a trip remembers it for this tab.
+    let root = createRoot(dom.window.document.getElementById("root"));
+    flushSync(() => { root.render(createElement(ItineraryScreen, { ctx: baseCtx({ trips, activeTrip: "fl_sarasota" }) })); });
+    await settle();
+    const stored = JSON.parse(dom.window.sessionStorage.getItem("wf_itinerary_open_trip") || "null");
+    ok(stored && stored.key === "fl_sarasota", "an open trip is remembered for this tab");
+
+    // (b) The ‹ back button forgets it, so the trip list stays reachable.
+    const calls = [];
+    flushSync(() => { root.render(createElement(ItineraryScreen, { ctx: baseCtx({ trips, activeTrip: "fl_sarasota", setActiveTrip: (k) => calls.push(k) }) })); });
+    const back = dom.window.document.querySelector('button[aria-label="Back to all trips"]');
+    ok(Boolean(back), "the open trip renders its back button");
+    if (back) flushSync(() => { back.click(); });
+    ok(calls.includes(null) && dom.window.sessionStorage.getItem("wf_itinerary_open_trip") === null, "back clears the remembered trip and returns to the trip list");
+    root.unmount();
+
+    // (c) A remount with no open trip (reload, Safari tab restore, nav tap)
+    // reopens the remembered trip instead of the "Build a trip" list.
+    dom.window.sessionStorage.setItem("wf_itinerary_open_trip", JSON.stringify({ key: "fl_sarasota", ts: Date.now() }));
+    const reopened = [];
+    root = createRoot(dom.window.document.getElementById("root"));
+    flushSync(() => { root.render(createElement(ItineraryScreen, { ctx: baseCtx({ trips, activeTrip: null, setActiveTrip: (k) => reopened.push(k) }) })); });
+    await settle();
+    ok(reopened[0] === "fl_sarasota", "a remount reopens the trip that was open, not the trip list");
+    root.unmount();
+
+    // (d) Negative controls: an expired or missing trip is never forced open.
+    for (const [label, value, list] of [
+      ["an entry older than 12 hours", { key: "fl_sarasota", ts: Date.now() - 13 * 3600 * 1000 }, trips],
+      ["a trip that no longer exists", { key: "fl_gone", ts: Date.now() }, trips],
+      ["a remembered trip that is now empty", { key: "fl_sarasota", ts: Date.now() }, { fl_sarasota: { ...trips.fl_sarasota, items: [] } }],
+    ]) {
+      dom.window.sessionStorage.setItem("wf_itinerary_open_trip", JSON.stringify(value));
+      const seen = [];
+      root = createRoot(dom.window.document.getElementById("root"));
+      flushSync(() => { root.render(createElement(ItineraryScreen, { ctx: baseCtx({ trips: list, activeTrip: null, setActiveTrip: (k) => seen.push(k) }) })); });
+      await settle();
+      ok(seen.length === 0, "the trip list stays put for " + label);
+      root.unmount();
+    }
+  } finally {
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+    dom.window.close();
+  }
+}
+
+// 8. The "Ask someone" invite never shows a placeholder trip name as the city
+//    (owner 2026-11-28 saw "Gatorland · Unsorted"). CALLED, not grepped.
+{
+  const inviteCity = itineraryMod.inviteCity;
+  ok(typeof inviteCity === "function", "inviteCity is exported");
+  if (typeof inviteCity === "function") {
+    ok(inviteCity({ city: "Orlando" }, { city: "Unsorted" }) === "Orlando", "the stop's own city wins over Unsorted");
+    ok(inviteCity({}, { city: "Unsorted" }) === "", "Unsorted is never sent as a city");
+    ok(inviteCity({}, { city: "Shared trip" }) === "", "Shared trip is never sent as a city");
+    ok(inviteCity({}, { city: "Tampa" }) === "Tampa", "a real trip city is kept");
+    ok(inviteCity({ city: "Unsorted" }, { city: "Tampa" }) === "Tampa", "a placeholder on the stop falls back to the trip city");
+    ok(inviteCity(null, null) === "", "no place and no trip gives no city");
+    // Negative control: the pre-fix rule (trip city as is) would have failed.
+    const oldRule = (place, trip) => (trip && trip.city) || "";
+    ok(oldRule({}, { city: "Unsorted" }) === "Unsorted", "control: the old rule did leak Unsorted");
+  }
 }
 
 if (failures > 0) {

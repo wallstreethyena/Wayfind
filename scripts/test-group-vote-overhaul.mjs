@@ -2,7 +2,7 @@
 // 1. Site-wide Share -> Group Vote prefill preservation (including places/ChIJ... & tours)
 // 2. Wayfind IP location/type/vibe recommendations + matching experiences (1..5 options)
 // 3. Optional Santa AI co-pilot (grounded-only, deterministic fallback, share drafts)
-// 4. Compliant first-party Twilio SMS (organizer + optional opted-in voter, HMAC callback)
+// 4. Legacy Twilio helpers and HMAC callback, with SMS off in the public and worker runtime
 // 5. Service end-to-end (custom selectedPlaceIds, groupToken, join_respond -> slotToken, delete/clean/dismiss)
 // 6. Native Wayfind styling (zero purple hex overrides) & simplified ballot / organizer / history UI
 import assert from "node:assert/strict";
@@ -17,9 +17,10 @@ import { concreteSharePlaceId, groupPlanHref, groupSubjectId } from "../lib/shar
 import { extractPlaceVibes, experienceCategoriesForPlace, recommendGroupOptions } from "../lib/groupPlanCandidates.js";
 import { createGroupPlaceData } from "../lib/groupPlanPlaceData.js";
 import { deterministicSantaLineup, parseSantaCurate, santaCurateShortlist } from "../lib/groupPlanSanta.js";
-import { groupShareMessage, ORGANIZER_SMS_CONSENT_TEXT, PARTICIPANT_SMS_CONSENT_TEXT } from "../lib/groupPlanShareText.js";
+import { groupShareMessage, ORGANIZER_SMS_CONSENT_TEXT, PARTICIPANT_SMS_CONSENT_TEXT, SMS_SUBSCRIBE_CONSENT_TEXT } from "../lib/groupPlanShareText.js";
 import { groupSmsConfig, groupSmsText, sendGroupPlanSms, applyGroupSmsStatusCallback } from "../lib/groupPlanSms.js";
 import { createGroupPlanService } from "../lib/groupPlanService.js";
+import { groupRuntime } from "../lib/groupPlanApi.js";
 import { createGroupPlan, applyGroupPlanCommand, groupPlanView, organizerPlanView } from "../lib/groupPlan.js";
 import { groupVoteModel, footFits } from "../lib/shareCardCopy.js";
 import { heroFallbackModel } from "../lib/heroCard.js";
@@ -111,7 +112,9 @@ eq(recs.experiences[0].id, "vx_11P1", "matched Riverwalk cruise experience");
   eq(mixed.map((x) => x.kind || "place"), ["place", "experience"], "hydrate supports mixed places and experiences");
   const suggested = await pd.suggest(seed.id, NOW);
   eq(suggested.seed.id, seed.id, "suggest returns hydrated original seed");
-  eq(suggested.places[0].id, "ChIJmatch111111111", "suggest returns similar nearby place");
+  // Owner 2026-11-28: options must look premium (Wayfind Score 9.0+ with a real photo).
+  // This fixture's match has neither (no owner score context, no photo), so it is not offered.
+  eq(suggested.places.length, 0, "suggest never offers a match without a 9.0+ score and a real photo");
   eq(suggested.experiences[0].id, "vx_11P1", "suggest returns matching nearby experience");
   const prep = await pd.prepareSelected([seed.id, "vx_11P1"], [], NOW);
   eq(prep.places.map((p) => p.id), [seed.id, "vx_11P1"], "prepareSelected verifies user's custom mixed lineup");
@@ -158,6 +161,67 @@ eq(recs.experiences[0].id, "vx_11P1", "matched Riverwalk cruise experience");
   eq(groupSmsConfig({}), null, "SMS stays dark without env");
   eq(groupSmsConfig({ ...validEnv, WF_GROUP_PLAN_SMS_ENABLED: "0" }), null, "explicit 0 disables SMS");
   ok(groupSmsConfig(validEnv)?.callbackUrl === "https://www.gowayfind.com/api/group-plans/sms-status", "derives verified callback URL");
+  const runtimeEnv = {
+    ...validEnv,
+    NEXT_PUBLIC_GROUP_PLANS_ENABLED: "1",
+    WF_GROUP_PLANS_ENABLED: "1",
+    WF_GROUP_PLAN_DEADLINE_WORKER_READY: "1",
+    WF_GROUP_PLAN_WORKER_ENABLED: "1",
+    SUPABASE_URL: "https://storage.example.test",
+    SUPABASE_SERVICE_ROLE_KEY: "fixture_role_key",
+    VERCEL_ENV: "production",
+    WF_GROUP_PLAN_EMAIL_ENABLED: "1",
+    WF_GROUP_PLAN_EMAIL_VERIFIED: "1",
+    RESEND_API_KEY: "fixture_resend_key",
+    WF_ALERT_FROM: "updates@example.test",
+  };
+  const id = "51000000-0000-4000-8000-000000000001";
+  const owner = { id: "owner-1" };
+  const now = Date.now();
+  const createdAt = new Date(now - 3_600_000).toISOString();
+  const overdueVote = applyGroupPlanCommand(createGroupPlan({
+    ownerId: owner.id, organizerName: "Gabriel", originalPlaceId: "ChIJsample",
+    places: [{ id: "ChIJsample", name: "Ulele" }], shareMode: "group", openGroup: true, invitees: [],
+    times: [{ startsAt: new Date(now + 86_400_000).toISOString(), endsAt: null }],
+    deadline: new Date(now - 1_800_000).toISOString(), timeZone: "America/New_York",
+  }, { now: createdAt, id, slotIds: [], timeIds: ["t1"] }), { id: "s1", type: "start" }, { now: createdAt });
+  for (const worker of [false, true]) {
+    let providerRequests = 0, optInReads = 0;
+    const fetchImpl = async (url) => {
+      if (new URL(url).hostname === "api.twilio.com") providerRequests++;
+      return Response.json([], { status: 200 });
+    };
+    const { config, repository, service } = groupRuntime({ worker, env: runtimeEnv, fetchImpl });
+    const row = {
+      id, owner_id: owner.id, invite_secret: "a".repeat(64), status: overdueVote.status, revision: overdueVote.revision,
+      state: overdueVote, expires_at: new Date(now + 86_400_000).toISOString(),
+    };
+    Object.assign(repository, {
+      async due() { return [{ id }]; },
+      async get() { return row; },
+      async rateLimit() {},
+      async compareAndSwap(_id, _revision, state) { return { ...row, state, status: state.status, revision: state.revision }; },
+      async notices() { return []; },
+      async listOwned() { return []; },
+      async listSmsOptIns() {
+        optInReads++;
+        return [{ slot_key: "organizer", phone: "+18135550199", consent_text: ORGANIZER_SMS_CONSENT_TEXT }];
+      },
+      async claimSms() { return { id: "fixture-sms", claimed: true, attempts: 0 }; },
+      async markSms() {},
+    });
+    ok(config.emailAvailable, "Group Vote keeps its independently configured email channel");
+    if (worker) {
+      eq((await service.sweepDeadlines()).closed, 1, "Group Vote worker still closes overdue votes");
+    } else {
+      const view = await service.read(id, { user: owner });
+      eq(view.status, "closed", "public Group Vote still settles overdue votes");
+      eq(view.smsAvailable, false, "organizer status keeps automated texts off even with Twilio configured");
+      eq((await service.notices(owner)).smsAvailable, false, "Group Vote list keeps automated texts off even with Twilio configured");
+    }
+    eq(optInReads, 0, "Group Vote settlement never reads legacy SMS recipients even with Twilio configured");
+    eq(providerRequests, 0, "Group Vote settlement never calls Twilio even with Twilio configured");
+  }
   matches(groupSmsText("organizer_created", { placeName: "Ulele", groupUrl: "https://x.test/g", organizerUrl: "https://x.test/o" }), /Reply STOP to opt out\./, "organizer_created includes STOP opt-out");
   matches(groupSmsText("organizer_closed", { placeName: "Ulele", organizerUrl: "https://x.test/o", replyCount: 3 }), /3 replies/, "organizer_closed shows reply count");
   matches(groupSmsText("participant_finalized", { placeName: "Ulele", finalUrl: "https://x.test/f", timeLabel: "Sat 7 PM" }), /locked in Ulele/, "participant_finalized names locked spot");
@@ -289,6 +353,45 @@ eq(recs.experiences[0].id, "vx_11P1", "matched Riverwalk cruise experience");
   eq(listed.plans[0].title, "Ulele + 1 more", "history list hydrates real spot title");
   eq(listed.notices[0].planTitle, "Ulele + 1 more", "updates inherit real spot title");
   eq((await svc.deletePlan(created.id, owner)).deleted, true, "owner deletes plan from history");
+
+  // No-send customer path: five real fixture choices and no named invitees.
+  const beforeSend = smsCalls.length;
+  const five = await svc.create({
+    createKey: "99999999-0000-4000-8000-000000000004",
+    originalPlaceId: "ChIJ1",
+    selectedPlaceIds: ["ChIJ1", "vx_11P1", "ChIJ3", "ChIJ4", "ChIJ5"],
+    organizerName: "Test Organizer", shareMode: "group", openGroup: true,
+    autoStart: true, invitees: [], emailConsent: false, organizerSmsConsent: false,
+    times: [{ startsAt: "2026-11-28T23:00:00.000Z" }],
+    deadline: "2026-11-26T23:00:00.000Z", timeZone: "America/New_York",
+  }, owner);
+  eq([five.status, five.places.length, five.invitees.length], ["open", 5, 0], "five choices open with no named guests");
+  eq((await svc.read(five.id, { groupToken: five.groupToken })).spotsRemaining, 10, "guest sees the open one-link ballot");
+  const joinedFive = await svc.command(five.id, {
+    id: "99999999-0000-4000-8000-000000000005", type: "join_respond",
+    guestName: "Test Voter", placeId: "ChIJ5", availableTimeIds: [five.times[0].id],
+    declined: false, voterSmsConsent: false,
+  }, { groupToken: five.groupToken });
+  eq([joinedFive.summary.responseCount, joinedFive.summary.allResponded, joinedFive.status], [1, false, "open"],
+    "one reply is not the whole unknown group");
+  eq((await svc.notices(owner)).plans[0].openGroup, true, "history can render a count instead of a misleading fraction");
+  await svc.command(five.id, { id: "99999999-0000-4000-8000-000000000006", type: "close" }, { user: owner });
+  const locked = await svc.command(five.id, {
+    id: "99999999-0000-4000-8000-000000000007", type: "finalize", placeId: "ChIJ5",
+    timeId: five.times[0].id, acknowledgeVenueHours: true,
+  }, { user: owner });
+  const recipient = await svc.read(five.id, { finalToken: locked.finalToken });
+  eq([recipient.openGroup, recipient.finalPlan.isCommonTime, recipient.places[0].id], [true, true, "ChIJ5"],
+    "final read has correct scope and the actual fifth choice");
+  ok(!("invites" in recipient) && !("invitees" in recipient) && !("groupToken" in recipient),
+    "recipient does not receive any roster or voting capability");
+  eq([smsCalls.length, optIns.get(five.id), store.get(five.id).email_consent], [beforeSend, undefined, false],
+    "full isolated run requests neither SMS nor email");
+  const view = await loadComponent(path.join(ROOT, "app/group-plans/GroupOrganizer.js"), ROOT);
+  const finalHtml = renderToStaticMarkup(React.createElement(view.GroupFinal, { plan: recipient }));
+  matches(finalHtml, /This time works for the organizer and everyone who voted/, "recipient sees agreement scoped to voters");
+  absent(finalHtml, /every invited person/, "open link never claims an unknown audience agreed");
+  matches(view.groupFinalShareText(recipient), /organizer and everyone who voted/, "native final share uses the same scope");
 }
 
 // 6. Native Wayfind styling (ZERO purple/lavender/teal literals!) + simplified UI checks
@@ -311,26 +414,37 @@ const UI = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.
   const grpHtml = renderToStaticMarkup(React.createElement(UI.GroupBallot, { plan: { ...groupPlanView(plan, { now: NOW }), role: "group", smsAvailable: true }, onCommand() {}, busy: false }));
   matches(grpHtml, /Gabriel started a group vote/, "capitalizes lowercase organizer name");
   matches(grpHtml, /Your first name/, "group-link ballot asks for voter's first name");
-  matches(grpHtml, new RegExp(PARTICIPANT_SMS_CONSENT_TEXT.slice(0, 30)), "ballot shows optional voter SMS opt-in when enabled");
+  const signup = grpHtml.match(/<div class="gb-sms-opt ph-no-capture" data-sentry-mask="">([\s\S]*?)<\/div>/)?.[1] || "";
+  matches(signup, /<input type="checkbox"\/><span><strong>Sign up for Wayfind texts<\/strong>/, "the masked future Wayfind texts signup starts unticked");
+  ok(signup.includes(SMS_SUBSCRIBE_CONSENT_TEXT.replace(/&/g, "&amp;")), "ballot shows the full signup consent wording");
+  absent(signup, /Your mobile number|results/, "signup shows the phone field only after opt-in and makes no vote-result promise");
+  matches(grpHtml, /Return to this link for the final plan/, "ballot tells voters where to find the final plan");
+  ok(typeof PARTICIPANT_SMS_CONSENT_TEXT === "string", "legacy per-plan consent text still exported for the Twilio final-plan text");
 
   const orgView = { ...organizerPlanView(plan, { now: NOW }), role: "organizer", groupToken: "fixture-group-tok", organizerSmsTail: "99", invites: [] };
   const orgHtml = renderToStaticMarkup(React.createElement(UI.GroupOrganizer, { plan: orgView, onCommand() {}, onDelete() {}, busy: false }));
-  matches(orgHtml, /Send one text to your whole group/, "organizer shows 1-tap group texting");
+  matches(orgHtml, /class="gpo-share-actions".*?>Text the group<\/a>.*?>Copy link<\/button>.*?>Share options<\/button>/s, "organizer shows one primary text action before two secondary actions");
+  matches(orgHtml, /aria-pressed="true">Simple text/, "invite style communicates selection to assistive technology");
+  const messagePreview=orgHtml.match(/<div class="gpo-share-preview">([\s\S]*?)<\/div>/)?.[1]||"";
+  matches(messagePreview, /Voting link included/, "invite preview acknowledges the link without its raw URL");
+  absent(messagePreview, /fixture-group-tok/, "raw voting secret isn't printed in the invite preview");
   matches(orgHtml, /href="sms:\?&amp;body=/, "1-tap text uses sms: URI with prefilled message");
   matches(orgHtml, /Santa’s text \(optional\)/, "organizer offers optional Santa message toggle");
-  matches(orgHtml, /Text updates on · ••99/, "organizer sees masked SMS update badge");
+  absent(orgHtml, /Text updates on/, "organizer does not show an SMS status badge even with legacy data");
   matches(orgHtml, /Delete from history/, "organizer page exposes delete from history");
 
   const formSmsHtml = renderToStaticMarkup(React.createElement(UI.GroupCreateForm, { placeId: "p1", placeName: "Ulele", session: {}, smsAvailable: true, onCreated() {} }));
-  matches(formSmsHtml, /Your mobile number/, "create form offers organizer mobile input when SMS enabled");
-  matches(formSmsHtml, new RegExp(ORGANIZER_SMS_CONSENT_TEXT.slice(0, 30)), "create form shows explicit organizer SMS consent copy");
+  absent(formSmsHtml, /Your mobile number/, "create form omits organizer mobile input even with a stale SMS status");
+  absent(formSmsHtml, new RegExp(ORGANIZER_SMS_CONSENT_TEXT.slice(0, 30)), "create form omits organizer SMS consent copy");
 }
 
 // 7. Rich 1200x630 Group Vote text-message OG share card (never a bare favicon)
 {
   const generic = groupVoteModel({});
   eq(generic.tone, "group", "generic group card wears Wayfind group tone");
-  eq(generic.cta, "PICK YOUR PLAN", "generic group card has clear CTA");
+  eq(generic.cta, "OPEN BALLOT", "generic group card has one honest, actionable next step");
+  matches(generic.lines.join(" "), /Pick the spot\. Mark your dates\./, "generic preview explains the two things the group is deciding");
+  matches(generic.foot, /No account needed/i, "generic preview states that a voter does not need an account");
   ok(generic.fitted && footFits(generic.foot), "generic group card fits Archivo plate and foot budget");
   const named = groupVoteModel({ title: "Ulele", loc: "Tampa", n: 3 });
   ok(named.fitted && footFits(named.foot), "named group card fits plate and foot budget");

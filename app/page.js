@@ -6,8 +6,10 @@
 // Data comes cache-first from the same ranked/gated engine as the landing
 // pages (lib/landing.js); if no data is cached the block simply doesn't
 // render and the page is byte-identical to the old client-only homepage.
+import NewsletterSignup from "./components/NewsletterSignup";
 import { Suspense } from "react";
 import Home from "./home";
+import { newYearsPosterYear } from "../lib/posterSeasons.js";
 import SiteDaySeed from "./components/SiteDaySeed";
 import { PosterPlanSeed } from "./components/PosterSpotlight.js";
 import { siteTodayStr } from "../lib/siteTime";
@@ -38,8 +40,29 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // of those calls is Supabase-cached for 30 days, so an hourly revalidate is a
 // cache read and not a bill. See lib/railsData.js for the cost note.
 import { railMenuData } from "../lib/railsData";
+import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
+import styles from "./homeHeading.module.css";
+
+// Homepage-only search title and description (lib/homeSeo.js). The share
+// cards (openGraph, twitter) and the default title for other routes stay on
+// the brand line in app/layout.js.
+export const metadata = { title: { absolute: HOME_TITLE }, description: HOME_DESCRIPTION };
 
 export const revalidate = 3600;
+// 2026-11-27 (Command Center "Slow responses from production", homepage
+// 3576ms): production served "/" as Dynamic (build table "ƒ /", response
+// "private, no-store", x-vercel-cache MISS on every request), so every visit
+// re-ran railMenuData, thisWeekEventsForHome, readFloridaIntelligence and the
+// proof block. The cause is not here: the Supabase cache reads behind them
+// (lib/serverCache.cget, lib/floridaIntelligenceServer) use fetch cache
+// "no-store", and Next 15 turns any no-store fetch during prerender into
+// dynamic rendering, silently overriding `revalidate` above. "force-static"
+// keeps the hourly ISR this file always intended: those reads still run fresh
+// (never stored in the data cache) but only at regeneration. Nothing in this
+// route reads headers(), cookies() or searchParams on the server; the
+// visitor's city is resolved in the browser. scripts/check-bundle.mjs (via
+// scripts/lib/homeIsr.mjs) fails the build if "/" stops being prerendered.
+export const dynamic = "force-static";
 
 // v6.43 LCP: the "Happening near you" hero image is the largest thing on the
 // mobile first screen (68,178px^2). It used to be fetched entirely client-side,
@@ -97,6 +120,20 @@ const S = {
   a: { color: "#CBD5E1", fontWeight: 700, textDecoration: "none", fontSize: 13 },
   links: { fontSize: 13.5, color: "#C9D1D9", margin: "12px 0 0" },
 };
+
+function HomeCityLinks() {
+  const cities = ["Sarasota", "Bradenton", "Tampa", "Orlando"];
+  return (
+    <nav aria-labelledby="home-cities-title" style={{ margin: "8px 0 16px" }}>
+      <h2 id="home-cities-title" style={{ fontSize: 16, margin: "0 0 8px" }}>Explore Florida by city</h2>
+      <ul style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", padding: 0, margin: 0, listStyle: "none" }}>
+        {cities.map((city) => (
+          <li key={city}><a style={{ ...S.a, display: "inline-block", padding: "8px 0", textDecoration: "underline" }} href={`/things-to-do/${city.toLowerCase()}`}>{city}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 async function HomeProof() {
   // rankedFor stays so crawlers (and check-seo) still get a real ranked
@@ -157,15 +194,17 @@ export default async function Page() {
     : (floridaIntel && floridaIntel.floridaBrief ? { brief: floridaIntel.floridaBrief } : null);
   return (
     <>
-      {/* v5.38 a11y/SEO: one descriptive server-rendered H1, always present
-          (the proof block below is conditional on cached data and stays an
-          h2 under it). Visually hidden so the app design is untouched. */}
-      <h1 style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 }}>
-        Wayfind: find the best things to do, right now
-      </h1>
-      <SiteDaySeed day={siteTodayStr()} />
+      <SiteDaySeed day={siteTodayStr()} posterYear={newYearsPosterYear()} />
+      {/* newsletterSlot (owner 2026-11-27): the weekly email signup is a SERVER
+          form passed in as markup, so the home feed shows it under "This week"
+          without adding its code to the homepage bundle. Anything rendered
+          after <Home> would show as a loose footer under every app screen. */}
       <PosterPlanSeed plan={floridaIntel?.stale === false ? floridaIntel.posterPlan : null}>
-        <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu} />
+        <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
+          heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
+          cityLinks={<HomeCityLinks />}
+          groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
+          newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
       </PosterPlanSeed>
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,

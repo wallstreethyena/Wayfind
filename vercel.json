@@ -6,6 +6,10 @@
       "schedule": "0 11 * * *"
     },
     {
+      "path": "/api/cron/osm-parks",
+      "schedule": "20 10 * * *"
+    },
+    {
       "path": "/api/cron/cwv",
       "schedule": "0 * * * *"
     },
@@ -27,7 +31,7 @@
     },
     {
       "path": "/api/cron/locality-fill",
-      "schedule": "47 9 * * *"
+      "schedule": "47 9,21 * * *"
     },
     {
       "path": "/api/cron/beach-water",
@@ -70,6 +74,18 @@
       "schedule": "42 12 * * *"
     },
     {
+      "path": "/api/cron/ai-board",
+      "schedule": "5 13 * * *"
+    },
+    {
+      "path": "/api/cron/grok-buzz",
+      "schedule": "10 15,19,23 * * *"
+    },
+    {
+      "path": "/api/cron/booking-agent",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/atlas-build?limit=3",
       "schedule": "15 * * * *"
     },
@@ -100,6 +116,10 @@
     {
       "path": "/api/cron/promote-index",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/place-name-ingest",
+      "schedule": "8,38 * * * *"
     },
     {
       "path": "/api/cron/inventory-refresh",
@@ -171,7 +191,7 @@
     },
     {
       "path": "/api/cron/place-photos?source=all&limit=25",
-      "schedule": "50 4 * * *"
+      "schedule": "50 * * * *"
     },
     {
       "path": "/api/cron/place-photos-openverse?limit=8",
@@ -204,6 +224,26 @@
     {
       "path": "/api/cron/florida-intelligence",
       "schedule": "17 */6 * * *"
+    },
+    {
+      "path": "/api/cron/itinerary-templates",
+      "schedule": "10 12,18 * * *"
+    },
+    {
+      "path": "/api/cron/daily-picks",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/ai-why-go?limit=40",
+      "schedule": "41 */2 * * *"
+    },
+    {
+      "path": "/api/cron/planner-gap-report",
+      "schedule": "40 2 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-email",
+      "schedule": "30 12 * * 4"
     }
   ]
 }

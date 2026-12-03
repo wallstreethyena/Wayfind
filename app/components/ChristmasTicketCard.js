@@ -10,6 +10,7 @@ import { secondaryTicketPrimaryMatches } from "../../lib/secondaryTicketPrimary.
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
+import { styleHtml } from "../../lib/styleHtml.js";
 
 // Owner 2026-11-17: "make it look more like the Viator card" and "too long from top to bottom":
 // every card the same shape, the photo on top at full width (16:9, never a cropped portrait
@@ -54,6 +55,7 @@ export const XM_CARD_CSS = `
 .xm-chip{align-self:flex-start;max-width:100%;padding:2px 8px;border-radius:999px;background:linear-gradient(180deg,#4A0610,#33040B);border:1px solid var(--xm-rose);color:#FFE9DC;font-size:11px;font-weight:700;line-height:1.4}
 .xm-temporal{padding:2px 8px;border-radius:999px;background:rgba(24,2,8,.55);border:1px solid rgba(232,180,138,.55);color:#FFD9AE;font-size:10.5px;font-weight:700;line-height:1.35}
 .xm-temporal[data-temporal-state="open_tonight_confirmed"]{background:rgba(31,107,52,.65);border-color:#7CE395;color:#EDFFF1}
+.xm-temporal[data-urgency]{background:#FFD24A;border-color:#FFE9A8;color:#3A0508;font-weight:800}
 .xm-card :is(h2,h3){margin:0;font-size:17px;line-height:1.25;min-height:1.25em;font-weight:700;color:var(--xm-cream);text-shadow:0 1px 3px rgba(40,0,6,.7);overflow-wrap:anywhere}
 .xm-credit{position:absolute;left:6px;right:8px;bottom:6px;z-index:2;margin:0;padding:0;border:0;background:transparent;color:rgba(255,255,255,.6);font-size:9.5px;font-weight:500;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.65);pointer-events:auto}
 .xm-photo:has(.xm-dots) .xm-credit{bottom:16px}
@@ -84,6 +86,10 @@ export const XM_CARD_CSS = `
 .xm-card a:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 ${SOLD_OUT_STAMP_CSS}`;
 
+export function TicketCardStyles() {
+  return <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS)} />;
+}
+
 const SURFACE = "christmas_tickets";
 
 // Organizer links (no affiliate, not one of our /go routes) are invisible to
@@ -91,9 +97,9 @@ const SURFACE = "christmas_tickets";
 // are recorded once by the beacon and never here.
 // Shared shape (lib/partnerClick.js planRowOrganizerClick): click_id, clean
 // merchant and canonical slug (2026-11-19 measurement audit).
-export function organizerTap(row) {
+export function organizerTap(row, surface = SURFACE) {
   try {
-    const plan = planRowOrganizerClick(row, SURFACE, { locationHost: typeof location !== "undefined" ? location.host : undefined, mint: mintClickId });
+    const plan = planRowOrganizerClick(row, surface, { locationHost: typeof location !== "undefined" ? location.host : undefined, mint: mintClickId });
     if (plan) emitCommerce("commerce_cta_clicked", plan.ctx);
   } catch { /* ignore */ }
 }
@@ -135,15 +141,24 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
               height={photo.height}
               sizes="(min-width: 720px) 470px, 100vw"
               loading={i === 0 && priority ? "eager" : "lazy"}
+              style={photo.position ? { objectPosition: photo.position } : undefined}
               fallbackClassName="xm-ph"
               fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
               onFailure={() => onPhotoState?.(photo.src, false)}
               onLoaded={() => onPhotoState?.(photo.src, true)}
             />
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
+            {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
+            {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
+            {photo.context === "performer" ? <span className="xm-photo-context">Performer photo</span> : null}
+            {photo.context === "area" ? <span className="xm-photo-context">Area photo</span> : null}
             {photo.credit ? (
-              <p className="xm-credit">
+              <p className="xm-credit" data-photo-credit-wrap={photo.wrapCredit ? "" : undefined} title={photo.modificationNotice || undefined}>
                 {photo.creditHref ? <PhotoCreditLink href={photo.creditHref} rel="nofollow">{photo.credit}</PhotoCreditLink> : photo.credit}
+                {photo.license ? <> · {photo.licenseUrl
+                  ? <PhotoCreditLink href={photo.licenseUrl} rel="nofollow">{photo.license}</PhotoCreditLink>
+                  : photo.license}</> : null}
+                {photo.modificationNotice ? " · Adapted" : null}
               </p>
             ) : null}
           </div>
@@ -186,10 +201,10 @@ function InviteIcon() {
 function saveItemFor(row) {
   if (!row || row.isPlace || !row.id) return null;
   const photo = Array.isArray(row.photos) && row.photos[0] ? row.photos[0].src : null;
-  return { id: row.id, type: "event", title: row.name, image: photo, url: row.eventHref || row.sourceHref || "" };
+  return { id: row.id, type: "event", title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "" };
 }
 
-function CardActions({ row, item }) {
+function CardActions({ row, item, shareSurface, sharePath }) {
   const actions = useContentCardActions(item);
   const on = actions.hydrated && actions.saved;
   const eventIso = (row && !row.watchlist && row.remind && row.remind.startIso ? String(row.remind.startIso).slice(0, 10) : "") || "";
@@ -206,19 +221,19 @@ function CardActions({ row, item }) {
       <button
         type="button"
         className="xm-ask"
-        data-wf-ask-someone="christmas"
+        data-wf-ask-someone={shareSurface}
         aria-label={"Ask someone: " + item.title}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
           openShareFlow({
-            url: item.url || "https://www.gowayfind.com/christmas-in-florida",
+            url: item.url || sharePath,
             title: item.title,
             name: item.title,
             city: row.city || "",
             when: eventIso,
             eventDate: eventIso,
-            surface: "christmas",
+            surface: shareSurface,
             directInvite: true,
           });
         }}
@@ -231,11 +246,15 @@ function CardActions({ row, item }) {
 // or null. With no ticket the main button is the event page (row.eventHref) or
 // the official source (row.sourceHref), and the secondary link is omitted so
 // the same page is never offered twice.
-export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2 }) {
+export function TicketCard({
+  row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2,
+  surface = SURFACE, sharePath = "https://www.gowayfind.com/christmas-in-florida",
+}) {
   const { price, cta, secondaryCta } = row;
   const affiliate = !!cta && cta.kind === "affiliate";
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const saveItem = saveItemFor(row);
+  const location = surface === SURFACE ? row.city : [row.venue, row.city].filter(Boolean).join(" · ");
   const fallback = !cta
     ? (row.eventHref ? { href: row.eventHref, label: row.pageLabel || chrome.eventPage, external: false } : row.sourceHref ? { href: row.sourceHref, label: "Official site", external: true } : null)
     : null;
@@ -267,7 +286,8 @@ export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", he
       <div className="xm-body" data-boo-clear="">
         <div className="xm-chip-row">
           <span className="xm-chip">{row.chip}</span>
-          {row.temporalBadge ? <span className="xm-temporal" data-temporal-state={row.temporalState || undefined}>{row.temporalBadge}</span> : null}
+          {row.urgency && row.urgency.label ? <span className="xm-temporal" data-urgency={row.urgency.kind}>{row.urgency.label}</span>
+            : row.temporalBadge ? <span className="xm-temporal" data-temporal-state={row.temporalState || undefined}>{row.temporalBadge}</span> : null}
         </div>
         <Heading>{row.eventHref ? <a className="xm-title" href={row.eventHref}>{row.name}</a> : row.name}</Heading>
         {row.when ? (
@@ -276,10 +296,10 @@ export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", he
             <span className="xm-when">{row.when}</span>
           </p>
         ) : null}
-        {row.city ? (
+        {location ? (
           <p className="xm-line xm-city">
             <svg viewBox="0 0 16 16" {...ICON}><path d="M8 14.5s4.5-4 4.5-7.5a4.5 4.5 0 1 0-9 0c0 3.5 4.5 7.5 4.5 7.5z" /><circle cx="8" cy="7" r="1.6" /></svg>
-            <span>{row.city}</span>
+            <span>{location}</span>
           </p>
         ) : null}
         {showFooter ? <div className="xm-bottom">
@@ -292,7 +312,7 @@ export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", he
                   target="_blank"
                   rel={affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
                   data-commerce-owner={affiliate ? undefined : "ChristmasTickets"}
-                  onClick={affiliate ? undefined : () => organizerTap(row)}
+                  onClick={affiliate ? undefined : () => organizerTap(row, surface)}
                 >{cta.label}</a>
               );
               // Owner rule 2026-11-18 (global): another ticket seller never gets
@@ -332,7 +352,7 @@ export function TicketCard({ row, chrome, priority = false, idPrefix = "xm-", he
               {" · "}{secondaryCta.via}
             </p>
           ) : null}
-          {saveItem ? <CardActions row={row} item={saveItem} /> : null}
+          {saveItem ? <CardActions row={row} item={saveItem} shareSurface={surface === SURFACE ? "christmas" : surface} sharePath={sharePath} /> : null}
         </div> : null}
       </div>
     </article>

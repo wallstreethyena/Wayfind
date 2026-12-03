@@ -145,9 +145,8 @@ ok(canShareNatively() === false, "with no navigator there is no native sheet, an
   // hero now carries the page Share in this slot, the same control the guides
   // mount here. What it passes must be exactly that, and nothing else.
   const culture = strip(read("app/culture/[metro]/page.js"));
-  const cultureActions = culture.match(/actions=\{\s*<(\w+)\b/g) || [];
-  ok(cultureActions.length === 1 && /<ShareButton$/.test(cultureActions[0]),
-     "the culture hero's actions slot must hold exactly the standard ShareButton — found " + JSON.stringify(cultureActions));
+  ok((culture.match(/<ShareButton\b/g) || []).length === 1 && !/<PremiumIntentHero\b/.test(culture),
+     "the culture article renders one Share control without a hero");
 }
 
 // ── 5. NO DEAD-END CTA ON AN EDITORIAL PAGE ───────────────────────────────

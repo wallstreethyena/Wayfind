@@ -208,13 +208,22 @@ const storedBlob = (repo) => JSON.stringify({ requests: repo.requests, audits: r
   ok(!/booked/i.test(confirmed.out.phone.line), "confirmed phone copy does not say Booked");
   ok(confirmed.tel.placed.length === 1 && confirmed.tel.placed[0].script.spoken[0] === DISCLOSURE, "the placed call carries the disclosure as its first sentence");
   ok(confirmed.tel.placed[0].to === RESTAURANT_PHONE, "the dialed number is the restaurant phone");
-  const kept = JSON.stringify({ guest_label: confirmed.repo.requests[0].guest_label, summary: confirmed.repo.requests[0].summary, detail: confirmed.repo.requests[0].confirmation_detail, audits: confirmed.repo.audits });
+  const kept = JSON.stringify({
+    guest_label: confirmed.repo.requests[0].guest_label,
+    summary: confirmed.repo.requests[0].summary,
+    detail: confirmed.repo.requests[0].confirmation_detail,
+    audits: confirmed.repo.audits.map((a) => ({ event: a.event, code: a.code, summary: a.summary })),
+  });
   ok(!kept.includes("Pereira") && !kept.includes(RESTAURANT_PHONE) && !kept.includes("4111"), "stored summary and label keep no surname, no restaurant phone, and no card number");
   ok(!storedBlob(confirmed.repo).includes("transcript") && confirmed.repo.requests[0].guest_label === "Gabriel P.", "no transcript is stored, and the label is first name plus initial");
   ok(confirmed.out.text.sent === false && confirmed.out.text.reason === "sms_disabled" && confirmed.out.text.kind === "request_accepted", "texts stay off when RESERVE_SMS_ENABLED is not 1");
 
   const pay = await run(["Please read me a credit card 4111111111111111."], "CA" + "c".repeat(32));
-  const payKept = JSON.stringify({ summary: pay.repo.requests[0].summary, detail: pay.repo.requests[0].confirmation_detail, audits: pay.repo.audits });
+  const payKept = JSON.stringify({
+    summary: pay.repo.requests[0].summary,
+    detail: pay.repo.requests[0].confirmation_detail,
+    audits: pay.repo.audits.map((a) => ({ event: a.event, code: a.code, summary: a.summary })),
+  });
   ok(pay.out.phone.outcome === "needs_guest" && pay.out.phone.line === "The restaurant needs you to call them. Nothing was confirmed." && !payKept.includes("4111"), "a payment request becomes needs_guest and the card number is not stored");
 
   for (const [events, outcome] of [

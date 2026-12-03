@@ -1,3 +1,4 @@
+import NewsletterSignup from "../components/NewsletterSignup";
 import { SITE_URL } from "../../lib/site";
 import { christmasCreatorPoster } from "../../lib/christmasCreatorPosters.js";
 import { creatorCoversFor } from "../../lib/creatorCovers.js";
@@ -5,6 +6,7 @@ import SeasonalSearchHub, { seasonalSearchMetadata } from "../components/Seasona
 import ChristmasBrowse from "../components/ChristmasBrowse";
 import ChristmasCityGuides from "../components/ChristmasCityGuides";
 import ChristmasTickets from "../components/ChristmasTickets";
+import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import FieldVitals from "../components/FieldVitals";
 import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
@@ -18,6 +20,8 @@ import CreatorVideoAction from "../components/CreatorVideoAction";
 import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
+import { christmasTopicLinks } from "../../lib/christmasTopicPages.js";
+import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
 // sharing, nav, schema, guide sections) plus the full statewide browse,
@@ -33,9 +37,16 @@ const seasonal = seasonalSearchMetadata("christmas-in-florida");
 // 2026-11-19 (owner, SEO): the title leads with the query people type,
 // "christmas in florida", plus the year. No listing count in the title: the
 // count changes daily and a cached title would go stale.
-const title = "Christmas in Florida 2026: Lights, Theme Parks, Parades and Events | Wayfind";
-const description = "Plan Christmas in Florida 2026: light shows, theme park parties, boat parades, snow and holiday shows, with dates, hours and tickets across Orlando, Tampa Bay, Sarasota, St. Augustine and more.";
-const ogTitle = "Christmas in Florida 2026: Lights, Theme Parks, Parades and Events";
+// 2026-11-25 (owner, "do it all"): Search Console showed the page only for
+// "when is christmas in florida" (268 impressions, 0 clicks, Oct 27 to Nov 23)
+// while Google Ads proved the searches that buy: "christmas events florida",
+// "christmas in florida", "florida holiday events", "things to do christmas
+// florida". The title now carries those words and fits Google's width.
+// No " | Wayfind" suffix here: the searched words need the full width, and
+// Google shows the site name beside the result on its own.
+const title = "Christmas in Florida 2026: Events, Lights & Things to Do";
+const description = "Christmas events in Florida 2026: light shows, parades, Nutcracker ballets, zoo lights, theme park nights and holiday things to do, with dates, times and tickets.";
+const ogTitle = "Christmas in Florida 2026: Events, Lights & Things to Do";
 // Versioned first-party artwork keeps shared links in the page's festive theme.
 const christmasShareImage = {
   url: SITE_URL + "/christmas/share-christmas-v1.png",
@@ -102,14 +113,39 @@ function ChristmasCreatorPosts({ posts: allPosts, covers = {} }) {
 // still work: ChristmasBrowse applies them in the browser after load.
 // The reads live in lib/christmasPageData.js (no network during next build; a
 // failed background refresh throws, so the last good page keeps serving).
+// Crawlable links to every Christmas overview page (owner, 2026-11-25). They
+// stay in the server HTML, so Google still reads the hub and its topics as one
+// set, but since 2026-11-26 (owner, mobile clutter) they sit below the event
+// cards, beside the city guides, as one swipeable row instead of four stacked
+// pills pushing the first card off a phone screen.
+const TOPIC_WRAP = { margin: "0 0 24px" };
+const TOPIC_HEAD = { margin: "0 0 10px", color: "#efd0a6", fontSize: 16, fontWeight: 800 };
+const TOPIC_NAV = { display: "flex", flexWrap: "nowrap", overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", gap: 8, margin: 0, padding: "0 0 4px", listStyle: "none" };
+const TOPIC_LINK = { display: "inline-block", whiteSpace: "nowrap", padding: "8px 13px", border: "1px solid #3a2b2c", borderRadius: 999, background: "#1b1415", color: "#efd0a6", fontSize: 14, fontWeight: 700, textDecoration: "none" };
+function ChristmasTopicNav({ today }) {
+  const links = christmasTopicLinks(today);
+  if (!links.length) return null;
+  return <nav aria-label="Christmas events in Florida by type" data-christmas-topic-nav style={TOPIC_WRAP}>
+    <h2 style={TOPIC_HEAD}>Christmas guides</h2>
+    <ul style={TOPIC_NAV}>
+      {/* 2026-11-27 (owner): the itinerary builder's door from the Christmas hub, first in the row. */}
+      <li style={{ flex: "0 0 auto" }}><a href="/plan-my-day" data-plan-my-day-link="" style={TOPIC_LINK}>Plan my day</a></li>
+      {links.map((l) => <li key={l.href} style={{ flex: "0 0 auto" }}><a href={l.href} style={TOPIC_LINK}>{l.label}</a></li>)}
+    </ul>
+  </nav>;
+}
+
 export default async function Page() {
   const { today, listings, first, tickets, weekend } = await christmasPageData();
+  // numberOfItems counts what this list HOLDS (Google reads it that way); it
+  // used to state every listing on the site while holding the first 24.
+  const listItems = christmasBrowsePage(listings, parseChristmasBrowseQuery({}), today).cards.slice(0, 24).map((card, i) => ({
+    "@type": "ListItem", position: i + 1, name: card.title, url: card.detailHref ? SITE_URL + card.detailHref : (card.url || undefined),
+  }));
   const itemList = {
     "@context": "https://schema.org", "@type": "ItemList", name: "Christmas events in Florida, 2026 season",
-    numberOfItems: listings.length,
-    itemListElement: christmasBrowsePage(listings, parseChristmasBrowseQuery({}), today).cards.slice(0, 24).map((card, i) => ({
-      "@type": "ListItem", position: i + 1, name: card.title, url: card.detailHref ? SITE_URL + card.detailHref : (card.url || undefined),
-    })),
+    numberOfItems: listItems.length,
+    itemListElement: listItems,
   };
   const ticketsSchema = christmasTicketsSchema(tickets);
   // #2419 photo picks for Facebook and Instagram visitors: the cached copy is
@@ -127,13 +163,19 @@ export default async function Page() {
     <script dangerouslySetInnerHTML={{ __html: SOCIAL_AD_SCRIPT }} />
     <FieldVitals />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ticketsSchema).replace(/</g, "\\u003c") }} />
-    <ChristmasTickets model={tickets} topPicks={topPicks} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
+    {/* 2026-12-02 (owner): the weekly email signup moved from the very bottom
+        (under hundreds of cards, where almost nobody reached it) to right under
+        the ticket picks, in the picks' burgundy and gold. */}
+    <ChristmasTickets model={tickets} topPicks={topPicks} signup={<NewsletterSignup source="christmas" back="/christmas-in-florida" tone="christmas"
+      heading="Never miss a Christmas weekend" blurb="Every Thursday: the best Christmas events, lights and things to do near you that weekend, picked by Wayfind."
+      style={{ padding: 0, margin: "4px 0 24px", maxWidth: "none" }} />} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
+      <HolidayPromoSlot surface="christmas-in-florida" today={today} />
       <ChristmasCreatorPosts posts={creatorPosts} covers={creatorCovers} />
+      <ChristmasTopicNav today={today} />
       <ChristmasCityGuides today={today} />
-
     </>} />
-    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly />
+    <SeasonalSearchHub slug="christmas-in-florida" today={today} seoOnly className={styles.page} />
   </>;
 }
