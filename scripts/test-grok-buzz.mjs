@@ -133,13 +133,36 @@ const noPhoto = settleBuzz({
 }, { places: fullPlaces.map((row, i) => i < 2 ? { ...row, photo: "" } : row), events: [], recommendedIds: [], pendingRoom: 0 });
 ok(!noPhoto.items.some((item) => !item.photo) && noPhoto.items.length === 2 && !noPhoto.visible, "a match without a photo is left off, and the rail hides under the minimum");
 ok(BUZZ_MIN_ITEMS === 3, "the minimum is 3");
-const cached = recheckBuzz([{ ...full.items[0], photo: "/api/photo?ref=spend" }, full.items[1], full.items[2]]);
+const cached = recheckBuzz([{ ...full.items[0], photo: "/api/photo?ref=spend" }, full.items[1], full.items[2]], finalEvening);
 ok(!cached.visible && cached.items.length === 2, "a cached item with a live photo fetch is not shown");
 
+// Three recent posts can age out while xAI is unavailable. Revalidate the
+// source dates on every cached read, including for trip-planner candidates.
+const firstCachedDay = statusAt("2026-11-24T00:00:00Z");
+const beforeCachedWeek = statusAt("2026-11-23T23:59:59.999Z");
+const lastCachedDay = statusAt("2026-11-30T23:59:59.999Z");
+const afterCachedWeek = statusAt("2026-12-01T00:00:00Z");
+const mixedSources = full.items.slice(0, 3).map((item) => ({
+  ...item, citations: [beforeCachedWeek, firstCachedDay, afterCachedWeek, lastCachedDay],
+}));
+const freshCache = recheckBuzz(mixedSources, finalEvening);
+ok(freshCache.visible && freshCache.items.every((item) => item.citations.join() === [firstCachedDay, lastCachedDay].join()),
+  "the cache preserves only citations inside the same seven dates as the search");
+const agedOut = mixedSources.map((item, i) => ({ ...item, citations: [i === 0 ? beforeCachedWeek : firstCachedDay] }));
+ok(!recheckBuzz(agedOut, finalEvening).visible && recheckBuzz(agedOut, finalEvening).items.length === 2,
+  "an expired third card puts the public rail below its publication threshold");
+ok(!recheckBuzz(mixedSources, "2026-12-08").items.length && !catalogRowsForCity(mixedSources, "Clearwater", "2026-12-08").length,
+  "an old cache cannot stay public or appear in a trip through an extended search outage");
+const tripRows = catalogRowsForCity(mixedSources, "Clearwater", finalEvening);
+ok(tripRows.length === 3 && tripRows.every((row) => row.postUrl === firstCachedDay),
+  "the trip catalog links the surviving recent source when earlier citations have expired");
+
+const currentPost = statusAt(siteTodayStr() + "T12:00:00Z");
+const currentItems = full.items.map((item) => ({ ...item, citations: [currentPost] }));
 let cacheReads = 0;
 const off = await readBuzzForPage({ env: {}, loadCache: async () => { cacheReads++; return { items: full.items }; } });
 ok(!off.visible && off.reason === "disabled" && cacheReads === 0, "flag off does not read the cache");
-const on = await readBuzzForPage({ env: { WAYFIND_GROK_BUZZ_ENABLED: "1" }, loadCache: async () => ({ items: full.items }) });
+const on = await readBuzzForPage({ env: { WAYFIND_GROK_BUZZ_ENABLED: "1" }, loadCache: async () => ({ items: currentItems }) });
 ok(on.visible && on.items.length === 3, "flag on serves the cached items and does not call xAI");
 
 let searched = 0;
@@ -367,7 +390,7 @@ const parsed = await scoreBuzzWithOpenAi({
 ok(parsed.mode === "scored" && parsed.scores[0].relevant === true && parsed.scores[0].score === 80 && parsed.scores.some((row) => row.placeId === "ChIJnot-a-wayfind-place"), "an OpenAI chat body becomes scores, including an extra id the combiner drops");
 ok(/Ranking is not for sale/.test(trendPrompt([]).system) && !/x_search/.test(trendPrompt([]).system), "the trend prompt refuses a paid rank and does not search X");
 
-const dirty = full.items.map((item) => ({ ...item, openai: { relevant: true }, scores: { secret: 1 } }));
+const dirty = currentItems.map((item) => ({ ...item, openai: { relevant: true }, scores: { secret: 1 } }));
 const shown = await readBuzzForPage({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1" },
   loadCache: async () => ({ items: dirty, scores: { secret: 1 }, comparison: { agreed: 3, disagreed: 0, mode: "both", reason: "scored" } }),
