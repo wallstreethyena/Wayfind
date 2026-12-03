@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "Gabe approval 2026-11-29, buzzing cache #2934",
     "reason": "NOT APPLIED. Private cache table for the Florida buzzing rail. RLS on, no policies, anon and authenticated revoked. Owner applies after review. The page stays hidden until then."
+  },
+  {
+    "file": "supabase/migrations/20261125121000_wf_ai_bulletin_board.sql",
+    "sha256": "2424f901c4089c06bdf96519afcf291d73eeaf4900692be9c8b2051f782207aa",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#2777 (related Florida intelligence lane; board rollout PR to supersede)",
+    "reason": "Private AI coordination board; no production apply yet. Enable only after review of service-role RPC permissions, scoped isolation, retention and same-scope retries, and after verifying providers are configured without new spend."
   }
 ]

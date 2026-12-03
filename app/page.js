@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import Home from "./home";
 import { newYearsPosterYear } from "../lib/posterSeasons.js";
 import SiteDaySeed from "./components/SiteDaySeed";
+import { PosterPlanSeed } from "./components/PosterSpotlight.js";
 import { siteTodayStr } from "../lib/siteTime";
 import ProofVeil from "./components/ProofVeil";
 import { homeProofCopy } from "../lib/locationHonesty";
@@ -198,11 +199,13 @@ export default async function Page() {
           form passed in as markup, so the home feed shows it under "This week"
           without adding its code to the homepage bundle. Anything rendered
           after <Home> would show as a loose footer under every app screen. */}
-      <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
-        heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
-        cityLinks={<HomeCityLinks />}
-        groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
-        newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
+      <PosterPlanSeed plan={floridaIntel?.stale === false ? floridaIntel.posterPlan : null}>
+        <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
+          heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
+          cityLinks={<HomeCityLinks />}
+          groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
+          newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
+      </PosterPlanSeed>
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,
           avoiding a streamed placeholder inside an already-emitted client

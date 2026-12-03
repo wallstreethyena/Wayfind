@@ -48,6 +48,7 @@ import { useReserveEntry } from "../../lib/reserveClient.js";
 import { eventVisitStatus } from "../../lib/eventVisitFacts.js";
 import { compactWhen } from "../../lib/whenCompact.js";
 import { useEffect, useRef, useState } from "react";
+import { PosterSpotlightBadge, usePosterSpotlight } from "./PosterSpotlight.js";
 import CardPhoto from "./CardPhoto";
 import PlaceCardPhotoFallback, { placeInitials } from "./PlaceCardPhotoFallback.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
@@ -547,6 +548,10 @@ export default function RailCard({
   const visitNow = useEventClock(!!visitFacts);
   const liveWhen = visitFacts ? eventVisitStatus(visitFacts, visitNow) : null;
   if (liveWhen) when = liveWhen;
+  const posterPick = usePosterSpotlight({ place, href: cardHref, actionItem, liveWhen,
+    excluded: disliked === true || (place && cta?.sponsored === true) ||
+      /sold[_ -]?out|lottery/i.test(String(visitFacts?.ticket_status || visitFacts?.ticket?.status || "")),
+  });
   const [imgFailed, setImgFailed] = useState("");
   const [fallbackPhoto, setFallbackPhoto] = useState(null);
   const tapIntent = useCardTapIntent();
@@ -722,6 +727,7 @@ export default function RailCard({
                   >{title}</button>
                 ) : title)}
               </div>
+              {posterPick && !isDislikedNow ? <PosterSpotlightBadge /> : null}
               {placeWhere ? <div className="wf-place-card-where">{placeWhere}</div> : null}
             </div>
           </div>

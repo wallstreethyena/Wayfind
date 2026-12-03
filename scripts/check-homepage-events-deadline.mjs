@@ -77,6 +77,7 @@ const deps = {
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
   // Weekly email signup: a static server form passed into <Home> as markup; no data read.
   "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
+  "./components/PosterSpotlight.js": { PosterPlanSeed: function PosterPlanSeed({ children }) { return children; } },
   "../lib/siteTime": siteTime,
   "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),
   "./components/ProofVeil": veil,
@@ -100,7 +101,11 @@ const deps = {
   } },
 };
 const Page = compile(read("app/page.js"), deps).default;
-const homeProps = tree => React.Children.toArray(tree.props.children).find(child => child.type === Home)?.props;
+const homeProps = tree => {
+  const children = React.Children.toArray(tree.props.children);
+  const seed = children.find(child => child.type === deps["./components/PosterSpotlight.js"].PosterPlanSeed);
+  return React.Children.toArray(seed?.props.children || children).find(child => child.type === Home)?.props;
+};
 
 // AbortSignal.timeout is unref'd; the real server keeps the event loop alive.
 const keepAlive = setInterval(() => {}, 1000);

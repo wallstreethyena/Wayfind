@@ -9,6 +9,8 @@ export const maxDuration = 60;
 
 import { BUDGET_LIMIT_PREFIX, recordPulse } from "../../../../lib/jobPulse.js";
 import { floridaIntelligenceAiSkipped, runFloridaIntelligenceMonitor } from "../../../../lib/floridaIntelligenceServer.js";
+import { createAiBulletinBoard } from "../../../../lib/aiBulletinBoard.server.js";
+import { createFloridaPosterBulletin } from "../../../../lib/floridaPosterBulletin.js";
 
 const JOB = "florida-intelligence";
 
@@ -20,7 +22,15 @@ export async function GET(req) {
   }
 
   try {
-    const result = await runFloridaIntelligenceMonitor();
+    const now = new Date();
+    const bulletinEnabled = process.env.WF_AI_BULLETIN_BOARD_ENABLED === "1";
+    const bulletin = bulletinEnabled
+      ? createFloridaPosterBulletin({ createBoard: () => createAiBulletinBoard({ req }), now })
+      : null;
+    const boardContext = bulletin ? await bulletin.readContext() : null;
+    const result = await runFloridaIntelligenceMonitor({ now, boardContext });
+    const boardStatus = bulletin ? await bulletin.report(result.boardOutcomes) : null;
+    const posterBands = Object.keys(result.snapshot.posterPlan?.bands || {}).length;
     const active = result.aiStatus === "active";
     const skipped = floridaIntelligenceAiSkipped(result.aiStatus);
     const failed = !active && !skipped;
@@ -34,7 +44,9 @@ export async function GET(req) {
       `ai=${result.aiStatus}(${result.model}); refresh=${refresh}` +
       (result.aiReason ? `; ${result.aiReason}` : "") +
       `; health=${result.healthScore}/100(${result.auditStatus}); ` +
-      `trending=${result.trendingCount}; holiday=${result.holidayKey || "none"}; issues=${result.issuesCount}`
+      `trending=${result.trendingCount}; holiday=${result.holidayKey || "none"}; issues=${result.issuesCount}` +
+      `; poster_bands=${posterBands}` +
+      (boardStatus ? (boardStatus.notAvailable ? "; bulletin=unavailable" : "; bulletin=reported") : "")
     ).slice(0, 200);
 
     await recordPulse(JOB, { attempted: Number(!skipped), succeeded: Number(active), failed: Number(failed), note });
