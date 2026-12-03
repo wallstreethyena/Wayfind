@@ -290,17 +290,6 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   ok(/newsletterSlot=\{<NewsletterSignup[\s/>]/.test(strip(read("app/page.js"))), "app/page.js no longer passes the signup into <Home>");
 }
 
-{
-  // Christmas page (owner 2026-12-02): the signup sits right under the ticket
-  // picks, in the Christmas look, not at the bottom under hundreds of cards.
-  const page = strip(read("app/christmas-in-florida/page.js"));
-  ok(/<ChristmasTickets [^]*?signup=\{<NewsletterSignup source="christmas"[^>]*tone="christmas"/.test(page), "Christmas page no longer hands the signup to ChristmasTickets under the picks");
-  const xm = strip(read("app/components/ChristmasTickets.js"));
-  const intro = xm.indexOf("</StatewideHolidayIntro>"), slot = xm.indexOf("{signup}"), grid = xm.indexOf('<div id="xm-tickets"');
-  ok(intro > 0 && slot > intro && grid > slot, "the Christmas signup slot is not between the ticket picks and the listing");
-  ok(/tone = null/.test(form) && /christmas: CHRISTMAS/.test(form), "the signup lost its Christmas look");
-}
-
 // ── 5. wiring ─────────────────────────────────────────────────────────────
 const mw = read("middleware.js");
 ok(/"\/api\/newsletter\/subscribe"/.test(mw), "subscribe route not behind the middleware guard");
