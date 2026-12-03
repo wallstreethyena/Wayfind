@@ -15,7 +15,7 @@ import NewYearsAskSanta from "../components/NewYearsAskSanta";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
 import { TicketCardStyles } from "../components/ChristmasTicketCard";
 import { TopPicks } from "../components/ChristmasTickets";
-import { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "../components/StatewideHolidayHeader";
+import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "../components/StatewideHolidayHeader.js";
 import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks";
 import { NYE_BG_GRADIENT, NYE_DOODLE_CSS, NYE_FIREWORKS_TILE_SVG, nyeYearEmblemSvg } from "../../lib/newYearsBackdrop";
 import { christmasSvgUrl } from "../../lib/christmasBackdrop";
@@ -75,7 +75,8 @@ const BURST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
 const RESALE = "Wayfind is a guide, not the ticket seller. Some partners resell tickets, and resale prices can be higher than face value.";
 const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
 [data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#141A3A;--nye-night:#070B22;--nye-surface:#0F1740;--nye-deep:#0A1030;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT};counter-reset:nye-rank}
-[data-nye-hub] .nye-fireworks{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.7}
+[data-nye-hub] .nye-fireworks{position:absolute;inset:0 0 auto;width:100%;height:clamp(22rem,65vh,36rem);height:clamp(22rem,65svh,36rem);z-index:0;pointer-events:none;opacity:.94}
+@media(prefers-reduced-motion:reduce){[data-nye-hub] .nye-fireworks{display:none}}
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
@@ -90,7 +91,6 @@ const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOOD
 [data-nye-hub] .xm-pick-from-lbl,[data-nye-hub] .xm-pick-via{color:#C9CDE4}
 [data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(2,4,18,.7)}
 [data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#E9C27A);color:#141A3A;border-color:#E9C27A}
-[data-nye-hub] .xm-goto{position:relative;z-index:2}
 main[data-nye-hub] .xm-card{flex-direction:row;counter-increment:nye-rank;border:1.5px solid #D9AE5F;border-radius:22px;background:${christmasSvgUrl(NYE_FIREWORKS_TILE_SVG.replace('<svg ', '<svg opacity=".32" '))} right -40px top -30px/420px no-repeat,radial-gradient(ellipse at 100% 0%,rgba(40,58,128,.35),transparent 70%),linear-gradient(160deg,#101B48,#070C26);box-shadow:inset 0 0 0 1px rgba(255,230,170,.07),0 12px 28px rgba(1,3,14,.65),0 0 16px rgba(217,174,95,.12)}
 main[data-nye-hub] .xm-photo{flex:0 0 31%;width:31%;aspect-ratio:auto;min-height:230px;border-bottom:0;border-right:1.5px solid #D9AE5F;background:#0A1030}
 main[data-nye-hub] .xm-photo::before{content:counter(nye-rank);position:absolute;z-index:3;top:10px;left:10px;display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border:1.5px solid #D9AE5F;border-radius:11px;background:rgba(8,13,40,.88);color:#FFF6E8;font-size:17px;font-weight:600;line-height:1}
@@ -119,21 +119,6 @@ main[data-nye-hub] .xm-actions>button[aria-pressed="true"]{background:linear-gra
 main[data-nye-hub] .xm-actions>button[aria-pressed="true"] svg{color:#141A3A}
 @media(max-width:600px){main[data-nye-hub] .xm-photo{flex-basis:32%;width:32%;min-height:250px}main[data-nye-hub] .xm-body{padding:12px 11px 12px 12px}main[data-nye-hub] .xm-card :is(h2,h3){font-size:17px}main[data-nye-hub] .xm-actions{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}
 `;
-
-// The same top bar as the Christmas page (StatewideHolidayHeader), with the
-// everyday Wayfind mark.
-function NewYearsHeader() {
-  return (
-    <div className="wf-topbar xm-topbar">
-      <div className="xm-topin">
-        <div className="wf-topbar-row">
-          <a className="wf-wordmark" href="/" aria-label="Wayfind home"><span className="wf-wordmark-text" aria-hidden="true" /></a>
-          <a className="xm-goto" href="/">Go to Wayfind<span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // The Christmas page's "Top picks with tickets" row: photo, name, when and
 // where, the price beside one button, the seller under it. Only listings with
@@ -180,12 +165,8 @@ export default async function Page() {
       <div className="nye-doodles" aria-hidden="true" />
       <div className="nye-sparkles" aria-hidden="true" />
       <NewYearsFireworks />
-      <div className={theme.sky} aria-hidden="true">
-        <span className={theme.sparkles} />
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} className={theme.burst} />)}
-      </div>
+      <StatewideHolidayHeader />
       <div className={theme.content}>
-        <NewYearsHeader />
         <div className="xm-main">
           <div className="nye-year-wrap" dangerouslySetInnerHTML={{ __html: nyeYearEmblemSvg(year + 1) }} />
           <StatewideHolidayIntro title={<>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"

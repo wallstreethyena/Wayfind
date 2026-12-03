@@ -4,11 +4,14 @@ import { styleHtml } from "../../lib/styleHtml.js";
 // Shared statewide landing header and compact opening from Christmas in Florida.
 // The landing owns its theme colors, listings and actions.
 export const STATEWIDE_HOLIDAY_HEADER_CSS = `
-.wf-topbar{background:transparent;border:0;padding:4px 16px 6px;position:relative;z-index:20}
-.xm-topin{max-width:800px;margin:0 auto}
-.wf-topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
-.wf-wordmark{display:flex;align-items:center;gap:5px;flex-shrink:0;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3));text-decoration:none}
-.wf-wordmark-text{display:block;flex:none;width:154.05px;height:39.06px;background-image:url("/brand/wayfind-wordmark-original-v3.png");background-image:image-set(url("/brand/opt/wordmark-original-v3-400.avif") type("image/avif"),url("/brand/opt/wordmark-original-v3-400.webp") type("image/webp"));background-repeat:no-repeat;background-size:contain;background-position:center}
+/* Keep the same inset on each holiday page. Seasonal art occupies this space
+   without setting the position of the logo or the navigation link. */
+.wf-topbar.xm-topbar{background:transparent;border:0;padding:calc(52px + env(safe-area-inset-top, 0px)) 16px 6px;position:relative;z-index:20}
+.xm-topbar .xm-top-decoration{position:absolute;inset:0 0 auto;pointer-events:none}
+.xm-topbar .xm-topin{max-width:800px;margin:0 auto}
+.xm-topbar .wf-topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.xm-topbar .wf-wordmark{display:flex;align-items:center;gap:5px;flex-shrink:0;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3));text-decoration:none}
+.xm-topbar .wf-wordmark-text{display:block;flex:none;width:min(154.05px,40vw);height:39.06px;background-image:url("/brand/wayfind-wordmark-original-v3.png");background-image:image-set(url("/brand/opt/wordmark-original-v3-400.avif") type("image/avif"),url("/brand/opt/wordmark-original-v3-400.webp") type("image/webp"));background-repeat:no-repeat;background-size:contain;background-position:center}
 .xm-goto{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;
   background:#F97316;color:#0D1117;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;
@@ -31,14 +34,15 @@ export const STATEWIDE_HOLIDAY_HEADER_CSS = `
 
 function seasonalMarkCss(mark) {
   const width = (49.1 * mark.width / mark.height).toFixed(1);
-  return `.wf-wordmark.is-seasonal{gap:0}.wf-wordmark.is-seasonal .wf-wordmark-text{width:${width}px;height:49.1px;background-image:url("${mark.png}");background-image:image-set(url("${mark.avif}") type("image/avif"),url("${mark.webp}") type("image/webp"));background-position:center;background-size:contain}`;
+  return `.xm-topbar .wf-wordmark.is-seasonal{gap:0}.xm-topbar .wf-wordmark.is-seasonal .wf-wordmark-text{width:min(${width}px,40vw);height:49.1px;background-image:url("${mark.png}");background-image:image-set(url("${mark.avif}") type("image/avif"),url("${mark.webp}") type("image/webp"));background-position:center;background-size:contain}`;
 }
 
-export default function StatewideHolidayHeader() {
+export default function StatewideHolidayHeader({ decoration } = {}) {
   const seasonal = activeSeasonalMark();
   return (
     <div className="wf-topbar xm-topbar">
       {seasonal ? <style dangerouslySetInnerHTML={styleHtml(seasonalMarkCss(seasonal))} /> : null}
+      {decoration ? <div className="xm-top-decoration" aria-hidden="true">{decoration}</div> : null}
       <div className="xm-topin">
         <div className="wf-topbar-row">
           <a className={"wf-wordmark" + (seasonal ? " is-seasonal" : "")} href="/" aria-label="Wayfind home">

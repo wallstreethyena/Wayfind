@@ -187,9 +187,8 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-doodles" aria-hidden="true" />
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
-      <FestivalLights />
       <ChristmasElves />
-      <StatewideHolidayHeader />
+      <StatewideHolidayHeader decoration={<FestivalLights />} />
 
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
