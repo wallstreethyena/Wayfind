@@ -967,6 +967,10 @@
       {
         "label": "Wekiwa Springs official access and activities",
         "url": "https://www.floridastateparks.org/parks-and-trails/wekiwa-springs-state-park"
+      },
+      {
+        "label": "Florida State Parks Blue Spring day-use reservation rules",
+        "url": "https://www.floridastateparks.org/learn/frequently-asked-questions-blue-spring-day-use"
       }
     ]
   },
@@ -2637,7 +2641,7 @@
       },
       {
         "title": "Build in a backup that is worth the drive",
-        "text": "For Central Florida, pick Blue Spring for the spring-run boardwalk and the chance to see a large gathering, with historic DeLand as a suitable lunch fallback. Reserve day-use entry before you go. Florida State Parks requires a reservation for everyone, including annual passholders, pedestrians and cyclists. The park currently notes closures for French Landing and canoe or kayak launches and rentals, so plan for land viewing. Near Tampa, the TECO viewing center gives families a shorter outing with an education center and a boardwalk. FWC asks visitors to keep their distance and leave resting manatees undisturbed."
+        "text": "Blue Spring can draw a large gathering on a cold day. Reserve day-use entry before you go, even with an annual pass or if you arrive on foot or by bicycle. The park is open, but its December 1 flood alert closes four viewing platforms and several waterside facilities. A separate notice closes the French Landing boat ramp and canoe and kayak launches. Check the park’s current alert before choosing a viewing spot. Historic DeLand makes a good lunch stop. For a Tampa Bay outing, consider the TECO Manatee Viewing Center in Apollo Beach. FWC asks visitors to keep their distance and leave resting manatees undisturbed."
       }
     ],
     "stops": [
@@ -2651,8 +2655,8 @@
       {
         "name": "Blue Spring State Park",
         "address": "2100 West French Avenue, Orange City, FL 32763",
-        "why": "The boardwalk gives you several angles along the spring run, worth the trip for visitors who want to compare water clarity and learn where manatees gather.",
-        "tip": "Reserve day-use entry before driving, walking or cycling in, even with an annual pass. Then check the latest manatee count and trail alerts.",
+        "why": "The spring stays warmer than the St. Johns River during winter cold spells, drawing manatees into the run. The number you might see varies from day to day.",
+        "tip": "Reserve day-use entry before driving, walking or cycling in, even with an annual pass. Check the park’s current flood alert for viewing platform closures before you leave.",
         "source": "https://www.floridastateparks.org/parks-and-trails/blue-spring-state-park"
       },
       {
