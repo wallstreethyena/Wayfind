@@ -23,6 +23,12 @@ const post = statusAt("2026-11-28T12:00:00Z");
 function searchReply(report, sourceMetadata = { citations: [post] }) {
   return { ok: true, data: { ...sourceMetadata, output_text: JSON.stringify(report) } };
 }
+function dbTextMatch(text, filter) {
+  if (!filter) return true;
+  if (filter.startsWith("ilike.*")) return String(text).toLowerCase().includes(filter.slice(7, -1).toLowerCase());
+  if (!filter.startsWith("imatch.")) throw Error("Unexpected text filter");
+  return new RegExp(filter.slice(7), "i").test(String(text || ""));
+}
 const addr = "100 Beach St, Clearwater, FL 33755";
 const maps = "https://www.google.com/maps/search/?api=1&query=Clearwater%20Beach";
 const place = (id, town, extra = {}) => ({
@@ -92,7 +98,8 @@ for (const placeId of [ids[0], ""]) {
       requestedEvents = fields.includes("start_date") && fields.includes("end_date") &&
         searchParams.get("or").includes("end_date.gte." + finalEvening);
       const rows = [{ ...datedEvent, end_date: "2026-11-29", slug: "old-pier-lights" }, { ...datedEvent, event_name: "Other Show", slug: "other" }, datedEvent];
-      return Response.json(rows.map((event) => Object.fromEntries(fields.map((field) => [field, event[field]]))));
+      const filtered = rows.filter((event) => event.end_date >= finalEvening && dbTextMatch(event.event_name, searchParams.get("event_name")) && dbTextMatch(event.city, searchParams.get("city")));
+      return Response.json(filtered.map((event) => Object.fromEntries(fields.map((field) => [field, event[field]]))));
     },
   });
   ok(requestedEvents && round.comparison?.agreed === 1 && !round.visible,
@@ -474,7 +481,7 @@ const preservedRound = await runBuzzRound({
   fetch: async (url, init = {}) => {
     const u = String(url);
     const method = (init.method || "GET").toUpperCase();
-    if (u.includes("/rest/v1/wf_inventory")) return new Response(JSON.stringify(dbPlaces), { status: 200, headers: { "content-type": "application/json" } });
+    if (u.includes("/rest/v1/wf_inventory")) return Response.json(dbPlaces.filter((row) => dbTextMatch(row.name, new URL(u).searchParams.get("name"))));
     if (u.includes("/rest/v1/wf_events")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     if (u.includes("/rest/v1/wf_grok_buzz") && method === "GET") return new Response(JSON.stringify([{ payload: { intel: prevIntel } }]), { status: 200, headers: { "content-type": "application/json" } });
     if (u.includes("/rest/v1/wf_grok_buzz") && method === "POST") {
@@ -495,6 +502,33 @@ const preservedRound = await runBuzzRound({
   loadPending: async () => ({ titles: [], room: 0 }),
 });
 ok(preservedRound.ok && preservedRound.visible && writtenPayloads.length === 1 && writtenPayloads[0].payload.items.length === 3 && writtenPayloads[0].payload.intel && writtenPayloads[0].payload.intel.day === "2026-11-30", "default runBuzzRound loads name-matched places from wf_inventory and preserves existing payload.intel");
+
+const park = { ...theatre, place_id: "ChIJLZ2vzRxBw4gRMOtW0ArhBhw", name: "The Bay Park", locality: null, postal_city: "Sarasota" };
+const crowdedInventory = [
+  ...Array.from({ length: 60 }, (_, i) => ({ ...park, name: "Neighborhood Park " + i, place_id: "other-" + i })),
+  ...Array.from({ length: 4 }, (_, i) => ({ ...park, locality: "Tampa", postal_city: "Tampa", place_id: "elsewhere-" + i })),
+  park,
+];
+async function parkMatches(rows) {
+  const result = await runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" }, today: () => finalEvening,
+    sb: { url: "https://cache.test", key: "fixture" }, loadEvents: async () => [], loadPending: async () => ({ titles: [], room: 0 }),
+    search: async () => searchReply({ matches: [{ name: "The Bay-Park", town: "Sarasota", kind: "place", posts: [post] }] }),
+    fetch: async (url) => {
+      const params = new URL(url).searchParams;
+      const towns = (params.get("or") || "").slice(1, -1).split(",").filter(Boolean);
+      const filtered = rows.filter((row) => dbTextMatch(row.name, params.get("name")) && (!towns.length || towns.some((condition) => {
+        const dot = condition.indexOf(".");
+        return dbTextMatch(row[condition.slice(0, dot)], condition.slice(dot + 1));
+      })));
+      return Response.json(filtered.slice(0, Number(params.get("limit"))));
+    },
+  });
+  return result.comparison.agreed;
+}
+ok(await parkMatches(crowdedInventory) === 1, "the exact Sarasota venue past 50 other parks is found by its punctuated name and postal town");
+ok(await parkMatches([...crowdedInventory, { ...park, place_id: "duplicate", name: "The Bay-Park", signals: {} }]) === 0,
+  "two same-town matches stay ambiguous even when only one can supply a photo");
 
 // Failed x_search refunds both the request grant and the 25-cent reserve.
 const searchRefunds = [];
