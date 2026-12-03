@@ -2942,3 +2942,7 @@ node scripts/test-place-card-fact-corrections.mjs
 node scripts/test-local-trends.mjs
 # Owner 2026-12-02: Christmas placement holds resale while keeping official tickets and other surfaces.
 node scripts/test-christmas-resale-hold.mjs
+
+# 2026-11-28 re-engagement PR 2 (sender): dispatcher, conversion suppression seam, signal route, Resend webhook; sealed push kernel; UTM and no go links on every message.
+node scripts/test-reengage-dispatch.mjs
+node scripts/test-reengage-edges.mjs
