@@ -335,7 +335,7 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
   });
 }
 
-function buildSlimCatalog(proposedPlan, candidates, seedPlace = null) {
+function buildSlimCatalog(proposedPlan, candidates, seedPlace = null, timing = null) {
   const slimCatalog = {};
   const catalogById = new Map((candidates || []).map((c) => [String(c.id), c]));
   if (seedPlace && seedPlace.id && !catalogById.has(String(seedPlace.id))) {
@@ -345,7 +345,9 @@ function buildSlimCatalog(proposedPlan, candidates, seedPlace = null) {
     for (const d of proposedPlan.days) {
       for (const s of (d.stops || [])) {
         const entity = catalogById.get(String(s.id));
-        if (entity) slimCatalog[entity.id] = entity;
+        if (!entity) continue;
+        const verifiedEventTime = entity.itemType === "event" && timing?.applies(d.date) && s.slotLabel;
+        slimCatalog[entity.id] = verifiedEventTime ? { ...entity, startTime: verifiedEventTime } : entity;
       }
     }
   }
@@ -1637,7 +1639,7 @@ export async function POST(req) {
   if (forecastLean?.lean) {
     proposedPlan.explanation += " " + forecastAnswer(proposedPlan.city, [forecastLean.date], parsed.forecast);
   }
-  const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace);
+  const slimCatalog = buildSlimCatalog(proposedPlan, candidates, seedPlace, timing);
 
   const responseBody = {
     ok: true,
