@@ -2552,6 +2552,10 @@ node scripts/test-unified-search.mjs
 node scripts/test-search-free-modifier.mjs
 node scripts/check-search-understand.mjs
 node scripts/test-search-taxonomy.mjs
+# Guide search cards were monograms: guideRecords() never set photo. The card
+# uses the reviewed guideCardPhoto ladder (hero, pick, illustrative hero) and
+# leaves photo unset when that ladder has nothing reviewed.
+node scripts/test-guide-search-card-photos.mjs
 
 # 2026-11-27 owner ask: Florida vibe search ("hidden springs", "family beaches").
 # A place gets a vibe only from our own data (its name and Google type for a
