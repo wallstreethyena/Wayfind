@@ -68,6 +68,13 @@ function weekendViaLine(card) {
   return via || "";
 }
 
+function weekendTicketBadge(price, cta, button) {
+  if (price?.availabilityNotice) return button ? "" : price.text;
+  if (price?.kind === "from") return "From " + price.text + (cta ? " · Tickets" : "");
+  if (cta?.kind === "affiliate") return "Tickets online";
+  return price?.kind === "free" ? "Free" : "";
+}
+
 // A photo that fails to load falls back to nothing visible rather than a broken icon.
 function TilePhoto({ src }) {
   const [dead, setDead] = useState(false);
@@ -149,10 +156,8 @@ export default function ChristmasWeekendRow({ initial, lat, lng }) {
           const when = tileWhen(card);
           const tPrice = card.ticketRow && card.ticketRow.price;
           const tCta = card.ticketRow && card.ticketRow.cta;
-          const badge = tPrice && tPrice.kind === "from"
-            ? ("From " + tPrice.text + (tCta ? " · Tickets" : ""))
-            : (tCta && tCta.kind === "affiliate" ? "Tickets online" : tPrice && tPrice.kind === "free" ? "Free" : "");
           const cta = weekendTicketCta(card);
+          const badge = weekendTicketBadge(tPrice, tCta, cta);
           const position = index + 1;
           const open = <>
             <TilePhoto src={photo} />
