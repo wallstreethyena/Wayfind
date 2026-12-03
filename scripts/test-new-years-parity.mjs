@@ -98,6 +98,7 @@ ok(!matchesNyeWhen({ name: "Midnight Countdown", time: "00:00", daypart: "late" 
 
 const coastalListings = [
   ["sarasota-pineapple-drop-2026", "13:00", "day", "2026-12-31T13:00:00-05:00", "2027-01-01T01:00:00-05:00"],
+  ["bradenton-alive-nye-2026", "20:00", "evening", "2026-12-31T20:00:00-05:00", "2027-01-01T00:30:00-05:00"],
   ["panama-city-beach-ball-drop-2026", "16:00", "day", "2026-12-31T16:00:00-06:00", "2027-01-01"],
   ["baytowne-countdown-2026", "18:00", "evening", "2026-12-31T18:00:00-06:00", "2027-01-01T01:00:00-06:00"],
 ];
@@ -114,6 +115,10 @@ const baytowne = fallbackRows.find((r) => r.id === "baytowne-countdown-2026");
 ok(baytowne?.price?.kind === "free" && baytowne.family && /8 p\.m\. and midnight Central/.test(baytowne.pitch)
   && /guests 20 and younger need a legal guardian/.test(baytowne.pitch),
   "Baytowne shows free entry, two fireworks times and the after-10 guardian rule while staying family eligible");
+const bradenton = fallbackRows.find((r) => r.id === "bradenton-alive-nye-2026");
+ok(bradenton?.pitch.includes("8 p.m. to 12:30 a.m. Eastern") && bradenton.pitch.includes("midnight ball drop at Third Avenue West and Old Main Street")
+  && bradenton.pitch.includes("City Centre Parking Garage closes to drivers and pedestrians shortly before and during the fireworks"),
+  "Bradenton keeps the advertised hours and shows the city's ball drop location and firework access restriction");
 
 const storedPcb = {
   ...curatedPier, event_id: "curated-pcb", slug: "new-years-eve-beach-ball-drop-2026",
