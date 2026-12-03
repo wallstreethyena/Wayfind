@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, buzzPrompt, buzzCandidates, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
 import { GET as runScheduledBuzz } from "../app/api/cron/grok-buzz/route.js";
-import { runBuzzRound } from "../lib/grokBuzzServer.js";
+import { eventRowToBuzz, placeRowToBuzz, runBuzzRound } from "../lib/grokBuzzServer.js";
+import { catalogRowsForCity } from "../lib/grokResearch.js";
+import { siteTodayStr } from "../lib/siteTime.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
 import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS } from "../lib/paidGrok.js";
 import { OPENAI_SKU } from "../lib/paidOpenAi.js";
@@ -29,6 +31,73 @@ const place = (id, town, extra = {}) => ({
 });
 const ids = ["ChIJbeach000000000000001", "ChIJbeach000000000000002", "ChIJbeach000000000000003"];
 const places = ids.map((id, i) => place(id, "Clearwater", { name: "Beach " + (i + 1) }));
+
+const theatre = {
+  place_id: "ChIJ98cKiInEwogRfyDonUPi2bc", name: "Tampa Theatre", locality: "Tampa",
+  signals: { photos: ["/place-photos/theatre.jpg"] }, status: "OPERATIONAL", excluded: false,
+};
+const theatreCard = placeRowToBuzz(theatre);
+ok(theatreCard?.address === "711 N Franklin St, Tampa, FL 33602" && theatreCard.mapsUrl.endsWith(theatre.place_id),
+  "an inventory venue with a verified official street address gets its own address and map");
+ok(!placeRowToBuzz({ ...theatre, place_id: ids[0] }) && !placeRowToBuzz({ ...theatre, locality: "Orlando" }),
+  "a duplicate name in another place or town cannot borrow the catalog address");
+ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJy66Xe53FwogRcpjZQHX4cCI", signals: { ...theatre.signals, official_address: "Tampa, FL" } }),
+  "a map-only or incomplete street address cannot make a card");
+ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJ5UOOwKux5YgRAmO1YNbhTc0", name: "Jacksonville Zoo and Botanical Gardens", locality: "Jacksonville" }),
+  "an old Google Places cache entry cannot supply a new public address");
+ok(!placeRowToBuzz({ ...theatre, signals: {} }), "a verified address still requires the venue's own stored photo");
+const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
+ok(settleBuzz(theatreReport("Tampa Theatre", "Tampa"), { places: [theatreCard] }).items.length === 1 &&
+  !settleBuzz(theatreReport("Another Theatre", "Tampa"), { places: [theatreCard] }).items.length &&
+  !settleBuzz(theatreReport("Tampa Theatre", "Orlando"), { places: [theatreCard] }).items.length,
+  "a conflicting cited venue name or town cannot pass on the strength of a known ID");
+const datedEvent = {
+  place_id: ids[0], slug: "pier-lights", event_name: "Pier Lights", city: "Clearwater", state: "FL", address: addr,
+  hero_image: "/events/pier-lights.jpg", event_status: "scheduled", start_date: "2026-11-24", end_date: "2026-11-30",
+  source_tier: 1, verification_confidence: "high", card_hook: "Lights on the pier.",
+};
+const finalEvening = siteTodayStr(new Date("2026-12-01T04:59:59Z"));
+const nextDay = siteTodayStr(new Date("2026-12-01T05:00:00Z"));
+const lights = eventRowToBuzz(datedEvent, finalEvening);
+ok(lights?.eventLastDay === finalEvening && !eventRowToBuzz(datedEvent, nextDay),
+  "a multi-day event lasts through its final Florida evening, including after UTC midnight");
+ok(eventRowToBuzz({ ...datedEvent, end_date: null }, datedEvent.start_date) &&
+  !eventRowToBuzz({ ...datedEvent, end_date: null }, finalEvening) && !eventRowToBuzz({ ...datedEvent, start_date: null, end_date: null }, finalEvening),
+  "a missing end date uses the start day and an entirely undated event stays out");
+ok(!eventRowToBuzz({ ...datedEvent, event_status: "completed" }, datedEvent.start_date) &&
+  !eventRowToBuzz({ ...datedEvent, source_tier: 5 }, datedEvent.start_date),
+  "an ineligible status or unverified date cannot surface an event");
+const eventReport = { matches: [{ placeId: ids[0], name: "Pier Lights", town: "Clearwater", kind: "event", posts: [post] }] };
+const eventWorld = { places, events: [lights] };
+const eventItems = settleBuzz(eventReport, eventWorld).items;
+ok(eventItems.length === 1 && eventItems[0].href === "/florida-events/pier-lights" && eventItems[0].eventLastDay === finalEvening,
+  "the exact event carries its closing date into the public cache");
+ok(!settleBuzz(eventReport, { ...eventWorld, events: [{ ...lights, name: "Another Show" }] }).items.length,
+  "an ended event cannot be replaced by the venue or a different show at the same venue");
+ok(recheckBuzz(eventItems, finalEvening).items.length === 1 && !recheckBuzz(eventItems, nextDay).items.length &&
+  !recheckBuzz(eventItems.map((i) => ({ ...i, eventLastDay: undefined })), finalEvening).items.length,
+  "the public cache drops expired and legacy undated events");
+ok(catalogRowsForCity(eventItems, "Clearwater", finalEvening).length === 1 && !catalogRowsForCity(eventItems, "Clearwater", nextDay).length,
+  "the trip catalog also drops the event the next Florida day");
+for (const placeId of [ids[0], ""]) {
+  let requestedEvents = false;
+  const round = await runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" }, today: () => finalEvening,
+    sb: { url: "https://cache.test", key: "fixture" }, loadPlaces: async () => [], loadPending: async () => ({ titles: [], room: 0 }),
+    search: async () => searchReply({ matches: [{ ...eventReport.matches[0], placeId }] }),
+    fetch: async (url) => {
+      const { pathname, searchParams } = new URL(url);
+      if (!pathname.endsWith("/wf_events")) throw Error("Unexpected cache path");
+      const fields = searchParams.get("select").split(",");
+      requestedEvents = fields.includes("start_date") && fields.includes("end_date") &&
+        searchParams.get("or").includes("end_date.gte." + finalEvening);
+      const rows = [{ ...datedEvent, end_date: "2026-11-29", slug: "old-pier-lights" }, { ...datedEvent, event_name: "Other Show", slug: "other" }, datedEvent];
+      return Response.json(rows.map((event) => Object.fromEntries(fields.map((field) => [field, event[field]]))));
+    },
+  });
+  ok(requestedEvents && round.comparison?.agreed === 1 && !round.visible,
+    "event lookup with " + (placeId ? "a venue ID" : "a cited name") + " uses its schedule and selects one exact active event without crossing the rail minimum");
+}
 
 ok(!grokBuzzEnabled({}) && !grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "true" }) && grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "1" }), "the buzz flag is exact 1");
 ok(!grokBuzzOpenAiEnabled({}) && !grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "true" }) && grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "1" }), "the OpenAI buzz flag is exact 1 and off by default");
