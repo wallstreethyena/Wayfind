@@ -31,7 +31,7 @@ export function fieldArticleSections(article, officialAction, includeOfficial = 
 export function EventFieldArticle({ article }) {
   return <section id="visit-guide" data-event-section="Visit guide" aria-labelledby="visit-guide-heading" tabIndex={-1} className={styles.event}>
     <h2 id="visit-guide-heading">{article.title}</h2>
-    <p className={styles.byline}>By <a href="/about">Gabriel Pereira</a> · Updated <time dateTime="2026-11-27">November 27, 2026</time></p>
+    <p className={styles.byline}>By <a href="/about">Gabriel Pereira</a> · Updated <time dateTime="2026-12-03">December 3, 2026</time></p>
     <div className={styles.article}>
       <p>{article.intro}</p>
       <GuideFigure image={FIELD_IMAGES[article.slug]} role="pick" />
