@@ -42,6 +42,12 @@ eq(readAsk("two free family-friendly events this weekend", { plannerIntent: true
 eq(readAsk("two adults, Nov 20 to 23, we love Christmas lights and great food", { plannerIntent: true, catalogIntent: true }).kind, "plan", "an itinerary brief remains a plan even with a catalog vibe");
 eq(readAsk("more like this").kind, "picks", "a contextual similarity request is a lookup");
 eq(similarExperienceReference("show me two places like the Morse Museum in Winter Park"), "the Morse Museum", "similarity separates the named experience from the geographic qualifier");
+eq(readAsk("Give me two restaurants with live music in Tampa tomorrow").subject, "food", "live music modifies a restaurant request");
+eq(readAsk("Give me two museums featuring live music in Tampa tomorrow").subject, "museums", "live music modifies a museum request");
+eq(readAsk("Show me parks that host live music").subject, "parks", "live music modifies a park request");
+eq(readAsk("Give me two live music spots near Tampa tomorrow").subject, "live_music", "standalone live music still looks for venues");
+eq(readAsk("Find activities with live music").subject, "live_music", "a qualifier can still refine a generic activity request");
+eq(readAsk("Find a restaurant with counter service near Tampa").subject, "quick", "the counter-service request keeps its stricter quick-service filter");
 
 // ---- 2. time ---------------------------------------------------------------------------------------------
 eq(dayPart(8), "morning", "8 AM is morning"); eq(dayPart(13), "midday", "1 PM is midday"); eq(dayPart(19), "evening", "7 PM is evening"); eq(dayPart(1), "late", "1 AM is late");

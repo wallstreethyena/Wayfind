@@ -267,7 +267,6 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     [path.join(REPO, "app/api/christmas/browse/route.js"), "export const GET = () => Response.json({ cards: [] });"],
   ]);
   const clock = Date.now;
-  const previousGate = process.env.WAYFIND_GATE;
   try {
     Date.now = () => Date.parse("2026-12-04T02:00:00Z"); // Thursday evening in Parrish.
     const isolatedRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, { sourceOverrides });
@@ -338,7 +337,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
     "the existing model receives catalog evidence within its prompt budget");
   } finally {
-    process.env.WAYFIND_GATE = previousGate;
+    process.env.WAYFIND_GATE = "open";
     Date.now = clock;
     rmSync(dir, { recursive: true, force: true });
   }
@@ -383,11 +382,23 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         place("seed-seed", "Atlas Example Grill", "A waterfront setting"),
         place("roof-match", "Terrace Test Grill", "A rooftop restaurant with a cozy room"),
         place("water-match", "Bay Test Grill", "A waterfront restaurant with a relaxed room"),
+        place("live-dining", "Evening Test Grill", "Live music with dinner"),
+        {
+          ...place("live-bar", "Concert Test Bar", "Live music every evening"),
+          google_types: ["bar"], primary_type: "bar", category: "nightlife", signals: { rating: 5, reviews: 800 },
+        },
       ],
       events: [event("free-test-event", "Free Family Test Event", true), event("paid-test-event", "Paid Family Test Event", false)],
     }));
     const food = await post({ message: "Give me one cozy restaurant in Tampa tomorrow" });
     ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
+    const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" });
+    ok(liveDining.json.mode === "recommend" && liveDining.json.ask?.subject === "food"
+      && liveDining.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
+    "a live music restaurant request preserves the category and the vibe");
+    const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" });
+    ok(liveMuseum.json.mode === "recommend" && liveMuseum.json.ask?.subject === "museums"
+      && liveMuseum.json.picks?.length === 0, "a museum request with no music matches does not suggest restaurants or bars");
     const similar = await post({ message: "More like this near Tampa tomorrow", seedPlace: { id: "seed-seed", city: "Tampa" } });
     ok(similar.json.mode === "recommend" && similar.json.picks?.[0]?.id === "water-match", "a similar request excludes the seed and prioritizes a shared vibe");
     const events = await post({ message: "Give me two free family events in Tampa tomorrow" });

@@ -47,6 +47,15 @@ const cuisine = doc(h(iconic.default, { place })).querySelector(".wf-place-card-
 assert.equal(new URL(cuisine.href).searchParams.get("facet"), "cuisine:thai");
 assert.equal(new URL(cuisine.href).searchParams.get("near"), "Tampa, FL");
 assert.equal(experienceDiscoveryNear({ city: "Nowhere Covered" }), "");
+const municipalPark = {
+  id: "fixture-park", name: "Bayfront Park", locality: "Sarasota",
+  primaryType: "city_park", types: ["water_park", "amusement_park", "playground"],
+};
+const parkFacets = [...doc(h(iconic.default, { place: municipalPark })).querySelectorAll("a[data-experience-chip]")]
+  .map((link) => new URL(link.href).searchParams.get("facet"));
+assert.ok(parkFacets.includes("nature") && parkFacets.includes("outdoor"));
+assert.ok(!parkFacets.includes("entertainment"));
+
 
 const schedule = h("p", null, "Nightly from 5pm to 10pm");
 const similarHref = experienceDiscoveryHref({ title: event.event_name, similar: `event:${event.event_id}` });
