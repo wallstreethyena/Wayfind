@@ -63,9 +63,9 @@ const openAiReply = (content) => () => Response.json({ choices: [{ message: { co
 
 const route = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
 let ipN = 0;
-async function post(body) {
+async function post(body, targetRoute = route) {
   ipN += 1; // fresh IP per call so the per-IP limiter never decides a test
-  const res = await route.POST(new Request("https://www.gowayfind.com/api/planner", {
+  const res = await targetRoute.POST(new Request("https://www.gowayfind.com/api/planner", {
     method: "POST",
     headers: { "content-type": "application/json", origin: "https://www.gowayfind.com", "x-forwarded-for": `203.0.113.${ipN}` },
     body: JSON.stringify(body),
@@ -279,6 +279,59 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
     && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
   "the existing model receives catalog evidence within its prompt budget");
+}
+
+// A weekday museum shop and a restaurant without hours cannot establish
+// activity slots. Exercise the real route after the normal tonight → tomorrow handoff.
+{
+  const dir = mkdtempSync(path.join(tmpdir(), "wf-parrish-activity-"));
+  const fixture = path.join(dir, "places.json");
+  const sourceOverrides = new Map([
+    [path.join(REPO, "app/api/search/route.js"), `import { readFileSync } from "node:fs";
+      export function GET() { return Response.json({ places: JSON.parse(readFileSync(${JSON.stringify(fixture)}, "utf8")) }); }`],
+    [path.join(REPO, "lib/plannerLocalInventory.js"), `export const getFirstPartyAtlasPlaces = () => [];
+      export const getPublishedChristmasResearchRows = () => []; export const inferFloridaCityFromAddress = () => null;`],
+    [path.join(REPO, "app/api/christmas/browse/route.js"), "export const GET = () => Response.json({ cards: [] });"],
+  ]);
+  const clock = Date.now;
+  const previousGate = process.env.WAYFIND_GATE;
+  try {
+    Date.now = () => Date.parse("2026-12-04T02:00:00Z"); // Thursday evening in Parrish.
+    const isolatedRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO, { sourceOverrides });
+    const location = { city: "Parrish", lat: 27.586, lng: -82.425, businessStatus: "OPERATIONAL" };
+    const ownedHours = {
+      periods: [{ open: { day: 5, hour: 12, minute: 0 }, close: { day: 5, hour: 16, minute: 0 } }],
+      source: "editorial_curated", timezone: "America/New_York", verifiedAt: "2026-12-03T15:00:00Z",
+    };
+    const unknown = { ...location, id: "unknown-hours-cafe", name: "Unknown Hours Cafe", category: "restaurant" };
+    const shop = { ...location, id: "ChIJ______8sw4gRMudh58gsGMU", name: "Florida Railroad Museum", category: "museum", ownedHours };
+    const valid = { ...location, id: "verified-hours-gallery", name: "Verified Hours Gallery", category: "museum", ownedHours };
+    writeFileSync(fixture, JSON.stringify([unknown, shop]));
+    const tonight = await post({ voice: "santa", message: "What can we do tonight in Parrish?" }, isolatedRoute);
+    const tomorrow = () => post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
+      conversationHistory: [{ role: "assistant", text: tonight.json.reply }] }, isolatedRoute);
+    const empty = await tomorrow();
+    ok(empty.status === 200 && empty.json.mode === "empty_inventory" && !empty.json.proposedPlan,
+      "tomorrow in Parrish offers no timed itinerary for a shop-only museum and unverified cafe");
+    writeFileSync(fixture, JSON.stringify([unknown, shop, valid]));
+    for (const gate of ["shut", "open"]) {
+      process.env.WAYFIND_GATE = gate;
+      resetCalls();
+      net.openaiReply = openAiReply(JSON.stringify({ title: "Museum tour", reply: "Visit the Florida Railroad Museum",
+        days: [{ date: "2026-12-04", stops: [{ id: shop.id, slotLabel: "10:00 AM" }, { id: valid.id, slotLabel: "7:00 AM" }] }] }));
+      const checked = await tomorrow();
+      const days = checked.json.proposedPlan?.days || [];
+      const stops = days.flatMap(day => day.stops);
+      ok(checked.status === 200 && checked.json.mode === "propose_trip" && days.length === 1 && days[0].date === "2026-12-04"
+        && stops.length === 1 && stops[0].id === valid.id && /^(?:12|[1-3]):[0-5]\d PM$/.test(stops[0].slotLabel)
+        && !/Florida Railroad Museum|Unknown Hours Cafe/.test(checked.json.reply),
+        `tomorrow with the model gate ${gate} schedules only the verified gallery during its listed Friday hours`);
+    }
+  } finally {
+    process.env.WAYFIND_GATE = previousGate;
+    Date.now = clock;
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // 7. Known city, no dates phrase that asks for dates -> clarifyDates line, no provider call.
