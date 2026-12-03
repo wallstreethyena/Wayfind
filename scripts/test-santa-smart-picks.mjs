@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { readAsk, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, qualityOutOfTen, isQuickPick, choosePicks, STATUS_LABEL } from "../lib/plannerRecommend.js";
 import { nearFoodIdentity, nearFoodRow, nearFoodRows } from "../lib/plannerNearFood.js";
 import { sameDaySlots } from "../lib/plannerSameDay.js";
+import { buildGroundedCandidatePool, normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -211,6 +212,27 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
 {
   const src = readFileSync(new URL("../lib/plannerRecommend.js", import.meta.url), "utf8");
   ok(src.includes('`Open at ${verifiedSlot} ${dayWindow.tonight ? "tonight" : "today"}`') && !src.includes("Listed for ${verifiedSlot}"), "a verified slot reads \"Open at 7:15 PM tonight\", never a raw date");
+}
+
+// ---- 5d. a guide's title is never a place's description ---------------------------------------------------
+// Live Dec 3: Santa listed Columbia Restaurant with "The 6 Best Restaurants on St. Armands Circle" as its reason,
+// because a search card's `line` (the guide it appears in) was read as the place's take.
+{
+  const GUIDE = "The 6 Best Restaurants on St. Armands Circle";
+  const card = { id: "col", name: "Columbia Restaurant", lat: 27.3, lng: -82.57, kind: "place", primaryType: "spanish_restaurant", line: GUIDE };
+  eq(normalizeGroundedCandidate(card, "owned_search").take, null, "a search card's guide title is not a take");
+  const aka = { id: "ev", name: "Short", lat: 27.3, lng: -82.57, kind: "event", event_name: "Long event title", line: "Long event title" };
+  ok(normalizeGroundedCandidate(aka, "owned_search").take !== "Long event title", "a search card's other name is not a take either");
+  eq(normalizeGroundedCandidate({ id: "map1", name: "Map spot", lat: 27.3, lng: -82.57, line: "Sunset deck over the bay." }, "owned").take, "Sunset deck over the bay.", "another source's line can still be a take");
+  const WHY = "Florida's oldest restaurant, on St. Armands Circle since 1959.";
+  const pool = buildGroundedCandidatePool([
+    { sourceKind: "owned_search", items: [card] },
+    { sourceKind: "atlas_places", items: [{ id: "col", name: "Columbia Restaurant", lat: 27.3, lng: -82.57, why_go: WHY, category: "Restaurant" }] },
+  ], { destination: { name: "Sarasota", lat: 27.33, lng: -82.53 }, maxRadiusKm: 40 });
+  eq(pool.find((c) => c.id === "col")?.take, WHY, "the place keeps Wayfind's own description when a later source has one");
+  const noon = Date.parse("2026-12-03T17:00:00Z");
+  const picked = rankRecommendations([{ ...normalizeGroundedCandidate(card, "owned_search"), regularOpeningHours: null }], { count: 3, subject: "dinner", nowMs: noon, localHour: 12, origin: { name: "Sarasota", lat: 27.33, lng: -82.53 }, when: { when: "today" } }).picks;
+  ok(picked.every((p) => p.fitReason !== GUIDE && p.take !== GUIDE), "Santa never shows the guide title as the reason");
 }
 
 // ---- 6. wiring -------------------------------------------------------------------------------------------
