@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { DISNEY_FOOD_STOPS, CALIFORNIA_BONUS, EPCOT_FESTIVAL } from "../lib/guidesDisneyHolidayFood2026.js";
 import { DISNEY_FOOD_PINS } from "../lib/parkMaps2026.js";
-import { embedSrc } from "../lib/videoEmbed.js";
+import { embedSrc, isCreatorVideoPost } from "../lib/videoEmbed.js";
 // Owner 2026-11-20: only posts Instagram plays inside Wayfind render; never a link out.
 const plays = (post) => Boolean(embedSrc("instagram", post.url));
 
@@ -55,6 +55,28 @@ for (const booth of EPCOT_FESTIVAL.booths) {
 assert.ok(/November 27 to December 30, 2026/.test(fest), "festival dates shown");
 assert.ok(!/\$\d/.test(fest), "no invented prices for festival items");
 
+const sunshine = EPCOT_FESTIVAL.booths.find((booth) => booth.id === "sunshine-seasons");
+assert.equal(DISNEY_FOOD_STOPS.some((stop) => stop.venue === sunshine.name), false, "Sunshine Seasons stays in its existing festival entry");
+assert.equal(plays(sunshine.tasting), false, "Instagram's handoff cannot get a player");
+const sunshineHtml = fest.match(/<li[^>]+id="booth-sunshine-seasons"[^>]*>[\s\S]*?<\/li>/)?.[0];
+assert.ok(sunshineHtml?.includes("snickerdoodle Bundt cake") && sunshineHtml.includes("@disneyforfoodies"), "Sunshine Seasons credits the creator beside its milkshake details");
+assert.doesNotMatch(sunshineHtml, /<button|<iframe|instagram\.com/, "Sunshine Seasons has no false play action or Instagram link");
+
+const vivoli = DISNEY_FOOD_STOPS.find((stop) => stop.id === "vivoli-affogato");
+const amorettes = DISNEY_FOOD_STOPS.find((stop) => stop.id === "amorettes-hot-cocoa-mickey");
+for (const stop of [vivoli, amorettes]) {
+  assert.equal(stop.parkId, "disney-springs");
+  assert.ok(plays(stop.posts[0]), stop.title + " opens in the guide");
+  const html = renderToStaticMarkup(React.createElement(FoodStop, { stop }));
+  assert.ok(html.includes('src="' + stop.posts[0].cover.src + '"') && html.includes(stop.posts[0].cover.credit), stop.title + " shows the credited dish photo");
+  assert.match(html, /https:\/\/maps\.apple\.com\/\?ll=28\.37/);
+}
+assert.equal(isCreatorVideoPost("instagram", vivoli.posts[0].url), true, "Vivoli's Reel uses the video format");
+assert.equal(isCreatorVideoPost("instagram", amorettes.posts[0].url), false, "Amorette’s carousel opens as a post");
+const carouselHtml = renderToStaticMarkup(React.createElement(FoodStop, { stop: amorettes }));
+assert.match(carouselHtml, /aria-label="View post[^"]+Hot Cocoa Mickey/);
+assert.match(carouselHtml, /slide 5 of 5/);
+
 // Map: treat stops without a registered photo stay off the rail; festival
 // booths still appear. Every visible EPCOT card has a pin, pin numbers equal
 // card ranks, and booth cards open their list entry.
@@ -86,4 +108,4 @@ assert.equal(isInstagramRendered(null), false);
 assert.ok(CREATOR_POST_TIMEOUT_MS >= 5000 && CREATOR_POST_TIMEOUT_MS <= 12000, "fallback waits long enough for a slow embed, not forever");
 const firstPaint = renderToStaticMarkup(React.createElement(CheckedCreatorPost, { post: DISNEY_FOOD_STOPS[0].posts[0] }));
 assert.ok(firstPaint.includes('data-creator-post-state="idle"') && !firstPaint.includes("<iframe"), "no player (and no black frame) before the tap");
-console.log("test-disney-food-posts: OK — every playable food post in the shared creator rail with no link out (California included), festival post + 16 booths numbered and pinned, nothing loads before a tap, removed-source and invented-pin negative controls");
+console.log("test-disney-food-posts: OK — credited Vivoli Reel and Amorette carousel open inside Wayfind, Sunshine Seasons handoff is text only, original guide playback and 16 numbered festival booths preserved");

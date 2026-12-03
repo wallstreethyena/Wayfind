@@ -20,6 +20,12 @@ accents, score placement, media strip, typography, and action controls.
 | Media, title, padding, score and actions | Existing shared IconicPlaceCard styles |
 | Loading reservation | Rails: 268px + peek + 96px media. Stacked-list skeletons: fill the column, 36% media, reserve 235px (live list height) — never a 178px squat or a global 268 lock |
 
+The numbered saved itinerary uses the shared `.wf-saved-itinerary-card`
+presentation approved December 1, 2026. Each stop fills its column with a
+landscape photo above the title, source details and editable note. The saved
+stop grows with its content. The global rail-width guard measures this
+presentation alongside the ordinary rail at six viewport widths.
+
 Responsive sizing belongs to the shared contract. A route must not choose a
 different card height, width formula, image layout, title font, or action size.
 Long content uses the shared content slots and overflow treatment. Critical

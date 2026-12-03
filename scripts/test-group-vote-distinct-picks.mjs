@@ -5,7 +5,7 @@
 // No network: pure functions plus an injected inventory fetch.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sameOutingSpot, distinctOutingSpots, premiumGroupOption, recommendGroupOptions, GROUP_OPTION_MIN_SCORE } from "../lib/groupPlanCandidates.js";
+import { sameOutingSpot, distinctOutingSpots, premiumGroupOption, recommendGroupOptions, GROUP_OPTION_MIN_SCORE, ERRAND_TYPES, NOT_AN_OUTING_TYPES } from "../lib/groupPlanCandidates.js";
 
 let n = 0;
 const ok = (v, m) => { assert.ok(v, m); n++; };
@@ -45,6 +45,23 @@ const recs = recommendGroupOptions(seed, [
 eq(recs.places.map((p) => p.id), ["a", "w"], "recommendations drop every twin of the clicked mall");
 ok(recs.places.every((p) => !p.matchReasons.includes("Right next door")), "no 'Right next door' filler reason");
 
+// One option per chain: the same name ten miles away is the same choice.
+ok(sameOutingSpot({ id: "d1", name: "Detwiler's Farm Market", lat: 27.36, lng: -82.45, primaryType: "grocery_store" }, { id: "d2", name: "Detwiler's Farm Market", lat: 27.30, lng: -82.30, primaryType: "grocery_store" }), "two branches of one chain are one option");
+ok(!sameOutingSpot({ id: "m1", name: "Main Street At Lakewood Ranch", lat: 27.40, lng: -82.43, primaryType: "shopping_mall" }, { id: "s1", name: "St. Armands Circle", lat: 27.32, lng: -82.58, primaryType: "shopping_mall" }), "two different malls stay two options");
+// Errand stops never sit next to a real outing.
+{
+  const mall = { id: "utc", kind: "place", name: "The Mall at University Town Center", category: "shopping", primaryType: "shopping_mall", lat: 27.39, lng: -82.45, status: "OPERATIONAL", score: 93 };
+  const mk = (id, name, primaryType, lng) => ({ id, kind: "place", name, category: "shopping", primaryType, lat: 27.39, lng, status: "OPERATIONAL", score: 95 });
+  const recs = recommendGroupOptions(mall, [mk("g", "Detwiler's Farm Market", "grocery_store", -82.40), mk("l", "Total Wine & More", "liquor_store", -82.41), mk("m", "Main Street At Lakewood Ranch", "shopping_mall", -82.42)], [], { maxPlaces: 6 });
+  eq(recs.places.map((p) => p.id), ["m"], "a mall vote offers malls, not the grocery or liquor store");
+  const grocer = { ...mk("g0", "Fresh Market", "grocery_store", -82.45) };
+  ok(recommendGroupOptions(grocer, [mk("g", "Detwiler's Farm Market", "grocery_store", -82.40)], [], {}).places.length === 1, "a grocery run still gets other grocers");
+  ok(ERRAND_TYPES.has("liquor_store") && !ERRAND_TYPES.has("shopping_mall"), "errand list covers errands only");
+  const vend = { ...mk("v", "Game Time Vending", "store", -82.43), googleTypes: ["atm", "supplier", "manufacturer", "store", "finance"] };
+  const shop = { ...mk("d", "Descent Into Gaming", "store", -82.44), googleTypes: ["toy_store", "store"] };
+  eq(recommendGroupOptions(mall, [vend, shop], [], { maxPlaces: 6 }).places.map((p) => p.id), ["d"], "a vending supplier with ATM types is not a group outing");
+  ok(NOT_AN_OUTING_TYPES.has("supplier") && !NOT_AN_OUTING_TYPES.has("store"), "only business-to-business and money-desk types are dropped");
+}
 // Premium bar: 9.0+ and a real photo.
 eq(GROUP_OPTION_MIN_SCORE, 90, "9.0 floor");
 ok(premiumGroupOption({ score: 90, photo: "https://x.test/a.jpg" }), "9.0 with a photo qualifies");

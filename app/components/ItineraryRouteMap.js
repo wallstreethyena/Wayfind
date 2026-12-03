@@ -150,11 +150,12 @@ export default function ItineraryRouteMap({ items, deviceLoc = null }) {
   if (!points.length) {
     return <div style={{ fontSize: 12.5, color: "#94A3B8", marginBottom: 12 }}>Add stops with a location to see the route.</div>;
   }
+  // A map that could not load (no WebGL, tiles blocked) shows nothing rather
+  // than an empty 220px box; "Route it" still opens the stops in order.
+  if (failed) return null;
   return (
     <div aria-label="Trip route" style={{ position: "relative", height: 220, borderRadius: 16, overflow: "hidden", marginBottom: 14, border: "1px solid rgba(148,163,184,.35)", background: "#F3F0E8" }}>
-      {failed ? (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#64748B", fontSize: 13, padding: 16, textAlign: "center" }}>Route preview unavailable. Route it still opens the stops in order.</div>
-      ) : <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />}
+      <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
     </div>
   );
 }

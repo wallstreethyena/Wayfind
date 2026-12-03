@@ -30,6 +30,9 @@ export const EVENT_EXPERIENCE_CSS = `
    The box now has the photo's own shape (3:2), capped so it never fills more
    than ~72% of the screen. */
 .wf-event-hero .wf-event-photo-rail{padding:0;gap:0;border-radius:0}.wf-event-hero .wf-event-photo{height:auto;aspect-ratio:3/2;max-height:min(72vh,660px);flex:0 0 100%;width:100%;border:0;border-radius:0}.wf-event-hero .wf-event-photo:only-child{flex:0 0 100%;width:100%}
+/* The img reserves its own box. height:100% against an auto-height parent
+   collapses until the file arrives on engines that won't resolve that cycle. */
+.wf-event-hero .wf-event-photo img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
 .wf-event-hero .wf-event-photo-rail:has(>.wf-event-photo+.wf-event-photo){margin-bottom:26px}
 .wf-event-photo-rail[data-zoomable] .wf-event-photo img{cursor:zoom-in;-webkit-touch-callout:none}
 .wf-event-rail-arrow{position:absolute;z-index:3;display:none;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:rgba(8,11,16,.72);color:#fff;font-size:26px;line-height:40px;cursor:pointer}
@@ -70,6 +73,11 @@ export const EVENT_EXPERIENCE_CSS = `
    screen. Guarded by scripts/check-sticky-under-garland.mjs. */
 .wf-event-section-nav{--wf-nav-bg:rgba(15,20,28,.92);--wf-nav-solid:#0f141c;--wf-nav-line:rgba(255,255,255,.10);--wf-nav-tab:rgba(255,255,255,.05);--wf-nav-tab-line:rgba(255,255,255,.13);--wf-nav-text:#f4ece4;position:sticky;top:calc(var(--wf-fixed-top,0px) + var(--wf-nav-gap,8px));z-index:34;max-width:980px;margin:0 auto 18px;border:1px solid var(--wf-nav-line);border-radius:22px;background:var(--wf-nav-bg);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
 .wf-event-section-nav[hidden]{display:none}
+/* Empty until the client reads the sections. Reserve the one-row bar when
+   those sections are already in the HTML, so filling the links does not push
+   the hero. A page with no sections keeps display:none (no empty gap). */
+.wf-event-section-nav[data-section-nav="pending"]{display:none}
+.wf-event-wrap:has([data-event-section][id])>.wf-event-section-nav[data-section-nav="pending"]{display:block;visibility:hidden;min-height:58px;pointer-events:none;overflow:hidden}
 .wf-event-section-rail{position:relative;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px;scroll-padding-inline:48px}
 .wf-event-section-rail::-webkit-scrollbar{display:none}
 .wf-event-section-rail a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--wf-nav-tab-line);border-radius:999px;background:var(--wf-nav-tab);color:var(--wf-nav-text);text-decoration:none;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
@@ -110,7 +118,7 @@ export const EVENT_EXPERIENCE_CSS = `
 
 .wf-event-experience .wfw-foot{font-size:12px;line-height:1.4;color:#aab4c2;padding:0 20px 8px}
 .wf-event-experience .wfev-you:before{animation:none}
-@media(max-width:800px){.wf-event-wrap{padding:20px 20px 48px}.wf-event-hero{grid-template-columns:1fr;gap:18px;margin:20px 0 30px}.wf-event-photo{flex-basis:216px;width:216px;height:384px}.wf-event-booking{padding:24px}.wf-event-fact{grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:14px}.wf-event-booking h1{font-size:36px!important}.wf-event-experience .wfw-head{padding:22px}.wf-event-experience .wfw-map{padding:0 8px 8px}.wf-event-experience .wfev-h{height:420px}.wf-event-content{margin-top:30px}.wf-event-experience .wfw-foot{padding:0 14px 8px}.wf-event-brand{flex-wrap:wrap}.wf-event-experience .wfw-btn{white-space:normal;line-height:1.4}}
+@media(max-width:800px){.wf-event-wrap{padding:20px 20px 48px}.wf-event-hero{grid-template-columns:1fr;gap:18px;margin:20px 0 30px}.wf-event-photo{flex-basis:216px;width:216px;height:384px}.wf-event-hero .wf-event-photo{height:auto;aspect-ratio:3/2;width:100%;flex-basis:100%;max-height:min(72vh,660px)}.wf-event-booking{padding:24px}.wf-event-fact{grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:14px}.wf-event-booking h1{font-size:36px!important}.wf-event-experience .wfw-head{padding:22px}.wf-event-experience .wfw-map{padding:0 8px 8px}.wf-event-experience .wfev-h{height:420px}.wf-event-content{margin-top:30px}.wf-event-experience .wfw-foot{padding:0 14px 8px}.wf-event-brand{flex-wrap:wrap}.wf-event-experience .wfw-btn{white-space:normal;line-height:1.4}}
 @media(max-width:380px){.wf-event-wrap{padding:16px 14px 40px}.wf-event-booking{padding:18px}.wf-event-booking h1{font-size:30px!important}.wf-event-fact{grid-template-columns:1fr;gap:2px}}
 @media(prefers-reduced-motion:reduce){.wf-event-experience *{scroll-behavior:auto!important;transition:none!important}}
 `;

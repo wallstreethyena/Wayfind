@@ -6,6 +6,7 @@
 // so ticket, save, and photo logic stays on that page). Guide pages pass
 // title, facts, story, media, and credit, and this frame builds the same shell.
 import GuidePhoto from "./GuidePhoto.js";
+import { guideHeroDisplaySrc } from "../../lib/guideHeroLcp.js";
 import { guideFigureMedia, googleCreditMissing, GuideFigureCredit } from "./GuideFigure.js";
 import EventDetailShell from "./EventDetailShell.js";
 import EventExperienceStyles from "./EventExperienceStyles.js";
@@ -49,6 +50,15 @@ function withRequiredFacts(facts) {
   return list;
 }
 
+// Display box, not the file's pixel size. The reviewed PNG is 2075×582
+// (291KB) and was preloaded in full for a 145px logo.
+function BrandMark({ mark }) {
+  const src = mark.webp || mark.png;
+  const displayW = 145;
+  const displayH = mark.width > 0 ? Math.max(1, Math.round(displayW * mark.height / mark.width)) : (mark.height || 42);
+  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchpriority="low" />;
+}
+
 function heroRecord(image) {
   const media = guideFigureMedia(image);
   return media && !googleCreditMissing(media) ? media : null;
@@ -57,10 +67,12 @@ function heroRecord(image) {
 export function EditorialHeroMedia({ image }) {
   const media = heroRecord(image);
   if (!media) return null;
+  // data-editorial-hero-src stays the reviewed original. The <img> names the
+  // smaller derivative when one exists, because that URL is what gets preloaded.
   return (
     <div className="wf-event-photo" data-editorial-hero="" data-editorial-hero-src={media.src}>
-      <GuidePhoto src={media.src} alt={media.alt || ""} width={media.width || undefined} height={media.height || undefined}
-        loading="eager" fetchpriority="high" style={media.position ? { objectPosition: media.position } : undefined} />
+      <GuidePhoto src={guideHeroDisplaySrc(media.src)} alt={media.alt || ""} width={media.width || undefined} height={media.height || undefined}
+        loading="eager" fetchpriority="high" decoding="sync" style={media.position ? { objectPosition: media.position } : undefined} />
     </div>
   );
 }
@@ -129,7 +141,7 @@ export default function EditorialStandard({
       <div className="wf-event-wrap">
         {leading}
         <div className="wf-event-brand">
-          <a href="/" aria-label="Wayfind home"><img src={wordmark.png} alt="Wayfind" width={wordmark.width} height={wordmark.height} /></a>
+          <a href="/" aria-label="Wayfind home"><BrandMark mark={wordmark} /></a>
           <div style={headerRowStyle || { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <nav aria-label="Breadcrumb" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               {homeLink !== undefined ? homeLink : <ReturnToWayfind style={BACK} />}

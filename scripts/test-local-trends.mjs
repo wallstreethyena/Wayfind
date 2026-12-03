@@ -4,9 +4,10 @@
 // Proves: a searched city refetches, switching back to the current city
 // refetches, keystrokes do not, a cache hit does not call OpenAI, an invented
 // place is dropped, a place in another city is dropped, flag off and a full
-// cap return empty, and the cache key is the area slug alone.
+// cap return empty, and cached empty results retain why they were empty.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
   areaFromLocationState,
@@ -16,7 +17,7 @@ import {
   replayTrendFetches,
   stepTrendFetch,
 } from "../lib/localTrendsArea.js";
-import { areaPlaceReads, matchTopicsToPlaces } from "../lib/localTrendsMatch.js";
+import { areaPlaceReads, trendCandidates } from "../lib/localTrendsMatch.js";
 import {
   clearLocalTrendsFlight,
   localTrendsCostEstimate,
@@ -34,17 +35,36 @@ const ORLANDO = { lat: 28.5384, lng: -81.3789 };
 const COLUMBIA = { place_id: "p-columbia", name: "Columbia Restaurant", city_slug: "tampa", locality: "Tampa", status: "OPERATIONAL", sponsor: true, commission: 40, price: "$$$" };
 const OXFORD = { place_id: "p-oxford", name: "Oxford Exchange", city_slug: "tampa", locality: "Tampa", status: "OPERATIONAL", commission: 1 };
 const MIAMI = { place_id: "p-miami", name: "Columbia Restaurant", city_slug: "miami", locality: "Miami", status: "OPERATIONAL" };
+const EIGHT_HOURS = 8 * 60 * 60 * 1000;
+const COLUMBIA_SOURCE = "https://www.tampabay.com/food/columbia";
+const OXFORD_SOURCE = "https://www.tampabay.com/food/oxford";
 
-function citedPayload(topics) {
+function searchPayload(text, annotations = [], retrieved = annotations.map((citation) => citation.url)) {
   return {
-    choices: [{
-      message: {
-        content: JSON.stringify({ topics }),
-        annotations: topics.flatMap((topic) => (topic.sources || []).map((url) => ({ type: "url_citation", url_citation: { url } }))),
-      },
-    }],
+    status: "completed",
+    output: [
+      { type: "web_search_call", status: "completed", action: { type: "search", sources: retrieved.map((url) => ({ type: "url", url })) } },
+      { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text, annotations }] },
+    ],
   };
 }
+
+function citedPayload(picks) {
+  let text = "";
+  const annotations = [];
+  for (const { option, reason, url } of picks) {
+    if (text) text += "\n";
+    text += `- ${option} | ${reason}`;
+    if (!url) continue;
+    text += " ";
+    const start_index = text.length;
+    text += "[citation]";
+    annotations.push({ type: "url_citation", url, title: "Fixture source", start_index, end_index: text.length });
+  }
+  return searchPayload(text || "NONE", annotations);
+}
+
+const columbiaPick = () => citedPayload([{ option: 1, reason: "Local coverage says the dining room reopened this week", url: COLUMBIA_SOURCE }]);
 
 function memoryCache() {
   const rows = new Map();
@@ -56,7 +76,7 @@ function memoryCache() {
       return { v: row.v, stale: false };
     },
     async cacheSet(key, value, ttl) {
-      rows.set(key, { v: value, exp: Date.now() + ttl });
+      rows.set(key, { v: value, exp: Date.now() + ttl, ttl });
     },
     async cacheDel(key) { rows.delete(key); },
   };
@@ -83,8 +103,8 @@ function harness(extra = {}) {
     cacheDel: cache.cacheDel,
     grokBuzzItems: extra.grokBuzzItems || [],
     request: async (req, lane) => {
-      calls.push({ content: req.body.messages.map((m) => m.content).join("\n"), lane, model: req.model });
-      const payload = extra.payload || citedPayload([{ topic: "Columbia Restaurant", sources: ["https://www.tampabay.com/food/columbia"] }]);
+      calls.push({ body: req.body, lane, model: req.model });
+      const payload = extra.payload || columbiaPick();
       return { ok: extra.ok !== false, status: extra.status || 200, json: async () => payload, text: async () => JSON.stringify(payload) };
     },
   };
@@ -162,63 +182,88 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
   ok(first.body.places[0].trending === true, "a matched place carries the trending signal");
   ok(!("commission" in first.body.places[0]) && !("sponsor" in first.body.places[0]) && !("price" in first.body.places[0]), "commercial fields are not copied onto the result");
   ok(!JSON.stringify(first.body).includes("person@example.com") && !JSON.stringify(first.body).includes("user-1"), "the response does not echo the session");
-  ok(!h.calls[0].content.includes("person@example.com") && !h.calls[0].content.includes("user-1") && h.calls[0].content.includes("Tampa"), "the prompt names the city and not the visitor");
-  eq(h.calls[0].model, "gpt-4o-mini-search-preview", "the call uses the search model already in the engine");
+  const body = h.calls[0].body;
+  ok(typeof body.input === "string" && body.input.includes("Tampa")
+    && !/person@example\.com|user-1|27\.95|-82\.45/.test(body.input), "the input names the city and never the visitor or their coordinates");
+  ok(/\b1[.)|:]\s*Columbia Restaurant\b/.test(body.input) && /\b2[.)|:]\s*Oxford Exchange\b/.test(body.input)
+    && !body.input.includes("p-columbia"), "the provider sees only numbered, public same-city names");
+  eq(h.calls[0].model, "gpt-6-luna", "the local lane uses the supported Responses model");
+  eq(body.tools, [{
+    type: "web_search", search_context_size: "low",
+    user_location: { type: "approximate", city: "Tampa", region: "Florida", country: "US" },
+  }], "search receives only the approximate public city and stays on low context");
+  eq([body.max_output_tokens, body.max_tool_calls, body.tool_choice, body.store, body.reasoning?.effort], [600, 1, "required", false, "low"],
+    "the non-stored request requires a search and keeps one tool call and 500 output tokens");
+  eq(body.include, ["web_search_call.action.sources"], "the response includes the provider search source list");
+  eq(first.body.places[0].sources, [COLUMBIA_SOURCE], "the recommendation preserves its own bound provider citation");
   eq(h.calls[0].lane.sku, "openai_local_trends", "the call takes the local-trends ledger lane");
   eq(h.calls[0].lane.cap, 1500, "the lane cap defaults to 1,500");
   const stored = h.cache.rows.get("local-trends:v1:tampa").v;
+  eq(h.cache.rows.get("local-trends:v1:tampa").ttl, EIGHT_HOURS, "a successful lookup keeps the area cache open for eight hours");
   ok(!JSON.stringify(stored).includes("person@example.com") && !JSON.stringify(stored).includes("27.95"), "the cached row has no visitor and no coordinate");
   const second = await serveLocalTrends(request("tampa"), h.deps);
   eq(second.body.cached, true, "the second visitor for the same area is a cache hit");
   eq(h.calls.length, 1, "a cache hit does not call OpenAI");
   const back = await serveLocalTrends(request("orlando"), harness({
     places: [{ place_id: "p-or", name: "The Void", city_slug: "orlando", locality: "Orlando", status: "OPERATIONAL" }],
-    payload: citedPayload([{ topic: "The Void", sources: ["https://www.orlandoweekly.com/the-void"] }]),
+    payload: citedPayload([{ option: 1, reason: "Local coverage reports a new event", url: "https://www.orlandoweekly.com/the-void" }]),
   }).deps);
   eq(back.body.places.map((p) => p.place_id), ["p-or"], "a different area is its own cache row");
 }
 
 {
   clearLocalTrendsFlight();
-  const h = harness({ payload: citedPayload([{ topic: "Made Up Bistro", sources: ["https://www.tampabay.com/invented"] }]) });
+  const h = harness({ payload: searchPayload("NONE") });
   const out = await serveLocalTrends(request("tampa"), h.deps);
-  eq(out.body.places, [], "an invented place that Wayfind does not have is dropped");
-  eq(out.body.reason, "no_match", "a drop is an empty result, not an error page");
+  eq([out.body.reason, out.body.places], ["no_match", []], "only an explicit NONE after a completed search is a successful empty result");
+  const cached = await serveLocalTrends(request("tampa"), h.deps);
+  eq([cached.body.reason, cached.body.cached, h.calls.length], ["no_match", true, 1],
+    "an actual no-match stays accurate until the shared cache expires");
 }
 
 {
   clearLocalTrendsFlight();
-  const h = harness({
-    places: [MIAMI],
-    payload: citedPayload([{ topic: "Columbia Restaurant", sources: ["https://www.miamiherald.com/columbia"] }]),
-  });
+  const h = harness({ places: [MIAMI] });
   const out = await serveLocalTrends(request("tampa"), h.deps);
-  eq(out.body.places, [], "a place in another city is dropped even when the name matches");
+  eq([out.body.reason, out.body.places, h.calls.length], ["no_places", [], 0],
+    "a place in another city cannot enter the allowlist, even when the name matches");
 }
 
 {
   clearLocalTrendsFlight();
   const h = harness({
     payload: citedPayload([
-      { topic: "Oxford Exchange", sources: ["https://www.tampabay.com/oxford"] },
-      { topic: "Columbia Restaurant", sources: ["https://www.tampabay.com/columbia"] },
+      { option: 2, reason: "Local coverage reports a new pop-up this week", url: OXFORD_SOURCE },
+      { option: 1, reason: "Local coverage says the dining room reopened this week", url: COLUMBIA_SOURCE },
     ]),
   });
   const out = await serveLocalTrends(request("tampa"), h.deps);
-  eq(out.body.places.map((p) => p.place_id), ["p-oxford", "p-columbia"], "order follows the cited topics, not a commercial field");
+  eq(out.body.places.map((p) => [p.place_id, p.sources]), [["p-oxford", [OXFORD_SOURCE]], ["p-columbia", [COLUMBIA_SOURCE]]],
+    "each selected place gets only its own line citation, in returned order");
 }
 
 {
   clearLocalTrendsFlight();
   const h = harness({
-    payload: {
-      choices: [{ message: { content: JSON.stringify({ topics: [{ topic: "Columbia Restaurant", sources: ["https://evil.example/columbia"] }] }), annotations: [] } }],
-    },
+    payload: citedPayload([{ option: 1, reason: "Read https://example.test/model-written-link for local coverage", url: COLUMBIA_SOURCE }]),
   });
   const out = await serveLocalTrends(request("tampa"), h.deps);
-  eq(out.body.places, [], "a topic with no cited source is dropped");
+  eq([out.body.places[0]?.topic, out.body.places[0]?.sources], [COLUMBIA.name, [COLUMBIA_SOURCE]],
+    "a real provider annotation binds the pick while raw URLs in model text are ignored");
 }
 
+{
+  clearLocalTrendsFlight();
+  const payload = citedPayload([
+    { option: 1, reason: "Local coverage says the dining room reopened this week", url: COLUMBIA_SOURCE },
+    { option: 2, reason: "This line cannot use the preceding line’s citation" },
+  ]);
+  payload.output[0].action.sources.push({ type: "url", url: OXFORD_SOURCE });
+  const h = harness({ payload });
+  const out = await serveLocalTrends(request("tampa"), h.deps);
+  eq([out.body.reason, out.body.places.map((row) => [row.place_id, row.sources])], ["ok", [["p-columbia", [COLUMBIA_SOURCE]]]],
+    "the independently cited row survives, while another row cannot borrow its annotation or a URL from retrieved sources");
+}
 {
   clearLocalTrendsFlight();
   const off = harness({ env: { WAYFIND_LOCAL_TRENDS: "" } });
@@ -251,13 +296,72 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
   await serveLocalTrends(request("tampa"), lowered.deps);
   eq(lowered.calls[0].lane.cap, 12, "OPENAI_LOCAL_TRENDS_MONTHLY_CAP overrides the lane cap");
   eq(localTrendsMonthlyCap({ OPENAI_LOCAL_TRENDS_MONTHLY_CAP: "nope" }), 1500, "a bad cap override keeps the hard default");
+}
+
+for (const [label, response] of [
+  ["HTTP failure", { ok: false, status: 503 }],
+  ["truncated completion", { payload: { ...columbiaPick(), status: "incomplete", incomplete_details: { reason: "max_output_tokens" } } }],
+  ["malformed completion", { payload: searchPayload("I cannot verify this") }],
+  ["unknown candidate", { payload: citedPayload([{ option: 99, reason: "Unlisted venue has a new event", url: COLUMBIA_SOURCE }]) }],
+  ["naked link", { payload: searchPayload(`- 1 | Read ${COLUMBIA_SOURCE}`, [], [COLUMBIA_SOURCE]) }],
+  ["missing completed search", { payload: { ...searchPayload("NONE"), output: [searchPayload("NONE").output[1]] } }],
+]) {
   clearLocalTrendsFlight();
-  const failed = harness({ ok: false, status: 503 });
+  const failed = harness(response);
   const firstFail = await serveLocalTrends(request("tampa"), failed.deps);
-  eq(firstFail.body.reason, "provider", "a model error returns empty");
+  eq([firstFail.body.reason, firstFail.body.cached, firstFail.body.places], ["provider", false, []],
+    `${label} is distinguishable from a successful empty lookup`);
   const secondFail = await serveLocalTrends(request("tampa"), failed.deps);
-  eq(secondFail.body.places, [], "a cached failure stays empty");
-  eq(failed.calls.length, 1, "a failed refresh is not retried inside the window");
+  eq([secondFail.body.reason, secondFail.body.cached, secondFail.body.places], ["provider", true, []],
+    `a cached ${label} stays unavailable`);
+  eq([failed.calls.length, failed.cache.rows.get("local-trends:v1:tampa").ttl], [1, EIGHT_HOURS],
+    `a cached ${label} waits eight hours instead of retriggering paid work`);
+}
+
+{
+  clearLocalTrendsFlight();
+  const h = harness();
+  const key = localTrendsCacheKey("tampa");
+  await h.cache.cacheSet(key, { area: "tampa", places: [] }, EIGHT_HOURS);
+  const originalExpiry = h.cache.rows.get(key).exp;
+  const legacy = await serveLocalTrends(request("tampa"), h.deps);
+  eq([legacy.body.reason, legacy.body.cached, legacy.body.places, h.calls.length], ["cache_unverified", true, [], 0],
+    "a legacy empty cache is uncertainty and does not trigger a refresh");
+  eq(h.cache.rows.get(key).exp, originalExpiry, "reading an unverified legacy cache never extends its window");
+  h.cache.rows.get(key).exp = Date.now() - 1;
+  const refreshed = await serveLocalTrends(request("tampa"), h.deps);
+  eq([refreshed.body.reason, refreshed.body.cached, h.calls.length], ["ok", false, 1],
+    "an expired legacy cache permits one normal refresh");
+}
+
+{
+  clearLocalTrendsFlight();
+  const h = harness();
+  const match = { place_id: COLUMBIA.place_id, name: COLUMBIA.name, topic: COLUMBIA.name,
+    sources: ["https://www.tampabay.com/food/columbia"], trending: true, signal: "openai" };
+  await h.cache.cacheSet(localTrendsCacheKey("tampa"), { area: "tampa", places: [match] }, EIGHT_HOURS);
+  const legacy = await serveLocalTrends(request("tampa"), h.deps);
+  eq([legacy.body.reason, legacy.body.cached, legacy.body.places, h.calls.length], ["ok", true, [match], 0],
+    "a legacy cache with sourced matches can still be read without a refresh");
+}
+
+for (const [label, documents, inventory, reason] of [
+  ["both reads failed", null, null, "places_unavailable"],
+  ["one read failed with no usable rows", [null, {}], null, "places_unavailable"],
+  ["both reads succeeded with no rows", [], [], "no_places"],
+]) {
+  clearLocalTrendsFlight();
+  const h = harness();
+  h.deps.places = null;
+  h.deps.sb = { url: "https://inventory.test", key: "test-key-not-real" };
+  h.deps.fetchImpl = async (url) => {
+    const rows = url.includes("wf_search_documents") ? documents : inventory;
+    return { ok: rows !== null, json: async () => rows };
+  };
+  const first = await serveLocalTrends(request("tampa"), h.deps);
+  const second = await serveLocalTrends(request("tampa"), h.deps);
+  eq([first.body.reason, first.body.places, second.body.reason, second.body.cached, h.calls.length],
+    [reason, [], reason, true, 0], `${label} keeps its accurate status and never calls the model`);
 }
 
 {
@@ -271,12 +375,40 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
   deps.request = async () => {
     calls += 1;
     await new Promise((resolve) => setTimeout(resolve, 30));
-    return { ok: true, status: 200, json: async () => citedPayload([{ topic: "Columbia Restaurant", sources: ["https://www.tampabay.com/columbia"] }]), text: async () => "" };
+    return { ok: true, status: 200, json: async () => columbiaPick(), text: async () => "" };
   };
   const [a, b] = await Promise.all([serveLocalTrends(request("tampa"), deps), serveLocalTrends(request("tampa"), deps)]);
   eq(calls, 1, "two visitors at once share one OpenAI refresh");
   eq(a.body.places.length, 1, "the first waiter still receives the places");
   eq(b.body.places.length, 1, "the second waiter receives the same places");
+}
+
+{
+  clearLocalTrendsFlight();
+  const h = harness();
+  const key = localTrendsCacheKey("tampa");
+  const ordering = [];
+  let noteWriteStarted;
+  const writeStarted = new Promise((resolve) => { noteWriteStarted = resolve; });
+  let finishWrite;
+  const allowWrite = new Promise((resolve) => { finishWrite = resolve; });
+  h.deps.cacheSet = async (cacheKey, value, ttl) => {
+    if (cacheKey === key) {
+      noteWriteStarted();
+      await allowWrite;
+    }
+    await h.cache.cacheSet(cacheKey, value, ttl);
+    if (cacheKey === key) ordering.push("result stored");
+  };
+  h.deps.cacheDel = async (cacheKey) => {
+    await h.cache.cacheDel(cacheKey);
+    if (cacheKey === key + ":lock") ordering.push("lock released");
+  };
+  const result = serveLocalTrends(request("tampa"), h.deps);
+  await writeStarted;
+  finishWrite();
+  await result;
+  eq(ordering, ["result stored", "lock released"], "other server instances keep seeing the lock until the shared cache is written");
 }
 
 {
@@ -302,18 +434,88 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
   eq(estimate.label, "estimate", "the monthly cost is labeled as an estimate");
   eq(estimate.calls, 1500, "the estimate uses the default monthly cap");
   eq(estimate.sku, "openai_local_trends", "the estimate names the lane");
-  ok(estimate.totalUsd > 37 && estimate.totalUsd < 39, `the estimate is about $38 at the cap (got ${estimate.totalUsd})`);
-  ok(localTrendsPrompt("tampa").includes("Do not invent a place"), "the prompt forbids invented places");
+  eq(localTrendsCostEstimate(1).searchUsd, 0.01, "the published web-search fee is $10 per thousand calls");
+  eq(estimate.searchUsd, 15, "the web-search fee estimate scales to the unchanged monthly call cap");
+  eq([estimate.tokenUsd, estimate.totalUsd], [null, null], "unverified token and all-in prices stay unspecified");
+  const candidates = trendCandidates([COLUMBIA, OXFORD], "tampa");
+  ok(localTrendsPrompt("tampa", candidates).includes("NONE"), "the request offers an explicit no-evidence answer");
   ok(localTrendsPrompt("honolulu") == null, "there is no prompt for a non-Florida slug");
 }
 
 {
-  const disagree = matchTopicsToPlaces(
-    [{ topic: "Columbia Restaurant", sources: ["https://www.tampabay.com/columbia"] }],
-    [{ place_id: "p-split", name: "Columbia Restaurant", city_slug: "tampa", locality: "Miami", status: "OPERATIONAL" }],
-    "tampa",
-  );
-  eq(disagree, [], "a Tampa slug with a Miami locality is not treated as Tampa");
+  const body = {
+    input: "Search for public Tampa evidence.", max_output_tokens: 500, max_tool_calls: 1, tool_choice: "required", store: false,
+    tools: [{ type: "web_search" }],
+  };
+  const request = { model: "gpt-6-luna", apiKey: "test-provider-key-not-real", body };
+  const lane = { sku: "openai_local_trends", cap: 12 };
+  const ledgerUrl = "https://ledger.example.test/rest/v1/rpc/wf_spend_take";
+  const providerUrl = "https://api.openai.com/v1/responses";
+  const wrapperUrl = new URL("../lib/paidOpenAi.js", import.meta.url).href;
+
+  // The real wrapper reads environment configuration. Run each case with its
+  // own explicit environment and transport instead of reading the caller's.
+  const runWrapper = (gate, allowGrant) => {
+    const source = `
+      import { paidOpenAiWebSearch } from ${JSON.stringify(wrapperUrl)};
+      const request = ${JSON.stringify(request)};
+      const lane = ${JSON.stringify(lane)};
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), method: init?.method, body: JSON.parse(init?.body || "null") });
+        if (url === ${JSON.stringify(ledgerUrl)}) return Response.json(${JSON.stringify(allowGrant)});
+        if (url === ${JSON.stringify(providerUrl)}) return Response.json({ status: "completed" });
+        throw new Error("Unexpected network request in paid web-search fixture");
+      };
+      const invalid = [];
+      for (const override of [{ max_tool_calls: 2 }, { store: true }, { store: undefined }]) {
+        const result = await paidOpenAiWebSearch({ ...request, body: { ...request.body, ...override } }, lane);
+        invalid.push([result.status, (await result.json()).reason]);
+      }
+      const invalidCalls = calls.length;
+      const result = await paidOpenAiWebSearch(request, lane);
+      const payload = await result.json();
+      process.stdout.write(JSON.stringify({ invalid, invalidCalls, status: result.status, providerStatus: payload.status, reason: payload.reason, calls }));
+    `;
+    return JSON.parse(execFileSync(process.execPath, ["--input-type=module", "--eval", source], {
+      env: {
+        WAYFIND_GATE: gate,
+        SUPABASE_URL: "https://ledger.example.test",
+        SUPABASE_SERVICE_ROLE_KEY: "test-ledger-key-not-real",
+        OPENAI_MONTHLY_REQUEST_CAP: "5000",
+      },
+      encoding: "utf8",
+      timeout: 8000,
+    }));
+  };
+
+  const expectedGrant = { url: ledgerUrl, method: "POST", body: { p_sku: lane.sku, p_cap: lane.cap } };
+  const allowed = runWrapper("open", true);
+  eq(allowed.invalid, Array.from({ length: 3 }, () => [400, "invalid_web_search_payload"]),
+    "payloads allowing extra tool calls or storage are rejected");
+  eq(allowed.invalidCalls, 0, "invalid payloads are rejected before reaching the ledger or provider");
+  eq(allowed.status, 200, "the valid web search returns the provider response");
+  eq(allowed.providerStatus, "completed", "the provider payload reaches the caller");
+  eq(allowed.calls, [
+    expectedGrant,
+    { url: providerUrl, method: "POST", body: { ...body, model: request.model } },
+  ], "one successful grant precedes exactly one Responses API POST");
+  const shut = runWrapper("shut", true);
+  eq([shut.reason, shut.calls], ["gate_shut", []], "a shut gate reaches neither the ledger nor the provider");
+  const denied = runWrapper("open", false);
+  eq([denied.reason, denied.calls], ["monthly_request_cap_reached_or_ledger_unavailable", [expectedGrant]],
+    "a denied ledger grant never reaches the provider");
+}
+
+{
+  const disagreement = { ...MIAMI, place_id: "p-split", city_slug: "tampa" };
+  const duplicateName = { ...COLUMBIA, place_id: "p-duplicate", name: " Columbia Restaurant " };
+  const closed = { ...OXFORD, place_id: "p-closed", name: "Closed Tampa Fixture", status: "CLOSED_PERMANENTLY" };
+  eq(trendCandidates([COLUMBIA, MIAMI, disagreement, { ...COLUMBIA }, closed, OXFORD], "tampa"),
+    [{ place_id: COLUMBIA.place_id, name: COLUMBIA.name }, { place_id: OXFORD.place_id, name: OXFORD.name }],
+    "the allowlist keeps stable input order with distinct public names, and rejects cross-city or closed records");
+  eq(trendCandidates([COLUMBIA, duplicateName, OXFORD], "tampa"),
+    [{ place_id: OXFORD.place_id, name: OXFORD.name }], "an identical public label shared by different IDs is ambiguous and excluded");
 }
 
 {
