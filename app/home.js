@@ -2036,7 +2036,7 @@ function confidenceOf(reviews) {
 // The house media column is `.wf-place-card-layout > .wf-place-card-media`.
 // This helper fills that column — pass `wf-place-card-photo`, never a 96×96
 // inline size (that was Image-1 compact chrome). Leave dimensions to css.js.
-function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, onClick, fit = "cover", defer = false, portraitFit = false }) {
+function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, placeFallback, photoCredit, onClick, fit = "cover", defer = false, portraitFit = false }) {
   // An unrelated fallback update must not hide an already decoded primary.
   // Keep outcomes attached to the URL that actually emitted the event.
   const [outcomes, setOutcomes] = useState(() => new Map());
@@ -2158,6 +2158,7 @@ function FallbackImg({ src, fallbackSrc, alt, style, className, icon, category, 
       {portraitFit
         ? <PortraitAwareImg key={activeSrc} imgRef={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />
         : <img key={activeSrc} ref={imgRef} decoding="async" src={activeSrc} alt={alt || ""} loading="lazy" draggable={false} onLoad={() => markOutcome(activeSrc, "loaded")} onError={() => markOutcome(activeSrc, "error")} onClick={onClick} style={{ width: "100%", height: "100%", objectFit: fit, display: "block", opacity: state === "image" ? 1 : 0, transition: "opacity 180ms ease" }} />}
+      {photoCredit && activeSrc === src && state === "image" && <PhotoCredit credit={photoCredit} onPhoto />}
     </div>
   );
 }
@@ -9236,6 +9237,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         line: typeof row.line === "string" ? row.line : "",
         ...(row.experienceProfile ? { experienceProfile: row.experienceProfile } : {}),
         ...(row.photo ? { photo: row.photo } : {}),
+        ...(row.kind === "guide" && row.photoAttr ? { photoAttr: row.photoAttr, photoAttrHref: row.photoAttrHref } : {}),
         ...(typeof data.city === "string" ? { _experienceMarket: data.city } : {}),
       };
       for (const k of [
@@ -13061,6 +13063,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
       <div className="wf-place-card-layout" style={{ position: "relative", zIndex: 1, pointerEvents: "none" }}>
         <div className="wf-place-card-media">
           <FallbackImg src={cardPrimarySrc} fallbackSrc={cardPlaceSrc && cardPlaceSrc !== cardPrimarySrc ? cardPlaceSrc : undefined}
+            photoCredit={p.kind === "guide" && p.photoAttr && cardPrimarySrc === p.photo ? { name: p.photoAttr, uri: p.photoAttrHref } : undefined}
             placeFallback={<PlaceCardPhotoFallback name={p.name} />} />
           {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={cardAward} />
