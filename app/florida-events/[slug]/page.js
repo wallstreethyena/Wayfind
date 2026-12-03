@@ -650,6 +650,7 @@ export default async function CuratedEventPage({ params }) {
       <EventWhere
         venue={e.venue || e.event_name}
         address={where}
+        drivingDestination={e.driving_destination}
         directionsHref={dirs}
         website={site}
         lat={mapPoint ? mapPoint.lat : NaN}
@@ -676,7 +677,13 @@ export default async function CuratedEventPage({ params }) {
       {/* v8.99 — the ranked nearby cards moved INTO <EventWhere> above (numbered
           to match the map pins). The editorial pairing sentence stays here as
           the outing note it always was. */}
-      {e.pairing ? (<><h2 style={S.h2}>Make it an outing</h2><p style={S.p}>{e.pairing}</p></>) : null}
+      {e.pairing ? (<>
+        <h2 style={S.h2}>Make it an outing</h2>
+        <p style={S.p}>
+          {e.pairing}
+          {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
+        </p>
+      </>) : null}
 
       {seriesHubFor(e) ? (
         <p style={S.p}>

@@ -967,6 +967,10 @@
       {
         "label": "Wekiwa Springs official access and activities",
         "url": "https://www.floridastateparks.org/parks-and-trails/wekiwa-springs-state-park"
+      },
+      {
+        "label": "Florida State Parks Blue Spring day-use reservation rules",
+        "url": "https://www.floridastateparks.org/learn/frequently-asked-questions-blue-spring-day-use"
       }
     ]
   },
@@ -1179,6 +1183,10 @@
       {
         "title": "Park once and treat the trolley as flexible",
         "text": "Manatee County’s Route 5 runs the island corridor. Find a legal parking spot and check the stop and return schedule before boarding. The trip from Coquina to the north end still takes time, so choose a second beach only if you have a large enough block. For a sunset visit, allow time to get back to the parking area and use marked public access lanes rather than walking across private drives."
+      },
+      {
+        "title": "Spend a December Saturday on Historic Bridge Street",
+        "text": "On December 5, 2026, the free Holidays in Paradise street festival runs from 2 to 8 p.m. Eastern in Bradenton Beach. Go for the snow, the Snow Queen and the holiday train. Santa and Mrs. Claus appear from 4:30 to 8 p.m. If you want to watch candy canes being made, stop at The Fudge Factory, 117 Bridge St., Bradenton Beach, FL 34217, between 5 and 7 p.m.\n\nChoose a later Saturday around what your family wants to do. December 12 has a hay wagon, the train returns December 19, and December 26 brings a skating rink and mechanical Rudolph. For a Santa visit, choose December 5, 12 or 19.\n\nIf you come by ferry, choose your return dock before you plan your evening. The last published boat from Bridge Street Pier to Coquina Beach leaves at 5:30 p.m. To stay for the rest of the festival, arrange another way back to Coquina. The 8:30 p.m. boat from Bridge Street goes to Bradenton Riverwalk. Check the operator’s timetable and return seats for your date. Allow 15 minutes at the dock before departure."
       }
     ],
     "stops": [
@@ -1214,6 +1222,14 @@
       {
         "label": "City of Anna Maria pier work and Pine Avenue notice",
         "url": "https://www.cityofannamaria.com/DocumentCenter/View/810/PUBLIC-NOTICE-06112026"
+      },
+      {
+        "label": "AMI South End’s holiday lineup by Saturday",
+        "url": "https://amisouthend.com/holidays"
+      },
+      {
+        "label": "Gulf Islands Ferry timetable by departure pier and destination",
+        "url": "https://www.gulfislandsferry.com/general-6"
       }
     ]
   },
@@ -2202,7 +2218,12 @@
         "source": "https://www.premiumoutlets.com/outlet/ellenton"
       }
     ],
-    "sources": []
+    "sources": [
+      {
+        "label": "Parrish Civic Association calendar for Healthy Harvest Fest, December 12, 2026",
+        "url": "https://memberaccess.parrishcivicassociation.com/calendar/Details/healthy-harvest-fest-2021879?sourceTypeId=Website"
+      }
+    ]
   },
   "things-to-do-in-sarasota-florida": {
     "intro": "For a first Sarasota visit, decide whether your day is about the Gulf, the Ringling collections or Florida’s wetlands. Each deserves its own block of time. A bayfront walk or a downtown meal is the easiest way to extend most of those plans.",
@@ -2270,6 +2291,18 @@
       {
         "label": "Mote SEA visitor information",
         "url": "https://mote.org/aquarium/"
+      },
+      {
+        "label": "Sarasota Audubon’s Celery Fields map and boardwalk directions",
+        "url": "https://www.sarasotaaudubon.org/online-guide-favorite-local-birding-hotspots"
+      },
+      {
+        "label": "Sarasota Audubon’s volunteer bird naturalist schedule",
+        "url": "https://www.sarasotaaudubon.org/volunteer"
+      },
+      {
+        "label": "Sarasota Audubon’s Southeast Quad restoration and walking paths",
+        "url": "https://www.sarasotaaudubon.org/re-wilding-the-quads"
       }
     ]
   },
@@ -2620,7 +2653,7 @@
       },
       {
         "title": "Build in a backup that is worth the drive",
-        "text": "For Central Florida, pick Blue Spring for the spring-run boardwalk and the chance to see a large gathering, with historic DeLand as a suitable lunch fallback. Reserve day-use entry before you go. Florida State Parks requires a reservation for everyone, including annual passholders, pedestrians and cyclists. The park currently notes closures for French Landing and canoe or kayak launches and rentals, so plan for land viewing. Near Tampa, the TECO viewing center gives families a shorter outing with an education center and a boardwalk. FWC asks visitors to keep their distance and leave resting manatees undisturbed."
+        "text": "Blue Spring can draw a large gathering on a cold day. Reserve day-use entry before you go, even with an annual pass or if you arrive on foot or by bicycle. The park is open, but its December 1 flood alert closes four viewing platforms and several waterside facilities. A separate notice closes the French Landing boat ramp and canoe and kayak launches. Check the park’s current alert before choosing a viewing spot. Historic DeLand makes a good lunch stop. For a Tampa Bay outing, consider the TECO Manatee Viewing Center in Apollo Beach. FWC asks visitors to keep their distance and leave resting manatees undisturbed."
       }
     ],
     "stops": [
@@ -2634,8 +2667,8 @@
       {
         "name": "Blue Spring State Park",
         "address": "2100 West French Avenue, Orange City, FL 32763",
-        "why": "The boardwalk gives you several angles along the spring run, worth the trip for visitors who want to compare water clarity and learn where manatees gather.",
-        "tip": "Reserve day-use entry before driving, walking or cycling in, even with an annual pass. Then check the latest manatee count and trail alerts.",
+        "why": "The spring stays warmer than the St. Johns River during winter cold spells, drawing manatees into the run. The number you might see varies from day to day.",
+        "tip": "Reserve day-use entry before driving, walking or cycling in, even with an annual pass. Check the park’s current flood alert for viewing platform closures before you leave.",
         "source": "https://www.floridastateparks.org/parks-and-trails/blue-spring-state-park"
       },
       {

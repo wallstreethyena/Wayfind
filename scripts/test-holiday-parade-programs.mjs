@@ -9,6 +9,8 @@ import { browseTicketFields } from "../lib/christmasTickets.js";
 import { christmasTopicCards, christmasTopicRows, christmasTopicMap } from "../lib/christmasTopicPages.js";
 import { retiredChristmasEventTarget, christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
+import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
+import { eventMapPoint } from "../lib/eventLocation.js";
 
 let pass = 0;
 const fail = [];
@@ -135,6 +137,47 @@ const listings = christmasBrowseListings([], today);
   const schema = eventJsonLd(detail);
   ok(/40th/i.test(detail.editorial_summary) && !/39th/i.test(detail.editorial_summary) && schema?.description === detail.editorial_summary, "the Sarasota reader and search descriptions show the city’s 40th edition");
   ok(schema?.startDate === "2026-12-12T18:00:00-05:00" && schema.endDate === "2026-12-12", "the Sarasota Bay parade starts December 12 at 6 PM Eastern with no assumed end time");
+}
+
+// The route is the map marker. A separate land destination is the spectator's drive.
+{
+  const id = "palm-coast-holiday-boat-parade-2026";
+  const researchId = "palm-coast-boat-parade-2026";
+  const starlightId = "palm-coast-starlight-parade-2026";
+  const boat = { event_id: id, slug: id, event_name: "Palm Coast Holiday Boat Parade", venue: "Intracoastal Waterway, Cochise Waterway/North Cut to Grand Haven Gazebo",
+    city: "Palm Coast", state: "FL", county: "Flagler", start_date: "2026-12-05", end_date: "2026-12-05", lat: 29.557924, lng: -81.176661,
+    start_time: "17:00:00", end_time: "20:00:00", event_status: "scheduled", source_tier: 1, verification_confidence: "high" };
+  const detail = christmasEventPageRow(boat, id);
+  const landing = new URL(appleDirectionsUrl(detail));
+  const address = "150 Waterfront Park Road, Palm Coast, FL 32137";
+  ok(landing.hostname === "maps.apple.com" && landing.searchParams.get("q") === "Waterfront Park" && landing.searchParams.get("daddr") === address && landing.searchParams.get("dirflg") === "d", "Palm Coast Apple driving link opens the named public viewing park");
+  ok(detail.driving_destination.lat === 29.5589218 && detail.driving_destination.lng === -81.1758554, "the driving point is the official park map location");
+  ok(detail.venue === boat.venue && eventMapPoint(detail).lat === boat.lat && eventMapPoint(detail).lng === boat.lng && !detail.place_id, "the parade keeps its own route and coordinates");
+  const schema = eventJsonLd(detail);
+  ok(schema.startDate === "2026-12-05T18:00:00-05:00" && schema.endDate === "2026-12-05" && schema.location.geo.latitude === boat.lat && schema.location.geo.longitude === boat.lng, "the event markup uses the departure clock and event geometry");
+  ok(/depart.*Cochise Waterway.*North Cut.*6 PM Eastern/.test(detail.schedule_note) && /no passing time/.test(detail.schedule_note), "the 6 PM departure is distinct from passage at the viewing areas");
+  ok(/Waterfront Park.*St. Joe Walkway Trailhead.*beneath the Hammock Dunes Bridge.*across from European Village/.test(detail.insider_tip) && !/ends.*8|shuttle/i.test(detail.schedule_note + detail.insider_tip), "both spectator sites are identified without an unverified finish or shuttle");
+  ok(/added 100 parking spaces.*Allow time to find a space/.test(detail.parking_tip), "the parking tip explains the city expansion and advises allowing time on parade night");
+
+  const dated = "2026-12-03";
+  const liveCard = christmasTopicCards(christmasBrowseListings([boat], dated), "parades", dated).find((card) => card.id === id);
+  const researchCard = christmasTopicCards(christmasBrowseListings([], dated), "parades", dated).find((card) => card.id === researchId);
+  ok(liveCard?.lat === boat.lat && liveCard.lng === boat.lng && liveCard.start_time === "18:00:00", "the statewide DB-backed card retains the event pin and departure");
+  ok(researchCard?.lat === 29.5579243 && researchCard.lng === -81.1766609 && researchCard.start_time === "18:00:00", "the research-only card retains its own original map point and departure");
+  ok(retiredChristmasEventTarget(researchId) === id && !retiredChristmasEventTarget(starlightId), "the boat alias and distinct Starlight URL retain their destinations");
+  const star = christmasEventPageRow({ ...boat, event_id: starlightId, slug: starlightId, event_name: "Palm Coast Starlight Parade", venue: "Central Park in Town Center", start_date: "2026-12-12", end_date: "2026-12-12", lat: 29.4852592, lng: -81.2079697, end_time: null }, starlightId);
+  ok(!star.driving_destination && /Santa.*4 to 5 PM Eastern.*December 12.*Starlight Parade starts at 6 PM/.test(star.schedule_note) && !/Waterfront Park/.test(appleDirectionsUrl(star)), "Starlight retains its own destination and distinguishes Santa from its parade");
+  ok(star.pairing_event?.slug === "fantasy-lights-festival-palm-coast-2026" && !detail.pairing_event, "the Starlight pairing links the existing Town Center lights event");
+
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  // The lodging lookup is an independent async server component, outside this directions check.
+  const where = await loadComponent(root + "app/components/EventWhere.js", root, {
+    sourceOverrides: new Map([[root + "app/components/EventStays.js", "export default function EventStays() { return null; }"]]),
+  });
+  const doc = new JSDOM(renderToStaticMarkup(where.default({ venue: detail.venue, address: addressLine(detail), drivingDestination: detail.driving_destination, directionsHref: landing.href, lat: detail.lat, lng: detail.lng }))).window.document;
+  ok(doc.querySelector('a[href="#event-route"]')?.textContent.includes("Plan your drive to Waterfront Park") && doc.querySelector("#event-route")?.getAttribute("aria-label") === "Driving route to Waterfront Park", "the primary control names the park and jumps to its driving planner");
+  const mapLinks = [...doc.querySelectorAll('a[href^="https://maps.apple.com/"]')];
+  ok(mapLinks.length === 3 && mapLinks.every((link) => link.href === landing.href) && mapLinks.some((link) => link.textContent.includes(address)), "phone address link, Apple button and planner fallback all use the same named address");
 }
 
 if (fail.length) {

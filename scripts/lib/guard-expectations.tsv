@@ -749,7 +749,7 @@ scripts/test-editorial-rollout.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	6229b4
 scripts/test-editorial.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	571aa9be7594ce94c3da678d1729483ea211c1f48d5b93140ff7e94dea14968f
 scripts/test-empty-rail-visibility.mjs	0	RENDER	blocks-ci-and-deploy	1	-	63	0	0	597cb80be35b515396911bd98fd05424562ed6cfbcdcef1d45905d5620835373
 scripts/test-enterprise-search-blocking.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	2da96e6e60ca6539a3d8347ce6933022c75e4906eff96f15e4c19a484ee112f5
-scripts/test-event-apple-maps.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	13cbd705911ddc449568f46ea11e7d19c99d254b8f5e5b0761f6e88efe4ce866
+scripts/test-event-apple-maps.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	c16f35d3ad23651f5ac74f27a0a11b771bdcb375f2114f1545f3ffb7834475c3
 scripts/test-event-category-art.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	ff1c72c1fd4c33c33d27f5d61c9e3b5bda68bde4c308866c704d96129bbce03a
 scripts/test-event-driving-route.mjs	0	RENDER	blocks-ci-and-deploy	1	-	10	0	0	bc84c6949752d1c61dc6290009a5daf12783c1bd8e8bfebf5c87f2618be88558
 scripts/test-event-experience.mjs	0	RENDER	blocks-ci-and-deploy	1	-	73	0	0	f5d0526639c7e5ede051e2a344891fa85884721fde001a1fa543e6438698ece9
@@ -909,7 +909,7 @@ scripts/test-hero-image.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	15	2	1	e1422e6
 scripts/test-hero-impression-rendered.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	dcf1ef34ec4d8c5885c95cf8e7f719120f156451ab97397f61fe9ae44a88eded
 scripts/test-hero-people-free.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	d6e815af9682ea0248e2f02d05a9803fb9a75532ecd24a5260ea265b8f5fa369
 scripts/test-holiday-discovery-2026-11-06.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	103040486a96ba0a4bf1d343690a30dd168d1d20e01d412fbebeb4cc08988124
-scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	29	0	0	13e63a14d0c1767274053f846e9a450ef73d9b496c8c3d777fe042bf494d5fd0
+scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	43	0	0	cb1d58b6819280bce897c0beb20fb6a789964cdc646ccc2812018f7bbc0bd046
 scripts/test-holiday-promos.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	4774a0a184042e9f01483bea98325b971b027baace907c2a2c9499f44bd8dc42
 scripts/test-holiday-report.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	ef3361c97a3861bf54ba763280565eb472fba276918cb74a6fa74d002e4d4531
 scripts/test-home-bookable.mjs	1	RENDER	blocks-ci-and-deploy	1	Qwen (Engineering)	31	0	0	55ce115234c190d0fb5307d5a7a46c81449b5cb95f3cc645aef6f0d105caf422
@@ -955,6 +955,7 @@ scripts/test-jev-mcp.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	92b552a17c1ffe5e
 scripts/test-job-pulse.mjs	0	CALL	blocks-ci-and-deploy	1	-	76	0	0	b81158f224bb3bd309b31a39a9a1de2cca6bd4f42f5e44ef816fdfe7a65a438b
 scripts/test-job-watch-delivery.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	df76dd94b6770dcfae50db47072103f726eb1c89dd9312d5bd6d2086fd47ae3d
 scripts/test-job-watch-fallback.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	b7f5c6f7a43097623bfc6f10187dbec6d55d2e1492ae7fb363cf64732ffd85c6
+scripts/test-jollywood-ticket-status.mjs	0	RENDER	blocks-ci-and-deploy	1	-	44	0	0	599929cbf305a7012e611ff0a1bd2fa006df78facdf99d186cdd579f02ffd010
 scripts/test-journey-telemetry.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	81a76c7c32e82594d3c38f602be34ae7a05752e0952103952faf97f800000cd6
 scripts/test-jsonld-check.mjs	0	CALL	blocks-ci-and-deploy	1	-	54	0	0	3a431f9b5e9815517b4665860e1b26354ffa2a1c05124d876e5ea479df22560f
 scripts/test-klook-coupons.mjs	0	CALL	blocks-ci-and-deploy	1	-	8	1	1	d7efb4345c9406c83eb6adc4a834da403059c6184833e56161aea1884a9dbb99
@@ -1207,7 +1208,7 @@ scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d948
 scripts/test-santa-multi-part.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	c6714e90ee0979858fab081d07edd79638ae18dc3ae57d47efb4ec1d52cf6702
 scripts/test-santa-one-thread.mjs	0	RENDER	blocks-ci-and-deploy	1	-	73	0	0	d73ad8b9e23485c78eb6cea7a196027f83ae819dc28bafff3dbeadda9d2cc397
 scripts/test-santa-openai-failover.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	605555ec4a95596638a2e5cc95db1e3cd60ea7f8e45bf9c66af00826489e4873
-scripts/test-santa-smart-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	85	0	0	ecbeaf237d27bd3d0ebcc07fe452b47c3edc3a58c91879c5c3dd05dcffd82313
+scripts/test-santa-smart-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	90	0	0	439694d6f98c4e7da1fc5f5d0efd8373791ea50cf2257361303857788d2d6333
 scripts/test-save-single-emitter.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0	1ab6e3d6acd7791070c30b79f5763811b231c7abf1eafb3b63aa88c9fd5b1909
 scripts/test-saved-items.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	80b413bed0d1ff93e69541e5e1d91d0e6590745d2f0565967b09ef392b885010
 scripts/test-score-band.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	66ce6bb8d963c3794ed7e0a60023cae63e93fc48bec98c83697c4743d4415f40

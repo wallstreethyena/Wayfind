@@ -1255,7 +1255,12 @@ export default async function GuidePage({ params }) {
                   </dl>
                 ) : null;
               })()}
-              {pick.tip ? <p className="wf-guide-tip" style={S.tip}>Insider note — {pick.tip}</p> : null}
+              {pick.tip ? (
+                <p className="wf-guide-tip" style={S.tip}>
+                  Insider note — {pick.tip}
+                  {pick.tipLink ? <>{" "}<a href={pick.tipLink.href} style={S.footerLink}>{pick.tipLink.label}</a></> : null}
+                </p>
+              ) : null}
               {/* guide-inline-book-v1 (lib/guideInlineBook.js): client-only
                   treatment; the server HTML and the control arm are unchanged. */}
               {inlineBookConfig(params.slug, i) && !replacesCityStrip(params.slug) ? <GuidePickDecision slug={params.slug} pickIndex={i} /> : null}

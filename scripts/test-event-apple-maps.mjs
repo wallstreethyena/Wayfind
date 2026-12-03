@@ -204,6 +204,27 @@ dispatchCheck.equal(telemetry[0]?.level, "warning", "terminal failures retain wa
 dispatchCheck.equal(consoleRows.map(row => row[0]).join(","), "info,warning", "console severity also distinguishes recovered and failed operations");
 dispatchCheck.equal(JSON.stringify(telemetry[0]?.tags), JSON.stringify({ service: "parking-poi-fallback", reason: "request" }), "failure diagnostics contain only enumerated service and reason tags");
 dispatchCheck.equal(JSON.stringify(breadcrumbs[0]?.data), JSON.stringify({ service: "parking-poi-fallback", reason: "request" }), "recovery breadcrumbs contain only enumerated service and reason data");
+// A water parade keeps its event pin while both driving inputs reach a public park on land.
+{
+  const viewingPark = { name: "Waterfront Park", lat: 29.5589218, lng: -81.1758554 };
+  const waterway = { name: "Intracoastal Waterway", lat: 29.557924, lng: -81.176661, drivingDestination: viewingPark };
+  const parade = createAppleMapController({ mapkit: fakeKit, container: { clientWidth: 390, clientHeight: 340 }, venue: waterway });
+  const annotation = parade.map.annotations[0];
+  check(annotation.title === waterway.name && annotation.coordinate.latitude === waterway.lat && annotation.coordinate.longitude === waterway.lng, "the boat parade keeps its waterway annotation");
+  const fromGps = parade.routeFromCoordinate({ lat: 29.54, lng: -81.18 });
+  const gps = callbacks.at(-1);
+  check(gps.request.destination.latitude === viewingPark.lat && gps.request.destination.longitude === viewingPark.lng, "a GPS origin drives to Waterfront Park");
+  gps.resolve({ routes: [{ polyline: {}, distance: 1800, expectedTravelTime: 360 }] });
+  await fromGps;
+  const fromAddress = parade.searchAndRoute("Palm Coast, FL");
+  searches.at(-1).resolve({ places: [{ coordinate: { latitude: 29.54, longitude: -81.18 } }] });
+  await Promise.resolve();
+  const typed = callbacks.at(-1);
+  check(typed !== gps && typed.request.destination.latitude === viewingPark.lat && typed.request.destination.longitude === viewingPark.lng, "a typed origin drives to the same spectator location");
+  typed.resolve({ routes: [{ polyline: {}, distance: 1800, expectedTravelTime: 360 }] });
+  await fromAddress;
+  parade.destroy();
+}
 console.log(`test-event-apple-maps: OK — ${pass} assertions (category pins, exact/deduped card identity, streamed updates that preserve routes, MapKit JS 6 promises, cancellation, timeouts, and teardown)`);
 
 // The place sheet and durable place page add explicit device controls to this controller.

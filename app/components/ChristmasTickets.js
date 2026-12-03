@@ -124,6 +124,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
         {row.urgency && row.urgency.label ? <p className="xm-pick-urgent" data-urgency={row.urgency.kind}>{row.urgency.label}</p> : null}
         <h3>{row.name}</h3>
         {meta ? <p className="xm-pick-meta">{meta}</p> : null}
+        {row.price?.availabilityNotice ? <p className="xm-pick-meta">{row.price.text}</p> : null}
         <div className="xm-pick-cta-row">
           {row.price && row.price.kind === "from" ? (
             <p className="xm-pick-price" aria-label={"From " + row.price.text}>
