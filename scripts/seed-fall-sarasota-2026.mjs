@@ -42,6 +42,7 @@
  *   node scripts/seed-fall-sarasota-2026.mjs
  */
 import { readFileSync } from "node:fs";
+import { CRYSTAL_RIVER_SEASON_VISIT } from "../lib/crystalRiverVisit2026.js";
 import { gateImageForWrite } from "../lib/imageWriteGate.js";
 import { supersededSarasotaIds, currentSarasotaSeed } from "./lib/sarasotaPublication.mjs";
 
@@ -412,16 +413,11 @@ export const ROWS = [
   duration_recommendation: "Full day", crowd_level: "high", wayfind_verdict: "The fall day trip Floridians actually take.", source_url: "https://mtdoracraftfair.com/attend/", verify_note: "2026-09-03: organiser site — 'OCTOBER 24 & 25, 2026'.",
   editorial_score: 7, uniqueness_score: 7, popularity_score: 8 },
 { ...BASE, event_id: "crystal-river-manatee-season-2026", event_series_id: "crystal-river-manatee-season", event_name: "Manatee Season Opens at Crystal River", short_title: "Manatee Season Opens", slug: "crystal-river-manatee-season-opens-2026",
-  start_date: "2026-11-15", end_date: "2027-03-31", start_time: "08:30:00", end_time: "16:30:00", select_nights: false,
-  schedule_note: "Manatee season at Crystal River National Wildlife Refuge runs November 15 through March 31; Three Sisters Springs boardwalk 8:30am–4:30pm. The first cold snap after the 15th is when the springs fill.",
-  venue: "Crystal River National Wildlife Refuge — Three Sisters Springs", address: "123 NW US-19", city: "Crystal River", county: "Citrus", _q: "Three Sisters Springs, Crystal River, FL", place_id: "ChIJjZq3rbFB6IgRb6e1zyAKbg4", lat: 28.8907731, lng: -82.5855421,
+  start_date: "2026-11-15", end_date: "2027-03-31", select_nights: false,
+  city: "Crystal River", county: "Citrus", _q: "Three Sisters Springs, Crystal River, FL", place_id: "ChIJjZq3rbFB6IgRb6e1zyAKbg4",
   category: "seasonal", subcategory: "wildlife-season", tags: ["fall", "nature", "springs", "road-trip", "wildlife"], audience: ["families", "couples", "adults"],
   is_free: false, price_band: "$", official_event_url: "https://www.fws.gov/refuge/crystal-river/visit-us",
-  card_hook: "The warm-water sanctuaries switch on November 15 — the first day manatees crowd the springs, two hours north.",
-  editorial_summary: "Every November 15 the manatee sanctuaries at Crystal River open for the season; with the first cold front, hundreds of manatees fill Three Sisters Springs, viewable from the boardwalk or by guided in-water tour.",
-  why_go: "It is the one wildlife spectacle in Florida with a start date, and the drive from Sarasota is two hours.", skip_if: "You go before the first cold front — warm Gulf water means empty springs.",
-  insider_tip: "Watch the forecast: the first morning under 60°F after the 15th is the day to drive.", parking_tip: "Park at the Three Sisters Springs Center and take the shuttle; no parking at the springs.",
-  duration_recommendation: "Full day", crowd_level: "moderate", wayfind_verdict: "Florida's fall migration, with a calendar date.", source_url: "https://www.fws.gov/refuge/crystal-river/visit-us", verify_note: "2026-09-03: US Fish & Wildlife — 'The manatee season at Crystal River NWR begins November 15 and ends March 31'; trails '8:30am to 4:30pm year-round'.",
+  duration_recommendation: "Full day", crowd_level: "moderate", ...CRYSTAL_RIVER_SEASON_VISIT,
   source_type: "official", editorial_score: 8, uniqueness_score: 9, popularity_score: 8 },
 ];
 
