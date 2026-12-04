@@ -316,6 +316,11 @@ async function EventListPage({ params }) {
         <p style={{ margin: "20px 0 0", fontSize: 14 }}>
           <a href={`/things-to-do/${params.city}`} style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Best things to do in {city.name}, any weekend</a>
         </p>
+        {params.slug === "this-weekend" && (
+          <p style={{ margin: "4px 0 0", fontSize: 14 }}>
+            <a href="/florida/this-weekend" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>This weekend across Florida, city by city</a>
+          </p>
+        )}
         <NewsletterSignup source="events_list" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} style={{ padding: 0 }} />
         <div style={{ marginTop: 18, fontSize: 11.5, color: "#64748B" }}>Every listing is a real, validated event — no dead links, no past dates. Times can change; confirm before you go.</div>
       </div>

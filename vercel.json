@@ -242,6 +242,10 @@
       "schedule": "40 2 * * *"
     },
     {
+      "path": "/api/cron/florida-weekend",
+      "schedule": "30 10 * * 4"
+    },
+    {
       "path": "/api/cron/weekly-email",
       "schedule": "30 12 * * 4"
     }
