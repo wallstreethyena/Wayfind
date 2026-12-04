@@ -276,6 +276,10 @@ node scripts/test-editorial-contract.mjs
 node scripts/test-red-tide.mjs
 node scripts/test-brand.mjs
 node scripts/test-beaches-page.mjs
+# 2026-12-04 (owner): every event page carries the "Stay nearby" hotel box
+# (Stay22 roam area link with the event point and dates); a new event template
+# that forgets it fails here.
+node scripts/test-stay-nearby-box.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs

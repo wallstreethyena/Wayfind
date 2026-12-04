@@ -438,7 +438,7 @@ function scanCommerceOwnership() {
   // Positive control: prove the scan itself finds the real emitters before
   // trusting a "0 violations" result — a broken grep pattern would report a
   // false-clean scan that proves nothing (CLAUDE.md's known failure mode).
-  ok(hits.length === 33 && hits.includes("app/components/GuideDayAction.js"), "completeness scan finds the expected 33 commerce_cta_clicked-emitting files under app/ (a new emitter changes this count on purpose — update it here AND give the new anchor ownership), got " + hits.length + ": " + hits.join(", "));
+  ok(hits.length === 34 && hits.includes("app/components/GuideDayAction.js") && hits.includes("app/components/StayNearbyBox.js"), "completeness scan finds the expected 34 commerce_cta_clicked-emitting files under app/ (a new emitter changes this count on purpose — update it here AND give the new anchor ownership), got " + hits.length + ": " + hits.join(", "));
   ok(checked.length === hits.length - 1 - RAILCARD_ALLOWLIST.size, "the beacon itself + the RailCard allowlist are excluded; every other emitter is held to the check");
   ok(violations.length === 0, "every non-excluded commerce_cta_clicked emitter carries data-commerce-owner on the anchor whose onClick fires it: " + violations.join(", "));
 }

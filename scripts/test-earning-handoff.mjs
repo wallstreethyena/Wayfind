@@ -113,7 +113,7 @@ ok(/viatorProductGoUrl\s*\(/.test(bookingResolve),
   const destination = new URL(response.headers.get("location"));
   ok(response.status === 302 && response.headers.get("cache-control").includes("no-store"), "hotel redirect is uncached");
   ok(destination.origin === "https://www.stay22.com" && destination.pathname === "/allez/booking", "hotel handoff uses the fixed Stay22 endpoint");
-  ok(destination.searchParams.get("aid") === "wayfindllc" && destination.searchParams.get("campaign") === "wf-hotel-test-123", "hotel handoff preserves verified affiliate and click attribution");
+  ok(destination.searchParams.get("aid") === "wayfindllc" && destination.searchParams.get("campaign") === "wf_hotel_test_123", "hotel handoff preserves verified affiliate and click attribution");
   const booking = new URL(destination.searchParams.get("link"));
   ok(booking.origin === "https://www.booking.com" && booking.searchParams.get("ss") === "ROOST Tampa, Tampa, FL", "hotel location survives; hostile destination input is ignored");
   ok(booking.searchParams.get("latitude") === null && booking.searchParams.get("dest_type") === null,
