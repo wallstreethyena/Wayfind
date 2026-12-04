@@ -13,11 +13,18 @@
 // by WayfindPlannerLoader only when an offer shows in Santa season, so the
 // Santa artwork never rides in the first paint bundle.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { SantaSvg } from "./santaArt.js";
 
 export const OFFER_UP_CLASS = "wf-planner-offer-up";
+
+// Santa says his line, then the bubble tucks away (2026-12-04 live 390x844 check: the bubble floats
+// above the bar and sat over the Directions row of an open place card, under its booking button).
+// The bar, Santa and the button stay; only the floating gray bubble goes. pointer-events:none means
+// that even while it shows, a tap on it lands on the card button underneath, never on the bubble.
+export const BUBBLE_MS = 6000;
+export const BUBBLE_TUCK_CLASS = "wfp-so-bub-tuck";
 
 const CSS = `
 html.${OFFER_UP_CLASS} .wf-sd{visibility:hidden!important}
@@ -34,17 +41,25 @@ html.wf-has-bottom-nav .wfp-so{--wfp-lift:78px}
 @keyframes wfp-so-point{0%,100%{transform:rotate(0)}20%,80%{transform:rotate(64deg)}35%{transform:rotate(56deg)}50%{transform:rotate(66deg)}65%{transform:rotate(58deg)}}
 @keyframes wfp-so-twinkle{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 @keyframes wfp-so-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.03)}}
-.wfp-so-bub{position:absolute;left:70px;bottom:calc(100% + 14px);max-width:min(300px,calc(100vw - 100px));padding:8px 13px;border-radius:18px;background:#26252A;color:#fff;font-size:15.5px;line-height:1.3;box-shadow:0 10px 26px rgba(0,0,0,.5);transform-origin:0 100%;animation:wfp-so-pop .36s cubic-bezier(.2,.9,.3,1.3) .45s both}
+.wfp-so-bub{position:absolute;left:70px;bottom:calc(100% + 14px);max-width:min(300px,calc(100vw - 100px));padding:8px 13px;border-radius:18px;background:#26252A;color:#fff;font-size:15.5px;line-height:1.3;box-shadow:0 10px 26px rgba(0,0,0,.5);transform-origin:0 100%;pointer-events:none;animation:wfp-so-pop .36s cubic-bezier(.2,.9,.3,1.3) .45s both}
+.wfp-so-bub.${BUBBLE_TUCK_CLASS}{opacity:0;visibility:hidden;animation:wfp-so-tuck .3s ease-in both}
 .wfp-so-tail{position:absolute;left:-6px;bottom:0;width:17px;height:21px;display:block}
 .wfp-so-cta{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;background:#0A84FF;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:wfp-so-glow 2.8s ease-in-out 1.2s infinite}
 .wfp-so-cta:focus-visible,.wfp-so-x:focus-visible,.wfp-so-santa:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .wfp-so-x{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#8E8E93;font-size:20px;line-height:1}
 @keyframes wfp-so-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes wfp-so-tuck{from{opacity:1;visibility:visible;transform:none}to{opacity:0;visibility:hidden;transform:scale(.85)}}
 @keyframes wfp-so-glow{0%,100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}30%,70%{box-shadow:0 0 0 5px rgba(10,132,255,.3)}}
 @media (prefers-reduced-motion:reduce){.wfp-so *{animation:none!important}.wfp-so-santa svg .s-rarm{transform:rotate(64deg)}}
 `;
 
 export default function PlannerSantaOffer({ message, ctaLabel, onOpen, onDismiss }) {
+  const [bubbleUp, setBubbleUp] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setBubbleUp(false), BUBBLE_MS);
+    return () => clearTimeout(t);
+  }, []);
+
   // One bubble at a time: the dock hides while Santa makes this offer.
   useEffect(() => {
     const root = document.documentElement;
@@ -60,7 +75,7 @@ export default function PlannerSantaOffer({ message, ctaLabel, onOpen, onDismiss
           <button type="button" className="wfp-so-santa" onClick={onOpen} aria-label={`Chat with Santa: ${ctaLabel}`}>
             <SantaSvg face="happy" arm="wand" glow={false} />
           </button>
-          <div className="wfp-so-bub" role="status">
+          <div className={bubbleUp ? "wfp-so-bub" : `wfp-so-bub ${BUBBLE_TUCK_CLASS}`} role="status" aria-hidden={bubbleUp ? undefined : "true"}>
             <svg className="wfp-so-tail" viewBox="0 0 17 21" aria-hidden="true"><path d="M17 0v21H4.5C2 21 .6 20.6 0 20.2 4 18.8 6.5 15 6.5 9V0z" fill="#26252A" /></svg>
             {message}
           </div>
