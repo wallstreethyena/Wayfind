@@ -369,6 +369,13 @@ one production chunk was swept.
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
   never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
   `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+- **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
+  (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
+  `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
+  <venue>" box (`app/components/StayNearbyBox.js`): an area link through `/api/hotels/go?mode=area`
+  to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
+  known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
+  Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 

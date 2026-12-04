@@ -669,6 +669,7 @@ export default async function CuratedEventPage({ params }) {
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
+        stay={soldOut ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
       />
       )}
       afterWhere={pairingResult.unavailable ? (

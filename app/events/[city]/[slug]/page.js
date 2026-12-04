@@ -446,6 +446,7 @@ export default async function EventPage({ params }) {
             picks={picks}
             location={eventLocationTrust(e)}
             nearbyQuery={{ city: e.city, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre, placeId: e.place_id || e.placeId }}
+            stay={cancelled ? null : { surface: "event_page_stay", start: e.date, end: e.end_date || e.endDate || null, content: e.id }}
           />
         )}
         {organizerNotes && (

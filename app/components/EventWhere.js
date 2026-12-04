@@ -23,6 +23,8 @@ import EventVenueMapLoader from "./EventVenueMapLoader.js";
 import EventRouteJump from "./EventRouteJump.js";
 import EventNearbyCards from "./EventNearbyCards.js";
 import EventStays from "./EventStays.js";
+import StayNearbyBox from "./StayNearbyBox.js";
+import { stayNearbyLink, stayNightLabel } from "../../lib/stayNearby.js";
 import EventMapPlaces from "./EventMapPlaces.js";
 import EventNearbyReanchor from "./EventNearbyReanchor.js";
 import { WF_PLACE_CARD_CSS } from "./css.js";
@@ -91,15 +93,23 @@ export { eventNearbyPlaces };
  *     name?: string, date?: string, time?: string, segment?: string, genre?: string, placeId?: string,
  *     city?: string,               // Apple check moves a "provider" point (app/components/EventNearbyReanchor.js)
  *   },
+ *   stay?: {                       // EVENT PAGES ONLY (owner, 2026-12-04): the "Stay nearby" hotel box,
+ *     surface: string,             // lib/stayNearby.js. surface = Stay22 campaign + PostHog surface,
+ *     start?: string, end?: string, // event dates (YYYY-MM-DD) prefill the night,
+ *     content?: string,            // the event id. Every event template passes it; guides/movies do not.
+ *   },
  * }} props
  */
-export default function EventWhere({ venue, address, drivingDestination, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "" }) {
+export default function EventWhere({ venue, address, drivingDestination, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "", stay = null }) {
   const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   if (!venue && !address) return null;
   const host = website ? websiteHost(website) : "";
   const driveName = drivingDestination?.name || venue || address;
   const addressText = drivingDestination ? drivingDestination.name + ", " + drivingDestination.address : address;
   const pins = eventNearbyPlaces(picks, hasPoint);
+  // The area hotel link (lib/stayNearby.js): null when no point and no written
+  // place exist, and then no box at all rather than a link to nowhere.
+  const stayLink = stay ? stayNearbyLink({ ...stay, lat: hasPoint ? lat : null, lng: hasPoint ? lng : null, address: [venue, address].filter(Boolean).join(", "), approximate }) : null;
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS + CSS)} />
@@ -156,6 +166,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
             below and the map pins from the corrected point. Verified points
             (curated rows, staples, place pages) never mount it. */}
         {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
+        {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} /> : null}
         {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} /></Suspense> : null}
       </div></EventMapPlaces>
     </section>
