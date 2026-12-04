@@ -171,7 +171,7 @@
     "file": "supabase/migrations/20261204000000_wf_inventory_list_version.sql",
     "sha256": "f1304d98c7b578c6bde5bca58e14368b09004a9337c99f45d05831290fa03d47",
     "decision_owner": "wallstreethyena",
-    "tracking": "Supabase egress over quota (Dec 1, 2026); owner approved remembering area lists for six hours with instant refresh on 2026-12-03",
+    "tracking": "#3107 Supabase egress over quota (Dec 1, 2026); owner approved remembering area lists for six hours with instant refresh on 2026-12-03",
     "reason": "Additive: one sequence, two functions, two triggers on wf_inventory that move a list version when a place is added, deleted, renamed, moved, re-categorised, closed, excluded, or its photo or write-up changes (not on rating refreshes). Read by lib/inventoryAreaCache.js through rpc/wf_inventory_list_version (service_role only). Code fails safe until applied: an unreadable version bypasses the cache. Apply through scripts/apply-migration.mjs after merge. Reverse: drop triggers wf_inventory_list_version_ins_del and wf_inventory_list_version_upd, functions wf_inventory_bump_list_version and wf_inventory_list_version, sequence wf_inventory_list_version_seq."
   }
 ]
