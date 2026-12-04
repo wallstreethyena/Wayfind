@@ -369,6 +369,13 @@ one production chunk was swept.
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
   never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
   `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+- **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
+  (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
+  `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
+  <venue>" box (`app/components/StayNearbyBox.js`): an area link through `/api/hotels/go?mode=area`
+  to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
+  known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
+  Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
   actually search (time, where to watch, free or price, parking, best night, kids, worth it),

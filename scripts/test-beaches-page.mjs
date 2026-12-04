@@ -141,7 +141,7 @@ ok(!/["'`][^"'`]*\.(png|jpe?g|webp)["'`]/.test(og), "no static file may stand in
   for (const [metro, beach] of Object.entries({ tampa: "Ben T Davis Beach", orlando: "Cocoa Beach", "manatee-sarasota": "Siesta Beach" })) {
     const link = new URL(stay22AreaSearchUrl(beach + " Florida", "beaches-" + metro));
     ok(link.origin === "https://www.stay22.com" && link.pathname === "/allez/booking", metro + ": initial link reaches Stay22, without relying on JavaScript");
-    ok(link.searchParams.get("aid") === "wayfindllc" && link.searchParams.get("campaign") === "beaches-" + metro, metro + ": existing affiliate account and truthful page campaign");
+    ok(link.searchParams.get("aid") === "wayfindllc" && link.searchParams.get("campaign") === "beaches_" + metro.replace(/-/g, "_"), metro + ": existing affiliate account and truthful page campaign");
     const booking = new URL(link.searchParams.get("link"));
     ok(booking.origin === "https://www.booking.com" && booking.searchParams.get("ss") === beach + " Florida", metro + ": keeps the exact beach area search");
     ok(!booking.searchParams.has("dest_type"), metro + ": makes no exact-property booking claim");
