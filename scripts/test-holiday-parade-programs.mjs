@@ -21,6 +21,20 @@ const ok = (condition, message) => {
 const today = "2026-11-25";
 const listings = christmasBrowseListings([], today);
 
+const root = fileURLToPath(new URL("../", import.meta.url));
+// The lodging lookup is independent of spectator directions.
+const where = await loadComponent(root + "app/components/EventWhere.js", root, {
+  sourceOverrides: new Map([[root + "app/components/EventStays.js", "export default function EventStays() { return null; }"]]),
+});
+
+function renderDirections(detail) {
+  const html = renderToStaticMarkup(where.default({
+    venue: detail.venue, address: addressLine(detail), drivingDestination: detail.driving_destination,
+    directionsHref: appleDirectionsUrl(detail), lat: detail.lat, lng: detail.lng,
+  }));
+  return new JSDOM(html).window.document;
+}
+
 // Gainesville's evening lights and kids' dance party must not supply parade clocks.
 {
   const id = "a-very-gnv-holiday-parade-2026";
@@ -123,20 +137,33 @@ const listings = christmasBrowseListings([], today);
   ok(!/"@type"\s*:\s*"(?:Event|Offer)"/.test(structured) && !links.some((a) => /buy tickets|book now|book cruise/i.test(a.textContent) || /\/api\/(?:commerce|events\/reminder)/.test(a.href)), "the notice has no structured event, sale or calendar action");
 }
 
-// A dated database row still carried last year's edition in its description.
+// Preserve the Sarasota Bay event location while routing spectators to the City's park.
 {
   const id = "sarasota-holiday-boat-parade-of-lights-2026";
   const row = {
     event_id: id, slug: id, event_name: "Sarasota Holiday Boat Parade of Lights",
     editorial_summary: "The 39th annual Holiday Boat Parade of Lights on Sarasota Bay.",
-    city: "Sarasota", state: "FL", event_status: "scheduled",
-    start_date: "2026-12-12", end_date: "2026-12-12",
-    start_time: null, timezone: "America/New_York",
+    city: "Sarasota", state: "FL", event_status: "scheduled", venue: "Sarasota Bay / Bayfront Park & Marina Jack",
+    address: "2 Marina Plaza, Sarasota, FL 34236", lat: 27.33304611, lng: -82.54572917,
+    start_date: "2026-12-12", end_date: "2026-12-12", start_time: null, timezone: "America/New_York",
   };
   const detail = christmasEventPageRow(row, id);
   const schema = eventJsonLd(detail);
   ok(/40th/i.test(detail.editorial_summary) && !/39th/i.test(detail.editorial_summary) && schema?.description === detail.editorial_summary, "the Sarasota reader and search descriptions show the city’s 40th edition");
-  ok(schema?.startDate === "2026-12-12T18:00:00-05:00" && schema.endDate === "2026-12-12", "the Sarasota Bay parade starts December 12 at 6 PM Eastern with no assumed end time");
+  ok(schema?.startDate === "2026-12-12T18:00:00-05:00" && schema.endDate === "2026-12-12T21:00:00-05:00", "the Sarasota city program runs 6 to 9 PM Eastern on December 12");
+  ok(/City of Sarasota.*6 to 9 p.m. Eastern/.test(detail.schedule_note) && /Visit Sarasota County.*6:30 to 8:30 p.m./.test(detail.schedule_note) && /Neither.*first-boat/.test(detail.schedule_note), "the two published windows do not promise a boat passage time");
+  ok(detail.is_free && /shore.*free/i.test(detail.card_hook) && /if you would like to donate/.test(detail.insider_tip) && /dinner at Marina Jack, reserve a table in advance/.test(detail.insider_tip), "free public viewing, optional donation and reserved dining are distinct");
+  ok(schema.location.name === "Sarasota Bay" && !schema.location.address.streetAddress && schema.location.geo.latitude === row.lat && schema.location.geo.longitude === row.lng, "the waterfront event keeps its own location without a restaurant street address");
+  const park = "Bayfront Island Park";
+  const address = "5 Bayfront Drive, Sarasota, FL 34236";
+  const drive = new URL(appleDirectionsUrl(detail));
+  ok(detail.viewing_label.includes(park + ", " + address) && drive.searchParams.get("q") === park && drive.searchParams.get("daddr") === address, "the header and Apple Maps link name the public shore address");
+  ok(detail.driving_destination.lat === 27.3310489 && detail.driving_destination.lng === -82.5449753, "the route preview uses the City’s park point");
+  const doc = renderDirections(detail);
+  const links = [...doc.querySelectorAll('a[href^="https://maps.apple.com/"]')];
+  ok(links.length === 3 && links.every(link => link.href === drive.href) && doc.querySelector("#event-route")?.getAttribute("aria-label") === "Driving route to " + park, "all three reader directions and the route planner use the same park");
+  const manatee = christmasEventPageRow(null, "manatee-river-boat-parade-2026");
+  ok(retiredChristmasEventTarget("sarasota-holiday-boat-parade-2026") === id && manatee && !manatee.driving_destination && manatee.city !== detail.city, "the Sarasota alias and the separate Manatee River parade retain their own identities");
 }
 
 // The route is the map marker. A separate land destination is the spectator's drive.
@@ -169,12 +196,7 @@ const listings = christmasBrowseListings([], today);
   ok(!star.driving_destination && /Santa.*4 to 5 PM Eastern.*December 12.*Starlight Parade starts at 6 PM/.test(star.schedule_note) && !/Waterfront Park/.test(appleDirectionsUrl(star)), "Starlight retains its own destination and distinguishes Santa from its parade");
   ok(star.pairing_event?.slug === "fantasy-lights-festival-palm-coast-2026" && !detail.pairing_event, "the Starlight pairing links the existing Town Center lights event");
 
-  const root = fileURLToPath(new URL("../", import.meta.url));
-  // The lodging lookup is an independent async server component, outside this directions check.
-  const where = await loadComponent(root + "app/components/EventWhere.js", root, {
-    sourceOverrides: new Map([[root + "app/components/EventStays.js", "export default function EventStays() { return null; }"]]),
-  });
-  const doc = new JSDOM(renderToStaticMarkup(where.default({ venue: detail.venue, address: addressLine(detail), drivingDestination: detail.driving_destination, directionsHref: landing.href, lat: detail.lat, lng: detail.lng }))).window.document;
+  const doc = renderDirections(detail);
   ok(doc.querySelector('a[href="#event-route"]')?.textContent.includes("Plan your drive to Waterfront Park") && doc.querySelector("#event-route")?.getAttribute("aria-label") === "Driving route to Waterfront Park", "the primary control names the park and jumps to its driving planner");
   const mapLinks = [...doc.querySelectorAll('a[href^="https://maps.apple.com/"]')];
   ok(mapLinks.length === 3 && mapLinks.every((link) => link.href === landing.href) && mapLinks.some((link) => link.textContent.includes(address)), "phone address link, Apple button and planner fallback all use the same named address");
