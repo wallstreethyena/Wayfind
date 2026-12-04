@@ -644,7 +644,7 @@ scripts/test-christmas-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	a
 scripts/test-christmas-temporal-modes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	44d8334b696cfaaed3a411235a2b3f447afbc2387ecbdba6382c7cd3759d21fe
 scripts/test-christmas-ticketmaster.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	35	0	0	1e2e375e82e90100ee9a3b3664020e0b21075b50628ffb92ba667e6d720ce80a
 scripts/test-christmas-tickets.mjs	0	RENDER	blocks-ci-and-deploy	1	-	392	0	0	d438b3b4a28c06be6832d65cc39fabe8d1c5026a0914176c28c65d0d3e36bb4f
-scripts/test-christmas-topic-pages.mjs	0	RENDER	blocks-ci-and-deploy	1	-	83	0	0	b0c685c1c9cac71fc4c620b8ee3041185c6ab3a26408506fa86dcd865b9ddc20
+scripts/test-christmas-topic-pages.mjs	0	RENDER	blocks-ci-and-deploy	1	-	84	0	0	513526b63e2ab555a2860be6ff0986aca4283b2c1074bccc8c6a2454bc8bb504
 scripts/test-christmas-tours.mjs	0	RENDER	blocks-ci-and-deploy	1	Revenue QA	71	0	0	eb5dffdd9a239a7589efca8a249e5f726009c2dda76ff354541590718f5d4b09
 scripts/test-christmas-twins.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	8eb3b54eeaf4fd2719768de3b755bfbaf58f62f5817d5a8a89f7abff74f95dc4
 scripts/test-christmas-unservable-photo.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	de04257d5b85d82cfe75b9ecefb2c0b79ee2fd1b0da8f4ff380aa6ac0af30e49
