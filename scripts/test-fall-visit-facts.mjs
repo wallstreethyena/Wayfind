@@ -74,6 +74,15 @@ ok(eventRestrictions({ visit_restrictions:['Not recommended under 13'] })[0] ===
 ok(eventImageIsVenue({ hero_image:'/api/photo?w=640&ref=places/real/photos/owned' }), 'Google ref photo is venue context despite parameter order');
 ok(eventImageIsVenue({ hero_image:'/api/photo?w=640&place=real' }), 'place photo parameter order cannot erase venue disclosure');
 ok(!eventImageIsVenue({ hero_image:'/licensed/event-2026.webp' }), 'event-specific licensed image remains event photography');
+const fair = withVerifiedFallVisitFacts({
+  event_id: 'sarasota-medieval-fair-2026', pairing: 'Pair with a sunset stop at Myakka River State Park on the drive back.',
+  start_time: '09:45:00', end_time: '17:30:00',
+});
+ok(/separate daytime visit/i.test(fair.pairing) && /closes at sunset/i.test(fair.pairing) && /North Gate closes at 5 p.m./.test(fair.pairing), 'the park outing respects both the weekend gate and park closing times');
+ok(/December 5 and 6/.test(fair.insider_tip) && /Tournament Field for the 11 a.m. Hunting Games/.test(fair.insider_tip) && /Chess Match Field for Act I of Human Combat Chess at noon/.test(fair.insider_tip), 'the dated morning program distinguishes Hunting Games from the noon chess match');
+ok(/1 p.m.,.*Tournament Field for full-contact jousting or stay at the Chess Match Field for the Tales of Tradition/.test(fair.insider_tip), 'the 1 p.m. joust and storytelling are alternatives on different fields');
+ok(/Free parking opens at 9 a.m./.test(fair.parking_tip) && fair.start_time === '09:45:00' && fair.end_time === '17:30:00', 'the lot opens before the fair and the event times stay intact');
+ok(fair.parking_links.some(({ url }) => url.includes('Weekend%205') && url.endsWith('.pdf')) && fair.parking_links.some(({ url }) => url.endsWith('myakka-river-state-park/hours-fees')), 'readers can open the dated show program and official park hours');
 const corrected = withVerifiedFallVisitFacts({ event_id: 'fat-beet-pumpkin-parlour-2026', start_date:'2026-09-27', schedule_note:'Closing date unpublished' });
 ok(status(corrected, new Date('2026-10-04T22:00:00Z')).label === 'Closed now', 'published registry itself fixes the observed Parlour failure');
 const { default: RailCard } = await loadComponent(path.join(ROOT,'app/components/RailCard.js'), ROOT);
