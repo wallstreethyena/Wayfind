@@ -35,6 +35,27 @@ function renderDirections(detail) {
   return new JSDOM(html).window.document;
 }
 
+// Safety Harbor's city calendar supplies both parade clocks and names the street without a numbered entrance.
+{
+  const id = "safety-harbor-holiday-parade-2026";
+  const source = "https://www.cityofsafetyharbor.com/Calendar.aspx?EID=22352";
+  const address = "Main Street, Safety Harbor, FL 34695";
+  const detail = christmasEventPageRow(null, id);
+  const schema = eventJsonLd(detail);
+  ok(detail.slug === id && detail.official_event_url === source && detail.source_url === source, "Safety Harbor keeps the existing canonical listing and city calendar");
+  ok(schema.startDate === "2026-12-05T10:00:00-05:00" && schema.endDate === "2026-12-05T11:30:00-05:00" && schema.offers.price === "0", "Safety Harbor publishes the free December 5 parade and city-confirmed Eastern times");
+  ok(schema.location.address.streetAddress === address && schema.location.geo.latitude === 27.9907837 && schema.location.geo.longitude === -82.7081287 && !detail.driving_destination,
+    "the parade keeps its original Main Street point without inventing a separate entrance");
+  const directions = [...renderDirections(detail).querySelectorAll('a[href^="https://maps.apple.com/"]')];
+  ok(directions.length === 3 && directions.every(a => new URL(a.href).searchParams.get("daddr") === address && new URL(a.href).searchParams.get("q") === "Main Street"), "address, map and preview all link to downtown Main Street");
+  ok(detail.parking_links.some(link => link.label.includes("Downtown Parking Map") && link.url === "https://www.cityofsafetyharbor.com/DocumentCenter/View/5754/Safety-Harbor-Downtown-Parking-Map"), "Safety Harbor links the municipal parking PDF");
+  const date = "2026-12-04";
+  const cards = christmasTopicCards(christmasBrowseListings([], date), "parades", date).filter(card => card.id === id);
+  const [listing] = christmasTopicRows(cards, date, new Map(), browseTicketFields);
+  ok(cards.length === 1 && listing.detailHref === "/florida-events/" + id && listing.ticketRow.when === "Sat, Dec 5 · 10 AM to 11:30 AM" && listing.ticketRow.price.text === "Free", "the statewide parade card matches the canonical time window and cost");
+  ok(/Santa closes the parade/.test(listing.hook) && !/unannounced|SHAMc/i.test(listing.schedule_note), "the card keeps Santa at the end and removes the outdated provisional clock");
+}
+
 // Gainesville's evening lights and kids' dance party must not supply parade clocks.
 {
   const id = "a-very-gnv-holiday-parade-2026";
