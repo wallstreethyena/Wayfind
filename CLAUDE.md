@@ -362,6 +362,13 @@ one production chunk was swept.
   buy button, any other seller (Ticketmaster, StubHub, …) is one small "Also on <seller>" link
   INSIDE that yellow button box, never its own big chip or pill. Locked in
   `scripts/test-christmas-ticketmaster.mjs`; any new card surface follows the same pattern.
+- **Holiday page standard (owner rule 2026-12-04, global)**: `/christmas-in-florida` is the
+  layout for every "<holiday> in Florida" ticket page (New Year's Eve, Halloween, Valentine's,
+  every future one). A holiday page changes its theme only (background, colors, its own art and
+  animation) and reuses the Christmas page's shared pieces: header, opening with Tickets /
+  Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
+  never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
+  `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 

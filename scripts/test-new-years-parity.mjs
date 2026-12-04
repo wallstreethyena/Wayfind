@@ -324,6 +324,6 @@ ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.
   "the fireworks respect reduced motion, stop in a hidden tab and run for at most five seconds");
 ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
 ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
-ok(/main\[data-nye-hub\] \.xm-card\{flex-direction:row;counter-increment:nye-rank;border:1\.5px solid #D9AE5F/.test(hub) && /\.xm-photo::before\{content:counter\(nye-rank\)/.test(hub) && /\.xm-actions>button\{min-height:46px;border:1\.5px solid #D9AE5F/.test(hub), "cards follow the reference: photo on the left with its rank, gold outlined pills and buttons on deep navy");
+ok(/main\[data-nye-hub\] \.xm-card\{border:1\.5px solid #D9AE5F/.test(hub) && !/main\[data-nye-hub\] \.xm-card\{[^}]*flex-direction/.test(hub) && !/nye-rank|\.xm-photo::before/.test(hub) && /\.xm-actions>button\{border:1\.5px solid #D9AE5F/.test(hub), "cards keep the Christmas page's layout (photo on top, no rank badge; owner 2026-12-04, locked by check-holiday-page-standard) in deep navy with gold outlines");
 
 console.log(`test-new-years-parity: OK (${n} assertions)`);
