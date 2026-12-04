@@ -58,12 +58,12 @@ if (g) {
   ok(!/anrdoezrs|cj\.dotomi|undercovertourist\.com/i.test(cta.href), "no partner host in the href");
   ok(cta.label === "Jollywood Nights tickets", `button names the venue (got "${cta && cta.label}")`);
 
-  // Mickey's party moved to Viator's exact party ticket (2026-11-13): the same
-  // guide CTA path routes it through the commerce redirect by product code.
+  // Mickey's party falls back to Undercover Tourist deal 38 (2026-12-04): the
+  // same guide CTA path routes it through the commerce redirect by deal id.
   const mv = guidePrimaryCta({ ...g, eventTicket: "mvmcp-2026", eventTicketPlace: "Very Merry Party" }, "2026-09-08");
   const mq = new URL("https://x" + ((mv && mv.href) || "/")).searchParams;
-  ok(mv && mv.monetized === true && mq.get("provider") === "viator" && mq.get("offer") === "3805P5" && mq.get("content") === "mvmcp-2026", `MVMCP guide CTA books Viator 3805P5 (got ${mv && mv.href})`);
-  ok(mv && !/viator\.com|pid=|mcid=/.test(mv.href), "no Viator host or partner id in the MVMCP href");
+  ok(mv && mv.monetized === true && mq.get("provider") === "undercover_tourist" && mq.get("offer") === "38" && mq.get("content") === "mvmcp-2026", `MVMCP guide CTA books Undercover Tourist deal 38 (got ${mv && mv.href})`);
+  ok(mv && !/anrdoezrs|cj\.dotomi|undercovertourist\.com/i.test(mv.href), "no partner host in the MVMCP href");
   ok(cta.label.length <= 44, "label fits the 390px button");
 
   // The fall roundup's remaining picks still hand off to real event pages.
