@@ -399,8 +399,8 @@ ok(typeof pageMod.VERIFIED_FLORIDA_CITY_COUNT === "number" && pageMod.VERIFIED_F
   "verified city and guide counts stay live registry numbers, and the index does not print handoff totals");
 ok(/Example/.test(visible) && /not a real business/i.test(visible) && /Sponsored placement/.test(visible),
   "one sample card is labeled Example and Sponsored placement, and is not a real business");
-ok(/data-photo-fallback="unavailable"/.test(idxHtml) && !/<img\b/i.test(idxHtml),
-  "the example card uses the shared no-photo tile and the index has no img");
+ok(!/data-photo-fallback=/.test(idxHtml) && !/Photo not available/i.test(idxHtml) && !/<img\b/i.test(idxHtml),
+  "the example card shows no empty photo box (no fallback tile) and the index has no img (owner rule, no blank photos; SEO crawl 2026-12-04)");
 ok(!/\b0[123]\b/.test(visible), "no zero padded step number");
 ok(pageMod.PARTNER_CHECKOUT == null && !/Pay now/i.test(visible) && !/stripe\.com|checkout\.stripe/i.test(idxHtml),
   "no payment provider is wired, so the index does not fake a Pay now button");
