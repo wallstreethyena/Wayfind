@@ -188,6 +188,7 @@ const EXEMPT = {
   "app/oauth/consent/page.js": { kind: "internal", why: "one-time OAuth approval screen for an authenticated account, not a destination to share" },
   "app/design/beach-review/page.js": { kind: "internal", why: "internal design review surface" },
   "app/v8/page.js": { kind: "internal", why: "internal rail preview" },
+  "app/one-move/page.js": { kind: "internal", why: "noindex flag-gated picker, not a destination to share. A pick links to its own place or event page, which carries Share" },
 };
 
 // ── 1. Every page is classified, exactly once ───────────────────────────────
