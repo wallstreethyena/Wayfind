@@ -26,7 +26,8 @@ import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
 import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
 import EndedEvent, { endedEventDescription } from "./EndedEvent.js";
-import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
+import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
+import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
@@ -327,6 +328,8 @@ export default async function CuratedEventPage({ params }) {
   // 2026-09-06: "does not have the address nor the website for the place".
   const site = eventWebsiteUrl(e) || null;
   const christmasTopic = siteTodayStr() <= "2027-01-06" ? christmasTopicForEvent(e) : null;
+  // Its region's Christmas page too (SEO audit 2026-12-04): hub, topic, region, event, all linked.
+  const christmasRegion = christmasTopic ? christmasRegionPageFor(christmasRegionFor({ city: e.city, lat: e.lat ?? e.latitude, lng: e.lng ?? e.longitude })) : null;
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
@@ -754,6 +757,7 @@ export default async function CuratedEventPage({ params }) {
       {christmasTopic ? (
         <p style={S.p} data-wf-christmas-topic={christmasTopic.slug}>
           <a style={S.link} href={christmasTopicPath(christmasTopic.slug)}>See every listing: {christmasTopic.h1} &rsaquo;</a>
+          {christmasRegion ? <>{" · "}<a style={S.link} href={christmasTopicPath(christmasRegion.slug)} data-wf-christmas-region={christmasRegion.slug}>{christmasRegion.h1} &rsaquo;</a></> : null}
           {" · "}
           <a style={S.link} href="/christmas-in-florida">Christmas events in Florida 2026 &rsaquo;</a>
         </p>

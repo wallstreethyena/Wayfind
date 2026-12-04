@@ -41,6 +41,7 @@ import { listPublishedGuides } from "../lib/communityGuides";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
+import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
 export const revalidate = 3600;
 // Never prerendered at build: the build-phase events read is a deliberate
@@ -66,6 +67,9 @@ export default async function sitemap() {
   // query variants, or infinite share-state. Durable events live at
   // /events/{city}/{window}. Durable places use their canonical /places/ path.
   const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
+  // 2026-12-04: the permanent This Weekend in Florida page. Its picks are
+  // recomputed daily (and rebuilt every Thursday), so its date is today's.
+  const floridaWeekend = [{ url: SITE_URL + FLORIDA_WEEKEND_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
   const guides = Object.keys(currentGuides(GUIDES)).map((slug) => {
     const updated = GUIDES[slug] && GUIDES[slug].updated;
     const row = { url: `${SITE_URL}/guides/${slug}` };
@@ -165,5 +169,5 @@ export default async function sitemap() {
   } catch {}
   // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug) }))];
-  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
 }
