@@ -143,7 +143,7 @@
     "file": "supabase/migrations/20261204230000_wf_event_alerts.sql",
     "sha256": "00c588bd18f62e4f51cf6b1e2feb9afe356abf92ddeb036d1dec8365850cd8cb",
     "decision_owner": "wallstreethyena",
-    "tracking": "Get alerts on every event page (owner 2026-12-04: \"Add alert buttons to popular events\", then made it the event page standard)",
+    "tracking": "#3145: Get alerts on every event page (owner 2026-12-04: \"Add alert buttons to popular events\", then made it the event page standard)",
     "reason": "Additive: two new tables, wf_event_alert_subscriptions (one row per address and event, consent words, unsubscribe token, last told snapshot) and wf_event_alert_sends (one row per alert email, unique per subscription and change). RLS on, no policies, anon and authenticated revoked, service_role only. Code fails safe until applied: the Get alerts button renders only when EVENT_ALERTS_ENABLED is 1, which is set after this file is applied. Apply the merged file's exact bytes, then record the receipt. Reverse: drop table wf_event_alert_sends; drop table wf_event_alert_subscriptions."
   }
 ]
