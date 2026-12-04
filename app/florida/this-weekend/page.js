@@ -16,6 +16,7 @@ import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import GuidePhoto from "../../components/GuidePhoto";
+import PhotoCreditLink from "../../components/PhotoCreditLink";
 import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "../../components/SoldOutStamp";
 import EventStayCards from "../../components/EventStayCards";
 import NewsletterSignup from "../../components/NewsletterSignup";
@@ -128,7 +129,7 @@ function PickCard({ pick, index }) {
         {pick.photo.credit ? (
           <p className="fw-credit" data-fw-photo-credit="">
             {pick.photo.creditHref
-              ? <a href={pick.photo.creditHref} target="_blank" rel="noopener nofollow">Photo: {pick.photo.credit}</a>
+              ? <PhotoCreditLink href={pick.photo.creditHref} rel="nofollow">Photo: {pick.photo.credit}</PhotoCreditLink>
               : <>Photo: {pick.photo.credit}</>}
           </p>
         ) : null}
