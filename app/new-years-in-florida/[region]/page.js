@@ -26,20 +26,23 @@ export function generateMetadata({ params }) {
   const year = siteTodayParts().y;
   const title = region.title.replace("2026", String(year));
   const description = year === 2026 ? region.description : "Find verified New Year’s Eve " + year + " events in " + region.label + ".";
-  const image = region.id === "sarasota-bradenton" && year === 2026
-    ? {
-        url: SITE_URL + "/og/sarasota-bradenton-new-years-eve-2026.jpg",
-        alt: "Happy New Year 2027 in Sarasota and Bradenton, with blue and orange neon reflected in the water.",
-        type: "image/jpeg",
-      }
-    : { url: SITE_URL + "/api/og?t=" + encodeURIComponent(title) };
+  const hasArtwork = region.id === "sarasota-bradenton" && year === 2026;
+  const imageUrl = SITE_URL + (hasArtwork
+    ? "/og/sarasota-bradenton-new-years-eve-2026.jpg"
+    : "/api/og?t=" + encodeURIComponent(title));
+  const imageAlt = hasArtwork
+    ? "Happy New Year 2027 in Sarasota and Bradenton, with blue and orange neon reflected in the water."
+    : undefined;
   return {
     title: title + " | Wayfind",
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
-    openGraph: { title, description, url, type: "website", siteName: "Wayfind", images: [{ ...image, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    openGraph: {
+      title, description, url, type: "website", siteName: "Wayfind",
+      images: [{ url: imageUrl, alt: imageAlt, width: 1200, height: 630, type: hasArtwork ? "image/jpeg" : undefined }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: imageUrl, alt: imageAlt }] },
   };
 }
 
