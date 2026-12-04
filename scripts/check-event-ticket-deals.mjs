@@ -80,7 +80,6 @@ for (const [eventId, raw] of entries) {
     // separately ticketed party.
     const REVIEWED_VIATOR_EVENTS = {
       "zootampa-christmas-wild-2026": { code: "28841P3", path: "/tours/Tampa/Christmas-in-the-Wild-at-Tampas-Lowry-Park-Zoo/d666-28841P3" },
-      "mvmcp-2026": { code: "3805P5", path: "/tours/Orlando/Mickeys-Very-Merry-Christmas-Party/d663-3805P5" },
     };
     const reviewed = REVIEWED_VIATOR_EVENTS[eventId];
     ok(!!reviewed && norm.offerId === reviewed.code && norm.product === "event-ticket",

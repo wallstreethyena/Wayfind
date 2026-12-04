@@ -100,8 +100,17 @@ for (const today of ["2026-11-20", "2026-12-02", "2026-12-11", "2026-12-18", "20
   }
 }
 ok(seenResale.size === 5, "positive controls cover all five published reviewed resale events across their active dates; Enchant fixtures remain covered by test-christmas-tickets");
-for (const provider of ["organizer", "ticketmaster", "viator", "undercover_tourist"]) {
+for (const provider of ["organizer", "ticketmaster", "undercover_tourist"]) {
   ok(providers.has(provider), "primary provider remains represented: " + provider);
 }
+// Mickey's party is no longer a Viator primary (2026-12-04 fallback to deal 38).
+// Research-only browse listings use zootampa-christmas-in-the-wild-2026, which
+// is not the registry id, so Viator does not appear in the browse set. Keep
+// the remaining Viator Christmas mapping, and the new MVMCP primary, under
+// the same resale-hold check so those partner buttons cannot silently vanish.
+ok(ticketAction({ id: "zootampa-christmas-wild-2026", is_free: false, ticket_status: "on_sale" }, deals, "2026-12-02")?.provider === "viator",
+  "the remaining Viator Christmas event ticket stays a Viator primary");
+ok(ticketAction({ id: "mvmcp-2026", is_free: false, ticket_status: "on_sale" }, deals, "2026-11-20")?.provider === "undercover_tourist",
+  "Mickey's party primary is Undercover Tourist");
 ok(pages > 100 && cards > 1000, "the absence check visited real paginated output");
 console.log(`test-christmas-resale-hold: OK (${checks} checks; ${pages} pages; ${cards} cards; ${seenResale.size} resale positive controls; primary providers ${[...providers].sort().join(", ")})`);

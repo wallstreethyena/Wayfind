@@ -156,7 +156,7 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   const zooTicket = ticketAction(base({ id: "zootampa-christmas-wild-2026" }));
   ok(zooTicket?.provider === "viator" && zooTicket.via === "Event tickets at Viator" && new URL(zooTicket.href, "https://www.gowayfind.com").searchParams.get("offer") === "28841P3", "the published ZooTampa card now sells the exact evening event, without adding a recommended tour or substituting daytime admission");
   const guide = CHRISTMAS_2026_GUIDES["florida-theme-park-christmas-2026"];
-  for (const [name, offer] of [["Mickey's Very Merry Christmas Party", "3805P5"], ["Disney Jollywood Nights", "39"], ["Holidays at Universal Orlando", "66"]]) {
+  for (const [name, offer] of [["Mickey's Very Merry Christmas Party", "38"], ["Disney Jollywood Nights", "39"], ["Holidays at Universal Orlando", "66"]]) {
     const pick = guide.picks.find((p) => p.name === name);
     const ticket = guidePickTicket(pick?.ticket);
     ok(ticket?.affiliate === true && new URL(ticket.href, "https://www.gowayfind.com").searchParams.get("offer") === offer, `${name}: the real guide pick carries the right ticket product`);
@@ -249,8 +249,12 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   ok(ticketPrice(base({ id: "so2", ticket_status: "on_sale", price_note: "$189" })).text !== "Sold out", "on sale: never Sold out");
   // ...and the hub card never carries a partner buy button for it (owner rule 2026-11-04).
   const mvRow = { event_id: "mvmcp-2026", slug: "mickeys-very-merry-christmas-party-2026", event_name: "Mickey's Very Merry Christmas Party", city: "Lake Buena Vista", state: "FL", start_date: "2026-11-08", end_date: "2026-12-22", select_nights: true };
-  ok(!!christmasEventCard(mvRow, { today: "2026-11-19" }).ticket, "control: an on sale party keeps its partner ticket");
-  ok(christmasEventCard({ ...mvRow, ticket_status: "sold_out" }, { today: "2026-11-19" }).ticket === null, "sold out: no partner ticket on the card");
+  // Undercover Tourist event tickets are gated on the wf_deals health row the
+  // Christmas route bulk-reads (fetchChristmasTicketDeals). An empty map is
+  // liveDeal: null and hides the button. Viator used to ignore liveDeal, so
+  // this control must pass the same deals map production loads.
+  ok(!!christmasEventCard(mvRow, { today: "2026-11-19", byDealId: allDeals }).ticket, "control: an on sale party keeps its partner ticket");
+  ok(christmasEventCard({ ...mvRow, ticket_status: "sold_out" }, { today: "2026-11-19", byDealId: allDeals }).ticket === null, "sold out: no partner ticket on the card");
   ok(ticketPrice(base({ id: "q2", price_note: "", price_kind: "paid", price_label: "Ticketed" })).text === "See price on the ticket page", "paid with no figure points to the ticket page, not a made up number");
   ok(ticketPrice(base({ id: "q3", price_kind: "free", is_free: true, price_label: "Free" })).text === "Free", "only data that says free shows Free");
 }
