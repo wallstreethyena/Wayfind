@@ -42,6 +42,10 @@ import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../..
 import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
 import NewsletterSignup from "../../../components/NewsletterSignup";
 import { regionForCity } from "../../../../lib/newsletter.js";
+import EventFaq from "../../../components/EventFaq.js";
+import SaveToCalendar from "../../../components/SaveToCalendar.js";
+import { buildEventFaq, eventFaqKind } from "../../../../lib/eventFaq.js";
+import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 
@@ -318,6 +322,11 @@ async function EventListPage({ params }) {
         <p style={{ margin: "20px 0 0", fontSize: 14 }}>
           <a href={`/things-to-do/${params.city}`} style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Best things to do in {city.name}, any weekend</a>
         </p>
+        {params.slug === "this-weekend" && (
+          <p style={{ margin: "4px 0 0", fontSize: 14 }}>
+            <a href="/florida/this-weekend" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>This weekend across Florida, city by city</a>
+          </p>
+        )}
         <NewsletterSignup source="events_list" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} style={{ padding: 0 }} />
         <div style={{ marginTop: 18, fontSize: 11.5, color: "#64748B" }}>Every listing is a real, validated event — no dead links, no past dates. Times can change; confirm before you go.</div>
       </div>
@@ -388,6 +397,22 @@ export default async function EventPage({ params }) {
   // start) publishes nothing rather than a broken Event.
   const jsonLd = providerEventJsonLd(e, { pageUrl: `${CANON}/events/${params.city}/${params.slug}` });
   const A = "#F97316";
+  // Event page standards (owner 2026-12-04): every event page gets Save to
+  // calendar and a FAQ built only from this event's verified fields
+  // (lib/eventCalendar.js, lib/eventFaq.js; locked by
+  // scripts/test-event-page-standards.mjs). A provider event has no researched
+  // items, so its FAQ is the facts above, asked the way people search them.
+  const pagePath = `/events/${params.city}/${params.slug}`;
+  const calendarFacts = cancelled ? null : reminderFactsFor({ ...e, slug: "provider-event" });
+  const faq = buildEventFaq({
+    name: e.name,
+    kind: eventFaqKind({ name: e.name, category: e.segment, subcategory: e.genre }),
+    when: e.date ? fmtDate(e.date, e.time) : null,
+    where: [where, streetLine && streetLine !== where ? streetLine : null].filter(Boolean).join(", ") || null,
+    cost: e.price || null,
+    ticketVia: e.ticketed && external ? (isTicketmasterFamily(e.url) ? "Ticketmaster" : (e.source || null)) : null,
+    status: cancelled ? (/postponed/i.test(e.status) ? "postponed" : "cancelled") : null,
+  });
   return (
     <div className="wf-event-experience"><EventExperienceStyles />
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
@@ -429,6 +454,7 @@ export default async function EventPage({ params }) {
           story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
+            {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
             {/* Get alerts (owner 2026-12-04, the event page standard). */}
             <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
           </>}
@@ -459,6 +485,7 @@ export default async function EventPage({ params }) {
           </details>
         )}
         {!cancelled && <EventPlan lat={e.lat} lng={e.lng} city={e.city} venue={e.venue} time={e.time} anchorName={e.venue || e.city || "Event venue"} awaitVenue={eventLocationTrust(e).trust === "provider" && !(e.venueAnchor && e.venueAnchor.source === "wayfind-inventory")} />}
+        <EventFaq items={faq} name={e.name} pageUrl={`${CANON}${pagePath}`} />
         <div style={{ marginTop: 16, fontSize: 11.5, color: "#64748B" }}>
           Listing from {e.source}. Times and availability can change — confirm on the {e.ticketed ? "ticket page" : "official site"} before you go.
         </div>
