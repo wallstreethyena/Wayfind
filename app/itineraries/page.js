@@ -28,6 +28,7 @@ export default async function ItinerariesPage() {
         <h1 style={{ fontSize: "clamp(26px, 6vw, 36px)", fontWeight: 800, margin: "0 0 8px" }}>Florida itineraries</h1>
         <div style={{ margin: "0 0 12px" }}><ShareButton url={pageShareUrl("/itineraries")} title="Wayfind" text="Found this on Wayfind" event="itineraries_hub_share" /></div>
         <p style={{ fontSize: 16, color: "#CBD5E1", lineHeight: 1.55, margin: "0 0 16px", maxWidth: 640 }}>A perfect day and this weekend, city by city. Every stop is a real place or event on Wayfind. Save one and change it however you like.</p>
+        <p style={{ margin: "0 0 8px" }}><Link href="/florida/weekend" style={{ color: "#FBBF24", fontWeight: 700, textDecoration: "none" }}>Weekend itineraries for Florida's biggest events ›</Link></p>
         <p style={{ margin: "0 0 22px" }}><Link href="/community" style={{ color: "#FBBF24", fontWeight: 700, textDecoration: "none" }}>See trips from the community ›</Link></p>
         <CommunityTripList items={items} base="/itineraries" empty="New itineraries are on the way. Check back soon." />
       </div>

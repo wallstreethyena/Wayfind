@@ -54,6 +54,7 @@ import EventSignIn from "../../components/EventSignIn.js";
 import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
+import { weekendForSeries, weekendPath } from "../../../lib/weekendItineraries.js";
 import { cachedEventPairings } from "../../../lib/eventPairingsCache";
 import { clockLabel } from "../../../lib/fallPool.js";
 import { eventSocialPosts } from "../../../lib/eventSocial.js";
@@ -700,6 +701,14 @@ export default async function CuratedEventPage({ params }) {
           {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
         </p>
       </>) : null}
+
+      {/* 2026-12-04: an event a weekend itinerary is built around links to it
+          (lib/weekendItineraries.js), and the itinerary links back here. */}
+      {weekendForSeries(e.event_series_id) ? (
+        <p style={S.p} data-wf-weekend-itinerary={weekendForSeries(e.event_series_id).slug}>
+          <a style={S.link} href={weekendPath(weekendForSeries(e.event_series_id).slug)}>Plan the whole weekend: {weekendForSeries(e.event_series_id).title} &rsaquo;</a>
+        </p>
+      ) : null}
 
       {seriesHubFor(e) ? (
         <p style={S.p}>
