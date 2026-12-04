@@ -132,6 +132,8 @@ function ChristmasTopicNav({ today }) {
       {/* 2026-11-27 (owner): the itinerary builder's door from the Christmas hub, first in the row. */}
       <li style={{ flex: "0 0 auto" }}><a href="/plan-my-day" data-plan-my-day-link="" style={TOPIC_LINK}>Plan my day</a></li>
       {links.map((l) => <li key={l.href} style={{ flex: "0 0 auto" }}><a href={l.href} style={TOPIC_LINK}>{l.label}</a></li>)}
+      {/* 2026-12-04 (owner): the Florida Holiday Lights Index, Wayfind's own citable light display data. */}
+      <li style={{ flex: "0 0 auto" }}><a href="/reports/florida-holiday-lights-index-2026" data-lights-index-link="" style={TOPIC_LINK}>Lights Index 2026</a></li>
     </ul>
   </nav>;
 }

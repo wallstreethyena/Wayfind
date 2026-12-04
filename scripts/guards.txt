@@ -2896,6 +2896,7 @@ node scripts/test-new-years-eve.mjs
 node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
+node scripts/test-lights-index.mjs
 node scripts/test-holiday-parade-programs.mjs
 node scripts/test-jollywood-ticket-status.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
