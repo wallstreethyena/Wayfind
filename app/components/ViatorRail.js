@@ -36,7 +36,7 @@ import { railFallbackHref, viatorRailFallback } from "../../lib/viatorRailFallba
 export default function ViatorRail({ title, items, theme, query, providerState, onLog, onOpenExternal, preserveOrder = false }) {
   if (!Array.isArray(items)) return null;
   if (!items.length) {
-    const choice = viatorRailFallback({ items, providerState: providerState || "zero_candidates" });
+    const choice = viatorRailFallback({ items, query, providerState: providerState || "zero_candidates" });
     const href = railFallbackHref({ partner: choice.partner, query, contentId: theme });
     if (!choice.partner || !href) return null;
     const railId = `viator-${String(theme || title || "experiences").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-fallback`;
