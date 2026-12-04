@@ -5,11 +5,11 @@ import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import { browseTicketFields } from "../../../lib/christmasTickets.js";
 import { christmasTopicData } from "../../../lib/christmasTopicData.js";
-import { guideHero } from "../../../lib/guideHero.js";
-import { guidePickPhoto } from "../../../lib/guidePickPhotos.js";
+import { christmasTopicHero } from "../../../lib/christmasTopicHeroes.js";
 import {
   CHRISTMAS_TOPIC_SLUGS, christmasTopicPage, christmasTopicPath, christmasTopicCards, christmasTopicRows,
   groupChristmasTopicCards, christmasTopicSchema, christmasTopicLinks, christmasTopicMap, christmasTopicLongDate,
+  christmasRegionLinks,
 } from "../../../lib/christmasTopicPages.js";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../../lib/floridaMap.js";
 
@@ -83,12 +83,6 @@ const CSS = `
 .xt-key-note{flex-basis:100%;text-align:center;font-size:12px;color:#7d8792}
 `;
 
-const TOPIC_HERO = {
-  parades: guideHero("florida-christmas-boat-parades-2026"),
-  "light-shows": guideHero("free-christmas-lights-florida-2026"),
-  "zoo-lights": guidePickPhoto("jacksonville-christmas-by-area-budget-2026", "ZOOLights at Jacksonville Zoo and Botanical Gardens"),
-  nutcracker: guidePickPhoto("florida-nutcracker-and-holiday-shows-2026", "The Nutcracker at Orlando Ballet"),
-};
 
 const label = (n, word) => (n === 1 ? word : word + "s");
 
@@ -141,10 +135,12 @@ export default async function ChristmasTopicPage({ params }) {
   if (!topic) return null;
   const { today, listings, dealsById } = await christmasTopicData();
   const cards = christmasTopicRows(christmasTopicCards(listings, topic.slug, today), today, dealsById, browseTicketFields);
-  const groups = groupChristmasTopicCards(cards, today);
+  const groups = groupChristmasTopicCards(cards, today, { groupBy: topic.groupBy || "region" });
+  const isRegion = topic.kind === "region";
   const map = topic.map ? christmasTopicMap(cards, today) : null;
   const schema = christmasTopicSchema(topic, groups, SITE_URL);
   const others = christmasTopicLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
+  const regions = christmasRegionLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
   const shareUrl = SITE_URL + christmasTopicPath(topic.slug);
   const share = <ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} />;
   const leading = <>
@@ -152,7 +148,7 @@ export default async function ChristmasTopicPage({ params }) {
     <CommerceClickBeacon surface="christmas_topic_page" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </>;
-  return <SeasonalEditorialPage title={topic.h1} summary={topic.intro} image={TOPIC_HERO[topic.slug]} region="Florida"
+  return <SeasonalEditorialPage title={topic.h1} summary={topic.intro} image={christmasTopicHero(topic.slug)} region={isRegion ? topic.region : "Florida"}
     facts={{ when: "Christmas season 2026", cost: "Varies by event" }}
     backHref="/christmas-in-florida" backLabel="Christmas in Florida" actions={share}
     jumpHref={cards.length ? "#christmas-topic-listings" : null} jumpLabel="Browse listings"
@@ -160,10 +156,13 @@ export default async function ChristmasTopicPage({ params }) {
     leading={leading} wideContent={false}>
     <div id="christmas-topic-listings" className="xt" data-christmas-topic={topic.slug}>
       {cards.length ? <>
-        {map ? <p className="xt-count" data-topic-stats>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.{map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
-          : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {groups.length === 1 ? "region" : "regions"}, soonest first in each region.</p>}
+        {map ? <p className="xt-count" data-topic-stats>{topic.slug === "boat-parades"
+            ? <>{map.total} {label(map.total, "boat parade")} in {map.cities} Florida {map.cities === 1 ? "town" : "towns"}.</>
+            : <>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.</>}
+            {map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
+          : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {isRegion ? (groups.length === 1 ? "town" : "towns") : (groups.length === 1 ? "region" : "regions")}, soonest first in each {isRegion ? "town" : "region"}.</p>}
         <TopicMap map={map} label={topic.label} />
-        {groups.length > 1 ? <ul className="xt-jump" aria-label="Jump to a region">
+        {groups.length > 1 ? <ul className="xt-jump" aria-label={isRegion ? "Jump to a town" : "Jump to a region"}>
           {groups.map((g) => <li key={g.id}><a href={"#" + g.id}>{g.region} ({g.cards.length})</a></li>)}
         </ul> : null}
         {groups.map((g) => <section key={g.id} id={g.id} className="xt-region" aria-label={topic.label + " in " + g.region}>
@@ -178,6 +177,12 @@ export default async function ChristmasTopicPage({ params }) {
           {others.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
         </ul>
       </section>
+      {regions.length ? <section className="xt-more" aria-label="Christmas events by region">
+        <h2>Christmas events by region</h2>
+        <ul>
+          {regions.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </section> : null}
       <section className="xt-faq" aria-label="Questions">
         <h2>Good to know</h2>
         {topic.faq.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}

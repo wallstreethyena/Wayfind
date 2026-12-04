@@ -21,7 +21,7 @@ import CreatorVideoAction from "../components/CreatorVideoAction";
 import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
-import { christmasTopicLinks } from "../../lib/christmasTopicPages.js";
+import { christmasTopicLinks, christmasRegionLinks } from "../../lib/christmasTopicPages.js";
 import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
@@ -125,6 +125,7 @@ const TOPIC_NAV = { display: "flex", flexWrap: "nowrap", overflowX: "auto", over
 const TOPIC_LINK = { display: "inline-block", whiteSpace: "nowrap", padding: "8px 13px", border: "1px solid #3a2b2c", borderRadius: 999, background: "#1b1415", color: "#efd0a6", fontSize: 14, fontWeight: 700, textDecoration: "none" };
 function ChristmasTopicNav({ today }) {
   const links = christmasTopicLinks(today);
+  const regions = christmasRegionLinks(today);
   if (!links.length) return null;
   return <nav aria-label="Christmas events in Florida by type" data-christmas-topic-nav style={TOPIC_WRAP}>
     <h2 style={TOPIC_HEAD}>Christmas guides</h2>
@@ -133,6 +134,13 @@ function ChristmasTopicNav({ today }) {
       <li style={{ flex: "0 0 auto" }}><a href="/plan-my-day" data-plan-my-day-link="" style={TOPIC_LINK}>Plan my day</a></li>
       {links.map((l) => <li key={l.href} style={{ flex: "0 0 auto" }}><a href={l.href} style={TOPIC_LINK}>{l.label}</a></li>)}
     </ul>
+    {regions.length ? <>
+      {/* Region pages (SEO audit 2026-12-04): the hub links every region page, each links back. */}
+      <h2 style={{ ...TOPIC_HEAD, margin: "16px 0 10px" }}>Christmas events by region</h2>
+      <ul style={TOPIC_NAV} data-christmas-region-nav>
+        {regions.map((l) => <li key={l.href} style={{ flex: "0 0 auto" }}><a href={l.href} style={TOPIC_LINK}>{l.label.replace(/^Christmas Events in /, "").replace(/ 2026$/, "")}</a></li>)}
+      </ul>
+    </> : null}
   </nav>;
 }
 

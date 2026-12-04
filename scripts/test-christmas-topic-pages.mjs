@@ -9,7 +9,9 @@ import { browseTicketFields, CHRISTMAS_TICKETS_TITLE } from "../lib/christmasTic
 import {
   CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicCards, christmasTopicRows, groupChristmasTopicCards,
   christmasTopicSchema, christmasTopicForEvent, christmasTopicLinks, christmasTopicPath, christmasTopicMap, christmasTopicLongDate,
+  christmasRegionLinks,
 } from "../lib/christmasTopicPages.js";
+import { christmasTopicHero } from "../lib/christmasTopicHeroes.js";
 import { floridaMapPoint, FLORIDA_MAP_PATH } from "../lib/floridaMap.js";
 import { retiredChristmasEventTarget, christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
@@ -79,20 +81,52 @@ const hub = readFileSync(new URL("../app/christmas-in-florida/page.js", import.m
 const hubTitle = (/const title = "([^"]+)";/.exec(hub) || [])[1] || "";
 ok(hubTitle.length <= 65 && hubTitle === "Christmas in Florida 2026: Events, Lights & Things to Do", "hub search title carries the buying searches and fits (static): " + hubTitle);
 ok(/<ChristmasTopicNav[\s/>]/.test(hub), "hub renders the topic links in server HTML (static)");
-ok(christmasTopicLinks(today).length === 4 && christmasTopicLinks("2027-02-01").length === 0, "topic links retire after the season");
+const topicCount = CHRISTMAS_TOPIC_SLUGS.filter((k) => CHRISTMAS_TOPIC_PAGES[k].kind !== "region").length;
+const regionCount = CHRISTMAS_TOPIC_SLUGS.filter((k) => CHRISTMAS_TOPIC_PAGES[k].kind === "region").length;
+ok(topicCount === 13 && regionCount === 10, `13 topic pages and 10 region pages (${topicCount}, ${regionCount})`);
+ok(christmasTopicLinks(today).length === topicCount && christmasTopicLinks("2027-02-01").length === 0, "topic links retire after the season");
+ok(christmasRegionLinks(today).length === regionCount && christmasRegionLinks("2027-02-01").length === 0, "region links retire after the season");
+ok(christmasRegionLinks(today)[0].href === "/christmas-in-florida/panhandle", "region links run north to south");
+ok(/<ChristmasTopicNav[\s/>]/.test(hub) && /christmasRegionLinks\(today\)/.test(hub), "hub links every region page (static)");
 
 // 5. Which overview an event page links to.
 const T = (o) => (christmasTopicForEvent(o) || {}).slug || null;
 ok(T({ event_name: "Ocala Christmas Parade", category: "holiday", subcategory: "christmas-parade" }) === "parades", "christmas parade -> parades");
-ok(T({ event_name: "DeLand Christmas Boat Parade" }) === "parades", "boat parade -> parades");
+ok(T({ event_name: "DeLand Christmas Boat Parade" }) === "boat-parades", "boat parade -> boat-parades (most specific page)");
+ok(T({ event_name: "Light Up Winter Garden", category: "holiday" }) === "light-up-nights", "light up -> light-up-nights");
+ok(T({ event_name: "Polar Express Train Ride", category: "holiday" }) === "christmas-trains", "polar express -> christmas-trains");
 ok(T({ event_name: "The Nutcracker", venue: "Straz Center" }) === "nutcracker", "ballet -> nutcracker");
 ok(T({ event_name: "ZOOLights at Jacksonville Zoo and Gardens", category: "holiday" }) === "zoo-lights", "zoo lights -> zoo-lights");
 ok(T({ event_name: "Magic of Lights Daytona", category: "holiday" }) === "light-shows", "light show -> light-shows");
 ok(T({ event_name: "St. Patrick's Day Parade", category: "festival" }) === null, "negative: a spring parade links nowhere");
-ok(T({ event_name: "Coral Gables Christmas Tree Lighting", category: "holiday" }) === null, "negative: a tree lighting is not a light show");
+ok(T({ event_name: "Coral Gables Christmas Tree Lighting", category: "holiday" }) === "tree-lightings", "a tree lighting -> tree-lightings, never light shows");
 ok(T({ event_name: "Glow Run 5K", category: "sports" }) === null, "negative: a glow run is not Christmas");
 const eventPage = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/christmasTopicPath\(christmasTopic\.slug\)/.test(eventPage), "event page links its overview (static)");
+
+// 5a. Trend and region pages (SEO audit 2026-12-04): real, distinct listings.
+{
+  const tree = christmasTopicCards(listings, "tree-lightings", today);
+  ok(tree.length >= 20 && tree.every((c) => (c.browse_categories || []).includes("tree-lighting")), "tree-lightings: only tree lightings (" + tree.length + ")");
+  const boats = christmasTopicCards(listings, "boat-parades", today);
+  ok(boats.length >= 20 && boats.every((c) => (c.browse_categories || []).includes("boat-parade")), "boat-parades: only boat parades (" + boats.length + ")");
+  const lightUp = christmasTopicCards(listings, "light-up-nights", today);
+  ok(lightUp.length >= 5 && lightUp.every((c) => /\blights? up\b/i.test([c.name, c.title, c.venue].join(" "))), "light-up-nights: only Light Up nights");
+  const free = christmasTopicCards(listings, "free", today);
+  ok(free.length >= 20 && free.every((c) => c.price_kind === "free"), "free: only free listings");
+  const tampa = christmasTopicCards(listings, "tampa-bay", today);
+  ok(tampa.length >= 20 && tampa.every((c) => c.region === "Tampa Bay"), "tampa-bay: only Tampa Bay listings");
+  const towns = groupChristmasTopicCards(tampa, today, { groupBy: "city" });
+  ok(towns.length > 1 && towns.every((g) => g.cards.every((c) => (String(c.city || "").trim() || "More towns") === g.region)), "region pages group by town");
+  // Every region page lists a different set: no city-swapped twins.
+  const sets = CHRISTMAS_TOPIC_SLUGS.filter((k) => CHRISTMAS_TOPIC_PAGES[k].kind === "region").map((k) => christmasTopicCards(listings, k, today).map((c) => c.id).sort().join("|"));
+  ok(new Set(sets).size === sets.length && sets.every((x) => x.length), "region pages: each lists its own listings");
+  ok(!listings.some((c) => ["South Florida", "Palm Beaches", "Treasure Coast", "Northeast Florida"].includes(c.region)), "stray region names fold into the canonical regions");
+  for (const slug of CHRISTMAS_TOPIC_SLUGS) {
+    const hero = christmasTopicHero(slug);
+    ok(hero && hero.src && hero.alt && hero.credit && hero.license, `${slug}: has a credited, licensed hero photo`);
+  }
+}
 
 // 5b. Parades map: computed from the same rows, real coordinates only.
 {
@@ -164,7 +198,7 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
     }
     const meta = mod.generateMetadata({ params: { topic: "parades" } });
     ok(meta.alternates.canonical === "https://www.gowayfind.com/christmas-in-florida/parades" || /\/christmas-in-florida\/parades$/.test(meta.alternates.canonical), "canonical is the topic URL");
-    ok(mod.generateStaticParams().length === 4 && mod.dynamicParams === false, "four static topics, unknown topics 404");
+    ok(mod.generateStaticParams().length === CHRISTMAS_TOPIC_SLUGS.length && mod.dynamicParams === false, "every topic and region page is static, unknown topics 404");
     const endedMod = await loadComponent(root + "app/florida-events/[slug]/EndedEvent.js", root);
     const endedHtml = renderToStaticMarkup(endedMod.default({ e: { slug: "ocala-christmas-parade-2025", event_name: "Ocala Christmas Parade", year: "2025", start_date: "2025-12-13", end_date: "2025-12-13", city: "Ocala", category: "holiday", official_event_url: "https://www.ocalafl.gov/" }, upcoming: [{ slug: "light-up-ocala-2026", event_name: "Light Up Ocala", year: "2026", start_date: "2026-11-21", venue: "Downtown" }] }));
     ok(/This event has ended/.test(endedHtml) && /\/christmas-in-florida\/parades/.test(endedHtml) && /light-up-ocala-2026/.test(endedHtml), "ended page says so, links its overview and what is on next");
