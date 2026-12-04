@@ -64,7 +64,7 @@
     "picomatch": "file:vendor/rollup-glob-filter"
   },
   "overrides": {
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.0",
     "glob": "14.0.6",
     "postcss": "8.5.23",
     "terser": "5.51.4",
