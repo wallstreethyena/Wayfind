@@ -789,9 +789,9 @@ scripts/test-events-tours.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	28	1	0	90c28
 scripts/test-evergreen-eligibility.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	46c5b019feb8fcd67f5326a315af407641bb87ee5fd98b07d5f2e1a83279c9d1
 scripts/test-evergreen-photo-only.mjs	0	RENDER	blocks-ci-and-deploy	1	-	21	0	0	144780a0a0276830292091814cb7a1b656dd0ccdadf32306fe674fdbfe698319
 scripts/test-experience-card-chips.mjs	0	RENDER	blocks-ci-and-deploy	1	-	25	0	0	3bbec7ac642b3775aa9707c423474ee18fa9fe9a880f588c85185bff2cbae340
-scripts/test-experience-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	5f3816d838e1b558b27c6616c396c7ddf4ec287026627d64c06803869ffe8921
+scripts/test-experience-catalog.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	f82c2941c534a169ef2d392248880a119be0e35465e03ce31fd8770689431ad9
 scripts/test-experience-concepts.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	cfe3ed0b1e3c155a57500585eb00c43578acc140aa11f5fc2ccda08f28eafd32
-scripts/test-experience-discovery-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	387ac6d616bd618544b08668e1f09399be7dfcb2e8ea248488ce15ef874c4cb1
+scripts/test-experience-discovery-search.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	38bbab24300c7048c0681116f1cde88b215135d6ace67f36bdb9085e8bcd11f0
 scripts/test-experience-now-rank.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	1	4	086b1db7a616819d6b48df2bcf2779333476cc0d1efd697c65d08c4a47c5be2c
 scripts/test-experiences-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	9404d4ad796ef12323e8b5aae88e99115d41b9676c3206f04d815ce94ac64a51
 scripts/test-experiences-v3.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	56ea41c4fdd3442c7d816a5d9186a2c1eb5ced5a182ca16d264c5baf585cf0a8
