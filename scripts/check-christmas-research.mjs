@@ -16,6 +16,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHRISTMAS_RESEARCH_ROWS as RAW } from "../lib/christmasResearch.js";
+import { TOWN_PROFILES } from "../lib/cultureNotes.js";
 import { selbyOutingCopy } from "../lib/selbyOutingCopy.js";
 import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
@@ -44,6 +45,26 @@ const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
 
+{
+  const slug = "christmas-in-cortez-2026";
+  const { line, event } = TOWN_PROFILES.cortez.todo;
+  ok(line.includes("schoolhouse is temporarily closed") && event.href === "/florida-events/" + slug
+    && event.endsAt === "2026-12-12T15:00:00-05:00" && event.story.includes("2 to 4 p.m. on the schoolhouse front porch")
+    && event.story.includes("FISH Parking, Cortez, FL"), "Cortez: closure is permanent copy; the dated tip keeps the festival cutoff and exact link");
+  const row = { event_id: slug, slug, start_time: "12:00:00", end_time: "15:00:00",
+    venue: "Florida Maritime Museum grounds", lat: 27.46775, lng: -82.68078 };
+  const detail = christmasEventPageRow(row, slug);
+  ok(detail.event_id === slug && detail.start_time === row.start_time && detail.end_time === row.end_time &&
+    detail.venue === row.venue && detail.lat === row.lat && detail.lng === row.lng && !christmasEventPageRow(null, slug),
+  "Cortez: only the existing noon–3 festival row renders, at the museum grounds");
+  ok(detail.why_go.includes("Santa inside the Cortez Cultural Center") && detail.why_go.includes("11655 Cortez Road West")
+    && /2 to 4 p.m. on the schoolhouse front porch/.test(detail.insider_tip) && detail.insider_tip.includes("interior stays closed"),
+  "Cortez: Santa, porch music and the closed schoolhouse have distinct visitor details");
+  ok(detail.parking_tip.includes("no event parking at the museum") && detail.parking_tip.includes("overflow parking")
+    && new URL(appleDirectionsUrl(detail)).searchParams.get("daddr") === "FISH Parking, Cortez, FL"
+    && detail.driving_destination.lat === 27.4670822 && detail.driving_destination.lng === -82.6783617,
+  "Cortez: driving actions use the organizer’s preserve lot instead of the museum point");
+}
 const selbyPicks = [
   { id: "ChIJbUvbfQBBw4gRI9UHNWn6MK0", name: "Michelle’s Brown Bag Cafe", distMi: 0.2 },
   { id: "ChIJy6vf9_dBw4gRGg1sXR5UTGU", name: "Project Coffee", distMi: 0.3 },

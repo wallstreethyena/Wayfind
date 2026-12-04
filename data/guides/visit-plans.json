@@ -1203,6 +1203,13 @@
         "why": "A short stop that explains the town behind the beach and gives you a usable Pine Avenue destination.",
         "tip": "Check museum opening before building it into a morning plan.",
         "source": "https://www.amihs.org/visit-us"
+      },
+      {
+        "name": "Anna Maria Vintage Flea Market at Roser Church",
+        "address": "512 Pine Avenue, Anna Maria, FL 34216",
+        "why": "The vintage flea market from the old IGA at Ginny’s & Jane E’s has returned behind the Roser Church sanctuary. Browse the stalls for vintage art, garden furniture and jewelry while you’re on Pine Avenue.",
+        "tip": "Go between 8 a.m. and 4 p.m. Eastern on December 12, 2026, or on January 1, January 16, February 13, March 20 or April 10, 2027. For parking, Roser lists the Fellowship Hall lot and the Thrift Shop lot across the road.",
+        "source": "https://roserchurch.com/anna-maria-vintage-flea-market/"
       }
     ],
     "nearby": [
@@ -1212,6 +1219,14 @@
         "why": "A separate island beach with parking and facilities for a longer beach day or a group with children.",
         "tip": "Use the county beach page for conditions and start here if the family needs predictable facilities.",
         "source": "https://www.mymanatee.org/connect/locations/location-details/coquina-beach"
+      },
+      {
+        "name": "Ginny’s & Jane E’s Café",
+        "address": "9807 Gulf Drive, Anna Maria, FL 34216",
+        "placeId": "ChIJn0KrIeAPw4gRlpZ2tMr1iQw",
+        "why": "Pair the Pine Avenue market with breakfast at the café in the old IGA on Gulf Drive. If you want something to take along, look for a cinnamon bun in the bakery case.",
+        "tip": "If you’re planning breakfast on New Year’s Day, check the café’s holiday hours before heading over.",
+        "source": "https://www.ginnysandjanees.com/"
       }
     ],
     "sources": [
