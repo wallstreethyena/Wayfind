@@ -120,7 +120,7 @@ scripts/check-cuisine-never-queried.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	9
 scripts/check-cuisine-sheet.mjs	0	CALL	blocks-ci-and-deploy	1	-	70	1	1	9496b61189982bec9ec157c0abb9361d858b1f61167d85c0bce090bf7fdff66c
 scripts/check-cuisine-shortlist.mjs	0	RENDER	blocks-ci-and-deploy	1	-	36	0	0	8d00114ea211c97ae232e157a3dc25a1dbe421872b5901d55c6b815d8770b915
 scripts/check-cuisine-sql-in-sync.mjs	0	CALL	blocks-ci-and-deploy	1	-	5	0	0	6bb978e558175a259c153d3de029cac1433831fef24051c728d486be43f7fe50
-scripts/check-curated-events-read.mjs	0	CALL	blocks-ci-and-deploy	1	-	122	0	0	30a7306691730a19b937be5df1198bccbe6c47af632c3e8e3fc078ef1b59fbea
+scripts/check-curated-events-read.mjs	0	CALL	blocks-ci-and-deploy	1	-	137	0	0	28afd959f826187f758104916da26b0499dd18b7b1b371582c2b5c02ed8d211a
 scripts/check-curated-events-surface.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	013721e9e52fa6fa0d0ce6026c78100622a17e8eb6eb5a13dee27ddb3def8369
 scripts/check-curated-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	71	0	0	116c5fd9161bc6a6e835bf235262f4c66cf4e33e70cc16df738774a121d2232a
 scripts/check-curated-library-fallback.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	9853a598fe599efafd8308324dc89d2e8085e38e5d139b13ac655c1b4a46595d
@@ -812,7 +812,7 @@ scripts/test-fall-gap-fill-2026-10-06.mjs	0	CALL	blocks-ci-and-deploy	1	-	63	0	0
 scripts/test-fall-intent-rails.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	0	1	0	cdfa40b616335324937e0932f8e41abc2366a0be023794557d707cdd957ea058
 scripts/test-fall-offering-retirement.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	0b8e33ee35a6a1c2e6aa68dcee65308f82afe0619033ae339e1b04e11957d00f
 scripts/test-fall-tampa-picks-2026-10-08.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	c30382a3f48485bbecc14ee6977f7fa4c77ebce3e8187904b56a7a4b542325e2
-scripts/test-fall-visit-facts.mjs	0	RENDER	blocks-ci-and-deploy	1	-	66	0	0	0c5544f8a984abbc451a7204aa659a85349cdcce288ccaf7efdc3d1d4edda8e5
+scripts/test-fall-visit-facts.mjs	0	RENDER	blocks-ci-and-deploy	1	-	74	0	0	2744feafd0a21d0208bd5b7b0d8b9eef657d1ae3dc6fb5ab897ca36ea226ca8b
 scripts/test-family-day-data.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	d826b0f6a28abf9d7584d8af579e20cad9c3679004c3656c6ad60479506da13c
 scripts/test-family-day-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	04a6b4fb5f08c40bf26ae1f4e401511fac8f4c704f06cfdce86b11a8debfdacf
 scripts/test-family-day-presentation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	9a3ed23896fad214f174a2a079acd33d8d01e6ea59c4125889607b755d78daa0

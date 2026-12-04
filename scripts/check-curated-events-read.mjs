@@ -23,6 +23,7 @@ import {
   CuratedEventsUnavailableError,
   fetchCuratedEvents,
   fetchCuratedEventBySlug,
+  eventJsonLd,
   floridaEventsHubPageModel,
   FLORIDA_EVENTS_HUB_EMPTY_COPY,
   buildRail,
@@ -433,6 +434,49 @@ ok("a successful pool ships rails and a non-zero ItemList", () => {
   assert.equal(model.empty, false);
   assert.ok(model.numberOfItems >= 3, "eligible count " + model.numberOfItems);
   assert.ok(model.rails.some((r) => r.key === "spooky-season"), model.rails.map((r) => r.key).join(","));
+});
+await okAsync("dated hub copy reaches both statewide placements and the linked adult detail", async () => {
+  const adult = "gasparilla-pirate-fest-2027";
+  const child = "childrens-gasparilla-2027";
+  const season = "crystal-river-manatee-season-2026";
+  const iconTags = ["florida-icon", "only-in-florida"];
+  const rows = [
+    { id: adult, day: "2027-01-30", tags: iconTags },
+    { id: child, day: "2027-01-23", audience: ["families"] },
+    { id: season, day: "2026-11-15", end: "2027-03-31", audience: ["families"] },
+    { id: "weekend-one", day: "2026-12-05", tags: iconTags, audience: ["families"] },
+    { id: "weekend-two", day: "2026-12-06", tags: iconTags, audience: ["families"] },
+  ].map(({ id, day, end, tags = [], audience = [] }) => ev({
+    event_id: id, event_series_id: id, slug: id, state: "FL", start_date: day, end_date: end || day,
+    tags, audience, is_free: id === adult, card_hook: "original hook", wayfind_verdict: "original verdict",
+  }));
+  const railKeys = ["florida-icons", "only-in-florida", "this-weekend", "bring-the-kids"];
+  const model = floridaEventsHubPageModel({ ok: true, rows }, { now: new Date("2026-12-04T12:00:00-05:00"), railKeys });
+  const appearances = id => model.rails.flatMap(rail => rail.cards.filter(card => card.event_id === id).map(card => [rail.key, card]));
+  const paradeCards = appearances(adult);
+  assert.deepEqual(paradeCards.map(([key]) => key), ["florida-icons", "only-in-florida"]);
+  for (const [, card] of paradeCards) {
+    assert.match(card.card_hook, /free Parade of Pirates on Bayshore Boulevard.*2 to 6 p.m. Eastern.*Saturday, Jan\. 30, 2027/);
+    assert.match(card.wayfind_verdict, /ship docks.*1 p.m., before the parade/);
+    assert.equal(card.is_free, true);
+  }
+  const seasonCards = appearances(season);
+  assert.deepEqual(seasonCards.map(([key]) => key), ["this-weekend", "bring-the-kids"]);
+  for (const [, card] of seasonCards) {
+    assert.notEqual(card.card_hook, "original hook");
+    assert.notEqual(card.wayfind_verdict, "original verdict");
+  }
+  const [, childCard] = appearances(child)[0];
+  assert.equal(childCard.card_hook, "original hook");
+  assert.equal(childCard.wayfind_verdict, "original verdict");
+  const detailRow = { ...rows[0], editorial_summary: "An escort flotilla follows the pirate ship into Tampa Bay." };
+  const detail = await fetchCuratedEventBySlug(adult, { db: mockEventsDb({ slugRow: detailRow }) });
+  assert.equal(detail.card_hook, paradeCards[0][1].card_hook);
+  assert.equal(detail.wayfind_verdict, paradeCards[0][1].wayfind_verdict);
+  assert.equal(detail.editorial_summary, detailRow.editorial_summary);
+  assert.equal(eventJsonLd(detail).description, detailRow.editorial_summary);
+  assert.equal(eventJsonLd(detail).startDate, "2027-01-30");
+  assert.equal(rows[0].card_hook, "original hook");
 });
 ok("an SSG skip is not a healthy empty — no empty copy, no ItemList:0", () => {
   const model = floridaEventsHubPageModel({ ok: true, rows: [] }, { now: NOW, railKeys: RAIL_KEYS, ssg: true });

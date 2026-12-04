@@ -8,6 +8,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { loadComponent } from './lib/jsxLoad.mjs';
 import { eventImageIsVenue } from '../lib/fallEventImage.js';
 import { withVerifiedFallVisitFacts } from '../lib/fallVisitFacts2026.js';
+import { eventOverviewCopy } from '../lib/eventOverviewCopy.js';
+import { eventJsonLd } from '../lib/curatedEvents.js';
+import { appleDirectionsUrl } from '../lib/placeWhere.js';
 import { fallEventLive, fallScheduleChip } from '../lib/fallPool.js';
 const ROOT = process.cwd();
 let checks = 0;
@@ -85,6 +88,37 @@ ok(/Free parking opens at 9 a.m./.test(fair.parking_tip) && fair.start_time === 
 ok(fair.parking_links.some(({ url }) => url.includes('Weekend%205') && url.endsWith('.pdf')) && fair.parking_links.some(({ url }) => url.endsWith('myakka-river-state-park/hours-fees')), 'readers can open the dated show program and official park hours');
 const corrected = withVerifiedFallVisitFacts({ event_id: 'fat-beet-pumpkin-parlour-2026', start_date:'2026-09-27', schedule_note:'Closing date unpublished' });
 ok(status(corrected, new Date('2026-10-04T22:00:00Z')).label === 'Closed now', 'published registry itself fixes the observed Parlour failure');
+// Read the same old season/festival field values still stored in the event catalog.
+const springsPhoto = { place_id: 'ChIJjZq3rbFB6IgRb6e1zyAKbg4', hero_image: '/events/refuge-photo.webp' };
+const springs = withVerifiedFallVisitFacts({
+  event_id: 'crystal-river-manatee-season-2026', slug: 'crystal-river-manatee-season-opens-2026',
+  event_name: 'Manatee Season Opens at Crystal River', event_status: 'scheduled', city: 'Crystal River', state: 'FL',
+  start_date: '2026-11-15', end_date: '2027-03-31', start_time: '09:00:00', end_time: '16:00:00',
+  address: '123 NW US-19', lat: 28.8907731, lng: -82.5855421, ...springsPhoto,
+});
+ok(springs.place_id === springsPhoto.place_id && springs.hero_image === springsPhoto.hero_image, 'ticket-center directions preserve the licensed photo and place identity');
+const drive = new URL(appleDirectionsUrl(springs)).searchParams;
+const walk = new URL(springs.parking_links.find(({label}) => label.startsWith('Walking directions')).url).searchParams;
+ok(drive.get('daddr') === '917 Three Sisters Springs Trail, Crystal River, FL 34429' && drive.get('dirflg') === 'd'
+  && walk.get('daddr') === '601 Three Sisters Springs Trail, Crystal River, FL 34429' && walk.get('dirflg') === 'w', 'drive and walk directions use their separate full addresses');
+const springsSchema = eventJsonLd(springs);
+ok(springsSchema.location.geo.latitude === 28.890796844784 && springsSchema.location.geo.longitude === -82.586001455784
+  && /tickets and trolley/.test(springsSchema.location.name) && springsSchema.location.address.streetAddress === springs.address, 'schema and route-preview coordinates identify the City ticket center');
+ok(springs.insider_tip.includes('no general public parking') && springs.insider_tip.includes('six accessible spaces'), 'front gate parking is restricted to the six permit spaces');
+ok(JSON.stringify(facts.eventSessionsOnDay(springs,'2026-12-24')) === '[["08:30:00","16:30:00"]]'
+  && facts.eventSessionsOnDay(springs,'2026-12-25').length === 0
+  && eventRestrictions(springs).some(rule => /3:30 p.m.*December 25, 2026/.test(rule)), 'boardwalk normal hours, last entry and published Christmas closure are consistent');
+const publicStory = eventOverviewCopy(springs, 'Manatees appear on a guaranteed migration date.');
+ok(publicStory.reason === springs.why_go && !publicStory.aiReason && springs.card_hook.startsWith('November 15 to March 31'), 'editorial story supersedes cached promises and short metadata keeps the full season dates');
+const festival = withVerifiedFallVisitFacts({
+  event_id: 'florida-manatee-festival-2027', slug: 'florida-manatee-festival-2027', event_name: 'Florida Manatee Festival',
+  event_status: 'scheduled', city: 'Crystal River', state: 'FL', start_date: '2027-01-16', end_date: '2027-01-17',
+  price_min: 0, price_max: 10, is_free: false,
+});
+ok(cost(festival).includes('$10') && cost(festival).includes('adult downtown admission') && cost(festival).includes('12 and under free')
+  && eventJsonLd(festival).offers.price === '10' && festival.is_free === false, 'downtown adult price and free child tier do not become a universal zero-dollar offer');
+ok(facts.eventSessionsOnDay(festival,'2027-01-16')[0][1] === '17:00' && facts.eventSessionsOnDay(festival,'2027-01-17')[0][1] === '16:00'
+  && festival.parking_tip.includes('free shuttle') && festival.parking_links.some(({url}) => url.includes('visit-three-sisters-springs')), 'separate festival hours and linked open-house shuttle guidance');
 const { default: RailCard } = await loadComponent(path.join(ROOT,'app/components/RailCard.js'), ROOT);
 const fixture = { ...parlour, start_date:'2026-09-27', visit_cost:{ currency:'USD', free:true, parking:10 }, visit_restrictions:['Timed entry required'], visit_source_url:'https://example.com/official' };
 const props = { title:'Verified Pumpkin Event', photo:'/event.webp', visitFacts:fixture, photoAttr:'Photographer · CC BY 4.0', photoAttrHref:'https://example.com/license', facts:['Tampa','8.2 mi'], chips:[{key:'schedule',label:'Wed–Sun · hours vary'}], cta:{ label:'Tickets ↗', href:'https://example.com/event', external:true } };
