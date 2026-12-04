@@ -2867,6 +2867,7 @@ node scripts/test-ai-board.mjs
 node scripts/test-grok-board.mjs
 # 2026-11-29: Florida buzzing rail. Flag off, cache-only page, exact place match, $20 cap.
 node scripts/test-grok-buzz.mjs
+node scripts/test-buzzing-page.mjs
 # 2026-11-30: Florida monitor asks Grok at most once a day. Planners read the cache only.
 node scripts/test-grok-intel.mjs
 # 2026-11-30: Buzzing near you shelf. Same town, three matches, score order unchanged.

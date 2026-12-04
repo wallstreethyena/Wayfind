@@ -1,0 +1,50 @@
+.page {
+  --wf-display: var(--wf-sans);
+  max-width: 920px;
+  margin: 0 auto;
+  color: #f1f5f9;
+  font-family: var(--wf-sans), sans-serif;
+}
+.content {
+  margin: 8px 20px 0;
+  padding: 24px 0 48px;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+}
+.sectionTitle {
+  margin: 0 0 16px;
+  font-size: clamp(20px, 3vw, 28px);
+  letter-spacing: -.025em;
+}
+.credit {
+  margin: 0 20px 16px;
+  color: #b7c2ce;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+}
+.more a, .sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 44px;
+  color: #ffb783;
+  font-weight: 650;
+}
+.sources {
+  margin-top: 20px;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+.sources summary { padding: 12px 0; cursor: pointer; }
+.sources ul { margin: 0; padding-inline-start: 1.4em; }
+.credit a { color: inherit; }
+.page a:focus-visible, .page summary:focus-visible { outline: 2px solid #fbbf24; outline-offset: 3px; }
+@media (max-width: 520px) {
+  .content { margin-inline: 16px; padding-top: 18px; }
+}
