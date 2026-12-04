@@ -231,6 +231,12 @@ async function redirectRetiredChristmasEvent(slug) {
   if (!moved) return;
   const landing = await fetchCuratedEventBySlug(moved).then((row) => christmasEventPageRow(row, moved));
   if (landing) permanentRedirect("/florida-events/" + moved);
+  // The listing it became has finished. That URL keeps its ended page
+  // (owner, 2026-11-25), so the retired id follows it there instead of a
+  // 404 (SEO engine 2026-12-04: boca-tree-lighting-2026 had 734 Search
+  // Console impressions in 28 days and answered 404).
+  const endedLanding = await fetchEndedEventBySlug(moved);
+  if (endedLanding) permanentRedirect("/florida-events/" + moved);
 }
 
 // A finished event (event_status "completed") keeps its page instead of a
