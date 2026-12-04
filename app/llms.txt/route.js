@@ -65,6 +65,10 @@ earn commission are disclosed on the page that carries them.
 - [Florida Holiday Events Report 2026](${SITE_URL}/reports/florida-holiday-events-2026):
   counts of Florida holiday events by region, city, type, price status and
   day, computed daily from Wayfind's own listings, with a CSV download.
+- [Florida Holiday Lights Index 2026](${SITE_URL}/reports/florida-holiday-lights-index-2026):
+  every Florida holiday light display Wayfind tracks, ranked by season
+  length, with counts by region, city, format, price status and night,
+  computed daily from Wayfind's own listings, with a CSV download.
 
 ## Comparisons
 

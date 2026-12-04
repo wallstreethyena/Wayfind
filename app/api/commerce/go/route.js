@@ -47,6 +47,7 @@ import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSit
 import { viatorCampaign, viatorPageHint } from "../../../../lib/affiliates.js";
 import { attributedTravelpayoutsDestination } from "../../../../lib/travelpayoutsAttribution.js";
 import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
+import { attributedNetworkDestination, CJ_DLG_PROVIDERS } from "../../../../lib/affiliateClickAttribution.js";
 import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 import { ensureDurableClippEvidenceHydrated } from "../../../../lib/clippDurableStore.js";
 import { EVENT_UNAVAILABLE_HEADER, noSaleEvent, unavailableDestination } from "../../../../lib/ticketAvailability.js";
@@ -236,6 +237,27 @@ export async function GET(req) {
         resolverPath = "viator-attributed";
       }
     } catch {}
+  } else if (CJ_DLG_PROVIDERS.has(provider) && trafficClass === "human") {
+    // CJ (Undercover Tourist, TicketNetwork, Fandango): replace the link's
+    // fixed sid with a durable click token so a CJ commission can be traced
+    // to this page and card. Any failure keeps the classic tracked link,
+    // which still pays Wayfind. lib/affiliateClickAttribution.js.
+    let attributed;
+    try {
+      attributed = await attributedNetworkDestination({
+        network: "cj", provider, offerId, trackedUrl: dest, surface, contentId,
+        page: sp.get("page") || refererPath, clientClickId: clickId, trafficClass,
+      }, { headers: req.headers });
+    } catch {
+      attributed = { error: "attribution-exception" };
+    }
+    if (attributed && attributed.dest) {
+      finalDest = attributed.dest;
+      resolverPath = "cj-attributed";
+    } else {
+      resolverPath = "cj-unattributed";
+      try { console.warn(JSON.stringify({ tag: "cj_click_attribution_failed", provider, offerId, reason: attributed?.error || "unknown" })); } catch {}
+    }
   }
 
   try { emit("provider_redirect_started", resolverPath ? { resolver_path: resolverPath } : undefined); } catch {}

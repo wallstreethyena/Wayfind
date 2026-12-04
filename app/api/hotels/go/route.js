@@ -10,6 +10,7 @@ import {
   HOTEL_REDIRECT_FALLBACK,
   normalizedHotelLocation,
   stay22HotelRedirectUrl,
+  stay22NearbyStayUrl,
 } from "../../../../lib/hotelRedirect.js";
 import { captureServerInBackground, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
 
@@ -69,11 +70,32 @@ export async function GET(req) {
 
   if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "stay22:" + (contentId || params.get("name") || "hotel-search"),
+    offerKey: "stay22:" + (params.get("mode") === "area" ? "area:" : "") + (contentId || params.get("name") || "hotel-search"),
     siteLocation: new URL(HOTEL_REDIRECT_FALLBACK, req.url).toString(),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });
   if (traffic.response) return traffic.response;
+  // 2026-12-04 — STAY NEARBY area mode (lib/stayNearby.js). The event page's
+  // "Hotels near <venue>" box: an area search, never a named hotel, so the
+  // verified-property gate below does not apply. The destination is still
+  // built from a fixed host (Stay22 Allez roam) and bounded inputs only.
+  if (params.get("mode") === "area") {
+    const area = stay22NearbyStayUrl({
+      lat: params.get("lat"),
+      lng: params.get("lng"),
+      address: params.get("address"),
+      checkin: params.get("checkin"),
+      checkout: params.get("checkout"),
+    }, [surface, clickId]);
+    if (!area) return fail("invalid-stay-area");
+    emit("provider_redirect_started", {
+      resolver_path: "stay22-allez-roam-area",
+      merchant: "Stay22",
+      offer_id: contentId || "stay-area",
+      stay_dates: params.get("checkin") ? "prefilled" : "none",
+    });
+    return redirect(area);
+  }
   if (!hotel) return fail("invalid-hotel-location");
   // 2026-09-23: the button is gated in lib/affiliates.hotelGoUrl, but this URL
   // is shareable and guessable, so the same fail-closed rule is enforced here

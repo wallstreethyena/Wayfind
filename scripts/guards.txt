@@ -276,6 +276,10 @@ node scripts/test-editorial-contract.mjs
 node scripts/test-red-tide.mjs
 node scripts/test-brand.mjs
 node scripts/test-beaches-page.mjs
+# 2026-12-04 (owner): every event page carries the "Stay nearby" hotel box
+# (Stay22 roam area link with the event point and dates); a new event template
+# that forgets it fails here.
+node scripts/test-stay-nearby-box.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -2002,6 +2006,7 @@ node scripts/test-poster-performance.mjs
 # Consolidation: node scripts/test-poster-pool-parallel.mjs is already registered above (one execution retained).
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
+node scripts/test-affiliate-sales.mjs
 
 node scripts/test-travelpayouts-provisioning.mjs
 
@@ -2898,6 +2903,7 @@ node scripts/test-new-years-eve.mjs
 node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
+node scripts/test-lights-index.mjs
 node scripts/test-holiday-parade-programs.mjs
 node scripts/test-jollywood-ticket-status.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
@@ -2932,6 +2938,8 @@ node scripts/test-nearby-picks.mjs
 node scripts/test-og-every-path.mjs
 node scripts/test-jsonld-check.mjs
 node scripts/test-newsletter.mjs
+# /florida/this-weekend (owner 2026-12-04): picks, free list, schema, Thursday cron.
+node scripts/test-florida-weekend.mjs
 # SEO + conversion audit (2026-11-27): Florida homepage title, brand entity graph, town list items, schema.org hours; /events never prerendered empty; Florida hub footer; ticket button on the first phone screen.
 node scripts/test-seo-audit-entity.mjs
 node scripts/test-events-hub-not-prerendered.mjs
@@ -2954,3 +2962,5 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
+node scripts/test-event-page-standards.mjs
