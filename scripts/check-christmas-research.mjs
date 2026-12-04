@@ -27,7 +27,7 @@ import {
 } from "../lib/christmasResearch.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
 import { eventTitleWithYear } from "../lib/eventTitle.js";
-import { floridaEventSitemapRows } from "../lib/curatedEvents.js";
+import { eventJsonLd, floridaEventSitemapRows } from "../lib/curatedEvents.js";
 import { composeChristmasIntentRails, christmasEventRail, CHRISTMAS_LOCAL_ONLY_RAILS, CHRISTMAS_STATEWIDE_RAILS, christmasDistanceGroup } from "../lib/christmasIntentRails.js";
 import { christmasEventCard } from "../lib/christmasCards.js";
 import { CHRISTMAS_CARD_LABELS, christmasHonestyChips, christmasCardChips, christmasWhenBadge, christmasCopy, CHRISTMAS_DASH_RX, CHRISTMAS_SEASON_UNDATED_TEXT, CHRISTMAS_PRICE_UNKNOWN_TEXT } from "../lib/christmasCardCopy.js";
@@ -133,7 +133,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 873, `the research file holds the 873 researched rows (got ${RAW.length})`);
+ok(RAW.length === 874, `the research file holds the 874 researched rows (got ${RAW.length})`);
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
@@ -359,6 +359,27 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   "the verified entry note replaces unverified generic before/after recommendations on the named park pages");
 
 // ── 6. Event pages ──────────────────────────────────────────────────────────
+{
+  const slug = "southern-hill-farms-christmas-festival-2026";
+  const detail = christmasEventPageRow(null, slug);
+  const days = ["05", "06", "12", "13", "19", "20"].map(day => "2026-12-" + day);
+  const listings = christmasBrowseListings([], "2026-12-04");
+  const matchingCards = date => christmasBrowsePage(listings, parseChristmasBrowseQuery({ date, q: "Southern Hill Farms" }), "2026-12-04").cards;
+  ok(days.every(date => matchingCards(date).length === 1 && matchingCards(date)[0].detailHref === "/florida-events/" + slug)
+    && matchingCards("2026-12-07").length === 0 && JSON.stringify(detail.occurrence_dates) === JSON.stringify(days),
+    "Clermont: one December festival card on each advertised weekend date and no weekday occurrence");
+  ok(detail.start_time === "13:00:00" && detail.end_time === "20:00:00" && eventJsonLd(detail).startDate === "2026-12-05T13:00:00-05:00"
+    && detail.card_hook.includes("1:30 to 5:30 p.m.") && detail.card_hook.includes("6:30 p.m."), "Clermont: the festival, Santa and movie have distinct times");
+  ok(detail.price_kind === "paid" && detail.is_free === false && !eventJsonLd(detail).offers
+    && detail.insider_tip.includes("calendar lists $27.94") && detail.insider_tip.includes("$29.94 plus sales tax")
+    && detail.christmas_price_line.includes("online in advance"), "Clermont: advance online admission and conflicting organizer prices never produce a fixed-price or stock offer");
+  ok(detail.pairing.includes("9 a.m. to noon") && detail.pairing.includes("last entry at 11:30 a.m.")
+    && detail.pairing.includes("The afternoon festival requires its own advance ticket.") && detail.pairing.includes("Entry and parking are free") && detail.pairing.includes("strawberries cost $5 per pound")
+    && detail.parking_links.some(link => link.url === "https://southernhillfarms.com/event/winter-u-pick-15/")
+    && detail.parking_links.some(link => link.url === "https://southernhillfarms.com/hours-and-directions/")
+    && detail.parking_tip.includes("Gate 4") && detail.address === "16651 Schofield Road, Clermont, FL 34714",
+    "Clermont: the separate morning outing has its own source, cost and hours; the festival directions name the farm gate");
+}
 {
   const slug = "st-armands-holiday-night-of-lights-2026";
   const previous = slug + CHRISTMAS_SLUG_SUFFIX;

@@ -14,8 +14,9 @@ export const runtime = "nodejs";
 // URL is then re-validated and wrapped server-side by Aff.ticketOutUrl(). A
 // non-Ticketmaster URL errors to the fallback.
 //
-// NO sub_id on the outbound link (same rule as /api/commerce/go). The click_id
-// is minted and recorded on our side only.
+// Outbound tags: Impact subId1 = the surface; subId2 = an opaque wf_ click
+// token, emitted only after its wf_affiliate_clicks row is stored (2026-12-04,
+// lib/affiliateClickAttribution.js). No other id leaves Wayfind.
 
 import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js";
 import { randomUUID } from "node:crypto";
@@ -26,6 +27,7 @@ import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
 import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
 import { ticketHandoffVerdict } from "../../../../lib/ticketHandoffVerdict.js";
 import { supabase, supabaseLive } from "../../../../lib/supabase.js";
+import { attributedNetworkDestination } from "../../../../lib/affiliateClickAttribution.js";
 
 const FALLBACK = "/events";
 
@@ -104,11 +106,35 @@ export async function GET(req) {
   const dest = ticketOutUrl(rawUrl, surface);
   if (!dest) return fail("tracking-failed");
 
-  try { emit("provider_redirect_started"); } catch {}
+  // Impact subId2 = a durable click token, so a Ticketmaster sale can be traced
+  // to this page and card (subId1 keeps the surface). Stored BEFORE it leaves;
+  // any failure keeps the classic tracked link. lib/affiliateClickAttribution.js.
+  let finalDest = dest;
+  let resolverPath = null;
+  if (trafficClass === "human") {
+    let attributed;
+    try {
+      attributed = await attributedNetworkDestination({
+        network: "impact", provider: "ticketmaster", offerId: offerId || contentId || "unknown",
+        trackedUrl: dest, surface, contentId, page: sp.get("page"), clientClickId: clickId, trafficClass,
+      }, { headers: req.headers });
+    } catch {
+      attributed = { error: "attribution-exception" };
+    }
+    if (attributed && attributed.dest) {
+      finalDest = attributed.dest;
+      resolverPath = "impact-attributed";
+    } else {
+      resolverPath = "impact-unattributed";
+      try { console.warn(JSON.stringify({ tag: "impact_click_attribution_failed", reason: attributed?.error || "unknown" })); } catch {}
+    }
+  }
+
+  try { emit("provider_redirect_started", resolverPath ? { resolver_path: resolverPath } : undefined); } catch {}
   return new Response(null, {
     status: 302,
     headers: {
-      Location: dest,
+      Location: finalDest,
       ...noStoreHeaders(),
       "Referrer-Policy": "no-referrer",
     },

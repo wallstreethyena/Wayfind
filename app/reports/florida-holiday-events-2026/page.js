@@ -191,6 +191,7 @@ export default async function Page() {
         <h2 id="more-h">Plan your holidays</h2>
         <ul className={styles.links}>
           <li><a href="/christmas-in-florida">Christmas in Florida 2026: every event, light show and parade</a></li>
+          <li><a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026: every light display, ranked and counted</a></li>
           <li><a href="/new-years-in-florida">New Year&rsquo;s Eve in Florida 2026: fireworks, countdowns and parties</a></li>
           <li><a href="/spring-break-in-florida">Spring break 2027 in Florida: festivals and events in March</a></li>
         </ul>
