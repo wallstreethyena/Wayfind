@@ -531,6 +531,20 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const pg = strip(read("app/christmas-in-florida/page.js"));
     ok(pg.indexOf("<ChristmasBrowse") > 0 && pg.indexOf("<ChristmasTopicNav") > pg.indexOf("<ChristmasBrowse") && pg.indexOf("<ChristmasTopicNav") < pg.indexOf("<ChristmasCityGuides"), "the Christmas guide links sit below the event cards, beside the city guides");
     ok(/data-santa-ask=""/.test(strip(read("app/components/ChristmasTickets.js"))) && /\[data-santa-ask\]/.test(read("lib/plannerProactive.js")) && /offerHeld/.test(read("app/components/WayfindPlannerLoader.js")), "the bottom Santa offer steps aside while the hero Ask Santa button is on screen");
+    // Holiday landing phone template (owner 2026-12-03): compact side by side picks,
+    // hero actions sharing the Tickets / Filters row, one Santa button per phone
+    // screen (the dock hides the hero Ask Santa), guide region buttons in one row.
+    const picksCss = (await import(path.join(root, "lib/holidayTopPicks.js"))).HOLIDAY_TOP_PICKS_CSS;
+    const phonePicks = (picksCss.match(/@media\(max-width:600px\)\{([^@]*)\}\s*$/m) || [])[1] || "";
+    ok(/\.xm-pick\{[^}]*flex-direction:row/.test(phonePicks) && /\.xm-pick-photo\{[^}]*flex:0 0 104px/.test(phonePicks) && /\.xm-pick-buy\{[^}]*min-height:44px/.test(phonePicks) && /\.xm-pick-credit\{[^}]*white-space:normal/.test(phonePicks),
+      "phones get compact side by side ticket picks with a 44px button and an uncut photo credit");
+    const headerSrc = strip(read("app/components/StatewideHolidayHeader.js"));
+    ok(/@media\(max-width:600px\)\{\.xm-hero:has\(>\.wf-holiday-quick-links\)\{display:grid/.test(headerSrc) && /\.wf-holiday-quick-links\{grid-column:1;order:3\}/.test(headerSrc) && /\.xm-hero-actions\{grid-column:2;order:3/.test(headerSrc),
+      "on phones the hero actions share the Tickets / Filters row");
+    ok(/@media\(max-width:600px\)\{html\.wf-santa-docked \[data-santa-ask\]\{display:none\}\}/.test(read("app/components/SantaDock.js")),
+      "one Santa button per phone screen: the docked Santa hides the hero Ask Santa");
+    ok(/@media\(max-width:600px\)\{\.xt-jump\{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain/.test(read("app/christmas-in-florida/[topic]/page.js")),
+      "guide pages show their region buttons as one swipeable row on phones");
   }
   ok(/createPortal/.test(f) && /aria-modal="true"/.test(f) && /Escape/.test(f) && /event.shiftKey/.test(f) && /#E8B48A/.test(f) && /#3E0C19/.test(f), "the holiday menu is a burgundy and gold modal with Escape, a focus trap and a body portal");
 }

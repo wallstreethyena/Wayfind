@@ -52,6 +52,9 @@ const CSS = `
 .xt-count{font-size:14px;color:#9aa4ae;margin:0 0 18px}
 .xt-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
 .xt-jump a{display:inline-block;padding:7px 12px;border:1px solid #2d3743;border-radius:999px;font-size:13.5px;text-decoration:none;color:#E6EDF3;background:#151c25}
+/* Phones (owner 2026-12-03): the region buttons are one swipeable row, not a
+   wall of wrapped chips between the reader and the listings. */
+@media(max-width:600px){.xt-jump{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -16px 20px;padding:0 16px 4px}.xt-jump::-webkit-scrollbar{display:none}.xt-jump li{flex:0 0 auto}.xt-jump a{white-space:nowrap}}
 .xt-region{margin:0 0 30px;scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px)}
 .xt-region h2{font-size:21px;margin:0 0 10px;color:#fff;border-bottom:1px solid #26303B;padding-bottom:6px}
 .xt-row{padding:14px 0;border-bottom:1px solid #1d2630}

@@ -28,6 +28,10 @@ export const STATEWIDE_HOLIDAY_HEADER_CSS = `
 .xm-share button,.xm-share a{min-height:44px}
 .xm-ask:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 .xm-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+/* Phones (owner 2026-12-03): when the hero carries Tickets / Filters links,
+   its actions (Share; Ask Santa is the bottom Santa bar on phones) sit on the
+   same row instead of a row of their own below the intro. */
+@media(max-width:600px){.xm-hero:has(>.wf-holiday-quick-links){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:end}.xm-hero:has(>.wf-holiday-quick-links)>*{grid-column:1/-1;order:4}.xm-hero:has(>.wf-holiday-quick-links)>h1{order:1}.xm-hero:has(>.wf-holiday-quick-links)>.xm-resale{order:2}.xm-hero:has(>.wf-holiday-quick-links)>.wf-holiday-quick-links{grid-column:1;order:3}.xm-hero:has(>.wf-holiday-quick-links)>.xm-hero-actions{grid-column:2;order:3;margin-top:8px}.xm-hero:has(>.wf-holiday-quick-links)>.xm-lede{order:5}}
 @media(max-width:600px){.xm-hero h1{font-size:22px}.xm-lede{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.xm-hero-actions{margin-top:12px}}
 @media(min-width:720px){.xm-main{max-width:960px}.xm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
