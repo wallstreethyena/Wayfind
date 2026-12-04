@@ -40,15 +40,29 @@
       "verification": "Flickr title 'Sarasota - Downtown from Air (2000)', tags downtown, florida, gulfofmexico, harbor; shows downtown Sarasota and Sarasota Bay. Illustrative of the service area, not of any one restaurant. Live Flickr licence checked: CC BY-SA 2.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
+    },
+    "Gecko's Grill & Pub": {
+      "src": "/guides/picks/sarasota-half-price-dining/geckos-grill-hillview-patio.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "The patio at Gecko's Grill and Pub on Hillview Street in Sarasota, with string lights, umbrellas and the green gecko on the wall",
+      "caption": "The patio at Gecko's Grill and Pub on Hillview Street in Southside Village, Sarasota.",
+      "credit": "Gecko's Grill & Pub",
+      "creditHref": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "licenseUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+      "sourceUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+      "author": "Gecko's Grill & Pub",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "placeId": "ChIJRQqLckVAw4gR-Qh_02eZQJQ",
+      "verification": "Viewed the JPEG: the Hillview Street patio at dusk, with umbrellas, string lights, diners and the green gecko sculpture on the stucco wall. Cropped to remove a pedestrian crossing sign on the left and a hanging wall sign on the right. Official food stills on the same page were only 750 pixels wide, so they were not used. The photo is from the official Hillview location page. The guide pick names this Sarasota restaurant and lists the Hillview address. Gabe authorized venue website photos, credited to the restaurant, for restaurant guide picks on 23 November 2026. No close faces of children.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-04"
     }
   },
   "gaps": {
-    "Gecko's Grill & Pub": {
-      "reason": "no-verified-source",
-      "placeId": null,
-      "needsPermissionFrom": "Gecko's Grill & Pub",
-      "note": "Pass 3 (2026-10-07): Openverse (cc0,by,by-sa) queries \"Gecko's Grill\", \"Gecko's Sarasota\" (only gecko lizard photos), \"Sarasota bar pub\", \"Sarasota restaurant happy hour\", \"Hillview Sarasota\", \"Gulf Gate Sarasota\"; Commons \"Gecko's Grill Pub Sarasota\" returned nothing. No licensed photo of any Gecko's Grill & Pub location or of a Sarasota pub interior tied to it exists; the pick is a multi-location chain with no single street to substitute."
-    },
     "Bar Bingo at Gecko's Hillview": {
       "reason": "no-verified-source",
       "placeId": null,

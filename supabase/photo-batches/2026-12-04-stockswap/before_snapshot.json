@@ -1,0 +1,71 @@
+{
+  "read_at": "2026-12-04 America/New_York",
+  "note": "Values inferred from the public place pages and the 23 November 2026 batch manifests. No privileged database read was done. Google photo_url is kept if present; its exact value was not read from the database.",
+  "cards": {
+    "ChIJPbUnl43DwogRz7WNKvF2Avw": {
+      "photos": null,
+      "photo_gallery": null,
+      "photo_url": "kept_if_present",
+      "observed": "The public place page on 4 December 2026 showed no official place photos. The official Cuban file from the 23 November 2026 deep wave 1 pack is already on the CDN. A Google photo_url is believed to be present, which is why the original empty only guard did not apply. This apply keeps photo_url."
+    },
+    "ChIJpegta8x654gRmUI2JGqYuus": {
+      "photos": [
+        "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_4a7eec70bba705fc.jpg",
+        "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_78034cb90026c6cb.jpg",
+        "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_97c975f354a06d8f.jpg"
+      ],
+      "photo_gallery": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_4a7eec70bba705fc.jpg",
+          "bytes": 180917,
+          "phash": "3561405925664c7b",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "Courtesy of venue",
+          "source_ref": "https://kabookisushi.com/",
+          "author": "Kabooki Sushi",
+          "title": "Kabooki Sushi official photo 1",
+          "storage_path": null,
+          "attribution_url": "https://kabookisushi.com/",
+          "attribution_text": "Photo: Kabooki Sushi",
+          "original_url": "https://cdn.prod.website-files.com/5dc4b7dfa996bb69c0fd2256/5f8a37c7849046f165e880d0_DSC05944.webp"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_78034cb90026c6cb.jpg",
+          "bytes": 189930,
+          "phash": "0e0c8bae4c4d57f1",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "Courtesy of venue",
+          "source_ref": "https://kabookisushi.com/",
+          "author": "Kabooki Sushi",
+          "title": "Kabooki Sushi official photo 2",
+          "storage_path": null,
+          "attribution_url": "https://kabookisushi.com/",
+          "attribution_text": "Photo: Kabooki Sushi",
+          "original_url": "https://cdn.prod.website-files.com/5dc4b7dfa996bb69c0fd2256/69dbabecfdefbc3e024fe0fd_sDGScRd0.jpg"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-11-23-deep-w2/ChIJpegta8x654gRmUI2JGqYuus/of_97c975f354a06d8f.jpg",
+          "bytes": 162208,
+          "phash": "1dba3a3f2e06c4e1",
+          "width": 1280,
+          "height": 853,
+          "source": "official_website",
+          "license": "Courtesy of venue",
+          "source_ref": "https://kabookisushi.com/",
+          "author": "Kabooki Sushi",
+          "title": "Kabooki Sushi official photo 3",
+          "storage_path": null,
+          "attribution_url": "https://kabookisushi.com/",
+          "attribution_text": "Photo: Kabooki Sushi",
+          "original_url": "https://cdn.prod.website-files.com/5dc4b7dfa996bb69c0fd2256/5dc5564acedf1adbcb7bf61a_IMG_9915_edited.jpg"
+        }
+      ],
+      "photo_url": "kept_if_present",
+      "observed": "The public place page on 4 December 2026 showed the three official interiors from the 23 November 2026 deep wave 2 pack, with of_4a7eec70bba705fc.jpg as the cover."
+    }
+  }
+}

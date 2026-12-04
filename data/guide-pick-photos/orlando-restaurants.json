@@ -20,6 +20,26 @@
       "verification": "Reused from the already-verified magical-dining-orlando-2026 guide (see guidePickPhotoManifest.js). I re-opened the actual encoded file at /home/claude/wf/public/guides/picks/magical-dining-orlando-2026/ottos-high-dive-milk-district.webp and viewed it directly: it is a brick corner building whose vertical sign reads 'OTTO'S High Dive' next to painted 'ABUNDANCIA Neighborhood Rum Bar' signage on the same facade, confirming this is Otto's High Dive itself, not a different bar or the Abundancia business. The Commons file's own description independently reads \"Otto's High Dive, a Cuban restaurant and rum bar in Orlando, Florida.\" Not geotagged. Licence CC BY 4.0 as recorded in the manifest.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-09-23"
+    },
+    "Kabooki Sushi - East Colonial": {
+      "src": "/guides/picks/orlando-restaurants/kabooki-sushi-east-colonial.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A sashimi dish with cucumber, radish and citrus sauce in a dark ceramic bowl, from Kabooki Sushi on East Colonial in Orlando",
+      "caption": "A sashimi dish from the official menu page for Kabooki Sushi on East Colonial in Orlando.",
+      "credit": "Kabooki Sushi",
+      "creditHref": "https://www.kabookisushi.com/east-colonial/menu",
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "licenseUrl": "https://www.kabookisushi.com/east-colonial/menu",
+      "sourceUrl": "https://www.kabookisushi.com/east-colonial/menu",
+      "author": "Kabooki Sushi",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "placeId": "ChIJpegta8x654gRmUI2JGqYuus",
+      "verification": "Viewed the JPEG: a plated sashimi dish with cucumber, radish and yellow sauce dots in a dark bowl, with no logos. The photo is on the East Colonial menu page at kabookisushi.com/east-colonial/menu, the exact branch at 3122 E Colonial Dr, Orlando, not the Sand Lake room. Gabe authorized venue website photos, credited to the restaurant, for restaurant guide picks on 23 November 2026.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-04"
     }
   },
   "gaps": {
@@ -64,12 +84,6 @@
       "placeId": "ChIJG1opWwB754gRGs--XkuAER0",
       "needsPermissionFrom": "Mills Market",
       "note": "Restaurant pass (2026-09-23): Checked 9 Commons candidates, UK towns literally named 'Mills'/'Market' (Market Drayton, New Mills, Lake Mills) and two unrelated 2009 Orlando Pride parade photos, none the Mills 50 food hall. Openverse query 'Mills Market Orlando' returned the same two unrelated Pride photos. No qualifying photo of this food hall exists in either source."
-    },
-    "Kabooki Sushi - East Colonial": {
-      "reason": "google-only",
-      "placeId": "ChIJpegta8x654gRmUI2JGqYuus",
-      "needsPermissionFrom": "Kabooki Sushi",
-      "note": "Restaurant pass (2026-09-23): rest-commons.json listed zero Commons candidates. Openverse queries 'Kabooki Sushi Orlando' and 'Kabooki Sushi' both returned zero results. No CC-licensed photo of this specific East Colonial branch was found; a branch-level photo matters here since Kabooki Sushi has multiple Orlando locations."
     },
     "Kappo Tsan": {
       "reason": "no-verified-source",
