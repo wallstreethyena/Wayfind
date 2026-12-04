@@ -51,6 +51,7 @@ import CrownOutbound from "../../components/CrownOutbound.js";
 import { CROWN_EVENT_SLUGS } from "../../../lib/crownCampaign.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind.js";
 import EventSignIn from "../../components/EventSignIn.js";
+import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
 import { cachedEventPairings } from "../../../lib/eventPairingsCache";
@@ -400,7 +401,7 @@ export default async function CuratedEventPage({ params }) {
   const pairingResult = e.christmas_park_admission_note
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
-  const pairings = pairingResult.places.map((p) => ({ ...p, href: pairingHref(p) }));
+  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => ({ ...p, href: pairingHref(p) })));
   const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
   const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
     ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
