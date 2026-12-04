@@ -46,6 +46,8 @@ import EventFaq from "../../../components/EventFaq.js";
 import SaveToCalendar from "../../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../../lib/eventFaq.js";
 import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
+import EventAlertSignup from "../../../components/EventAlertSignup.js";
+import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -453,6 +455,8 @@ export default async function EventPage({ params }) {
           actions={<>
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
             {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
+            {/* Get alerts (owner 2026-12-04, the event page standard). */}
+            <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
           </>}
           note={e.ticketed ? "Confirm availability and booking terms with the ticket provider before paying." : "Confirm dates and availability on the official listing."}
           credit={e.image ? <EventHeroCredit eventName={e.name} isVenue={eventImageIsVenue(e, e.image)} style={{ fontSize: 12.5, color: "#8B949E", margin: "0 0 22px" }} linkStyle={{ color: "#FF8A3D", textDecoration: "none", fontWeight: 700 }} /> : null}

@@ -37,7 +37,7 @@ import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
 import { eventSeoTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
-import { ticketsUnavailable } from "../../../lib/ticketAvailability.js";
+import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
@@ -76,6 +76,8 @@ import EventFaq from "../../components/EventFaq.js";
 import SaveToCalendar from "../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
+import EventAlertSignup from "../../components/EventAlertSignup.js";
+import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -604,6 +606,10 @@ export default async function CuratedEventPage({ params }) {
           />
         </div>
       </div>
+
+      {/* Get alerts (owner 2026-12-04, the event page standard): an email only
+          when tickets, dates or availability really change. */}
+      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} />
 
         </>}
         note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}

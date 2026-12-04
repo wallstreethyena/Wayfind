@@ -188,6 +188,8 @@ const EXEMPT = {
   "app/badge/[id]/page.js": { kind: "internal", why: "noindex owner tool that hands a business its Top Rated badge embed code; the badge itself links to the shareable place page" },
   "app/newsletter/thanks/page.js": { kind: "internal", why: "weekly email signup confirmation (noindex), shown only after a form post, not a destination to share" },
   "app/unsubscribe/page.js": { kind: "internal", why: "weekly email unsubscribe screen reached from a reader's own email link (noindex), carries a private token, never shared" },
+  "app/event-alerts/on/page.js": { kind: "internal", why: "event alerts signup confirmation (noindex), shown only after the Get alerts form post, not a destination to share" },
+  "app/event-alerts/stop/page.js": { kind: "internal", why: "event alerts stop screen reached from a reader's own alert email link (noindex), carries a private token, never shared" },
   "app/oauth/consent/page.js": { kind: "internal", why: "one-time OAuth approval screen for an authenticated account, not a destination to share" },
   "app/design/beach-review/page.js": { kind: "internal", why: "internal design review surface" },
   "app/v8/page.js": { kind: "internal", why: "internal rail preview" },
