@@ -160,6 +160,13 @@
   min-width: 0;
 }
 
+/* The weekly email card spans the full grid width. */
+.signupSlot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  list-style: none;
+}
+
 .empty {
   align-items: flex-start;
   background: #0F1740;

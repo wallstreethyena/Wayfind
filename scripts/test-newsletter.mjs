@@ -37,6 +37,7 @@ for (const bad of ["//evil.com", "https://evil.com", "/\\evil", "javascript:aler
 ok(NL.isUnsubscribeToken("a".repeat(64)) && !NL.isUnsubscribeToken("a".repeat(63)) && !NL.isUnsubscribeToken("G".repeat(64)), "token check wrong");
 ok(NL.isoWeek(new Date("2026-11-27T12:00:00Z")) === "2026-W48", "iso week wrong");
 ok(NL.regionForCity("st-petersburg") === "tampa" && NL.regionForCity("naples") === "fort-myers" && NL.regionForCity("hawaii") === null, "city to region wrong");
+ok(NL.regionForCity("tampa-bay") === "tampa" && NL.regionForCity("florida") === null, "guide area names (\"Tampa Bay\") must map; a statewide guide must not");
 ok(NL.regionForEvent({ state: "FL", county: "Sarasota County", city: "Sarasota" }) === "sarasota", "event to region wrong");
 ok(NL.regionForEvent({ state: "TX", city: "Austin" }) === null, "out of state event got a region");
 ok(NL.noDashes("Open 5–9 PM — come early - fun") === "Open 5 to 9 PM, come early, fun", "noDashes wrong: " + NL.noDashes("Open 5–9 PM — come early - fun"));
@@ -275,9 +276,45 @@ ok(!/^\s*["']use client["']/m.test(form), "NewsletterSignup became a client comp
 ok(/<form[^>]*method="post"[^>]*action="\/api\/newsletter\/subscribe"/.test(form), "form no longer posts to the subscribe route");
 ok(/name="website"/.test(form) && /tabIndex=\{-1\}/.test(form), "honeypot missing");
 ok(/\{CONSENT_TEXT\}/.test(form), "consent words not shown next to the form");
-for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js", 1], ["app/florida-events/[slug]/page.js", 1], ["app/events/[city]/[slug]/page.js", 2], ["lib/landingPage.js", 1], ["app/florida/[town]/page.js", 1]]) {
+for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js", 1], ["app/florida-events/[slug]/page.js", 1], ["app/events/[city]/[slug]/page.js", 2], ["lib/landingPage.js", 1], ["app/florida/[town]/page.js", 1], ["app/guides/[slug]/page.js", 1], ["app/new-years-in-florida/page.js", 1]]) {
   const count = (strip(read(file)).match(/<NewsletterSignup[\s/>]/g) || []).length;
   ok(count === n, `${file}: expected ${n} <NewsletterSignup>, found ${count}`);
+}
+
+{
+  // The premium card (owner 2026-12-04): CSS module look, every theme's copy
+  // follows the copy rules, the "see a real issue" link opens the real
+  // /email/weekly/<area> page.
+  ok(/import s from "\.\/NewsletterSignup\.module\.css"/.test(form), "the signup lost its stylesheet");
+  const css = read("app/components/NewsletterSignup.module.css");
+  for (const cls of ["wrap", "card", "christmas", "nye", "field", "btn", "fine"]) ok(new RegExp("\\." + cls + "\\s*\\{").test(css), "stylesheet lost ." + cls);
+  ok(/@container \(min-width: 600px\)/.test(css) && /container-type:\s*inline-size/.test(css), "the card no longer lays out by its own width");
+  ok(/font-size:\s*16px/.test(css), "fields under 16px make iOS zoom on focus");
+  const themeBlock = form.slice(form.indexOf("NEWSLETTER_THEMES"), form.indexOf("function Check"));
+  ok(/wayfind:\s*\{/.test(themeBlock) && /christmas:\s*\{/.test(themeBlock) && /nye:\s*\{/.test(themeBlock), "a theme is missing");
+  const words = [...themeBlock.matchAll(/"([^"]{12,})"/g)].map((m) => m[1]);
+  ok(words.length >= 9, `expected the themes' copy lines, found ${words.length}`);
+  for (const w of words) {
+    ok(!/[\u2013\u2014]| - /.test(w), "dash in signup copy: " + w);
+    ok(!/\$\d|\bbest\b|\bfree tickets\b/i.test(w), "price or \"best\" in signup copy: " + w);
+  }
+  ok(/href=\{`\/email\/weekly\/\$\{previewArea\.key\}`\}/.test(form) && /SAMPLE_REGION = "tampa"/.test(form) && NL.normalizeRegion("tampa") === "tampa", "the real issue link must open /email/weekly/<a real area>");
+  // The holiday hubs: the card sits after the 4th listing card (about a
+  // quarter of phone visitors reach it; ~2% reached the page foot), full
+  // width, in the hub's own look, never at the page foot.
+  const xm = strip(read("app/christmas-in-florida/page.js"));
+  ok(/<ChristmasBrowse[^>]*\bsignup=\{<NewsletterSignup source="christmas" theme="christmas"/.test(xm), "Christmas hub no longer hands the signup to the listings");
+  const xb = strip(read("app/components/ChristmasBrowse.js"));
+  ok(/const SIGNUP_AFTER = 4;/.test(xb) && /signup && i === Math\.min\(SIGNUP_AFTER, cards\.length\) - 1 \? <div className="xm-signup-slot"/.test(xb) && /\.xm-signup-slot\{grid-column:1\/-1/.test(xb), "Christmas listings lost the signup slot after the 4th card");
+  const nyeHub = strip(read("app/new-years-in-florida/page.js"));
+  ok(/<NewYearsHolidayBrowse[^>]*\bsignup=\{<NewsletterSignup source="new-years" theme="nye"/.test(nyeHub), "New Year's hub no longer hands the signup to the listings");
+  const nb = strip(read("app/components/NewYearsHolidayBrowse.js"));
+  ok(/const SIGNUP_AFTER = 4;/.test(nb) && /signup && index === Math\.min\(SIGNUP_AFTER, visible\.length\) - 1 \? <li className=\{styles\.signupSlot\}/.test(nb), "New Year's listings lost the signup slot after the 4th card");
+  ok(/querySelectorAll\("\[data-nye-item\]"\)\[firstNewIndex\.current\]/.test(nb) && !/children\[firstNewIndex/.test(nb), "Show more focus counts the email card as a listing");
+  // Guides join the same weekly list (the guide-only capture fed a table no
+  // weekly email reads).
+  const guide = strip(read("app/guides/[slug]/page.js"));
+  ok(/<NewsletterSignup source="guide" region=\{regionForCity\(/.test(guide) && !/GuideEmailCapture/.test(guide), "guides no longer use the weekly signup");
 }
 
 {

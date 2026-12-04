@@ -176,7 +176,8 @@ export default async function Page() {
         </div>
         <div className={styles.frame}>
           {model.degraded ? <div className={styles.browseIntro}><p role="status">Some local listings are temporarily unavailable.</p></div> : null}
-          <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT} />
+          <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT}
+            signup={<NewsletterSignup source="new-years" theme="nye" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "4px 0", maxWidth: "none" }} />} />
           <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
           <nav className={styles.regionNav} aria-label="New Year's Eve guides by area" data-nye-area-nav="">
             <h2>{regionLinks.length ? <>Explore New Year&rsquo;s Eve by area</> : <>Plan your night</>}</h2>
@@ -197,7 +198,6 @@ export default async function Page() {
             </ul>
           </nav>
           <NewYearsEveRails rails={rails} photosById={photosById} />
-          <NewsletterSignup source="new-years" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "28px 0 0", maxWidth: "none" }} />
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
             <ul>
