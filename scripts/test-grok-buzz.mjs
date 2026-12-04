@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, buzzPrompt, buzzCandidates, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
 import { GET as runScheduledBuzz } from "../app/api/cron/grok-buzz/route.js";
-import { runBuzzRound } from "../lib/grokBuzzServer.js";
+import { eventRowToBuzz, placeRowToBuzz, runBuzzRound } from "../lib/grokBuzzServer.js";
+import { catalogRowsForCity } from "../lib/grokResearch.js";
+import { siteTodayStr } from "../lib/siteTime.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
 import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS } from "../lib/paidGrok.js";
 import { OPENAI_SKU } from "../lib/paidOpenAi.js";
@@ -21,6 +23,12 @@ const post = statusAt("2026-11-28T12:00:00Z");
 function searchReply(report, sourceMetadata = { citations: [post] }) {
   return { ok: true, data: { ...sourceMetadata, output_text: JSON.stringify(report) } };
 }
+function dbTextMatch(text, filter) {
+  if (!filter) return true;
+  if (filter.startsWith("ilike.*")) return String(text).toLowerCase().includes(filter.slice(7, -1).toLowerCase());
+  if (!filter.startsWith("imatch.")) throw Error("Unexpected text filter");
+  return new RegExp(filter.slice(7), "i").test(String(text || ""));
+}
 const addr = "100 Beach St, Clearwater, FL 33755";
 const maps = "https://www.google.com/maps/search/?api=1&query=Clearwater%20Beach";
 const place = (id, town, extra = {}) => ({
@@ -29,6 +37,74 @@ const place = (id, town, extra = {}) => ({
 });
 const ids = ["ChIJbeach000000000000001", "ChIJbeach000000000000002", "ChIJbeach000000000000003"];
 const places = ids.map((id, i) => place(id, "Clearwater", { name: "Beach " + (i + 1) }));
+
+const theatre = {
+  place_id: "ChIJ98cKiInEwogRfyDonUPi2bc", name: "Tampa Theatre", locality: "Tampa",
+  signals: { photos: ["/place-photos/theatre.jpg"] }, status: "OPERATIONAL", excluded: false,
+};
+const theatreCard = placeRowToBuzz(theatre);
+ok(theatreCard?.address === "711 N Franklin St, Tampa, FL 33602" && theatreCard.mapsUrl.endsWith(theatre.place_id),
+  "an inventory venue with a verified official street address gets its own address and map");
+ok(!placeRowToBuzz({ ...theatre, place_id: ids[0] }) && !placeRowToBuzz({ ...theatre, locality: "Orlando" }),
+  "a duplicate name in another place or town cannot borrow the catalog address");
+ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJy66Xe53FwogRcpjZQHX4cCI", signals: { ...theatre.signals, official_address: "Tampa, FL" } }),
+  "a map-only or incomplete street address cannot make a card");
+ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJ5UOOwKux5YgRAmO1YNbhTc0", name: "Jacksonville Zoo and Botanical Gardens", locality: "Jacksonville" }),
+  "an old Google Places cache entry cannot supply a new public address");
+ok(!placeRowToBuzz({ ...theatre, signals: {} }), "a verified address still requires the venue's own stored photo");
+const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
+ok(settleBuzz(theatreReport("Tampa Theatre", "Tampa"), { places: [theatreCard] }).items.length === 1 &&
+  !settleBuzz(theatreReport("Another Theatre", "Tampa"), { places: [theatreCard] }).items.length &&
+  !settleBuzz(theatreReport("Tampa Theatre", "Orlando"), { places: [theatreCard] }).items.length,
+  "a conflicting cited venue name or town cannot pass on the strength of a known ID");
+const datedEvent = {
+  place_id: ids[0], slug: "pier-lights", event_name: "Pier Lights", city: "Clearwater", state: "FL", address: addr,
+  hero_image: "/events/pier-lights.jpg", event_status: "scheduled", start_date: "2026-11-24", end_date: "2026-11-30",
+  source_tier: 1, verification_confidence: "high", card_hook: "Lights on the pier.",
+};
+const finalEvening = siteTodayStr(new Date("2026-12-01T04:59:59Z"));
+const nextDay = siteTodayStr(new Date("2026-12-01T05:00:00Z"));
+const lights = eventRowToBuzz(datedEvent, finalEvening);
+ok(lights?.eventLastDay === finalEvening && !eventRowToBuzz(datedEvent, nextDay),
+  "a multi-day event lasts through its final Florida evening, including after UTC midnight");
+ok(eventRowToBuzz({ ...datedEvent, end_date: null }, datedEvent.start_date) &&
+  !eventRowToBuzz({ ...datedEvent, end_date: null }, finalEvening) && !eventRowToBuzz({ ...datedEvent, start_date: null, end_date: null }, finalEvening),
+  "a missing end date uses the start day and an entirely undated event stays out");
+ok(!eventRowToBuzz({ ...datedEvent, event_status: "completed" }, datedEvent.start_date) &&
+  !eventRowToBuzz({ ...datedEvent, source_tier: 5 }, datedEvent.start_date),
+  "an ineligible status or unverified date cannot surface an event");
+const eventReport = { matches: [{ placeId: ids[0], name: "Pier Lights", town: "Clearwater", kind: "event", posts: [post] }] };
+const eventWorld = { places, events: [lights] };
+const eventItems = settleBuzz(eventReport, eventWorld).items;
+ok(eventItems.length === 1 && eventItems[0].href === "/florida-events/pier-lights" && eventItems[0].eventLastDay === finalEvening,
+  "the exact event carries its closing date into the public cache");
+ok(!settleBuzz(eventReport, { ...eventWorld, events: [{ ...lights, name: "Another Show" }] }).items.length,
+  "an ended event cannot be replaced by the venue or a different show at the same venue");
+ok(recheckBuzz(eventItems, finalEvening).items.length === 1 && !recheckBuzz(eventItems, nextDay).items.length &&
+  !recheckBuzz(eventItems.map((i) => ({ ...i, eventLastDay: undefined })), finalEvening).items.length,
+  "the public cache drops expired and legacy undated events");
+ok(catalogRowsForCity(eventItems, "Clearwater", finalEvening).length === 1 && !catalogRowsForCity(eventItems, "Clearwater", nextDay).length,
+  "the trip catalog also drops the event the next Florida day");
+for (const placeId of [ids[0], ""]) {
+  let requestedEvents = false;
+  const round = await runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" }, today: () => finalEvening,
+    sb: { url: "https://cache.test", key: "fixture" }, loadPlaces: async () => [], loadPending: async () => ({ titles: [], room: 0 }),
+    search: async () => searchReply({ matches: [{ ...eventReport.matches[0], placeId }] }),
+    fetch: async (url) => {
+      const { pathname, searchParams } = new URL(url);
+      if (!pathname.endsWith("/wf_events")) throw Error("Unexpected cache path");
+      const fields = searchParams.get("select").split(",");
+      requestedEvents = fields.includes("start_date") && fields.includes("end_date") &&
+        searchParams.get("or").includes("end_date.gte." + finalEvening);
+      const rows = [{ ...datedEvent, end_date: "2026-11-29", slug: "old-pier-lights" }, { ...datedEvent, event_name: "Other Show", slug: "other" }, datedEvent];
+      const filtered = rows.filter((event) => event.end_date >= finalEvening && dbTextMatch(event.event_name, searchParams.get("event_name")) && dbTextMatch(event.city, searchParams.get("city")));
+      return Response.json(filtered.map((event) => Object.fromEntries(fields.map((field) => [field, event[field]]))));
+    },
+  });
+  ok(requestedEvents && round.comparison?.agreed === 1 && !round.visible,
+    "event lookup with " + (placeId ? "a venue ID" : "a cited name") + " uses its schedule and selects one exact active event without crossing the rail minimum");
+}
 
 ok(!grokBuzzEnabled({}) && !grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "true" }) && grokBuzzEnabled({ WAYFIND_GROK_BUZZ_ENABLED: "1" }), "the buzz flag is exact 1");
 ok(!grokBuzzOpenAiEnabled({}) && !grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "true" }) && grokBuzzOpenAiEnabled({ WAYFIND_GROK_BUZZ_OPENAI: "1" }), "the OpenAI buzz flag is exact 1 and off by default");
@@ -64,13 +140,36 @@ const noPhoto = settleBuzz({
 }, { places: fullPlaces.map((row, i) => i < 2 ? { ...row, photo: "" } : row), events: [], recommendedIds: [], pendingRoom: 0 });
 ok(!noPhoto.items.some((item) => !item.photo) && noPhoto.items.length === 2 && !noPhoto.visible, "a match without a photo is left off, and the rail hides under the minimum");
 ok(BUZZ_MIN_ITEMS === 3, "the minimum is 3");
-const cached = recheckBuzz([{ ...full.items[0], photo: "/api/photo?ref=spend" }, full.items[1], full.items[2]]);
+const cached = recheckBuzz([{ ...full.items[0], photo: "/api/photo?ref=spend" }, full.items[1], full.items[2]], finalEvening);
 ok(!cached.visible && cached.items.length === 2, "a cached item with a live photo fetch is not shown");
 
+// Three recent posts can age out while xAI is unavailable. Revalidate the
+// source dates on every cached read, including for trip-planner candidates.
+const firstCachedDay = statusAt("2026-11-24T00:00:00Z");
+const beforeCachedWeek = statusAt("2026-11-23T23:59:59.999Z");
+const lastCachedDay = statusAt("2026-11-30T23:59:59.999Z");
+const afterCachedWeek = statusAt("2026-12-01T00:00:00Z");
+const mixedSources = full.items.slice(0, 3).map((item) => ({
+  ...item, citations: [beforeCachedWeek, firstCachedDay, afterCachedWeek, lastCachedDay],
+}));
+const freshCache = recheckBuzz(mixedSources, finalEvening);
+ok(freshCache.visible && freshCache.items.every((item) => item.citations.join() === [firstCachedDay, lastCachedDay].join()),
+  "the cache preserves only citations inside the same seven dates as the search");
+const agedOut = mixedSources.map((item, i) => ({ ...item, citations: [i === 0 ? beforeCachedWeek : firstCachedDay] }));
+ok(!recheckBuzz(agedOut, finalEvening).visible && recheckBuzz(agedOut, finalEvening).items.length === 2,
+  "an expired third card puts the public rail below its publication threshold");
+ok(!recheckBuzz(mixedSources, "2026-12-08").items.length && !catalogRowsForCity(mixedSources, "Clearwater", "2026-12-08").length,
+  "an old cache cannot stay public or appear in a trip through an extended search outage");
+const tripRows = catalogRowsForCity(mixedSources, "Clearwater", finalEvening);
+ok(tripRows.length === 3 && tripRows.every((row) => row.postUrl === firstCachedDay),
+  "the trip catalog links the surviving recent source when earlier citations have expired");
+
+const currentPost = statusAt(siteTodayStr() + "T12:00:00Z");
+const currentItems = full.items.map((item) => ({ ...item, citations: [currentPost] }));
 let cacheReads = 0;
 const off = await readBuzzForPage({ env: {}, loadCache: async () => { cacheReads++; return { items: full.items }; } });
 ok(!off.visible && off.reason === "disabled" && cacheReads === 0, "flag off does not read the cache");
-const on = await readBuzzForPage({ env: { WAYFIND_GROK_BUZZ_ENABLED: "1" }, loadCache: async () => ({ items: full.items }) });
+const on = await readBuzzForPage({ env: { WAYFIND_GROK_BUZZ_ENABLED: "1" }, loadCache: async () => ({ items: currentItems }) });
 ok(on.visible && on.items.length === 3, "flag on serves the cached items and does not call xAI");
 
 let searched = 0;
@@ -137,6 +236,8 @@ async function groundedRound(sourceMetadata, selected) {
 const unsupported = await groundedRound({ citations: [expired, future] }, [expired, future, unlisted]);
 ok(!unsupported.result.visible && !unsupported.items.length && !unsupported.proposals.length,
   "old, future and model-only links cannot support a public card or proposal");
+ok(unsupported.result.pulseNote === "fetched=unknown candidates=3 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
+  "an unsupported result distinguishes missing provider usage from three unsupported candidates");
 const justOutside = [statusAt("2026-11-23T23:59:59.999Z"), statusAt("2026-12-01T00:00:00Z")];
 const outside = await groundedRound({ citations: justOutside }, justOutside);
 ok(outside.tool.from_date === "2026-11-24" && outside.tool.to_date === "2026-12-01", "the public search includes the run day at the UTC month boundary");
@@ -145,6 +246,8 @@ const withoutSources = await groundedRound({}, [post]);
 ok(!withoutSources.result.visible && !withoutSources.items.length, "a current model link without source metadata stays off the rail");
 const zeroFetched = await groundedRound({ citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: 0 } } }, [post]);
 ok(!zeroFetched.result.visible && !zeroFetched.items.length, "a round reporting zero fetched posts cannot publish");
+ok(zeroFetched.result.pulseNote === "fetched=0 candidates=3 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
+  "a provider-confirmed zero stays distinct from unreported usage");
 const annotatedUrl = firstDay.replace("/i/status/", "/i/web/status/") + "?s=20";
 const supported = await groundedRound({
   citations: [lastDay],
@@ -178,6 +281,8 @@ const offRail = combineBuzzAgreement(full.items, { mode: "off" });
 ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
 ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
 
+ok(supported.result.pulseNote === "fetched=unknown candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
+  "the note counts unique current sources and reports candidates through publication");
 const judged = [];
 const mixedSaved = [];
 const mixed = await runBuzzRound({
@@ -208,6 +313,8 @@ ok(judged.length === 1 && judged[0].candidates.length === 3 && judged[0].candida
 ok(!mixed.visible && mixedSaved.length === 1 && mixedSaved[0].items.length === 2 && !mixedSaved[0].items.some((item) => item.placeId === ids[1] || item.placeId === "ChIJnot-a-wayfind-place"), "a scored round publishes only the places both models accept");
 ok(mixedSaved[0].comparison.mode === "both" && mixedSaved[0].comparison.agreed === 2 && mixedSaved[0].comparison.disagreed === 1, "the saved comparison counts agreements and disagreements");
 
+ok(mixed.pulseNote === "fetched=unknown candidates=3 current_sources=1 cited_matches=3 eligible=3 selected=2 visible=false" &&
+  !Object.hasOwn(mixedSaved[0], "pulseNote"), "a below-threshold scoring round records each stage outside the public cache");
 const cappedSaved = [];
 const cappedRound = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1", WAYFIND_GROK_BUZZ_OPENAI: "1" },
@@ -298,7 +405,7 @@ const parsed = await scoreBuzzWithOpenAi({
 ok(parsed.mode === "scored" && parsed.scores[0].relevant === true && parsed.scores[0].score === 80 && parsed.scores.some((row) => row.placeId === "ChIJnot-a-wayfind-place"), "an OpenAI chat body becomes scores, including an extra id the combiner drops");
 ok(/Ranking is not for sale/.test(trendPrompt([]).system) && !/x_search/.test(trendPrompt([]).system), "the trend prompt refuses a paid rank and does not search X");
 
-const dirty = full.items.map((item) => ({ ...item, openai: { relevant: true }, scores: { secret: 1 } }));
+const dirty = currentItems.map((item) => ({ ...item, openai: { relevant: true }, scores: { secret: 1 } }));
 const shown = await readBuzzForPage({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1" },
   loadCache: async () => ({ items: dirty, scores: { secret: 1 }, comparison: { agreed: 3, disagreed: 0, mode: "both", reason: "scored" } }),
@@ -382,7 +489,7 @@ const preservedRound = await runBuzzRound({
   fetch: async (url, init = {}) => {
     const u = String(url);
     const method = (init.method || "GET").toUpperCase();
-    if (u.includes("/rest/v1/wf_inventory")) return new Response(JSON.stringify(dbPlaces), { status: 200, headers: { "content-type": "application/json" } });
+    if (u.includes("/rest/v1/wf_inventory")) return Response.json(dbPlaces.filter((row) => dbTextMatch(row.name, new URL(u).searchParams.get("name"))));
     if (u.includes("/rest/v1/wf_events")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     if (u.includes("/rest/v1/wf_grok_buzz") && method === "GET") return new Response(JSON.stringify([{ payload: { intel: prevIntel } }]), { status: 200, headers: { "content-type": "application/json" } });
     if (u.includes("/rest/v1/wf_grok_buzz") && method === "POST") {
@@ -403,6 +510,33 @@ const preservedRound = await runBuzzRound({
   loadPending: async () => ({ titles: [], room: 0 }),
 });
 ok(preservedRound.ok && preservedRound.visible && writtenPayloads.length === 1 && writtenPayloads[0].payload.items.length === 3 && writtenPayloads[0].payload.intel && writtenPayloads[0].payload.intel.day === "2026-11-30", "default runBuzzRound loads name-matched places from wf_inventory and preserves existing payload.intel");
+
+const park = { ...theatre, place_id: "ChIJLZ2vzRxBw4gRMOtW0ArhBhw", name: "The Bay Park", locality: null, postal_city: "Sarasota" };
+const crowdedInventory = [
+  ...Array.from({ length: 60 }, (_, i) => ({ ...park, name: "Neighborhood Park " + i, place_id: "other-" + i })),
+  ...Array.from({ length: 4 }, (_, i) => ({ ...park, locality: "Tampa", postal_city: "Tampa", place_id: "elsewhere-" + i })),
+  park,
+];
+async function parkMatches(rows) {
+  const result = await runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" }, today: () => finalEvening,
+    sb: { url: "https://cache.test", key: "fixture" }, loadEvents: async () => [], loadPending: async () => ({ titles: [], room: 0 }),
+    search: async () => searchReply({ matches: [{ name: "The Bay-Park", town: "Sarasota", kind: "place", posts: [post] }] }),
+    fetch: async (url) => {
+      const params = new URL(url).searchParams;
+      const towns = (params.get("or") || "").slice(1, -1).split(",").filter(Boolean);
+      const filtered = rows.filter((row) => dbTextMatch(row.name, params.get("name")) && (!towns.length || towns.some((condition) => {
+        const dot = condition.indexOf(".");
+        return dbTextMatch(row[condition.slice(0, dot)], condition.slice(dot + 1));
+      })));
+      return Response.json(filtered.slice(0, Number(params.get("limit"))));
+    },
+  });
+  return result.comparison.agreed;
+}
+ok(await parkMatches(crowdedInventory) === 1, "the exact Sarasota venue past 50 other parks is found by its punctuated name and postal town");
+ok(await parkMatches([...crowdedInventory, { ...park, place_id: "duplicate", name: "The Bay-Park", signals: {} }]) === 0,
+  "two same-town matches stay ambiguous even when only one can supply a photo");
 
 // Failed x_search refunds both the request grant and the 25-cent reserve.
 const searchRefunds = [];
@@ -468,7 +602,10 @@ ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted ==
   && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
 fetchedPosts = 12;
 const atLimit = await runScheduledBuzz(cronRequest());
-ok((await atLimit.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
+const atLimitBody = await atLimit.json();
+ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
+ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
+  !Object.hasOwn(atLimitBody, "pulseNote"), "a successful empty run writes a counts-only note and preserves the refresh response");
 ok(searches.length === 2 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
 providerStatus = 429;
 const providerFailure = await runScheduledBuzz(cronRequest());

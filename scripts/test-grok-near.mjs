@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The buzzing shelf is a cache read. It shows a town only when three matches
 // pass the same town and rail ready rules, and it does not reorder Wayfind Scores.
+import { siteTodayStr } from "../lib/siteTime.js";
 import { readFileSync } from "node:fs";
 import { sameTown, railReady, citationUrl, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { localBuzzShelf, splitTrendingPlaces } from "../lib/trendingRails.js";
@@ -8,7 +9,8 @@ import { localBuzzShelf, splitTrendingPlaces } from "../lib/trendingRails.js";
 let failed = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("test-grok-near: FAIL — " + msg); } };
 
-const post = "https://x.com/florida/status/1234567890";
+const todayMs = Date.parse(siteTodayStr() + "T12:00:00Z");
+const post = "https://x.com/florida/status/" + ((BigInt(todayMs) - 1288834974657n) << 22n);
 const addr = "100 Beach St, Clearwater, FL 33755";
 const maps = "https://www.google.com/maps/search/?api=1&query=Clearwater%20Beach";
 const rules = { sameTown, railReady, citationUrl, min: BUZZ_MIN_ITEMS };

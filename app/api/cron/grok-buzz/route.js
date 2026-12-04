@@ -23,7 +23,7 @@ export async function GET(req) {
       attempted: skipped ? 0 : 1,
       succeeded: skipped ? 0 : 1,
       failed: 0,
-      note: skipped ? "skipped: " + skipped : null,
+      note: skipped ? "skipped: " + skipped : out.pulseNote,
     });
     return Response.json({ ok: out.ok, skipped: skipped || null, posted: out.posted || 0, visible: out.visible === true }, { headers: { "cache-control": "no-store" } });
   } catch {
