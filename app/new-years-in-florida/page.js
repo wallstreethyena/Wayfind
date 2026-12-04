@@ -27,6 +27,8 @@ import SeasonalSearchHub from "../components/SeasonalSearchHub";
 import ShareButton from "../components/ShareButton";
 import styles from "./experience.module.css";
 import theme from "./theme.module.css";
+import { GOOGLE_AD_SCRIPT, RESALE_NOTE, RESALE_NOTE_CSS } from "../../lib/resaleNote.js";
+import StatewideHolidayQuickLinks from "../components/StatewideHolidayQuickLinks";
 
 // The model uses the shared hourly event cache. Read it at request time to
 // distinguish unavailable local listings from an empty edition.
@@ -72,17 +74,16 @@ export function generateMetadata() {
 // photo on the left with its rank, outlined gold pills and outlined buttons.
 // No light string ("remove the lights at the top").
 const BURST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M4.9 19.1l3.5-3.5M15.6 8.4l3.5-3.5"/></svg>`;
-const RESALE = "Wayfind is a guide, not the ticket seller. Some partners resell tickets, and resale prices can be higher than face value.";
-const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
-[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#141A3A;--nye-night:#070B22;--nye-surface:#0F1740;--nye-deep:#0A1030;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT};counter-reset:nye-rank}
+const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + RESALE_NOTE_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
+[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#141A3A;--nye-night:#070B22;--nye-surface:#0F1740;--nye-deep:#0A1030;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT}}
 [data-nye-hub] .nye-fireworks{position:absolute;inset:0 0 auto;width:100%;height:clamp(22rem,65vh,36rem);height:clamp(22rem,65svh,36rem);z-index:0;pointer-events:none;opacity:.94}
 @media(prefers-reduced-motion:reduce){[data-nye-hub] .nye-fireworks{display:none}}
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
-[data-nye-hub] .xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,40,.78);font-size:15px;line-height:1.45;color:var(--cream)}
-[data-nye-hub] .xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:#E9C27A;color:#0A1030;font:700 13px/1 Georgia,serif}
 [data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(2,4,18,.9)}
+[data-nye-hub] .wf-holiday-quick-links a{border-color:#D9AE5F;color:#FFE6B1;background:rgba(8,13,40,.6)}
+[data-nye-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#141A3A}
 [data-nye-hub] .xm-picks-label{color:#FFE6B1}
 [data-nye-hub] .xm-pick{border:1.5px solid #D9AE5F;background:linear-gradient(165deg,#111C4A,#080E2C);box-shadow:inset 0 0 0 1px rgba(255,230,170,.08),0 8px 22px rgba(1,3,14,.6)}
 [data-nye-hub] .xm-pick-photo{background:#0A1030;border-bottom-color:#D9AE5F}
@@ -91,33 +92,25 @@ const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOOD
 [data-nye-hub] .xm-pick-from-lbl,[data-nye-hub] .xm-pick-via{color:#C9CDE4}
 [data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(2,4,18,.7)}
 [data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#E9C27A);color:#141A3A;border-color:#E9C27A}
-main[data-nye-hub] .xm-card{flex-direction:row;counter-increment:nye-rank;border:1.5px solid #D9AE5F;border-radius:22px;background:${christmasSvgUrl(NYE_FIREWORKS_TILE_SVG.replace('<svg ', '<svg opacity=".32" '))} right -40px top -30px/420px no-repeat,radial-gradient(ellipse at 100% 0%,rgba(40,58,128,.35),transparent 70%),linear-gradient(160deg,#101B48,#070C26);box-shadow:inset 0 0 0 1px rgba(255,230,170,.07),0 12px 28px rgba(1,3,14,.65),0 0 16px rgba(217,174,95,.12)}
-main[data-nye-hub] .xm-photo{flex:0 0 31%;width:31%;aspect-ratio:auto;min-height:230px;border-bottom:0;border-right:1.5px solid #D9AE5F;background:#0A1030}
-main[data-nye-hub] .xm-photo::before{content:counter(nye-rank);position:absolute;z-index:3;top:10px;left:10px;display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border:1.5px solid #D9AE5F;border-radius:11px;background:rgba(8,13,40,.88);color:#FFF6E8;font-size:17px;font-weight:600;line-height:1}
-main[data-nye-hub] .xm-photo-context{top:auto;bottom:24px;left:8px}
+main[data-nye-hub] .xm-card{border:1.5px solid #D9AE5F;background:${christmasSvgUrl(NYE_FIREWORKS_TILE_SVG.replace('<svg ', '<svg opacity=".32" '))} right -40px top -30px/420px no-repeat,radial-gradient(ellipse at 100% 0%,rgba(40,58,128,.35),transparent 70%),linear-gradient(160deg,#101B48,#070C26);box-shadow:inset 0 0 0 1px rgba(255,230,170,.07),0 12px 28px rgba(1,3,14,.65),0 0 16px rgba(217,174,95,.12)}
+main[data-nye-hub] .xm-photo{border-bottom-color:#D9AE5F;background:#0A1030}
 main[data-nye-hub] .xm-ph,main[data-nye-hub] .xm-tile{background:radial-gradient(ellipse at 50% 30%,rgba(60,80,170,.35),transparent 65%),linear-gradient(150deg,#16225A,#0A1030);color:#E9C27A}
-main[data-nye-hub] .xm-body{gap:8px;padding:14px 14px 14px 16px}
-main[data-nye-hub] .xm-chip-row{gap:7px}
-main[data-nye-hub] .xm-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-main[data-nye-hub] .xm-chip::before{content:"";width:14px;height:14px;flex:none;background:${christmasSvgUrl(BURST_ICON)} center/contain no-repeat}
-main[data-nye-hub] .xm-temporal{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+main[data-nye-hub] .xm-chip{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6}
+main[data-nye-hub] .xm-temporal{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6}
 main[data-nye-hub] .xm-temporal[data-urgency]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#141A3A}
-main[data-nye-hub] .xm-card :is(h2,h3){font-size:19px;line-height:1.22;letter-spacing:-.01em;color:#FFFFFF;text-shadow:0 1px 3px rgba(2,4,18,.8)}
-main[data-nye-hub] .xm-line{color:#E3E6F5;font-size:13.5px;text-shadow:none}
+main[data-nye-hub] .xm-card :is(h2,h3){color:#FFFFFF;text-shadow:0 1px 3px rgba(2,4,18,.8)}
+main[data-nye-hub] .xm-line{color:#E3E6F5;text-shadow:none}
 main[data-nye-hub] .xm-line svg{color:#E9C27A}
-main[data-nye-hub] .xm-line:has(.xm-when){align-self:flex-start;max-width:100%;padding:6px 12px;border:1.5px solid #D9AE5F;border-radius:999px;background:rgba(8,13,40,.6);color:#FFF6E8;font-weight:700}
-main[data-nye-hub] .xm-bottom{gap:8px;padding-top:10px}
-main[data-nye-hub] .xm-buy{border:1.5px solid #E9C27A;border-radius:14px;background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#141A3A;box-shadow:0 4px 16px rgba(233,194,122,.25)}
-main[data-nye-hub] .xm-buybox{border:1.5px solid #E9C27A;border-radius:14px;background:linear-gradient(180deg,#FFEBB8,#E9C27A)}
+main[data-nye-hub] .xm-line:has(.xm-when){color:#FFF6E8}
+main[data-nye-hub] .xm-buy{border:1.5px solid #E9C27A;background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#141A3A;box-shadow:0 4px 16px rgba(233,194,122,.25)}
+main[data-nye-hub] .xm-buybox{border:1.5px solid #E9C27A;background:linear-gradient(180deg,#FFEBB8,#E9C27A)}
 main[data-nye-hub] .xm-buybox>.xm-buy{border:0;background:none;box-shadow:none}
 main[data-nye-hub] .xm-price,main[data-nye-hub] .xm-note,main[data-nye-hub] .xm-from,main[data-nye-hub] .xm-via{color:#C9CDE4;text-shadow:none}
 main[data-nye-hub] .xm-amt{color:#FFF6E8;text-shadow:none}
-main[data-nye-hub] .xm-actions{gap:8px}
-main[data-nye-hub] .xm-actions>button{min-height:46px;border:1.5px solid #D9AE5F;border-radius:14px;background:rgba(8,13,40,.72);color:#FFF6E8;font-size:13px;font-weight:700}
-main[data-nye-hub] .xm-actions>button svg{color:#E9C27A;width:16px;height:16px}
+main[data-nye-hub] .xm-actions>button{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.72);color:#FFF6E8}
+main[data-nye-hub] .xm-actions>button svg{color:#E9C27A}
 main[data-nye-hub] .xm-actions>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#141A3A;border-color:#E9C27A}
 main[data-nye-hub] .xm-actions>button[aria-pressed="true"] svg{color:#141A3A}
-@media(max-width:600px){main[data-nye-hub] .xm-photo{flex-basis:32%;width:32%;min-height:250px}main[data-nye-hub] .xm-body{padding:12px 11px 12px 12px}main[data-nye-hub] .xm-card :is(h2,h3){font-size:17px}main[data-nye-hub] .xm-actions{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}
 `;
 
 // The Christmas page's "Top picks with tickets" row: photo, name, when and
@@ -156,6 +149,7 @@ export default async function Page() {
 
   return (
     <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
+      <script dangerouslySetInnerHTML={{ __html: GOOGLE_AD_SCRIPT }} />
       <style dangerouslySetInnerHTML={styleHtml(PAGE_CSS)} />
       <TicketCardStyles />
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
@@ -171,7 +165,8 @@ export default async function Page() {
           <div className="nye-year-wrap" dangerouslySetInnerHTML={{ __html: nyeYearEmblemSvg(year + 1) }} />
           <StatewideHolidayIntro title={<>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"
             summary="Fireworks, early family countdowns and parties across Florida on December 31. Online ticket picks come first."
-            notice={<p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{RESALE}</span></p>}
+            notice={<p className="xm-resale" data-resale-note="">{RESALE_NOTE}</p>}
+            quickLinks={<StatewideHolidayQuickLinks ticketsId={picks.some((row) => row.photos?.[0]) ? "xm-top-picks" : "nye-listings"} filtersId="nye-filters-trigger" />}
             actions={<>
               {santaHosts ? <NewYearsAskSanta className="xm-ask" /> : null}
               <div className="xm-share"><ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} /></div>
@@ -213,6 +208,7 @@ export default async function Page() {
               <li><a href="/spring-break-in-florida">Spring break in Florida</a></li>
             </ul>
           </section>
+          <p className="xm-resale-foot" data-resale-footnote="">{RESALE_NOTE}</p>
         </div>
         {year === 2026 ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} className={styles.guide} seoOnly /> : null}
       </div>

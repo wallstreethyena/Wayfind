@@ -247,9 +247,9 @@ const headerSpacing = /(?:^|;)\s*(?:padding[\w-]*|margin[\w-]*|inset[\w-]*|top|t
 ok(![...nyeShell.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selector, declarations]) => (
   headerClass.test(selector) && headerSpacing.test(declarations)
 )), "the statewide component owns the header spacing across routes");
-ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub), "the hub uses the shared statewide styles and compact opening");
+ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ RESALE_NOTE_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub), "the hub uses the shared statewide styles and compact opening");
 ok(/<TopPicks picks=\{rows\} surface=\{NYE_SURFACE\} labelId="nye-ticket-heading"/.test(hub), "the top picks row is the Christmas row, measured as the New Year's page, at the id Santa links to");
-ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /Wayfind is a guide, not the ticket seller/.test(hub), "the hub has its fireworks doodles and the resale note, and no light string (owner: remove the lights at the top)");
+ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /notice=\{<p className="xm-resale" data-resale-note="">\{RESALE_NOTE\}<\/p>\}/.test(hub) && /<p className="xm-resale-foot" data-resale-footnote="">\{RESALE_NOTE\}<\/p>/.test(hub) && /<script dangerouslySetInnerHTML=\{\{ __html: GOOGLE_AD_SCRIPT \}\} \/>/.test(hub) && /RESALE_NOTE_CSS \+/.test(hub) && !/xm-resale-i|\[data-nye-hub\] \.xm-resale/.test(hub), "the hub has its fireworks doodles, the same plain resale note as Christmas (footnote for everyone, top for Google ad visits, no box), and no light string (owner: remove the lights at the top)");
 ok(/<NewYearsFilter [^>]*types=\{FILTERS\}/.test(browse) && /role="toolbar"/.test(browse) && !/aria-label="Filter by type"/.test(browse) && !/<select/.test(browse), "type, order and area live in one Filters sheet, so the row above the cards is Filters, Map and the count");
 const holidayCss = read("lib/holidayTopPicks.js");
 ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
@@ -324,6 +324,6 @@ ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.
   "the fireworks respect reduced motion, stop in a hidden tab and run for at most five seconds");
 ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
 ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
-ok(/main\[data-nye-hub\] \.xm-card\{flex-direction:row;counter-increment:nye-rank;border:1\.5px solid #D9AE5F/.test(hub) && /\.xm-photo::before\{content:counter\(nye-rank\)/.test(hub) && /\.xm-actions>button\{min-height:46px;border:1\.5px solid #D9AE5F/.test(hub), "cards follow the reference: photo on the left with its rank, gold outlined pills and buttons on deep navy");
+ok(/main\[data-nye-hub\] \.xm-card\{border:1\.5px solid #D9AE5F/.test(hub) && !/main\[data-nye-hub\] \.xm-card\{[^}]*flex-direction/.test(hub) && !/nye-rank|\.xm-photo::before/.test(hub) && /\.xm-actions>button\{border:1\.5px solid #D9AE5F/.test(hub), "cards keep the Christmas page's layout (photo on top, no rank badge; owner 2026-12-04, locked by check-holiday-page-standard) in deep navy with gold outlines");
 
 console.log(`test-new-years-parity: OK (${n} assertions)`);
