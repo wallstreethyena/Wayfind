@@ -169,4 +169,11 @@ const noPhoto = hotel("wfh-ker-downey-africa-27374", "Ker & Downey Africa");
 const css = read("app/components/css.js");
 ok(/\.wf-place-card\.is-no-media \.wf-place-card-layout\{grid-template-columns:minmax\(0,1fr\)\}/.test(css) && /\.wf-place-card-listno\{/.test(css), "the canonical stylesheet gives a no-media card the full width");
 
+{
+  // A stale October watchlist read never hides a row the sweep verified since.
+  const row = (v) => ({ event_id: "deland-christmas-parade-2026", slug: "deland-christmas-parade-2026", start_date: "2026-12-05", event_status: "scheduled", last_verified_at: v });
+  ok(!mergeChristmasResearch([row("2026-12-04T10:00:00+00")])[0].christmas_excluded, "a scheduled row verified after the watchlist read is listed");
+  ok(mergeChristmasResearch([row("2026-10-01T10:00:00+00")])[0].christmas_excluded === true, "control: an older verification keeps the watchlist label");
+  ok(mergeChristmasResearch([{ ...row("2026-12-04T10:00:00+00"), event_status: "postponed" }])[0].christmas_excluded === true, "control: a postponed row stays on the watchlist");
+}
 console.log(`test-seo-event-page-fixes: OK — ${checks} assertions`);
