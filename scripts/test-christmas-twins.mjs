@@ -11,7 +11,7 @@
 // The live database side runs every 30 minutes in the canary
 // (scripts/check-christmas-twins-live.mjs).
 import assert from "node:assert/strict";
-import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId } from "../lib/christmasResearch.js";
+import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug } from "../lib/christmasResearch.js";
 import { retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT } from "../lib/christmasTwins.js";
 
@@ -119,6 +119,33 @@ for (const [dbId, rid] of CANARY_2026_12_01) {
   const merged = mergeChristmasResearch([db]);
   const hits = merged.filter((row) => row.event_id === dbId || row.event_id === rid);
   ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+}
+
+// 2026-12-04 same-id sweep. A wf_events row that already uses the research id
+// as its slug still let the research row publish a second page: the
+// "-christmas" twin (scheduled rows) or a current-looking page for a finished
+// event (Red Note, Dec 1). Each is claimed, renders no research page, and the
+// suffixed URL redirects to the one wf_events page.
+const SAME_ID_2026_12_04 = [
+  "grand-central-district-christmas-market-2026",
+  "sarasota-orchestra-masterworks-tchaikovsky-strauss-2026",
+  "illuminate-east-tampa-tree-lighting-coles-pond-2026",
+  "venice-christmas-boat-parade-2026",
+  "red-note-world-aids-day-tampa-2026",
+  "lakeland-christmas-parade-2026",
+];
+for (const id of SAME_ID_2026_12_04) {
+  ok(CHRISTMAS_DB_RESEARCH_IDS[id] === id, `${id} claims its own research row`);
+  ok(isDbClaimedResearchId(id), `${id} is claimed`);
+  ok(christmasResearchEventBySlug(id) === null, `/florida-events/${id} never falls back to the research row`);
+  ok(christmasResearchEventBySlug(id + "-christmas") === null, `/florida-events/${id}-christmas is not a second page`);
+  ok(retiredChristmasEventTarget(id + "-christmas") === id, `/florida-events/${id}-christmas redirects to ${id}`);
+  ok(retiredChristmasEventTarget(id) === null, `${id} never redirects to itself`);
+  const r = published.get(id);
+  ok(r, `${id} is a published research listing`);
+  const db = { event_id: id, slug: id, event_name: r.event_name, city: r.city, start_date: r.start_date, end_date: r.end_date, lat: r.lat, lng: r.lng, official_event_url: r.official_event_url };
+  const hits = mergeChristmasResearch([db]).filter((row) => row.event_id === id || String(row.slug || "").startsWith(id));
+  ok(hits.length === 1 && hits[0].slug === id, `${id} merges into one card under its own slug`);
 }
 
 // The research file has no unreviewed twins of its own.
