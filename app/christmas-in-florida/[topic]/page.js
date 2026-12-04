@@ -181,6 +181,7 @@ export default async function ChristmasTopicPage({ params }) {
         <ul>
           <li><a href="/christmas-in-florida">Christmas events in Florida 2026: everything in one place</a></li>
           {others.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
+          <li><a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026: every light display, ranked and counted</a></li>
         </ul>
       </section>
       {regions.length ? <section className="xt-more" aria-label="Christmas events by region">

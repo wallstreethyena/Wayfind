@@ -984,6 +984,7 @@ scripts/test-leftover-venue-copy.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	2f48
 scripts/test-licensed-event-covers.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	5f9a23d690840567a862b1b82060efd6f54d5e0c4bd9349c17b817ee779de544
 scripts/test-lifecycle-keeps-click-id.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	b4b5d882b9323b5430427a5d6f21c46159a9ee1108a5548b20de72a58c23fc8c
 scripts/test-lightbox-paging.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	c3d8b20d203badaaa35927398bb338094274dd7d3c153898b4b887de9a386f22
+scripts/test-lights-index.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	a2e1100320bf8670ad3139d9d736cbee6e73bbe58d6c3c1d55d43ae10170feb9
 scripts/test-like-global-sync.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	caabf9f5b077ddb4a31e77a4bc15244dc57f85af2a5a2ae64826d06683cbf086
 scripts/test-like-rerank.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	f8fd10262c35357d95ef3b2872fc43e2268f6ae2390bae22c1072323b0044d0f
 scripts/test-link-health-blocked-not-dead.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	f78d94665b6a5b6290dbaa173b7ce8a8c8fdf983b414157c0e1e9e44b6943a4f

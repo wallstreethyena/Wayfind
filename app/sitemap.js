@@ -39,6 +39,7 @@ import { tripLogEnv } from "../lib/tripLogServer";
 import { listPublishedGuides } from "../lib/communityGuides";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
+import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
@@ -154,7 +155,8 @@ export default async function sitemap() {
   const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
-  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }];
+  // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
+  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }, { url: SITE_URL + LIGHTS_INDEX_PATH }];
   // Tour hubs (lib/eventSeriesHubs.js): one page compares every Florida date of a tour.
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];
