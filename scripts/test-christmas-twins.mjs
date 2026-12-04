@@ -96,6 +96,31 @@ ok(findChristmasTwinCandidates(surf, { reviewedDistinct: new Set([pairKey(surf[0
 // A folded pair is never also marked distinct.
 for (const [a, b] of FOLDED) ok(!REVIEWED_DISTINCT.has(pairKey(a, b)), `${a} is not marked distinct from its own twin`);
 
+// 2026-12-01 canary. Live wf_events rows beside the research rows for the same
+// night and venue. Fort Pierce's fairgrounds lights stay linked; Dover is a
+// different event and is not in this list.
+const CANARY_2026_12_01 = [
+  ["dave-koz-christmas-tour-sarasota-2026", "van-wezel-dave-koz-and-friends-christmas-tour-2026"],
+  ["dave-koz-christmas-tour-clearwater-2026", "ruth-eckerd-dave-koz-christmas-2026"],
+  ["victorian-christmas-stroll-henry-b-plant-museum-2026", "henry-plant-museum-victorian-christmas-stroll-2026"],
+  ["symphony-in-lights-wiregrass-2026", "wiregrass-symphony-in-lights-2026"],
+  ["st-lucie-county-fair-festival-of-lights-2026", "fairgrounds-festival-of-lights-2026"],
+  ["st-augustine-christmas-parade-2026", "staug-christmas-parade-2026"],
+  ["tampa-santa-fest-and-tree-lighting-2026", "tampa-santa-fest-parade-tree-lighting-2026"],
+];
+for (const [dbId, rid] of CANARY_2026_12_01) {
+  ok(CHRISTMAS_DB_RESEARCH_IDS[dbId] === rid, `${dbId} is linked to its research twin ${rid}`);
+  ok(!REVIEWED_DISTINCT.has(pairKey(dbId, rid)), `${dbId} is not marked distinct from its own twin`);
+  ok(isDbClaimedResearchId(rid), `${rid} is claimed`);
+  ok(retiredChristmasEventTarget(rid) === dbId, `/florida-events/${rid} redirects to ${dbId}, got ${retiredChristmasEventTarget(rid)}`);
+  const r = published.get(rid);
+  ok(r, `${rid} is a published research listing`);
+  const db = { event_id: dbId, slug: dbId, event_name: r.event_name, city: r.city, start_date: r.start_date, end_date: r.end_date, lat: r.lat, lng: r.lng, official_event_url: r.official_event_url };
+  const merged = mergeChristmasResearch([db]);
+  const hits = merged.filter((row) => row.event_id === dbId || row.event_id === rid);
+  ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+}
+
 // The research file has no unreviewed twins of its own.
 const standing = CHRISTMAS_PUBLISHED_RESEARCH.filter((r) => !isDbClaimedResearchId(r.event_id));
 const twins = findChristmasTwinCandidates(standing);

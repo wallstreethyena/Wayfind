@@ -15,8 +15,9 @@ import { buildGroundedCandidatePool } from "../lib/wayfindPlanner.js";
 let failed = 0, passed = 0;
 const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.error("test-grok-intel: FAIL — " + msg); } };
 
-const post = "https://x.com/florida/status/1234567890";
-const other = "https://x.com/tampa/status/222";
+const firstPostId = (BigInt(Date.parse("2026-11-28T12:00:00Z")) - 1288834974657n) << 22n;
+const post = "https://x.com/florida/status/" + firstPostId;
+const other = "https://x.com/tampa/status/" + (firstPostId + 1n);
 const packet = buildFloridaIntelligencePacket({
   today: "2026-11-30",
   events: [
@@ -105,7 +106,7 @@ const rows = catalogRowsForCity([
   { placeId: "ChIJtampa0000000000001", name: "Sparkman Wharf", town: "Tampa", href: "/p/ChIJtampa0000000000001", address: "615 Channelside Dr, Tampa, FL 33602", mapsUrl: "https://www.google.com/maps/search/?api=1&query=Sparkman", citations: [post], note: "Patio" },
   { placeId: "ChIJmiami0000000000001", name: "Bayfront Park", town: "Miami", href: "/p/ChIJmiami0000000000001", citations: [other] },
   { placeId: "ChIJbad0000000000000001", name: "No Post", town: "Tampa", href: "/p/x", citations: ["https://evil.example/a"] },
-], "Tampa");
+], "Tampa", "2026-11-30");
 ok(rows.length === 1 && rows[0].city === "Tampa" && rows[0].postUrl === post && rows[0].id === "ChIJtampa0000000000001", "the planner catalog keeps one exact-city row with its town and post URL");
 const groups = withGrokBuzzCatalog([{ sourceKind: "owned_search", items: [] }], rows);
 const pool = buildGroundedCandidatePool(groups, { destination: { name: "Tampa", state: "FL" } });

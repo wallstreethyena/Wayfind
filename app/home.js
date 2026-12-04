@@ -10,7 +10,7 @@ import CardPhoto from "./components/CardPhoto";
 import PortraitAwareImg from "./components/PortraitAwareImg";
 import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
 import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
-import { normName, betterPlace, dedupePlaces } from "../lib/placeDedupe";
+import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "../lib/placeDedupe";
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
@@ -285,6 +285,7 @@ import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
+import { isMuseumRetailPlace } from "../lib/experienceCatalog";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -3540,6 +3541,7 @@ function similarPlaces(pool, seed, n, badgesOf) {
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
+    if (sId === "museum" && isMuseumRetailPlace(c)) continue;
     const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;
     const cBadges = badgesOf ? badgesOf(c) : new Set();
@@ -3556,7 +3558,8 @@ function similarPlaces(pool, seed, n, badgesOf) {
     scored.push({ p: c, score });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, n).map((x) => x.p);
+  const identity = makePhysicalPlaceIdentity(seed);
+  return scored.filter(({ p }) => identity.keep(p)).slice(0, n).map(({ p }) => p);
 }
 
 // v4.15 — Culture card: what this destination is known for. Editorial content

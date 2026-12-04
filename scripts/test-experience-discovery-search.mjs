@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { GET } from "../app/api/search/route.js";
 import { searchExperienceCatalogCards } from "../lib/searchCards.js";
 import { experienceDiscoveryHref } from "../lib/experienceDiscoveryHref.js";
+import { makePhysicalPlaceIdentity } from "../lib/placeDedupe.js";
 import { landingSearchFromSearch } from "../lib/searchDeepLink.js";
 import { searchAppTarget } from "../lib/searchShareUrl.js";
 
@@ -57,6 +58,49 @@ assert.ok(!freePlaces.cards.some((c) => /paid-activities|free-tier-only/.test(c.
 
 const related = await searchExperienceCatalogCards({ ...fixture, query: "seed-seafood", similar: "seed-seafood" });
 assert.deepEqual(related.cards.map((c) => c.id), ["related-seafood"]);
+const artMuseum = { category: "attractions", primary_type: "art_museum", google_types: ["art_museum", "museum", "gift_shop"] };
+const similarMuseums = await searchExperienceCatalogCards({
+  nowMs, query: "The Dalí Museum", similar: "dali", events: [],
+  places: [
+    place("dali", { ...artMuseum, name: "The Dalí Museum" }),
+    place("museum-of-art", { ...artMuseum, name: "Museum of Fine Arts" }),
+    place("harrod", { ...artMuseum, name: "Harrod Family Museum Store" }),
+  ],
+});
+assert.deepEqual(similarMuseums.cards.map((c) => c.id), ["museum-of-art"], "museum similarity keeps the museum and excludes the retail listing");
+const park = (id, properties) => place(id, {
+  category: "attractions", primary_type: "city_park", google_types: ["city_park", "park"],
+  tags: ["waterfront"], ...properties,
+});
+const vinoy = park("ChIJESS-JgvhwogRnfB1lK46okc", { name: "Vinoy Park", locality: "St. Petersburg", lat: 27.7787, lng: -82.6209 });
+const eastRiverwalk = park("ChIJL_dfJozEwogRF_55TezQpYo", {
+  name: "Tampa Riverwalk", locality: "Tampa", lat: 27.9446677, lng: -82.4587775,
+  signals: { rating: 4.8, reviews: 2000, official_address: "100 Riverwalk Entrance, Tampa, FL" },
+});
+const westRiverwalk = park("ChIJxYFS48fFwogRHog4kPPOB5c", {
+  name: "Tampa Riverwalk", locality: "Tampa", lat: 27.9475581, lng: -82.4615577,
+  signals: { rating: 4.6, reviews: 200, official_address: "200 Riverwalk Entrance, Tampa, FL" },
+});
+const bradentonRiverwalk = park("bradenton-riverwalk", { name: "Riverwalk", locality: "Bradenton", lat: 27.5007, lng: -82.569 });
+const firstSameNamePark = park("park-at-701", {
+  name: "Memorial Park", locality: "St. Petersburg", lat: 27.7800, lng: -82.624,
+  signals: { rating: 4.6, reviews: 200, official_address: "701 Bayshore Dr NE, St. Petersburg, FL 33701" },
+});
+const secondSameNamePark = park("park-at-757", {
+  name: "Memorial Park", locality: "St. Petersburg", lat: 27.7804, lng: -82.624,
+  signals: { rating: 4.6, reviews: 200, official_address: "757 Bayshore Dr NE, St. Petersburg, FL 33701" },
+});
+const relatedParks = await searchExperienceCatalogCards({
+  nowMs, query: "Vinoy Park", similar: vinoy.place_id,
+  places: [eastRiverwalk, vinoy, bradentonRiverwalk, firstSameNamePark, westRiverwalk, secondSameNamePark, {
+    ...vinoy, place_id: "vinoy-alias", lat: 27.7789,
+  }], events: [],
+});
+assert.deepEqual(new Set(relatedParks.cards.map((c) => c.id)), new Set([
+  westRiverwalk.place_id, bradentonRiverwalk.place_id, firstSameNamePark.place_id, secondSameNamePark.place_id,
+]), "More like Vinoy Park keeps the top-ranked Riverwalk and distinct named places, with no duplicate seed");
+const sameLabelAcrossCities = makePhysicalPlaceIdentity(eastRiverwalk);
+assert.equal(sameLabelAcrossCities.keep({ ...westRiverwalk, locality: "Temple Terrace" }), true, "a matching name near another city remains a distinct public place");
 const sameEventSeries = await searchExperienceCatalogCards({ ...fixture, query: "lighting-one", similar: "event:lighting-one", facets: ["free", "family"] });
 assert.deepEqual(sameEventSeries.cards.map((c) => c.id), ["event:lighting-two"]);
 assert.equal((await searchExperienceCatalogCards({ ...fixture, near: "Gastonia, NC", facets: ["family"] })).reason, "unsupported_location");
