@@ -60,6 +60,26 @@
       "verification": "Viewed the image: rows of split Cuban loaves layered with salami and Swiss cheese; Commons title and description name La Segunda, Ybor City, Tampa. It illustrates the salami and Swiss rule of the Tampa style. No people. Live Commons licence checked: CC BY-SA 4.0.",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-10-07"
+    },
+    "West Tampa Sandwich Shop": {
+      "src": "/guides/picks/best-cuban-sandwich-tampa/west-tampa-sandwich-shop.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A pressed Cuban sandwich cut in half and stacked, with roast pork, ham, Swiss cheese and pickles, from West Tampa Sandwich Shop in Tampa",
+      "caption": "The Cuban sandwich at West Tampa Sandwich Shop on North Armenia Avenue in Tampa.",
+      "credit": "West Tampa Sandwich Shop",
+      "creditHref": "https://www.westtampasandwichshoprestaurant.com/",
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "licenseUrl": "https://www.westtampasandwichshoprestaurant.com/",
+      "sourceUrl": "https://www.westtampasandwichshoprestaurant.com/",
+      "author": "West Tampa Sandwich Shop",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "placeId": "ChIJPbUnl43DwogRz7WNKvF2Avw",
+      "verification": "Viewed the JPEG: a pressed Cuban sandwich cut in half and stacked, showing roast pork, ham, Swiss cheese and pickles on a wooden board. It comes from the shop's official website. This is a single location shop at 3904 N Armenia Avenue, Tampa. Gabe authorized venue website photos, credited to the restaurant, for restaurant guide picks on 23 November 2026. Same pixels as the already vaulted official photo of_010bc46d7be62675 from the 23 November 2026 deep wave 1 pack. No logos, signs, watermarks or close faces of children.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-04"
     }
   },
   "hero": {
@@ -82,12 +102,5 @@
     "sameAsCardPhoto": false,
     "reviewedAt": "2026-09-23"
   },
-  "gaps": {
-    "West Tampa Sandwich Shop": {
-      "reason": "people-privacy",
-      "placeId": "ChIJPbUnl43DwogRz7WNKvF2Avw",
-      "needsPermissionFrom": "West Tampa Sandwich Shop",
-      "note": "Commons title and category search for this counter-service shop returned nothing (only unrelated West Tampa historic-district building photos, which are not this business). No verified CC-licensed photo of this exact shop was found. Pass 2 (2026-09-23): Openverse query 'West Tampa Sandwich Shop' found three CC BY 2.0 Flickr photos (kendrickmeekdotcom, Aug 2010) that DO show the shop's readable 'WEST TAMPA Sandwich Shop and Restaurant' sign at N Armenia Ave/W Douglas St, confirming the exact place — but all three center a then-candidate (on the phone at the sign being filmed by a TV crew, posed with staff in the kitchen, seated with aides) as the photo's clear subject, which the people rule excludes. A follow-up query, 'West Tampa Sandwich Shop Douglas Armenia', returned zero further results, so no people-free photo of this shop was found."
-    }
-  }
+  "gaps": {}
 }

@@ -3,13 +3,13 @@
   "verifiedAt": "2026-12-01",
   "rule": "Every photo added by the guide pick-photo pipeline, re-checked at its source. commercialUse is true only for CC0, public domain, CC BY and CC BY-SA (2.0, 2.5, 3.0, 4.0), or a venue website photo owner-authorized on 23 November 2026 for restaurant guide picks; NC and ND never pass.",
   "summary": {
-    "files": 441,
-    "usages": 474,
-    "verified": 441,
+    "files": 445,
+    "usages": 478,
+    "verified": 445,
     "needsReview": [],
     "authorDiffers": [],
     "byLicence": {
-      "venue website photo, owner authorized Nov 23 2026 for guide picks": 26,
+      "venue website photo, owner authorized Nov 23 2026 for guide picks": 30,
       "CC BY-SA 4.0": 100,
       "CC BY-SA 3.0": 85,
       "CC BY 4.0": 24,
@@ -13537,6 +13537,130 @@
       "authorMatchesCredit": true,
       "status": "verified",
       "verifiedAt": "2026-11-30"
+    },
+    {
+      "src": "/guides/picks/best-cuban-sandwich-tampa/west-tampa-sandwich-shop.jpg",
+      "usedBy": [
+        {
+          "slug": "best-cuban-sandwich-tampa",
+          "role": "pick",
+          "pick": "West Tampa Sandwich Shop"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.westtampasandwichshoprestaurant.com/",
+        "title": "West Tampa Sandwich Shop",
+        "author": "West Tampa Sandwich Shop",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.westtampasandwichshoprestaurant.com/"
+      },
+      "wayfind": {
+        "credit": "West Tampa Sandwich Shop",
+        "creditHref": "https://www.westtampasandwichshoprestaurant.com/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.westtampasandwichshoprestaurant.com/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/birthday-freebies-bradenton-sarasota/wahlburgers-sarasota-shake.jpg",
+      "usedBy": [
+        {
+          "slug": "birthday-freebies-bradenton-sarasota",
+          "role": "pick",
+          "pick": "Wahlburgers in Sarasota: a free shake, show the email"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "title": "Wahlburgers",
+        "author": "Wahlburgers",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/"
+      },
+      "wayfind": {
+        "credit": "Wahlburgers",
+        "creditHref": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/orlando-restaurants/kabooki-sushi-east-colonial.jpg",
+      "usedBy": [
+        {
+          "slug": "orlando-restaurants",
+          "role": "pick",
+          "pick": "Kabooki Sushi - East Colonial"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://www.kabookisushi.com/east-colonial/menu",
+        "title": "Kabooki Sushi",
+        "author": "Kabooki Sushi",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://www.kabookisushi.com/east-colonial/menu"
+      },
+      "wayfind": {
+        "credit": "Kabooki Sushi",
+        "creditHref": "https://www.kabookisushi.com/east-colonial/menu",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://www.kabookisushi.com/east-colonial/menu",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
+    },
+    {
+      "src": "/guides/picks/sarasota-half-price-dining/geckos-grill-hillview-patio.jpg",
+      "usedBy": [
+        {
+          "slug": "sarasota-half-price-dining",
+          "role": "pick",
+          "pick": "Gecko's Grill & Pub"
+        }
+      ],
+      "source": {
+        "kind": "permission",
+        "url": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "title": "Gecko's Grill & Pub",
+        "author": "Gecko's Grill & Pub",
+        "dateTaken": null,
+        "licence": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenceUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/"
+      },
+      "wayfind": {
+        "credit": "Gecko's Grill & Pub",
+        "creditHref": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+        "licenseUrl": "https://geckosgrill.com/locations/geckos-hillview-in-southside-village/",
+        "modificationNotice": "Resized and cropped for display."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-04",
+      "verificationMethod": "owner-authorized-venue-website-photo"
     }
   ]
 }
