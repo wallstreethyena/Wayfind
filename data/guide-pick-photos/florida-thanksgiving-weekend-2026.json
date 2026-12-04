@@ -100,6 +100,26 @@
       "reviewedAt": "2026-09-23",
       "alt": "The Orlando Science Center building and the Orlando Loch Haven Park sign",
       "caption": "Loch Haven Park, the 2026 FusionFest venue in Orlando. The festival is not pictured."
+    },
+    "Holiday Makers Market at The Studios of Key West": {
+      "src": "/guides/picks/florida-thanksgiving-weekend-2026/venue-541a02ee645369fb.webp",
+      "width": 1021,
+      "height": 810,
+      "alt": "The Studios of Key West building and sign at night",
+      "caption": "The Studios of Key West building and sign at night, photographed in 2017. The Holiday Makers Market is not pictured.",
+      "credit": "Kimalanpederson",
+      "creditHref": "https://commons.wikimedia.org/wiki/File:TSKW_New_Sign_Night_FIXED_TALL_rgb.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:TSKW_New_Sign_Night_FIXED_TALL_rgb.jpg",
+      "author": "Kimalanpederson",
+      "position": "50% 50%",
+      "modificationNotice": "Resized within 1280px and converted to WebP; no retouching. Display may crop with object-fit:cover. Existing reviewed file copied without further edits.",
+      "sourceKind": "commons",
+      "placeId": null,
+      "verification": "Primary Commons file page verified December 3, 2026: The Studios of Key West, the former Scottish Rite Masonic Center at Simonton and Eaton Streets; Kimalanpederson, October 24, 2017, CC BY-SA 4.0. The existing file was visually reviewed and matches its retained source SHA256. Venue photo only; the Holiday Makers Market is not depicted.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-03"
     }
   },
   "gaps": {
@@ -122,12 +142,6 @@
       "note": "No licensed photo of this exact place or event was found (Wikimedia Commons categories and file pages and Flickr single photo pages checked 2026-11-05). This guide uses Wayfind's neutral fallback, so the pick shows the \"Photo unavailable\" tile, never a context or Google photo. Licensed photo sourcing backlog."
     },
     "The Mayor's Hometown Christmas": {
-      "reason": "no-verified-source",
-      "placeId": null,
-      "needsPermissionFrom": null,
-      "note": "No licensed photo of this exact place or event was found (Wikimedia Commons categories and file pages and Flickr single photo pages checked 2026-11-05). This guide uses Wayfind's neutral fallback, so the pick shows the \"Photo unavailable\" tile, never a context or Google photo. Licensed photo sourcing backlog."
-    },
-    "Holiday Makers Market at The Studios of Key West": {
       "reason": "no-verified-source",
       "placeId": null,
       "needsPermissionFrom": null,

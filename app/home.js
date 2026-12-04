@@ -10,7 +10,7 @@ import CardPhoto from "./components/CardPhoto";
 import PortraitAwareImg from "./components/PortraitAwareImg";
 import { cardPhotoRequest, isApiPhotoSrc, photoPlaceIdFromSrc } from "../lib/cardPhotoRequest.js";
 import { rememberAuthReturn, consumeAuthReturn } from "../lib/authReturn.js";
-import { normName, betterPlace, dedupePlaces } from "../lib/placeDedupe";
+import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "../lib/placeDedupe";
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
@@ -285,6 +285,7 @@ import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
+import { isMuseumRetailPlace } from "../lib/experienceCatalog";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -593,16 +594,16 @@ const CATEGORY_ROUTE = {
 
 const WF_DESTINATIONS = [
   { id: "saved", icon: "saved", label: "Favorites", href: "/favorites" },
-  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
   { id: "events", icon: "events", label: "Events", href: "/events" },
+  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
   { id: "coupons", icon: "coupons", label: "Coupons", href: "/coupons" },
   { id: "map", icon: "map", label: "Map", href: "/map" },
 ];
 
 const WF_HEADER_DESTINATIONS = [
-  ...WF_DESTINATIONS.slice(0, 1),
+  ...WF_DESTINATIONS.slice(0, 2),
   { id: "group-vote", icon: "family", label: "Group Vote", href: "/group-plans", standalone: true },
-  ...WF_DESTINATIONS.slice(1),
+  ...WF_DESTINATIONS.slice(2),
 ];
 
 function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, subsExpanded = true, compact, panelCollapsed = false, onExpandPanel, allActive = false, onAll, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
@@ -3540,6 +3541,7 @@ function similarPlaces(pool, seed, n, badgesOf) {
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
+    if (sId === "museum" && isMuseumRetailPlace(c)) continue;
     const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;
     const cBadges = badgesOf ? badgesOf(c) : new Set();
@@ -3556,7 +3558,8 @@ function similarPlaces(pool, seed, n, badgesOf) {
     scored.push({ p: c, score });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, n).map((x) => x.p);
+  const identity = makePhysicalPlaceIdentity(seed);
+  return scored.filter(({ p }) => identity.keep(p)).slice(0, n).map(({ p }) => p);
 }
 
 // v4.15 — Culture card: what this destination is known for. Editorial content

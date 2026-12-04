@@ -80,15 +80,29 @@
       "placeId": "ChIJieaBrMgQw4gR5Bwyah-XE_U",
       "sameAsCardPhoto": false,
       "reviewedAt": "2026-11-09"
+    },
+    "Nights of Lights at Baytowne Wharf": {
+      "src": "/guides/picks/free-christmas-lights-florida-2026/baytowne-countdown-2026.webp",
+      "width": 1024,
+      "height": 768,
+      "alt": "Colorful village buildings lit at night and reflected in the pond at Baytowne Wharf in Sandestin",
+      "caption": "The village at Baytowne Wharf in an earlier nighttime photograph. The holiday event is not pictured.",
+      "credit": "littlelionkat",
+      "creditHref": "https://www.flickr.com/photos/littlelionkat/3844861320",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourceUrl": "https://www.flickr.com/photos/littlelionkat/3844861320",
+      "author": "littlelionkat",
+      "position": "50% 50%",
+      "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license. Existing reviewed file copied without further edits.",
+      "sourceKind": "flickr",
+      "placeId": null,
+      "verification": "Primary Flickr photo page verified December 3, 2026: The Village at Baytowne Wharf, photographer littlelionkat; the visible licence link and ImageObject metadata both state CC BY 2.0. The existing file was visually reviewed and matches its retained source SHA256. Exact village setting at night; the current holiday event is not depicted.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-03"
     }
   },
   "gaps": {
-    "Nights of Lights at Baytowne Wharf": {
-      "reason": "no-verified-source",
-      "placeId": null,
-      "needsPermissionFrom": null,
-      "note": "No licensed photo of this exact place or event was found (Wikimedia Commons categories and file pages and Flickr single photo pages checked 2026-11-05). This guide uses Wayfind's neutral fallback, so the pick shows the \"Photo unavailable\" tile, never a context or Google photo. Licensed photo sourcing backlog."
-    },
     "The Allison Christmas Spectacular": {
       "reason": "no-verified-source",
       "placeId": null,

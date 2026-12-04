@@ -3,18 +3,18 @@
   "verifiedAt": "2026-12-01",
   "rule": "Every photo added by the guide pick-photo pipeline, re-checked at its source. commercialUse is true only for CC0, public domain, CC BY and CC BY-SA (2.0, 2.5, 3.0, 4.0), or a venue website photo owner-authorized on 23 November 2026 for restaurant guide picks; NC and ND never pass.",
   "summary": {
-    "files": 439,
-    "usages": 472,
-    "verified": 439,
+    "files": 441,
+    "usages": 474,
+    "verified": 441,
     "needsReview": [],
     "authorDiffers": [],
     "byLicence": {
       "venue website photo, owner authorized Nov 23 2026 for guide picks": 26,
-      "CC BY-SA 4.0": 99,
+      "CC BY-SA 4.0": 100,
       "CC BY-SA 3.0": 85,
       "CC BY 4.0": 24,
       "CC BY 3.0": 22,
-      "CC BY 2.0": 104,
+      "CC BY 2.0": 105,
       "CC0 1.0 Universal": 27,
       "CC BY-SA 2.0": 42,
       "Unsplash License": 4,
@@ -2822,6 +2822,39 @@
       "verifiedAt": "2026-11-30"
     },
     {
+      "src": "/guides/picks/florida-thanksgiving-weekend-2026/venue-541a02ee645369fb.webp",
+      "usedBy": [
+        {
+          "slug": "florida-thanksgiving-weekend-2026",
+          "role": "pick",
+          "pick": "Holiday Makers Market at The Studios of Key West"
+        }
+      ],
+      "source": {
+        "kind": "commons",
+        "url": "https://commons.wikimedia.org/wiki/File:TSKW_New_Sign_Night_FIXED_TALL_rgb.jpg",
+        "title": "TSKW New Sign Night FIXED TALL rgb.jpg",
+        "author": "Kimalanpederson",
+        "dateTaken": "2017-10-24",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "wayfind": {
+        "credit": "Kimalanpederson",
+        "creditHref": "https://commons.wikimedia.org/wiki/File:TSKW_New_Sign_Night_FIXED_TALL_rgb.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modificationNotice": "Resized within 1280px and converted to WebP; no retouching. Display may crop with object-fit:cover. Existing reviewed file copied without further edits."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-03",
+      "verificationMethod": "public-source-photo-page-and-existing-file-sha256",
+      "sourceEvidence": "Primary Commons file page verified December 3, 2026: The Studios of Key West, the former Scottish Rite Masonic Center at Simonton and Eaton Streets; Kimalanpederson, October 24, 2017, CC BY-SA 4.0. The existing file was visually reviewed and matches its retained source SHA256. Venue photo only; the Holiday Makers Market is not depicted.",
+      "sha256": "74505c1a24eb23aacfb23b7af46f905b1aae50f2b61033e63df38b525184a16d"
+    },
+    {
       "src": "/guides/picks/florida-thanksgiving-weekend-2026/zootampa-christmas-lights-blue-trees.jpg",
       "usedBy": [
         {
@@ -3142,6 +3175,39 @@
       "status": "verified",
       "verifiedAt": "2026-10-15",
       "verificationMethod": "manual-source-and-image-review"
+    },
+    {
+      "src": "/guides/picks/free-christmas-lights-florida-2026/baytowne-countdown-2026.webp",
+      "usedBy": [
+        {
+          "slug": "free-christmas-lights-florida-2026",
+          "role": "pick",
+          "pick": "Nights of Lights at Baytowne Wharf"
+        }
+      ],
+      "source": {
+        "kind": "flickr",
+        "url": "https://www.flickr.com/photos/littlelionkat/3844861320",
+        "title": "The Village at Baytowne Wharf",
+        "author": "littlelionkat",
+        "dateTaken": null,
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "wayfind": {
+        "credit": "littlelionkat",
+        "creditHref": "https://www.flickr.com/photos/littlelionkat/3844861320",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "modificationNotice": "Resized and converted to WebP. Display may crop the photograph. Adaptation retains the source license. Existing reviewed file copied without further edits."
+      },
+      "commercialUse": true,
+      "authorMatchesCredit": true,
+      "status": "verified",
+      "verifiedAt": "2026-12-03",
+      "verificationMethod": "public-source-photo-page-and-existing-file-sha256",
+      "sourceEvidence": "Primary Flickr photo page verified December 3, 2026: The Village at Baytowne Wharf, photographer littlelionkat; the visible licence link and ImageObject metadata both state CC BY 2.0. The existing file was visually reviewed and matches its retained source SHA256. Exact village setting at night; the current holiday event is not depicted.",
+      "sha256": "b4fb9f141f6e983b815fc8d2011919ef055422099c8bc528907553049b7592e0"
     },
     {
       "src": "/guides/picks/free-christmas-lights-florida-2026/cranes-roost-park-christmas-tree.jpg",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  experienceFacet, experienceFacetsForQuery, experienceProfile, isFreeExperience, matchesExperienceFacets, similarExperienceScore,
+  experienceFacet, experienceFacetsForQuery, experienceProfile, isFreeExperience, isMuseumRetailPlace, matchesExperienceFacets, similarExperienceScore,
 } from "../lib/experienceCatalog.js";
 
 const holiday = {
@@ -40,6 +40,34 @@ assert.ok(!matchesExperienceFacets(thaiProfile, ["free"]));
 assert.ok(!matchesExperienceFacets(thaiProfile, ["livemusic"]));
 assert.equal(experienceFacet("cuisine:Cuban").label, "Cuban");
 assert.equal(experienceFacet("Outdoor seating").id, "outdoor");
+
+const mixedMuseumTypes = ["art_museum", "gift_shop", "museum", "store", "point_of_interest", "establishment"];
+const museum = experienceProfile({
+  place_id: "dali", name: "The Dalí Museum", category: "attractions",
+  primary_type: "art_museum", google_types: mixedMuseumTypes,
+});
+const museumStore = experienceProfile({
+  place_id: "harrod", name: "Harrod Family Museum Store", category: "attractions",
+  primary_type: "art_museum", google_types: mixedMuseumTypes, tags: ["museum"],
+});
+assert.equal(museumStore.identity, "shopping");
+assert.equal(museumStore.subcategory, "giftshops");
+assert.equal(museumStore.subtype, "gift shop");
+assert.ok(matchesExperienceFacets(museumStore, ["category:shopping"]));
+assert.ok(!matchesExperienceFacets(museumStore, ["museum"]));
+assert.equal(similarExperienceScore(museum, museumStore), 0);
+assert.ok(matchesExperienceFacets(museum, ["museum", "category:attractions"]));
+assert.ok(isMuseumRetailPlace({ name: "Harrod Family Museum Store", types: mixedMuseumTypes }));
+const gallery = experienceProfile({
+  place_id: "gallery", name: "Contemporary Art Gallery", category: "attractions",
+  primary_type: "art_gallery", google_types: ["art_gallery", "museum", "gift_shop"],
+});
+assert.ok(matchesExperienceFacets(gallery, ["museum"]));
+assert.ok(similarExperienceScore(museum, gallery) > 0);
+const ambiguousStore = experienceProfile({
+  place_id: "ambiguous", name: "Museum Store", primary_type: "art_museum", google_types: ["art_museum", "museum"],
+});
+assert.equal(ambiguousStore.identity, "museum", "store wording requires corroborating retail types");
 
 const park = experienceProfile({ place_id: "park", name: "Lakeside State Park", category: "attractions", primary_type: "state_park", tags: ["lunch", "outdoors"] });
 const tour = experienceProfile({ place_id: "tour", name: "Lakeside Boat Tours", category: "attractions", primary_type: "tour_agency", tags: ["outdoor"] });
