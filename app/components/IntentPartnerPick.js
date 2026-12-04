@@ -188,7 +188,7 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
   );
   const shown = useMemo(() => {
     if (picks.length || curatedOnly || !inventorySettled) return picks;
-    const choice = viatorRailFallback({ items: [], providerState: "zero_candidates" });
+    const choice = viatorRailFallback({ items: [], query: city, providerState: "zero_candidates" });
     const offerId = railSearchOfferId(city);
     const image = eventCategoryArt("tours");
     if (!choice.partner || !offerId || !image || !photoSrcFilter(image)) return picks;
