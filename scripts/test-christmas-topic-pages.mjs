@@ -9,7 +9,7 @@ import { browseTicketFields, CHRISTMAS_TICKETS_TITLE } from "../lib/christmasTic
 import {
   CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicCards, christmasTopicRows, groupChristmasTopicCards,
   christmasTopicSchema, christmasTopicForEvent, christmasTopicLinks, christmasTopicPath, christmasTopicMap, christmasTopicLongDate,
-  christmasRegionLinks,
+  christmasRegionLinks, CHRISTMAS_TOPIC_GUIDES,
 } from "../lib/christmasTopicPages.js";
 import { christmasTopicHero } from "../lib/christmasTopicHeroes.js";
 import { floridaMapPoint, FLORIDA_MAP_PATH } from "../lib/floridaMap.js";
@@ -18,6 +18,8 @@ import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import { fetchEndedEventBySlug, eventJsonLd } from "../lib/curatedEvents.js";
 import { christmasTopicData } from "../lib/christmasTopicData.js";
 import { siteTodayStr } from "../lib/siteTime.js";
+import { GUIDES } from "../lib/guides.js";
+import { currentGuides } from "../lib/guideLifecycle.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -195,7 +197,12 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       ok((html.match(/class="xt-row"/g) || []).length === expected, `${slug}: renders every listing for the page's day (${expected})`);
       ok(html.includes('href="/christmas-in-florida"') && html.includes("application/ld+json"), `${slug}: links the hub and carries schema`);
       ok(CHRISTMAS_TOPIC_PAGES[slug].map ? (html.includes('class="xt-map"') && /data-topic-stats/.test(html)) : !html.includes('class="xt-map"'), `${slug}: map only where the topic asks for one`);
+      const guideSlug = CHRISTMAS_TOPIC_GUIDES[slug];
+      const guideLive = !!(guideSlug && currentGuides(GUIDES)[guideSlug]);
+      ok(guideLive && expected ? html.includes('href="/guides/' + guideSlug + '"') && html.includes("data-topic-guide") : !html.includes("data-topic-guide"),
+        `${slug}: links its editorial guide only while that guide is current`);
     }
+    for (const [slug, guideSlug] of Object.entries(CHRISTMAS_TOPIC_GUIDES)) ok(CHRISTMAS_TOPIC_SLUGS.includes(slug) && GUIDES[guideSlug], `${slug} pairs with a real guide (${guideSlug})`);
     const meta = mod.generateMetadata({ params: { topic: "parades" } });
     ok(meta.alternates.canonical === "https://www.gowayfind.com/christmas-in-florida/parades" || /\/christmas-in-florida\/parades$/.test(meta.alternates.canonical), "canonical is the topic URL");
     ok(mod.generateStaticParams().length === CHRISTMAS_TOPIC_SLUGS.length && mod.dynamicParams === false, "every topic and region page is static, unknown topics 404");

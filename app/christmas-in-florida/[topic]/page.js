@@ -9,8 +9,10 @@ import { christmasTopicHero } from "../../../lib/christmasTopicHeroes.js";
 import {
   CHRISTMAS_TOPIC_SLUGS, christmasTopicPage, christmasTopicPath, christmasTopicCards, christmasTopicRows,
   groupChristmasTopicCards, christmasTopicSchema, christmasTopicLinks, christmasTopicMap, christmasTopicLongDate,
-  christmasRegionLinks,
+  christmasRegionLinks, CHRISTMAS_TOPIC_GUIDES,
 } from "../../../lib/christmasTopicPages.js";
+import { GUIDES } from "../../../lib/guides";
+import { currentGuides } from "../../../lib/guideLifecycle";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../../lib/floridaMap.js";
 
 // Christmas overview pages (owner, 2026-11-25): one page per search people
@@ -50,6 +52,7 @@ const CSS = `
 .xt{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px)}
 .xt a{color:#efd0a6}
 .xt-count{font-size:14px;color:#9aa4ae;margin:0 0 18px}
+.xt-guide{font-size:14px;color:#cbd5e1;margin:-8px 0 18px}.xt-guide a{color:#efd0a6;font-weight:700}
 .xt-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
 .xt-jump a{display:inline-block;padding:7px 12px;border:1px solid #2d3743;border-radius:999px;font-size:13.5px;text-decoration:none;color:#E6EDF3;background:#151c25}
 /* Phones (owner 2026-12-03): the region buttons are one swipeable row, not a
@@ -141,6 +144,8 @@ export default async function ChristmasTopicPage({ params }) {
   const schema = christmasTopicSchema(topic, groups, SITE_URL);
   const others = christmasTopicLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
   const regions = christmasRegionLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
+  const guideSlug = CHRISTMAS_TOPIC_GUIDES[topic.slug];
+  const guide = guideSlug ? currentGuides(GUIDES)[guideSlug] : null;
   const shareUrl = SITE_URL + christmasTopicPath(topic.slug);
   const share = <ShareButton url={shareUrl} title={topic.title} text={topic.description} tone="dark" label="Share" event="page_share" meta={{ surface: "christmas_topic", slug: topic.slug }} />;
   const leading = <>
@@ -161,6 +166,7 @@ export default async function ChristmasTopicPage({ params }) {
             : <>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.</>}
             {map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
           : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {isRegion ? (groups.length === 1 ? "town" : "towns") : (groups.length === 1 ? "region" : "regions")}, soonest first in each {isRegion ? "town" : "region"}.</p>}
+        {guide ? <p className="xt-guide" data-topic-guide>Want the short list? Read <a href={"/guides/" + guideSlug}>{guide.title}</a>.</p> : null}
         <TopicMap map={map} label={topic.label} />
         {groups.length > 1 ? <ul className="xt-jump" aria-label={isRegion ? "Jump to a town" : "Jump to a region"}>
           {groups.map((g) => <li key={g.id}><a href={"#" + g.id}>{g.region} ({g.cards.length})</a></li>)}
