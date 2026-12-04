@@ -53,5 +53,7 @@ ok((vercel.crons || []).some((c) => c.path === "/api/cron/indexnow"), "vercel.js
 const cron = readFileSync(new URL("../app/api/cron/indexnow/route.js", import.meta.url), "utf8");
 ok(cron.includes("selectIndexNowDailyUrls") && cron.includes("INDEXNOW_ENDPOINT") && cron.includes("WayfindBot/1.0 (https://gowayfind.com)"), "cron submits the daily selection with the Wayfind crawler identity");
 
+ok(cron.includes("CHRISTMAS_TOPIC_SLUGS") && cron.includes('seasonal.includes("/christmas-in-florida")'), "Christmas topic and region pages ride with the live Christmas hub in the daily ping");
+
 if (fail.length) { console.error("test-indexnow: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
 console.log(`test-indexnow: OK - ${pass} assertions (key file matches, own URLs only)`);
