@@ -1,6 +1,27 @@
 {
   "slug": "birthday-freebies-bradenton-sarasota",
-  "picks": {},
+  "picks": {
+    "Wahlburgers in Sarasota: a free shake, show the email": {
+      "src": "/guides/picks/birthday-freebies-bradenton-sarasota/wahlburgers-sarasota-shake.jpg",
+      "width": 1280,
+      "height": 853,
+      "alt": "A caramel milkshake with whipped cream from the Wahlburgers location in Sarasota",
+      "caption": "A caramel milkshake from the official Sarasota Wahlburgers location page.",
+      "credit": "Wahlburgers",
+      "creditHref": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+      "license": "venue website photo, owner authorized Nov 23 2026 for guide picks",
+      "licenseUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+      "sourceUrl": "https://locations.wahlburgers.com/us/fl/sarasota/sarasota1/",
+      "author": "Wahlburgers",
+      "position": "50% 45%",
+      "modificationNotice": "Resized and cropped for display.",
+      "sourceKind": "permission",
+      "placeId": "ChIJz5Lpb5c_w4gRivPISVkQG3A",
+      "verification": "Viewed the JPEG: a tall caramel milkshake with whipped cream and no logos. The photo is from the official Sarasota location page. This matches the pick, which is a free shake at the Sarasota Wahlburgers. Same pixels as the already live official photo of_dd54edf9f6721340 from the 23 November 2026 deep wave 7 pack. Gabe authorized venue website photos, credited to the restaurant, for restaurant guide picks on 23 November 2026.",
+      "sameAsCardPhoto": false,
+      "reviewedAt": "2026-12-04"
+    }
+  },
   "gaps": {
     "Starbucks: a free handcrafted drink — if you set it up early": {
       "reason": "google-only",
@@ -145,12 +166,6 @@
       "placeId": "ChIJg3dcWgZHw4gRXN7pMNzP_pA",
       "needsPermissionFrom": "Cooper's Hawk Winery & Restaurant",
       "note": "No Commons-licensed photo found for this specific location; only Google Places photos exist. Pass 2 (2026-09-23): This UTC-anchored branch is covered by the \"Mall at University Town Center Sarasota\" and \"University Town Center Sarasota mall\" (source=flickr) searches in this guide's shared 6-call budget — zero results, so no photo of the mall building or this restaurant exists on Openverse."
-    },
-    "Wahlburgers in Sarasota: a free shake, show the email": {
-      "reason": "google-only",
-      "placeId": "ChIJz5Lpb5c_w4gRivPISVkQG3A",
-      "needsPermissionFrom": "Wahlburgers",
-      "note": "No Commons-licensed photo found for this specific location; only Google Places photos exist. Pass 2 (2026-09-23): Covered by this guide's shared 6-call Openverse search (see the Starbucks entry above) — zero results for any branch in this guide; no dedicated query was run for this one given the cap."
     },
     "Toast birthday credits: real dollars at local restaurants (Turmeric, Wheat + Water, Riviera French Café)": {
       "reason": "google-only",

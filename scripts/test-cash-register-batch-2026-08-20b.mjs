@@ -134,9 +134,16 @@ ok(placePartnerPick({ name: "Nokomis Public Beach" }) === null,
   "Nokomis Public Beach stays empty — Keys Huka Dive is the named operator");
 ok(placePartnerPick({ name: "Sunken Gardens" }) === null,
   "Sunken Gardens stays empty — no admission product");
-ok(placePartnerPick({ name: "Chihuly Collection" }) === null
-  && placePartnerPick({ name: "Chihuly" }) === null,
-  "Chihuly stays empty — Seattle glass, not a Florida hop");
+// 2026-12-04: the St. Petersburg Chihuly Collection now has its own verified
+// Florida admission page (GetYourGuide t730381, Morean Arts Center, 720 Central
+// Ave). The Seattle rule still holds: a bare "Chihuly" and a Seattle-located
+// card never get it.
+const chihulyPin = placePartnerPick({ name: "Chihuly Collection", lat: 27.771, lng: -82.644 });
+ok(chihulyPin && chihulyPin.provider === "getyourguide" && chihulyPin.offerId === "stpete-gyg-chihuly-collection",
+  "the St. Pete Chihuly Collection pins its own Florida admission page");
+ok(placePartnerPick({ name: "Chihuly" }) === null
+  && placePartnerPick({ name: "Chihuly Collection", lat: 47.621, lng: -122.35 }) === null,
+  "a bare Chihuly name or a Seattle card stays empty — Seattle glass, not a Florida hop");
 ok(placePartnerPick({ name: "Warm Mineral Springs" }) === null,
   "Warm Mineral Springs stays empty");
 ok(placePartnerPick({ name: "Greenbrook" }) === null

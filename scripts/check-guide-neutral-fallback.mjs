@@ -98,11 +98,13 @@ ok(exact >= 9, "the nine photographed picks from the earlier pass are still phot
 // intent rule (2026-11-04) returns null for a subject with no reviewed photo,
 // so this control uses a dining pick with a reviewed food photograph. The
 // detector is proven able to see "Illustrative" in that figure's markup.
+// 2026-12-04: the stockswap batch gave West Tampa Sandwich Shop its own venue
+// photo, so the control moved to a dining pick that still has none.
 {
-  const slug = "best-cuban-sandwich-tampa";
+  const slug = "st-armands-circle-restaurants";
   const guide = { ...GUIDES[slug], neutralPickFallback: false };
   ok(guideUsesNeutralFallback(guide) === false, "control guide is not on the neutral fallback");
-  const gapPick = guide.picks.find((p) => p.name === "West Tampa Sandwich Shop");
+  const gapPick = guide.picks.find((p) => p.name === "Columbia Restaurant");
   ok(gapPick && !guidePickPhoto(slug, gapPick.name) && !guidePhotoForPlace(gapPick.placeId), "control pick has no exact photo of its own");
   const rung = guideFinalRung(slug, gapPick, guide, { usedSrc: new Set() });
   ok(rung.kind === "context" && rung.media.contextual === true && /^Illustrative /.test(rung.media.caption), "control: a guide without the flag keeps its labelled context photo");
