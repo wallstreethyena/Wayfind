@@ -42,6 +42,8 @@ import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../..
 import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
 import NewsletterSignup from "../../../components/NewsletterSignup";
 import { regionForCity } from "../../../../lib/newsletter.js";
+import EventAlertSignup from "../../../components/EventAlertSignup.js";
+import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -427,6 +429,8 @@ export default async function EventPage({ params }) {
           story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
+            {/* Get alerts (owner 2026-12-04, the event page standard). */}
+            <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
           </>}
           note={e.ticketed ? "Confirm availability and booking terms with the ticket provider before paying." : "Confirm dates and availability on the official listing."}
           credit={e.image ? <EventHeroCredit eventName={e.name} isVenue={eventImageIsVenue(e, e.image)} style={{ fontSize: 12.5, color: "#8B949E", margin: "0 0 22px" }} linkStyle={{ color: "#FF8A3D", textDecoration: "none", fontWeight: 700 }} /> : null}

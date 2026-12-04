@@ -369,6 +369,12 @@ one production chunk was swept.
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
   never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
   `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+- **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
+  renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
+  An alert email only goes out for a verified change read from the page's own data (on sale,
+  dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
+  never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
+  out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 
