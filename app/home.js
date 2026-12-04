@@ -594,16 +594,16 @@ const CATEGORY_ROUTE = {
 
 const WF_DESTINATIONS = [
   { id: "saved", icon: "saved", label: "Favorites", href: "/favorites" },
-  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
   { id: "events", icon: "events", label: "Events", href: "/events" },
+  { id: "itinerary", icon: "itinerary", label: "Itinerary", href: "/itinerary" },
   { id: "coupons", icon: "coupons", label: "Coupons", href: "/coupons" },
   { id: "map", icon: "map", label: "Map", href: "/map" },
 ];
 
 const WF_HEADER_DESTINATIONS = [
-  ...WF_DESTINATIONS.slice(0, 1),
+  ...WF_DESTINATIONS.slice(0, 2),
   { id: "group-vote", icon: "family", label: "Group Vote", href: "/group-plans", standalone: true },
-  ...WF_DESTINATIONS.slice(1),
+  ...WF_DESTINATIONS.slice(2),
 ];
 
 function CategoryMenu({ heading, activeCat, sub, onCat, onSub, trailing, tight, showSubs = true, subsExpanded = true, compact, panelCollapsed = false, onExpandPanel, allActive = false, onAll, nav, navRegion, navCitySlug, navOpenCat, onNavOpen, onNavSub }) {
