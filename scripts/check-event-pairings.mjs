@@ -29,6 +29,8 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = STUB_SUPABASE_ANON_KEY;
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { eventNearbyPlaces } from "../lib/eventNearbyPlaces.js";
+import { mergeEventMapPlaces } from "../lib/eventMapPlaces.js";
 import { eventPairings, pairingHref } from "../lib/eventPairings.js";
 import { classifyEvent, fillOutingSlots, outingCacheKey } from "../lib/eventOuting.js";
 import { parkOutingPolicy, parkOutingPosition } from "../lib/eventParkAccess.js";
@@ -135,6 +137,30 @@ const MICKEY_EVENT = { event_id: "mnsshp-2026", place_id: "ChIJgUulalN-3YgRGoTaW
   const far = mkRow(9, { dLat: 0.09 });                              // ~55mi north
   const res = await eventPairings({ lat: 25.7272, lng: -80.2578, city: "Miami" }, { fetchImpl: stub([...near, far]) });
   ok(res.length >= 3 && !res.some((p) => p.id === "p9"), "a place beyond the nearby cap is excluded from the outing");
+}
+
+// An excluded ID cannot take a slot (including overflow) or reach either reader surface from an old result.
+{
+  const deniedId = "ChIJWSN54VZBw4gRJeqLPipSLEM";
+  const publicId = "public-namesake";
+  const restaurant = { ...mkRow(1), name: "Le Mans Kitchen" };
+  const control = { ...restaurant, place_id: publicId };
+  const denied = { ...restaurant, place_id: deniedId };
+  const rows = [control, mkRow(3), mkRow(4), mkRow(5)];
+  const select = (pool) => eventPairings(ORIGIN, { fetchImpl: stub(pool), max: 3 });
+  const expected = await select(rows);
+  const cold = await select([denied, ...rows]);
+  ok(expected.some((p) => p.id === publicId) && JSON.stringify(cold) === JSON.stringify(expected), "restricted ID takes no slot or score from eligible controls, including its exact namesake");
+
+  const misc = { name: "Le Mans Kitchen", primaryType: "florist", types: ["florist"], distMi: 0.1, governed_score: 90 };
+  const overflow = fillOutingSlots(classifyEvent(ORIGIN), [{ ...misc, id: deniedId }, { ...misc, id: publicId }], { photoWorthy: false });
+  ok(overflow.length === 1 && overflow[0].id === publicId && overflow[0].outing.slotKey === "also_nearby", "overflow retains the eligible namesake only");
+
+  const publicCard = expected.find((p) => p.id === publicId);
+  const oldPicks = [publicCard, { ...publicCard, id: deniedId }].map((p) => ({ ...p, href: pairingHref(p) }));
+  const rail = eventNearbyPlaces(oldPicks, true);
+  const pins = mergeEventMapPlaces(rail, []);
+  ok(rail.length === 1 && rail[0].id === publicId && pins.length === 1 && pins[0].id === publicId, "previously selected cards and map pins both suppress the restricted ID");
 }
 
 // 3b. A place that no longer operates is never recommended (2026-09-30).

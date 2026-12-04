@@ -16,6 +16,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHRISTMAS_RESEARCH_ROWS as RAW } from "../lib/christmasResearch.js";
+import { selbyOutingCopy } from "../lib/selbyOutingCopy.js";
 import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
@@ -42,6 +43,17 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
+
+const selbyPicks = [
+  { id: "ChIJbUvbfQBBw4gRI9UHNWn6MK0", name: "Michelle’s Brown Bag Cafe", distMi: 0.2 },
+  { id: "ChIJy6vf9_dBw4gRGg1sXR5UTGU", name: "Project Coffee", distMi: 0.3 },
+  { id: "ChIJ2xxM5CNBw4gR3ItwrA1ssbg", name: "The Green Orchid", distMi: 0.1 },
+].map((place) => ({ ...place, outing: { slotLabel: "Dinner before", timing: "before" }, rankingNote: `Dinner before · ${place.distMi} mi from the venue · Featured in creator posts` }));
+const selbyLabels = selbyOutingCopy({ event_id: "selby-lights-in-bloom-2026" }, selbyPicks);
+ok(selbyLabels.every((place, i) => place.id === selbyPicks[i].id && place.distMi === selbyPicks[i].distMi && place.rankingNote.endsWith("Featured in creator posts")), "Selby retains existing nearby order, distances and creator evidence");
+ok(selbyLabels.every((place) => place.outing.railTitle === "Nearby places" && !place.outing.timing && place.rankingNote.startsWith(place.outing.slotLabel + " · ")), "Selby cards and map carry the same role with no timing badge");
+ok(selbyLabels.slice(0, 2).every((place) => place.outing.slotLabel === "Nearby place") && selbyLabels[2].outing.slotLabel === "Dinner 5–9 p.m. on Lights in Bloom show nights", "only the exact Green Orchid place gets the organizer’s show-night dinner hours");
+ok(selbyOutingCopy({ event_id: "selby-gardens-nye-gala-2026" }, selbyPicks) === selbyPicks && selbyPicks[0].outing.timing === "before", "a separate Selby event keeps its original outing copy and cached picks are untouched");
 
 // A seasonal production may offer two curtains, one curtain, or none on consecutive days.
 const carolSlug = "a-christmas-carol-orlando-shakes-2026";
