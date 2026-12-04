@@ -1,13 +1,14 @@
 # .github/workflows/seo-crawl.yml — full-site SEO crawl of every sitemap URL.
 # On demand only (dispatch or an audit/seo-crawl* branch push): pages nobody.
-# The report is the run's summary + the seo-crawl artifact.
+# The report is the run's summary, the seo-crawl artifact, and a commit of
+# seo-crawl.json on the audit-results/seo-crawl branch (readable over the API).
 name: seo-crawl
 on:
   workflow_dispatch:
   push:
     branches: ["audit/seo-crawl*"]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: seo-crawl-${{ github.ref }}
   cancel-in-progress: true
@@ -17,6 +18,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/audit-seo-crawl.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Crawl
@@ -29,3 +33,12 @@ jobs:
         with:
           name: seo-crawl
           path: seo-crawl.json
+      - name: Publish result to a branch
+        if: always()
+        run: |
+          set -e
+          mkdir /tmp/out && cd /tmp/out && git init -q -b audit-results/seo-crawl
+          cp "$GITHUB_WORKSPACE/seo-crawl.json" .
+          git -c user.name=wayfind-audit -c user.email=audit@users.noreply.github.com add seo-crawl.json
+          git -c user.name=wayfind-audit -c user.email=audit@users.noreply.github.com commit -qm "seo crawl result"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/audit-results/seo-crawl
