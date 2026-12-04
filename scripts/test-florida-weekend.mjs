@@ -53,6 +53,10 @@ ok(orl.length === FW.MAX_PICKS_PER_CITY, "Orlando not capped at " + FW.MAX_PICKS
 const soldOut = model.cities[0].picks.find((p) => p.detailsHref.endsWith("/o4"));
 ok(soldOut && soldOut.ticket === null, "a sold out pick kept its buy button");
 ok(model.cities[0].picks.find((p) => p.detailsHref.endsWith("/o1")).ticket, "a live pick lost its buy button");
+ok(model.cities[0].picks.at(-1).detailsHref.endsWith("/o4") && !model.cities[0].picks[0].noSale, "a sold out pick leads its city: " + orl.join());
+const soldFirst = FW.floridaWeekendModel({ range, cities: [{ key: "orlando", name: "Orlando", picks: [pick("so", { noSale: "sold_out" }), pick("ok1")] }], free: [], today: "2026-12-04" });
+ok(soldFirst.cities[0].picks[0].detailsHref.endsWith("/ok1"), "the picker's sold out first pick still leads");
+ok(!FW.floridaWeekendFaq(soldFirst)[0].a.includes("Event so in"), "the FAQ names a sold out event as a top pick");
 const allHrefs = model.cities.flatMap((c) => c.picks.map((p) => p.detailsHref));
 ok(new Set(allHrefs).size === allHrefs.length && allHrefs.filter((h) => h.endsWith("/dup")).length === 1, "an event showed twice");
 ok(!model.cities.some((c) => c.key === "tampa" || c.key === "atlantis"), "an empty or unknown city rendered");
