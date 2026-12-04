@@ -30,7 +30,8 @@ import { composeChristmasIntentRails, christmasEventRail, CHRISTMAS_LOCAL_ONLY_R
 import { christmasEventCard } from "../lib/christmasCards.js";
 import { CHRISTMAS_CARD_LABELS, christmasHonestyChips, christmasCardChips, christmasWhenBadge, christmasCopy, CHRISTMAS_DASH_RX, CHRISTMAS_SEASON_UNDATED_TEXT, CHRISTMAS_PRICE_UNKNOWN_TEXT } from "../lib/christmasCardCopy.js";
 import { christmasBrowseListings, christmasBrowsePage, parseChristmasBrowseQuery, filterChristmasBrowse, sortChristmasBrowse, distanceBand, ratingRank, paidTier, christmasWatchlist, CHRISTMAS_BROWSE_DATES, christmasBrowseCached, CHRISTMAS_BROWSE_TTL_MS } from "../lib/christmasBrowse.js";
-import { christmasAwareEventBySlug, christmasPageRow, christmasEventPageRow, CHRISTMAS_WATCHLIST_PAGE_LINE } from "../lib/christmasEventPage.js";
+import { christmasAwareEventBySlug, christmasPageRow, christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_WATCHLIST_PAGE_LINE } from "../lib/christmasEventPage.js";
+import { attachBrowseTickets } from "../lib/christmasTickets.js";
 import { enrichChristmasEvent } from "../lib/christmasPool.js";
 import { isTrusted } from "../lib/curatedEvents.js";
 import { unavailableNote } from "../lib/eventAlternatives.js";
@@ -325,6 +326,28 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   "the verified entry note replaces unverified generic before/after recommendations on the named park pages");
 
 // ── 6. Event pages ──────────────────────────────────────────────────────────
+{
+  const slug = "st-armands-holiday-night-of-lights-2026";
+  const previous = slug + CHRISTMAS_SLUG_SUFFIX;
+  const day = "2026-12-04";
+  const db = { event_id: slug, slug, event_name: "St. Armands Circle Holiday Night of Lights",
+    start_date: day, end_date: day, city: "Sarasota", venue: "St. Armands Circle",
+    event_status: "scheduled", source_tier: 1, verification_confidence: "high" };
+  const detail = christmasEventPageRow(db, slug);
+  ok(detail.start_date === day && detail.end_date === day && detail.start_time === "17:30:00"
+    && detail.end_time === "20:30:00" && detail.address === "1 St. Armands Circle, Sarasota, FL 34236",
+    "the St. Armands listing uses the sponsor program hours and the city's street address");
+  const listings = christmasBrowseListings([db], day);
+  const page = christmasBrowsePage(listings, parseChristmasBrowseQuery({ date: day, q: "St. Armands" }), day);
+  const cards = attachBrowseTickets(page, listings, day).cards.filter((card) => card.id === slug);
+  ok(cards.length === 1 && cards[0].detailHref === "/florida-events/" + slug
+    && cards[0].ticketRow.when.includes(detail.schedule_note) && /Association.+5:30 to 8:30/.test(detail.schedule_note)
+    && /City of Sarasota.+4:30 to 9/.test(detail.schedule_note),
+    "the December 4 calendar shows exactly one St. Armands program with both attributed windows");
+  ok(retiredChristmasEventTarget(previous) === slug && !christmasResearchEventBySlug(previous)
+    && !christmasResearchSitemapRows("https://www.gowayfind.com", day, new Set([slug])).some((row) => row.url.endsWith(previous)),
+    "the former St. Armands research page resolves to the dated listing and leaves the sitemap");
+}
 {
   const slug = "tampa-santa-fest-and-tree-lighting-2026";
   const event = christmasEventPageRow({
