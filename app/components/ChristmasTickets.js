@@ -15,6 +15,7 @@ import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER
 import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { HOLIDAY_TOP_PICKS_CSS } from "../../lib/holidayTopPicks.js";
+import { RESALE_NOTE_CSS } from "../../lib/resaleNote.js";
 
 const SURFACE = "christmas_tickets";
 
@@ -40,8 +41,7 @@ ${CHRISTMAS_DOODLE_CSS}
 
 ${CHRISTMAS_LIGHTS_CSS}
 
-.xm-resale{margin:6px 0 4px;font-size:15px;line-height:1.45;color:var(--cream)}
-.xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
+${RESALE_NOTE_CSS}.xm-honest{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
 .xm-filters button:focus-visible,.xm-more:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
 
 ${HOLIDAY_TOP_PICKS_CSS}#xm-tickets{margin-top:16px;scroll-margin-top:12px}
@@ -203,6 +203,7 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
 
         <div id="xm-tickets" data-ticket-grid="">{browse}</div>
         {chrome.honest ? <p className="xm-honest">{chrome.honest}</p> : null}
+        {chrome.resale ? <p className="xm-resale-foot" data-resale-footnote="">{chrome.resale}</p> : null}
       </div>
     </section>
   );

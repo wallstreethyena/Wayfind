@@ -13,6 +13,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { christmasFeaturePickServable, christmasTicketsSchema, christmasTopPicks } from "../../lib/christmasTickets";
 import { christmasPageData } from "../../lib/christmasPageData";
 import { SOCIAL_AD_FEATURE_IDS, SOCIAL_AD_SCRIPT } from "../../lib/socialAdLanding.js";
+import { GOOGLE_AD_SCRIPT } from "../../lib/resaleNote.js";
 import CreatorVideoRail from "../components/CreatorVideoRail.js";
 import VideoFacade from "../components/VideoFacade.js";
 import CreatorPlaybackDetails from "../components/CreatorPlaybackDetails.js";
@@ -161,6 +162,7 @@ export default async function Page() {
   const creatorCovers = await creatorCoversFor(creatorPosts.filter((p) => !christmasCreatorPoster(p.key)).map((p) => p.placeId));
   return <>
     <script dangerouslySetInnerHTML={{ __html: SOCIAL_AD_SCRIPT }} />
+    <script dangerouslySetInnerHTML={{ __html: GOOGLE_AD_SCRIPT }} />
     <FieldVitals />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ticketsSchema).replace(/</g, "\\u003c") }} />
     <ChristmasTickets model={tickets} topPicks={topPicks} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>

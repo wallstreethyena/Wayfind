@@ -531,13 +531,17 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const pg = strip(read("app/christmas-in-florida/page.js"));
     ok(pg.indexOf("<ChristmasBrowse") > 0 && pg.indexOf("<ChristmasTopicNav") > pg.indexOf("<ChristmasBrowse") && pg.indexOf("<ChristmasTopicNav") < pg.indexOf("<ChristmasCityGuides"), "the Christmas guide links sit below the event cards, beside the city guides");
     ok(/data-santa-ask=""/.test(strip(read("app/components/ChristmasTickets.js"))) && /\[data-santa-ask\]/.test(read("lib/plannerProactive.js")) && /offerHeld/.test(read("app/components/WayfindPlannerLoader.js")), "the bottom Santa offer steps aside while the hero Ask Santa button is on screen");
-    // Holiday landing phone template (owner 2026-12-03): compact side by side picks,
-    // hero actions sharing the Tickets / Filters row, one Santa button per phone
-    // screen (the dock hides the hero Ask Santa), guide region buttons in one row.
-    const picksCss = (await import(path.join(root, "lib/holidayTopPicks.js"))).HOLIDAY_TOP_PICKS_CSS;
-    const phonePicks = (picksCss.match(/@media\(max-width:600px\)\{([^@]*)\}\s*$/m) || [])[1] || "";
-    ok(/\.xm-pick\{[^}]*flex-direction:row/.test(phonePicks) && /\.xm-pick-photo\{[^}]*flex:0 0 104px/.test(phonePicks) && /\.xm-pick-buy\{[^}]*min-height:44px/.test(phonePicks) && /\.xm-pick-credit\{[^}]*white-space:normal/.test(phonePicks),
-      "phones get compact side by side ticket picks with a 44px button and an uncut photo credit");
+    // Holiday landing phone template (owner 2026-12-03): hero actions sharing
+    // the Tickets / Filters row, one Santa button per phone screen (the dock
+    // hides the hero Ask Santa), guide region buttons in one row.
+    // Ticket picks (owner 2026-12-04: the compact phone card "feels very small",
+    // "I liked the way it was before"): one full size card on every screen,
+    // photo on top, never a smaller side by side phone version.
+    const picksCss = (await import(path.join(root, "lib/holidayTopPicks.js"))).HOLIDAY_TOP_PICKS_CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+    ok(/\.xm-pick\{[^}]*flex:0 0 min\(78vw,300px\)[^}]*flex-direction:column/.test(picksCss) && /\.xm-pick-photo\{[^}]*height:132px/.test(picksCss) && /\.xm-pick-buy\{[^}]*min-height:44px/.test(picksCss),
+      "ticket picks are the full size card: photo on top, 44px ticket button");
+    ok((picksCss.match(/\.xm-pick\{/g) || []).length === 1 && (picksCss.match(/\.xm-pick-photo\{/g) || []).length === 1 && !/@media/.test(picksCss),
+      "phones get the same full size ticket pick as every screen (no shrunken phone card)");
     const headerSrc = strip(read("app/components/StatewideHolidayHeader.js"));
     ok(/@media\(max-width:600px\)\{\.xm-hero:has\(>\.wf-holiday-quick-links\)\{display:grid/.test(headerSrc) && /\.wf-holiday-quick-links\{grid-column:1;order:3\}/.test(headerSrc) && /\.xm-hero-actions\{grid-column:2;order:3/.test(headerSrc),
       "on phones the hero actions share the Tickets / Filters row");
@@ -574,15 +578,38 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(picks.length > 0 && title > -1 && title < links && links < row && row < lede
     && pickHtml.includes('href="#xm-top-picks"') && pickHtml.includes('id="xm-top-picks"'),
     "Tickets and Filters follow the title, then the featured picks appear before the lede and the browse");
-  // Google Ads event ticket policy: the resale note sits right under the title,
-  // ahead of every ticket button, cannot be closed, and is body text size or larger.
+  // Resale note (owner 2026-12-04, after Google approved the ticket certification):
+  // a footnote for everyone, below the listings; under the title, ahead of every
+  // ticket button, only for a Google ad visit. Plain text, no close button.
+  const resale = await import(path.join(root, "lib/resaleNote.js"));
   for (const html of [plainHtml, pickHtml]) {
-    const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored");
-    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="wf-holiday-quick-links"') && (firstBtn === -1 || note < firstBtn)
-      && /not the ticket seller/.test(html) && /higher than face value/.test(html), "the resale note sits under the title, above the quick links and every ticket button");
+    const note = html.indexOf("data-resale-note"), firstBtn = html.indexOf("sponsored"), foot = html.indexOf("data-resale-footnote");
+    ok(note > html.indexOf('id="xm-title"') && note < html.indexOf('class="wf-holiday-quick-links"') && (firstBtn === -1 || note < firstBtn),
+      "the ad visit resale note sits under the title, above the quick links and every ticket button");
+    ok(foot > html.indexOf('data-ticket-grid') && foot > html.indexOf('class="xm-honest"') && (html.match(/data-resale-footnote/g) || []).length === 1
+      && (html.match(/not the ticket seller[^<]*higher than face value/g) || []).length === 2, "every visitor gets the resale note once as a footnote below the listings");
   }
-  ok(/\.xm-resale\{[^}]*font-size:15px/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
-    "the resale note matches the body text size and has no close button");
+  ok(/\.xm-resale\{display:none;[^}]*font-size:15px/.test(pickHtml) && /html\[data-wf-google-ad\] \.xm-resale\{display:block\}/.test(pickHtml) && /\.xm-lede\{[^}]*font-size:15px/.test(pickHtml)
+    && /\.xm-resale-foot\{[^}]*font-size:13px/.test(pickHtml) && !/\.xm-resale-foot\{[^}]*display:none/.test(pickHtml) && !/xm-resale[^"]*"[^>]*><button/.test(pickHtml),
+    "the top note is hidden unless the visit is a Google ad landing, is body text size, and has no close button; the footnote always shows");
+  ok(resale.isGoogleAdLanding({ gclid: "abc" }) && resale.isGoogleAdLanding({ wbraid: ["x"] }) && resale.isGoogleAdLanding({ utm_source: "Google", utm_medium: "cpc" }) && resale.isGoogleAdLanding({}, "AdsBot-Google (+http://www.google.com/adsbot.html)")
+    && !resale.isGoogleAdLanding({}) && !resale.isGoogleAdLanding({ gclid: " " }) && !resale.isGoogleAdLanding({ fbclid: "x", utm_source: "ig" }) && !resale.isGoogleAdLanding({ utm_source: "google", utm_medium: "organic" }),
+    "a Google ad landing is a Google click id, paid Google utm tags or Google's ad crawler, and nothing else");
+  {
+    // Run the real inline script against a fake browser.
+    const visit = (search, ua = "Mozilla/5.0", store = {}) => {
+      const attrs = {};
+      new Function("location", "navigator", "sessionStorage", "document", resale.GOOGLE_AD_SCRIPT)(
+        { search }, { userAgent: ua },
+        { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
+        { documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } });
+      return resale.GOOGLE_AD_ATTR in attrs;
+    };
+    const tab = {};
+    ok(visit("?gclid=abc123", undefined, tab) && visit("", undefined, tab) && visit("?gbraid=1") && visit("?utm_source=google&utm_medium=cpc") && visit("", "AdsBot-Google-Mobile")
+      && !visit("") && !visit("?fbclid=1&utm_source=ig") && !visit("?utm_source=google&utm_medium=organic"),
+      "the inline script marks a Google ad visit before paint, remembers it for the tab, and leaves every other visit alone");
+  }
   ok((pickHtml.match(/data-pick-id="/g) || []).length === picks.length && picks.every((r) => pickHtml.includes('data-pick-id="' + r.id + '"')
     && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && pickHtml.includes(r.photos[0].src)),
     "each pick shows its photo and the exact registry href and label of its ticket button");

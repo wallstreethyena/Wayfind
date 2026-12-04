@@ -27,6 +27,7 @@ import SeasonalSearchHub from "../components/SeasonalSearchHub";
 import ShareButton from "../components/ShareButton";
 import styles from "./experience.module.css";
 import theme from "./theme.module.css";
+import { GOOGLE_AD_SCRIPT, RESALE_NOTE, RESALE_NOTE_CSS } from "../../lib/resaleNote.js";
 
 // The model uses the shared hourly event cache. Read it at request time to
 // distinguish unavailable local listings from an empty edition.
@@ -72,16 +73,13 @@ export function generateMetadata() {
 // photo on the left with its rank, outlined gold pills and outlined buttons.
 // No light string ("remove the lights at the top").
 const BURST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M4.9 19.1l3.5-3.5M15.6 8.4l3.5-3.5"/></svg>`;
-const RESALE = "Wayfind is a guide, not the ticket seller. Some partners resell tickets, and resale prices can be higher than face value.";
-const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
+const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + RESALE_NOTE_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
 [data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#141A3A;--nye-night:#070B22;--nye-surface:#0F1740;--nye-deep:#0A1030;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT};counter-reset:nye-rank}
 [data-nye-hub] .nye-fireworks{position:absolute;inset:0 0 auto;width:100%;height:clamp(22rem,65vh,36rem);height:clamp(22rem,65svh,36rem);z-index:0;pointer-events:none;opacity:.94}
 @media(prefers-reduced-motion:reduce){[data-nye-hub] .nye-fireworks{display:none}}
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
-[data-nye-hub] .xm-resale{display:flex;align-items:flex-start;gap:9px;margin:8px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,40,.78);font-size:15px;line-height:1.45;color:var(--cream)}
-[data-nye-hub] .xm-resale-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:#E9C27A;color:#0A1030;font:700 13px/1 Georgia,serif}
 [data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(2,4,18,.9)}
 [data-nye-hub] .xm-picks-label{color:#FFE6B1}
 [data-nye-hub] .xm-pick{border:1.5px solid #D9AE5F;background:linear-gradient(165deg,#111C4A,#080E2C);box-shadow:inset 0 0 0 1px rgba(255,230,170,.08),0 8px 22px rgba(1,3,14,.6)}
@@ -156,6 +154,7 @@ export default async function Page() {
 
   return (
     <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
+      <script dangerouslySetInnerHTML={{ __html: GOOGLE_AD_SCRIPT }} />
       <style dangerouslySetInnerHTML={styleHtml(PAGE_CSS)} />
       <TicketCardStyles />
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
@@ -171,7 +170,7 @@ export default async function Page() {
           <div className="nye-year-wrap" dangerouslySetInnerHTML={{ __html: nyeYearEmblemSvg(year + 1) }} />
           <StatewideHolidayIntro title={<>New Year&rsquo;s Eve in Florida {year}</>} titleId="nye-title" id="nye-hero"
             summary="Fireworks, early family countdowns and parties across Florida on December 31. Online ticket picks come first."
-            notice={<p className="xm-resale" data-resale-note=""><span className="xm-resale-i" aria-hidden="true">i</span><span>{RESALE}</span></p>}
+            notice={<p className="xm-resale" data-resale-note="">{RESALE_NOTE}</p>}
             actions={<>
               {santaHosts ? <NewYearsAskSanta className="xm-ask" /> : null}
               <div className="xm-share"><ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} /></div>
@@ -213,6 +212,7 @@ export default async function Page() {
               <li><a href="/spring-break-in-florida">Spring break in Florida</a></li>
             </ul>
           </section>
+          <p className="xm-resale-foot" data-resale-footnote="">{RESALE_NOTE}</p>
         </div>
         {year === 2026 ? <SeasonalSearchHub slug="new-years-in-florida" today={model.today} className={styles.guide} seoOnly /> : null}
       </div>

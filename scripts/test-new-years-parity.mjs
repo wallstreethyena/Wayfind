@@ -247,9 +247,9 @@ const headerSpacing = /(?:^|;)\s*(?:padding[\w-]*|margin[\w-]*|inset[\w-]*|top|t
 ok(![...nyeShell.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selector, declarations]) => (
   headerClass.test(selector) && headerSpacing.test(declarations)
 )), "the statewide component owns the header spacing across routes");
-ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub), "the hub uses the shared statewide styles and compact opening");
+ok(/STATEWIDE_HOLIDAY_HEADER_CSS \+ RESALE_NOTE_CSS \+ HOLIDAY_TOP_PICKS_CSS/.test(hub) && /<StatewideHolidayIntro[\s>]/.test(hub), "the hub uses the shared statewide styles and compact opening");
 ok(/<TopPicks picks=\{rows\} surface=\{NYE_SURFACE\} labelId="nye-ticket-heading"/.test(hub), "the top picks row is the Christmas row, measured as the New Year's page, at the id Santa links to");
-ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /Wayfind is a guide, not the ticket seller/.test(hub), "the hub has its fireworks doodles and the resale note, and no light string (owner: remove the lights at the top)");
+ok(!/NewYearsLights|nye-lights|NYE_LIGHTS/.test(hub) && /className="nye-doodles"/.test(hub) && /notice=\{<p className="xm-resale" data-resale-note="">\{RESALE_NOTE\}<\/p>\}/.test(hub) && /<p className="xm-resale-foot" data-resale-footnote="">\{RESALE_NOTE\}<\/p>/.test(hub) && /<script dangerouslySetInnerHTML=\{\{ __html: GOOGLE_AD_SCRIPT \}\} \/>/.test(hub) && /RESALE_NOTE_CSS \+/.test(hub) && !/xm-resale-i|\[data-nye-hub\] \.xm-resale/.test(hub), "the hub has its fireworks doodles, the same plain resale note as Christmas (footnote for everyone, top for Google ad visits, no box), and no light string (owner: remove the lights at the top)");
 ok(/<NewYearsFilter [^>]*types=\{FILTERS\}/.test(browse) && /role="toolbar"/.test(browse) && !/aria-label="Filter by type"/.test(browse) && !/<select/.test(browse), "type, order and area live in one Filters sheet, so the row above the cards is Filters, Map and the count");
 const holidayCss = read("lib/holidayTopPicks.js");
 ok(/\.xm-pick-buy\{/.test(holidayCss) && /\$\{HOLIDAY_TOP_PICKS_CSS\}#xm-tickets/.test(xmTickets) && !/\.xm-pick-buy\{/.test(xmTickets), "both pages read the top picks styles from one place");
