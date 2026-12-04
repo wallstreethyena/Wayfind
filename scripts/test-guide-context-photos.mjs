@@ -34,6 +34,17 @@ for (const asset of EDITORIAL_CONTEXT_PHOTOS) {
   assert.deepEqual(problems, [], asset.key + " has valid source, commercial rights, credit and review");
 }
 
+// The live birthday guide's Smoothie King section had no eligible smoothie
+// topic photo. A real fruit-smoothie illustration now resolves through the
+// ordinary intent ladder and remains explicitly separate from venue identity.
+const smoothieGuide = GUIDES["birthday-freebies-bradenton-sarasota"];
+const smoothiePick = smoothieGuide.picks.find((pick) => pick.name.startsWith("Smoothie King:"));
+assert.ok(smoothiePick, "the photographed birthday offer remains in the guide");
+const smoothiePhoto = guideContextPhoto("birthday-freebies-bradenton-sarasota", smoothiePick, smoothieGuide);
+assert.ok(smoothiePhoto?.src, "the smoothie recommendation has an intent-matching photograph");
+assert.equal(smoothiePhoto.placeId, null, "a smoothie illustration cannot become a venue photograph");
+assert.match(smoothiePhoto.caption, /not Smoothie King:/, "the visible credit distinguishes the illustrative drink from the brand");
+
 let picks = 0, held = 0;
 for (const [slug, guide] of Object.entries(GUIDES)) {
   assert.ok(guideHero(slug)?.src, slug + " keeps its reviewed hero");
