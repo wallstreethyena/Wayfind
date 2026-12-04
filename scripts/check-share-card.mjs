@@ -44,6 +44,7 @@ import {
 import { SHARE_CARDS, shareCardFor } from "../lib/shareCards.js";
 import { RAILS, railById } from "../lib/rails.js";
 import { fitCta } from "../lib/shareCard.js";
+import { decodeCouponShare } from "../lib/couponShare.js";
 import { railModel } from "../lib/shareCardCopy.js";
 import { INTENT_PAGES } from "../lib/intentPages.js";
 
@@ -178,6 +179,20 @@ ok(/\$20/.test(models["coupon: priced"].lines.join(" ")) && /\$40/.test(models["
    "a priced coupon must print both numbers — that pair is the whole reason it gets shared");
 ok(/50% OFF/.test(models["coupon: priced"].eyebrow.toUpperCase()), "a priced coupon states the percentage it was given");
 ok(!/\$/.test(models["coupon: described"].lines.join(" ")), "a coupon with no price must not invent one");
+// Previously copied URLs embed x even when the coupon has an internal review date.
+for (const [id, expected] of [
+  ["cpn-clipp-m-el-warike", null], ["cpn-clipp-fl-bradenton", null],
+  ["cpn-ut-car-rentals", null], ["cpn-ut-movie-tickets", null],
+  ["cpn-geckos-19th-hole", "2026-12-31"], [undefined, "2026-12-31"],
+]) {
+  const expiry = expected || "2026-12-07";
+  const encoded = Buffer.from(JSON.stringify({ id, x: expiry, b: "Café & Grill" })).toString("base64url");
+  const decoded = decodeCouponShare(encoded);
+  ok(decoded?.b === "Café & Grill" && decoded.x === expected, `shared coupon ${id || "without id"}: unexpected expiry or merchant`);
+}
+const confirmedShare = Buffer.from(JSON.stringify({ id: "cpn-clipp-m-el-warike", x: "2026-12-15", expiryKind: "seller" })).toString("base64url");
+ok(decodeCouponShare(confirmedShare)?.x === "2026-12-15", "newly confirmed seller terms survive a share for a formerly review-dated ID");
+ok(decodeCouponShare("not valid base64!") === null, "malformed shared coupon falls back to the generic preview");
 ok(/94°/.test(models["weather"].lines.join(" ")), "a weather card with a temperature must show it");
 // NO STAR GLYPH ANYWHERE. Archivo's Latin subset has no U+2605, and the old
 // place card rendered a tofu box next to every rating in production.

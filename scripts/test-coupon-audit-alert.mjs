@@ -32,6 +32,9 @@ const lapsed = run("2026-10-13");
 ok(lapsed.length === 1 && /lapsed/.test(lapsed[0].title) && /1d ago/.test(lapsed[0].current), "the day after must report lapsed 1d ago");
 ok(lapsed[0] && lapsed[0].severity === "warn", "a lapse is warn, never critical — it hides cards, it does not break the site");
 ok(lapsed[0] && /Builds are NOT affected/.test(lapsed[0].detail || lapsed[0].body || JSON.stringify(lapsed[0])), "the alert says builds are unaffected");
+for (const notice of [soon[0], lapsed[0]]) {
+  ok(notice && /Wayfind recheck/.test(notice.title) && notice.detail.includes(`Wayfind recheck date: ${fuse.expires}`) && !/\bexpires\b/i.test(notice.detail), "upcoming and overdue coupon alerts identify the Wayfind review date");
+}
 ok(run("2026-10-13", [fuse, { id: "t2", label: "Other", expires: "2027-01-01" }]).length === 1, "only the lapsed fuse alerts");
 
 // Controls: no data / malformed data never throws and never alerts.
@@ -42,6 +45,8 @@ ok(run("2026-10-13", [{ id: "x", label: "x", expires: "soon" }, null]).length ==
 // The real registry fuses, called at a date past every one of them, must alert for each.
 const real = run("2099-01-01", COUPON_AUDIT_FUSES);
 ok(real.length === COUPON_AUDIT_FUSES.filter((f) => !f.autoRetires).length && COUPON_AUDIT_FUSES.length >= 2, "every unmanaged fuse alerts when lapsed; managed ends do not");
+const spotCheck = real.find((notice) => notice.id === "coupon_audit_clipp_human_spot_check");
+ok(spotCheck?.detail.includes("lib/clippOffers.js") && spotCheck.baseline.includes("30-day"), "the human spot-check notice directs the owner to the manual verification record");
 
 // Family facts use their own registry and fail to unknown, rather than hiding
 // coupons or changing guide attribution. Exercise both notification paths.

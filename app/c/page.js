@@ -2,6 +2,7 @@
 // gives the link a rich preview (the per-coupon image + who/how-much/when in the
 // description) and then bounces into the app's Coupons tab. Coupon data rides in
 // ?d= (base64url JSON) so the page is self-contained — no lookup needed.
+import { decodeCouponShare } from "../../lib/couponShare.js";
 import ShareRedirect from "../ShareRedirect";
 import { SITE_URL } from "../../lib/site";
 
@@ -9,14 +10,6 @@ const SITE = SITE_URL;
 const INK = "#0A0B0D", WHITE = "#FFFFFF", ORANGE = "#F98626", SOFT = "#C6CDD4", MUTE = "#8A929B";
 
 function s(v) { return Array.isArray(v) ? v[0] || "" : v || ""; }
-function decode(raw) {
-  if (!raw) return null;
-  try {
-    const b64 = String(raw).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(raw).length + 3) % 4);
-    const c = JSON.parse(decodeURIComponent(escape(atob(b64))));
-    return c && typeof c === "object" ? c : null;
-  } catch (e) { return null; }
-}
 function fmtExpires(x) {
   if (!x) return null;
   const m = String(x).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -27,7 +20,7 @@ function fmtExpires(x) {
 
 export async function generateMetadata({ searchParams }) {
   const d = s(searchParams.d);
-  const c = decode(d) || {};
+  const c = decodeCouponShare(d) || {};
   const business = String(c.b || "A local favorite");
   const deal = String(c.t || "A Wayfind deal");
   const expires = fmtExpires(c.x);
@@ -53,7 +46,7 @@ export async function generateMetadata({ searchParams }) {
 
 export default function CouponSharePage({ searchParams }) {
   const d = s(searchParams.d);
-  const c = decode(d) || {};
+  const c = decodeCouponShare(d) || {};
   const business = String(c.b || "A local favorite");
   const deal = String(c.t || "A Wayfind deal");
   const expires = fmtExpires(c.x);

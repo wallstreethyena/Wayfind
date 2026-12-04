@@ -8,6 +8,7 @@
  * falsifiable, so the instrumentation is part of the contract, not decoration.
  */
 import { readFileSync } from "node:fs";
+import { COUPONS, couponEndsLabel, couponIsLive, resolveLiveCoupon } from "../lib/coupons.js";
 import { GUIDES } from "../lib/guides.js";
 import { guidePrimaryCta, guideIntent, guideContinue, guideVacationRentalCta, GUIDE_VRBO_LABEL, GUIDE_VRBO_SURFACE, GUIDE_VRBO_SLUG } from "../lib/guideCta.js";
 import { planPartnerClick } from "../lib/partnerClick.js";
@@ -82,6 +83,16 @@ ok(/couponForPlaceName/.test(cta), "a deal must match a place the guide actually
 ok(!/Ends (July|Aug|Sept|Oct|Nov|Dec|Jan)/.test(cta + conv), "no HARDCODED deadline anywhere");
 ok(!/hurry|last chance|only \d+ left|ending soon/i.test(conv), "no manufactured urgency — a real expiry is the only permitted deadline");
 ok(/cta\.deal && cta\.deal\.ends/.test(conv), "the deadline renders only when a real expiry exists");
+
+// A Wayfind review cutoff can share a calendar date with a real seller deadline.
+for (const id of ["cpn-clipp-m-el-warike", "cpn-clipp-m-orange-blossom", "cpn-clipp-m-back-nine", "cpn-clipp-fl-bradenton", "cpn-ut-car-rentals", "cpn-ut-movie-tickets"]) {
+  const coupon = COUPONS.find((row) => row.id === id);
+  ok(coupon?.expiryKind === "review" && couponEndsLabel(coupon) === null, id + " has no reader-facing deadline");
+}
+const reviewFixture = { ...COUPONS.find((row) => row.id === "cpn-ut-car-rentals"), expires: "2026-12-07" };
+ok(couponIsLive(reviewFixture, "2026-12-07") && !couponIsLive(reviewFixture, "2026-12-08"), "a lapsed review still hides the card");
+ok(resolveLiveCoupon(reviewFixture, { now: "2026-12-08T04:59:59Z" }) && !resolveLiveCoupon(reviewFixture, { now: "2026-12-08T05:00:00Z" }), "the cutoff applies at midnight Eastern");
+ok(/^Ends Dec 7(?:, 2026)?$/.test(couponEndsLabel({ id: "seller-special", expires: "2026-12-07" })), "an actual December 7 offer deadline still displays");
 
 // ── §5 + instrumentation: the bet is falsifiable ──────────────────────────
 for (const ev of ["commerce_impression", "commerce_cta_clicked", "guide_next_step", "primary_cta_null"])

@@ -111,6 +111,21 @@ const after = evaluatePartnerPaths(real.offers, AFTER, { requiredCities: REQUIRE
 ok(after.providers.clipp.status === "fail" && after.providers.clipp.live === 0, "real code, the day after the Clipp fuses lapse: Clipp FAILS with 0 live (the incident)");
 ok(after.queue.some((x) => x.provider === "clipp" && x.expired && x.owner === "Gabe"), "real code, the day after the Clipp fuses lapse: lapsed Clipp offers are in the renewal queue");
 
+const bradenton = before.queue.find((row) => row.offerId === "cpn-clipp-fl-bradenton");
+ok(bradenton?.expiryKind === "review" && bradenton.expires === Coupons.CLIPP_AUDIT_EXPIRY, "the Bradenton queue identifies the Wayfind review date and retains the cutoff");
+const dueReason = before.providers.clipp.reasons.join(" ");
+ok(/Wayfind recheck due/.test(dueReason) && !/offer expires/i.test(dueReason), "the Clipp warning identifies a recheck without claiming the seller offer expires");
+ok(after.providers.clipp.reasons.includes(`0 live of ${after.providers.clipp.total} (Wayfind recheck overdue)`), "lapsed Clipp reviews identify the overdue recheck");
+ok(q.expiryKind === "seller" && withExpiry(13).providers.tiqets.reasons.includes(`last live offer expires in 13d (${q.expires})`), "a seller end date retains the offer expiry warning");
+const cityCoupon = Coupons.COUPONS.find((c) => c.id === "cpn-clipp-fl-bradenton");
+const sameDayDeals = collectPartnerOffers({
+  coupons: [cityCoupon, { id: "seller-dated", title: "Dated certificate", commerce: { provider: "clipp" }, expires: cityCoupon.expires, expiryKind: "seller" }],
+  dbDeals: [], registry: {}, hotels: [],
+});
+const tied = evaluatePartnerPaths(sameDayDeals.offers, cityCoupon.expires, { expected: ["clipp"] });
+ok(tied.queue.find((o) => o.offerId === "seller-dated")?.expiryKind === "seller" && tied.queue.find((o) => o.offerId === cityCoupon.id)?.expiryKind === "review", "same provider and same date retain each offer's date meaning");
+ok(tied.providers.clipp.reasons.some((r) => /Wayfind recheck due/.test(r)) && tied.providers.clipp.reasons.some((r) => /offer expires/.test(r)), "both sources are identified when seller expiry and review are due the same day");
+
 // 8. wired + read-only
 const read = (f) => readFileSync(path.join(ROOT, f), "utf8");
 const manifest = read("scripts/guards.txt").split(/\r?\n/).map((l) => l.trim());
