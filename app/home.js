@@ -118,6 +118,7 @@ import { mergeSinceSnapshot } from "../lib/syncReconcile";
 // v4.94: the ONE junk filter — composites and any non-aggregator pool call it too.
 import { placeAllowed, SUB_ALLOW } from "../lib/placeFilter";
 import { parseCouponValue } from "../lib/couponValue";
+import { publicCouponExpiry } from "../lib/couponDates.js";
 import { currentSeason, seasonQueries, seasonalFit, SEASON_META } from "../lib/seasons";
 import { COUPONS, couponForPlace, couponForPlaceName, normalizeOfferRow } from "../lib/coupons";
 import * as Meals from "../lib/meals";
@@ -10250,16 +10251,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // v6.23 — share ONE coupon. The recipient's text carries a per-coupon image
   // (who it's for, how much, when it expires) generated from the same encoded
   // data the /c landing page and /api/og/coupon image both read.
-  function couponShareUrl(c) {
+  function couponShareUrl(c, expires) {
     try {
-      const json = JSON.stringify({ b: c.business || "", t: c.title || "", x: c.expires ? String(c.expires).slice(0, 10) : "", c: c.code || "", a: c.area || "", id: c.id || "" });
+      const json = JSON.stringify({
+        b: c.business || "", t: c.title || "", x: expires, c: c.code || "", a: c.area || "", id: c.id || "",
+        expiryKind: expires && c.expiryKind === "seller" ? "seller" : undefined,
+      });
       const b64 = btoa(unescape(encodeURIComponent(json))).split("+").join("-").split("/").join("_").split("=").join("");
       return originUrl("/c?d=" + b64);
     } catch { return originUrl("/coupons"); }
   }
   function shareCoupon(c) {
     if (!c) return;
-    const url = couponShareUrl(c);
+    const expires = String(publicCouponExpiry(c) || "").slice(0, 10);
+    const url = couponShareUrl(c, expires);
     // v6.99 (owner): the share text SELLS — value first, in one line, same
     // numbers as the card (shared parser, lib/couponValue.js).
     const v = parseCouponValue(c.title);
@@ -10268,7 +10273,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       : "🎟️ " + (c.business ? c.business + ": " : "") + (c.title || "A Wayfind deal");
     const lines = [seller];
     if (c.code) lines.push("Code: " + c.code);
-    if (c.expires) lines.push("Valid through " + String(c.expires).slice(0, 10));
+    if (expires) lines.push("Valid through " + expires);
     lines.push("Grab it on Wayfind:");
     const fallback = () => shareLink((c.business ? c.business + " — " : "") + (c.title || "Wayfind coupon"), url, () => showToast("Link copied"), lines.join("\n"), () => { try { logEvent("coupon_share", null, { id: c.id }); } catch (e) {} });
     // Text first. The URL keeps the existing deal OG preview; fetching a PNG

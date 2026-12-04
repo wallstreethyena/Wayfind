@@ -1,4 +1,5 @@
 import { shareCardResponse } from "../card.jsx";
+import { decodeCouponShare } from "../../../../lib/couponShare.js";
 import { couponModel } from "../../../../lib/shareCardCopy.js";
 
 export const runtime = "edge";
@@ -7,22 +8,10 @@ export const runtime = "edge";
 // to say on its own WHO it is for, HOW MUCH they save and WHEN it expires.
 // Coupon data rides in ?d= (base64url JSON) so the image is generated per
 // coupon and is never a generic banner.
-//
-// Rendering is ../card.jsx like every other surface. What this route owns is
-// the decode and the date format.
-function decode(raw) {
-  if (!raw) return null;
-  try {
-    const s = String(raw);
-    const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
-    const c = JSON.parse(decodeURIComponent(escape(atob(b64))));
-    return c && typeof c === "object" ? c : null;
-  } catch (e) { return null; }
-}
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
-  const c = decode(searchParams.get("d")) || {};
+  const c = decodeCouponShare(searchParams.get("d")) || {};
   return shareCardResponse(couponModel({
     // The priced shape (pay/get) wins when it is present: two numbers in a text
     // message outsell any adjective. Otherwise the described deal leads.

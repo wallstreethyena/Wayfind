@@ -139,7 +139,7 @@ export default function GuideDealCards({ slug, region, deals }) {
         ))}
       </ul>
       <p className="wf-gd-disc">
-        Offers come from our own deal registry and are checked against their expiry before they render. Some links earn Wayfind a commission; it never changes what we list or the order.
+        Wayfind checks offers with the provider. Check the provider’s current terms before buying. Some links earn Wayfind a commission. This does not change what we list or the order.
       </p>
     </section>
   );
