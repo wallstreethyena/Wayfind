@@ -154,7 +154,7 @@ export default async function ChristmasTopicPage({ params }) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </>;
   return <SeasonalEditorialPage title={topic.h1} summary={topic.intro} image={christmasTopicHero(topic.slug)} region={isRegion ? topic.region : "Florida"}
-    facts={{ when: "Christmas season 2026", cost: "Varies by event" }}
+    facts={{ when: "Christmas season 2026", cost: "Varies by event", audience: "Families, locals and holiday visitors" }}
     backHref="/christmas-in-florida" backLabel="Christmas in Florida" actions={share}
     jumpHref={cards.length ? "#christmas-topic-listings" : null} jumpLabel="Browse listings"
     note="Dates, times and prices come from each organizer and are checked through the season. Confirm on the event's own page before you go."
