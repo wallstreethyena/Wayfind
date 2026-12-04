@@ -137,7 +137,7 @@ await okAsync("Raprager's regular Santa visit stays free when the detail reads t
     city: "Odessa", state: "FL", lat: 28.1155987, lng: -82.6051591,
     start_date: "2026-11-27", end_date: "2026-12-20", admission_offer: "free_admission_paid_activities",
     schedule_note: "Free admission; activity bands from $15. Santa registration $5 per child.",
-    official_event_url: farmUrl,
+    official_event_url: "https://rapragerfarm.com/",
   };
   const detail = await fetchCuratedEventBySlug(slug, { db: mockEventsDb({ slugRow: original, projectColumns: true }) });
   assert.match(detail.schedule_note, /Farm admission is free.*Activity bands start at \$15/);
@@ -146,7 +146,7 @@ await okAsync("Raprager's regular Santa visit stays free when the detail reads t
   const schema = eventJsonLd(detail);
   assert.equal(schema.offers.price, "0");
   assert.equal(schema.offers.url, farmUrl);
-  assert.equal(schema.organizer.url, farmUrl);
+  assert.equal(detail.official_event_url, farmUrl);
   assert.deepEqual([schema.startDate, schema.endDate], [original.start_date, original.end_date]);
   assert.deepEqual([schema.location.geo.latitude, schema.location.geo.longitude], [original.lat, original.lng]);
 });
