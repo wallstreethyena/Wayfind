@@ -2954,3 +2954,5 @@ node scripts/test-christmas-resale-hold.mjs
 node scripts/test-one-move.mjs
 # Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.
 node scripts/test-weekend-itineraries.mjs
+# Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
+node scripts/test-event-page-standards.mjs
