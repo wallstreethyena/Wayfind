@@ -465,7 +465,7 @@ export default function CouponsScreen({ ctx }) {
       )}
 
       {shownCount > 0 ? (
-        <p style={{ color: T.hint, fontSize: 10.5, textAlign: "center", margin: "24px 10px 0", lineHeight: 1.6 }}>Wayfind checks offers with the provider. Check the provider’s current terms before buying. Partner cards are labeled. Commissions never change your price or Wayfind rankings.</p>
+        <p style={{ color: T.hint, fontSize: 10.5, textAlign: "center", margin: "24px 10px 0", lineHeight: 1.6 }}>Wayfind checks offers with the provider. Check the provider’s current terms before buying. We label partner cards, and commissions never change your price or Wayfind rankings.</p>
       ) : null}
     </div>
   );
