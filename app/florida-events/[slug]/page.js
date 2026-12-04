@@ -38,7 +38,7 @@ import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
 import { eventSeoTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
-import { ticketsUnavailable } from "../../../lib/ticketAvailability.js";
+import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
@@ -56,6 +56,7 @@ import EventSignIn from "../../components/EventSignIn.js";
 import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
+import { weekendForSeries, weekendPath } from "../../../lib/weekendItineraries.js";
 import { cachedEventPairings } from "../../../lib/eventPairingsCache";
 import { clockLabel } from "../../../lib/fallPool.js";
 import { eventSocialPosts } from "../../../lib/eventSocial.js";
@@ -77,6 +78,8 @@ import EventFaq from "../../components/EventFaq.js";
 import SaveToCalendar from "../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
+import EventAlertSignup from "../../components/EventAlertSignup.js";
+import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -606,6 +609,10 @@ export default async function CuratedEventPage({ params }) {
         </div>
       </div>
 
+      {/* Get alerts (owner 2026-12-04, the event page standard): an email only
+          when tickets, dates or availability really change. */}
+      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} />
+
         </>}
         note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}
         media={<>
@@ -741,6 +748,14 @@ export default async function CuratedEventPage({ params }) {
           {e.pairing_event ? <>{" "}<a style={S.link} href={"/florida-events/" + encodeURIComponent(e.pairing_event.slug)}>{e.pairing_event.label}</a></> : null}
         </p>
       </>) : null}
+
+      {/* 2026-12-04: an event a weekend itinerary is built around links to it
+          (lib/weekendItineraries.js), and the itinerary links back here. */}
+      {weekendForSeries(e.event_series_id) ? (
+        <p style={S.p} data-wf-weekend-itinerary={weekendForSeries(e.event_series_id).slug}>
+          <a style={S.link} href={weekendPath(weekendForSeries(e.event_series_id).slug)}>Plan the whole weekend: {weekendForSeries(e.event_series_id).title} &rsaquo;</a>
+        </p>
+      ) : null}
 
       {seriesHubFor(e) ? (
         <p style={S.p}>

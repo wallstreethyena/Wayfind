@@ -387,6 +387,12 @@ one production chunk was swept.
   unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
   New events get both automatically; the event coverage routines add researched FAQ rows for new
   events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
+  renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
+  An alert email only goes out for a verified change read from the page's own data (on sale,
+  dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
+  never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
+  out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 
