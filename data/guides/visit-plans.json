@@ -3803,7 +3803,7 @@
         "name": "Lakewood Ranch Main Street",
         "address": "8100 Lakewood Ranch Main Street, Lakewood Ranch, FL 34202",
         "why": "A pedestrian town center for a film, browsing and a meal. It is the stronger choice when you want something organized indoors with a flexible outdoor stretch around it.",
-        "tip": "Pick your movie or dated event first. On a regular day, check the directory for the specific shops you want.",
+        "tip": "Pick your movie or dated event first. On a regular day, check the directory for the specific shops you want. On Saturday, December 19, Christmas on Main starts here at 4 p.m. Eastern. Come for rides and games or stay for the 7 p.m. candlelight service.",
         "source": "https://www.visitsarasota.com/shopping/lakewood-ranch-main-street"
       },
       {
@@ -3823,6 +3823,14 @@
     ],
     "nearby": [
       {
+        "name": "Athletics & Aquatics Center at Premier Sports Campus North",
+        "address": "16350 Rangeland Parkway, Lakewood Ranch, FL 34211",
+        "arrival": "On Saturday, December 19, 2026, the county’s opening ceremony starts at 9 a.m. Eastern. The public open house runs from 10 a.m. to 4 p.m.",
+        "why": "If you’re looking for a place to play pickleball regularly, the open house is a chance to see the layout. The center has 24 pickleball courts, 14 of them covered, plus two pools and a walking trail.",
+        "tip": "Regular facility hours begin Sunday, December 20. For the December 19 open house, head to Rangeland Parkway. Christmas on Main is a separate afternoon outing at 8100 Lakewood Main Street.",
+        "source": "https://www.mymanatee.org/connect/meetings-and-events/event-detail/2026/12/19/county-calendar/athletics-aquatics-center-at-premier-sports-campus-north-grand-opening-2026-Dec-19"
+      },
+      {
         "name": "Nathan Benderson Park",
         "address": "5851 Nathan Benderson Circle, Sarasota, FL 34235",
         "why": "A bigger outdoor option nearby for a paved lake loop, a playground or watching rowing when the competition schedule lines up.",
@@ -3834,6 +3842,14 @@
       {
         "label": "Lakewood Ranch Main Street directory",
         "url": "https://lakewoodranch.com/main-street/main-street-directory/"
+      },
+      {
+        "label": "Manatee County facility details and regular hours",
+        "url": "https://www.mymanatee.org/connect/locations/location-details/athletics-and-aquatics-center-at-premier-sports-campus-north---under-construction"
+      },
+      {
+        "label": "Christmas on Main times and Main Street directions",
+        "url": "/florida-events/lwr-christmas-on-main-2026"
       }
     ]
   },
