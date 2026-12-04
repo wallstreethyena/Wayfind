@@ -8,6 +8,8 @@ import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts }
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
+import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
+import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
 // v7.45 — The individual event page. Google is explicit that Event structured
 // data belongs on a single-event page with its own URL, not on a roundup, and
 // this is that page.
@@ -258,10 +260,18 @@ async function endedEventPage(slug) {
   return <EndedEvent e={ended} upcoming={upcoming} />;
 }
 
+// A stored hero_image no photo lane can serve (a proxy URL naming no Google
+// place, lib/cardPhotoRequest.js) painted a "Photo not available" tile as the
+// page's first photo (SEO crawl 2026-12-04, Snowcat Ridge). Treated as absent,
+// so the next real rung of the hero ladder paints instead. No new photo.
+function withServableHero(row) {
+  return row && isUnservablePhotoSrc(row.hero_image) ? { ...row, hero_image: null } : row;
+}
+
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -278,17 +288,26 @@ export default async function CuratedEventPage({ params }) {
   const shots = eventPhotos(e.event_id);
   // Same photos as the Halloween card for this event (cover first, event tag
   // kept, the other SeaWorld event left out). Other events keep their own hero.
-  const detailPhotos = (await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [];
+  const detailPhotos = ((await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [])
+    .filter((photo) => photo && !isUnservablePhotoSrc(photo.src));
   // The photo this event's rail card already shows (lib/eventPageImage.js):
   // the venue's own photo by exact place_id when the row has no stored
   // hero_image. Without this rung the card showed the farm and the page it
   // opened showed only initials (owner, 2026-10-01).
-  const venueImage = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(e));
+  // Snowcat Ridge's row holds an internal place id (wfadd_...) with no photo;
+  // the page already names the park's Google place (SNOWCAT_PLACE_ID) for its
+  // map, so its venue rung asks for that same place's photo.
+  const venueRow = isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) && !/^ChIJ/.test(String(e.place_id || "")) ? { ...e, place_id: SNOWCAT_PLACE_ID } : e;
+  const venueCandidate = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(venueRow));
+  const venueImage = isUnservablePhotoSrc(venueCandidate) ? "" : venueCandidate;
   const heroSrc = (detailPhotos[0] && detailPhotos[0].src) || (shots && shots.hero ? shots.hero.src : (e.hero_image || venueImage || null));
   // SERVER-resolved, never window.location — on a preview deploy that is a host
   // the recipient cannot open (lib/site.js canonicalShareUrl).
   const shareUrl = SITE_URL + "/florida-events/" + params.slug;
   const datesLabel = eventDatesLabel(e, dateRangeLabel(e));
+  // The verifier's own bookkeeping ("start_time left null ...") never reaches
+  // the reader (SEO crawl 2026-12-04, lib/visitorScheduleNote.js).
+  const scheduleNote = visitorScheduleNote(e.schedule_note);
   const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
   // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
@@ -447,7 +466,7 @@ export default async function CuratedEventPage({ params }) {
           // A verdict can say "book a November date"; never on a sold out page.
           { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
         ]}
-        scheduleNote={e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
+        scheduleNote={scheduleNote ? <p style={S.note}>{scheduleNote}</p> : null}
         story={<>
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
