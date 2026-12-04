@@ -2949,3 +2949,5 @@ node scripts/test-place-card-fact-corrections.mjs
 node scripts/test-local-trends.mjs
 # Owner 2026-12-02: Christmas placement holds resale while keeping official tickets and other surfaces.
 node scripts/test-christmas-resale-hold.mjs
+# One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
+node scripts/test-one-move.mjs

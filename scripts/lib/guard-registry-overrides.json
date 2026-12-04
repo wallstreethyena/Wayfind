@@ -1328,6 +1328,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-one-move.mjs": {
+  "protects": "One Move picks the next candidate in the existing source order, attaches a booking link only when eventTicketCta, commerceHref, or placeProductHref returns one, and leaves Surprise me unchanged unless the one_move flag is exactly true.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A made up partner URL or a random reroll would put the booking button on the wrong thing, or on nothing, at the moment someone decides. A flag that defaults on would change Surprise me for everyone."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/check-universal-holiday-food-affiliate.mjs": {
   "protects": "The Undercover Tourist supporting link on the Universal Orlando Christmas food guide is wrapped with the existing CJ raw-path tracker (rawPathDeepLink), so a bare undercovertourist.com blog href cannot ship and earn nothing.",
   "blastRadius": {

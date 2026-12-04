@@ -223,6 +223,7 @@ const loadTrips = () => import("../lib/trips");
 // the homepage's first-load JS.
 const SCREEN_LOADERS = [loadDetail, loadShareIntentSheet, loadEventsScreen, loadMap, loadSaved, loadMenu, loadSurprise, loadItinerary, loadCoupons, loadHookDetail, loadThingsToDo, loadExperience, loadShared, loadTrips, loadAccount, loadAuth, loadIntro, loadSocialFind];
 const SurpriseScreen = nextDynamic(loadSurprise, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
+const OneMoveSheet = nextDynamic(() => import("./components/OneMoveSheet"), { ssr: false, loading: () => null });
 const CouponsScreen = nextDynamic(loadCoupons, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const SavedScreen = nextDynamic(loadSaved, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const ItineraryScreen = nextDynamic(loadItinerary, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
@@ -255,6 +256,7 @@ const SponsoredPlaceCard = nextDynamic(() => import("./components/SponsoredPlace
 // crawled as our own content.
 const BookingCTA = nextDynamic(() => import("./components/BookingCTA"), { ssr: false, loading: () => null });
 import { EMPTY_ITINERARY_FLAGS, nextItineraryFlags, readItineraryFlags } from "../lib/itineraryFlags";
+import { readOneMoveEnabled } from "../lib/oneMoveFlags";
 import * as Ranking from "../lib/ranking";
 // v6.72: ViatorRail EXTRACTED to app/components/ViatorRail.js so the nine
 // standalone intent pages can render the bookable rail too — it was a local
@@ -4538,6 +4540,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [surpriseWhy, setSurpriseWhy] = useState(null);
   const [surprisePool, setSurprisePool] = useState([]);
   const [surpriseLoading, setSurpriseLoading] = useState(false);
+  const [oneMoveOpen, setOneMoveOpen] = useState(false);
   const diceRouteRef = useRef(false);
   const [toast, setToast] = useState("");
   const [toastAction, setToastAction] = useState(null);
@@ -6062,10 +6065,26 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, []);
   const isDesktop = vw >= 900;
 
-  function openSurprise() {
+  function openClassicSurprise() {
+    setOneMoveOpen(false);
     setSurprisePick(null);
     setScreen("surprise");
     try { window.scrollTo(0, 0); } catch {}
+  }
+  function openSurprise() {
+    let oneMove = false;
+    try {
+      oneMove = readOneMoveEnabled({
+        posthog: typeof window !== "undefined" ? window.posthog : null,
+        search: typeof window !== "undefined" ? window.location.search : "",
+        hostname: typeof window !== "undefined" ? window.location.hostname : "",
+      });
+    } catch (e) {}
+    if (oneMove) {
+      setOneMoveOpen(true);
+      return;
+    }
+    openClassicSurprise();
   }
   function pickSurprise(pool) {
     if (!pool || !pool.length) return null;
@@ -12209,6 +12228,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         })()}
 
         {screen === "surprise" && <SurpriseScreen ctx={ctx} />}
+        {oneMoveOpen && (
+          <OneMoveSheet
+            mode="sheet"
+            entry="surprise"
+            center={center}
+            city={typeof locName === "string" ? locName : ""}
+            clear={!!(weather && weather.wet === false)}
+            onClose={() => setOneMoveOpen(false)}
+            onClassic={openClassicSurprise}
+          />
+        )}
 
         {screen === "experience" && activeBadge && EXPERIENCES[activeBadge] && <ExperienceScreen ctx={ctx} />}
 
