@@ -14,6 +14,13 @@
 // baseline ratio, and only calls it an incident when traffic itself is
 // healthy (enough visitors to judge from).
 //
+// Traffic is script-loaded pageviews. revenueHeartbeatCounts and
+// revenueHeartbeatDaily share heartbeatTrafficCountSql: a $pageview counts
+// only when that $session_id also has a posthog-js event ($lib web and a
+// $lib_version) inside the queried range. Bare beacon pageviews stay out of
+// both the 3 hour window and the 14 day baseline. Affiliate activity is
+// still commerce impressions, commerce clicks, and human partner redirects.
+//
 // NOT A NEW ALERT PATH. This writes to wf_job_pulse via the SAME recordPulse
 // every other metered job in this repo already uses (lib/jobPulse.js), and
 // leaves DELIVERY to the existing app/api/cron/job-watch, which already
