@@ -138,5 +138,19 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3107 Supabase egress over quota (Dec 1, 2026); owner approved remembering area lists for six hours with instant refresh on 2026-12-03",
     "reason": "Additive: one sequence, two functions, two triggers on wf_inventory that move a list version when a place is added, deleted, renamed, moved, re-categorised, closed, excluded, or its photo or write-up changes (not on rating refreshes). Read by lib/inventoryAreaCache.js through rpc/wf_inventory_list_version (service_role only). Code fails safe until applied: an unreadable version bypasses the cache. Apply through scripts/apply-migration.mjs after merge. Reverse: drop triggers wf_inventory_list_version_ins_del and wf_inventory_list_version_upd, functions wf_inventory_bump_list_version and wf_inventory_list_version, sequence wf_inventory_list_version_seq."
+  },
+  {
+    "file": "supabase/migrations/20261204220000_wf_event_faqs.sql",
+    "sha256": "78f9dd4e6b9e8fd2487ff3a0952f0a205c6beb8c9862a6c7980b70cb69dd767e",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3142",
+    "reason": "Owner standard 2026-12-04 (FAQ on every event page). Additive: one new table wf_event_faqs, RLS on, public read only. The connector apply on 2026-12-04 stopped at an approval prompt that got no answer; apply the exact file bytes once approved, then replace this entry with a receipt. Code fails soft until then (field-built FAQ still shows)."
+  },
+  {
+    "file": "supabase/migrations/20261204221000_wf_event_faqs_seed.sql",
+    "sha256": "b994f362d8c2efee019b9fcbc29191673fa27a9b14cdff64b955b0075faae607",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3142",
+    "reason": "Data seed for wf_event_faqs: 62 researched FAQ answers (official sources) for the 15 upcoming event pages with the most Google traffic. Idempotent upsert. Apply right after 20261204220000_wf_event_faqs.sql; reverse is a delete of the 15 slugs named in the file header."
   }
 ]

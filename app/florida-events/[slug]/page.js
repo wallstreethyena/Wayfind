@@ -71,6 +71,10 @@ import SnowcatTicketExplainer from "../../components/SnowcatTicketExplainer.js";
 import { isSnowcatTicketPage, SNOWCAT_PLACE_ID } from "../../../lib/snowcatTickets.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import { regionForEvent } from "../../../lib/newsletter.js";
+import EventFaq from "../../components/EventFaq.js";
+import SaveToCalendar from "../../components/SaveToCalendar.js";
+import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
+import { readEventFaq } from "../../../lib/eventFaqRead.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -411,6 +415,33 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
+  const whenLine = `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
+  // Event page standards (owner 2026-12-04): a FAQ on every event page, the
+  // questions people search answered only from verified data (researched
+  // items in wf_event_faqs first, then this row's own fields), and Save to
+  // calendar beside Remind me. lib/eventFaq.js, lib/eventCalendar.js; locked
+  // by scripts/test-event-page-standards.mjs.
+  const faqWhere = [e.viewing_label || e.venue, where].filter(Boolean)
+    .filter((v, i, all) => all.indexOf(v) === i).join(", ") || [e.city, e.state].filter(Boolean).join(", ");
+  const faq = buildEventFaq({
+    name: e.short_title || e.event_name,
+    kind: eventFaqKind(e),
+    multiDay: !!(e.end_date && e.start_date && e.end_date > e.start_date),
+    when: e.christmas_watchlist || e.season_undated || !e.start_date ? null : whenLine,
+    where: faqWhere || null,
+    isFree: e.is_free === true,
+    cost: e.christmas_price_line || eventCostSummary(e),
+    parking: e.parking_tip,
+    audience: e.audience,
+    audienceLabel: e.audience_label,
+    rules: eventRestrictions(e),
+    duration: e.duration_recommendation,
+    crowds: e.crowd_level,
+    insiderTip: e.insider_tip,
+    verdict: e.wayfind_verdict,
+    skipIf: e.skip_if,
+    soldOut,
+  }, await readEventFaq(e.slug));
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
@@ -437,7 +468,7 @@ export default async function CuratedEventPage({ params }) {
         title={eventTitleWithYear(e.event_name, e.year)}
         similarHref={similarHref}
         facts={[
-          { label: "When", value: `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}` },
+          { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
           { label: "Who it is for", value: e.audience_label || null },
@@ -539,6 +570,7 @@ export default async function CuratedEventPage({ params }) {
             url={shareUrl}
           />
           <RemindMe facts={remind} variant="page" ticketHref={ticket && ticket.kind === "affiliate" ? ticket.href : null} surface="event_page" />
+          <SaveToCalendar facts={remind} slug={e.slug} surface="event_page" eventId={e.event_id || null} />
           <ShareButton
             url={shareUrl}
             title={eventTitleWithYear(e.event_name, e.year)}
@@ -729,6 +761,8 @@ export default async function CuratedEventPage({ params }) {
       {/* Log your visit (2026-11-25): members log an event they went to, for points and badges.
           Low on the page, after the facts, so a card that appears after hydration moves nothing a reader is looking at. */}
       <EventLogVisit eventId={e.event_id || ""} eventName={e.event_name || ""} />
+
+      <EventFaq items={faq} name={e.short_title || e.event_name} pageUrl={shareUrl} />
 
       <section style={S.shareEnd}>
         <p style={S.shareAsk}>
