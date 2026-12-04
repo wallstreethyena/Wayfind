@@ -2952,3 +2952,5 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
+node scripts/test-event-page-standards.mjs
