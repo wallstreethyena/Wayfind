@@ -376,6 +376,17 @@ one production chunk was swept.
   to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
   known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
   Locked by `scripts/test-stay-nearby-box.mjs`.
+- **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
+  (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
+  actually search (time, where to watch, free or price, parking, best night, kids, worth it),
+  answered only from verified data: researched items in `wf_event_faqs` (one row per event slug,
+  each item with its official source URL), then the event row's own fields; an unknown answer is
+  left out, never guessed (`lib/eventFaq.js`, `app/components/EventFaq.js`, FAQPage markup built
+  from the same visible list); and (2) a Save to calendar button (Apple .ics, Google, Outlook) from
+  the verified date, time and place, linking back to the event page, hidden when the date is
+  unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
+  New events get both automatically; the event coverage routines add researched FAQ rows for new
+  events. Locked by `scripts/test-event-page-standards.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 
