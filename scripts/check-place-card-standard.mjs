@@ -384,7 +384,7 @@ export function useReserveEntry(place) {
   // SEO crawl 2026-12-04 (no blank photos): a stay with no usable photo
   // renders no image box at all, never the "Photo unavailable" monogram. The
   // geometry probe below measures the normal photo card above.
-  const photoless = renderToStaticMarkup(React.createElement(EventStayCards, { places: [{ ...stayPlaces[0], id: "wfh-photoless", photo: null, photoWithheld: true }] }));
+  const photoless = renderToStaticMarkup(React.createElement(EventStayCards, { places: [{ ...stayPlaces[0], photo: null, photoWithheld: true }] }));
   ok(photoless.includes("is-no-media") && !photoless.includes("wf-place-card-media") && !/Photo unavailable/i.test(photoless) && photoless.includes("Check rates"),
     "a stay with no usable photo shows no image box and keeps its text and Check rates");
   // 2026-09-23: stay cards carry "Check rates" INSIDE the fixed-height card.
