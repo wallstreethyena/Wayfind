@@ -129,6 +129,27 @@ await okAsync("list and detail reads preserve sold-out ticket status from the se
   assert.equal(rows[0].ticket_status, "sold_out");
   assert.equal(detail.ticket_status, "sold_out");
 });
+await okAsync("Raprager's regular Santa visit stays free when the detail reads the old registration note", async () => {
+  const slug = "raprager-farms-christmas-on-the-farm-2026";
+  const farmUrl = "https://rapragerfarm.com/christmas";
+  const original = {
+    event_id: slug, slug, event_name: "Christmas on the Farm at Raprager Farms", event_status: "scheduled",
+    city: "Odessa", state: "FL", lat: 28.1155987, lng: -82.6051591,
+    start_date: "2026-11-27", end_date: "2026-12-20", admission_offer: "free_admission_paid_activities",
+    schedule_note: "Free admission; activity bands from $15. Santa registration $5 per child.",
+    official_event_url: "https://rapragerfarm.com/",
+  };
+  const detail = await fetchCuratedEventBySlug(slug, { db: mockEventsDb({ slugRow: original, projectColumns: true }) });
+  assert.match(detail.schedule_note, /Farm admission is free.*Activity bands start at \$15/);
+  assert.match(detail.schedule_note, /On scheduled Santa dates, a regular visit with Santa is free.*Optional personalized registration costs \$5 per child/);
+  assert.match(detail.schedule_note, /Fridays 11 a.m. to 11 p.m., Saturdays 9 a.m. to 11 p.m., and Sundays 9 a.m. to 9 p.m./);
+  const schema = eventJsonLd(detail);
+  assert.equal(schema.offers.price, "0");
+  assert.equal(schema.offers.url, farmUrl);
+  assert.equal(detail.official_event_url, farmUrl);
+  assert.deepEqual([schema.startDate, schema.endDate], [original.start_date, original.end_date]);
+  assert.deepEqual([schema.location.geo.latitude, schema.location.geo.longitude], [original.lat, original.lng]);
+});
 await okAsync("!supabase is unavailable, not an empty queue", async () => {
   await assert.rejects(
     () => fetchCuratedEvents({ db: null }),
