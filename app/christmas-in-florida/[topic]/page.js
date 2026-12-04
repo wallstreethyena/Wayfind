@@ -52,7 +52,7 @@ const CSS = `
 .xt{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px)}
 .xt a{color:#efd0a6}
 .xt-count{font-size:14px;color:#9aa4ae;margin:0 0 18px}
-.xt-guide{font-size:14px;color:#cbd5e1;margin:-8px 0 18px}.xt-guide a{color:#efd0a6;font-weight:700}
+.xt-updated{font-size:12.5px;color:#8b949e;margin:-10px 0 14px}.xt-guide{font-size:14px;color:#cbd5e1;margin:-8px 0 18px}.xt-guide a{color:#efd0a6;font-weight:700}
 .xt-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
 .xt-jump a{display:inline-block;padding:7px 12px;border:1px solid #2d3743;border-radius:999px;font-size:13.5px;text-decoration:none;color:#E6EDF3;background:#151c25}
 /* Phones (owner 2026-12-03): the region buttons are one swipeable row, not a
@@ -141,7 +141,7 @@ export default async function ChristmasTopicPage({ params }) {
   const groups = groupChristmasTopicCards(cards, today, { groupBy: topic.groupBy || "region" });
   const isRegion = topic.kind === "region";
   const map = topic.map ? christmasTopicMap(cards, today) : null;
-  const schema = christmasTopicSchema(topic, groups, SITE_URL);
+  const schema = christmasTopicSchema(topic, groups, SITE_URL, today);
   const others = christmasTopicLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
   const regions = christmasRegionLinks().filter((l) => l.href !== christmasTopicPath(topic.slug));
   const guideSlug = CHRISTMAS_TOPIC_GUIDES[topic.slug];
@@ -166,6 +166,7 @@ export default async function ChristmasTopicPage({ params }) {
             : <>{map.total} {label(map.total, "parade")} in {map.cities} Florida {map.cities === 1 ? "city" : "cities"}: {map.street} on the street and {map.boats} on the water.</>}
             {map.busiest ? ` The busiest night is ${christmasTopicLongDate(map.busiest.date)}, with ${map.busiest.n}.` : ""}</p>
           : <p className="xt-count">{cards.length} {cards.length === 1 ? "listing" : "listings"} across {groups.length} {isRegion ? (groups.length === 1 ? "town" : "towns") : (groups.length === 1 ? "region" : "regions")}, soonest first in each {isRegion ? "town" : "region"}.</p>}
+        {christmasTopicLongDate(today) ? <p className="xt-updated" data-topic-updated>Updated {christmasTopicLongDate(today)}. Listings refresh through the day from each organizer&apos;s own page.</p> : null}
         {guide ? <p className="xt-guide" data-topic-guide>Want the short list? Read <a href={"/guides/" + guideSlug}>{guide.title}</a>.</p> : null}
         <TopicMap map={map} label={topic.label} />
         {groups.length > 1 ? <ul className="xt-jump" aria-label={isRegion ? "Jump to a town" : "Jump to a region"}>

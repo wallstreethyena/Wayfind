@@ -194,6 +194,8 @@ ${WF_SKELETON_CSS}
 .wf-rail .wf-place-card-layout>img,.wf-rail .wf-place-card-layout>.wf-place-card-media,.wf8-pcrail .wf-place-card-layout>img,.wf8-pcrail .wf-place-card-layout>.wf-place-card-media{width:var(--wf-place-card-media)!important;height:100%!important;min-height:176px!important}
 .wf-place-card-media>:first-child{display:block;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important}
 .wf-place-card.is-no-take .wf-place-card-layout{min-height:0}
+.wf-place-card.is-no-media .wf-place-card-layout{grid-template-columns:minmax(0,1fr)}
+.wf-place-card-listno{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;margin:0 7px 0 0;padding:0 5px;box-sizing:border-box;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(4,8,15,.78);color:#FFF;font-size:11px;font-weight:800;vertical-align:middle}
 .wf-rail .wf-place-card.wf-movie-card{--wf-place-card-media:150px}
 .wf-rail .wf-movie-card .wf-place-card-media>:first-child{object-position:50% 40%!important}
 .wf-place-card-monogram{position:relative;display:grid;height:100%;min-height:100%;align-self:stretch;place-items:center;color:#FFC08F;font-size:14px;font-weight:900;letter-spacing:.09em;background:radial-gradient(circle at 35% 24%,rgba(255,121,24,.18),transparent 35%),linear-gradient(155deg,#192230,#0D131E 72%);box-shadow:inset -1px 0 rgba(159,177,203,.1);}

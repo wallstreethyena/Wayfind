@@ -539,6 +539,7 @@ node scripts/check-tampa-bay-region.mjs
 node scripts/check-commerce-redirect.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
+node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
 node scripts/check-earning-integrations.mjs
@@ -2962,6 +2963,8 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
+node scripts/test-seo-event-page-fixes.mjs
 # Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.
 node scripts/test-weekend-itineraries.mjs
 # Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).

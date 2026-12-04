@@ -23,7 +23,7 @@ import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
   CHRISTMAS_RESEARCH_CORRECTIONS, CHRISTMAS_SEASON_UNDATED_LINE, mergeChristmasResearch, researchPrice, parseSelectNights, parseResearchTimes,
   christmasResearchEventBySlug, christmasResearchSitemapRows, isDbClaimedResearchId, researchEvent, CHRISTMAS_SLUG_SUFFIX,
-  christmasCorrectionPlaceLine, isChristmasWatchlistTwin, withoutChristmasWatchlistTwins, CHRISTMAS_PUBLISHED_STATES,
+  christmasCorrectionPlaceLine, isChristmasWatchlistTwin, withoutChristmasWatchlistTwins, CHRISTMAS_PUBLISHED_STATES, mergeLiveChristmasResearch,
 } from "../lib/christmasResearch.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
 import { eventTitleWithYear } from "../lib/eventTitle.js";
@@ -401,6 +401,22 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   ok(retiredChristmasEventTarget(previous) === slug && !christmasResearchEventBySlug(previous)
     && !christmasResearchSitemapRows("https://www.gowayfind.com", day, new Set([slug])).some((row) => row.url.endsWith(previous)),
     "the former St. Armands research page resolves to the dated listing and leaves the sitemap");
+}
+{
+  // December 4, 2026 site crawl: two same-event twins fold into their dated
+  // wf_events page, and a claimed research row never outlives its live row.
+  for (const [research, db] of [["lwr-holiday-of-the-arts-2026", "lakewood-ranch-holiday-of-the-arts-2026"], ["tallahassee-candy-cane-lane-2026", "candy-cane-lane-mccarty-park-2026"]]) {
+    ok(CHRISTMAS_DB_RESEARCH_IDS[db] === research && isDbClaimedResearchId(research) && retiredChristmasEventTarget(research) === db,
+      `the research twin ${research} redirects to the dated page ${db}`);
+  }
+  const lantern = "cf-zoo-lantern-festival-2026";
+  const other = { event_id: "some-live-event-2026", slug: "some-live-event-2026", event_name: "Some live event", start_date: "2026-12-05", end_date: "2026-12-05" };
+  ok(isDbClaimedResearchId(lantern) && !mergeLiveChristmasResearch([other]).some((row) => row.event_id === lantern),
+    "a live read without the suspended lantern festival row drops its research twin");
+  ok(mergeLiveChristmasResearch([]).some((row) => row.event_id === lantern),
+    "an empty read (build time or outage) keeps the research rows as the fallback");
+  ok(mergeLiveChristmasResearch([other]).some((row) => row.event_id === other.event_id),
+    "the live row itself always stays");
 }
 {
   const slug = "tampa-santa-fest-and-tree-lighting-2026";

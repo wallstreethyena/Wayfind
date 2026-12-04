@@ -13,7 +13,7 @@ import { PLAN_DAY_AREAS, PLAN_DAY_WHEN, vibesFor } from "../../lib/planMyDay.js"
 export const revalidate = 3600;
 
 const title = "Plan My Day in Florida: Free Itinerary Builder";
-const description = "Build a Florida day trip or weekend plan in seconds. Tell us who's going, where, budget and mood, or pick a city and vibe. Plans check today's forecast, then you reorder stops, see travel times and get tickets.";
+const description = "Build a free Florida day trip or weekend plan in seconds. Say who's going, where, budget and mood, then reorder stops, see travel times and get tickets.";
 
 export const metadata = {
   title: title + " | Wayfind",

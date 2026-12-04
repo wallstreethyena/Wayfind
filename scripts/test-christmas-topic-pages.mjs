@@ -201,6 +201,8 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       const guideLive = !!(guideSlug && currentGuides(GUIDES)[guideSlug]);
       ok(guideLive && expected ? html.includes('href="/guides/' + guideSlug + '"') && html.includes("data-topic-guide") : !html.includes("data-topic-guide"),
         `${slug}: links its editorial guide only while that guide is current`);
+      ok(!expected || (html.includes("data-topic-updated") && html.includes("Updated " + christmasTopicLongDate(pageToday)) && html.includes('"dateModified":"' + pageToday + '"')),
+        `${slug}: shows the day it was updated and says so in its schema`);
     }
     for (const [slug, guideSlug] of Object.entries(CHRISTMAS_TOPIC_GUIDES)) ok(CHRISTMAS_TOPIC_SLUGS.includes(slug) && GUIDES[guideSlug], `${slug} pairs with a real guide (${guideSlug})`);
     const meta = mod.generateMetadata({ params: { topic: "parades" } });

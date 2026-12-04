@@ -7,7 +7,7 @@ import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { seasonalSearchHub } from "../../lib/seasonalSearch";
 import { valentinesPageModel } from "../../lib/valentinesData";
-import { VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema } from "../../lib/valentines";
+import { VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesFaq, valentinesFaqSchema, valentinesSearchTitle } from "../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../lib/newYearsEve";
 import styles from "../guides/guides.module.css";
 
@@ -22,11 +22,11 @@ export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + VALENTINES_HUB_PATH;
 const title = "Valentine's Day in Florida 2027: Romantic Things to Do, Events and Date Ideas";
-const description = "Plan Valentine's Day 2027 in Florida: sunset cruises and date ideas you can book, events on Valentine's weekend (Feb 12 to 15) and where to eat in Tampa, Orlando, Miami, Sarasota, St. Augustine and Key West.";
+const description = "Plan Valentine's Day 2027 in Florida: sunset cruises and date ideas to book, events on Valentine's weekend (Feb 12 to 15) and where to eat across the state.";
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {
-  title: title + " | Wayfind",
+  title: valentinesSearchTitle("Florida"),
   description,
   alternates: { canonical: URL_ },
   robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
