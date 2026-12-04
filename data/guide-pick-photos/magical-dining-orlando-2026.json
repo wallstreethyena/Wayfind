@@ -77,7 +77,7 @@
       "reason": "no-verified-source",
       "placeId": null,
       "needsPermissionFrom": "Kabooki Sushi",
-      "note": "No static placeId in source data and no CC-licensed Commons photo of the East Colonial location specifically (as opposed to the chain's other locations) was found. Pass 2 (2026-09-23): searched Openverse for \"Kabooki Sushi Orlando\"; zero results. No usable candidate found."
+      "note": "No licensed photo is filed under this guide's own entry. Since the 2026-12-04 stockswap batch the page reuses the reviewed, credited venue photo of this same place filed under another guide (lib/guidePickPhotoManifest.js); no Google photo is stored or cached."
     },
     "Maxine's on Shine, Colonialtown": {
       "reason": "no-verified-source",
