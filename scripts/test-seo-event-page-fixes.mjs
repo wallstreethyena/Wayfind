@@ -84,7 +84,7 @@ for (const [db, when] of DATED) {
   ok(row.christmas_research_id && row.season_undated === false, `${db.slug}: still merged with its research row, no longer undated`);
   ok(row.start_date === db.start_date && row.end_date === db.end_date && row.when_label === when, `${db.slug}: the page shows the verified dates (${row.when_label})`);
   const ld = row.season_undated || !row.start_date ? null : eventJsonLd(row, {});
-  ok(ld && ld["@type"] === "Event" && ld.name === db.event_name && String(ld.startDate).startsWith(db.start_date) && String(ld.endDate).startsWith(db.end_date)
+  ok(ld && ld["@type"] === "Event" && ld.name === db.event_name && String(ld.startDate).startsWith(db.start_date) && (String(ld.endDate).startsWith(db.end_date) || (/^00:00/.test(String(db.end_time || "")) && ld.endDate === eventJsonLdDates(row).endDate))
     && ld.location?.name === db.venue && ld.location.address.addressLocality === db.city && (!db.address || ld.location.address.streetAddress === db.address)
     && ld.eventStatus === "https://schema.org/EventScheduled", `${db.slug}: Event JSON-LD carries name, the shown dates and the shown location`);
 }
@@ -136,6 +136,11 @@ for (const slug of ["blue-acres-christmas-tree-farm-2026", "santas-christmas-tre
   const oneDay = eventJsonLd({ event_id: "one-x", slug: "one-x", event_name: "Parade", event_status: "scheduled", start_date: "2026-12-12", start_time: "18:00:00", end_time: "20:00:00", timezone: "America/New_York", city: "Naples", state: "FL" }, {});
   ok(oneDay.endDate === "2026-12-12T20:00:00-05:00", "control: a one day event with no end_date ends that day");
   ok(eventJsonLdDates({ start_date: "2026-12-01", end_date: "2026-12-05" }, { openEnd: true }).endDate === "2026-12-05", "control: openEnd never drops a known end date");
+  const ny = { timezone: "America/New_York" };
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-11-07", end_date: "2027-01-02", start_time: "17:00", end_time: "00:00" }).endDate === "2027-01-03T00:00:00-05:00", "a 00:00 close ends at midnight after the last day, not the start of it");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "20:00", end_time: "02:00" }).endDate === "2026-12-13T02:00:00-05:00", "a one night event past midnight ends the next morning");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "17:00", end_time: "21:00" }).endDate === "2026-12-12T21:00:00-05:00", "control: an evening event ends the same day");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", end_date: "2026-12-14", start_time: "17:00", end_time: "21:00" }).endDate === "2026-12-14T21:00:00-05:00", "control: a multi day run ends on its last day");
 }
 
 // 4. NO EMPTY PHOTO BOX ─────────────────────────────────────────────────────
