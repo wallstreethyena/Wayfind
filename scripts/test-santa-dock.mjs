@@ -16,6 +16,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { localSantaVoice } from "../app/components/santaSpeech.js";
+import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let checks = 0;
@@ -74,7 +75,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(!/class="wf-sd-fig wf-sd-live"/.test(still) && /class="wf-sd-fig wf-sd-live"/.test(html) && /class="wf-sd-fig"/.test(still), "reduced motion: the figure renders without the living animations");
   ok((html.match(/<svg/g) || []).length === 2, "one Santa artwork plus the feedback icon, nothing else drawn");
   const christmasDock = renderToStaticMarkup(createElement(DockView, { action, msg: "", showContext: false, showAudio: true }));
-  ok(/<button type="button" class="wf-sd-hear" aria-haspopup="dialog">Hear Santa<\/button>/.test(christmasDock) && !christmasDock.includes("Get 3 Christmas picks"), "Christmas offers distinct chat and audio entry points instead of auto-sending a request");
+  ok(/class="wf-sd has-audio is-solo"/.test(christmasDock) && /<button type="button" class="wf-sd-hear" aria-haspopup="dialog">Hear Santa<\/button>/.test(christmasDock) && !christmasDock.includes("Get 3 Christmas picks"), "on the Christmas hub the chat control is the one button, with Hear Santa beside it and no second pitch");
   ok(!html.includes('class="wf-sd-hear"') && html.includes("Chat with Santa"), "text stays available when audio is unsupported");
 
   const remote = { lang: "en-US", localService: false, default: true };
@@ -96,7 +97,9 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/@media\(width > 600px\)\{\s*\.wf-sd\.is-yield\{visibility:hidden/.test(CSS), "a visible hero button never hides the phone dock during a scroll or resize");
   ok(/\.wf-sd-av\{[^}]*overflow:hidden/.test(CSS) && /\.wf-sd\{[^}]*contain:layout paint/.test(CSS), "his moving parts are clipped to his own spot; the dock contains its own layout");
   ok(DOCK_H >= 56 && DOCK_H <= 72, "the dock stays slim (" + DOCK_H + "px)");
-  ok(/\.wf-sd-msg\{[^}]*-webkit-line-clamp:2/.test(CSS) && /\.wf-sd-msg\{-webkit-line-clamp:3/.test(phone), "messages are clamped to fit inside the dock");
+  ok(/\.wf-sd-msg\{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect\(0,0,0,0\);white-space:nowrap;border:0;pointer-events:none\}/.test(CSS), "the status line is clipped out of the row, so it cannot wrap the bar or cover the page");
+  ok(/\.wf-sd-in\{[^}]*flex-wrap:nowrap/.test(CSS) && /\.wf-sd-chat,\.wf-sd-hear\{[^}]*white-space:nowrap/.test(CSS) && /\.wf-sd-cta\{[^}]*white-space:nowrap/.test(CSS), "the label and the button stay on one line");
+  ok(/\.wf-sd-l\{display:none\}/.test(CSS) && /\.wf-sd-s\{display:inline\}/.test(CSS) && !/\.wf-sd-chat::after\{content:"›"/.test(CSS) && !/\.wf-sd-cta::after\{content:"→"/.test(CSS), "one short button label, and neither control carries an arrow");
 }
 
 // 5. Motion: anchored, eased, calm; nothing but opacity and transform moves.
@@ -123,7 +126,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(all.every((q) => !/\b(open|closed|best|cheapest|rated|tonight only|free)\b/i.test(q)), "no quip makes a claim about a place, a price or hours");
   ok(QUIP_MAX <= 3 && QUIP_GAP[0] >= 20000, "at most 3 quips a page, at least 20 s apart");
   const rest = renderToStaticMarkup(createElement(DockView, { action: santaAction("/"), msg: "", quip: "Nice pick. It's on my list." }));
-  ok(/role="status" aria-live="off"/.test(rest) && /<b>Santa:<\/b> <span class="wf-sd-q">Nice pick\. It&#x27;s on my list\.<\/span>/.test(rest), "at rest the quip sits under his name and is not announced");
+  ok(/role="status" aria-live="off"/.test(rest) && /<b>Santa:<\/b> <span class="wf-sd-q">Nice pick\. It&#x27;s on my list\.<\/span>/.test(rest), "at rest the quip stays in the status region and is not announced");
   const tightRest = renderToStaticMarkup(createElement(DockView, { action: santaAction("/"), msg: "", quip: "Nice pick. It's on my list.", tight: true }));
   ok(!/<b>Santa:<\/b>/.test(tightRest) && /class="wf-sd-q"/.test(tightRest), "when the quip would not fit, his name gives way, never the words");
   const said = renderToStaticMarkup(createElement(DockView, { action: santaAction("/"), msg: HOST_LINE, quip: "x" }));
@@ -174,6 +177,69 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   const gates = (boo.match(/!\((?:character|ch) === "santa" && santaOffPath\((?:pathname|pathRef\.current)\)\)/g) || []).length;
   ok(gates === 3, "all three BooCompanion mount gates apply the Hanukkah rule (found " + gates + ")");
   ok(/root\.classList\.add\("wf-santa-docked"\)/.test(dock) && /return \(\) => \{ root\.classList\.remove\("wf-santa-docked"\); \}/.test(dock), "the reserved bottom space belongs to the mounted dock, so a page without Santa has no blank strip");
+}
+
+// 7. The painted bar is one line at a phone width and on a desktop width.
+// Measured in a browser, not inferred from the stylesheet: the caption stays
+// clipped, the label and the one button share a line, and nothing overflows.
+{
+  const browser = await launchRequiredChromium();
+  const page = await browser.newPage();
+  const fixtures = [
+    { name: "home", width: 390, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
+    { name: "home", width: 1280, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
+    { name: "christmas", width: 390, props: { action: santaAction("/christmas-in-florida"), msg: HOST_LINE, showContext: false, showAudio: true }, expect: { hear: "Hear Santa", solo: true } },
+    { name: "christmas", width: 1280, props: { action: santaAction("/christmas-in-florida"), msg: "", showContext: false, showAudio: true }, expect: { hear: "Hear Santa", solo: true } },
+    { name: "guide", width: 390, props: { action: santaAction("/guides/tampa-christmas-lights", "Tampa Christmas lights guide"), msg: "", quip: "Good guide. I'm taking notes.", showContext: true }, expect: { cta: "Similar picks", feedback: true } },
+  ];
+  try {
+    for (const fixture of fixtures) {
+      const wide = fixture.width >= 720;
+      const html = renderToStaticMarkup(createElement(DockView, fixture.props));
+      const doc = `<!doctype html><html class="wf-santa-docked${fixture.expect.feedback ? " wf-has-feedback-doc" : ""}" style="--wf-santa-dock:${wide ? 68 : 64}px"><head><meta charset="utf-8"></head><body>${html}</body></html>`;
+      await page.setViewportSize({ width: fixture.width, height: 844 });
+      await page.setContent(doc, { waitUntil: "load" });
+      const box = await page.evaluate(() => {
+        const rect = (el) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          return {
+            w: r.width, h: r.height, t: r.top, l: r.left, b: r.bottom,
+            sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
+            display: s.display, text: (el.innerText || "").replace(/\s+/g, " ").trim(),
+          };
+        };
+        return {
+          row: rect(document.querySelector(".wf-sd-in")),
+          chat: rect(document.querySelector(".wf-sd-chat")),
+          cta: rect(document.querySelector(".wf-sd-cta")),
+          hear: rect(document.querySelector(".wf-sd-hear")),
+          msg: rect(document.querySelector(".wf-sd-msg")),
+          fb: rect(document.querySelector(".wf-sd-fb")),
+        };
+      });
+      const label = fixture.name + " @ " + fixture.width;
+      const sameLine = (a, b) => a && b && Math.abs((a.t + a.b) / 2 - (b.t + b.b) / 2) < 3;
+      const fits = (el) => el && el.display !== "none" && el.sw <= el.cw + 2 && el.sh <= el.ch + 2;
+      ok(box.chat && box.chat.text.includes("Chat with Santa") && fits(box.chat), label + ": Chat with Santa is one line (" + JSON.stringify(box.chat) + ")");
+      ok(box.msg && box.msg.w <= 2 && box.msg.h <= 2, label + ": the caption is clipped out of the row (" + JSON.stringify(box.msg) + ")");
+      ok(!box.chat.text.includes("nice list") && !(box.cta && box.cta.text.includes("nice list")), label + ": the host line is not painted in the label or the button");
+      ok(box.row && box.row.sw <= box.row.cw + 2, label + ": the row does not overflow (" + JSON.stringify(box.row) + ")");
+      if (fixture.expect.cta) {
+        ok(box.cta && box.cta.text === fixture.expect.cta && fits(box.cta) && sameLine(box.chat, box.cta), label + ": the short button shares the label's line (" + JSON.stringify(box.cta) + ")");
+      } else {
+        ok(!box.cta, label + ": no second destination button");
+      }
+      if (fixture.expect.hear) {
+        ok(box.hear && box.hear.text === fixture.expect.hear && fits(box.hear) && sameLine(box.chat, box.hear), label + ": Hear Santa shares the line (" + JSON.stringify(box.hear) + ")");
+      }
+      if (fixture.expect.solo) ok(box.chat.h >= 36 && box.chat.h <= 48, label + ": the chat control is the compact button (" + box.chat.h + "px)");
+      if (fixture.expect.feedback) ok(box.fb && box.fb.display === "grid" && fits(box.fb) && sameLine(box.chat, box.fb), label + ": feedback stays on the same line (" + JSON.stringify(box.fb) + ")");
+    }
+  } finally {
+    await browser.close();
+  }
 }
 
 console.log("test-santa-dock: OK — " + checks + " assertions; actions, copy, markup and CSS by calling the real SantaDock module, plus the coordinator and the BooCompanion hand-off by source");
