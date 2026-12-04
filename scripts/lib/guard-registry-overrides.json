@@ -688,6 +688,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-affiliate-sales.mjs": {
+  "protects": "CJ (Undercover Tourist, TicketNetwork, Fandango) and Impact (Ticketmaster) click tokens are stored before they leave Wayfind, tag only the CJ sid / Impact subId2, fall back to the classic tracked link on any failure, and network sales are pulled, kept even when unmatched, and never reported as zero when credentials are missing.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can emit untracked or unjoinable partner links, drop sales from the ledger, or hide a missing credential behind a 0-sales report."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-travelpayouts-attribution.mjs": {
   "protects": "Travelpayouts click tokens are stored before redirect, account and campaign identities match, and provider bookings reconcile idempotently with monotonic status and nullable money.",
   "blastRadius": {

@@ -2000,6 +2000,7 @@ node scripts/test-poster-performance.mjs
 # Consolidation: node scripts/test-poster-pool-parallel.mjs is already registered above (one execution retained).
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
+node scripts/test-affiliate-sales.mjs
 
 node scripts/test-travelpayouts-provisioning.mjs
 
