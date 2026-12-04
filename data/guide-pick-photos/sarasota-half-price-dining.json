@@ -67,7 +67,7 @@
       "reason": "no-verified-source",
       "placeId": null,
       "needsPermissionFrom": "Gecko's Grill & Pub",
-      "note": "Pass 3 (2026-10-07): Openverse queries \"Gecko's Grill\", \"Gecko's Sarasota\", \"Hillview Sarasota\" (only Hillview Grill food photos from another restaurant), \"Gulf Gate Sarasota\"; no licensed photo of the Hillview Street location, its street or a bar bingo night. Nothing honest to substitute."
+      "note": "No licensed photo is filed under this guide's own entry. Since the 2026-12-04 stockswap batch the page reuses the reviewed, credited venue photo of this same place filed under another guide (lib/guidePickPhotoManifest.js); no Google photo is stored or cached."
     }
   }
 }
