@@ -60,6 +60,8 @@ function page(file) {
   isTicketmasterFamily:()=>true,eventStoryEvidence:x=>x,eventStoryFallback:()=>({whyGo:longReason,bestFor:'People making a real plan together',expect:'A busy entrance and a full evening'}),
   useContentCardActions:()=>contentActions,addPlaceToTrips:(trips)=>trips,
   shareOut:()=> 'clipboard',track:()=>{},
+  // lib/comparePages.js (2026-12-04): the fixture event is in no compare series, so no compare links.
+  compareLinksForEventSeries:()=>[],
  };
  const require=(spec)=>{
   if(spec==='react')return React;

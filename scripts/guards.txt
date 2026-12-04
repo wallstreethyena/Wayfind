@@ -537,6 +537,8 @@ node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
+# Head-to-head /compare pages (owner 2026-12-04): ticket on both sides, no prices, credited photos, FAQ markup.
+node scripts/test-compare-pages.mjs
 node scripts/check-earning-integrations.mjs
 node scripts/test-card-analytics.mjs
 node scripts/check-clipp-deals.mjs

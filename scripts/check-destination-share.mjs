@@ -57,6 +57,9 @@ const strip = (src) => src
 // STANDARD: page -> the file that renders its ShareButton, or file#Function when
 // a renderer module serves several pages (the button must be in THAT function).
 const STANDARD = {
+  // 2026-12-04: Florida head-to-head comparison hub and pages, own ShareButton.
+  "app/compare/page.js": "app/compare/page.js",
+  "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",
   // 2026-11-27: AI engine pages. Guide and itinerary detail share via the shared renderer; hubs carry their own.
   "app/community/[slug]/page.js": "app/components/CommunityTripPage.js",
   "app/itineraries/[slug]/page.js": "app/components/CommunityTripPage.js",

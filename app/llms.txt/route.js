@@ -13,6 +13,7 @@
 import { SITE_URL } from "../../lib/site";
 import { GUIDES } from "../../lib/guides";
 import { currentGuides } from "../../lib/guideLifecycle";
+import { COMPARE_PAGES, comparePath, COMPARE_HUB_PATH } from "../../lib/comparePages.js";
 
 export const revalidate = 3600;
 
@@ -25,6 +26,8 @@ export function GET() {
   const guides = Object.keys(published)
     .filter((slug) => published[slug] && published[slug].title)
     .map((slug) => `- [${published[slug].title}](${SITE_URL}/guides/${slug})`);
+
+  const comparisons = COMPARE_PAGES.map((p) => `- [${p.h1}](${SITE_URL}${comparePath(p.slug)})`);
 
   const body = `# Wayfind
 
@@ -62,6 +65,12 @@ earn commission are disclosed on the page that carries them.
 - [Florida Holiday Events Report 2026](${SITE_URL}/reports/florida-holiday-events-2026):
   counts of Florida holiday events by region, city, type, price status and
   day, computed daily from Wayfind's own listings, with a CSV download.
+
+## Comparisons
+
+Head-to-head pages for Florida matchups ([all comparisons](${SITE_URL}${COMPARE_HUB_PATH})):
+
+${comparisons.join("\n")}
 
 ## Guides
 
