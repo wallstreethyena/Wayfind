@@ -109,18 +109,27 @@ ok(boundPhotos.length >= 50 && boundPhotos.every((photo) => photo && /^\/(?!\/)[
 const centroYborGrant = "https://www.visittampabay.com/asset-request/detail/centro-ybor/58f4fdc4b5a4f31ccf62f604/";
 const reusableLicense = (photo) =>
   /^(?:CC BY(?:-SA)? [234]\.[05]|CC0(?: 1\.0(?: Universal)?)?|Public domain)$/i.test(photo.license)
+  || (photo.license === "Courtesy of venue" && /^https:\/\//.test(photo.creditHref))
   || (photo.license === "Pexels License" && photo.licenseUrl === "https://www.pexels.com/license/"
     && /^https:\/\/www\.pexels\.com\/(?:photo|video)\/[a-z0-9-]+-\d+\/$/.test(photo.creditHref))
   || (photo.license === "Visit Tampa Bay Photo Library free-use permission with credit"
     && photo.licenseUrl === centroYborGrant && photo.creditHref === centroYborGrant);
 ok(boundPhotos.every((photo) => photo.alt && photo.credit && /^https:\/\//.test(photo.creditHref)
-  && reusableLicense(photo) && /^https:\/\//.test(photo.licenseUrl)
+  && reusableLicense(photo) && (photo.license === "Courtesy of venue" || /^https:\/\//.test(photo.licenseUrl))
   && ["venue", "performer", "archive", "area"].includes(photo.context)), "each new binding carries its description, attribution, reusable license and accurate context");
 ok(new Set(boundPhotos.map((photo) => photo.src)).size === boundPhotos.length, "different reviewed event identities have distinct covers");
 const diningIllustrations = [
   ["pensacola-angelenas-nye-dinner-2026", "/guides/context/pasta-dinner-candlelit.webp", "50% 50%"],
-  ["ocala-stirrups-nye-dinner-2026", "/guides/context/steak-red-wine-dinner.webp", "8% 50%"],
 ];
+const stirrupsPhoto = holidayRows.find((row) => row.id === "ocala-stirrups-nye-dinner-2026")?.photos[0];
+ok(stirrupsPhoto?.src === "/events/nye-2026/ocala-stirrups-nye-dinner-2026.jpg"
+  && stirrupsPhoto.context === "venue" && stirrupsPhoto.alt && stirrupsPhoto.credit === "World Equestrian Center"
+  && stirrupsPhoto.creditHref === "https://worldequestriancenter.com/ocala-fl/dine/stirrups-restaurant/"
+  && stirrupsPhoto.license === "Courtesy of venue"
+  && existsSync(new URL(`../public${stirrupsPhoto.src}`, import.meta.url)),
+  "ocala-stirrups-nye-dinner-2026 uses the venue photo instead of the meal illustration");
+ok(nyeHolidayTicketRows({ all: [{ id: "curated-dinner", editionPickId: "ocala-stirrups-nye-dinner-2026" }] })[0].photos[0]?.src === stirrupsPhoto.src,
+  "ocala-stirrups-nye-dinner-2026 keeps its venue photo when the exact edition is matched to a curated event");
 for (const [id, src, position] of diningIllustrations) {
   const photo = holidayRows.find((row) => row.id === id)?.photos[0];
   ok(photo?.src === src && photo.context === "illustration" && photo.position === position && photo.wrapCredit && photo.alt && photo.credit

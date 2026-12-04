@@ -870,5 +870,65 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "context": "venue",
     "modificationNotice": "Resized and converted to WebP."
+  },
+  "ocala-genievieves-nye-dinner-2026": {
+    "src": "/events/nye-2026/ocala-genievieves-nye-dinner-2026.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "Guests dining at white tablecloths in Genievieve's upper floor dining room at dusk, with large windows over World Equestrian Center",
+    "credit": "World Equestrian Center",
+    "creditHref": "https://worldequestriancenter.com/events/ocala-fl/new-years-eve-prix-fixe-dinner-at-genievieves/",
+    "license": "Courtesy of venue",
+    "context": "venue",
+    "position": "50% 50%",
+    "modificationNotice": "Cropped to fit and resized."
+  },
+  "ocala-stirrups-nye-dinner-2026": {
+    "src": "/events/nye-2026/ocala-stirrups-nye-dinner-2026.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "A plated steakhouse entree with sauce being poured over it at Stirrups Restaurant",
+    "credit": "World Equestrian Center",
+    "creditHref": "https://worldequestriancenter.com/ocala-fl/dine/stirrups-restaurant/",
+    "license": "Courtesy of venue",
+    "context": "venue",
+    "position": "50% 50%",
+    "modificationNotice": "Cropped to fit and resized."
+  },
+  "ocala-equestrian-manor-masquerade-2026": {
+    "src": "/events/nye-2026/ocala-equestrian-manor-masquerade-2026.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "The white columned Equestrian Manor at World Equestrian Center Ocala seen from above",
+    "credit": "World Equestrian Center",
+    "creditHref": "https://worldequestriancenter.com/ocala-fl/facilities/equestrian-manor/",
+    "license": "Courtesy of venue",
+    "context": "venue",
+    "position": "50% 50%",
+    "modificationNotice": "Cropped to fit and resized."
+  },
+  "floridarama-family-dance-party-2026": {
+    "src": "/events/nye-2026/floridarama-family-dance-party-2026.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "Two visitors looking up at the colorful mural wall inside FloridaRAMA",
+    "credit": "FloridaRAMA",
+    "creditHref": "https://www.floridarama.art/",
+    "license": "Courtesy of venue",
+    "context": "venue",
+    "position": "50% 50%",
+    "modificationNotice": "Cropped to fit and resized."
+  },
+  "pensacola-midnight-masquerade-2026": {
+    "src": "/events/nye-2026/pensacola-midnight-masquerade-2026.jpg",
+    "width": 1280,
+    "height": 853,
+    "alt": "Guests chatting around the bar inside the Perfect Plain Brewing taproom in Pensacola",
+    "credit": "Perfect Plain Brewing Co",
+    "creditHref": "https://perfectplain.com/",
+    "license": "Courtesy of venue",
+    "context": "venue",
+    "position": "50% 50%",
+    "modificationNotice": "Cropped to fit and resized."
   }
 }
