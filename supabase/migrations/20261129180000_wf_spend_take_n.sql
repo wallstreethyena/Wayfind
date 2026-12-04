@@ -41,4 +41,4 @@ revoke all on function public.wf_spend_take_n(text, integer, integer) from publi
 grant execute on function public.wf_spend_take_n(text, integer, integer) to service_role;
 
 comment on function public.wf_spend_take_n(text, integer, integer) is
-  'Adds p_n (1-500) to the current UTC-month wf_spend_ledger row for p_sku when used + p_n stays within p_cap. Returns false when the cap would be exceeded or the arguments are invalid. Used by the Grok dollar budget (sku xai_usd_cents). service_role only.';
+  'Adds p_n (1-500) to the current UTC-month wf_spend_ledger row for p_sku when used + p_n stays inside p_cap. Returns false when the cap would be exceeded or the arguments are invalid. Used by the Grok dollar budget (sku xai_usd_cents). service_role only.';
