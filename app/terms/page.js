@@ -5,7 +5,7 @@ const EFFECTIVE = "December 2, 2026";
 
 export const metadata = { alternates: { canonical: "https://www.gowayfind.com/terms" },
   title: "Terms of Service | Wayfind",
-  description: "The terms for using Wayfind.",
+  description: "The terms for using Wayfind: how rankings and affiliate links work, acceptable use, text messages and how to reach WAYFIND LLC.",
 };
 
 const wrap = { maxWidth: 760, margin: "0 auto", padding: "40px 22px 80px", color: "#CBD5E1", fontFamily: "var(--wf-sans)", lineHeight: 1.65, fontSize: 15 };

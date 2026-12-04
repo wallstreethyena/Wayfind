@@ -2,7 +2,7 @@
 // keep every sentence true of the actual process.
 export const metadata = {
   title: "Editorial policy | Wayfind",
-  description: "How Wayfind researches, verifies, and corrects its guides and rankings. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and affiliate commission never changes them. A labeled sponsorship can appear outside those lists.",
+  description: "How Wayfind verifies and corrects its guides. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and commission never changes them.",
   alternates: { canonical: "https://www.gowayfind.com/editorial-policy" },
 };
 

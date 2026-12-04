@@ -34,7 +34,8 @@ import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventDocumentTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
@@ -99,8 +100,10 @@ export async function generateMetadata({ params }) {
     const endedDesc = endedEventDescription(ended);
     const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
       + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
+    // 2026-12-04: the <title> fits a phone (lib/seoTitleFit.js); "(Ended)" always stays.
+    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (Ended)`;
     return {
-      title: endedTitle + " | Wayfind",
+      title: fitSeoTitle([endedTitle, endedName]),
       description: endedDesc,
       openGraph: { type: "article", title: endedTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: endedTitle }] },
       twitter: { card: "summary_large_image", title: endedTitle, images: [endedOg] },
@@ -112,6 +115,9 @@ export async function generateMetadata({ params }) {
   const article = e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? STRAWBERRY_FESTIVAL_ARTICLE : null;
   const title = eventSeoTitle(e);
   const publishedTitle = article && !ticketsUnavailable(e) ? article.seoTitle : title;
+  // 2026-12-04 (sitemap crawl): the <title> keeps the name and year first and
+  // only the extras that fit a phone; the share cards keep the full title.
+  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle]) : eventDocumentTitle(e);
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
@@ -138,7 +144,7 @@ export async function generateMetadata({ params }) {
   const og = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(e.event_id)}`
     + `&t=${encodeURIComponent(ogTitle)}&cat=Event&loc=${encodeURIComponent(e.city || "")}`;
   return {
-    title: publishedTitle + " | Wayfind",
+    title: documentTitle,
     description: desc.slice(0, 155),
     openGraph: { type: "article", title: publishedTitle, description: desc.slice(0, 155), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
     twitter: { card: "summary_large_image", title: publishedTitle, images: [og] },
