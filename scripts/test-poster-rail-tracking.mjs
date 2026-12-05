@@ -1,7 +1,7 @@
 // Poster rail affiliate routing. Ticketmaster event tickets go through
 // /api/ticketmaster/go with the rail surface. Organizer links stay put.
 // Viator campaigns keep the rail. Exact-name attraction tickets only.
-// A paid button renders a visible commission line and owns its click.
+// A paid button owns its click. Cards carry no commission sentence (owner rule 2026-12-05).
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,6 @@ import { railPlacementCode } from "../lib/railCampaign.js";
 import { viatorCampaign, viatorPlacementCode } from "../lib/affiliates.js";
 import { attractionTicketOffer } from "../lib/attractionTickets.js";
 import { commercePayload } from "../lib/commerce.js";
-import { RAIL_CARD_COMMISSION_LINE } from "../lib/affiliateDisclosure.js";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 let pass = 0;
@@ -66,7 +65,7 @@ const ticketHref = (tmHtml.match(/href="(\/api\/ticketmaster\/go\?[^"]+)"/) || [
 ok(ticketHref && decodeURIComponent(ticketHref).includes(TM), "the Tickets href carries the same Ticketmaster event");
 ok((tmHtml.match(/\/api\/ticketmaster\/go\?/g) || []).length === 1, "only the Tickets control is the tracked redirect");
 ok(tmHtml.includes("data-commerce-owner=\"RailCard\""), "the button owns its commerce click");
-ok(tmHtml.includes(RAIL_CARD_COMMISSION_LINE), "the commission line is visible text");
+ok(!/earn a commission/i.test(tmHtml), "a paid card carries no commission sentence (owner rule 2026-12-05)");
 ok(!tmHtml.includes("best"), "the card adds no best claim");
 
 const orgHtml = renderToStaticMarkup(createElement(PosterEventCard, {
@@ -75,7 +74,7 @@ const orgHtml = renderToStaticMarkup(createElement(PosterEventCard, {
 }));
 ok(orgHtml.includes('href="https://frrm.org/ride"'), "the organizer button keeps its own URL");
 ok(!orgHtml.includes("data-commerce-owner"), "an organizer button does not claim a partner click");
-ok(!orgHtml.includes(RAIL_CARD_COMMISSION_LINE), "a non paying link shows no commission line");
+ok(!/earn a commission/i.test(orgHtml), "a non paying link shows no commission line");
 
 if (fails.length) { console.error("test-poster-rail-tracking: FAIL\n - " + fails.join("\n - ")); process.exit(1); }
 console.log("test-poster-rail-tracking: OK — " + pass + " assertions");

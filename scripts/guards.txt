@@ -2104,6 +2104,7 @@ node scripts/test-event-poster.mjs
 node scripts/check-live-event-poster-laws.mjs
 node scripts/test-rays-world-series-poster.mjs
 node scripts/test-leftover-venue-copy.mjs
+node scripts/test-preserve-placeholder-photo.mjs
 node scripts/test-live-event-posters-location.mjs
 
 # /go/florida (paid Florida Google Ads landing): noindex, no dash in visible
@@ -2969,3 +2970,5 @@ node scripts/test-seo-event-page-fixes.mjs
 node scripts/test-weekend-itineraries.mjs
 # Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
 node scripts/test-event-page-standards.mjs
+# Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
+node scripts/test-no-card-commission-line.mjs

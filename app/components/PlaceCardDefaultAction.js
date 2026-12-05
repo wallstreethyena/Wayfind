@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { hotelGoUrl } from "../../lib/affiliates.js";
 import ViatorCommerceLink from "./ViatorCommerceLink.js";
-import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { isTrueLodging } from "../../lib/lodging.js";
 import { usePlaceProduct } from "../../lib/placeProduct.js";
 import { bookablePlaceProductCode } from "../../lib/placeProductHref.js";
@@ -34,7 +33,7 @@ export function PlaceCardDetailAction({ place, href, onOpen, label = "View place
 
 // Explicit caller actions and reservations are resolved by the card first.
 // Only a verified hotel handoff or an exact product can replace the detail link.
-export default function PlaceCardDefaultAction({ place, href, onOpen, label, surface, rank, disclosed = false }) {
+export default function PlaceCardDefaultAction({ place, href, onOpen, label, surface, rank }) {
   const target = placeDetailTarget(place, href);
   const hotel = target && isTrueLodging(place);
   const product = usePlaceProduct(target && !hotel ? place.id : null);
@@ -51,5 +50,5 @@ export default function PlaceCardDefaultAction({ place, href, onOpen, label, sur
       exactProductUrl={product.url} city={place.city} surface={surface} contentId={place.id} rank={rank}
       onClick={(event) => event.stopPropagation()}>Book on Viator ↗</ViatorCommerceLink>;
   }
-  return <>{action}{!disclosed && <p className="wf-rail-earn">{RAIL_CARD_COMMISSION_LINE}</p>}</>;
+  return action;
 }
