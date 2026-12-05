@@ -18,7 +18,7 @@
 // `person_profiles: "identified_only"` is deliberate: Wayfind traffic is
 // mostly anonymous, and we don't want to pay for a person profile per
 // drive-by visitor — only identify() calls (real sign-ins) create one.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 // The Supabase client (~53KB gz with auth-js) loads behind a dynamic import
 // AFTER the page opens. A static import here put it in the root layout's
@@ -29,33 +29,38 @@ import {
   EARLY_DISTINCT_KEY,
   EARLY_PAGEVIEW_FLAG,
   EARLY_SESSION_KEY,
+  INTERNAL_BROWSER_KEY,
   PRE_READY_QUEUE_KEY,
+  PRE_READY_QUEUE_MAX,
   analyticsSuppressionReason,
   captureOrQueue,
   captureSpaPageview,
   clearPreReadyQueue,
+  confirmGuideAudience,
   createPageVisitTracker,
   dispatchEarlyPageview,
   drainPreReadyQueue,
   isAnalyticsUuidV7,
   isOwnerUser,
   markInternalBrowser,
+  measurementAudience,
+  resolveGuideAudience,
   sanitizeAnalyticsProperties,
 } from "../../lib/browserAnalytics";
 import { readCrownCampaign } from "../../lib/crownCampaign.js";
 import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
+import { wfOptedOut } from "../../lib/deviceId.js";
 import { isNative } from "../../lib/native";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/shareAttribution.js";
 
 export default function PostHogProvider({ children }) {
   const pathname = usePathname();
+  const startAuth = useRef(null);
 
   useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-    if (typeof window === "undefined" || window._phInit) return;
-    if (isGroupPlanPath(window.location.pathname)) { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan"; clearPreReadyQueue(window); return; }
+    if (!startAuth.current) return;
     // SHARE ATTRIBUTION v2 (2026-11-13, lib/shareAttribution.js). First, so
     // wf_st leaves the address bar before landing capture or any app effect
     // reads the URL, and so refresh/back cannot recount the visit. Fail-open.
@@ -74,11 +79,21 @@ export default function PostHogProvider({ children }) {
         installBridge(window, { relayEnabled: process.env.NEXT_PUBLIC_META_CAPI_RELAY === "1" });
       }
     } catch (e) {}
+    startAuth.current();
+  }, []);
+
+  useLayoutEffect(() => {
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    if (typeof window === "undefined" || window._phInit) return;
+    if (isGroupPlanPath(window.location.pathname)) { window.__wfTakeChunkIncident?.(); window.__WF_ANALYTICS_SUPPRESSED="private_group_plan"; clearPreReadyQueue(window); return; }
     window._phInit = "starting";
     let cancelled = false;
     // A leave before the idle SDK boot still needs a landing pageview when the
     // head beacon did not succeed (no sendBeacon, or it returned false).
     const onEarlyLeave = () => {
+      // A BFCache restore starts a new visit. A later auth check must never
+      // release an action from a document that departed before authorization.
+      if (window.__WF_HOLD_GUIDE_AUTH) window.__WF_HOLD_GUIDE_AUTH = { allowed: false };
       try { dispatchEarlyPageview(window, key); } catch (e) {}
     };
     window.addEventListener("pagehide", onEarlyLeave);
@@ -89,6 +104,21 @@ export default function PostHogProvider({ children }) {
     let bootUser = null;
     let phClient = null;
     const pendingEvents = [];
+    let checkedSession = false;
+    const onArticleRoute = (path = window.location.pathname) => /^\/(?:guides|florida-events)\/[^/]+\/?$/.test(path);
+    const guidePolicyAllows = () => {
+      if (window.__WF_ANALYTICS_SUPPRESSED || isGroupPlanPath(window.location.pathname)) return false;
+      if (checkedSession && window.__WF_AUTH_CLASSIFIED !== true) return false;
+      try {
+        if (wfOptedOut() || window.navigator.globalPrivacyControl || window.posthog?.has_opted_out_capturing?.()) return false;
+        // Access to either policy store can throw even when its getter succeeds.
+        if (safeLocalStorage().getItem(INTERNAL_BROWSER_KEY) === "1") return false;
+        safeSessionStorage().getItem("wf_test_v1");
+        return true;
+      } catch { return false; }
+    };
+
+    window.__WF_GUIDE_ACTION_ALLOWED = (path = window.location.pathname) => !onArticleRoute(path) || guidePolicyAllows();
 
     const suppress = (reason) => {
       window.__wfTakeChunkIncident?.();
@@ -121,11 +151,11 @@ export default function PostHogProvider({ children }) {
       webdriver: !!(window.navigator && window.navigator.webdriver),
     });
 
-    // Init at IDLE (4s ceiling), off the discovery images' critical path. Our
-    // explicit tracker begins immediately after init and owns page lifecycle.
-    const boot = () => import("posthog-js").then(({ default: ph }) => {
+    // A pressed or focused article link can supply the already loaded SDK.
+    // Unused links and other routes retain the regular idle start.
+    const init = (ph) => {
       try {
-        if (cancelled) return;
+        if (cancelled || phClient || window.__WF_ANALYTICS_SUPPRESSED || isGroupPlanPath(window.location.pathname)) return;
         const blocked = reason(bootUser);
         if (blocked) { suppress(blocked); return; }
         let bootstrap = null;
@@ -178,8 +208,9 @@ export default function PostHogProvider({ children }) {
         const incident = window.__wfTakeChunkIncident?.();
         if (incident) captureOrQueue(window, "chunk_recovery", incident);
         while (pendingEvents.length) {
-          const [event, properties, timestamp] = pendingEvents.shift();
-          ph.capture(event, properties, { timestamp });
+          const [event, held, timestamp] = pendingEvents.shift();
+          const properties = resolveGuideAudience(window, held);
+          if (properties) ph.capture(event, properties, { timestamp });
         }
         // App captures (emitCommerce, logEvent, track) that fired before init.
         const queued = window[PRE_READY_QUEUE_KEY];
@@ -194,49 +225,91 @@ export default function PostHogProvider({ children }) {
           try { window.__WF_LAST_PAGEVIEW_PATH = window.location.pathname; } catch (e) {}
         }
       } catch (e) {}
-    }).catch(() => {});
+    };
+    const boot = () => import("posthog-js").then(({ default: ph }) => init(ph)).catch(() => {});
+
+    const startTracker = () => {
+      if (tracker) {
+        tracker.navigate(window.location.pathname);
+        return;
+      }
+      tracker = createPageVisitTracker({
+        win: window,
+        doc: document,
+        capture: (event, properties) => {
+          if (window.__WF_ANALYTICS_SUPPRESSED) return;
+          if (phClient) {
+            const resolved = resolveGuideAudience(window, properties);
+            if (resolved) phClient.capture(event, resolved);
+          } else if (pendingEvents.length < PRE_READY_QUEUE_MAX) pendingEvents.push([event, properties, new Date()]);
+        },
+      });
+      window.__WF_PAGE_TRACKER = tracker;
+    };
+    // A guide interaction can precede getSession(). Start the actual native
+    // lifetime at that tap. Keep its events and audience decision in memory.
+    window.__WF_START_GUIDE_VISIT = () => {
+      if (!key || !onArticleRoute() || reason(bootUser) || !window.__WF_GUIDE_ACTION_ALLOWED()) return;
+      if (!checkedSession) window.__WF_HOLD_GUIDE_AUTH ||= { allowed: false };
+      startTracker();
+    };
 
     const schedule = (user, authResolved = true) => {
       if (cancelled) return;
       window.__WF_AUTH_CLASSIFIED = authResolved;
       const blocked = reason(user);
       if (blocked) { suppress(blocked); return; }
+      if (window.__WF_ANALYTICS_SUPPRESSED || isGroupPlanPath(window.location.pathname)) return;
       if (!key) { window.__wfTakeChunkIncident?.(); return; }
+      checkedSession = true;
+      if (window.__WF_HOLD_GUIDE_AUTH) {
+        // Public SPA navigation retains the original occurrence and identity.
+        // Only the active visit can acquire the newly verified audience.
+        if (authResolved && guidePolicyAllows() && measurementAudience(window).internal_traffic !== null) {
+          window.__WF_HOLD_GUIDE_AUTH.allowed = true;
+          if (onArticleRoute()) confirmGuideAudience(window);
+        }
+        delete window.__WF_HOLD_GUIDE_AUTH;
+      }
       bootUser = user;
-      // Start measuring before the idle-loaded SDK is ready. Events stay only
-      // in memory, and are discarded if auth later proves this is the owner.
-      tracker = createPageVisitTracker({
-        win: window,
-        doc: document,
-        capture: (event, properties) => {
-          if (window.__WF_ANALYTICS_SUPPRESSED) return;
-          if (phClient) phClient.capture(event, properties);
-          else pendingEvents.push([event, properties, new Date()]);
-        },
-      });
-      window.__WF_PAGE_TRACKER = tracker;
+      startTracker();
+      window.__WF_BOOT_ARTICLE_ANALYTICS = (ph) => {
+        if (!phClient && window.__WF_AUTH_CLASSIFIED === true && onArticleRoute() && window.__WF_GUIDE_ACTION_ALLOWED()) init(ph);
+      };
       if (typeof window.requestIdleCallback === "function") idleHandle = window.requestIdleCallback(boot, { timeout: 4000 });
       else timerHandle = setTimeout(boot, 1500);
     };
 
-    getSupabase().then((supabase) => {
-      if (cancelled) return;
-      if (!supabase) { schedule(null, false); return; }
-      try {
-        const result = supabase.auth.onAuthStateChange((_event, session) => noteAuthUser(session && session.user));
-        authSubscription = result && result.data && result.data.subscription;
-      } catch (e) {}
-      supabase.auth.getSession().then(({ data, error }) => schedule(data && data.session && data.session.user, !error)).catch(() => schedule(null, false));
-    }, () => schedule(null, false));
+    // Install only the in-memory interaction hooks before hydration replays a
+    // tap. Attribution, storage writes and auth still start after paint.
+    startAuth.current = () => {
+      getSupabase().then((supabase) => {
+        if (cancelled) return;
+        if (!supabase) { schedule(null, false); return; }
+        try {
+          const result = supabase.auth.onAuthStateChange((_event, session) => noteAuthUser(session && session.user));
+          authSubscription = result && result.data && result.data.subscription;
+        } catch (e) {}
+        supabase.auth.getSession().then(({ data, error }) => schedule(data && data.session && data.session.user, !error)).catch(() => schedule(null, false));
+      }, () => schedule(null, false));
+    };
 
     return () => {
       cancelled = true;
+      startAuth.current = null;
       try { window.removeEventListener("pagehide", onEarlyLeave); } catch (e) {}
       if (idleHandle != null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleHandle);
       if (timerHandle != null) clearTimeout(timerHandle);
       if (tracker) tracker.stop();
       try { if (authSubscription) authSubscription.unsubscribe(); } catch (e) {}
-      try { delete window.__WF_NOTE_AUTH_USER; delete window.__WF_PAGE_TRACKER; } catch (e) {}
+      try {
+        delete window.__WF_NOTE_AUTH_USER;
+        delete window.__WF_PAGE_TRACKER;
+        delete window.__WF_START_GUIDE_VISIT;
+        delete window.__WF_HOLD_GUIDE_AUTH;
+        delete window.__WF_GUIDE_ACTION_ALLOWED;
+        delete window.__WF_BOOT_ARTICLE_ANALYTICS;
+      } catch (e) {}
       if (window._phInit === "starting") delete window._phInit;
     };
   }, []);

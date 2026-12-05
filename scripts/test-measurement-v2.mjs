@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { verifyGuideActionStartup } from "./lib/guideActionStartupFixture.mjs";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import * as A from "../lib/browserAnalytics.js";
 import { emitCommerce } from "../lib/commerce.js";
@@ -271,5 +272,6 @@ for (const ready of [true, false]) {
   eq(localClick[1].placement, action.placement, "the local hook receives the original action");
   ok(!("page_path" in localClick[1]) && !("activation_id" in localClick[1]), "measurement fields remain private to the analytics capture");
 }
-delete globalThis.window; delete globalThis.localStorage; delete globalThis.__WF_V2_TEST;
-console.log(`test-measurement-v2: OK — ${checks} assertions; real save persistence, native timing/correlation, audience exclusions, CTA repeat identity and inline link semantics`);
+const startupCases = await verifyGuideActionStartup();
+delete globalThis.window; delete globalThis.document; delete globalThis.localStorage; delete globalThis.__WF_V2_TEST;
+console.log(`test-measurement-v2: OK — ${checks} assertions and ${startupCases} guide startup cases; real save persistence, native timing/correlation, audience exclusions, CTA repeat identity and inline link semantics`);
