@@ -402,8 +402,12 @@
     "intro": "Choose Siesta if your group cares most about a broad stretch of soft white sand and a full beach day. Choose Lido if you want a beach morning that connects easily to lunch on St. Armands Circle or to a mangrove paddle. They are on separate keys, so picking one base saves a lot of repacking for a one-day Sarasota visit.",
     "sections": [
       {
+        "title": "Getting onto the sand",
+        "text": "At Siesta Beach, 948 Beach Road, look for the dune walkover by the Events Office on the county map. A 454-foot access mat extends toward the Gulf. To borrow a free beach wheelchair, go to the main pavilion concession stand and complete the county’s liability form. The form requires an attendant to stay with the person using the chair. If you need to reach wet sand, ask staff how far the mat reaches that day.\n\nAt Lido Beach Pavilion, 400 Benjamin Franklin Drive, ask the lifeguards about a manual beach wheelchair. The City of Sarasota says its powered EcoRover is out of service for the foreseeable future. For chair availability at either beach, call Sarasota County at 941-861-5000 before you go."
+      },
+      {
         "title": "Siesta works when the beach is the whole plan",
-        "text": "Use the main public entrance for the easiest access to restrooms, concessions and the playground. There is a generous stretch of sand between the facilities and the water, so pack for one trip from the vehicle if you are traveling with children or gear. The mobility mat starts near the west concession area. On a Sunday evening the drum circle changes the atmosphere near the main access, so leave room for an early start or a longer visit if it is the point of your trip."
+        "text": "Use the main public entrance for restrooms, concessions and the playground. There is a generous stretch of sand between the facilities and the water, so pack for one trip from the vehicle if you are traveling with children or gear. On a Sunday evening the drum circle changes the atmosphere near the main access, so leave room for an early start or a longer visit if it is the point of your trip."
       },
       {
         "title": "Lido works for a beach, a meal and one more activity",
@@ -419,15 +423,15 @@
         "name": "Siesta Beach main public access",
         "address": "948 Beach Road, Sarasota, FL 34242",
         "why": "Wide white sand and a substantial set of family beach facilities make it a good single-base day.",
-        "tip": "Head in near the west concession for the beach mobility mat.",
-        "source": "https://www.visitsarasota.com/beaches-parks/siesta-beach"
+        "tip": "Open the county beach map to find the dune walkover by the Events Office.",
+        "source": "https://flsarasotaweb.myvscloud.com/images/flsarasota/Siesta_Beach_2026.pdf#page=1"
       },
       {
         "name": "Lido Beach main public access",
         "address": "400 Benjamin Franklin Drive, Sarasota, FL 34236",
         "why": "A Gulf swim and beach walk with St. Armands dining close enough to make the same outing.",
         "tip": "Start here for the main beach facilities and use the separate Taft Drive address for kayaking.",
-        "source": "https://www.visitflorida.com/travel-ideas/articles/beach-guide-lido-key/"
+        "source": "https://www.sarasotafl.gov/Department-Pages/Human-Resources/Accessibility/EcoRover-Reservation-Information"
       }
     ],
     "nearby": [
@@ -454,6 +458,18 @@
       {
         "label": "Sarasota County guide to Siesta Beach",
         "url": "https://www.sarasotacountyparks.com/parks-and-facilities/discover-a-park/destination-parks/siesta-beach"
+      },
+      {
+        "label": "Siesta Beach map with the access mat and Events Office (PDF)",
+        "url": "https://flsarasotaweb.myvscloud.com/images/flsarasota/Siesta_Beach_2026.pdf#page=1"
+      },
+      {
+        "label": "Sarasota County beach wheelchair liability form (PDF)",
+        "url": "https://www.sarasotacountyparks.com/home/showpublisheddocument/78096/639289770635030000"
+      },
+      {
+        "label": "City of Sarasota’s Lido Beach wheelchair status",
+        "url": "https://www.sarasotafl.gov/Department-Pages/Human-Resources/Accessibility/EcoRover-Reservation-Information"
       }
     ]
   },
