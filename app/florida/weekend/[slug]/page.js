@@ -15,7 +15,7 @@ import {
 import { readDinnerPicks, readWeekendEvents, readWeekendTours } from "../../../../lib/weekendItineraryRead.js";
 import CommerceClickBeacon from "../../../components/CommerceClickBeacon";
 import ShareButton from "../../../components/ShareButton";
-import GuidePhoto from "../../../components/GuidePhoto";
+import WeekendPhoto from "../WeekendPhoto";
 import PhotoCreditLink from "../../../components/PhotoCreditLink";
 import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "../../../components/SoldOutStamp.js";
 import WeekendDinnerRail from "../WeekendDinnerRail";
@@ -68,7 +68,7 @@ function Credit({ credit }) {
 function EventCard({ ev }) {
   return <article className="wk-card" data-weekend-event={ev.slug}>
     <a href={ev.href} className="wk-card-photo" aria-label={ev.name}>
-      {ev.image ? <GuidePhoto fallbackClassName="wk-card-ph" src={ev.image} alt={ev.name} width={640} height={360} loading="lazy" fallbackText={ev.name} /> : <span className="wk-card-ph">{ev.name}</span>}
+      {ev.image ? <WeekendPhoto src={ev.image} alt={ev.name} width={640} height={360} loading="lazy" fallbackText={ev.name} /> : <span className="wk-card-ph">{ev.name}</span>}
       {ev.soldOut ? <SoldOutStamp id={`wk-so-${ev.slug}`} /> : null}
     </a>
     <div className="wk-card-body">
@@ -90,7 +90,7 @@ function EventCard({ ev }) {
 function TourCard({ t }) {
   return <article className="wk-card wk-tour">
     <a href={t.href} rel="sponsored noopener" className="wk-card-photo" aria-label={t.title}>
-      {t.image ? <GuidePhoto fallbackClassName="wk-card-ph" src={t.image} alt={t.title} width={640} height={360} loading="lazy" fallbackText={t.title} /> : <span className="wk-card-ph">{t.title}</span>}
+      {t.image ? <WeekendPhoto src={t.image} alt={t.title} width={640} height={360} loading="lazy" fallbackText={t.title} /> : <span className="wk-card-ph">{t.title}</span>}
     </a>
     <div className="wk-card-body">
       <h3>{t.title}</h3>
@@ -196,7 +196,7 @@ export default async function WeekendItineraryPage({ params }) {
           <ShareButton url={shareUrl} title={it.h1} text={`${it.h1} on Wayfind`} label="Share" event="weekend_itinerary_share" />
         </div>
         {hero && hero.image ? <figure className="wk-hero">
-          <a href={hero.href}><GuidePhoto fallbackClassName="wk-card-ph" src={hero.image} alt={hero.name} width={1200} height={675} loading="eager" fallbackText={hero.name} /></a>
+          <a href={hero.href}><WeekendPhoto src={hero.image} alt={hero.name} width={1200} height={675} loading="eager" fallbackText={hero.name} /></a>
           <figcaption><Credit credit={hero.credit} /></figcaption>
         </figure> : null}
 
