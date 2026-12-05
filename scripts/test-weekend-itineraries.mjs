@@ -12,7 +12,7 @@ import {
   weekendForSeries, weekendItinerary, weekendLabel, weekendPath, weekendSeriesIds,
 } from "../lib/weekendItineraries.js";
 import { selectDinnerPicks, weekendTourCard, weekendEventCard, weekendPhotoCredit, weekendEventPhoto } from "../lib/weekendItineraryRead.js";
-import { weekendHero, WEEKEND_CONTENT_UPDATED } from "../lib/weekendItineraries.js";
+import { weekendHero, weekendPhotoUsesLane, WEEKEND_CONTENT_UPDATED } from "../lib/weekendItineraries.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -158,5 +158,21 @@ ok(/if \(card && !card\.image\)[\s\S]{0,120}weekendEventPhoto\(row\)/.test(readS
 for (const f of ["../app/florida/weekend/page.js", "../app/florida/weekend/[slug]/page.js"]) {
   ok(/const hero = weekendHero\(it, events\)/.test(readFileSync(new URL(f, import.meta.url), "utf8")), f + " picks its lead photo with weekendHero");
 }
+
+// ---- Google place photos go through the credited lane (Dec 5: Gasparilla and
+// Manatee season cards were blank because a bare <img> got 404 "no photo") ----
+ok(weekendPhotoUsesLane("/api/photo?ref=places%2FChIJhYl-MIHEwogRr7I18HOhml4%2Fphotos%2Fwfplacediscovery&w=800"), "a place-discovery ref uses the credited lane");
+ok(weekendPhotoUsesLane("/api/photo?place=ChIJjZq3rbFB6IgRb6e1zyAKbg4&w=800"), "a place src uses the credited lane");
+ok(!weekendPhotoUsesLane("/api/photo/stored/ChIJhYl-MIHEwogRr7I18HOhml4?v=" + "a".repeat(64)), "a stored photo renders as itself");
+ok(!weekendPhotoUsesLane("https://images.example.com/x.jpg") && !weekendPhotoUsesLane("") && !weekendPhotoUsesLane(null), "partner, empty and missing srcs stay plain");
+const wp = readFileSync(new URL("../app/florida/weekend/WeekendPhoto.js", import.meta.url), "utf8");
+ok(/weekendPhotoUsesLane\(src\)[\s\S]{0,80}<CardPhoto inLink/.test(wp), "WeekendPhoto sends place photos to CardPhoto inLink");
+ok(/<GuidePhoto fallbackClassName="wk-card-ph"/.test(wp), "WeekendPhoto keeps GuidePhoto for everything else");
+for (const f of ["../app/florida/weekend/page.js", "../app/florida/weekend/[slug]/page.js"]) {
+  const src = readFileSync(new URL(f, import.meta.url), "utf8");
+  ok(!/<GuidePhoto\b/.test(src) && /<WeekendPhoto\b/.test(src), f + " renders every photo through WeekendPhoto");
+}
+ok(/credit: image && !weekendPhotoUsesLane\(image\)/.test(readSrc), "no duplicate text credit under a lane photo");
+ok(/card\.credit = weekendPhotoUsesLane\(photo\.src\) \? null/.test(readSrc), "ladder photo credit follows the same rule");
 
 console.log(`test-weekend-itineraries: OK (${n} assertions, ${WEEKEND_ITINERARIES.length} itineraries)`);

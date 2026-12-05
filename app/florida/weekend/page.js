@@ -9,7 +9,7 @@ import { siteTodayStr } from "../../../lib/siteTime";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendLabel, weekendPath, weekendHero } from "../../../lib/weekendItineraries.js";
 import { readWeekendEvents } from "../../../lib/weekendItineraryRead.js";
-import GuidePhoto from "../../components/GuidePhoto";
+import WeekendPhoto from "./WeekendPhoto";
 import ShareButton from "../../components/ShareButton";
 import { WEEKEND_CSS } from "./weekendCss.js";
 
@@ -57,7 +57,7 @@ export default async function WeekendHub() {
         <div className="wk-hub-grid">
           {items.map((x) => <article key={x.slug} className="wk-card">
             <a href={weekendPath(x.slug)} className="wk-card-photo" aria-label={x.title}>
-              {x.image ? <GuidePhoto fallbackClassName="wk-card-ph" src={x.image} alt={x.alt} width={640} height={360} loading="lazy" fallbackText={x.title} /> : <span className="wk-card-ph">{x.title}</span>}
+              {x.image ? <WeekendPhoto src={x.image} alt={x.alt} width={640} height={360} loading="lazy" fallbackText={x.title} /> : <span className="wk-card-ph">{x.title}</span>}
             </a>
             <div className="wk-card-body">
               <h3><a href={weekendPath(x.slug)}>{x.title}</a></h3>
