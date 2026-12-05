@@ -19,8 +19,11 @@ const viatorOk = viatorRailFallback({ items: product, providerState: "success", 
 ok(viatorOk.partner === "viator" && viatorOk.label === "Viator", "a Viator rail with products stays on Viator");
 ok(railFallbackHref({ partner: viatorOk.partner, query: "Tampa" }) == null, "a healthy Viator rail does not build a fallback link");
 
-const denied = viatorRailFallback({ items: [], providerState: "ledger_denied", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, commission: 1 });
-ok(denied.partner === "getyourguide" && denied.label === "GetYourGuide", "an empty Viator rail offers GetYourGuide when its pid is set");
+const denied = viatorRailFallback({ items: [], query: "Tampa", providerState: "ledger_denied", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, commission: 1 });
+ok(denied.partner === "getyourguide" && denied.label === "GetYourGuide", "an empty Viator rail offers GetYourGuide when its pid is set and the city has a GetYourGuide page");
+const noCityPage = viatorRailFallback({ items: [], query: "Parrish", providerState: "ledger_denied", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, tiqetsLive: true });
+ok(noCityPage.partner === "tiqets", "a city with no verified GetYourGuide page skips GetYourGuide (never a search page or homepage)");
+ok(viatorRailFallback({ items: [], providerState: "ledger_denied", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, tiqetsLive: false }).partner == null, "no city at all never offers GetYourGuide");
 const gygInstead = railFallbackHref({ partner: denied.partner, query: "Tampa", contentId: "events-tours" });
 ok(typeof gygInstead === "string" && gygInstead.startsWith("/api/commerce/go?") && gygInstead.includes("provider=getyourguide") && gygInstead.includes("offer=q-tampa"), "the GetYourGuide button goes through /api/commerce/go");
 ok(!/getyourguide\.com|partner_id|TESTPID/i.test(gygInstead), "the GetYourGuide href never carries the partner URL or pid to the client");
@@ -36,11 +39,24 @@ ok(none.partner == null && none.label === "", "no live partner keeps the empty r
 ok(railFallbackHref({ partner: none.partner, query: "Tampa" }) == null, "an empty ladder builds no link");
 ok(viatorRailFallback({ items: [], providerState: "zero_candidates", env: {}, tiqetsLive: false }).partner == null, "zero results with no partner stays empty");
 
-const higherFirst = viatorRailFallback({ items: [], providerState: "zero_candidates", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, tiqetsRate: 40, gygRate: 8 });
+const higherFirst = viatorRailFallback({ items: [], query: "Tampa", providerState: "zero_candidates", env: { NEXT_PUBLIC_GYG_PID: "TESTPID" }, tiqetsRate: 40, gygRate: 8 });
 ok(higherFirst.partner === "getyourguide", "a rate comparison never reorders the ladder: GetYourGuide stays first by product fit");
 
 const gyg = await resolveOffer("getyourguide", "q-tampa", { env: { NEXT_PUBLIC_GYG_PID: "TESTPID" } });
 ok(gyg.dest && new URL(gyg.dest).hostname.endsWith("getyourguide.com") && new URL(gyg.dest).searchParams.get("partner_id") === "TESTPID", "GetYourGuide resolve adds the publisher id on our side");
+ok(gyg.dest && new URL(gyg.dest).pathname === "/tampa-l1187/", "an empty Tampa rail opens GetYourGuide's Tampa page, not a search page or homepage");
+for (const [q, path] of [["q-st-petersburg", "/st-petersburg-florida-l1050/"], ["q-sarasota", "/sarasota-l32185/"], ["q-naples", "/naples-florida-l104274/"]]) {
+  const r = await resolveOffer("getyourguide", q, { env: { NEXT_PUBLIC_GYG_PID: "TESTPID" } });
+  ok(r.dest && new URL(r.dest).pathname === path, `${q} resolves to ${path}`);
+}
+ok((await resolveOffer("getyourguide", "q-parrish", { env: { NEXT_PUBLIC_GYG_PID: "TESTPID" } })).error === "offer-not-found", "a city with no verified page fails closed instead of opening a search page");
+for (const id of ["stpete-gyg-chihuly-collection", "sarasota-gyg-lido-mangrove-tunnels"]) {
+  const r = await resolveOffer("getyourguide", id, { env: { NEXT_PUBLIC_GYG_PID: "TESTPID" } });
+  const u = r.dest ? new URL(r.dest) : null;
+  ok(u && u.hostname === "www.getyourguide.com" && /-t\d+\/$/.test(u.pathname) && u.searchParams.get("partner_id") === "TESTPID", `${id} resolves to its exact GetYourGuide tour page with the partner id`);
+  ok((await resolveOffer("getyourguide", id, { env: {} })).error === "offer-not-found", `${id} fails closed without the pid`);
+}
+ok(!/getyourguide\.com\/s\//.test(readFileSync(new URL("../lib/viatorRailFallback.js", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")), "no GetYourGuide search-page builder ships");
 ok((await resolveOffer("getyourguide", "https://evil.example/phish", { env: { NEXT_PUBLIC_GYG_PID: "TESTPID" } })).error === "offer-not-found", "a caller URL is not a GetYourGuide offer");
 ok((await resolveOffer("getyourguide", "q-tampa", { env: {} })).error === "offer-not-found", "GetYourGuide resolve fails closed when the pid is unset");
 

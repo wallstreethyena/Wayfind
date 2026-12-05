@@ -67,7 +67,7 @@ const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 // The deployed catalog includes research-only events. A DB-only watch missed
 // the actual Grinchmas/parade/Gatorland cards while reporting clean coverage.
 const researchCoverage = affiliateCoverageCandidates(mergeChristmasResearch([]), "2026-11-06");
-for (const id of ["islands-adventure-grinchmas-2026", "universal-studios-holiday-parade-2026", "gatorland-holiday-ho-down-2026", "wdw-holidays-2026", "wdw-holiday-season-2026", "epcot-candlelight-2026", "mosi-santa-in-space-2026"]) {
+for (const id of ["islands-adventure-grinchmas-2026", "universal-studios-holiday-parade-2026", "gatorland-holiday-ho-down-2026", "wdw-holiday-season-2026", "epcot-candlelight-2026", "mosi-santa-in-space-2026"]) {
   const row = researchCoverage.find((r) => r.event_id === id);
   ok(!!row && eventAffiliateCoverage(row).status === COVERAGE.MAPPED, `${id}: the published research card is monitored and mapped`);
 }

@@ -19,6 +19,7 @@ for (const [from, to] of [
   ["fernandina-holiday-home-tour-2026", "amelia-island-museum-of-history-holiday-home-tour-2026"],
   ["ocala-wec-winter-wonderland-2026", "wec-winter-wonderland-2026"],
   ["cocoa-village-holiday-bazaar-2026", "art-and-craft-holiday-bazaar-2026"],
+  ["wdw-holidays-2026", "wdw-holiday-season-2026"],
 ]) ok(retiredChristmasEventTarget(from) === to, `${from} redirects to ${to}, got ${retiredChristmasEventTarget(from)}`);
 // Christmas Eve dining is its own listing: never folded into the decor card.
 ok(retiredChristmasEventTarget("breakers-christmas-dining-2026") === null, "Breakers Christmas Eve dining keeps its own page");

@@ -1,4 +1,5 @@
 import { SITE_URL } from "../../lib/site";
+import { fitSeoTitle } from "../../lib/seoTitleFit.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
 import { styleHtml } from "../../lib/styleHtml";
@@ -37,6 +38,8 @@ export const dynamic = "force-dynamic";
 const URL_ = SITE_URL + NYE_HUB_PATH;
 const description = "Plan New Year's Eve in Florida. Find free fireworks, early family countdowns and ticketed parties by area, with local start times and booking options.";
 const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countdowns and Parties`;
+// The <title> twin that fits a phone (2026-12-04 sitemap crawl, lib/seoTitleFit.js).
+const searchTitleFor = (year) => fitSeoTitle([titleFor(year), `New Year's Eve in Florida ${year}: Fireworks and Parties`]);
 const INITIAL_LIMIT = 18;
 const TICKET_CHROME = { eventPage: "Full event page" };
 
@@ -51,7 +54,7 @@ export function generateMetadata() {
     ? "Wayfind’s New Year’s Eve in Florida guide for December 31, 2026, with fireworks reflecting over the Gulf."
     : title;
   return {
-    title: title + " | Wayfind",
+    title: searchTitleFor(year),
     description,
     alternates: { canonical: URL_ },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },

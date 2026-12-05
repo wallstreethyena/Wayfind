@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL } from "./lib/apiGuard";
+import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
 // unauthenticated proxies to METERED third-party APIs — Google Places
@@ -68,6 +68,10 @@ export const config = {
     // Weekly email signup (2026-11-27): a plain same-origin form post that
     // stores one address (sends nothing). Same-origin + a tight per-IP limit.
     "/api/newsletter/subscribe",
+    // "Get alerts" on event pages (2026-12-04): a plain same-origin form post that
+    // stores one address and may send ONE confirmation. Same-origin + its own
+    // per-IP limit. The unsubscribe route stays OUT (mail apps one-click cross site).
+    "/api/event-alerts/subscribe",
     // Re-engagement (PR 1): "email me this plan" sends one email through Resend,
     // so it gets the full same-origin guard plus the tight per-IP limit below.
     // The unsubscribe route is rate limit ONLY (RATE_LIMIT_ONLY_ROUTES): a mail
@@ -253,6 +257,10 @@ export const config = {
     // navigation the browser follows to download the invite, so it joins
     // NAV_302_ROUTES below, never the same-origin block).
     "/api/events/reminder",
+    // Save to calendar (.ics download, owner standard 2026-12-04): the same
+    // shape as the reminder. One owned row read, or one provider by-id read the
+    // event page already makes. Navigation, so rate limit only (NAV_302_ROUTES).
+    "/api/events/calendar",
     // Social Media Find creator avatar proxy (v6.93): each cache-miss makes a
     // real outbound fetch to TikTok's profile page + CDN — not dollar-metered
     // like Google Places, but a script hammering random handles could get our
@@ -295,7 +303,7 @@ export const config = {
 // link resolves through this route, so the comment described the intent and the
 // code did the opposite. check-clipp-deals.mjs asserts membership in this Set, not
 // merely that the path appears somewhere in this file.
-const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/events/reminder", "/api/partner/outbound"]);
+const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/events/reminder", "/api/events/calendar", "/api/partner/outbound"]);
 // Image proxies loaded via <img> — including cross-origin OG/share-preview
 // crawlers (Facebook, Twitter, iMessage). A same-origin 403 would break every
 // shared-link image, so keep the per-IP rate limit (the real cost guard) but
@@ -323,6 +331,7 @@ export function middleware(req) {
     : path === "/api/christmas/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
+    : path === "/api/event-alerts/subscribe" ? EVENT_ALERTS_RL
     : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
 }

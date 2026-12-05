@@ -431,6 +431,11 @@ export default function RootLayout({ children }) {
               <div>
                 <h2>Explore</h2>
                 <a href="/events">Events near you</a>
+                {/* SEO crawl 2026-12-04: the four category hubs had no link from any page. */}
+                <a href="/things-to-do">Things to do in Florida</a>
+                <a href="/restaurants">Restaurants</a>
+                <a href="/beaches">Beaches</a>
+                <a href="/nightlife">Nightlife</a>
                 <a href="/map">Map view</a>
                 <a href="/creators">Local creators</a>
                 <a href="/trending">Trending places</a>

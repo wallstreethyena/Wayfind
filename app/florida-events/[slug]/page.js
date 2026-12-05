@@ -8,6 +8,8 @@ import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts }
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
+import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
+import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
 // v7.45 — The individual event page. Google is explicit that Event structured
 // data belongs on a single-event page with its own URL, not on a roundup, and
 // this is that page.
@@ -26,7 +28,8 @@ import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
 import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
 import EndedEvent, { endedEventDescription } from "./EndedEvent.js";
-import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
+import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
+import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
@@ -34,9 +37,10 @@ import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventDocumentTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
-import { ticketsUnavailable } from "../../../lib/ticketAvailability.js";
+import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
@@ -54,6 +58,7 @@ import EventSignIn from "../../components/EventSignIn.js";
 import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
+import { weekendForSeries, weekendPath } from "../../../lib/weekendItineraries.js";
 import { cachedEventPairings } from "../../../lib/eventPairingsCache";
 import { clockLabel } from "../../../lib/fallPool.js";
 import { eventSocialPosts } from "../../../lib/eventSocial.js";
@@ -71,6 +76,12 @@ import SnowcatTicketExplainer from "../../components/SnowcatTicketExplainer.js";
 import { isSnowcatTicketPage, SNOWCAT_PLACE_ID } from "../../../lib/snowcatTickets.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import { regionForEvent } from "../../../lib/newsletter.js";
+import EventFaq from "../../components/EventFaq.js";
+import SaveToCalendar from "../../components/SaveToCalendar.js";
+import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
+import { readEventFaq } from "../../../lib/eventFaqRead.js";
+import EventAlertSignup from "../../components/EventAlertSignup.js";
+import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -99,8 +110,10 @@ export async function generateMetadata({ params }) {
     const endedDesc = endedEventDescription(ended);
     const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
       + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
+    // 2026-12-04: the <title> fits a phone (lib/seoTitleFit.js); "(Ended)" always stays.
+    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (Ended)`;
     return {
-      title: endedTitle + " | Wayfind",
+      title: fitSeoTitle([endedTitle, endedName]),
       description: endedDesc,
       openGraph: { type: "article", title: endedTitle, description: endedDesc, url: `${SITE_URL}/florida-events/${ended.slug}`, siteName: "Wayfind", images: [{ url: endedOg, width: 1200, height: 630, type: "image/jpeg", alt: endedTitle }] },
       twitter: { card: "summary_large_image", title: endedTitle, images: [endedOg] },
@@ -112,6 +125,9 @@ export async function generateMetadata({ params }) {
   const article = e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? STRAWBERRY_FESTIVAL_ARTICLE : null;
   const title = eventSeoTitle(e);
   const publishedTitle = article && !ticketsUnavailable(e) ? article.seoTitle : title;
+  // 2026-12-04 (sitemap crawl): the <title> keeps the name and year first and
+  // only the extras that fit a phone; the share cards keep the full title.
+  const documentTitle = article && !ticketsUnavailable(e) ? fitSeoTitle([article.seoTitle]) : eventDocumentTitle(e);
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
@@ -138,7 +154,7 @@ export async function generateMetadata({ params }) {
   const og = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(e.event_id)}`
     + `&t=${encodeURIComponent(ogTitle)}&cat=Event&loc=${encodeURIComponent(e.city || "")}`;
   return {
-    title: publishedTitle + " | Wayfind",
+    title: documentTitle,
     description: desc.slice(0, 155),
     openGraph: { type: "article", title: publishedTitle, description: desc.slice(0, 155), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
     twitter: { card: "summary_large_image", title: publishedTitle, images: [og] },
@@ -258,10 +274,18 @@ async function endedEventPage(slug) {
   return <EndedEvent e={ended} upcoming={upcoming} />;
 }
 
+// A stored hero_image no photo lane can serve (a proxy URL naming no Google
+// place, lib/cardPhotoRequest.js) painted a "Photo not available" tile as the
+// page's first photo (SEO crawl 2026-12-04, Snowcat Ridge). Treated as absent,
+// so the next real rung of the hero ladder paints instead. No new photo.
+function withServableHero(row) {
+  return row && isUnservablePhotoSrc(row.hero_image) ? { ...row, hero_image: null } : row;
+}
+
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -278,17 +302,26 @@ export default async function CuratedEventPage({ params }) {
   const shots = eventPhotos(e.event_id);
   // Same photos as the Halloween card for this event (cover first, event tag
   // kept, the other SeaWorld event left out). Other events keep their own hero.
-  const detailPhotos = (await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [];
+  const detailPhotos = ((await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [])
+    .filter((photo) => photo && !isUnservablePhotoSrc(photo.src));
   // The photo this event's rail card already shows (lib/eventPageImage.js):
   // the venue's own photo by exact place_id when the row has no stored
   // hero_image. Without this rung the card showed the farm and the page it
   // opened showed only initials (owner, 2026-10-01).
-  const venueImage = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(e));
+  // Snowcat Ridge's row holds an internal place id (wfadd_...) with no photo;
+  // the page already names the park's Google place (SNOWCAT_PLACE_ID) for its
+  // map, so its venue rung asks for that same place's photo.
+  const venueRow = isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) && !/^ChIJ/.test(String(e.place_id || "")) ? { ...e, place_id: SNOWCAT_PLACE_ID } : e;
+  const venueCandidate = shots && shots.hero ? "" : (e.hero_image ? "" : eventVenueImageSrc(venueRow));
+  const venueImage = isUnservablePhotoSrc(venueCandidate) ? "" : venueCandidate;
   const heroSrc = (detailPhotos[0] && detailPhotos[0].src) || (shots && shots.hero ? shots.hero.src : (e.hero_image || venueImage || null));
   // SERVER-resolved, never window.location — on a preview deploy that is a host
   // the recipient cannot open (lib/site.js canonicalShareUrl).
   const shareUrl = SITE_URL + "/florida-events/" + params.slug;
   const datesLabel = eventDatesLabel(e, dateRangeLabel(e));
+  // The verifier's own bookkeeping ("start_time left null ...") never reaches
+  // the reader (SEO crawl 2026-12-04, lib/visitorScheduleNote.js).
+  const scheduleNote = visitorScheduleNote(e.schedule_note);
   const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
   // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
@@ -322,6 +355,8 @@ export default async function CuratedEventPage({ params }) {
   // 2026-09-06: "does not have the address nor the website for the place".
   const site = eventWebsiteUrl(e) || null;
   const christmasTopic = siteTodayStr() <= "2027-01-06" ? christmasTopicForEvent(e) : null;
+  // Its region's Christmas page too (SEO audit 2026-12-04): hub, topic, region, event, all linked.
+  const christmasRegion = christmasTopic ? christmasRegionPageFor(christmasRegionFor({ city: e.city, lat: e.lat ?? e.latitude, lng: e.lng ?? e.longitude })) : null;
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
@@ -411,6 +446,33 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
+  const whenLine = `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
+  // Event page standards (owner 2026-12-04): a FAQ on every event page, the
+  // questions people search answered only from verified data (researched
+  // items in wf_event_faqs first, then this row's own fields), and Save to
+  // calendar beside Remind me. lib/eventFaq.js, lib/eventCalendar.js; locked
+  // by scripts/test-event-page-standards.mjs.
+  const faqWhere = [e.viewing_label || e.venue, where].filter(Boolean)
+    .filter((v, i, all) => all.indexOf(v) === i).join(", ") || [e.city, e.state].filter(Boolean).join(", ");
+  const faq = buildEventFaq({
+    name: e.short_title || e.event_name,
+    kind: eventFaqKind(e),
+    multiDay: !!(e.end_date && e.start_date && e.end_date > e.start_date),
+    when: e.christmas_watchlist || e.season_undated || !e.start_date ? null : whenLine,
+    where: faqWhere || null,
+    isFree: e.is_free === true,
+    cost: e.christmas_price_line || eventCostSummary(e),
+    parking: e.parking_tip,
+    audience: e.audience,
+    audienceLabel: e.audience_label,
+    rules: eventRestrictions(e),
+    duration: e.duration_recommendation,
+    crowds: e.crowd_level,
+    insiderTip: e.insider_tip,
+    verdict: e.wayfind_verdict,
+    skipIf: e.skip_if,
+    soldOut,
+  }, await readEventFaq(e.slug));
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
@@ -437,7 +499,7 @@ export default async function CuratedEventPage({ params }) {
         title={eventTitleWithYear(e.event_name, e.year)}
         similarHref={similarHref}
         facts={[
-          { label: "When", value: `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}` },
+          { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
           { label: "Who it is for", value: e.audience_label || null },
@@ -447,7 +509,7 @@ export default async function CuratedEventPage({ params }) {
           // A verdict can say "book a November date"; never on a sold out page.
           { label: "Verdict", value: soldOut ? null : e.wayfind_verdict },
         ]}
-        scheduleNote={e.schedule_note ? <p style={S.note}>{e.schedule_note}</p> : null}
+        scheduleNote={scheduleNote ? <p style={S.note}>{scheduleNote}</p> : null}
         story={<>
           {e.visit_cost?.note ? <p style={S.note}>{e.visit_cost.note}</p> : null}
           {e.christmas_park_admission_note ? <p style={S.note}>{e.christmas_park_admission_note}</p> : null}
@@ -539,6 +601,7 @@ export default async function CuratedEventPage({ params }) {
             url={shareUrl}
           />
           <RemindMe facts={remind} variant="page" ticketHref={ticket && ticket.kind === "affiliate" ? ticket.href : null} surface="event_page" />
+          <SaveToCalendar facts={remind} slug={e.slug} surface="event_page" eventId={e.event_id || null} />
           <ShareButton
             url={shareUrl}
             title={eventTitleWithYear(e.event_name, e.year)}
@@ -569,6 +632,10 @@ export default async function CuratedEventPage({ params }) {
           />
         </div>
       </div>
+
+      {/* Get alerts (owner 2026-12-04, the event page standard): an email only
+          when tickets, dates or availability really change. */}
+      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} />
 
         </>}
         note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}
@@ -669,6 +736,7 @@ export default async function CuratedEventPage({ params }) {
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
+        stay={soldOut ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
       />
       )}
       afterWhere={pairingResult.unavailable ? (
@@ -701,6 +769,14 @@ export default async function CuratedEventPage({ params }) {
         </p>
       </>) : null}
 
+      {/* 2026-12-04: an event a weekend itinerary is built around links to it
+          (lib/weekendItineraries.js), and the itinerary links back here. */}
+      {weekendForSeries(e.event_series_id) ? (
+        <p style={S.p} data-wf-weekend-itinerary={weekendForSeries(e.event_series_id).slug}>
+          <a style={S.link} href={weekendPath(weekendForSeries(e.event_series_id).slug)}>Plan the whole weekend: {weekendForSeries(e.event_series_id).title} &rsaquo;</a>
+        </p>
+      ) : null}
+
       {seriesHubFor(e) ? (
         <p style={S.p}>
           <a style={S.link} href={seriesHubFor(e).href} data-wf-series-hub="1">{seriesHubFor(e).label} &rsaquo;</a>
@@ -713,6 +789,7 @@ export default async function CuratedEventPage({ params }) {
       {christmasTopic ? (
         <p style={S.p} data-wf-christmas-topic={christmasTopic.slug}>
           <a style={S.link} href={christmasTopicPath(christmasTopic.slug)}>See every listing: {christmasTopic.h1} &rsaquo;</a>
+          {christmasRegion ? <>{" · "}<a style={S.link} href={christmasTopicPath(christmasRegion.slug)} data-wf-christmas-region={christmasRegion.slug}>{christmasRegion.h1} &rsaquo;</a></> : null}
           {" · "}
           <a style={S.link} href="/christmas-in-florida">Christmas events in Florida 2026 &rsaquo;</a>
         </p>
@@ -729,6 +806,8 @@ export default async function CuratedEventPage({ params }) {
       {/* Log your visit (2026-11-25): members log an event they went to, for points and badges.
           Low on the page, after the facts, so a card that appears after hydration moves nothing a reader is looking at. */}
       <EventLogVisit eventId={e.event_id || ""} eventName={e.event_name || ""} />
+
+      <EventFaq items={faq} name={e.short_title || e.event_name} pageUrl={shareUrl} />
 
       <section style={S.shareEnd}>
         <p style={S.shareAsk}>

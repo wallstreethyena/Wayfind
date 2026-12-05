@@ -281,7 +281,7 @@ export function UnifiedBrowseCommerceRail({ cat: browseCat = "attractions", sub,
     // lib/menuReserveSlots.js. This runs strictly after the score sort above.
     const ranked = interleaveReserved(sorted, MENU_RESERVE, MENU_RESERVE_CADENCE).slice(0, BOOKABLE_NEAR_LIMIT);
     if (ranked.length || !expSettled || !viatorAsked || deals == null || menuOffers == null) return ranked;
-    const choice = viatorRailFallback({ items: [], providerState: error ? "upstream_error" : "zero_candidates" });
+    const choice = viatorRailFallback({ items: [], query: city, providerState: error ? "upstream_error" : "zero_candidates" });
     const offerId = railSearchOfferId(city);
     const href = choice.partner && offerId ? commerceHref({ provider: choice.partner, offerId, surface: "browse_partner_rail", contentId: `${browseCat}:${sub || "all"}` }) : null;
     const image = eventCategoryArt("tours");

@@ -2,7 +2,7 @@
 // match the key we submit with, or every submission is silently ignored; and a
 // submission may only ever carry our own page URLs.
 import { readFileSync, existsSync } from "node:fs";
-import { INDEXNOW_KEY, INDEXNOW_HOST, INDEXNOW_KEY_LOCATION, buildIndexNowPayload, indexNowUrl } from "../lib/indexnow.js";
+import { INDEXNOW_KEY, INDEXNOW_HOST, INDEXNOW_KEY_LOCATION, buildIndexNowPayload, indexNowUrl, selectIndexNowDailyUrls } from "../lib/indexnow.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -22,6 +22,38 @@ ok(p.key === INDEXNOW_KEY && p.host === INDEXNOW_HOST, "payload carries the key 
 
 const mw = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
 ok(!mw.includes(`${INDEXNOW_KEY}`) && !/matcher:[^\]]*"\/:path\*"/.test(mw), "middleware does not intercept the key file (static)");
+
+// DAILY PING (2026-12-04): only pages that really changed, plus the daily hubs.
+const NOW = new Date("2026-12-04T13:20:00Z");
+const h = (n) => new Date(NOW.getTime() - n * 3600 * 1000);
+const rows = [
+  { url: "https://www.gowayfind.com/florida-events/fresh", lastModified: h(2) },
+  { url: "https://www.gowayfind.com/florida-events/older", lastModified: h(30) },
+  { url: "https://www.gowayfind.com/florida-events/stale", lastModified: h(80) },
+  { url: "https://www.gowayfind.com/guides/no-date" },
+  { url: "https://www.gowayfind.com/florida-events/future-typo", lastModified: new Date("2027-06-01") },
+  { url: "https://evil.example.com/x", lastModified: h(1) },
+  { url: "https://www.gowayfind.com/api/viator/go?x=1", lastModified: h(1) },
+];
+const daily = selectIndexNowDailyUrls(rows, { now: NOW, alwaysPaths: ["/", "/christmas-in-florida"] });
+ok(daily.includes("https://www.gowayfind.com/") && daily.includes("https://www.gowayfind.com/christmas-in-florida"), "daily hubs always ride along");
+ok(daily.includes("https://www.gowayfind.com/florida-events/fresh") && daily.includes("https://www.gowayfind.com/florida-events/older"), "pages changed inside the window are sent");
+ok(!daily.includes("https://www.gowayfind.com/florida-events/stale"), "a page unchanged for days is not re-sent every day");
+ok(!daily.includes("https://www.gowayfind.com/guides/no-date"), "a row with no factual lastModified is not treated as changed");
+ok(!daily.some((u) => u.includes("future-typo")), "a future lastModified is a bad row, not a change");
+ok(daily.every((u) => u.startsWith("https://www.gowayfind.com/") && !u.includes("/api/")), "daily list is our own pages only");
+ok(daily.indexOf("https://www.gowayfind.com/florida-events/fresh") < daily.indexOf("https://www.gowayfind.com/florida-events/older"), "newest change first, so the cap keeps the freshest");
+const many = Array.from({ length: 50 }, (_, i) => ({ url: `https://www.gowayfind.com/florida-events/e${i}`, lastModified: h(1) }));
+ok(selectIndexNowDailyUrls(many, { now: NOW, max: 10 }).length === 10, "the daily cap holds");
+ok(selectIndexNowDailyUrls(null, { now: NOW }).length === 0, "no rows sends nothing");
+
+// The cron is scheduled and wired to the daily selector.
+const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+ok((vercel.crons || []).some((c) => c.path === "/api/cron/indexnow"), "vercel.json schedules /api/cron/indexnow");
+const cron = readFileSync(new URL("../app/api/cron/indexnow/route.js", import.meta.url), "utf8");
+ok(cron.includes("selectIndexNowDailyUrls") && cron.includes("INDEXNOW_ENDPOINT") && cron.includes("WayfindBot/1.0 (https://gowayfind.com)"), "cron submits the daily selection with the Wayfind crawler identity");
+
+ok(cron.includes("CHRISTMAS_TOPIC_SLUGS") && cron.includes('seasonal.includes("/christmas-in-florida")'), "Christmas topic and region pages ride with the live Christmas hub in the daily ping");
 
 if (fail.length) { console.error("test-indexnow: FAIL"); for (const f of fail) console.error("  - " + f); process.exit(1); }
 console.log(`test-indexnow: OK - ${pass} assertions (key file matches, own URLs only)`);

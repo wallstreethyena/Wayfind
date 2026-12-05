@@ -9,7 +9,7 @@
 const _ogRanks = "https://www.gowayfind.com/api/og?t=" + encodeURIComponent("How Wayfind ranks: merit only, never paid");
 export const metadata = {
   title: "How Wayfind ranks places | Wayfind",
-  description: "Every Wayfind list is ranked on merit. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and affiliate commission never changes them. A labeled sponsorship, marked Sponsored · Paid partner, can appear outside those lists.",
+  description: "Every Wayfind list is ranked on merit. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and affiliate commission never changes them.",
   openGraph: { title: "How Wayfind ranks places", description: "Ranked on merit. Labeled sponsorships sit outside the lists and do not change the Wayfind Score.", url: "https://www.gowayfind.com/how-wayfind-ranks", siteName: "Wayfind", images: [{ url: _ogRanks, width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", title: "How Wayfind ranks places", images: [_ogRanks] },
   alternates: { canonical: "https://www.gowayfind.com/how-wayfind-ranks" },

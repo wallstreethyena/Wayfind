@@ -5,7 +5,7 @@ import SeasonListings from "../components/NewYearsEveListings";
 import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { springBreakPageModel } from "../../lib/springBreakData";
-import { SPRING_BREAK_HUB_PATH, SPRING_BREAK_SURFACE } from "../../lib/springBreak";
+import { SPRING_BREAK_HUB_PATH, SPRING_BREAK_SURFACE, springBreakSearchTitle } from "../../lib/springBreak";
 import { nyeItemListSchema as seasonItemListSchema } from "../../lib/newYearsEve";
 import styles from "../guides/guides.module.css";
 
@@ -23,7 +23,7 @@ const intro = "Florida's spring break runs through March and into Easter week (E
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {
-  title: title + " | Wayfind",
+  title: springBreakSearchTitle("Florida"),
   description,
   alternates: { canonical: URL_ },
   robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },

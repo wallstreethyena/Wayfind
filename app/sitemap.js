@@ -31,6 +31,7 @@ import { movieSitemapRows } from "../lib/moviePages.js";
 import { nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
 import { SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
+import { WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
 
 // Hourly, so the curated events layer below is read at request time. During
 // `next build` fetchCuratedEvents() is deliberately a skipped read (returns []),
@@ -39,7 +40,9 @@ import { tripLogEnv } from "../lib/tripLogServer";
 import { listPublishedGuides } from "../lib/communityGuides";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
+import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
+import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
 export const revalidate = 3600;
 // Never prerendered at build: the build-phase events read is a deliberate
@@ -65,6 +68,9 @@ export default async function sitemap() {
   // query variants, or infinite share-state. Durable events live at
   // /events/{city}/{window}. Durable places use their canonical /places/ path.
   const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
+  // 2026-12-04: the permanent This Weekend in Florida page. Its picks are
+  // recomputed daily (and rebuilt every Thursday), so its date is today's.
+  const floridaWeekend = [{ url: SITE_URL + FLORIDA_WEEKEND_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
   const guides = Object.keys(currentGuides(GUIDES)).map((slug) => {
     const updated = GUIDES[slug] && GUIDES[slug].updated;
     const row = { url: `${SITE_URL}/guides/${slug}` };
@@ -150,7 +156,11 @@ export default async function sitemap() {
   const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
-  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }];
+  // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
+  // The Lights Index recomputes its counts and "data as of" date every day
+  // from the live listings (like This Weekend in Florida above), so its date
+  // is today's; that also puts it in the daily IndexNow run for Bing.
+  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }, { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
   // Tour hubs (lib/eventSeriesHubs.js): one page compares every Florida date of a tour.
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];
@@ -162,5 +172,7 @@ export default async function sitemap() {
     const [tpl, cg] = await Promise.all([listTemplates(cfg).catch(() => []), listPublishedGuides(cfg, { limit: 48 }).catch(() => [])]);
     community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}`, lastModified: t.generated_at ? new Date(t.generated_at) : undefined })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
   } catch {}
-  return [...core, ...seasonal, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
+  const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug) }))];
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
 }

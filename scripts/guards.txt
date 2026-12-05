@@ -276,6 +276,10 @@ node scripts/test-editorial-contract.mjs
 node scripts/test-red-tide.mjs
 node scripts/test-brand.mjs
 node scripts/test-beaches-page.mjs
+# 2026-12-04 (owner): every event page carries the "Stay nearby" hotel box
+# (Stay22 roam area link with the event point and dates); a new event template
+# that forgets it fails here.
+node scripts/test-stay-nearby-box.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -535,6 +539,7 @@ node scripts/check-tampa-bay-region.mjs
 node scripts/check-commerce-redirect.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
+node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
 node scripts/check-earning-integrations.mjs
@@ -2000,6 +2005,7 @@ node scripts/test-poster-performance.mjs
 # Consolidation: node scripts/test-poster-pool-parallel.mjs is already registered above (one execution retained).
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
+node scripts/test-affiliate-sales.mjs
 
 node scripts/test-travelpayouts-provisioning.mjs
 
@@ -2098,6 +2104,7 @@ node scripts/test-event-poster.mjs
 node scripts/check-live-event-poster-laws.mjs
 node scripts/test-rays-world-series-poster.mjs
 node scripts/test-leftover-venue-copy.mjs
+node scripts/test-preserve-placeholder-photo.mjs
 node scripts/test-live-event-posters-location.mjs
 
 # /go/florida (paid Florida Google Ads landing): noindex, no dash in visible
@@ -2896,6 +2903,7 @@ node scripts/test-new-years-eve.mjs
 node scripts/test-new-years-parity.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
+node scripts/test-lights-index.mjs
 node scripts/test-holiday-parade-programs.mjs
 node scripts/test-jollywood-ticket-status.mjs
 # OpenAI copy features (2026-11-27): itinerary builder, event why-go blurbs, review quick take; lanes, anti-invention, partner-only ticket links, labeled travel.
@@ -2930,6 +2938,10 @@ node scripts/test-nearby-picks.mjs
 node scripts/test-og-every-path.mjs
 node scripts/test-jsonld-check.mjs
 node scripts/test-newsletter.mjs
+# Get alerts on every event page (owner 2026-12-04, the standard): only verified changes mail; one per change, gap, cap, quiet hours, bulk hold.
+node scripts/test-event-alerts.mjs
+# /florida/this-weekend (owner 2026-12-04): picks, free list, schema, Thursday cron.
+node scripts/test-florida-weekend.mjs
 # SEO + conversion audit (2026-11-27): Florida homepage title, brand entity graph, town list items, schema.org hours; /events never prerendered empty; Florida hub footer; ticket button on the first phone screen.
 node scripts/test-seo-audit-entity.mjs
 node scripts/test-events-hub-not-prerendered.mjs
@@ -2952,3 +2964,11 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
+node scripts/test-seo-event-page-fixes.mjs
+# Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.
+node scripts/test-weekend-itineraries.mjs
+# Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
+node scripts/test-event-page-standards.mjs
+# Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
+node scripts/test-no-card-commission-line.mjs

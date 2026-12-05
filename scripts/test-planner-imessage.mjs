@@ -44,6 +44,14 @@ ok(/\.wfp-so-santa svg \.s-rarm\{[^}]*animation:wfp-so-point/.test(html), "Santa
 ok(/@keyframes wfp-so-rise/.test(html) && /\.wfp-so-santa\{[^}]*animation:wfp-so-rise/.test(html), "Santa rises out of the bar");
 ok(/prefers-reduced-motion:reduce/.test(html), "reduced motion is respected");
 const offerSrc = stripComments(readFileSync(path.join(REPO, "app/components/PlannerSantaOffer.js"), "utf8"));
+// 2026-12-04 live 390x844: the floating bubble sat over an open place card's Directions row.
+// It never takes taps, and it tucks away after Santa has said his line.
+ok(/\.wfp-so-bub\{[^}]*pointer-events:none/.test(html), "Santa's floating bubble never takes taps (a tap lands on the card button under it)");
+ok(new RegExp(`\\.wfp-so-bub\\.${offerMod.BUBBLE_TUCK_CLASS}\\{[^}]*opacity:0;visibility:hidden`).test(html), "the tucked bubble is invisible and out of the way");
+ok(/<div class="wfp-so-bub" role="status">/.test(html), "the bubble is up on first render (Santa still says his line)");
+ok(Number.isFinite(offerMod.BUBBLE_MS) && offerMod.BUBBLE_MS >= 3000 && offerMod.BUBBLE_MS <= 10000, "the bubble tucks away a few seconds after it pops");
+ok(/setTimeout\(\(\) => setBubbleUp\(false\), BUBBLE_MS\)/.test(offerSrc) && /clearTimeout\(t\)/.test(offerSrc), "a timer tucks the bubble and is cleared on unmount");
+ok(!/\.wfp-so-bub\{[^}]*pointer-events:none/.test(".wfp-so-bub{position:absolute;left:70px}") && /\.wfp-so-bub\{[^}]*pointer-events:none/.test(".wfp-so-bub{left:0;pointer-events:none}"), "positive and negative control: the tap probe tells the two apart");
 ok(/classList\.add\(OFFER_UP_CLASS\)/.test(offerSrc) && /classList\.remove\(OFFER_UP_CLASS\)/.test(offerSrc),
   "the offer adds the class on mount and removes it on unmount (the dock always comes back)");
 

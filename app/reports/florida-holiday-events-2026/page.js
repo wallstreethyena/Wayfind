@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + HOLIDAY_REPORT_PATH;
 const title = HOLIDAY_REPORT_TITLE;
-const description = "How many holiday events Florida has this season, where they are, how many are free and which days are busiest. Wayfind's 2026 report, built from its own verified event listings and updated daily.";
+const description = "How many holiday events Florida has this season, where they are, how many are free and the busiest days. Built from Wayfind's verified listings, updated daily.";
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {
@@ -191,6 +191,7 @@ export default async function Page() {
         <h2 id="more-h">Plan your holidays</h2>
         <ul className={styles.links}>
           <li><a href="/christmas-in-florida">Christmas in Florida 2026: every event, light show and parade</a></li>
+          <li><a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026: every light display, ranked and counted</a></li>
           <li><a href="/new-years-in-florida">New Year&rsquo;s Eve in Florida 2026: fireworks, countdowns and parties</a></li>
           <li><a href="/spring-break-in-florida">Spring break 2027 in Florida: festivals and events in March</a></li>
         </ul>

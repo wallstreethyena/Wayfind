@@ -71,6 +71,8 @@ const STANDARD = {
   // 2026-11-25: Christmas overview pages (parades, light shows, zoo lights, Nutcracker), own ShareButton.
   "app/christmas-in-florida/[topic]/page.js": "app/christmas-in-florida/[topic]/page.js",
   "app/new-years-in-florida/page.js": "app/new-years-in-florida/page.js",
+  // 2026-12-04: the permanent This Weekend in Florida page, own ShareButton.
+  "app/florida/this-weekend/page.js": "app/florida/this-weekend/page.js",
   "app/plan-my-day/page.js": "app/plan-my-day/page.js",
   "app/buzzing/page.js": "app/buzzing/page.js",
   // 2026-11-25: New Year's Eve area pages, own ShareButton.
@@ -78,10 +80,13 @@ const STANDARD = {
   // 2026-11-25: spring break 2027 hub and area pages, own ShareButton.
   "app/spring-break-in-florida/page.js": "app/spring-break-in-florida/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
+  "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/spring-break-in-florida/[region]/page.js": "app/spring-break-in-florida/[region]/page.js",
   // 2026-11-27: Valentine's Day 2027 hub and area pages, own ShareButton.
   "app/valentines-day-in-florida/page.js": "app/valentines-day-in-florida/page.js",
   "app/valentines-day-in-florida/[region]/page.js": "app/valentines-day-in-florida/[region]/page.js",
+  "app/florida/weekend/page.js": "app/florida/weekend/page.js",
+  "app/florida/weekend/[slug]/page.js": "app/florida/weekend/[slug]/page.js",
   "app/florida-events/page.js": "app/florida-events/page.js",
   // 2026-11-12: tour hub (Cosmic Baseball Florida), own ShareButton.
   "app/cosmic-baseball-florida/page.js": "app/cosmic-baseball-florida/page.js",
@@ -185,6 +190,8 @@ const EXEMPT = {
   "app/badge/[id]/page.js": { kind: "internal", why: "noindex owner tool that hands a business its Top Rated badge embed code; the badge itself links to the shareable place page" },
   "app/newsletter/thanks/page.js": { kind: "internal", why: "weekly email signup confirmation (noindex), shown only after a form post, not a destination to share" },
   "app/unsubscribe/page.js": { kind: "internal", why: "weekly email unsubscribe screen reached from a reader's own email link (noindex), carries a private token, never shared" },
+  "app/event-alerts/on/page.js": { kind: "internal", why: "event alerts signup confirmation (noindex), shown only after the Get alerts form post, not a destination to share" },
+  "app/event-alerts/stop/page.js": { kind: "internal", why: "event alerts stop screen reached from a reader's own alert email link (noindex), carries a private token, never shared" },
   "app/oauth/consent/page.js": { kind: "internal", why: "one-time OAuth approval screen for an authenticated account, not a destination to share" },
   "app/design/beach-review/page.js": { kind: "internal", why: "internal design review surface" },
   "app/v8/page.js": { kind: "internal", why: "internal rail preview" },

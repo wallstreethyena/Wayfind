@@ -369,6 +369,34 @@ one production chunk was swept.
   Filters, top picks row, photo on top listing card. Never resize, move or rearrange them, and
   never give phones a smaller card. Rules and page list: `lib/holidayPageStandard.js`; locked by
   `scripts/check-holiday-page-standard.mjs`. The home page is not a holiday page.
+- **Stay nearby on every event page (owner rule 2026-12-04, global)**: every event page
+  (`/events/[city]/[slug]`, `/florida-events/[slug]` and any future event template) passes
+  `stay={{ surface, start, end, content }}` to `<EventWhere>`, which draws the "Hotels near
+  <venue>" box (`app/components/StayNearbyBox.js`): an area link through `/api/hotels/go?mode=area`
+  to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
+  known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
+  Locked by `scripts/test-stay-nearby-box.mjs`.
+- **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
+  (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
+  actually search (time, where to watch, free or price, parking, best night, kids, worth it),
+  answered only from verified data: researched items in `wf_event_faqs` (one row per event slug,
+  each item with its official source URL), then the event row's own fields; an unknown answer is
+  left out, never guessed (`lib/eventFaq.js`, `app/components/EventFaq.js`, FAQPage markup built
+  from the same visible list); and (2) a Save to calendar button (Apple .ics, Google, Outlook) from
+  the verified date, time and place, linking back to the event page, hidden when the date is
+  unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
+  New events get both automatically; the event coverage routines add researched FAQ rows for new
+  events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
+  renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
+  An alert email only goes out for a verified change read from the page's own data (on sale,
+  dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
+  never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
+  out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **No commission line on cards (owner rule 2026-12-05, global)**: place and event cards print
+  no "Wayfind may earn a commission" sentence under the buy button ("Remove it fully"). Never add
+  a per-card commission line back; the footer disclosure in `app/layout.js` and `/privacy` stay.
+  Locked by `scripts/test-no-card-commission-line.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 

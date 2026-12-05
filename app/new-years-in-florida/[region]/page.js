@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
@@ -33,8 +34,10 @@ export function generateMetadata({ params }) {
   const imageAlt = hasArtwork
     ? "Happy New Year 2027 in Sarasota and Bradenton, with blue and orange neon reflected in the water."
     : undefined;
+  // The heading leads; its shorter twin takes over when the heading would be cut on a phone.
+  const searchTitle = fitSeoTitle([title, region.shortTitle && region.shortTitle.replace("2026", String(year))]);
   return {
-    title: title + " | Wayfind",
+    title: searchTitle,
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },

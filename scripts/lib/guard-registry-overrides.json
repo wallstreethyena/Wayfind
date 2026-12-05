@@ -584,6 +584,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-no-card-commission-line.mjs": {
+  "protects": "Owner rule 2026-12-05: no place or event card prints a commission sentence under its buy button, the shared per-card line and its style are gone, and the site footer disclosure stays.",
+  "blastRadius": {
+   "category": "trust",
+   "detail": "If it rots, a card quietly brings back the commission line the owner removed, or a cleanup removes the footer disclosure that remains."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-no-paid-placement-policy.mjs": {
   "protects": "/editorial-policy, /how-wayfind-ranks, /partners, and the Rio partner page say rankings, list order, guide picks, and the Wayfind Score are never paid for, name the Sponsored \u00b7 Paid partner label, and place that sponsorship outside ranked lists; none of them claims the site has no paid placement or that a business pays to be featured. The affiliate opportunity worklist can never carry a commission-led partner instruction.",
   "blastRadius": {
@@ -685,6 +693,14 @@
   "blastRadius": {
    "category": "revenue",
    "detail": "Renders IconicPlaceCard only. The other pin surfaces (IntentRail, BestNearby, the Detail sheet, BookingCTA, PlacePageBookLink) are covered by the call-site sweep in section 6 \u2014 which proves they PASS the live verdict, not that their markup changes when it fires. A surface that passes the catalogue and then ignores the null it gets back would pass this guard."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-affiliate-sales.mjs": {
+  "protects": "CJ (Undercover Tourist, TicketNetwork, Fandango) and Impact (Ticketmaster) click tokens are stored before they leave Wayfind, tag only the CJ sid / Impact subId2, fall back to the classic tracked link on any failure, and network sales are pulled, kept even when unmatched, and never reported as zero when credentials are missing.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can emit untracked or unjoinable partner links, drop sales from the ledger, or hide a missing credential behind a 0-sales report."
   },
   "owner": "Revenue QA"
  },

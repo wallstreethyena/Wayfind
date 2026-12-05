@@ -241,6 +241,7 @@ export default async function Page() {
       })}
 
       <p style={S.foot}>
+        Planning the whole state? See <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, top picks city by city.{" "}
         {EVENT_WINDOWS["this-weekend"].label} by city:{" "}
         {WEEKEND_CITIES.map((c, i) => (
           <span key={c}>

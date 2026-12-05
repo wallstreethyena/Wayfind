@@ -71,7 +71,7 @@ ${HOLIDAY_TOP_PICKS_CSS}#xm-tickets{margin-top:16px;scroll-margin-top:12px}
 // hidden until the inline script marks that landing. Regular picks are in the
 // first screen either way. This effect only keeps the mark right after a
 // client side navigation.
-export function SocialTopPicks({ picks }) {
+export function SocialTopPicks({ picks, surface = SURFACE }) {
   useEffect(() => {
     const root = document.documentElement;
     try {
@@ -84,7 +84,7 @@ export function SocialTopPicks({ picks }) {
     } catch { root.removeAttribute(SOCIAL_AD_ATTR); root.removeAttribute(SOCIAL_AD_FEATURE_ATTR); }
     return () => { root.removeAttribute(SOCIAL_AD_ATTR); root.removeAttribute(SOCIAL_AD_FEATURE_ATTR); };
   }, []);
-  return <div data-social-picks=""><TopPicks picks={picks} /></div>;
+  return <div data-social-picks=""><TopPicks picks={picks} surface={surface} /></div>;
 }
 
 // A row with `feature: true` is the listing a Meta ad is about
@@ -177,13 +177,18 @@ export function TopPicks({ picks, surface = SURFACE, labelId = "xm-picks-label",
 // The page shell: theme, lights, snow, header and hero. The one list of every
 // Christmas listing (ticketed events first, one pill menu) arrives as `browse`
 // (owner direction 2026-11-01). `model` supplies the hero copy.
-export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null }) {
+// `surface`, `filtersId` and `listId` let a Christmas topic or region page
+// (/christmas-in-florida/<topic>, owner 2026-12-04: "the same standard as the
+// Christmas in Florida page") reuse this exact shell: its own analytics name,
+// no Filters button when the page has no filter panel, and the Tickets button
+// pointing at its own listings when it has no top picks.
+export default function ChristmasTickets({ model, share = null, browse = null, topPicks = null, surface = SURFACE, filtersId = "xm-filters-trigger", listId = "browse" }) {
   const { chrome } = model;
-  const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : "browse";
+  const ticketsId = Array.isArray(topPicks) && topPicks.some(isRegularPick) ? "xm-top-picks" : listId;
   return (
-    <section className="xm-page" aria-labelledby="xm-title" data-analytics-page={SURFACE}>
+    <section className="xm-page" aria-labelledby="xm-title" data-analytics-page={surface}>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <CommerceClickBeacon surface={SURFACE} />
+      <CommerceClickBeacon surface={surface} />
       <div className="xm-doodles" aria-hidden="true" />
       <div className="xm-sparkles" aria-hidden="true" />
       <ChristmasSnow />
@@ -193,12 +198,12 @@ export default function ChristmasTickets({ model, share = null, browse = null, t
       <div className="xm-main">
         <StatewideHolidayIntro title={chrome.title} summary={chrome.lede}
           notice={chrome.resale ? <p className="xm-resale" data-resale-note="">{chrome.resale}</p> : null}
-          quickLinks={browse ? <StatewideHolidayQuickLinks ticketsId={ticketsId} filtersId="xm-filters-trigger" /> : null}
+          quickLinks={browse ? <StatewideHolidayQuickLinks ticketsId={ticketsId} filtersId={filtersId} /> : null}
           actions={<>
             <button type="button" className="xm-ask" data-santa-ask="" onClick={askSanta}>{chrome.ask}</button>
             {share ? <div className="xm-share">{share}</div> : null}
           </>}>
-          <SocialTopPicks picks={topPicks} />
+          <SocialTopPicks picks={topPicks} surface={surface} />
         </StatewideHolidayIntro>
 
         <div id="xm-tickets" data-ticket-grid="">{browse}</div>

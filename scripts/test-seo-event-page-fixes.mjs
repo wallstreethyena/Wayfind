@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// scripts/test-seo-event-page-fixes.mjs: the SEO crawl of 2026-12-04 on
+// /florida-events/[slug], one root cause per block, each asserted on the CALL
+// of the real shared code (plus a control that the old behaviour still holds
+// where it should):
+//   1. schedule notes never print the verifier's bookkeeping ("start_time left
+//      null") or a "coming soon" placeholder (lib/visitorScheduleNote.js);
+//   2. a wf_events row verified AFTER the research read that found no dates
+//      keeps its dates through the Christmas merge, so the page shows them and
+//      emits Event JSON-LD; a research row with no dates still emits none;
+//   3. a run with no published closing date gets no endDate (never the start
+//      day reused), and a Christmas offer states no price the page hides;
+//   4. no empty photo box: stays with no usable photo render no image box,
+//      and a hero src no photo lane can serve is treated as absent.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
+import { mergeChristmasResearch, christmasDbDatedSinceResearch, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_DB_RESEARCH_IDS } from "../lib/christmasResearch.js";
+import { christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { eventJsonLd } from "../lib/curatedEvents.js";
+import { eventJsonLdDates } from "../lib/eventTime.js";
+import { isUnservablePhotoSrc } from "../lib/cardPhotoRequest.js";
+import { loadComponent } from "./lib/jsxLoad.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
+let checks = 0;
+const ok = (c, m) => { assert.ok(c, m); checks += 1; };
+const LEAK = /\b(?:null|undefined)\b|\bNaN\b/;
+
+// 1. SCHEDULE NOTES ─────────────────────────────────────────────────────────
+// The four crawl pages, word for word as wf_events holds them on 2026-12-04.
+const NOTES = {
+  "nada-miami-2026": ["Public hours: Tue Dec 1 4–7pm (VIP preview by invitation 10am–4pm); Wed–Fri Dec 2–4 11am–7pm; Sat Dec 5 11am–6pm. start_time left null because the first day opens to the public later than the VIP preview.",
+    "Public hours: Tue Dec 1 4–7pm (VIP preview by invitation 10am–4pm); Wed–Fri Dec 2–4 11am–7pm; Sat Dec 5 11am–6pm."],
+  "a-beautiful-noise-neil-diamond-musical-miami-2026": ["Performances: Tue Dec 1 & Wed Dec 2 7:30 PM; Thu Dec 3 7:30 PM; Fri Dec 4 8 PM; Sat Dec 5 2 PM & 8 PM; Sun Dec 6 1 PM & 7 PM. start_time left null because show times vary. Prices not printed.",
+    "Performances: Tue Dec 1 & Wed Dec 2 7:30 PM; Thu Dec 3 7:30 PM; Fri Dec 4 8 PM; Sat Dec 5 2 PM & 8 PM; Sun Dec 6 1 PM & 7 PM. Prices not printed."],
+  "ballet-palm-beach-nutcracker-west-palm-beach-2026": ["Performances: Fri Dec 4 7 PM; Sat Dec 5 2 PM & 7 PM; Sun Dec 6 1 PM & 5 PM. start_time left null because show times vary. Prices not printed.",
+    "Performances: Fri Dec 4 7 PM; Sat Dec 5 2 PM & 7 PM; Sun Dec 6 1 PM & 5 PM. Prices not printed."],
+  "luminosa-jungle-island-miami-2026": ["Hours per CVB listing: Sun–Thu 5:30–9:30 PM, Fri–Sat 5:30–10:30 PM. CVB lists tickets from $33.90 adult / $23.90 child incl. fees. Jungle Island's own site says \"Luminosa Returning November 25th!\" without a year; 2026 dates rest on the CVB listing (confidence medium). Ticket link left null until the official product page is confirmed.",
+    "Hours per CVB listing: Sun–Thu 5:30–9:30 PM, Fri–Sat 5:30–10:30 PM. CVB lists tickets from $33.90 adult / $23.90 child incl. fees. Jungle Island's own site says \"Luminosa Returning November 25th!\" without a year; 2026 dates rest on the CVB listing."],
+  // "Coming soon" empty states (the two crawl pages).
+  "palm-beach-international-boat-show-2027": ["Hours: Wed 3/17 12-7 PM; Thu-Sat 10 AM-7 PM; Sun 10 AM-5 PM. Tickets \"coming soon\".",
+    "Hours: Wed 3/17 12-7 PM; Thu-Sat 10 AM-7 PM; Sun 10 AM-5 PM."],
+  "5th-avenue-south-christmas-walk-and-tree-lighting-2026": ["Fri Dec 4 and Sat Dec 5; tree lighting about 6 PM Fri; day long Christmas market details coming soon; restaurants serve dinners on the Avenue. Fri 5:00 PM to 10:00 PM; Sat 10:00 AM to 10:00 PM ET",
+    "Fri Dec 4 and Sat Dec 5; tree lighting about 6 PM Fri; restaurants serve dinners on the Avenue. Fri 5:00 PM to 10:00 PM; Sat 10:00 AM to 10:00 PM ET"],
+};
+for (const [slug, [raw, want]] of Object.entries(NOTES)) {
+  const got = visitorScheduleNote(raw);
+  ok(got === want, `${slug}: visitor note keeps every visitor sentence word for word (got ${JSON.stringify(got)})`);
+  ok(!LEAK.test(got) && !/_/.test(got) && !/coming soon/i.test(got), `${slug}: no null, field name or coming soon reaches the reader`);
+}
+// A parenthetical that carries the bookkeeping goes; the sentence around it stays.
+ok(visitorScheduleNote("Sun Nov 15; doors 6:30 PM (show time not printed, so start_time null). $46.70 / $50.50. All ages.") === "Sun Nov 15; doors 6:30 PM. $46.70 / $50.50. All ages.", "a bookkeeping parenthetical is cut, the facts around it kept");
+// Only the clause that carries it goes.
+ok(visitorScheduleNote("Admission price not printed on the park page; left null.") === "Admission price not printed on the park page.", "a bookkeeping clause after ; is cut");
+// The research placeholder word alone says nothing.
+ok(visitorScheduleNote("2026 season confirmed, dates not announced yet. unannounced") === "2026 season confirmed, dates not announced yet.", "a bare unannounced placeholder is dropped");
+// Controls: clean notes pass untouched, a name like Nan is never read as NaN, nothing in -> nothing out.
+const clean = "Select nights; closed Thanksgiving and Christmas Day; timed entry 6-7:30 or 7:30-9 PM, open until 10 PM";
+ok(visitorScheduleNote(clean) === clean, "control: a clean note is returned word for word");
+ok(visitorScheduleNote("Nan's Bakery opens at 8 a.m. Free.") === "Nan's Bakery opens at 8 a.m. Free.", "control: Nan is a name, not NaN");
+ok(visitorScheduleNote(null) === "" && visitorScheduleNote(undefined) === "" && visitorScheduleNote("") === "", "control: no note renders nothing, never the word null");
+// The event page prints the visitor note, never the raw column.
+const page = read("app/florida-events/[slug]/page.js");
+ok(/const scheduleNote = visitorScheduleNote\(e\.schedule_note\)/.test(page) && /scheduleNote=\{scheduleNote \? <p style=\{S\.note\}>\{scheduleNote\}<\/p> : null\}/.test(page) && !/\{e\.schedule_note\}/.test(page),
+  "the event page renders visitorScheduleNote(e.schedule_note), never e.schedule_note raw");
+
+// 2. DATES VERIFIED AFTER THE RESEARCH READ ─────────────────────────────────
+const V = "2026-12-04T11:41:53.807344+00:00";
+const DATED = [
+  // [wf_events row as live on 2026-12-04, expected page date line]
+  [{ event_id: "miracle-on-orange-2026", slug: "miracle-on-orange-2026", event_name: "Miracle on Orange at The Courtesy", year: 2026, start_date: "2026-11-10", end_date: "2027-01-02", start_time: "16:00:00", end_time: "00:00:00", timezone: "America/New_York", event_status: "scheduled", venue: "The Courtesy", address: "1288 N Orange Ave, Winter Park, FL 32789", city: "Winter Park", state: "FL", lat: 28.587212, lng: -81.3627143, tags: ["christmas"], last_verified_at: V }, "Nov 10, 2026 to Jan 2, 2027"],
+  [{ event_id: "winter-village-tampa-2026", slug: "winter-village-tampa-2026", event_name: "Winter Village at Curtis Hixon Park", year: 2026, start_date: "2026-11-20", end_date: "2027-01-03", event_status: "scheduled", venue: "Curtis Hixon Waterfront Park", address: "600 N Ashley Dr, Tampa, FL 33602", city: "Tampa", state: "FL", lat: 27.9489169, lng: -82.4616494, tags: ["christmas"], official_ticket_url: "https://wintervillagetampa.com/", official_event_url: "https://wintervillagetampa.com/", link_ok: true, last_verified_at: V }, "Nov 20, 2026 to Jan 3, 2027"],
+  [{ event_id: "zoolights-jacksonville-zoo-2026", slug: "zoolights-jacksonville-zoo-2026", event_name: "ZOOLights at Jacksonville Zoo and Gardens", year: 2026, start_date: "2026-11-20", end_date: "2027-01-03", start_time: "18:00:00", end_time: "22:00:00", select_nights: true, event_status: "scheduled", venue: "Jacksonville Zoo and Gardens", address: "370 Zoo Pkwy, Jacksonville, FL 32218", city: "Jacksonville", state: "FL", lat: 30.4006869, lng: -81.6445503, tags: [], price_min: 30, is_free: false, official_ticket_url: "https://tickets.jacksonvillezoo.org/webstore/shop/viewitems.aspx?cg=events&c=zoolights", last_verified_at: V }, "Select nights, Nov 20, 2026 to Jan 3, 2027"],
+  [{ event_id: "lights-4-hope-drive-thru-light-show-2026", slug: "lights-4-hope-drive-thru-light-show-2026", event_name: "Lights 4 Hope", year: 2026, start_date: "2026-11-27", end_date: "2026-12-27", start_time: "18:00:00", select_nights: true, event_status: "scheduled", venue: "Okeeheelee Park", city: "West Palm Beach", state: "FL", tags: [], last_verified_at: V }, "Select nights, Nov 27, 2026 to Dec 27, 2026"],
+];
+for (const [db, when] of DATED) {
+  const row = christmasEventPageRow(db, db.slug);
+  ok(row.christmas_research_id && row.season_undated === false, `${db.slug}: still merged with its research row, no longer undated`);
+  ok(row.start_date === db.start_date && row.end_date === db.end_date && row.when_label === when, `${db.slug}: the page shows the verified dates (${row.when_label})`);
+  const ld = row.season_undated || !row.start_date ? null : eventJsonLd(row, {});
+  ok(ld && ld["@type"] === "Event" && ld.name === db.event_name && String(ld.startDate).startsWith(db.start_date) && (String(ld.endDate).startsWith(db.end_date) || (/^00:00/.test(String(db.end_time || "")) && ld.endDate === eventJsonLdDates(row).endDate))
+    && ld.location?.name === db.venue && ld.location.address.addressLocality === db.city && (!db.address || ld.location.address.streetAddress === db.address)
+    && ld.eventStatus === "https://schema.org/EventScheduled", `${db.slug}: Event JSON-LD carries name, the shown dates and the shown location`);
+}
+// ZOOLights: the page's Cost line says "Price not announced" (research price),
+// so the offer keeps its ticket link and states no price.
+{
+  const zoo = christmasEventPageRow(DATED[2][0], DATED[2][0].slug);
+  const ld = eventJsonLd(zoo, {});
+  ok(zoo.christmas_price_line === "Price not announced" && ld.offers && ld.offers.url === DATED[2][0].official_ticket_url && !("price" in ld.offers),
+    "a Christmas offer whose price the page does not show carries the ticket link but no price");
+  // Control: a plain (non Christmas) row keeps its price in the offer.
+  const plain = eventJsonLd({ event_id: "plain-x", slug: "plain-x", event_name: "Plain", event_status: "scheduled", start_date: "2026-12-12", city: "Tampa", state: "FL", price_min: 25, official_ticket_url: "https://example.org/tix" }, {});
+  ok(plain.offers && plain.offers.price === "25", "control: a non Christmas row keeps its price floor");
+}
+// Controls: no newer verification, or no displayable status, keeps the research rule.
+{
+  const [db] = DATED[0];
+  const stale = christmasEventPageRow({ ...db, last_verified_at: "2026-10-01T00:00:00Z" }, db.slug);
+  ok(stale.season_undated === true && stale.start_date === null, "control: a row verified before the research read stays undated (no third party date)");
+  const unverified = christmasEventPageRow({ ...db, last_verified_at: null }, db.slug);
+  ok(unverified.season_undated === true && unverified.start_date === null, "control: a row with no verification stays undated");
+  const research = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => r.event_id === CHRISTMAS_DB_RESEARCH_IDS[db.event_id] || r.event_id === db.event_id);
+  ok(research && research.season_undated && christmasDbDatedSinceResearch(db, research) && !christmasDbDatedSinceResearch({ ...db, event_status: "unannounced" }, research)
+    && !christmasDbDatedSinceResearch({ ...db, start_date: null }, research), "control: only a dated, displayable, freshly verified row overrides the undated research");
+  const merged = mergeChristmasResearch([db]).filter((r) => r.event_id === db.event_id || r.christmas_research_id === research.event_id);
+  ok(merged.length === 1, "the verified row still merges into ONE listing with its research twin");
+}
+// A research-only listing whose 2026 dates are not announced shows no date and gets no Event JSON-LD (Google needs a startDate).
+for (const slug of ["apopka-tree-lighting-2026", "bok-tower-holidays-2026", "utc-rink-2026", "light-up-sistrunk-2026"]) {
+  const row = christmasEventPageRow(null, slug);
+  ok(row && row.season_undated === true && row.start_date === null, `${slug}: undated research listing (skipped: no startDate to publish)`);
+}
+ok(/const ld = e\.season_undated \|\| !e\.start_date \? null : eventJsonLd\(e/.test(page), "the page still emits Event JSON-LD only with a real start date");
+
+// 3. OPEN ENDED RUNS GET NO endDate ─────────────────────────────────────────
+for (const slug of ["blue-acres-christmas-tree-farm-2026", "santas-christmas-tree-forest-eustis-2026", "lickety-split-holiday-desserts-2026", "pensacola-downtown-first-city-lights-2026"]) {
+  const row = christmasEventPageRow(null, slug);
+  const ld = row && eventJsonLd(row, {});
+  ok(row && row.closing_unannounced === true && !row.end_date && /closing date not announced/.test(row.when_label), `${slug}: the page says the closing date is not announced`);
+  ok(ld && String(ld.startDate).startsWith(row.start_date) && !("endDate" in JSON.parse(JSON.stringify(ld))), `${slug}: Event JSON-LD keeps startDate and omits endDate (never the start day)`);
+}
+{
+  const blue = eventJsonLd(christmasEventPageRow(null, "blue-acres-christmas-tree-farm-2026"), {});
+  ok(blue.startDate === "2026-11-20T09:00:00-05:00", "the shown opening time stays on startDate only");
+  // An open run note on a plain wf_events row counts too.
+  const run = eventJsonLd({ event_id: "run-x", slug: "run-x", event_name: "Run", event_status: "scheduled", start_date: "2026-11-01", city: "Tampa", state: "FL", schedule_note: "Opens Nov 1; closing date not published." }, {});
+  ok(run.startDate === "2026-11-01" && !("endDate" in JSON.parse(JSON.stringify(run))), "an open run note omits endDate");
+  // Controls: a one day event with no end_date still ends that day; a dated range keeps its end.
+  const oneDay = eventJsonLd({ event_id: "one-x", slug: "one-x", event_name: "Parade", event_status: "scheduled", start_date: "2026-12-12", start_time: "18:00:00", end_time: "20:00:00", timezone: "America/New_York", city: "Naples", state: "FL" }, {});
+  ok(oneDay.endDate === "2026-12-12T20:00:00-05:00", "control: a one day event with no end_date ends that day");
+  ok(eventJsonLdDates({ start_date: "2026-12-01", end_date: "2026-12-05" }, { openEnd: true }).endDate === "2026-12-05", "control: openEnd never drops a known end date");
+  const ny = { timezone: "America/New_York" };
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-11-07", end_date: "2027-01-02", start_time: "17:00", end_time: "00:00" }).endDate === "2027-01-03T00:00:00-05:00", "a 00:00 close ends at midnight after the last day, not the start of it");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "20:00", end_time: "02:00" }).endDate === "2026-12-13T02:00:00-05:00", "a one night event past midnight ends the next morning");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", start_time: "17:00", end_time: "21:00" }).endDate === "2026-12-12T21:00:00-05:00", "control: an evening event ends the same day");
+  ok(eventJsonLdDates({ ...ny, start_date: "2026-12-12", end_date: "2026-12-14", start_time: "17:00", end_time: "21:00" }).endDate === "2026-12-14T21:00:00-05:00", "control: a multi day run ends on its last day");
+}
+
+// 4. NO EMPTY PHOTO BOX ─────────────────────────────────────────────────────
+ok(isUnservablePhotoSrc("/api/photo?ref=places%2Fwfadd_snowcat_ridge_dade_city%2Fphotos%2Fwfplacediscovery&w=800"), "a proxy URL naming no Google place is unservable (Snowcat Ridge hero)");
+ok(!isUnservablePhotoSrc("/api/photo?place=ChIJS2qQ6sw1w4gRUJfWmSdAvXE&w=640") && !isUnservablePhotoSrc("/api/photo?ref=places%2FChIJDahUeGJ654gRTbXyn3JDd0U%2Fphotos%2Fx&w=800")
+  && !isUnservablePhotoSrc("/events/owned.jpg") && !isUnservablePhotoSrc(""), "control: a Google place photo, an owned file and no src are not called unservable");
+ok(/\.then\(withServableHero\)/.test(page) && /isUnservablePhotoSrc\(row\.hero_image\) \? \{ \.\.\.row, hero_image: null \}/.test(page)
+  && /\.filter\(\(photo\) => photo && !isUnservablePhotoSrc\(photo\.src\)\)/.test(page), "the event page drops unservable hero and rail srcs before the hero ladder");
+ok(/isSnowcatTicketPage\(\{ event_id: e\.event_id, slug: params\.slug \}\) && !\/\^ChIJ\/\.test\(String\(e\.place_id \|\| ""\)\) \? \{ \.\.\.e, place_id: SNOWCAT_PLACE_ID \}/.test(page), "Snowcat Ridge's venue rung asks for the park's own Google place photo");
+
+const Iconic = (await loadComponent(path.join(ROOT, "app/components/IconicPlaceCard.js"), ROOT)).default;
+const EventStayCards = (await loadComponent(path.join(ROOT, "app/components/EventStayCards.js"), ROOT)).default;
+const hotel = (id, name) => ({ id, name, rating: 4.4, reviews: 300, types: ["hotel", "lodging"], city: "Sarasota", lat: 27.37, lng: -82.31, detailHref: `/p/${id}`, blurb: "A practical stay near the venue.", mapsOnly: false });
+const noPhoto = hotel("wfh-ker-downey-africa-27374", "Ker & Downey Africa");
+{
+  const fallback = renderToStaticMarkup(React.createElement(Iconic, { place: noPhoto, rank: 2, href: noPhoto.detailHref }));
+  ok(fallback.includes("wf-place-photo-unavailable") && fallback.includes(">Photo unavailable<"), "control: by default a photo-less card keeps the labelled fallback");
+  const hidden = renderToStaticMarkup(React.createElement(Iconic, { place: noPhoto, rank: 2, href: noPhoto.detailHref, hideMissingPhoto: true }));
+  ok(!hidden.includes("wf-place-card-media") && !hidden.includes("Photo unavailable") && hidden.includes("is-no-media"), "hideMissingPhoto: no image box at all");
+  ok(/class="wf-place-card-listno" aria-label="Rank 2">2</.test(hidden) && hidden.includes("Ker &amp; Downey Africa"), "hideMissingPhoto: the rank number and the card text stay");
+  const withPhoto = renderToStaticMarkup(React.createElement(Iconic, { place: { ...noPhoto, id: "ChIJP-PvIANHw4gRdApbE3-oiWE", photo_url: "/events/owned-hotel.jpg" }, rank: 1, href: "/p/x", hideMissingPhoto: true }));
+  ok(withPhoto.includes("wf-place-card-media") && !withPhoto.includes("is-no-media") && !withPhoto.includes("wf-place-card-listno"), "control: a card with a photo keeps its image box");
+  const stays = renderToStaticMarkup(React.createElement(EventStayCards, { places: [noPhoto, hotel("wfh-wingate-hotel-27430", "Wingate Hotel")] }));
+  ok((stays.match(/data-iconic-place-card/g) || []).length === 2 && !stays.includes("Photo unavailable") && !stays.includes("wf-place-photo-unavailable"), "event and guide stays (EventStayCards) render no Photo unavailable box");
+}
+const css = read("app/components/css.js");
+ok(/\.wf-place-card\.is-no-media \.wf-place-card-layout\{grid-template-columns:minmax\(0,1fr\)\}/.test(css) && /\.wf-place-card-listno\{/.test(css), "the canonical stylesheet gives a no-media card the full width");
+
+{
+  // A stale October watchlist read never hides a row the sweep verified since.
+  const row = (v) => ({ event_id: "deland-christmas-parade-2026", slug: "deland-christmas-parade-2026", start_date: "2026-12-05", event_status: "scheduled", last_verified_at: v });
+  ok(!mergeChristmasResearch([row("2026-12-04T10:00:00+00")])[0].christmas_excluded, "a scheduled row verified after the watchlist read is listed");
+  ok(mergeChristmasResearch([row("2026-10-01T10:00:00+00")])[0].christmas_excluded === true, "control: an older verification keeps the watchlist label");
+  ok(mergeChristmasResearch([{ ...row("2026-12-04T10:00:00+00"), event_status: "postponed" }])[0].christmas_excluded === true, "control: a postponed row stays on the watchlist");
+}
+console.log(`test-seo-event-page-fixes: OK — ${checks} assertions`);
