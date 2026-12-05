@@ -68,7 +68,6 @@ import { railDotWindow, railDotIsEdge } from "../../lib/railDots.js";
 import { railPosition } from "../../lib/railPosition.js";
 import { KB_CLICK, WayfindScoreBadge } from "./kit";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
-import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
@@ -463,8 +462,9 @@ export default function RailCard({
   separateActions = false,
   savedStopNote = null,
   titleAction = null,
-  // Paid rail buttons only. Visible commission line, inside the card, and a
-  // commerce click when `cta.commerce` names the surface, rail and offer.
+  // Kept so existing callers stay valid. Owner rule 2026-12-05: cards carry no
+  // commission sentence any more (the site footer and /privacy disclose), so
+  // this flag no longer draws anything on the card.
   disclose = false,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
@@ -807,9 +807,8 @@ export default function RailCard({
             >{spooky ? <span className="wf-spooky-ghost" aria-hidden="true">{"\u{1F47B}"}</span> : null}{cta.label}</a>
           ) : (ReserveSlot ? <ReserveSlot place={place} surface="rail_card" lane={reserveEntry.lane} />
             : place?.id && !actionItem && !visitFacts && variant !== "guide" && !external
-              ? <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} onOpen={onOpen} surface="rail_card" rank={rank} disclosed={disclose || cta?.disclose} />
+              ? <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} onOpen={onOpen} surface="rail_card" rank={rank} />
               : null))}
-          {(disclose || (cta && cta.disclose)) ? <p className="wf-rail-earn">{RAIL_CARD_COMMISSION_LINE}</p> : null}
 
           {/* Every card exposes the same four controls. Non-place cards use
               contentCardActions; place cards keep the ranking-aware store. */}
