@@ -38,7 +38,8 @@ import { enrichChristmasEvent } from "../lib/christmasPool.js";
 import { isTrusted } from "../lib/curatedEvents.js";
 import { unavailableNote } from "../lib/eventAlternatives.js";
 
-import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
+import { buildEventFaq, faqJsonLd } from "../lib/eventFaq.js";
+import { eventDatesLabel, occurrenceDatesFor } from "../lib/eventOccurrences.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
@@ -439,6 +440,46 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
     && /extra nights.*check the organizer.s ticket calendar/.test(farm.insider_tip)
     && /\$9\.50 on Thursdays and Sundays/.test(fares) && /\$12 on Fridays and Saturdays/.test(fares)
     && /under (?:4|four).{0,15}free/i.test(fares), "Dover: weekday-specific adult rates and the under-four exception stay visible");
+}
+{
+  const slug = "wellen-wonderland-2026";
+  const friday = "2026-12-04", saturday = "2026-12-05", sunday = "2026-12-06";
+  // The existing database row has a correct date envelope but no hours or address.
+  // Its old research overlay sent Saturday visitors to the Sunday date filter.
+  const db = { event_id: slug, slug, event_name: "Wellen Wonderland", venue: "Downtown Wellen Park",
+    city: "Venice", state: "FL", address: null, category: "holiday", subcategory: "festival",
+    event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+    start_date: friday, end_date: saturday, start_time: null, end_time: null, is_free: null };
+  const listings = christmasBrowseListings([db], saturday);
+  const dated = date => christmasBrowsePage(listings, parseChristmasBrowseQuery({ date, q: "Wellen Wonderland" }), saturday)
+    .cards.filter(card => card.id === slug);
+  const [card] = dated(saturday);
+  ok(dated(friday).length === 1 && dated(saturday).length === 1 && !dated(sunday).length
+    && card?.detailHref === "/florida-events/" + slug, "Wellen: one canonical festival card on each of its two dates, none on Sunday");
+  const detail = christmasEventPageRow(db, slug);
+  const schema = eventJsonLd(detail);
+  ok(schema?.startDate?.startsWith(friday) && schema?.endDate?.startsWith(saturday)
+    && detail.official_event_url === "https://wellenpark.com/wellen-wonderland/", "Wellen: the existing detail and its organizer describe a December 4–5 festival");
+  const schedule = detail.schedule_note || "";
+  const cardSchedule = card?.schedule?.title || "";
+  ok([schedule, cardSchedule].every(copy => /Sat(?:urday)?.{0,14}(?:Dec(?:ember)?\.?\s*)?5/i.test(copy)
+    && /glow bike ride/i.test(copy) && /dueling pianos/i.test(copy) && /Santa/i.test(copy)),
+    "Wellen: the dated visitor card and detail both place the ride, pianos and Santa on Saturday");
+  const address = "19745 Wellen Park Blvd, Venice, FL 34293";
+  const urls = (detail.parking_links || []).map(link => link.url);
+  ok(addressLine(detail) === address && /Glow Bike Ride check-in opens at 6 p\.m/i.test(schedule)
+    && /Santa photos.{0,15}6:15 to 8 p\.m/i.test(schedule) && /Dueling Pianos.{0,15}6 to 9 p\.m/i.test(schedule)
+    && /paid registration and a helmet/i.test(detail.insider_tip) && /every rider/i.test(detail.insider_tip)
+    && urls.includes("https://wellenpark.com/events/glow-bike-ride/") && urls.includes("https://wellenpark.com/events/dueling-pianos-2/"),
+    "Wellen: the detail gives the downtown street address, three Saturday times and the registration and helmet rules");
+  ok(/Sunday, December 6.*separate Fresh Harvest Farmers Market.*9 a\.m\. to 1 p\.m\. Eastern/i.test(detail.pairing)
+    && urls.includes("https://wellenpark.com/farmers-market/") && occurrenceDatesFor(detail)?.join(",") === [friday, saturday].join(","),
+    "Wellen: Sunday’s separate morning market and official link do not extend Wonderland’s two occurrences");
+  const when = eventDatesLabel(detail, detail.when_label);
+  const faq = buildEventFaq({ name: detail.event_name, multiDay: true, when, where: [detail.venue, addressLine(detail)].join(", ") });
+  const answers = faqJsonLd(faq)?.mainEntity.map(question => question.acceptedAnswer.text) || [];
+  ok(answers.includes(faq[0].a) && /Dec(?:ember)? 4/.test(faq[0].a) && /Dec(?:ember)? 5/.test(faq[0].a)
+    && !/Dec(?:ember)? 6/.test(faq[0].a) && answers.some(answer => answer.includes(address)), "Wellen: the visible and structured dates FAQ ends Saturday");
 }
 {
   const slug = "debary-winter-walk-of-lights-2026";
