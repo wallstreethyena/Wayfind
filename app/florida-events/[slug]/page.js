@@ -1,3 +1,4 @@
+import { compareLinksForEventSeries } from "../../../lib/comparePages.js";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCovers.js";
 import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
@@ -688,6 +689,10 @@ export default async function CuratedEventPage({ params }) {
       {["childrens-gasparilla-2027", "gasparilla-pirate-fest-2027"].includes(e.slug) && <p>
         <a style={S.link} href="/guides/tampa-gasparilla-parades-2027">Compare the Gasparilla parade routes, viewing spots and return trips</a>
       </p>}
+      {/* Head-to-head pages that cover this event's series (lib/comparePages.js). */}
+      {compareLinksForEventSeries(e.event_series_id).map((c) => <p key={c.href} data-event-compare-link="">
+        <a style={S.link} href={c.href}>Compare: {c.label}</a>
+      </p>)}
       {e.slug === STRAWBERRY_FESTIVAL_ARTICLE.slug ? <EventFieldArticle article={STRAWBERRY_FESTIVAL_ARTICLE} /> : null}
       {/* A Fall card that names a creator must pay that promise off before the
           map and nearby recommendations. The map can be more than a viewport

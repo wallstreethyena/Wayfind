@@ -1160,6 +1160,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-compare-pages.mjs": {
+  "protects": "The /compare head-to-head pages (lib/comparePages.js): both sides carry a ticket button through /api/commerce/go with a resolvable offer, any second seller sits inside the yellow button box, copy carries no prices or opening hours, photos are licensed and credited, URLs carry no year, FAQ markup matches the visible FAQ, holiday rows show only the current edition and a sold-out event never gets a buy button, and the pages are in the sitemap and linked from their event pages.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-04: these pages target buyers searching Disney vs Universal and Busch Gardens vs SeaWorld. A dead offer id loses the click, a raw partner URL loses attribution, a stale price or date misleads a buyer, and a missing sitemap row keeps the pages out of search."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/check-partner-offer-holds.mjs": {
   "protects": "A partner ticket button leads somewhere a ticket can be bought, for the place the visitor is looking at: an offer on the hold list (lib/partnerOfferHolds.js) paints no button on the place pick, the venue map or the metro rail and is refused by the redirect, and a name-only pick match is refused when the place's coordinates are outside the pick's own region.",
   "blastRadius": {
