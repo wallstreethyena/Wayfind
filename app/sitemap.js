@@ -140,10 +140,14 @@ export default async function sitemap() {
   })];
   // Seasonal movie pages (/movies/<id>), one per live registry movie, each with Movie JSON-LD.
   const movies = movieSitemapRows(SITE_URL, siteTodayStr());
-  // 2026-12-05 (Search Console): the Christmas hub and its topic and region
-  // pages list only upcoming events, recomputed from today's date, so in
-  // season they change every day; Google last crawled the hub on Nov 19.
-  // Out of season they carry no date (nothing on them changes daily).
+  // 2026-12-05 (Search Console): Google last crawled the Christmas hub on
+  // Nov 19. The hub lists every upcoming Florida Christmas listing, recomputed
+  // from today's date, and the research data has at least one listing ending
+  // on every day from Dec 5 to Jan 6 (84 on Dec 5, 74 on Dec 12, 1 on the
+  // quietest days), so in season its list really changes every day. The topic
+  // and region pages are narrower (a Nutcracker or train page can go days
+  // unchanged), so they carry no date rather than a daily one Google would
+  // learn to distrust. Out of season the hub carries none either.
   const christmasDay = siteTodayStr();
   const christmasLive = christmasDay <= CHRISTMAS_SEASON_END;
   const christmasLastModified = christmasLive ? { lastModified: new Date(`${christmasDay}T12:00:00Z`) } : {};
@@ -160,7 +164,7 @@ export default async function sitemap() {
   let valentines = [];
   try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id) })); } catch { valentines = []; }
   // Christmas overview pages (owner, 2026-11-25): parades, light shows, zoo lights, Nutcracker.
-  const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug), ...christmasLastModified }));
+  const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
   // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.

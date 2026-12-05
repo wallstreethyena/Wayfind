@@ -150,7 +150,12 @@ console.log(`check-sitemap: OK — ${pass} assertions (factual lastmod; durable 
   const xmasOld = xmas.filter((r) => !(r.lastModified instanceof Date) || r.lastModified.toISOString().slice(0, 10) < EVENT_PAGE_TEMPLATE_UPDATED);
   ok(xmas.length >= 100 && xmasOld.length === 0, `every Christmas research event page carries a date no older than the shared page (${xmas.length} rows, ${xmasOld.length} older)`);
   const smNoComments = sm.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  ok(/slug === "christmas-in-florida" \? christmasLastModified/.test(smNoComments) && /christmasTopicPath\(slug\), \.\.\.christmasLastModified/.test(smNoComments) && /christmasDay <= CHRISTMAS_SEASON_END/.test(smNoComments), "in season the Christmas hub and its topic and region pages carry today's date (their lists are recomputed daily), out of season none (static)");
+  ok(/slug === "christmas-in-florida" \? christmasLastModified/.test(smNoComments) && /christmasDay <= CHRISTMAS_SEASON_END/.test(smNoComments), "in season the Christmas hub carries today's date (its list loses an ended listing every day of the season), out of season none (static)");
+  ok(!/christmasTopicPath\(slug\)[^)]*christmasLastModified/.test(smNoComments), "the narrower Christmas topic and region pages carry no daily date they would not earn (static)");
+  const ends = new Set(xmas.length ? (await import("../lib/christmasResearch.js")).CHRISTMAS_RESEARCH_ROWS.map((r) => r.end_date || r.start_date).filter(Boolean) : []);
+  const quiet = [];
+  for (let d = new Date("2026-12-05T12:00:00Z"); d <= new Date("2027-01-06T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1)) if (!ends.has(d.toISOString().slice(0, 10))) quiet.push(d.toISOString().slice(0, 10));
+  ok(quiet.length === 0, `the hub's daily date is earned: a listing ends on every day of the 2026 season (days with none: ${quiet.join(", ") || "none"})`);
   ok(floridaEventSitemapRows(null).length === 0, "a null read yields zero event rows, not a throw");
   console.log("check-sitemap: florida-events sitemap layer OK");
 }
