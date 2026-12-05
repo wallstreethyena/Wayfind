@@ -56,7 +56,8 @@ import GuideDealCards from "./GuideDealCards";
 import ShareButton from "../../components/ShareButton";
 import { guideDealIds, guideDealCommerce } from "../../../lib/guideDeals";
 import { guideCommerceChrome } from "../../../lib/guideEditorialMode";
-import GuideEmailCapture from "./GuideEmailCapture";
+import NewsletterSignup from "../../components/NewsletterSignup";
+import { regionForCity } from "../../../lib/newsletter";
 import ChristmasSeasonLinks from "../../components/ChristmasSeasonLinks";
 import GuidePickDecision from "./GuidePickDecision";
 import { inlineBookConfig } from "../../../lib/guideInlineBook";
@@ -1410,7 +1411,11 @@ export default async function GuidePage({ params }) {
           meta={{ slug: params.slug, region: g.region || null, placement: "article_end" }}
         />
       </section>
-      <GuideEmailCapture slug={params.slug} region={g.region || "Orlando"} />
+      {/* The weekly email (owner 2026-12-04): one list for the whole site.
+          The old guide-only capture fed a separate table nobody mailed weekly
+          (1 signup since August). The area preselects when the guide's
+          region maps to one; statewide guides let the reader pick. */}
+      <NewsletterSignup source="guide" region={regionForCity(String(g.region || "").trim().toLowerCase().replace(/\s+/g, "-"))} back={`/guides/${params.slug}`} style={{ padding: 0, margin: "26px 0 0", maxWidth: "none" }} />
       </article>
       </div>
     </EditorialStandard>

@@ -1,0 +1,306 @@
+/* NewsletterSignup — the premium weekly email card (owner 2026-12-04: "as long
+   as you were adding that in a really nice design way, where it's not looking
+   really ugly"). Pure CSS: the component stays a server component with zero
+   client JavaScript. Three looks share one layout:
+     wayfind    the site's night look, orange accent (home, events, cities, guides)
+     christmas  the Christmas card skin: red line art card, rose border, gold button
+     nye        New Year's navy and gold
+   The card lays out by its own width (container query), so it reads right in
+   a phone column, an event page column and a two column holiday grid. */
+
+.wrap {
+  margin: 28px auto;
+  max-width: 720px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+
+.card {
+  --nl-bg: #0d1420;
+  --nl-glow: rgba(249, 115, 22, 0.22);
+  --nl-line: #2a3646;
+  --nl-title: #f8fafc;
+  --nl-body: #c3cdd8;
+  --nl-muted: #8a97a6;
+  --nl-accent: #fb923c;
+  --nl-field: #0a0f18;
+  --nl-field-line: #33414f;
+  --nl-field-text: #e7edf4;
+  --nl-btn: linear-gradient(180deg, #fb923c, #f97316);
+  --nl-btn-text: #10151c;
+  --nl-btn-line: #f97316;
+  --nl-check: #fb923c;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--nl-line);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--nl-glow), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)),
+    var(--nl-bg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  padding: 22px 18px 18px;
+  color: var(--nl-body);
+  font-family: var(--wf-sans, inherit);
+}
+
+.christmas {
+  --nl-bg: #5a0712;
+  --nl-glow: rgba(255, 214, 150, 0.16);
+  --nl-line: rgba(232, 180, 138, 0.9);
+  --nl-title: #fff6f0;
+  --nl-body: #f7dccb;
+  --nl-muted: #e9c3b0;
+  --nl-accent: #ffd99a;
+  --nl-field: rgba(40, 2, 8, 0.55);
+  --nl-field-line: rgba(232, 180, 138, 0.75);
+  --nl-field-text: #fff6f0;
+  --nl-btn: linear-gradient(180deg, #ffe9b8, #f5c451);
+  --nl-btn-text: #4a0610;
+  --nl-btn-line: #e8b48a;
+  --nl-check: #ffd99a;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--nl-glow), transparent 60%),
+    #5a0712 url(/christmas/card-bg-640.webp?v=3) right top / auto 100% no-repeat;
+  box-shadow: 0 10px 26px rgba(40, 2, 8, 0.55), 0 0 14px rgba(192, 16, 42, 0.28);
+}
+@media (min-resolution: 1.5dppx) {
+  .christmas {
+    background:
+      radial-gradient(120% 90% at 100% 0%, var(--nl-glow), transparent 60%),
+      #5a0712 url(/christmas/card-bg-1100.webp?v=3) right top / auto 100% no-repeat;
+  }
+}
+
+.nye {
+  --nl-bg: #0f1740;
+  --nl-glow: rgba(240, 202, 131, 0.18);
+  --nl-line: rgba(223, 186, 116, 0.6);
+  --nl-title: #fff6e8;
+  --nl-body: #e4e1f2;
+  --nl-muted: #cecce3;
+  --nl-accent: #f0ca83;
+  --nl-field: #0a1030;
+  --nl-field-line: rgba(223, 186, 116, 0.55);
+  --nl-field-text: #fff6e8;
+  --nl-btn: linear-gradient(180deg, #ffe7b3, #f0ca83);
+  --nl-btn-text: #221716;
+  --nl-btn-line: #f0ca83;
+  --nl-check: #f0ca83;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--nl-btn);
+  color: var(--nl-btn-text);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.kicker {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--nl-accent);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--nl-title);
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--nl-body);
+}
+
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--nl-title);
+}
+
+.check {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--nl-check);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: start;
+}
+
+.field {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--nl-field-line);
+  background: var(--nl-field);
+  color: var(--nl-field-text);
+  font: inherit;
+  font-size: 16px; /* 16px keeps iOS Safari from zooming on focus */
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.field::placeholder {
+  color: var(--nl-muted);
+  opacity: 1;
+}
+.field:focus-visible,
+.select:focus-visible,
+.btn:focus-visible,
+.preview:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: 2px;
+}
+
+.selectWrap {
+  position: relative;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.select {
+  width: 100%;
+  padding-right: 40px;
+  cursor: pointer;
+}
+.select option {
+  color: #111;
+  background: #fff;
+}
+.chev {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--nl-muted);
+}
+
+.btn {
+  flex: 1 1 100%;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--nl-btn-line);
+  background: var(--nl-btn);
+  color: var(--nl-btn-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.btn:hover {
+  filter: brightness(1.05);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+
+.fine {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--nl-muted);
+}
+.fine a {
+  color: var(--nl-body);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--nl-accent);
+  text-decoration: none;
+}
+.preview:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* A wider card (desktop, tablet, the two column holiday grid): words on the
+   left, the form beside them. */
+@container (min-width: 600px) {
+  .card {
+    padding: 26px 26px 22px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+  }
+  .title {
+    font-size: 27px;
+  }
+  /* The Christmas line art sits at the card's full height on a phone; on a
+     wide card that left a hard edge mid card, so it covers the card here. */
+  .christmas {
+    background:
+      radial-gradient(120% 90% at 100% 0%, var(--nl-glow), transparent 60%),
+      #5a0712 url(/christmas/card-bg-1100.webp?v=3) center / cover no-repeat;
+  }
+}
