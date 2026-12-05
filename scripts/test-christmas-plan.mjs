@@ -98,6 +98,47 @@ ok(!/create policy/i.test(sql) && !/grant[^;]*to (anon|authenticated|public)/i.t
 ok(!/drop table|alter table public\.wf_(?!christmas)/i.test(sql), "touches nothing else");
 const raw = readFileSync(new URL(file, dir), "utf8");
 ok(/Rollback/.test(raw) && /drop table public\.wf_christmas_plan_votes/.test(raw) && /Ordering/.test(raw), "rollback and ordering documented");
+// Render a shared plan through its regular browse read. Its cards can carry
+// either a dated browse label/value pair or a plain schedule string.
+{
+  const { JSDOM } = await import("jsdom");
+  const { act, createElement } = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { fileURLToPath } = await import("node:url");
+  const { loadComponent } = await import("./lib/jsxLoad.mjs");
+  const repo = fileURLToPath(new URL("../", import.meta.url));
+  const { default: Plan } = await loadComponent(repo + "app/components/ChristmasPlan.js", repo, {
+    sourceOverrides: new Map([[repo + "lib/contentCardActions.js",
+      "export const useSavedContentIds = () => ({ hydrated: true, ids: [] }); export const removeSavedContent = () => {};"]]),
+  });
+  const cards = [
+    { id: "madeira", city: "Madeira Beach", when: { label: "Dec 12", value: "Sat 6:30pm", tone: "soon" } },
+    { id: "market", city: "Madeira Beach", when: "Friday, 5 to 9 p.m." },
+  ];
+  const dom = new JSDOM("<main></main>", { url: "https://example.test/christmas-in-florida?plan=madeira,market" });
+  const originalFetch = globalThis.fetch;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.fetch = async url => {
+    assert.equal(url, "/api/christmas/browse?ids=madeira%2Cmarket");
+    return Response.json({ cards });
+  };
+  const root = createRoot(document.querySelector("main"));
+  try {
+    await act(async () => root.render(createElement(Plan)));
+    const metadata = [...document.querySelectorAll(".xp-item .xp-meta")].map(el => el.textContent);
+    ok(metadata.length === 2 && /Dec 12/.test(metadata[0]) && /6:30pm/i.test(metadata[0]), "shared plan renders its structured date and clock");
+    ok(metadata[1].includes("Friday, 5 to 9 p.m.") && !document.body.textContent.includes("[object Object]"), "plain plan schedule remains readable alongside a structured date");
+  } finally {
+    await act(async () => root.unmount());
+    globalThis.fetch = originalFetch;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+    delete globalThis.document;
+    delete globalThis.window;
+    dom.window.close();
+  }
+}
 console.log("test-christmas-plan: OK (" + n + " assertions)");
 
 {

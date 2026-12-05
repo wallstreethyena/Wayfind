@@ -4,10 +4,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import nextConfig from "../next.config.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
-import { christmasBrowseListings } from "../lib/christmasBrowse.js";
+import { christmasBrowseListings, filterChristmasBrowse, parseChristmasBrowseQuery } from "../lib/christmasBrowse.js";
 import { browseTicketFields } from "../lib/christmasTickets.js";
 import { christmasTopicCards, christmasTopicRows, christmasTopicMap } from "../lib/christmasTopicPages.js";
-import { retiredChristmasEventTarget, christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { retiredChristmasEventTarget, christmasAwareEventBySlug, christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { handleCalendarRequest } from "../lib/eventCalendarRoute.js";
+import { handleReminderRequest } from "../lib/eventReminderRoute.js";
+import { christmasPlanItems } from "../lib/christmasPlan.js";
+import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
 import { eventCostSummary } from "../lib/eventVisitFacts.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
@@ -72,6 +76,91 @@ function renderDirections(detail) {
     ok(matching.length === 1 && card?.detailHref === "/florida-events/" + id, topic + " has exactly one Alafia listing linked to its existing detail");
     const doc = new JSDOM(renderToStaticMarkup(ChristmasBrowseCard({ card, today: date }))).window.document;
     ok(doc.querySelector(".xm-price")?.textContent === "Free", topic + " renders Free as the parade admission");
+  }
+}
+
+// The database edition and the research edition describe one December parade.
+// Keep old personal links working while presenting one public waterfront event.
+{
+  const canonical = "madeira-beach-festival-of-lights-holiday-boat-parade-2026";
+  const legacy = "madeira-beach-festival-of-lights-boat-parade-2026";
+  const href = "/florida-events/" + canonical;
+  const night = "2026-12-12";
+  const db = {
+    event_id: canonical, slug: canonical, event_name: "Madeira Beach Festival of Lights Holiday Boat Parade (60th Annual)",
+    start_date: night, end_date: night, start_time: "18:15:00", end_time: "21:00:00",
+    event_status: "scheduled", category: "holiday", subcategory: "boat-parade", city: "Madeira Beach", state: "FL",
+    source_tier: 2, verification_confidence: "high", venue: "ROC Park", address: "200 Rex Place, Madeira Beach, FL 33708",
+    lat: 27.8048319, lng: -82.8000833, is_free: null,
+  };
+  const date = "2026-12-05";
+  const detail = christmasEventPageRow(db, canonical);
+  const schema = eventJsonLd(detail);
+  ok(detail.slug === canonical && schema?.url.endsWith(href) && schema.offers?.price === "0", "the existing DB page has free parade admission");
+  ok(schema.startDate === night + "T18:30:00-05:00" && schema.endDate === night + "T21:00:00-05:00",
+    "the city lists the public parade from 6:30 to 9 Eastern");
+  ok(retiredChristmasEventTarget(legacy) === canonical && !christmasEventPageRow(null, legacy),
+    "the former research detail follows the existing permanent-redirect path");
+  const timing = [detail.schedule_note, detail.insider_tip, detail.card_hook, detail.why_go].join(" ");
+  ok(/skipper|captain|boater/i.test(timing) && /6:15/.test(timing) && /6:30/.test(timing)
+    && /8:30/.test(timing) && /John[’']s Pass/i.test(timing), "the skipper window and approximate John’s Pass arrival stay distinct from the public start");
+  ok(/Rex Place/i.test(detail.parking_tip) && /limited/i.test(detail.parking_tip) && /City Hall/i.test(detail.parking_tip)
+    && /Archibald/i.test(detail.parking_tip) && /John[’']s Pass/i.test(detail.parking_tip) && /paid|pay.to.park|charge/i.test(detail.parking_tip),
+    "the canonical page has the city’s parking options, with the two paid areas distinguished");
+  const gallery = christmasStaticPhotos(detail.event_id);
+  for (const filename of ["xm_29efca8868d88ab4.jpg", "ev_3913cff5cfc10052.jpg"]) {
+    const photo = gallery.find(p => p.src.endsWith("/" + filename));
+    ok(photo && /Richard Mc Neil.*CC BY 3\.0/.test(photo.credit) && photo.creditHref?.startsWith("https://commons.wikimedia.org/wiki/File:"),
+      filename + " keeps its original attribution on the canonical edition");
+  }
+  const browse = christmasBrowseListings([db], date);
+  for (const topic of ["parades", "boat-parades"]) {
+    const cards = christmasTopicCards(browse, topic, date).filter(card => card.id === canonical || card.id === legacy);
+    const [card] = christmasTopicRows(cards, date, new Map(), browseTicketFields);
+    ok(cards.length === 1 && card?.detailHref === href && card.ticketRow.price.text === "Free", topic + " shows one free canonical Madeira parade");
+  }
+  const market = browse.find(row => row.id === "madeira-beach-merry-beach-market-2026");
+  ok(market && market.detailHref !== href && !retiredChristmasEventTarget(market.id), "the Merry Beach Market keeps its separate edition and page");
+  for (const day of ["2026-12-11", "2026-12-12"]) {
+    const daily = filterChristmasBrowse(browse, parseChristmasBrowseQuery({ date: day }), date);
+    const card = daily.find(item => item.id === market?.id);
+    const schedule = card?.schedule?.title || "";
+    ok(/Friday, December 11, 5 to 9 p\.m\./i.test(schedule) && /Saturday, December 12, 2 to 8 p\.m\./i.test(schedule)
+      && !/boat parade.{0,30}6(?::00)?\s*p\.?m/i.test([schedule, card?.schedule_note, card?.hook, card?.take].join(" ")),
+      day + " keeps both market sessions and the 2 p.m. Saturday opening without advertising a six o’clock parade");
+  }
+  const oldHref = "/florida-events/" + legacy;
+  const oldCard = { id: legacy, kind: "event", detailHref: oldHref };
+  const [olderSave] = christmasPlanItems([oldCard], [legacy]);
+  ok(olderSave?.id === legacy && olderSave.detailHref === oldHref && retiredChristmasEventTarget(legacy) === canonical,
+    "an old-only browse snapshot still opens its saved item through the public redirect");
+  for (const saved of [legacy, canonical]) {
+    const [item] = christmasPlanItems(browse, [saved]);
+    ok(item?.id === saved && item.detailHref === href, "a saved " + saved + " still resolves under its own plan and vote key");
+  }
+  const { eventAlertState, pathMatchesKey } = await loadComponent(root + "lib/eventAlertsServer.js", root);
+  const lookup = slug => christmasAwareEventBySlug(slug, { fetchRow: async id => id === canonical ? db : null });
+  const options = { lookup, nowMs: Date.parse("2026-12-05T15:00:00Z"), siteUrl: "https://www.gowayfind.com" };
+  // Existing subscriptions and calendar imports identify this outing by their original UID.
+  const identities = [
+    [legacy, "47a98923f96c843b920e746becebe7a08bd46e45f4c32086db882cb42a8866dc", "9c5fb09b0ac13c06a5d9d693d1a01dccedf2f2d55db2edbda65a234cb8ac6512"],
+    [canonical, "75951a1dd1a8db84371466e1ae06168e551ecd894ed50b677df695d4ff251c54", "01adec4d32183d4e6e85c98ea5f79484f4f49522d23eb12b5f674c7b9d2534d5"],
+  ];
+  for (const [slug, reminderUid, calendarUid] of identities) {
+    const second = slug === legacy ? canonical : legacy;
+    const together = christmasPlanItems(browse, [slug, second]);
+    ok(together.length === 1 && together[0].id === slug && together[0].detailHref === href, "both saved editions resolve once under the first plan key");
+    const path = "/florida-events/" + slug;
+    const state = await eventAlertState("wfe:" + slug, path, { loadRow: lookup, photos: false });
+    ok(state.ok && state.path === path && pathMatchesKey("wfe:" + slug, path), "the existing alert key still resolves its own Madeira detail URL");
+    for (const [route, handler, uid] of [["reminder", handleReminderRequest, reminderUid], ["calendar", handleCalendarRequest, calendarUid]]) {
+      const url = new URL("/api/events/" + route, options.siteUrl);
+      url.search = new URLSearchParams({ slug, night, remind: "eve" });
+      const response = await handler(new Request(url), options);
+      const ics = (await response.text()).replace(/\r?\n[ \t]/g, "");
+      ok(response.status === 200 && ics.includes("UID:" + uid + "@gowayfind.com") && ics.includes(path)
+        && ics.includes("DTSTART;TZID=America/New_York:20261212T183000"), route + " keeps the existing " + slug + " UID, URL and corrected clock");
+    }
   }
 }
 

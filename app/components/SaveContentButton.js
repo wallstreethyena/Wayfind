@@ -12,8 +12,8 @@ function Heart({ filled }) {
   );
 }
 
-export default function SaveContentButton({ id, type, title, image, url }) {
-  const actions = useContentCardActions(id ? { id, type, title, image: image || null, url: url || null } : null);
+export default function SaveContentButton({ id, type, title, image, url, legacySaveId }) {
+  const actions = useContentCardActions(id ? { id, type, title, legacySaveId, image: image || null, url: url || null } : null);
   if (!id) return null;
   return (
     <button
