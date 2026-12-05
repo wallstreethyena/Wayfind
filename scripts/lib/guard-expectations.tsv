@@ -828,7 +828,7 @@ scripts/test-fetch-socket-retry.mjs	0	CALL	blocks-ci-and-deploy	1	-	35	0	0	b6cc4
 scripts/test-first-party-action-resolver.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	54	0	0	fe180867688e1fba182bfbd22f0ef2f09421fe15efc3163a03ccebc743850f59
 scripts/test-first-screen.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	a77fc1ecdee511ba7fc201916d370286ee029f6409975c30d3c324f247943648
 scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	6bb29c934f7ce5d96324eb0bd9e0f3af318105bd35be674a4f95ddbcc0571cb8
-scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	ad7d8cb4dce9d066b9ec15e8f0647bbe57e9a3d06fb5e07be345218a1225c1ca
+scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	66	0	0	9baa170649a3abcc28dd5b02b8beb74f68941c6bcd5e5e1a084a57775b3edc9a
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
 scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	67	0	0	c6bdcaa606503e16afdbf7dac9da18beef0fa400f868d4b9afc568ee505de748
