@@ -80,7 +80,13 @@ export default function NewYearsFilter({ types, type, onType, areas, area, onAre
           </div><p className="nye-menu-hint">{near ? "Plans closest to you first." : "Earliest start first. Tap Nearest first to use your location."}</p></div>
           {areas.length ? <div className="nye-menu-group"><label htmlFor={id + "-area"} className="nye-menu-label">Where</label><select id={id + "-area"} className="nye-menu-select" aria-label="Area" value={area || ""} onChange={(event) => onArea(event.target.value)}><option value="">All of Florida</option>{areas.map((region) => <option key={region.id} value={region.id}>{region.label}</option>)}</select></div> : null}
         </div>
-        <div className="nye-menu-foot">{onReset ? <button type="button" className="nye-menu-reset" onClick={onReset}>Reset</button> : null}<button type="button" className="nye-menu-done" onClick={() => setOpen(false)}>Show New Year&rsquo;s plans</button></div>
+        <div className="nye-menu-foot">
+          {onReset ? <button type="button" className="nye-menu-reset" onClick={() => {
+            onReset();
+            close.current?.focus();
+          }}>Reset</button> : null}
+          <button type="button" className="nye-menu-done" onClick={() => setOpen(false)}>Show New Year&rsquo;s plans</button>
+        </div>
       </div>
     </div>, document.body) : null}
   </div>;

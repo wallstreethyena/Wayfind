@@ -2,8 +2,9 @@
 // its URL answered "page not found" (447 such URLs in Search Console), which
 // throws away the ranking next year's edition needs. The page says plainly
 // that it ended, offers the organizer's site for future dates, and points to
-// what is on next nearby. No Event structured data: Google wants Event markup
-// only for an upcoming event.
+// what is on next nearby. No Event structured data for a finished event:
+// Google wants Event markup only for an upcoming event. A cancelled or
+// postponed one keeps minimal markup with its eventStatus (see below).
 import { dateRangeLabel, eventWebsiteUrl } from "../../../lib/curatedEvents";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
 import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
@@ -24,9 +25,42 @@ const S = {
   itemMeta: { display: "block", fontSize: 13.5, color: "#8B949E" },
 };
 
+// 2026-12-05 (SEO engine): the same page also serves an event the organizer
+// called off (event_status "cancelled" or "postponed", set by the event truth
+// system), so the search answer is "it was cancelled", not "page not found".
+export function endedStatusWord(e) {
+  const status = e && e.event_status;
+  if (status === "cancelled") return "Cancelled";
+  if (status === "postponed") return "Postponed";
+  return "Ended";
+}
+
 export function endedEventDescription(e) {
   const when = dateRangeLabel(e);
-  return `${eventTitleWithYear(e.event_name, e.year)} in ${e.city || "Florida"} has ended${when ? ` (${when})` : ""}. See the organizer's site for future dates and what is on next nearby.`.slice(0, 155);
+  const name = eventTitleWithYear(e.event_name, e.year);
+  const word = endedStatusWord(e);
+  if (word === "Cancelled") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been cancelled. See the organizer's update and what is on next nearby.`.slice(0, 155);
+  if (word === "Postponed") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been postponed. New dates are not confirmed yet. See what is on next nearby.`.slice(0, 155);
+  return `${name} in ${e.city || "Florida"} has ended${when ? ` (${when})` : ""}. See the organizer's site for future dates and what is on next nearby.`.slice(0, 155);
+}
+
+// Google asks a cancelled or postponed event to keep its Event markup with the
+// matching eventStatus. Only facts the page shows: name, date, place, status.
+// A finished event still carries none (Event markup is for upcoming events).
+export function calledOffEventJsonLd(e, url) {
+  const word = endedStatusWord(e);
+  if (word === "Ended" || !e.start_date) return null;
+  const where = e.venue || e.city;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: eventTitleWithYear(e.event_name, e.year),
+    startDate: e.start_date,
+    ...(e.end_date ? { endDate: e.end_date } : {}),
+    eventStatus: word === "Cancelled" ? "https://schema.org/EventCancelled" : "https://schema.org/EventPostponed",
+    ...(where ? { location: { "@type": "Place", name: where, address: { "@type": "PostalAddress", ...(e.address ? { streetAddress: e.address } : {}), ...(e.city ? { addressLocality: e.city } : {}), addressRegion: "FL", addressCountry: "US" } } } : {}),
+    ...(url ? { url } : {}),
+  };
 }
 
 export default function EndedEvent({ e, upcoming = [] }) {
@@ -36,14 +70,19 @@ export default function EndedEvent({ e, upcoming = [] }) {
   const topic = christmasTopicForEvent(e);
   const where = [e.venue && e.venue !== e.city ? e.venue : null, e.city].filter(Boolean).join(", ");
   const summary = e.editorial_summary || e.card_hook || "";
-  return <main style={S.page} data-ended-event={e.slug}>
+  const word = endedStatusWord(e);
+  const ld = calledOffEventJsonLd(e, `https://www.gowayfind.com/florida-events/${e.slug}`);
+  return <main style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
+    {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /> : null}
     <nav style={S.crumbs} aria-label="Breadcrumb"><a href="/" style={S.crumbLink}>Wayfind</a> › <a href="/florida-events" style={S.crumbLink}>Florida Events</a> › {e.event_name}</nav>
     <h1 style={S.h1}>{name}</h1>
-    <span style={S.ended}>This event has ended</span>
-    <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `ran ${when}` : "has finished"}. {summary}</p>
-    <p style={S.p}>When the organizer announces the next dates, Wayfind lists them here.</p>
+    <span style={S.ended}>{word === "Cancelled" ? "This event was cancelled" : word === "Postponed" ? "This event was postponed" : "This event has ended"}</span>
+    {word === "Cancelled" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has cancelled it.</p>
+      : word === "Postponed" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has postponed it. New dates are not confirmed yet.</p>
+      : <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `ran ${when}` : "has finished"}. {summary}</p>}
+    <p style={S.p}>{word === "Ended" ? "When the organizer announces the next dates, Wayfind lists them here." : "If the organizer sets new dates, Wayfind lists them here."}</p>
     <div style={S.btnRow}>
-      {site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>Organizer's site for future dates ↗</a> : null}
+      {site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
     </div>
