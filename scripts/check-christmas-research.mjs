@@ -38,6 +38,8 @@ import { enrichChristmasEvent } from "../lib/christmasPool.js";
 import { isTrusted } from "../lib/curatedEvents.js";
 import { unavailableNote } from "../lib/eventAlternatives.js";
 
+import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
+
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 let pass = 0, fail = 0;
@@ -152,7 +154,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 874, `the research file holds the 874 researched rows (got ${RAW.length})`);
+ok(RAW.length === 876, `the research file holds the 876 researched rows (got ${RAW.length})`);
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
@@ -260,8 +262,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   // Owner 2026-11-20: partner tickets Wayfind earns on lead (paidTier), then
   // inside each group the 2026-11-03 order: rings of 20 miles nearest first,
   // best rated leading inside a ring.
-  const tierOf = new Map(listings.map((c) => [c.id, paidTier(c)]));
-  const tier = (c) => tierOf.has(c.id) ? tierOf.get(c.id) : paidTier(c);
+  // Tier on the fixture day the list was sorted for, never the wall clock
+  // (the same mix broke test-christmas-tours at midnight 2026-12-05).
+  const tierOf = new Map(listings.map((c) => [c.id, paidTier(c, TODAY)]));
+  const tier = (c) => tierOf.has(c.id) ? tierOf.get(c.id) : paidTier(c, TODAY);
   const paidFirst = (list) => list.every((c, i) => i === 0 || tier(c) >= tier(list[i - 1]));
   const ringOk = (list) => paidFirst(list) && list.every((c, i) => i === 0 || tier(c) !== tier(list[i - 1]) || distanceBand(c.distMi) >= distanceBand(list[i - 1].distMi));
   const rateOk = (list) => list.every((c, i) => i === 0 || tier(c) !== tier(list[i - 1]) || distanceBand(c.distMi) !== distanceBand(list[i - 1].distMi) || ratingRank(c) <= ratingRank(list[i - 1]));
@@ -398,6 +402,22 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
     && detail.parking_links.some(link => link.url === "https://southernhillfarms.com/hours-and-directions/")
     && detail.parking_tip.includes("Gate 4") && detail.address === "16651 Schofield Road, Clermont, FL 34714",
     "Clermont: the separate morning outing has its own source, cost and hours; the festival directions name the farm gate");
+}
+{
+  const slug = "debary-winter-walk-of-lights-2026";
+  const detail = christmasEventPageRow(null, slug);
+  const dates = occurrenceDatesFor(detail);
+  const listings = christmasBrowseListings([], "2026-12-05");
+  const forDate = date => christmasBrowsePage(listings, parseChristmasBrowseQuery({ category: "lights", q: "Winter Walk of Lights", date }), "2026-12-05").cards;
+  ok(dates?.length === 14 && dates[0] === "2026-12-06" && dates.at(-1) === "2026-12-20"
+    && !dates.includes("2026-12-10") && dates.every(date => forDate(date).filter(card => card.id === slug).length === 1)
+    && forDate("2026-12-10").length === 0, "DeBary: the lights collection matches all 14 open nights, including Dec 9 and 11, and omits Dec 10");
+  ok(detail.is_free && detail.address === "860 North U.S. Highway 17-92, DeBary, FL 32713"
+    && detail.start_time === "18:00:00" && !detail.end_time && detail.schedule_note.includes("closed Thursday, December 10")
+    && detail.schedule_note.includes("8 p.m. Monday through Thursday") && detail.schedule_note.includes("9 p.m. Friday through Sunday")
+    && /Sunday visit.*check the city/.test(detail.schedule_note), "DeBary: the page attributes the variable closing times, advises a Sunday recheck and keeps the full address");
+  ok(/free hot cocoa and candy canes Friday through Sunday while supplies last/.test(detail.card_hook)
+    && /limited.*early/.test(detail.parking_tip), "DeBary: free refreshments are limited to weekend supplies and parking is limited");
 }
 {
   const slug = "st-armands-holiday-night-of-lights-2026";

@@ -25,7 +25,7 @@ import { placePath } from "../lib/placePaths.js";
 import { floridaEventSitemapRows } from "../lib/curatedEvents";
 import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
-import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins } from "../lib/christmasResearch";
+import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
 import { movieSitemapRows } from "../lib/moviePages.js";
 import { nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
@@ -140,7 +140,18 @@ export default async function sitemap() {
   })];
   // Seasonal movie pages (/movies/<id>), one per live registry movie, each with Movie JSON-LD.
   const movies = movieSitemapRows(SITE_URL, siteTodayStr());
-  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}` }));
+  // 2026-12-05 (Search Console): Google last crawled the Christmas hub on
+  // Nov 19. The hub lists every upcoming Florida Christmas listing, recomputed
+  // from today's date, and the research data has at least one listing ending
+  // on every day from Dec 5 to Jan 6 (84 on Dec 5, 74 on Dec 12, 1 on the
+  // quietest days), so in season its list really changes every day. The topic
+  // and region pages are narrower (a Nutcracker or train page can go days
+  // unchanged), so they carry no date rather than a daily one Google would
+  // learn to distrust. Out of season the hub carries none either.
+  const christmasDay = siteTodayStr();
+  const christmasLive = christmasDay <= CHRISTMAS_SEASON_END;
+  const christmasLastModified = christmasLive ? { lastModified: new Date(`${christmasDay}T12:00:00Z`) } : {};
+  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}`, ...(slug === "christmas-in-florida" ? christmasLastModified : {}) }));
   // New Year's Eve area pages (lib/newYearsEve.js): only areas with enough real
   // listings for a page, the same rule the route applies. A failed events read
   // above leaves eventRows empty, which only drops the curated half.
