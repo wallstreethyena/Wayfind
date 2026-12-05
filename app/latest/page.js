@@ -94,7 +94,6 @@ const S = {
   hook: { fontSize: 15, lineHeight: 1.5, margin: "10px 0 0" },
   btn: { display: "block", textAlign: "center", background: ORANGE, color: "#111", fontWeight: 800, fontSize: 16, padding: "14px 16px", borderRadius: 12, textDecoration: "none", marginTop: 16, minHeight: 48, boxSizing: "border-box" },
   ghost: { display: "block", textAlign: "center", background: "transparent", color: WHITE, fontWeight: 700, fontSize: 15, padding: "13px 16px", borderRadius: 12, textDecoration: "none", marginTop: 10, border: `1px solid ${HAIR}`, minHeight: 48, boxSizing: "border-box" },
-  note: { fontSize: 12, color: MUTE, margin: "10px 0 0", lineHeight: 1.4 },
   more: { marginTop: 28, display: "grid", gap: 10 },
   moreH: { fontSize: 13, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase", color: MUTE, margin: "0 0 2px" },
 };
@@ -143,7 +142,6 @@ export default async function LatestReelPage() {
               <Link href={c.href} style={c.ticket ? S.ghost : S.btn}>
                 {c.kind === "event" ? "See dates, hours and tips" : "Open on Wayfind"}
               </Link>
-              {c.ticket && c.ticket.kind === "affiliate" ? <p style={S.note}>We may earn a commission when you book through partner links. It never changes our rankings.</p> : null}
             </div>
           </section>
         ))}
