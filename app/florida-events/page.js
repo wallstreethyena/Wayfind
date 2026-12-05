@@ -1,5 +1,6 @@
 import { cachedCuratedEventList } from "../../lib/curatedEventsCache";
 import { eventCostSummary } from "../../lib/eventVisitFacts.js";
+import { forrestFrankSaleWeekShows } from "../../lib/forrestFrank2027.js";
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import CardPhoto from "../components/CardPhoto.js";
@@ -97,6 +98,7 @@ export default async function FloridaEventsHub() {
   // failed list read must not render (or ISR-cache) the empty-success page.
   const all = await fetchHubEvents();
   const now = new Date();
+  const tourStops = forrestFrankSaleWeekShows();
   const model = floridaEventsHubPageModel({ ok: true, rows: all }, {
     now, railKeys: RAILS, ssg: isSsgBuild(),
   });
@@ -124,6 +126,15 @@ export default async function FloridaEventsHub() {
       <div style={S.kicker}>Wayfind Events</div>
       <h1 style={S.h1}>Florida Events</h1>
       <p style={S.sub}>Plan <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, city by city, or just <a style={S.link} href="/events/tampa/this-weekend">Tampa Bay</a> or <a style={S.link} href="/events/sarasota/this-weekend">Sarasota &amp; Bradenton</a>.</p>
+      {tourStops.length > 0 && (
+        <section aria-label="Forrest Frank ticket dates">
+          <h2 style={S.railTitle}>Forrest Frank ticket dates</h2>
+          <p style={S.sub}>The July 2027 stadium shows have separate presales. General sale for both is scheduled for Friday, December 11, 2026, at 10 a.m. Eastern.</p>
+          <ul>
+            {tourStops.map(stop => <li key={stop.href}><a style={S.link} href={stop.href}>{stop.city} presales and concert details at {stop.venue}</a></li>)}
+          </ul>
+        </section>
+      )}
       <p style={S.sub}>
         Every date here was checked against the organiser&rsquo;s own site. When an event has not
         announced its next edition, we say so rather than moving last year&rsquo;s date forward twelve months.
