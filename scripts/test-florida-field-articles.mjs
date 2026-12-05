@@ -122,6 +122,20 @@ for (const [slug, decision] of places) {
   const anchors = [...dom.querySelectorAll('nav[aria-label="In this guide"] a')];
   assert.equal(anchors.length, article.sections.length + 3);
   for (const anchor of anchors) assert.ok(dom.getElementById(anchor.hash.slice(1)));
+  if (slug === "sarasota-bradenton-spring-training") {
+    const firstScreen = Object.fromEntries([...dom.querySelectorAll(".wf-event-fact")].map(row =>
+      [row.querySelector("dt").textContent, row.querySelector("dd").textContent]));
+    assert.match(firstScreen.When, /Both home openers start at 1:05 p\.m\. Eastern on Friday, February 19, 2027/);
+    assert.match(firstScreen.Cost, /Each game requires its own ticket/);
+    const visit = dom.querySelector("#visit-facts");
+    assert.match(visit.textContent, /Atlanta Braves at Baltimore Orioles, 1:05 p\.m\. Eastern\. Ed Smith Stadium, 2700 12th Street, Sarasota, FL 34237/);
+    assert.match(visit.textContent, /Toronto Blue Jays at Pittsburgh Pirates, 1:05 p\.m\. Eastern\. LECOM Park, 1611 9th Street West, Bradenton, FL 34205/);
+    const plans = dom.querySelector("#visit-links");
+    assert.match(plans.querySelector('a[href="https://www.mlb.com/orioles/tickets/spring-training"]').textContent, /Orioles.*tickets.*Sarasota/);
+    assert.match(plans.querySelector('a[href="https://www.mlb.com/pirates/tickets/spring-training"]').textContent, /Pirates.*tickets.*Bradenton/);
+    assert.equal(heroAction.getAttribute("href"), "https://www.mlb.com/schedule/2027-02-19");
+    assert.ok(dom.querySelector('a[href="https://bishopscience.org/"]'));
+  }
   verifyArticle(dom, article);
   verifyPhoto(dom, image);
   const source = resolveGuideHeroSource(SITE_URL, slug);
