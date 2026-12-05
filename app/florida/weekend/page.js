@@ -7,7 +7,7 @@ import { SITE_URL } from "../../../lib/site";
 import { socialMeta } from "../../../lib/socialMeta";
 import { siteTodayStr } from "../../../lib/siteTime";
 import { styleHtml } from "../../../lib/styleHtml.js";
-import { WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendLabel, weekendPath } from "../../../lib/weekendItineraries.js";
+import { WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendLabel, weekendPath, weekendHero } from "../../../lib/weekendItineraries.js";
 import { readWeekendEvents } from "../../../lib/weekendItineraryRead.js";
 import GuidePhoto from "../../components/GuidePhoto";
 import ShareButton from "../../components/ShareButton";
@@ -29,7 +29,7 @@ export const metadata = {
 const readHub = unstable_cache(async (today) => {
   const rows = await Promise.all(WEEKEND_ITINERARIES.map(async (it) => {
     const { events, weekend } = await readWeekendEvents(it, today);
-    const hero = events[it.hero] || Object.values(events).find((e) => e && e.image) || null;
+    const hero = weekendHero(it, events);
     return { slug: it.slug, title: it.title, area: it.area, description: it.description, start: weekend ? weekend.fri : "9999-12-31", weekend: weekendLabel(weekend), image: hero ? hero.image : "", alt: hero ? hero.name : it.title };
   }));
   return rows.sort((a, b) => a.start.localeCompare(b.start) || a.slug.localeCompare(b.slug));

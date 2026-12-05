@@ -11,7 +11,8 @@ import {
   WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, demandSummary, fillTokens, longDates, suggestedWeekend, tokenParts,
   weekendForSeries, weekendItinerary, weekendLabel, weekendPath, weekendSeriesIds,
 } from "../lib/weekendItineraries.js";
-import { selectDinnerPicks, weekendTourCard, weekendEventCard, weekendPhotoCredit } from "../lib/weekendItineraryRead.js";
+import { selectDinnerPicks, weekendTourCard, weekendEventCard, weekendPhotoCredit, weekendEventPhoto } from "../lib/weekendItineraryRead.js";
+import { weekendHero, WEEKEND_CONTENT_UPDATED } from "../lib/weekendItineraries.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -126,8 +127,36 @@ ok(/<SoldOutStamp\b/.test(page), "page stamps sold out events");
 ok(/generateStaticParams\(\)\s*\{[\s\S]*?return \[\];/.test(page), "itineraries render at request time, never at build");
 ok(existsSync(new URL("../app/florida/weekend/page.js", import.meta.url)), "hub page exists");
 const sitemap = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
-ok(/WEEKEND_ITINERARIES\.map\(\(it\) => \(\{ url: SITE_URL \+ weekendPath\(it\.slug\) \}\)\)/.test(sitemap) && /\.\.\.weekends,/.test(sitemap), "sitemap lists the hub and every itinerary");
+ok(/WEEKEND_ITINERARIES\.map\(\(it\) => \(\{ url: SITE_URL \+ weekendPath\(it\.slug\), lastModified: weekendUpdated \}\)\)/.test(sitemap) && /\.\.\.weekends,/.test(sitemap), "sitemap lists the hub and every itinerary");
+ok(/url: SITE_URL \+ WEEKEND_HUB_PATH, lastModified: weekendUpdated/.test(sitemap) && /new Date\(`\$\{WEEKEND_CONTENT_UPDATED\}T12:00:00Z`\)/.test(sitemap), "hub and plans carry the content date, so the daily IndexNow run and Google see it");
+ok(/^\d{4}-\d{2}-\d{2}$/.test(WEEKEND_CONTENT_UPDATED) && WEEKEND_CONTENT_UPDATED >= "2026-12-05", "content date is a real calendar day");
 const eventPage = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/weekendForSeries\(e\.event_series_id\)/.test(eventPage), "event pages link to their weekend itinerary");
+
+// Lead photo (live check 2026-12-05): a hero event with no photo never wins.
+{
+  const it = { hero: "a", picks: ["b", "c"] };
+  ok(weekendHero(it, { a: { image: "/a.jpg" }, b: { image: "/b.jpg" } }).image === "/a.jpg", "hero event with a photo leads");
+  ok(weekendHero(it, { a: { image: "" }, b: { image: "" }, c: { image: "/c.jpg" } }).image === "/c.jpg", "photoless hero falls to the first pick with a photo");
+  ok(weekendHero(it, { a: null, z: { image: "/z.jpg" } }).image === "/z.jpg", "any event with a photo beats an empty box");
+  ok(weekendHero(it, { a: { image: "" } }) === null, "no photo anywhere: no hero, never an empty one");
+}
+// Card photo ladder = the event page's: detail gallery, photo set, stored hero, venue.
+{
+  const base = { slug: "zz-test-event-2099", event_id: "zz-test-event-2099", event_name: "Test", place_id: null };
+  const g = await weekendEventPhoto({ ...base, hero_image: "/stored.jpg" }, { loadDetail: async () => [{ src: "/gallery.jpg", credit: "Photo: Someone" }] });
+  ok(g && g.src === "/gallery.jpg" && g.credit && g.credit.label === "Someone", "detail gallery photo wins, credit kept");
+  const h = await weekendEventPhoto({ ...base, hero_image: "/stored.jpg" }, { loadDetail: async () => [] });
+  ok(h && h.src === "/stored.jpg", "stored hero_image used when the gallery is empty");
+  const t = await weekendEventPhoto({ ...base, hero_image: "/stored.jpg" }, { loadDetail: async () => { throw new Error("down"); } });
+  ok(t && t.src === "/stored.jpg", "a gallery failure falls through, never throws");
+  const none = await weekendEventPhoto({ ...base, hero_image: "" }, { loadDetail: async () => [] });
+  ok(none === null, "no photo anywhere: null, so the card keeps its plain title tile");
+}
+const readSrc = readFileSync(new URL("../lib/weekendItineraryRead.js", import.meta.url), "utf8");
+ok(/if \(card && !card\.image\)[\s\S]{0,120}weekendEventPhoto\(row\)/.test(readSrc), "cards with no photo run the event page's photo ladder");
+for (const f of ["../app/florida/weekend/page.js", "../app/florida/weekend/[slug]/page.js"]) {
+  ok(/const hero = weekendHero\(it, events\)/.test(readFileSync(new URL(f, import.meta.url), "utf8")), f + " picks its lead photo with weekendHero");
+}
 
 console.log(`test-weekend-itineraries: OK (${n} assertions, ${WEEKEND_ITINERARIES.length} itineraries)`);
