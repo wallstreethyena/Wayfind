@@ -10,7 +10,7 @@ import { siteTodayStr } from "../../../../lib/siteTime";
 import { styleHtml } from "../../../../lib/styleHtml.js";
 import {
   WEEKEND_DEMAND_SOURCE, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, WEEKEND_SURFACE, MONTH_LABELS,
-  demandSummary, fillTokens, formatCount, tokenParts, weekendItinerary, weekendLabel, weekendPath,
+  demandSummary, fillTokens, formatCount, tokenParts, weekendItinerary, weekendLabel, weekendPath, weekendHero,
 } from "../../../../lib/weekendItineraries.js";
 import { readDinnerPicks, readWeekendEvents, readWeekendTours } from "../../../../lib/weekendItineraryRead.js";
 import CommerceClickBeacon from "../../../components/CommerceClickBeacon";
@@ -134,7 +134,7 @@ export default async function WeekendItineraryPage({ params }) {
   const path = weekendPath(it.slug);
   const shareUrl = SITE_URL + path;
   const url = shareUrl;
-  const hero = events[it.hero] || events[it.picks.find((k) => events[k] && events[k].image)] || null;
+  const hero = weekendHero(it, events);
   const picks = it.picks.map((k) => events[k]).filter(Boolean);
   const days = it.days.map((d) => ({
     label: d.label,
