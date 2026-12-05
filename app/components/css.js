@@ -194,6 +194,8 @@ ${WF_SKELETON_CSS}
 .wf-rail .wf-place-card-layout>img,.wf-rail .wf-place-card-layout>.wf-place-card-media,.wf8-pcrail .wf-place-card-layout>img,.wf8-pcrail .wf-place-card-layout>.wf-place-card-media{width:var(--wf-place-card-media)!important;height:100%!important;min-height:176px!important}
 .wf-place-card-media>:first-child{display:block;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important}
 .wf-place-card.is-no-take .wf-place-card-layout{min-height:0}
+.wf-place-card.is-no-media .wf-place-card-layout{grid-template-columns:minmax(0,1fr)}
+.wf-place-card-listno{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;margin:0 7px 0 0;padding:0 5px;box-sizing:border-box;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(4,8,15,.78);color:#FFF;font-size:11px;font-weight:800;vertical-align:middle}
 .wf-rail .wf-place-card.wf-movie-card{--wf-place-card-media:150px}
 .wf-rail .wf-movie-card .wf-place-card-media>:first-child{object-position:50% 40%!important}
 .wf-place-card-monogram{position:relative;display:grid;height:100%;min-height:100%;align-self:stretch;place-items:center;color:#FFC08F;font-size:14px;font-weight:900;letter-spacing:.09em;background:radial-gradient(circle at 35% 24%,rgba(255,121,24,.18),transparent 35%),linear-gradient(155deg,#192230,#0D131E 72%);box-shadow:inset -1px 0 rgba(159,177,203,.1);}
@@ -523,8 +525,6 @@ ${HAS_CTA(".wf-place-card-take", ":has(.wf-place-card-award)")} {display:none!im
 .wf-rail-card-cta{display:flex!important;align-items:center;justify-content:center;min-height:30px;margin-top:auto;padding:0 12px;border:1px solid rgba(249,115,22,.5);border-radius:11px;background:linear-gradient(180deg,rgba(249,115,22,.22),rgba(249,115,22,.07));color:#FFB27A!important;font-size:11px;font-weight:800;letter-spacing:.2px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;font-size:9.5px;letter-spacing:0;padding-inline:4px;font-variant-emoji:text;transition:border-color .18s ease,background .18s ease;}
 @media(max-width:340px){.wf-rail-card-cta{padding-inline:2px;font-size:9px;letter-spacing:-.3px}}
 .wf-rail-card-cta:hover,.wf-rail-card-cta:focus-visible{border-color:rgba(255,155,80,.85);background:linear-gradient(180deg,rgba(249,115,22,.3),rgba(249,115,22,.12))}
-.wf-rail-earn{margin:2px 0 0;color:#E7EEF8;font-size:11px;line-height:1.3;font-weight:650}
-.wf-place-card-content:has(.wf-rail-earn)>.wf-place-card-actions{padding-top:3px}
 
 .wf-rail-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px;font-family:var(--wf-sans,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)}
 .wf-rail-heading-copy{flex:1 1 160px;min-width:0}

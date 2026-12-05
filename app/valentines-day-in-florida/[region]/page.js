@@ -23,7 +23,7 @@ export function generateMetadata({ params }) {
   const url = SITE_URL + valentinesRegionPath(region.id);
   const image = SITE_URL + "/api/og?t=" + encodeURIComponent(region.title);
   return {
-    title: region.title + " | Wayfind",
+    title: region.searchTitle,
     description: region.description,
     alternates: { canonical: url },
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },

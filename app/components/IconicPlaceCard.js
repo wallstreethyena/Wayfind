@@ -16,7 +16,6 @@ import { priceLabel } from "../../lib/price";
 import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
 import { placePartnerPick } from "../../lib/placePartnerPicks";
 import { commerceSurfaceForPlaceCard, railPlacementCode } from "../../lib/railCampaign.js";
-import { RAIL_CARD_COMMISSION_LINE } from "../../lib/affiliateDisclosure.js";
 import { usePinQuarantine } from "../../lib/pinQuarantine";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { spookyOverFall } from "../../lib/spookySkin.js";
@@ -325,6 +324,11 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   // #1188 — the free permanent photo lane's CC credit. Same prop names as
   // RailCard.js; see its JSDoc. Omit for a photo that needs no credit.
   photoAttr = null, photoAttrHref = null,
+  // SEO crawl 2026-12-04 (owner rule: no blank photos): a caller can ask for
+  // NO image box at all when this card holds no usable photo, instead of the
+  // "Photo unavailable" monogram. The text, rank and actions stay. Opt in only:
+  // every other surface keeps the labelled fallback.
+  hideMissingPhoto = false,
   // Event stays can supply a verified booking action. Event plans can also
   // supply a detail action for cards without booking and venue-based facts.
   cta = null, detailActionLabel = null, distanceLabel, showRating = false }) {
@@ -524,6 +528,8 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   const takeTier = storedTake ? savedCopy.tier : editorialTier;
   const hasTake = !!(take || validAiSummary || fact);
   const placeFallback = <PlaceCardPhotoFallback name={place.name} />;
+  const showsPhoto = !!(retrySrc || primaryPhoto) && imgFailed !== primaryPhoto;
+  const noMedia = hideMissingPhoto && !showsPhoto;
   // 2026-10-29: NO ACTION IS A LINK ANY MORE — save included. The old
   // pre-hydration <a href="/p/{id}?action=save"> was followed by crawlers and
   // headless browsers, and the deep-link handler saved the place for them
@@ -582,13 +588,13 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
     <li ref={cardRef} data-iconic-place-card data-card-opens-detail data-place-id={place.id}
       onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel}
-      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}`} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
+      onClick={openCard} className={`wf-place-card${fallCardClass(place.id, siteDay)}${spookyOverFall(place, siteDay)}${trendPulseClass(place)}${awardWinnerClass(award)}${isCuratorPick ? " is-curator-pick" : ""}${isLikedNow ? " is-liked" : ""}${isDislikedNow ? " is-disliked" : ""}${hasTake ? "" : " is-no-take"}${take && editorialMore && cardHref ? " has-more" : ""}${cta || ReserveSlot ? " has-cta" : ""}${noMedia ? " is-no-media" : ""}`} style={{ listStyle: "none", cursor: cardHref ? "pointer" : "default" }}>
       {/* v8.62 (owner, 2026-08-26, live): the Wayfind Score sits in the top
           right corner of the CARD, never on the photo. Direct child of
           .wf-place-card so the shared css.js rule anchors it to the card. */}
       {score != null ? <div className="wf-place-card-score"><WayfindScoreBadge score={score} staticRoot /></div> : null}
       <div className="wf-place-card-layout">
-        <div className="wf-place-card-media">
+        {noMedia ? null : <div className="wf-place-card-media">
         {/* v8.70 — LAZY IS OPT-OUT, because in one container it never
             fires at all and a lazy image there is a PERMANENTLY blank
             one. Measured on production 2026-08-27, inside the homepage
@@ -606,7 +612,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
             left behind — same bug, different component.
             Default stays lazy: this card also renders far below the
             fold on landing pages, where lazy works and matters. */}
-          {(retrySrc || primaryPhoto) && imgFailed !== primaryPhoto
+          {showsPhoto
             ? (
               <CardPhoto
                 src={retrySrc || primaryPhoto}
@@ -645,10 +651,12 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                   >{photoAttr}</a>
                 : <span className="wf-place-card-photo-attr" title={"Photo: " + photoAttr} aria-label={"Photo credit: " + photoAttr}>{photoAttr}</span>)
             : null}
-        </div>
+        </div>}
         <div className="wf-place-card-content" style={{ position: "relative" }}>
           <div className="wf-place-card-title-row" style={{ display: "flex", alignItems: "flex-start" }}>
             <div className="wf-place-card-heading">
+              {/* No image box (hideMissingPhoto): the map pin number moves into the heading. */}
+              {noMedia && rank ? <span className="wf-place-card-listno" aria-label={"Rank " + rank}>{rank}</span> : null}
               <span className="wf-place-card-category">{category}</span>
               <AwardListRank award={award} rank={rank} />
               <a className="wf-place-card-name" href={cardHref} onClick={onOpen ? (e) => { e.preventDefault(); e.stopPropagation(); onOpen(place); } : undefined} style={{ display: "block", color: "#F8F5EE", textDecoration: "none" }}>{place.name}</a>
@@ -767,7 +775,6 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
               measurably overflows and the reader is not at its end. */}
           {laneMore ? <span className="wf-pill-more" aria-hidden="true">›</span> : null}
           </div>
-          {partnerHref && partnerRail ? <p className="wf-rail-earn">{RAIL_CARD_COMMISSION_LINE}</p> : null}
           {/* v8.89 — TWO TIERS, ONE SLOT. The accent bar is how Wayfind says
               "this is our read", so it belongs to copy Wayfind wrote or
               verified. The descriptive tier — the wf_inventory line and the
@@ -803,7 +810,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
           {cta ? <div className="wf-place-card-cta" onClick={(e) => e.stopPropagation()}>{cta}</div>
             : ReserveSlot ? <ReserveSlot place={place} surface={surface} lane={reserveEntry.lane} />
             : !cardActionsReadOnly && <PlaceCardDefaultAction key={place.id} place={place} href={cardHref} label={detailActionLabel || "View place"}
-                onOpen={onOpen ? () => onOpen(place) : undefined} surface={surface} rank={rank} disclosed={!!(partnerHref && partnerRail)} />}
+                onOpen={onOpen ? () => onOpen(place) : undefined} surface={surface} rank={rank} />}
           <div className="wf-place-card-actions wf-sheet-card-actions">
             {/* v8.11 (owner, 2026-08-18): DIRECTIONS IS OFF THE CARD FACE —
                 "remove the directions from the place cards; only when the user

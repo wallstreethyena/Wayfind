@@ -368,6 +368,7 @@ function extractCardView(place) {
     safeWebsite,
     websiteHost,
     placePath,
+    styleHtml: (css) => ({ __html: css }),
   };
   const { PlacePage, PlacesIndexPage } = new Function(
     ...Object.keys(deps),

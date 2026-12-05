@@ -379,8 +379,14 @@ export function useReserveEntry(place) {
   }
   const eventPlaces = [place("event-a"), place("event-b")].map((item) => ({ ...item, href: `/p/${item.id}`, editorial: "A verified local favorite." }));
   const event = React.createElement(EventNearbyCards, { places: eventPlaces });
-  const stayPlaces = [place("wfh-days-inn-bradenton-near-the-gulf-27469", "Sarasota Harbor Hotel"), place("wfh-hyatt-place-sarasota-lakewood-ranch-27392", "Carlisle Inn & Conference Center Sarasota Waterfront Suites")].map((item) => ({ ...item, types: ["hotel", "lodging"], address: "1 Hotel Way, Orlando, FL", city: "Orlando", detailHref: `/p/${item.id}`, blurb: "A practical stay near the venue.", mapsOnly: false }));
+  const stayPlaces = [place("wfh-days-inn-bradenton-near-the-gulf-27469", "Sarasota Harbor Hotel"), place("wfh-hyatt-place-sarasota-lakewood-ranch-27392", "Carlisle Inn & Conference Center Sarasota Waterfront Suites")].map((item) => ({ ...item, types: ["hotel", "lodging"], address: "1 Hotel Way, Orlando, FL", city: "Orlando", detailHref: `/p/${item.id}`, blurb: "A practical stay near the venue.", mapsOnly: false, photo: "/guides/verified/hunsader-farms-goats.webp" }));
   const stays = React.createElement(EventStayCards, { places: stayPlaces });
+  // SEO crawl 2026-12-04 (no blank photos): a stay with no usable photo
+  // renders no image box at all, never the "Photo unavailable" monogram. The
+  // geometry probe below measures the normal photo card above.
+  const photoless = renderToStaticMarkup(React.createElement(EventStayCards, { places: [{ ...stayPlaces[0], photo: null, photoWithheld: true }] }));
+  ok(photoless.includes("is-no-media") && !photoless.includes("wf-place-card-media") && !/Photo unavailable/i.test(photoless) && photoless.includes("Check rates"),
+    "a stay with no usable photo shows no image box and keeps its text and Check rates");
   // 2026-09-23: stay cards carry "Check rates" INSIDE the fixed-height card.
   // A long hotel name plus the CTA must still leave every control inside the
   // card box (the controls-inside-card assertion below), so the probe must

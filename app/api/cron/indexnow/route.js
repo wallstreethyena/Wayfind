@@ -26,6 +26,7 @@ import sitemap from "../../../sitemap.js";
 import { INDEXNOW_ENDPOINT, buildIndexNowPayload, selectIndexNowDailyUrls } from "../../../../lib/indexnow.js";
 import { activeSeasonalHubs } from "../../../../lib/seasonalSearch.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
+import { CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../../../../lib/christmasTopicPages.js";
 import { recordPulse } from "../../../../lib/jobPulse.js";
 import { jobFailed } from "../../../../lib/jobFail.js";
 import { runWithTraffic, TRAFFIC } from "../../../../lib/spendGate";
@@ -54,7 +55,12 @@ async function runIndexNow(req) {
   let urlList;
   try {
     const today = siteTodayStr();
-    const hubs = [...DAILY_HUBS, ...activeSeasonalHubs(undefined, today).map((h) => "/" + h.slug)];
+    const seasonal = activeSeasonalHubs(undefined, today).map((h) => "/" + h.slug);
+    // The Christmas topic and region pages (/christmas-in-florida/<topic>)
+    // relist every day while the season runs but carry no lastModified of
+    // their own, so they ride with the Christmas hub whenever it is live.
+    const christmasTopics = seasonal.includes("/christmas-in-florida") ? CHRISTMAS_TOPIC_SLUGS.map((slug) => christmasTopicPath(slug)) : [];
+    const hubs = [...DAILY_HUBS, ...seasonal, ...christmasTopics];
     urlList = selectIndexNowDailyUrls(await sitemap(), { now: new Date(), alwaysPaths: hubs });
   } catch (e) {
     return jobFailed(JOB, "sitemap read failed: " + String((e && e.message) || e).slice(0, 140));

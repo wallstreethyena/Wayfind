@@ -90,6 +90,15 @@ ok(party?.time === "21:00" && matchesNyeWhen(party, "") && !matchesNyeWhen(party
   "Two Friends starts at 9 p.m. but has no organizer-confirmed midnight countdown");
 ok(noon?.time === "10:00" && matchesNyeWhen(noon, "day") && !matchesNyeWhen(noon, "late"),
   "the MOSI noon countdown belongs to daytime only");
+const familyRows = fallbackRows.filter((row) => row.family);
+const waterside = familyRows.find((row) => row.id === "waterside-place-nye-2026");
+const utc = familyRows.find((row) => row.id === "utc-nye-2026");
+ok(waterside?.time === "19:00" && matchesNyeWhen(waterside, "evening") && matchesNyeWhen(waterside, "late")
+  && /midnight drone show/.test(waterside.pitch),
+  "Waterside appears in Family plus Midnight and keeps its 7 p.m. start and midnight drone show");
+ok(utc?.time === "19:00" && matchesNyeWhen(utc, "evening") && !matchesNyeWhen(utc, "late")
+  && /9 p\.m\. fireworks countdown/.test(utc.pitch),
+  "UTC stays in Family plus Evening with its 9 p.m. fireworks and stays out of Midnight");
 ok(curated?.time === "20:00" && matchesNyeWhen(curated, "late")
   && curated.remind?.start_time === "20:00" && curated.remind?.start_date === NYE_DATE
   && !mergedRows.some((r) => r.id === pier.id),

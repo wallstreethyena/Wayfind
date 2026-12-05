@@ -317,6 +317,9 @@ const nextConfig = {
     // wf_events listing. Fort Pierce /fairgrounds-festival-of-lights-2026 is not here.
     const eventRedirects = [
       { source: "/florida-events/tampa-santa-fest-parade-tree-lighting-2026", destination: "/florida-events/tampa-santa-fest-and-tree-lighting-2026", permanent: true },
+      // December 4, 2026 site crawl: Kaya's editorial card carried a mistyped
+      // Google place id, so the restaurant had two place pages with one title.
+      { source: "/places/ChIJ3biEdVp754gRoWwBx528kNc", destination: "/places/ChIJ3YuEdVp754gRoWwBx528kNc", permanent: true },
     ];
     const { placeRedirects } = await import("./lib/placePaths.js");
     const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, ...placeRedirects()];

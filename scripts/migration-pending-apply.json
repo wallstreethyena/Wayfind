@@ -120,10 +120,10 @@
   },
   {
     "file": "supabase/migrations/20261130183000_leftover_venue_copy.sql",
-    "sha256": "5d158c338d4b8ff0114894186c6b99aa326d782169dda1e5cc22de6f8601295d",
+    "sha256": "29b30dcc023b62e662b6a135785894b0683b94a6b3ba127acb923cd579f0c858",
     "decision_owner": "wallstreethyena",
     "tracking": "#2955 leftover venue copy; owner applies",
-    "reason": "NOT APPLIED. Owner applies after review. Corrects Polynesian when to go text, Boggy Creek duration wording, Orange Beach Adventure Island copy, Oscura evening show timing, and hides five Lakeland placeholder photos near Christmas Lane."
+    "reason": "NOT APPLIED. The 2026-11-30 apply rolled back because wf_inventory_preserve_signals restored the discovery placeholder. This revision lets that placeholder be cleared and still restores a real photo ref. Owner applies after review. Also corrects Polynesian when to go, Boggy Creek duration, Orange Beach Adventure Island copy, and Oscura evening timing."
   },
   {
     "file": "supabase/migrations/20261130120000_wf_taxonomy_suggestions.sql",

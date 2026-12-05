@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + HOLIDAY_REPORT_PATH;
 const title = HOLIDAY_REPORT_TITLE;
-const description = "How many holiday events Florida has this season, where they are, how many are free and which days are busiest. Wayfind's 2026 report, built from its own verified event listings and updated daily.";
+const description = "How many holiday events Florida has this season, where they are, how many are free and the busiest days. Built from Wayfind's verified listings, updated daily.";
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {

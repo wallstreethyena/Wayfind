@@ -104,6 +104,18 @@ ok(page.includes("eventLinks.length || eventLinkCfg?.seeAll") && page.includes("
 const nye = guideEventLinkConfig("florida-new-years-eve-2026");
 ok(nye && /New Year's Eve/.test(nye.heading) && nye.match.length >= 3 && nye.exclude instanceof RegExp, "New Year's Eve guide has an event link config with an exclude rule");
 ok(nye && nye.seeAll?.href === "/new-years-in-florida", "New Year's Eve guide links to the New Year's hub");
+// Owner report 2026-12-04: the list holds only events with their own page, so
+// it must not call itself every event, and it must point at the full list.
+ok(nye && !/^every\b/i.test(nye.heading) && /every/i.test(nye.seeAll.label), "New Year's Eve guide does not present the short list as all of Wayfind's coverage");
+{
+  const { GUIDES } = await import("../lib/guides.js");
+  const { guideEditorialFacts, NOT_STATED } = await import("../lib/editorialStandard.js");
+  const facts = guideEditorialFacts(GUIDES["florida-new-years-eve-2026"]);
+  ok(facts.length === 4 && facts.every((f) => f.value && f.value !== NOT_STATED), "New Year's Eve guide states when, where, cost and who it is for");
+  const { NYE_ADDITIONAL_2026 } = await import("../lib/newYearsEvePicks2026.js");
+  const orlando = NYE_ADDITIONAL_2026.filter((e) => /^(orlando|kissimmee)$/i.test(e.city));
+  ok(orlando.length >= 12 && orlando.every((e) => /^https:\/\//.test(e.officialUrl)), "Orlando and Kissimmee New Year's Eve listings each carry the host's own page (got " + orlando.length + ")");
+}
 const nrow = [
   { ...fl, slug: "nye-on-the-pier-st-petersburg-2026", event_name: "NYE on the Pier", city: "St. Petersburg", start_date: "2026-12-31", end_date: "2027-01-01", event_status: "scheduled" },
   { ...fl, slug: "key-west-red-shoe-drop-2026", event_name: "New Year's Eve Red Shoe Drop", city: "Key West", start_date: "2026-12-31", event_status: "scheduled" },

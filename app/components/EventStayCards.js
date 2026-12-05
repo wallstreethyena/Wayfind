@@ -28,7 +28,7 @@ export default function EventStayCards({ places, title = "Stay near this event",
   return <EventPlaceRail railClassName="wf-event-stays-rail" title={title} description={description} label={label} count={orderedPlaces.length} headingAction={headingAction}>
     {orderedPlaces.map((place, index) => <li className="wf-event-stay wf-place-card-slot" key={place.id}>
       <ul className="wf-event-stay-card">
-      <IconicPlaceCard eagerMedia place={place} rank={index + 1} href={place.detailHref}
+      <IconicPlaceCard eagerMedia hideMissingPhoto place={place} rank={index + 1} href={place.detailHref}
         editorial={hooks[place.id] || place.blurb || null} editorialTier={(hooks.tiers && hooks.tiers[place.id]) || "known"} surface={surface}
         cta={!place.mapsOnly && hasBookingCTA(place, "hotels") ? <BookingCTA variant="primary" detail={place} kind="hotels" label="Check rates" commerceSurface={surface} /> : null} />
       </ul>

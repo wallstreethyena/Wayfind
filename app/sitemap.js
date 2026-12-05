@@ -160,7 +160,10 @@ export default async function sitemap() {
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
   // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
-  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }, { url: SITE_URL + LIGHTS_INDEX_PATH }];
+  // The Lights Index recomputes its counts and "data as of" date every day
+  // from the live listings (like This Weekend in Florida above), so its date
+  // is today's; that also puts it in the daily IndexNow run for Bing.
+  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }, { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
   // Tour hubs (lib/eventSeriesHubs.js): one page compares every Florida date of a tour.
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];
