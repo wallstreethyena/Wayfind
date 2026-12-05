@@ -831,7 +831,7 @@ scripts/test-florida-catalog-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0
 scripts/test-florida-field-articles.mjs	0	RENDER	blocks-ci-and-deploy	1	-	58	0	0	ad7d8cb4dce9d066b9ec15e8f0647bbe57e9a3d06fb5e07be345218a1225c1ca
 scripts/test-florida-hub-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	9587f125bf4899be08662be04f20a1fc97e93e2a432ebbbd90c6350892138f97
 scripts/test-florida-venue-rule.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	1b8f5817064acf8436ac62cca837a38c543014752b913de7a1d2decd852b5de8
-scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	3d43747c2a63705c9bd3adbf80c8301ece0e7060eec19836665311f1eeef39f9
+scripts/test-florida-weekend.mjs	0	RENDER	blocks-ci-and-deploy	1	-	67	0	0	c6bdcaa606503e16afdbf7dac9da18beef0fa400f868d4b9afc568ee505de748
 scripts/test-font-fallback-metrics.mjs	0	RENDER	blocks-ci-and-deploy	1	-	36	0	0	ab3c6388b7011c4aae7aa80845880774146f6c4d79514404892a19483520d612
 scripts/test-food-collections.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	1	1	86f674794a4b46339eb78febe81c394edff63e9309cf2f73d6e1df7f3c836378
 scripts/test-foursquare.mjs	0	CALL	blocks-ci-and-deploy	1	-	81	0	0	a75abeb9d27794756c16c5c5e896132b7f2b8d05d8bff80436ae1d5848ba9df5
