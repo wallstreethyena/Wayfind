@@ -296,4 +296,11 @@
   .title {
     font-size: 27px;
   }
+  /* The Christmas line art sits at the card's full height on a phone; on a
+     wide card that left a hard edge mid card, so it covers the card here. */
+  .christmas {
+    background:
+      radial-gradient(120% 90% at 100% 0%, var(--nl-glow), transparent 60%),
+      #5a0712 url(/christmas/card-bg-1100.webp?v=3) center / cover no-repeat;
+  }
 }
