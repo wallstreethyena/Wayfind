@@ -12,8 +12,13 @@
 // (scripts/check-christmas-twins-live.mjs).
 import assert from "node:assert/strict";
 import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug } from "../lib/christmasResearch.js";
-import { retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
+import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT } from "../lib/christmasTwins.js";
+
+import { eventJsonLd } from "../lib/curatedEvents.js";
+import { reminderFactsFor } from "../lib/eventReminderFacts.js";
+import { eventSocialPosts } from "../lib/eventSocial.js";
+import { HOLIDAYS_2026_GUIDES } from "../lib/guidesHolidays2026.js";
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks += 1; };
@@ -64,6 +69,41 @@ for (const [dbId, rid] of FOLDED) {
   const merged = mergeChristmasResearch([db]);
   const hits = merged.filter((row) => row.event_id === dbId || row.event_id === rid);
   ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+}
+
+// The research corrects visitor details on the surviving Cocoa Beach event.
+{
+  const id = "surfing-santas-of-cocoa-beach-2026";
+  const path = "/florida-events/" + id;
+  const day = "2026-12-24";
+  const address = "3 Minutemen Cswy, Cocoa Beach, FL 32931";
+  const detail = christmasEventPageRow({ event_id: id, slug: id, event_name: "Surfing Santas of Cocoa Beach",
+    start_date: day, end_date: null, start_time: "07:30:00", end_time: null, is_free: true, event_status: "scheduled",
+    venue: "Minutemen Causeway beach", address, city: "Cocoa Beach", state: "FL" }, id);
+  const event = eventJsonLd(detail);
+  ok(event.url.endsWith(path) && event.offers?.price === "0" && event.startDate === day + "T07:30:00-05:00"
+    && event.endDate === day + "T12:00:00-05:00", "the free beach event keeps the full Christmas Eve morning schedule");
+  ok(/3 Minutemen (?:Cswy|Causeway), Cocoa Beach, FL 32931/i.test(event.location.address.streetAddress)
+    && /10:15/.test(detail.schedule_note) && /paddle.?out/i.test(detail.schedule_note), "the paddle-out is part of the beach program, distinct from opening time");
+  const parking = detail.parking_tip || "";
+  const sidney = parking.split(/(?<=[.!?])\s+/).filter(line => /Sidney Fischer/i.test(line));
+  ok(/Lori Wilson Park/i.test(parking) && /1500 N(?:orth)? Atlantic/i.test(parking)
+    && /Freedom 7 Elementary/i.test(parking) && /400 S(?:outh)? 4th/i.test(parking)
+    && /\$20 per vehicle/i.test(parking) && /shuttle/i.test(parking), "the two named parking lots include the shuttle in their per-vehicle charge");
+  ok(sidney.length > 0 && sidney.some(line => /overflow/i.test(line) && /2200 N(?:orth)? Atlantic/i.test(line))
+    && sidney.every(line => !/\$|free of charge|free parking/i.test(line)), "Sidney Fischer remains an overflow option without an invented parking fee");
+  const links = (detail.parking_links || []).map(link => link.url);
+  ok(links.includes("https://surfingsantas.org/event-day-full-schedule/")
+    && links.includes("https://surfingsantas.org/2026/09/surfing-santas-parking-guide/"),
+    "readers can open the organizer’s parking map and holiday program");
+  const faq = HOLIDAYS_2026_GUIDES["florida-santa-and-christmas-trains-2026"].faq.find(item => /free way to see Santa/i.test(item.q));
+  ok(/free/i.test(faq?.a) && /7:30/.test(faq.a) && /noon/i.test(faq.a) && /10:15/.test(faq.a) && faq.link?.href === path,
+    "the existing free-Santa guide FAQ gives both morning times and opens the canonical event");
+  const reminder = reminderFactsFor(detail, { href: path, today: "2026-12-05" });
+  const posts = eventSocialPosts("wfc:" + id);
+  ok(reminder?.slug === id && reminder.start_date === day && posts.length === 1
+    && posts[0].creator === "surfingsantas" && posts[0].url === "https://www.instagram.com/reel/DfmcNtqh7jN/",
+    "the existing event key still resolves its reminder and the organizer’s original Reel");
 }
 
 // The DeFuniak update keeps the verified 2026 dates instead of erasing them.

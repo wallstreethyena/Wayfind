@@ -17760,13 +17760,15 @@
   "official_url": "https://surfingsantas.org/event/surfing-santas-of-cocoa-beach-main-event-2026/",
   "official_url_is_2026": true,
   "other_sources": [
-   "https://www.cocoabeachmainstreet.com"
+   "https://www.cocoabeachmainstreet.com",
+   "https://surfingsantas.org/event-day-full-schedule/",
+   "https://surfingsantas.org/2026/09/surfing-santas-parking-guide/"
   ],
-  "last_checked": "2026-10-13",
+  "last_checked": "2026-12-05",
   "start_date": "2026-12-24",
   "end_date": "2026-12-24",
-  "schedule": "Single morning, Christmas Eve",
-  "times": "7:30 AM to 12:00 PM ET",
+  "schedule": "Thursday, December 24, 7:30 a.m. to noon Eastern. To see the Santas take to the water together, watch from the beach at the end of Minutemen Causeway for the 10:15 a.m. paddle-out.",
+  "times": null,
   "overnight": false,
   "timed_entry": false,
   "lat": 28.3185204,
@@ -17778,7 +17780,7 @@
   "booking_required": "unannounced",
   "age": "all ages",
   "audience": "family",
-  "parking_access": "unannounced",
+  "parking_access": "Lori Wilson Park from the north or Freedom 7 Elementary from the south. At either lot, $20 per vehicle includes the shuttle.",
   "accessibility": "unannounced",
   "setting": "outdoor",
   "why": "Hundreds of surfers dressed as Santa riding the Atlantic on Christmas Eve, an annual Cocoa Beach tradition. Watch from the beach as the Santas ride in. Nowhere else does Christmas Eve like this.",
@@ -17790,7 +17792,16 @@
   ],
   "id": "surfing-santas-cocoa-beach-2026",
   "place_id": null,
-  "coord_approx": false
+  "coord_approx": false,
+  "visitFacts": {
+   "start_time": "07:30:00",
+   "end_time": "12:00:00",
+   "parking_tip": "Coming from the north, park at Lori Wilson Park, 1500 N Atlantic Avenue. From the south, use Freedom 7 Elementary, 400 S 4th Street. Both lots are in Cocoa Beach, FL 32931. At either lot, $20 per vehicle includes the shuttle. The organizer also marks Sidney Fischer Park, 2200 N Atlantic Avenue, as an overflow shuttle stop.",
+   "parking_links": [
+    { "label": "Organizer’s Christmas Eve schedule", "url": "https://surfingsantas.org/event-day-full-schedule/" },
+    { "label": "Organizer’s parking guide and shuttle map", "url": "https://surfingsantas.org/2026/09/surfing-santas-parking-guide/" }
+   ]
+  }
  },
  {
   "id_hint": "cocoa-beach-boat-parade-2026",
