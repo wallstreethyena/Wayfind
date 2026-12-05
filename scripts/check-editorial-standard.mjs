@@ -74,7 +74,10 @@ ok(/<main[^>]*data-nye-hub=""[^>]*data-wf-own-theme=""/.test(nyeHub)
   && nyeBrowse !== -1 && nyeHub.indexOf("<SeasonalSearchHub ") > nyeBrowse
   && /<SeasonalSearchHub[^>]*\bseoOnly\b/.test(nyeHub)
   && !/<SeasonalEditorialPage[\s>]/.test(nyeHub), "the statewide New Year's Eve ticket page uses its holiday frame, with plans before the guide content");
-ok(/<SeasonalEditorialPage[\s>]/.test(strip(read("app/christmas-in-florida/[topic]/page.js"))), "Christmas topic guides use the shared editorial frame");
+// Owner 2026-12-04: the Christmas topic and region pages carry the hub's own
+// standard, so they render in the hub's holiday frame (ChristmasTickets).
+const xmasTopic = strip(read("app/christmas-in-florida/[topic]/page.js"));
+ok(/<ChristmasTickets[\s>]/.test(xmasTopic) && /<ChristmasBrowseCard[\s>]/.test(xmasTopic) && /<ShareButton[\s>]/.test(xmasTopic) && !/<SeasonalEditorialPage[\s>]/.test(xmasTopic), "Christmas topic pages use the Christmas hub's holiday frame and card");
 ok(/<SeasonalSearchHub[\s>]/.test(strip(read("app/fall-in-florida/page.js")))
   && /<SeasonalEditorialPage[\s>]/.test(strip(read("app/components/SeasonalSearchHub.js"))), "the fall guide uses the shared editorial frame through SeasonalSearchHub");
 
