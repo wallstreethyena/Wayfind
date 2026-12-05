@@ -8,6 +8,7 @@ import { christmasBrowseListings } from "../lib/christmasBrowse.js";
 import { browseTicketFields } from "../lib/christmasTickets.js";
 import { christmasTopicCards, christmasTopicRows, christmasTopicMap } from "../lib/christmasTopicPages.js";
 import { retiredChristmasEventTarget, christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { eventCostSummary } from "../lib/eventVisitFacts.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
 import { eventMapPoint } from "../lib/eventLocation.js";
@@ -33,6 +34,45 @@ function renderDirections(detail) {
     directionsHref: appleDirectionsUrl(detail), lat: detail.lat, lng: detail.lng,
   }));
   return new JSDOM(html).window.document;
+}
+
+// The existing database edition had unannounced admission. The $5 is a
+// separate donation for the chili vote and must never become a parade price.
+{
+  const id = "alafia-lighted-boat-parade-2026";
+  const organizer = "https://www.alafiaboatparade.com/";
+  const date = "2026-12-05";
+  const row = {
+    event_id: id, slug: id, event_name: "Alafia Lighted Boat Parade (42nd Annual)", source_url: organizer, official_event_url: organizer,
+    city: "Riverview", state: "FL", venue: "Riverview Civic Center", address: "11020 Park Dr, Riverview, FL",
+    lat: 27.8662698, lng: -82.3188605, year: 2026, category: "christmas", subcategory: "boat-parade",
+    christmas_rail: "boat-parades", start_date: date, end_date: date, start_time: "16:00:00", end_time: "19:00:00",
+    event_status: "scheduled", source_tier: 1, verification_confidence: "high", price_min: null, is_free: false,
+  };
+  const detail = christmasEventPageRow(row, id);
+  const schema = eventJsonLd(detail);
+  ok(/^free(?: admission)?$/i.test(detail.christmas_price_line || eventCostSummary(detail)) && schema.offers?.price === "0",
+    "Alafia detail and Event markup give free spectator admission");
+  ok(schema.startDate === date + "T16:00:00-05:00" && schema.endDate === date + "T19:00:00-05:00"
+    && /first.*pass.*(?:around|about|approximately) 6/i.test(detail.schedule_note), "Alafia retains the 4–7 program and approximate first boat pass");
+  ok(/First Baptist of Riverview.*8626 US Highway 301 South.*55 Rides shuttle/i.test(detail.parking_tip)
+    && detail.address === row.address && schema.location.name === row.venue, "the shuttle address is distinct from the waterfront event venue");
+  ok(/without registration|no registration/i.test(detail.card_hook) && /chili/i.test(detail.insider_tip)
+    && /vot/i.test(detail.insider_tip) && /optional/i.test(detail.insider_tip) && /\$5/.test(detail.insider_tip), "spectators can watch without registration and choose the separate $5 chili vote");
+  ok(detail.source_url === organizer && detail.official_event_url === organizer
+    && [organizer, "https://hcfl.gov/events/alafia-lighted-boat-parade"].every(url => detail.parking_links.some(link => link.url === url)),
+    "the original Rotary event source is preserved and both primary sources are linked");
+  ok(/inside the Civic Center for photos with Santa/i.test(detail.schedule_note) && /food.*donation/i.test(detail.schedule_note),
+    "the existing indoor Santa photos and donation-based food remain visible");
+  const { ChristmasBrowseCard } = await loadComponent(root + "app/components/ChristmasBrowse.js", root);
+  const browse = christmasBrowseListings([row], date);
+  for (const topic of ["parades", "boat-parades"]) {
+    const matching = christmasTopicCards(browse, topic, date).filter(card => card.id === id);
+    const [card] = christmasTopicRows(matching, date, new Map(), browseTicketFields);
+    ok(matching.length === 1 && card?.detailHref === "/florida-events/" + id, topic + " has exactly one Alafia listing linked to its existing detail");
+    const doc = new JSDOM(renderToStaticMarkup(ChristmasBrowseCard({ card, today: date }))).window.document;
+    ok(doc.querySelector(".xm-price")?.textContent === "Free", topic + " renders Free as the parade admission");
+  }
 }
 
 // Safety Harbor's city calendar supplies both parade clocks and names the street without a numbered entrance.
