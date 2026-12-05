@@ -135,7 +135,22 @@ console.log(`check-sitemap: OK — ${pass} assertions (factual lastmod; durable 
     { ...base, slug: null, start_date: "2026-10-10" },
   ], "https://www.gowayfind.com", { now });
   ok(rows.length === 1 && rows[0].url === "https://www.gowayfind.com/florida-events/good-fest-2026", `only the upcoming trusted Florida event is listed, once (got ${JSON.stringify(rows.map((r) => r.url))})`);
-  ok(rows[0].lastModified instanceof Date && rows[0].lastModified.toISOString().startsWith("2026-09-20"), "event lastmod is the row's own last_verified_at, never request time");
+  // 2026-12-05: lastmod is the later of the row's own check and the day the shared
+  // event page last changed for every event (lib/eventPageUpdated.js), never request time.
+  const { EVENT_PAGE_TEMPLATE_UPDATED, eventPageLastModified } = await import("../lib/eventPageUpdated.js");
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(EVENT_PAGE_TEMPLATE_UPDATED) && EVENT_PAGE_TEMPLATE_UPDATED <= new Date().toISOString().slice(0, 10), "the shared event page date is a real past YYYY-MM-DD day, never a future one");
+  ok(rows[0].lastModified instanceof Date && rows[0].lastModified.toISOString().startsWith(EVENT_PAGE_TEMPLATE_UPDATED), "an event row checked before the shared page last changed takes the shared page's date (Brooksville said Oct 13 while its page changed in Dec)");
+  const fresh = floridaEventSitemapRows([{ ...good, last_verified_at: "2099-01-02T03:04:05Z", start_date: "2099-02-01" }], "https://www.gowayfind.com", { now });
+  ok(fresh.length === 1 && fresh[0].lastModified.toISOString() === "2099-01-02T03:04:05.000Z", "a row checked after the shared page changed keeps its own check time");
+  const undated = floridaEventSitemapRows([{ ...good, last_verified_at: null }], "https://www.gowayfind.com", { now });
+  ok(undated.length === 1 && undated[0].lastModified.toISOString().startsWith(EVENT_PAGE_TEMPLATE_UPDATED), "a row with no check date carries the shared page's date");
+  ok(eventPageLastModified("not a date").toISOString().startsWith(EVENT_PAGE_TEMPLATE_UPDATED) && eventPageLastModified(null, { templateDay: "bad" }) === null, "an unreadable row date falls back to the shared page; a bad shared date yields no date at all");
+  const { christmasResearchSitemapRows } = await import("../lib/christmasResearch.js");
+  const xmas = christmasResearchSitemapRows("https://www.gowayfind.com", "2026-12-05");
+  const xmasOld = xmas.filter((r) => !(r.lastModified instanceof Date) || r.lastModified.toISOString().slice(0, 10) < EVENT_PAGE_TEMPLATE_UPDATED);
+  ok(xmas.length >= 100 && xmasOld.length === 0, `every Christmas research event page carries a date no older than the shared page (${xmas.length} rows, ${xmasOld.length} older)`);
+  const smNoComments = sm.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  ok(/slug === "christmas-in-florida" \? christmasLastModified/.test(smNoComments) && /christmasTopicPath\(slug\), \.\.\.christmasLastModified/.test(smNoComments) && /christmasDay <= CHRISTMAS_SEASON_END/.test(smNoComments), "in season the Christmas hub and its topic and region pages carry today's date (their lists are recomputed daily), out of season none (static)");
   ok(floridaEventSitemapRows(null).length === 0, "a null read yields zero event rows, not a throw");
   console.log("check-sitemap: florida-events sitemap layer OK");
 }

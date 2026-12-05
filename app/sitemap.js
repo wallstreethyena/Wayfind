@@ -25,7 +25,7 @@ import { placePath } from "../lib/placePaths.js";
 import { floridaEventSitemapRows } from "../lib/curatedEvents";
 import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
-import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins } from "../lib/christmasResearch";
+import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
 import { movieSitemapRows } from "../lib/moviePages.js";
 import { nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
@@ -140,7 +140,14 @@ export default async function sitemap() {
   })];
   // Seasonal movie pages (/movies/<id>), one per live registry movie, each with Movie JSON-LD.
   const movies = movieSitemapRows(SITE_URL, siteTodayStr());
-  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}` }));
+  // 2026-12-05 (Search Console): the Christmas hub and its topic and region
+  // pages list only upcoming events, recomputed from today's date, so in
+  // season they change every day; Google last crawled the hub on Nov 19.
+  // Out of season they carry no date (nothing on them changes daily).
+  const christmasDay = siteTodayStr();
+  const christmasLive = christmasDay <= CHRISTMAS_SEASON_END;
+  const christmasLastModified = christmasLive ? { lastModified: new Date(`${christmasDay}T12:00:00Z`) } : {};
+  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}`, ...(slug === "christmas-in-florida" ? christmasLastModified : {}) }));
   // New Year's Eve area pages (lib/newYearsEve.js): only areas with enough real
   // listings for a page, the same rule the route applies. A failed events read
   // above leaves eventRows empty, which only drops the curated half.
@@ -153,7 +160,7 @@ export default async function sitemap() {
   let valentines = [];
   try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id) })); } catch { valentines = []; }
   // Christmas overview pages (owner, 2026-11-25): parades, light shows, zoo lights, Nutcracker.
-  const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
+  const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug), ...christmasLastModified }));
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
   // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
