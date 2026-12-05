@@ -628,7 +628,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(/data-commerce-owner=\{affiliate \|\| internal \? undefined : "ChristmasTickets"\}/.test(comp.slice(comp.indexOf("function PickCard"))) && /onClick=\{affiliate \|\| internal \? undefined : \(\) => organizerTap\(row, surface\)\}/.test(comp) && /TopPicks\(\{ picks, surface = SURFACE,/.test(comp) && /import \{ XM_CARD_CSS, organizerTap \} from "\.\/ChristmasTicketCard\.js"/.test(comp) && !/commerce_cta_clicked/.test(comp),
     "pick organizer taps are recorded once here and /go taps by the beacon, under the same christmas_tickets surface");
   const page = strip(read("app/christmas-in-florida/page.js"));
-  ok(/const topPicks = \[\.\.\.featured, \.\.\.christmasTopPicks\(tickets/.test(page) && /<ChristmasTickets model=\{tickets\} topPicks=\{topPicks\}/.test(page) && /if \(isSocialAdLanding\(params\) \|\| feature\) root\.setAttribute\(SOCIAL_AD_ATTR, ""\)/.test(comp) && /<SocialTopPicks picks=\{topPicks\} \/>/.test(comp) && /<div data-social-picks="">/.test(comp) && !/\[data-social-picks\]\{display:none\}/.test(comp),
+  ok(/const topPicks = \[\.\.\.featured, \.\.\.christmasTopPicks\(tickets/.test(page) && /<ChristmasTickets model=\{tickets\} topPicks=\{topPicks\}/.test(page) && /if \(isSocialAdLanding\(params\) \|\| feature\) root\.setAttribute\(SOCIAL_AD_ATTR, ""\)/.test(comp) && /<SocialTopPicks picks=\{topPicks\} surface=\{surface\} \/>/.test(comp) && /<div data-social-picks="">/.test(comp) && !/\[data-social-picks\]\{display:none\}/.test(comp),
     "the cached page shows the ticket picks to every visitor, including Google paid, from the same featured rows");
   ok(/<script dangerouslySetInnerHTML=\{\{ __html: SOCIAL_AD_SCRIPT \}\} \/>/.test(page) && page.indexOf("SOCIAL_AD_SCRIPT }}") < page.indexOf("<ChristmasTickets ")
     && /\.xm-pick\[data-feature-pick\]\{display:none\}/.test(comp),
@@ -792,7 +792,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
 {
   const comp = strip(read("app/components/ChristmasTickets.js"));
   ok(/new CustomEvent\("wf:boo-open"\)/.test(comp) && /dispatchEvent/.test(comp), "Ask Santa dispatches wf:boo-open");
-  ok(/const SURFACE = "christmas_tickets"/.test(comp) && /<CommerceClickBeacon surface=\{SURFACE\}/.test(comp), "the surface is christmas_tickets and the click beacon is mounted");
+  ok(/const SURFACE = "christmas_tickets"/.test(comp) && /export default function ChristmasTickets\(\{[^}]*surface = SURFACE[,}\s]/.test(comp) && /<CommerceClickBeacon surface=\{surface\}/.test(comp), "the surface is christmas_tickets by default (a topic page names its own) and the click beacon is mounted");
   const cardSrc0 = strip(read("app/components/ChristmasTicketCard.js"));
   ok(/data-commerce-owner=\{affiliate \? undefined : "ChristmasTickets"\}/.test(cardSrc0) && /emitCommerce\("commerce_cta_clicked"/.test(cardSrc0), "organizer taps are recorded once by the card; /go links by the beacon");
   const browseSrc0 = strip(read("app/components/ChristmasBrowse.js"));

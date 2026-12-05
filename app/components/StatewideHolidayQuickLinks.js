@@ -25,7 +25,7 @@ export default function StatewideHolidayQuickLinks({ ticketsId, filtersId }) {
     <nav className="wf-holiday-quick-links" aria-label="Tickets and filters">
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       {ticketsId ? <a href={`#${ticketsId}`} data-holiday-tickets="">Tickets</a> : null}
-      <a href={`#${filtersId}`} onClick={openFilters}>Filters</a>
+      {filtersId ? <a href={`#${filtersId}`} onClick={openFilters}>Filters</a> : null}
     </nav>
   );
 }

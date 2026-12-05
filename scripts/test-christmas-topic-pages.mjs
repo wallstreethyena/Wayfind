@@ -193,8 +193,11 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       const html = renderToStaticMarkup(await mod.default({ params: { topic: slug } }));
       const expected = christmasTopicCards(pageListings, slug, pageToday).length;
       ok((html.match(/<h1(?:\s[^>]*)?>/g) || []).length === 1 && html.includes(">" + CHRISTMAS_TOPIC_PAGES[slug].h1 + "</h1>"), `${slug}: renders exactly one h1 with its topic title`);
-      ok(html.includes("data-editorial-standard=") && html.includes("data-editorial-where=") && html.includes("data-editorial-hero-src=") && html.includes("data-editorial-credit="), `${slug}: uses the shared editorial frame with its credited hero and location section`);
-      ok((html.match(/class="xt-row"/g) || []).length === expected, `${slug}: renders every listing for the page's day (${expected})`);
+      // Owner 2026-12-04: "the same standard as the Christmas in Florida page".
+      ok(html.includes('class="xm-page"') && html.includes('data-analytics-page="christmas_topic_page"') && !html.includes("data-editorial-standard="), `${slug}: renders inside the Christmas hub's own frame, not the plain editorial frame`);
+      ok(!html.includes(">Filters</a>"), `${slug}: no Filters button (the topic page has no filter panel)`);
+      ok((html.match(/data-topic-card=""/g) || []).length === expected, `${slug}: renders every listing for the page's day as a hub card (${expected})`);
+      ok(!expected || (html.match(/class="xm-grid"/g) || []).length >= 1, `${slug}: listings sit in the hub's card grid`);
       ok(html.includes('href="/christmas-in-florida"') && html.includes("application/ld+json"), `${slug}: links the hub and carries schema`);
       ok(CHRISTMAS_TOPIC_PAGES[slug].map ? (html.includes('class="xt-map"') && /data-topic-stats/.test(html)) : !html.includes('class="xt-map"'), `${slug}: map only where the topic asks for one`);
       const guideSlug = CHRISTMAS_TOPIC_GUIDES[slug];
