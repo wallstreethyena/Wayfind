@@ -12,7 +12,7 @@ import {
   weekendForSeries, weekendItinerary, weekendLabel, weekendPath, weekendSeriesIds,
 } from "../lib/weekendItineraries.js";
 import { selectDinnerPicks, weekendTourCard, weekendEventCard, weekendPhotoCredit, weekendEventPhoto } from "../lib/weekendItineraryRead.js";
-import { weekendHero } from "../lib/weekendItineraries.js";
+import { weekendHero, WEEKEND_CONTENT_UPDATED } from "../lib/weekendItineraries.js";
 
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -127,7 +127,9 @@ ok(/<SoldOutStamp\b/.test(page), "page stamps sold out events");
 ok(/generateStaticParams\(\)\s*\{[\s\S]*?return \[\];/.test(page), "itineraries render at request time, never at build");
 ok(existsSync(new URL("../app/florida/weekend/page.js", import.meta.url)), "hub page exists");
 const sitemap = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
-ok(/WEEKEND_ITINERARIES\.map\(\(it\) => \(\{ url: SITE_URL \+ weekendPath\(it\.slug\) \}\)\)/.test(sitemap) && /\.\.\.weekends,/.test(sitemap), "sitemap lists the hub and every itinerary");
+ok(/WEEKEND_ITINERARIES\.map\(\(it\) => \(\{ url: SITE_URL \+ weekendPath\(it\.slug\), lastModified: weekendUpdated \}\)\)/.test(sitemap) && /\.\.\.weekends,/.test(sitemap), "sitemap lists the hub and every itinerary");
+ok(/url: SITE_URL \+ WEEKEND_HUB_PATH, lastModified: weekendUpdated/.test(sitemap) && /new Date\(`\$\{WEEKEND_CONTENT_UPDATED\}T12:00:00Z`\)/.test(sitemap), "hub and plans carry the content date, so the daily IndexNow run and Google see it");
+ok(/^\d{4}-\d{2}-\d{2}$/.test(WEEKEND_CONTENT_UPDATED) && WEEKEND_CONTENT_UPDATED >= "2026-12-05", "content date is a real calendar day");
 const eventPage = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/weekendForSeries\(e\.event_series_id\)/.test(eventPage), "event pages link to their weekend itinerary");
 
