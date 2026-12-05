@@ -8,6 +8,7 @@
 // the sold out page's alternatives, and the map's schedule rule.
 import { EVENT_UNAVAILABLE_HEADER, ticketsUnavailable, noSaleKind, noSaleEvents, noSaleEvent, unavailableDestination, resetNoSaleEventsMemo } from "../lib/ticketAvailability.js";
 import { ticketsUnavailable as curatedTicketsUnavailable } from "../lib/curatedEvents.js";
+import { christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../lib/eventAlternatives.js";
 import { santaModelFromListings } from "../lib/santaChat.js";
 import { evaluateEventEligibility } from "../lib/mapDecisionEngine.js";
@@ -23,6 +24,26 @@ ok(noSaleKind({ event_status: "cancelled" }) === "cancelled" && noSaleKind({ tic
 ok(unavailableDestination({ kind: "sold_out", slug: "mickeys-very-merry-christmas-party-2026" }) === "/florida-events/mickeys-very-merry-christmas-party-2026", "sold out lands on the event's own page");
 ok(unavailableDestination({ kind: "cancelled", slug: "x" }) === "/florida-events", "cancelled lands on the events list (its page is not displayable)");
 ok(unavailableDestination(null) === null, "an available event has no detour");
+
+// A sold-out dog event does not close the regular St. Petersburg ticket route.
+{
+  const slug = "enchant-christmas-st-petersburg-2026";
+  const staleParking = "Lots 4 and 6; prepay to skip the cash line.";
+  const event = christmasEventPageRow({
+    event_id: "enchant-stpete-2026", slug, event_status: "scheduled", ticket_status: null,
+    insider_tip: staleParking, parking_tip: staleParking,
+  }, slug);
+  ok(event.insider_tip.includes("December 6 Paws & Claus pet night as sold out") && event.insider_tip.includes("general admission calendar"),
+    "Enchant shows the date-specific pet notice and directs regular visitors to their own ticket calendar");
+  ok(!ticketsUnavailable(event) && event.official_ticket_url === "https://www.enchantchristmas.com/st-petersburg/",
+    "Enchant's regular event retains its official ticket destination");
+  ok(event.parking_tip.includes("Lots 6 and 7 off 10th Street South") && event.parking_tip.includes("Gate 1") &&
+    event.parking_tip.includes("Accessible general admission parking is in Lot 7") && event.parking_tip.includes("cashless"),
+    "the ordinary Enchant visit uses current cashless parking, the general entrance and accessible lot");
+  ok(event.parking_links?.[0]?.url === "https://www.enchantchristmas.com/st-petersburg/plan-your-visit/" &&
+    !/lots 4 and 6|cash line/i.test(event.insider_tip + event.parking_tip),
+    "both stale parking instructions are replaced and link to the current visitor guide");
+}
 
 // 2. The cached live read.
 const env = { NEXT_PUBLIC_SUPABASE_URL: "https://db.example.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" };
