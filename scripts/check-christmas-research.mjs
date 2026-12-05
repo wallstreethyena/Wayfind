@@ -46,6 +46,25 @@ const TODAY = "2026-10-13";
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
 
 {
+  const slug = "frrm-north-pole-express-2026";
+  const address = "12210 83rd Street East, Parrish, FL 34219";
+  const db = { event_id: slug, slug, address: "Parrish station", city: "Parrish", state: "FL",
+    venue: "Florida Railroad Museum", lat: 27.59013, lng: -82.42348 };
+  const research = CHRISTMAS_PUBLISHED_RESEARCH.find(row => row.event_id === slug);
+  const detail = christmasEventPageRow(db, slug);
+  for (const event of [research, detail]) {
+    ok(event?.address === address && new URL(appleDirectionsUrl(event)).searchParams.get("daddr") === address,
+      "North Pole Express: both the published research and existing detail direct families to the station street address");
+    ok(event.schedule_note.includes("5:15 p.m. train returns to Parrish around 9 p.m.") && event.schedule_note.includes("7:15 p.m. train returns around 11 p.m.") && event.schedule_note.includes("Eastern"),
+      "North Pole Express: the organizer’s two departure/return pairs retain their local time and approximate returns");
+    ok(event.parking_tip.includes("Parking is free") && event.parking_tip.includes(address) && event.parking_tip.includes("45 to 60 minutes before departure"),
+      "North Pole Express: free station parking and the arrival buffer stay together");
+    ok(event.official_ticket_url === "https://www.frrm.org/north-pole-express/" && event.occurrence_dates.includes("2026-12-21") && event.occurrence_dates.includes("2026-12-22"),
+      "North Pole Express: the existing museum ticket route and final Monday and Tuesday departures survive the correction");
+  }
+}
+
+{
   const slug = "christmas-in-cortez-2026";
   const { line, event } = TOWN_PROFILES.cortez.todo;
   ok(line.includes("schoolhouse is temporarily closed") && event.href === "/florida-events/" + slug
