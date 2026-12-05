@@ -299,13 +299,16 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
     ok(!/\$\d|\bbest\b|\bfree tickets\b/i.test(w), "price or \"best\" in signup copy: " + w);
   }
   ok(/href=\{`\/email\/weekly\/\$\{previewArea\.key\}`\}/.test(form) && /SAMPLE_REGION = "tampa"/.test(form) && NL.normalizeRegion("tampa") === "tampa", "the real issue link must open /email/weekly/<a real area>");
-  // The holiday hubs: the card sits after the 4th listing card (about a
-  // quarter of phone visitors reach it; ~2% reached the page foot), full
-  // width, in the hub's own look, never at the page foot.
+  // Christmas keeps its themed form below the listings and city guides.
   const xm = strip(read("app/christmas-in-florida/page.js"));
-  ok(/<ChristmasBrowse[^>]*\bsignup=\{<NewsletterSignup source="christmas" theme="christmas"/.test(xm), "Christmas hub no longer hands the signup to the listings");
+  const xmBrowse = xm.indexOf("<ChristmasBrowse ");
+  const xmCityGuides = xm.indexOf("<ChristmasCityGuides ");
+  const xmSignup = xm.indexOf('<NewsletterSignup source="christmas" theme="christmas"');
+  const xmBrowseEnd = xm.indexOf("</>} />", xmCityGuides);
+  ok(xmBrowse >= 0 && xmBrowse < xmCityGuides && xmCityGuides < xmSignup && xmSignup < xmBrowseEnd, "Christmas signup must follow the city guides inside the browse content");
   const xb = strip(read("app/components/ChristmasBrowse.js"));
-  ok(/const SIGNUP_AFTER = 4;/.test(xb) && /signup && i === Math\.min\(SIGNUP_AFTER, cards\.length\) - 1 \? <div className="xm-signup-slot"/.test(xb) && /\.xm-signup-slot\{grid-column:1\/-1/.test(xb), "Christmas listings lost the signup slot after the 4th card");
+  ok(!/\bSIGNUP_AFTER\b|data-signup-slot/.test(xb) && !/<ChristmasBrowse[^>]*\bsignup=/.test(xm), "Christmas listings must render without an inline signup slot");
+  // New Year's keeps the signup after listing four.
   const nyeHub = strip(read("app/new-years-in-florida/page.js"));
   ok(/<NewYearsHolidayBrowse[^>]*\bsignup=\{<NewsletterSignup source="new-years" theme="nye"/.test(nyeHub), "New Year's hub no longer hands the signup to the listings");
   const nb = strip(read("app/components/NewYearsHolidayBrowse.js"));

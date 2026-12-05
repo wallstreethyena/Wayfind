@@ -11,7 +11,7 @@
 // (lib/christmasTickets.js attachBrowseTickets), so an unknown price says
 // "Price not announced" and a ticket button exists only where the existing
 // data has a real ticket or official link.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import ChristmasFilter from "./ChristmasFilter.js";
 import ChristmasWeekendRow from "./ChristmasWeekendRow.js";
@@ -26,10 +26,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 // The map (Apple Maps) loads only when opened.
 const ChristmasMap = dynamic(() => import("./ChristmasMap.js"), { ssr: false, loading: () => <p className="xm-count" role="status">Loading the map…</p> });
-// The weekly email card lands after this many listing cards (see the grid below).
-const SIGNUP_AFTER = 4;
-const MAP_CSS = `.xm-signup-slot{grid-column:1/-1;min-width:0}
-.xm-map-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid #E8B48A;border-radius:999px;background:transparent;color:#FFE9C8;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+const MAP_CSS = `.xm-map-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid #E8B48A;border-radius:999px;background:transparent;color:#FFE9C8;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .xm-map-toggle[aria-expanded="true"]{background:#E8B48A22}.xm-map-toggle[data-promoted]{background:linear-gradient(180deg,#FFE9C8,#E8C395);color:#3D0914;box-shadow:0 3px 12px #18020826}
 .xm-map-toggle:focus-visible{outline:2px solid #FFE9C8;outline-offset:3px}
 .xm-temporal-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 12px;margin:0;-webkit-overflow-scrolling:touch}
@@ -161,7 +158,7 @@ export function christmasUrlQuery(search, facets = {}) {
   return out;
 }
 
-export default function ChristmasBrowse({ initial, facets, today, initialQuery = {}, weekend = null, signup = null }) {
+export default function ChristmasBrowse({ initial, facets, today, initialQuery = {}, weekend = null }) {
   const [query, setQuery] = useState(() => ({ ...initialQuery }));
   const [data, setData] = useState(initial);
   const [cards, setCards] = useState(initial.cards || []);
@@ -290,15 +287,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
     <style dangerouslySetInnerHTML={styleHtml(MAP_CSS)} />
     {mapOpen ? <div id="xm-map-panel" data-boo-clear=""><ChristmasMap query={query} /></div> : null}
     <div className="xm-grid" data-browse-total={data.total} data-browse-shown={shownCards}>
-      {/* The weekly email card (owner 2026-12-04), server markup passed in by
-          the hub. It sits after the 4th card (or the last, when fewer), full
-          width, because only about 2% of phone visitors ever scrolled to it at
-          the foot of the page (PostHog, Nov 20 to Dec 4); about a quarter reach
-          this point. The first four ticket cards are never interrupted. */}
-      {cards.map((card, i) => <Fragment key={card.id}>
-        <ChristmasBrowseCard card={card} rank={i + 1} today={today} />
-        {signup && i === Math.min(SIGNUP_AFTER, cards.length) - 1 ? <div className="xm-signup-slot" data-signup-slot="">{signup}</div> : null}
-      </Fragment>)}
+      {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} />)}
     </div>
     {!loading && !failed && !cards.length ? <p className="xm-empty">No Christmas events match this filter right now. Try another experience or region.</p> : null}
     {data.hasMore ? <button type="button" className="xm-more" onClick={more} disabled={loading}>{loading ? "Loading…" : "Show more"}</button> : null}
