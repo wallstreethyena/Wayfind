@@ -119,13 +119,6 @@
     "reason": "NOT APPLIED. Additive only, and only after 20261116120000_wf_reserve_notifications.sql. Widens the kind check to request_received_sms, request_accepted_sms, request_declined_sms, opentable_handoff, cancellation_sms and failure_sms. Adds status recorded and channel none so a row we chose not to text is not left queued. Recipient may be null only when channel is none. No new table, no grant, RLS unchanged. Unused until RESERVE_SMS_ENABLED=1 with Twilio credentials."
   },
   {
-    "file": "supabase/migrations/20261130183000_leftover_venue_copy.sql",
-    "sha256": "29b30dcc023b62e662b6a135785894b0683b94a6b3ba127acb923cd579f0c858",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#2955 leftover venue copy; owner applies",
-    "reason": "NOT APPLIED. The 2026-11-30 apply rolled back because wf_inventory_preserve_signals restored the discovery placeholder. This revision lets that placeholder be cleared and still restores a real photo ref. Owner applies after review. Also corrects Polynesian when to go, Boggy Creek duration, Orange Beach Adventure Island copy, and Oscura evening timing."
-  },
-  {
     "file": "supabase/migrations/20261130120000_wf_taxonomy_suggestions.sql",
     "sha256": "d9548e54b463d96a2e0c6e5b131df98b9c093e77af69a24924216177a2015ce7",
     "decision_owner": "wallstreethyena",
