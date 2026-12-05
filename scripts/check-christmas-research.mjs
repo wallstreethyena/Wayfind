@@ -260,8 +260,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   // Owner 2026-11-20: partner tickets Wayfind earns on lead (paidTier), then
   // inside each group the 2026-11-03 order: rings of 20 miles nearest first,
   // best rated leading inside a ring.
-  const tierOf = new Map(listings.map((c) => [c.id, paidTier(c)]));
-  const tier = (c) => tierOf.has(c.id) ? tierOf.get(c.id) : paidTier(c);
+  // Tier on the fixture day the list was sorted for, never the wall clock
+  // (the same mix broke test-christmas-tours at midnight 2026-12-05).
+  const tierOf = new Map(listings.map((c) => [c.id, paidTier(c, TODAY)]));
+  const tier = (c) => tierOf.has(c.id) ? tierOf.get(c.id) : paidTier(c, TODAY);
   const paidFirst = (list) => list.every((c, i) => i === 0 || tier(c) >= tier(list[i - 1]));
   const ringOk = (list) => paidFirst(list) && list.every((c, i) => i === 0 || tier(c) !== tier(list[i - 1]) || distanceBand(c.distMi) >= distanceBand(list[i - 1].distMi));
   const rateOk = (list) => list.every((c, i) => i === 0 || tier(c) !== tier(list[i - 1]) || distanceBand(c.distMi) !== distanceBand(list[i - 1].distMi) || ratingRank(c) <= ratingRank(list[i - 1]));
