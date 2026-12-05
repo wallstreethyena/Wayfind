@@ -82,7 +82,19 @@ for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
   if (!base) continue;
   const tile = base.placeholder || cards.find((c) => c.placeholder)?.placeholder;
   for (const [label, image, attr] of VARIANTS) {
-    const card = { ...base, image, placeholder: image ? null : tile, photoAttr: attr, photoAttrHref: attr ? "https://example.org/credit" : null };
+      // A rail whose every real card already has a gallery (seasonal-food after
+    // the maps2 photos) would otherwise keep those photos on the spread, and
+    // the browse card renders card.photos ahead of card.image. The variant
+    // under test is the image argument, so the real gallery is cleared.
+    const card = {
+      ...base,
+      image,
+      photos: [],
+      ...(base.ticketRow ? { ticketRow: { ...base.ticketRow, photos: [] } } : {}),
+      placeholder: image ? null : tile,
+      photoAttr: attr,
+      photoAttrHref: attr ? "https://example.org/credit" : null,
+    };
     for (const [surface, html] of [
       ["rail", renderToStaticMarkup(React.createElement(RailCard, railProps(card)))],
       ["browse", renderToStaticMarkup(React.createElement(ChristmasBrowseCard, { card, rank: 1, today: TODAY }))],
