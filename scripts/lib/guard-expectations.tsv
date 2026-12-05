@@ -637,7 +637,7 @@ scripts/test-christmas-cached-page.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	
 scripts/test-christmas-card-gallery.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	adfb1a305654a4809fbb69a11e8d279648cea29dfbecffe56ade7da846da857c
 scripts/test-christmas-city-guides.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	7f432dd250f794709d723abf23519d44ac60825faf7c183a109a60ad9ad0c428
 scripts/test-christmas-map-pins.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	ce7eb25a6d52acc1778155e2fc619cf565d30344327c62cca5ff7ba782695f5a
-scripts/test-christmas-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0	64f422e5a4fc0dc8199e11d05b6198b3adaf7c36b48d3c88835a58f70053a80a
+scripts/test-christmas-plan.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	73e85961081d7df2948eea9e44a33a55941925a9a1f3dda977b4885741692995
 scripts/test-christmas-resale-hold.mjs	0	RENDER	blocks-ci-and-deploy	1	-	21	0	0	37e82a1fa80f3d876494bbcc9640d23130f9ab7d74b3a79fe304d24b6bbf5e0e
 scripts/test-christmas-site-backdrop.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	3215019cc6d3c7af75f5da47ec3580527097966463f9a6ed6dcaba63e38cf03d
 scripts/test-christmas-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	ad380a9fc53e69ad945dcb9f970bc7f1c71c059938b3a37961298b70d18e6a58
@@ -916,7 +916,7 @@ scripts/test-hero-image.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	15	2	1	e1422e6
 scripts/test-hero-impression-rendered.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	dcf1ef34ec4d8c5885c95cf8e7f719120f156451ab97397f61fe9ae44a88eded
 scripts/test-hero-people-free.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	d6e815af9682ea0248e2f02d05a9803fb9a75532ecd24a5260ea265b8f5fa369
 scripts/test-holiday-discovery-2026-11-06.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	103040486a96ba0a4bf1d343690a30dd168d1d20e01d412fbebeb4cc08988124
-scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	171e6943f09c644ec69c8cff4d77cc89769195c48f70ce812c0cb8576994fde7
+scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	79	0	0	ad9fc6931546a507d16da8145b7decdc8ced6ed8efebf203d9e72de607def642
 scripts/test-holiday-promos.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	4774a0a184042e9f01483bea98325b971b027baace907c2a2c9499f44bd8dc42
 scripts/test-holiday-report.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	ef3361c97a3861bf54ba763280565eb472fba276918cb74a6fa74d002e4d4531
 scripts/test-home-bookable.mjs	1	RENDER	blocks-ci-and-deploy	1	Qwen (Engineering)	31	0	0	55ce115234c190d0fb5307d5a7a46c81449b5cb95f3cc645aef6f0d105caf422
