@@ -102,7 +102,8 @@ ok(/Rollback/.test(raw) && /drop table public\.wf_christmas_plan_votes/.test(raw
 // either a dated browse label/value pair or a plain schedule string.
 {
   const { JSDOM } = await import("jsdom");
-  const { act, createElement } = await import("react");
+  const { createElement } = await import("react");
+  const { flushSync } = await import("react-dom");
   const { createRoot } = await import("react-dom/client");
   const { fileURLToPath } = await import("node:url");
   const { loadComponent } = await import("./lib/jsxLoad.mjs");
@@ -119,21 +120,24 @@ ok(/Rollback/.test(raw) && /drop table public\.wf_christmas_plan_votes/.test(raw
   const originalFetch = globalThis.fetch;
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   globalThis.fetch = async url => {
     assert.equal(url, "/api/christmas/browse?ids=madeira%2Cmarket");
     return Response.json({ cards });
   };
   const root = createRoot(document.querySelector("main"));
   try {
-    await act(async () => root.render(createElement(Plan)));
+    flushSync(() => root.render(createElement(Plan)));
+    // The plan loads its cards in an effect after the first render.
+    const deadline = Date.now() + 5000;
+    while (!document.querySelector(".xp-item .xp-meta") && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
     const metadata = [...document.querySelectorAll(".xp-item .xp-meta")].map(el => el.textContent);
     ok(metadata.length === 2 && /Dec 12/.test(metadata[0]) && /6:30pm/i.test(metadata[0]), "shared plan renders its structured date and clock");
     ok(metadata[1].includes("Friday, 5 to 9 p.m.") && !document.body.textContent.includes("[object Object]"), "plain plan schedule remains readable alongside a structured date");
   } finally {
-    await act(async () => root.unmount());
+    flushSync(() => root.unmount());
     globalThis.fetch = originalFetch;
-    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
     delete globalThis.document;
     delete globalThis.window;
     dom.window.close();
