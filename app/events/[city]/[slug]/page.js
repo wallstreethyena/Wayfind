@@ -355,7 +355,14 @@ export default async function EventPage({ params }) {
   const resolved = await getEvent(params);
   if (!resolved) notFound();
   const show = forrestFrankShow(resolved);
-  const e = show ? { ...resolved, address: show.streetAddress, stateCode: "FL", postalCode: show.postalCode, price: null } : resolved;
+  const e = show ? {
+    ...resolved,
+    address: show.streetAddress,
+    stateCode: "FL",
+    postalCode: show.postalCode,
+    driving_destination: { venue: show.venue, address: show.fullAddress },
+    price: null,
+  } : resolved;
   const cancelled = /cancelled|canceled|postponed/i.test(e.status || "");
   const where = [e.venue, e.city].filter(Boolean).join(", ");
   // v8.88 — ONE RULE FOR WHERE (lib/placeWhere.js). This built a Maps SEARCH
@@ -371,7 +378,7 @@ export default async function EventPage({ params }) {
   // 2026-09-08 — Apple, permanently (owner). The in-page map is Apple MapKit
   // (#1144); the outbound link now is too, so the event surface is one map
   // vocabulary end to end. Same ladder, same null-means-no-button rule.
-  const mapsUrl = appleDirectionsUrl(show ? { ...e, address: show.fullAddress } : e);
+  const mapsUrl = appleDirectionsUrl(e);
   const streetLine = show?.fullAddress || addressLine(e);
   // Pass the official URL. TicketButton wraps Ticketmaster-family through
   // /api/ticketmaster/go so the Impact URL never sits in the DOM (founder P0).
