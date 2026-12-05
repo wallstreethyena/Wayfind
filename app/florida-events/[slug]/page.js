@@ -26,8 +26,8 @@ import EditorialStandard from "../../components/EditorialStandard.js";
 import { notFound, permanentRedirect } from "next/navigation";
 import { safeUrl } from "../../../lib/links.js";
 import { SITE_URL } from "../../../lib/site";
-import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
-import EndedEvent, { endedEventDescription } from "./EndedEvent.js";
+import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fetchCalledOffEventBySlug, fetchNextEditionSlug, eventJsonLd, dateRangeLabel, eventWebsiteUrl, eventDetailTicketAction } from "../../../lib/curatedEvents";
+import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
@@ -104,14 +104,16 @@ export async function generateMetadata({ params }) {
   const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
   if (!e) {
     // A finished event keeps its page (owner, 2026-11-25): see EndedEvent.js.
-    const ended = await fetchEndedEventBySlug(params.slug);
+    // A called off event (cancelled or postponed) keeps its page too (SEO engine 2026-12-05).
+    const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug));
     if (!ended) return {};
-    const endedTitle = `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events`;
+    const word = endedStatusWord(ended);
+    const endedTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
     const endedDesc = endedEventDescription(ended);
     const endedOg = `${SITE_URL}/api/og/hero?kind=event&id=${encodeURIComponent(ended.event_id)}`
       + `&t=${encodeURIComponent(eventTitleWithYear(ended.event_name, ended.year))}&cat=Event&loc=${encodeURIComponent(ended.city || "")}`;
     // 2026-12-04: the <title> fits a phone (lib/seoTitleFit.js); "(Ended)" always stays.
-    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (Ended)`;
+    const endedName = `${eventTitleWithYear(ended.event_name, ended.year)} (${word})`;
     return {
       title: fitSeoTitle([endedTitle, endedName]),
       description: endedDesc,
@@ -260,7 +262,7 @@ async function redirectRetiredChristmasEvent(slug) {
 // 404 (owner, 2026-11-25; 447 such URLs in Search Console). When the same
 // series has a newer scheduled edition, the old URL redirects to it.
 async function endedEventPage(slug) {
-  const ended = await fetchEndedEventBySlug(slug);
+  const ended = (await fetchEndedEventBySlug(slug)) || (await fetchCalledOffEventBySlug(slug));
   if (!ended) return null;
   const next = await fetchNextEditionSlug(ended);
   if (next) permanentRedirect("/florida-events/" + next);
