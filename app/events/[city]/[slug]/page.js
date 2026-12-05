@@ -463,7 +463,7 @@ export default async function EventPage({ params }) {
                 label={show ? "Check tickets on Ticketmaster ↗" : e.ticketed ? "Get tickets ↗" : "Official site ↗"}
                 eventId={e.id}
                 provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
-                lead={show ? null : ticketDecisionLine(e, siteTodayStr())}
+                lead={ticketDecisionLine(e, siteTodayStr())}
               />
             </>
           ) : null}
