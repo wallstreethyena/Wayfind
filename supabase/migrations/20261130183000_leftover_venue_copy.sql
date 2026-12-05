@@ -95,8 +95,50 @@ update public.wf_inventory
  where place_id = 'ChIJC5cg-Y4GmogRfmvedNEA2zY'
    and name = 'Adventure Island';
 
+-- 3b. wf_inventory_preserve_signals treats every non-null photo_ref as an
+-- owned photo and writes the old value back when an update sets it null.
+-- That rolled this file back on 2026-11-30: section 4 cleared the discovery
+-- placeholder, the trigger put it back, and the replay saw 0 rows.
+-- The placeholder is not an owned photo. A null is allowed only when the
+-- old ref is places/<id>/photos/wfplacediscovery. Any other non-null ref
+-- is still restored. Price, rating, and review counts are unchanged.
+-- After this, wf_inventory_queue_missing_photo_trg can enqueue an
+-- operational Florida card that now has no photo source. That queue is the
+-- existing free repair lane. Classifying no-source does not spend a photo
+-- ledger read.
+create or replace function public.wf_inventory_preserve_signals()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  k text;
+  keep jsonb := '{}'::jsonb;
+begin
+  foreach k in array array['price','priceNum','rating','reviews'] loop
+    if (OLD.signals ? k) and (OLD.signals->>k) is not null
+       and (NEW.signals is null or not (NEW.signals ? k) or (NEW.signals->>k) is null) then
+      keep := keep || jsonb_build_object(k, OLD.signals->k);
+    end if;
+  end loop;
+  if keep <> '{}'::jsonb then
+    NEW.signals := coalesce(NEW.signals, '{}'::jsonb) || keep;
+  end if;
+  if NEW.photo_ref is null
+     and OLD.photo_ref is not null
+     and OLD.photo_ref !~ '/photos/wfplacediscovery$' then
+    NEW.photo_ref := OLD.photo_ref;
+  end if;
+  return NEW;
+end
+$$;
+
+comment on function public.wf_inventory_preserve_signals() is
+  'BEFORE UPDATE on wf_inventory: carries forward non-null signals.price/priceNum/rating/reviews and a real photo_ref when an incoming write would null or omit them. A places/.../photos/wfplacediscovery placeholder may be cleared. Owner law 2026-09-02, placeholder exception 2026-12-04.';
+
 -- 4. Christmas Lane nearby Lakeland cards. Hide the discovery placeholder
 -- when no owned photo exists. A real photo of the exact place was not verified.
+-- Section 3b is what lets this null stick.
 update public.wf_inventory
    set photo_ref = null
  where photo_ref like '%/photos/wfplacediscovery'

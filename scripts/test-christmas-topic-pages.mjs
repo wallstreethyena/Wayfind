@@ -15,7 +15,7 @@ import { christmasTopicHero } from "../lib/christmasTopicHeroes.js";
 import { floridaMapPoint, FLORIDA_MAP_PATH } from "../lib/floridaMap.js";
 import { retiredChristmasEventTarget, christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
-import { fetchEndedEventBySlug, eventJsonLd } from "../lib/curatedEvents.js";
+import { fetchEndedEventBySlug, fetchCalledOffEventBySlug, eventJsonLd } from "../lib/curatedEvents.js";
 import { christmasTopicData } from "../lib/christmasTopicData.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { GUIDES } from "../lib/guides.js";
@@ -160,6 +160,13 @@ ok((await fetchEndedEventBySlug("x-2026", { db: fakeDb({ ...ended, event_status:
 const throwing = { from: () => { throw new Error("down"); } };
 ok((await fetchEndedEventBySlug("x-2026", { db: throwing })) === null, "a failed read never invents an ended page");
 ok(eventJsonLd(ended) === null, "an ended event emits no Event markup");
+// 7b. A cancelled or postponed event keeps a page that says so (SEO engine 2026-12-05).
+ok((await fetchCalledOffEventBySlug("x-2026", { db: fakeDb({ ...ended, event_status: "cancelled" }) }))?.slug === "x-2026", "a cancelled Florida row is served as called off");
+ok((await fetchCalledOffEventBySlug("x-2026", { db: fakeDb({ ...ended, event_status: "postponed" }) }))?.slug === "x-2026", "a postponed Florida row is served as called off");
+for (const st of ["scheduled", "sold_out", "completed", "paused", "unannounced"]) ok((await fetchCalledOffEventBySlug("x-2026", { db: fakeDb({ ...ended, event_status: st }) })) === null, `negative: a ${st} row is not a called off page`);
+ok((await fetchCalledOffEventBySlug("x-2026", { db: fakeDb({ ...ended, event_status: "cancelled", state: "GA" }) })) === null, "negative: a cancelled row outside Florida stays a miss");
+ok((await fetchCalledOffEventBySlug("x-2026", { db: throwing })) === null, "a failed read never invents a called off page");
+ok(/const ended = \(await fetchEndedEventBySlug\(slug\)\) \|\| \(await fetchCalledOffEventBySlug\(slug\)\);/.test(eventPage) && /const ended = \(await fetchEndedEventBySlug\(params\.slug\)\) \|\| \(await fetchCalledOffEventBySlug\(params\.slug\)\);/.test(eventPage), "page and metadata read a called off row only after the ended read missed (static)");
 ok(/if \(!e\) \{ const ended = await endedEventPage\(params\.slug\); if \(ended\) return ended; \}\s*if \(!e\) notFound\(\);/.test(eventPage) && /fetchNextEditionSlug/.test(eventPage), "the page serves ended events after a miss and redirects to a next edition (static)");
 
 // 8. Data loader: zero network while building; a failed live read throws.
@@ -195,6 +202,7 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       ok((html.match(/<h1(?:\s[^>]*)?>/g) || []).length === 1 && html.includes(">" + CHRISTMAS_TOPIC_PAGES[slug].h1 + "</h1>"), `${slug}: renders exactly one h1 with its topic title`);
       // Owner 2026-12-04: "the same standard as the Christmas in Florida page".
       ok(html.includes('class="xm-page"') && html.includes('data-analytics-page="christmas_topic_page"') && !html.includes("data-editorial-standard="), `${slug}: renders inside the Christmas hub's own frame, not the plain editorial frame`);
+      ok(!/\.xt a\{/.test(html), `${slug}: no page wide link color that would recolor the hub card's buttons`);
       ok(!html.includes(">Filters</a>"), `${slug}: no Filters button (the topic page has no filter panel)`);
       ok((html.match(/data-topic-card=""/g) || []).length === expected, `${slug}: renders every listing for the page's day as a hub card (${expected})`);
       ok(!expected || (html.match(/class="xm-grid"/g) || []).length >= 1, `${slug}: listings sit in the hub's card grid`);
@@ -216,6 +224,14 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
     const endedHtml = renderToStaticMarkup(endedMod.default({ e: { slug: "ocala-christmas-parade-2025", event_name: "Ocala Christmas Parade", year: "2025", start_date: "2025-12-13", end_date: "2025-12-13", city: "Ocala", category: "holiday", official_event_url: "https://www.ocalafl.gov/" }, upcoming: [{ slug: "light-up-ocala-2026", event_name: "Light Up Ocala", year: "2026", start_date: "2026-11-21", venue: "Downtown" }] }));
     ok(/This event has ended/.test(endedHtml) && /\/christmas-in-florida\/parades/.test(endedHtml) && /light-up-ocala-2026/.test(endedHtml), "ended page says so, links its overview and what is on next");
     ok(!/"@type":"Event"/.test(endedHtml), "ended page carries no Event markup");
+    const offRow = { slug: "sanford-parade-2026", event_name: "Sanford Holiday Parade", year: "2026", start_date: "2026-12-12", end_date: "2026-12-12", city: "Sanford", category: "holiday", event_status: "cancelled", card_hook: "Free parade downtown on Dec 12", official_event_url: "https://www.sanfordfl.gov/" };
+    const offHtml = renderToStaticMarkup(endedMod.default({ e: offRow, upcoming: [] }));
+    ok(/This event was cancelled/.test(offHtml) && /organizer has cancelled it/.test(offHtml) && !/has ended/.test(offHtml), "cancelled page says it was cancelled, not ended");
+    ok(/"eventStatus":"https:\/\/schema\.org\/EventCancelled"/.test(offHtml) && /"startDate":"2026-12-12"/.test(offHtml), "cancelled page keeps Event markup with EventCancelled and its date");
+    ok(!/Free parade downtown/.test(offHtml), "negative: a cancelled page does not repeat the old card hook as if it were on");
+    const ppHtml = renderToStaticMarkup(endedMod.default({ e: { ...offRow, event_status: "postponed" }, upcoming: [] }));
+    ok(/This event was postponed/.test(ppHtml) && /New dates are not confirmed yet/.test(ppHtml) && /EventPostponed/.test(ppHtml), "postponed page says so and invents no new date");
+    ok(endedMod.endedEventDescription(offRow).includes("has been cancelled") && endedMod.endedStatusWord(offRow) === "Cancelled" && endedMod.endedStatusWord({ event_status: "completed" }) === "Ended", "called off description and status word");
   } finally {
     delete process.env.NEXT_PHASE;
   }

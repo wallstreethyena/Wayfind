@@ -393,6 +393,10 @@ one production chunk was swept.
   dates announced or moved, start time moved, sold out, cancelled, postponed); never prices,
   never "almost sold out", never on a failed read, and Ticketmaster "offsale" is never "sold
   out". Rules in `lib/eventAlerts.js`; locked by `scripts/test-event-alerts.mjs`.
+- **No commission line on cards (owner rule 2026-12-05, global)**: place and event cards print
+  no "Wayfind may earn a commission" sentence under the buy button ("Remove it fully"). Never add
+  a per-card commission line back; the footer disclosure in `app/layout.js` and `/privacy` stay.
+  Locked by `scripts/test-no-card-commission-line.mjs`.
 - **Paid API proxies** are guarded in `middleware.js` (`lib/apiGuard.js`); add any new
   metered/scrape proxy to the matcher. `/api/eats/go` is GET-302 → `rateLimitOnly`.
 

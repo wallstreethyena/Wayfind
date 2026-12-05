@@ -653,16 +653,14 @@
     "height": 721
   },
   "nye-fireworks-on-treasure-island-2026": {
-    "src": "/events/nye-2026/treasure-island-beach.webp",
-    "alt": "A sandy path past a palm tree opens onto the Gulf at Treasure Island Beach",
-    "credit": "G1images",
-    "creditHref": "https://commons.wikimedia.org/wiki/File:Treasure_Island_Beach.jpg",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "modificationNotice": "Resized and converted to WebP. The adaptation is available under the same license.",
-    "context": "area",
+    "src": "/place-photos/batch-2026-12-nyeguide/nye-fireworks-on-treasure-island-2026/nyeg_b73486547b98.jpg",
+    "alt": "A pirate ship silhouetted against the sunset off Treasure Island Beach",
+    "credit": "Photo: City of Treasure Island",
+    "creditHref": "https://www.mytreasureisland.org/",
+    "license": "venue photo, used to promote the venue's own event, owner directed Dec 4 2026",
+    "context": "venue",
     "width": 1280,
-    "height": 960
+    "height": 853
   },
   "costa-deste-nye-2026": {
     "src": "/events/nye-2026/vero-humiston.webp",
