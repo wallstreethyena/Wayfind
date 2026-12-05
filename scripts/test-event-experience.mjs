@@ -18,12 +18,18 @@ import { orderPlaceRecommendations } from '../lib/placeRecommendationOrder.js';
 import { eventNearbyPlaces } from '../lib/eventNearbyPlaces.js';
 import * as eventVisitFacts from '../lib/eventVisitFacts.js';
 import * as eventTimeReal from '../lib/eventTime.js';
+import * as forrestFrank from '../lib/forrestFrank2027.js';
+import { loadComponent } from './lib/jsxLoad.mjs';
+import { providerEventJsonLd } from '../lib/providerEventJsonLd.js';
 import * as crownCampaign from '../lib/crownCampaign.js';
 import * as videoEmbed from '../lib/videoEmbed.js';
 import * as editorialStandardLib from '../lib/editorialStandard.js';
+const ticketFile=path.resolve('app/events/[city]/[slug]/TicketButton.js');
+const TicketButton=(await loadComponent(ticketFile,process.cwd())).default;
 const { providerEventStoryCopy } = eventOverview;
 let event, curated, photographs, social = [];
 let mapPicks, nearbyPicks;
+let today = '2026-12-05';
 const reviewDir = process.argv.includes("--write-review") ? "public/design" : null;
 const leaf = () => null;
 const modules = new Map();
@@ -43,6 +49,8 @@ function page(file) {
   resolveEventById:async()=>event,idFromSlug:()=> 'fixture',isEventWindow:()=>false,
   // lib/venueAnchor.js (2026-10-22): the page anchors a resolved Ticketmaster row on an owned venue row; pass-through here.
   anchorEventVenue:async(row)=>row,
+  cachedCuratedEventList:()=>async()=>[],
+  floridaEventsHubPageModel:()=>({eligible:[], rails:[], empty:true}), FLORIDA_EVENTS_HUB_EMPTY_COPY:'No listed events.',
   fetchCuratedEventBySlug:async()=>curated,fetchCuratedEvents:async()=>[],
   // Christmas v4 layer (lib/christmasEventPage.js): a non Christmas row passes through unchanged.
   christmasEventPageRow:(row)=>row,
@@ -63,6 +71,11 @@ function page(file) {
  };
  const require=(spec)=>{
   if(spec==='react')return React;
+  if(spec.includes('forrestFrank2027'))return {
+   forrestFrankShow:e=>forrestFrank.forrestFrankShow(e,today),
+   forrestFrankSaleWeekShows:()=>forrestFrank.forrestFrankSaleWeekShows(today),
+  };
+  if(spec.includes('providerEventJsonLd'))return {providerEventJsonLd};
   if(spec.includes('eventVisitFacts'))return eventVisitFacts;
   if(spec.includes('eventOverviewCopy'))return eventOverview;
   if(/\blib\/videoEmbed(?:\.js)?$/.test(spec))return videoEmbed;
@@ -87,7 +100,7 @@ function page(file) {
   if(spec.includes('EventVenueMapLoader'))return {default:p=>{mapPicks=p.picks;return React.createElement('div',{style:{height:420,display:'grid',placeItems:'center',background:'#17202b'}},'Map area · layout fixture');}};
   if(spec.includes('EventNearbyCards'))return {default:p=>{nearbyPicks=p.places;return null;}};
   if(spec.includes('EventMapPlaces'))return {default:page('app/components/EventMapPlaces.js')};
-  if(spec.includes('TicketButton'))return {default:p=>React.createElement('a',{'data-ticket':p.provider,href:p.url},p.label)};
+  if(spec.includes('TicketButton'))return {default:TicketButton};
   if(spec.includes('EventWhere'))return {default:page('app/components/EventWhere.js')};
   if(spec.includes('crownCampaign'))return crownCampaign;
   if(spec.includes('EventRouteJump'))return {default:p=>React.createElement('a',{className:'wfw-btn wfw-dir',href:'#event-route'},p.children)};
@@ -129,11 +142,72 @@ let checks=0;
    {expect:"Free parking beside the south entrance."});
  event={...fixture,description:longReason};
  const rendered=renderToStaticMarkup(await live({params:{city:"sarasota",slug:"fixture"}}));
- assert.equal(rendered.split(longReason).length-1,1,"provider copy repeated in organizer notes only appears once");
+ assert.equal(rendered.replace(/<script[^>]*>[\s\S]*?<\/script>/g,'').split(longReason).length-1,1,"provider copy repeated in organizer notes only appears once");
  assert.match(rendered,/What to know/,"provider detail retains useful distinct story fields");
  assert.match(rendered,/Organizer notes/,"provider detail retains original organizer notes");
  checks+=8;
 }
+// Real provider page, ticket button, JSON-LD and directory. Inject the publication
+// date and two stored public identities so these checks never read a provider.
+const tourSlug='forrest-frank-the-jesus-generation-world-tour';
+const title='Forrest Frank: The Jesus Generation World Tour';
+const stops=[
+ {city:'Tampa', id:'tm_vvG1VZ_9DxOWaY', retail:'0D00657EE283D270', date:'2027-07-09', venue:'Raymond James Stadium', address:'4201 North Dale Mabry Highway', zip:'33607'},
+ {city:'Miami', id:'tm_vvG1VZ_bGl7BW-', retail:'0D0065832B13AF61', date:'2027-07-11', venue:'loanDepot park', address:'501 Marlins Way', zip:'33125'},
+];
+for(const stop of stops){
+ const [year,month,day]=stop.date.split('-');
+ const city=stop.city.toLowerCase();
+ const url=`https://www.ticketmaster.com/forrest-frank-the-jesus-generation-world-${city}-florida-${month}-${day}-${year}/event/${stop.retail}`;
+ const params={city,slug:tourSlug+'--'+stop.id};
+ event={...fixture,...stop,name:title,time:'19:00:00',url,source:'Ticketmaster',status:'offsale',price:'$123'};
+ const markup=renderToStaticMarkup(await live({params}));
+ const note=markup.match(/<h2>Ticket sale dates<\/h2>([\s\S]*?)<\/div>/)?.[1];
+ assert.ok(note,`${city} sale notice`);
+ assert.match(note,/December 2026.*Eastern/i);
+ assert.match(note,/venue, promoter and radio presales.*December 10 from 10 a\.m\. to 10 p\.m\./i);
+ assert.match(note,/public sale.*December 11 at 10 a\.m\./i);
+ if(city==='tampa')assert.match(note,/artist and VIP package presales.*December 9 at 10 a\.m\..*December 10 at 10 p\.m\./i);
+ else assert.doesNotMatch(note,/artist|VIP|December 9/i);
+ assert.ok(markup.includes(`${stop.address}, ${stop.city}, FL ${stop.zip}`));
+ assert.match(markup,/Phil Wickham and Chris Tomlin/);
+ assert.match(markup,/Doors open at 5 p\.m\. Eastern.*7 p\.m\. Eastern/i);
+ assert.doesNotMatch(markup,/\$123|InStock|tickets available now/i);
+ const actions=Array.from(markup.matchAll(/href="(\/api\/ticketmaster\/go\?[^"]+)"/g));
+ assert.equal(actions.length,1);
+ const action=new URL(actions[0][1].replaceAll('&amp;','&'),'https://www.gowayfind.com');
+ assert.equal(action.searchParams.get('url'),url);
+ assert.equal(action.searchParams.get('content'),stop.id);
+ const schema=JSON.parse(markup.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+ assert.equal(schema.startDate,stop.date+'T19:00:00-04:00');
+ assert.equal(schema.location.address.postalCode,stop.zip);
+ assert.equal(schema.location.address.streetAddress,stop.address);
+ assert.ok(!schema.offers?.availability && !schema.offers?.price && !schema.offers?.lowPrice);
+ const mismatches=[{status:'postponed'},{status:'sold_out'},{id:'tm_other'},{venue:'Another stadium'},
+  {city:'Orlando'},{date:'2027-07-12'},{time:'18:00'},{url:url.replace(stop.retail,'OTHER')}];
+ for(const incompatible of mismatches)
+  assert.equal(forrestFrank.forrestFrankShow({...event,...incompatible},today),null);
+ event={...event,status:'cancelled'};
+ const cancelled=renderToStaticMarkup(await live({params}));
+ assert.doesNotMatch(cancelled,/Ticket sale dates|href="\/api\/ticketmaster\/go/);
+ assert.match(cancelled,/cancelled by the organizer/);
+ checks+=18+mismatches.length;
+}
+event={...event,status:'scheduled'};
+const hub=page('app/florida-events/page.js');
+for(const date of ['2026-12-04','2026-12-05','2026-12-11','2026-12-12']){
+ today=date;
+ const active=date==='2026-12-05'||date==='2026-12-11';
+ const markup=renderToStaticMarkup(await hub());
+ for(const stop of stops){
+  const href=`/events/${stop.city.toLowerCase()}/${tourSlug}--${stop.id}`;
+  assert.equal(markup.split('href="'+href+'"').length-1,active?1:0);
+ }
+ const detail=renderToStaticMarkup(await live({params:{city:'miami',slug:tourSlug+'--'+stops[1].id}}));
+ assert.equal(detail.includes('Ticket sale dates'),active);
+ checks+=3;
+}
+today='2026-12-05';
 // EventWhere's admission and displayed-score order are real, not a null leaf.
 // The provider/map leaves record the ONE array sent to both card and pin views.
 const where=page('app/components/EventWhere.js');
@@ -159,7 +233,7 @@ for(const cancelled of [false,true])for(const hasPhoto of [false,true]){
  const html=renderToStaticMarkup(await live({params:{city:'sarasota',slug:'fixture'}}));
  assert.match(html,/class="wf-event-experience"/);assert.match(html,/class="wf-event-booking"/);
  assert.match(html,/deliberately long real fixture/);assert.match(html,/\$45/);assert.match(html,/123 Test St/);
- assert.equal(html.includes('data-ticket="ticketmaster"'),!cancelled);
+ assert.equal(html.includes('data-commerce-owner="TicketButton"'),!cancelled);
  assert.equal(html.includes('src="/fixture-photo.jpg"'),hasPhoto);
  assert.equal(photoCount(html),1);assert.equal(/class="wf-event-photo wf-event-photo-fallback"/.test(html),!hasPhoto);
  assert.match(html,/♡ Save event/);assert.match(html,/Share this event/);assert.match(html,/A specific reason to go/);
@@ -227,7 +301,7 @@ curated={...curated,event_id:'ananda-farm-fall-festival-2026',place_id:ANANDA,he
 html=renderToStaticMarkup(await local({params:{slug:'fixture'}}));
 assert.match(html,/src="\/row-only.jpg"/);assert.doesNotMatch(html,/\/api\/photo\?place=/);checks+=2;
 curated={...curated,event_id:'fixture',place_id:null,hero_image:null};
-console.log(`test-event-experience: OK — ${checks} assertions across 14 real page renders; live/cancelled, paid/free, owned/row/venue/held/missing photos. Provider/map internals remain covered separately.`);
+console.log(`test-event-experience: OK — ${checks} assertions across real page renders; live/cancelled, paid/free, owned/row/venue/held/missing photos. Provider/map internals remain covered separately.`);
 
 // Render the real event/facade chain: the cover must already be visible before
 // any image load event (including a cached image that precedes hydration).
