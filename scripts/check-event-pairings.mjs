@@ -307,6 +307,30 @@ ok(!/PlaceScoreChip|wayfindScore\s*\(/.test(hub), "the hub never renders a Wayfi
     "identical park requests coalesce while a different event at the same coordinates and with the same archetype cannot inherit its admission policy");
 }
 
+// The two Parrish trains return at different times. A generic cached outing
+// for the same station cannot establish hours or enough time for either trip.
+{
+  const station = { lat: 27.5901277, lng: -82.423478, city: "Parrish", venue: "Florida Railroad Museum" };
+  const candidates = [
+    { id: "ChIJJSK6DAolw4gR2-tcgDhSPVI", name: "Parrish Community Park", rankingNote: "Park time after" },
+    { id: "ChIJnQifTaUlw4gRnDjF9zalB1g", name: "Parrish Pizzeria", rankingNote: "Lunch before" },
+    { id: "ChIJhYw136klw4gRZTEwF75nL_Y", name: "Papa Johns Pizza", rankingNote: "Lunch before" },
+    { id: "ChIJT4SyIVMkw4gRZO09tEkWZ2o", name: "Ola Mae Sims Park", rankingNote: "Park time after" },
+    { id: "ChIJB8gjMgAlw4gR93CI-p8no74", name: "Foxtail Coffee - North River Ranch", rankingNote: "Something sweet after" },
+  ];
+  let reads = 0;
+  const pairings = createCachedEventPairings({ cache: () => async () => { reads++; return candidates; } });
+  const control = await pairings({ ...station, event_id: "same-station-control" });
+  ok(control.places === candidates && reads === 1, "a different edition at the station keeps its usual before/after recommendations");
+  for (const date of ["2026-12-21", "2026-12-22"]) {
+    for (const start_time of ["17:15:00", "19:15:00"]) {
+      const result = await pairings({ ...station, event_id: "frrm-north-pole-express-2026", date, start_time });
+      ok(!result.unavailable && !result.places.length && !eventNearbyPlaces(result.places, true).length && reads === 1,
+        date + " " + start_time + ": omit unverified before/after cards and pins without querying or backfilling");
+    }
+  }
+}
+
 // A rejected load must stay outside the cache while the page remains fail-soft;
 // a complete, genuinely empty read is cacheable and should coalesce.
 {
