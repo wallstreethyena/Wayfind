@@ -195,6 +195,7 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       ok((html.match(/<h1(?:\s[^>]*)?>/g) || []).length === 1 && html.includes(">" + CHRISTMAS_TOPIC_PAGES[slug].h1 + "</h1>"), `${slug}: renders exactly one h1 with its topic title`);
       // Owner 2026-12-04: "the same standard as the Christmas in Florida page".
       ok(html.includes('class="xm-page"') && html.includes('data-analytics-page="christmas_topic_page"') && !html.includes("data-editorial-standard="), `${slug}: renders inside the Christmas hub's own frame, not the plain editorial frame`);
+      ok(!/\.xt a\{/.test(html), `${slug}: no page wide link color that would recolor the hub card's buttons`);
       ok(!html.includes(">Filters</a>"), `${slug}: no Filters button (the topic page has no filter panel)`);
       ok((html.match(/data-topic-card=""/g) || []).length === expected, `${slug}: renders every listing for the page's day as a hub card (${expected})`);
       ok(!expected || (html.match(/class="xm-grid"/g) || []).length >= 1, `${slug}: listings sit in the hub's card grid`);

@@ -61,7 +61,8 @@ export function generateMetadata({ params }) {
 // text, warm muted copy, gold accents, pills like the hub's Christmas guides row.
 const CSS = `
 .xt{scroll-margin-top:calc(var(--wf-fixed-top,0px) + 78px);margin-top:18px}
-.xt a{color:#FFE9C8}
+/* Only the page's own text links: a card's buttons keep the hub card's colors. */
+.xt-empty a{color:#FFE9C8}
 .xt-count{font-size:15px;line-height:1.5;color:var(--cream,#FFF6F0);margin:0 0 6px;font-weight:700}
 .xt-updated{font-size:13px;color:var(--soft,#E2BBA8);margin:0 0 14px}.xt-guide{font-size:14px;color:var(--muted,#F0D3C4);margin:0 0 18px}.xt-guide a{color:#F5C451;font-weight:800}
 .xt-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
