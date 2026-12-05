@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TicketCard } from "./ChristmasTicketCard";
 import NewYearsFilter from "./NewYearsFilter";
@@ -36,7 +36,11 @@ const FLORIDA_CENTER = { lat: 28.2, lng: -82.3 };
 // ids and a shared ?plan= stay exactly where they are.
 const URL_KEYS = ["type", "area", "when", "sort"];
 
-export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18 }) {
+// The weekly email card lands after this many listing cards, as on the
+// Christmas hub (holiday page standard).
+const SIGNUP_AFTER = 4;
+
+export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18, signup = null }) {
   const pageSize = Number.isInteger(initialLimit) && initialLimit > 0 ? initialLimit : 18;
   const [filter, setFilter] = useState(FILTERS[0]);
   const [area, setArea] = useState("");
@@ -158,7 +162,8 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
 
   useEffect(() => {
     if (firstNewIndex.current === null) return;
-    resultList.current?.children[firstNewIndex.current]?.focus();
+    // Counted over listing items only: the email card is a list item too.
+    resultList.current?.querySelectorAll("[data-nye-item]")[firstNewIndex.current]?.focus();
     firstNewIndex.current = null;
   }, [limit]);
 
@@ -265,10 +270,13 @@ export default function NewYearsHolidayBrowse({ rows, regions, initialLimit = 18
         {visible.length ? (
           <ul ref={resultList} className={styles.grid} role="list">
             {visible.map((row, index) => (
-              <li key={row.id} className={styles.item} tabIndex={-1}>
-                <TicketCard row={row} chrome={CARD_CHROME} idPrefix="nye-" headingLevel={3}
-                  surface="nye_hub" sharePath="/new-years-in-florida" priority={index === 0} />
-              </li>
+              <Fragment key={row.id}>
+                <li className={styles.item} tabIndex={-1} data-nye-item="">
+                  <TicketCard row={row} chrome={CARD_CHROME} idPrefix="nye-" headingLevel={3}
+                    surface="nye_hub" sharePath="/new-years-in-florida" priority={index === 0} />
+                </li>
+                {signup && index === Math.min(SIGNUP_AFTER, visible.length) - 1 ? <li className={styles.signupSlot} data-signup-slot="">{signup}</li> : null}
+              </Fragment>
             ))}
           </ul>
         ) : (
