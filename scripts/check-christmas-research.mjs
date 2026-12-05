@@ -154,7 +154,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 876, `the research file holds the 876 researched rows (got ${RAW.length})`);
+ok(RAW.length === 878, `the research file holds the 878 researched rows (got ${RAW.length})`);
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
@@ -402,6 +402,43 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
     && detail.parking_links.some(link => link.url === "https://southernhillfarms.com/hours-and-directions/")
     && detail.parking_tip.includes("Gate 4") && detail.address === "16651 Schofield Road, Clermont, FL 34714",
     "Clermont: the separate morning outing has its own source, cost and hours; the festival directions name the farm gate");
+}
+{
+  const day = "2026-12-05";
+  const temple = "temple-terrace-winter-wonderland-2026";
+  const dover = "winter-wonder-lights-dover-2026";
+  const city = christmasEventPageRow(null, temple);
+  const farm = christmasEventPageRow(null, dover);
+  const listings = christmasBrowseListings([], day);
+  const cardsOn = (date, name) => christmasBrowsePage(listings, parseChristmasBrowseQuery({ date, q: name }), day).cards;
+  const cityCards = cardsOn(day, "Temple Terrace");
+  ok(cityCards.filter(card => card.detailHref === "/florida-events/" + temple).length === 1
+    && !cardsOn("2026-12-06", "Temple Terrace").some(card => card.id === temple),
+    "Temple Terrace: one December 5 event with no listing on December 6");
+  ok(city.start_date === day && city.end_date === day && city.start_time === "17:30:00" && city.end_time === "20:30:00"
+    && /407 Woodmont Ave/i.test(city.address) && city.price_kind === "unannounced" && city.is_free === null && !eventJsonLd(city).offers,
+    "Temple Terrace: the city venue and Saturday program hours carry no unconfirmed admission offer");
+  const cityCopy = [city.card_hook, city.schedule_note, city.parking_tip, city.insider_tip].join(" ");
+  ok(/6(?::00)?\s*p\.?m/i.test(cityCopy) && /7(?::00)?\s*p\.?m/i.test(cityCopy)
+    && /6610 Whiteway/i.test(cityCopy) && /parade/i.test(cityCopy) && /tree lighting|tree-lighting/i.test(cityCopy)
+    && city.official_event_url === "https://www.templeterrace.gov/Calendar.aspx?EID=8650",
+    "Temple Terrace: readers can distinguish parade departure from the tree ceremony and check the city calendar");
+  const open = ["2026-11-28", "2026-11-29", ...["03", "04", "05", "06", "10", "11", "12", "13", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"].map(d => "2026-12-" + d)];
+  ok(JSON.stringify(occurrenceDatesFor(farm)) === JSON.stringify(open)
+    && open.every(date => cardsOn(date, "Winter Wonder Lights").filter(card => card.detailHref === "/florida-events/" + dover).length === 1)
+    && ["2026-11-30", "2026-12-02", "2026-12-14", "2026-12-16", "2026-12-28"].every(date => !cardsOn(date, "Winter Wonder Lights").some(card => card.id === dover)),
+    "Dover: only the 21 advertised evenings, including December 21–25, lead to the same walking event");
+  ok(/2302 N(?:orth)?\.? Dover (?:Road|Rd)/i.test(farm.address) && farm.start_time === "18:30:00" && farm.end_time === "21:30:00"
+    && /gate.{0,35}6(?::00)?\s*p\.?m/i.test([farm.schedule_note, farm.parking_tip, farm.card_hook].join(" "))
+    && /parking gate.{0,20}9 p\.m/i.test(farm.parking_tip) && farm.parking_tip.includes("Sydney Washer Road")
+    && farm.official_event_url === "https://www.tickettailor.com/events/shimmeringlights/2507366"
+    && farm.parking_links.some(link => link.url === farm.official_event_url) && !eventJsonLd(farm).offers,
+    "Dover: the organizer's farm walk has its own address, 6 p.m. gate and 6:30–9:30 p.m. light-show hours");
+  const fares = farm.christmas_price_line;
+  ok(farm.price_kind === "paid" && !farm.is_free
+    && /extra nights.*check the organizer.s ticket calendar/.test(farm.insider_tip)
+    && /\$9\.50 on Thursdays and Sundays/.test(fares) && /\$12 on Fridays and Saturdays/.test(fares)
+    && /under (?:4|four).{0,15}free/i.test(fares), "Dover: weekday-specific adult rates and the under-four exception stay visible");
 }
 {
   const slug = "debary-winter-walk-of-lights-2026";

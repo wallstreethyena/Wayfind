@@ -154,7 +154,7 @@ function xmasRails(today) {
 }
 
 check("eight Christmas rows are confirmed and in the Nov 15 window; a held card has no year-round venue photo", () => {
-  assert.equal(RAW.length, 876); // Includes the December 4 Southern Hill Farms Christmas Festival and the December 5 Yuengling Center pulse.
+  assert.equal(RAW.length, 878); // Includes the Temple Terrace program and Dover farm walk.
   for (const [id, expect] of Object.entries(XMAS)) {
     const raw = RAW.find((row) => row.id === id);
     assert.ok(raw, id);
