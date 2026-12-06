@@ -14,6 +14,7 @@ import { SITE_URL } from "../lib/site";
 import { CROWN_PATH, CROWN_PUBLISHED } from "../lib/crownCampaign.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch";
 import { CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../lib/christmasTopicPages.js";
+import { compareSitemapRows } from "../lib/comparePages.js";
 import { LANDING_CITIES, landingPaths } from "../lib/landing";
 import { LANDING_CITIES as CITY_STATES } from "../lib/landingCities";
 import { trendingCitySlugs } from "../lib/trending";
@@ -165,6 +166,8 @@ export default async function sitemap() {
   try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id) })); } catch { valentines = []; }
   // Christmas overview pages (owner, 2026-11-25): parades, light shows, zoo lights, Nutcracker.
   const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
+  // Head-to-head comparison pages (owner 2026-12-04), hub first.
+  const compare = compareSitemapRows(SITE_URL);
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
   // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
@@ -186,5 +189,5 @@ export default async function sitemap() {
   // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...compare, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
 }
