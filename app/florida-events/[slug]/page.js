@@ -31,6 +31,8 @@ import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fet
 import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
+import { NYE_HUB_PATH, isNyeCuratedRow, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
+import { nyePageModel } from "../../../lib/newYearsEveData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
@@ -360,6 +362,13 @@ export default async function CuratedEventPage({ params }) {
   const christmasTopic = siteTodayStr() <= "2027-01-06" ? christmasTopicForEvent(e) : null;
   // Its region's Christmas page too (SEO audit 2026-12-04): hub, topic, region, event, all linked.
   const christmasRegion = christmasTopic ? christmasRegionPageFor(christmasRegionFor({ city: e.city, lat: e.lat ?? e.latitude, lng: e.lng ?? e.longitude })) : null;
+  // A Dec 31 event links up to its New Year's Eve region page and the hub (SEO
+  // engine 2026-12-06, lib/newYearsEve.nyeRegionLinkFor). Same hourly cached
+  // list the NYE pages read; a failed read just drops the link.
+  let nyeRegionLink = null;
+  if (isNyeCuratedRow(e)) {
+    try { nyeRegionLink = nyeRegionLinkFor(e, await nyePageModel()); } catch { nyeRegionLink = null; }
+  }
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
@@ -799,6 +808,14 @@ export default async function CuratedEventPage({ params }) {
           {christmasRegion ? <>{" · "}<a style={S.link} href={christmasTopicPath(christmasRegion.slug)} data-wf-christmas-region={christmasRegion.slug}>{christmasRegion.h1} &rsaquo;</a></> : null}
           {" · "}
           <a style={S.link} href="/christmas-in-florida">Christmas events in Florida 2026 &rsaquo;</a>
+        </p>
+      ) : null}
+
+      {nyeRegionLink ? (
+        <p style={S.p} data-wf-nye-region={nyeRegionLink.id}>
+          <a style={S.link} href={nyeRegionLink.href}>{nyeRegionLink.label} &rsaquo;</a>
+          {" · "}
+          <a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida &rsaquo;</a>
         </p>
       ) : null}
 

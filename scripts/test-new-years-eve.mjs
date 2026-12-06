@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   NYE_DATE, NYE_MIN_REGION_EVENTS, NYE_REGIONS, NYE_RESEARCHED_2026, NYE_TICKETED_2026, isNyeCuratedRow,
-  nyeItemListSchema, nyeModel, nyeRegionForCity, nyeRegionPageIds,
+  nyeItemListSchema, nyeModel, nyeRegionForCity, nyeRegionLinkFor, nyeRegionPageIds,
 } from "../lib/newYearsEve.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
@@ -216,5 +216,22 @@ const rp = readFileSync(regionPage, "utf8");
 ok(/hasPage\)\s*notFound\(\)/.test(rp) && /strict:\s*true/.test(rp), "a thin region 404s and a failed read throws rather than 404ing");
 const sm = readFileSync(new URL("../app/sitemap.js", import.meta.url), "utf8");
 ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap lists region pages by the same rule");
+
+// 7. Event pages link up to their region page (SEO engine 2026-12-06), never to a 404.
+{
+  const tb = [row({ event_id: "t1", slug: "t1" }), row({ event_id: "t2", slug: "t2", city: "St. Petersburg" }), row({ event_id: "t3", slug: "t3", city: "Clearwater" })];
+  const lm = nyeModel(tb, TODAY, { now: NOW, ticketed: [], researched: [] });
+  const link = nyeRegionLinkFor(tb[1], lm);
+  ok(link && link.href === "/new-years-in-florida/tampa-bay" && link.id === "tampa-bay" && /Tampa Bay$/.test(link.label), "a Dec 31 St. Pete event links the Tampa Bay region page");
+  ok(lm.regions.find((r) => r.id === "tampa-bay").hasPage, "control: that region page exists in the same model");
+  ok(nyeRegionLinkFor(row({ city: "Kissimmee" }), lm) === null, "a region without its own page in the model gets no link (no 404 link)");
+  ok(nyeRegionLinkFor(row({ city: "Atlanta" }), lm) === null, "a city outside every region gets no link");
+  ok(nyeRegionLinkFor(row({ subcategory: "college-football", event_name: "ReliaQuest Bowl" }), lm) === null, "a Dec 31 non NYE event gets no link");
+  ok(nyeRegionLinkFor(row({ event_status: "cancelled" }), lm) === null, "a cancelled row gets no link");
+  ok(nyeRegionLinkFor(row(), { ...lm, degraded: true }) === null && nyeRegionLinkFor(row(), null) === null, "a degraded or missing model gets no link");
+  const ep = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
+  ok(/nyeRegionLinkFor\(e, await nyePageModel\(\)\)/.test(ep) && /data-wf-nye-region=\{nyeRegionLink\.id\}/.test(ep) && /href=\{NYE_HUB_PATH\}/.test(ep),
+    "the event page renders the region link from the shared model plus the hub link");
+}
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);
