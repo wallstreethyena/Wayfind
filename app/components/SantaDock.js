@@ -47,7 +47,7 @@ export const BLINK_MS = 150;
 export const QUIP_GAP = [22000, 30000]; // ms between his idle quips
 export const QUIP_MAX = 3; // idle quips per page (calm, never chatter)
 
-export const HOST_LINE = "I handle the nice list. Wayfind handles your next plan.";
+export const HOST_LINE = "Your next plan is on my list.";
 
 function cleanPath(p) {
   const s = String(p == null ? "/" : p).split(/[?#]/)[0].replace(/\/+$/, "");
@@ -88,7 +88,7 @@ export function santaMessage(path, firstOfSession) {
 /** The same line, shorter, for when the full one does not fit the dock
  * (the narrowest phones, where the Feedback button shares the row). */
 export const SHORT_LINES = {
-  [HOST_LINE]: "Wayfind handles your next plan.",
+  [HOST_LINE]: "Let's make a plan.",
   "Want a shortlist? I can pull 3 Christmas picks with tickets.": "Want 3 Christmas picks?",
   "Planning December 31? Start with the top picks with tickets.": "See the top picks?",
   "Enjoying this guide? I can pull a few picks like it.": "Want picks like this?",
@@ -252,25 +252,25 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd{position:relative;bottom:auto;flex:0 0 auto}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-site-feedback-panel{bottom:calc(var(--wf-santa-dock) + 10px + env(safe-area-inset-bottom))}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd-fb{display:grid}
-  .wf-sd-msg{-webkit-line-clamp:3;font-size:12px;line-height:1.25}
-  .wf-sd-in{gap:8px}
-  .wf-sd-chat,.wf-sd-hear{font-size:12.5px}
-  .wf-sd-chat{padding:2px 6px 2px 2px;gap:7px}
-  .wf-sd-chat::after{display:none}
+  /* Phones (owner 2026-12-05: "too wordy, too busy"): one clean row, Santa's
+     chat button on the left and one action on the right. His line is kept for
+     screen readers only; it is never drawn between the two. */
+  .wf-sd-msg{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wf-sd-in{gap:10px}
+  .wf-sd-chat,.wf-sd-hear{font-size:14px}
+  .wf-sd-chat{padding:2px 8px 2px 2px;gap:10px}
+  .wf-sd-cta,.wf-sd-hear{margin-left:auto}
   .wf-sd-hear{padding:0 11px}
   .wf-sd-av{width:32px;height:32px;border-radius:9px}
   .wf-sd-fig{width:25px;height:32px;margin-left:-12.5px}
-  .wf-sd.has-audio .wf-sd-msg{display:none}
-  .wf-sd.has-audio .wf-sd-hear{margin-left:auto}
   .wf-sd-x{display:none}
-  .wf-sd-cta{padding:0 12px;font-size:12.5px;min-height:38px}
+  .wf-sd-cta{padding:0 16px;font-size:13.5px;min-height:40px}
   .wf-sd-cta::after{display:none}
   .wf-sd-l{display:none}
   .wf-sd-s{display:inline}
   .wf-sd-fb{width:36px;height:36px}
 }
-@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 10px;font-size:12px}.wf-sd-msg{font-size:11.5px}}
-@media(max-width:330px){.wf-sd-msg{-webkit-line-clamp:3;font-size:11.5px}}
+@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-chat,.wf-sd-hear{font-size:13px}.wf-sd-chat{gap:7px}.wf-sd-chat::after{display:none}.wf-sd-cta{padding:0 12px;font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 

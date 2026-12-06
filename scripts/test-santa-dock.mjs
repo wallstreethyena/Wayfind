@@ -45,7 +45,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
 
 // 2. Few, truthful, unsolicited words.
 {
-  ok(santaMessage("/events", true) === HOST_LINE && HOST_LINE === "I handle the nice list. Wayfind handles your next plan.", "the first page of a session gets the host line");
+  ok(santaMessage("/events", true) === HOST_LINE && HOST_LINE === "Your next plan is on my list.", "the first page of a session gets the host line");
   ok(santaMessage("/events", false) === "", "an ordinary page later in the session gets no unsolicited line");
   ok(/3 Christmas picks/.test(santaMessage("/christmas-in-florida", false)) && /guide/.test(santaMessage("/guides/x", false)), "the Christmas page and guides get one line about their own action");
   for (const full of [HOST_LINE, santaMessage("/christmas-in-florida", false), santaMessage("/guides/x", false)]) {
@@ -96,7 +96,12 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/@media\(width > 600px\)\{\s*\.wf-sd\.is-yield\{visibility:hidden/.test(CSS), "a visible hero button never hides the phone dock during a scroll or resize");
   ok(/\.wf-sd-av\{[^}]*overflow:hidden/.test(CSS) && /\.wf-sd\{[^}]*contain:layout paint/.test(CSS), "his moving parts are clipped to his own spot; the dock contains its own layout");
   ok(DOCK_H >= 56 && DOCK_H <= 72, "the dock stays slim (" + DOCK_H + "px)");
-  ok(/\.wf-sd-msg\{[^}]*-webkit-line-clamp:2/.test(CSS) && /\.wf-sd-msg\{-webkit-line-clamp:3/.test(phone), "messages are clamped to fit inside the dock");
+  ok(/\.wf-sd-msg\{[^}]*-webkit-line-clamp:2/.test(CSS), "on wide screens messages are clamped to fit inside the dock");
+  // Owner 2026-12-05 ("too wordy, too busy"): the phone dock is one clean row, the chat
+  // button and one action. His line stays in the page for screen readers and is never drawn.
+  const phoneCode = strip(phone);
+  ok(/\.wf-sd-msg\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)[^}]*\}/.test(phoneCode) && !/\.wf-sd-msg\{[^}]*(?:line-clamp|font-size)/.test(phoneCode) && !/\.wf-sd-msg\{[^}]*display:none/.test(phoneCode), "phones draw no message text in the dock, and keep it readable to screen readers");
+  ok(/\.wf-sd-cta,\.wf-sd-hear\{margin-left:auto\}/.test(phoneCode), "on phones the one action sits at the right edge, away from the chat button");
 }
 
 // 5. Motion: anchored, eased, calm; nothing but opacity and transform moves.
