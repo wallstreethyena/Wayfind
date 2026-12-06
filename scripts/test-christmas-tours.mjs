@@ -105,7 +105,7 @@ const augTours = augPage.cards.filter((c) => c.kind === "tour");
 ok(augTours.length >= 3 && augTours.slice(0, 3).every((c) => c.city === "St. Augustine" && c.distMi != null && c.distMi < 5), "a St. Augustine reader gets the St. Augustine tours first, measured from where they start");
 const kwIdx = augPage.cards.findIndex((c) => c.id === CHRISTMAS_TOUR_ID_PREFIX + "5395P15");
 // Owner 2026-11-20: partner tickets Wayfind earns on lead; ring order holds inside that group.
-const paidIds = new Set(listings.filter((c) => paidTier(c, TODAY) === 0).map((c) => c.id));
+const paidIds = new Set(listings.filter((c) => paidTier(c) === 0).map((c) => c.id));
 const lastPaid = augPage.cards.map((c) => paidIds.has(c.id)).lastIndexOf(true);
 const firstUnpaid = augPage.cards.findIndex((c) => !paidIds.has(c.id));
 ok(firstUnpaid === -1 || lastPaid < firstUnpaid, "partner tickets Wayfind earns on come before everything else");
