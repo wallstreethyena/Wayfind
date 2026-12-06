@@ -90,6 +90,21 @@ for (const [label, props] of CASES) {
   const render = (props) => renderToStaticMarkup(createElement(TrendingRails, {
     places: [ordinary], center, city: "Parrish", now, localTrends: trends, isSignedIn: true, ...props,
   }));
+  // Owner, 2026-12-05: an empty Grok shelf and an empty AI picks result are one
+  // short line, never two, and never a sentence that reads as "Grok is broken".
+  {
+    const { TrendingNotice } = await load("app/components/TrendingRails.js");
+    const line = (props) => renderToStaticMarkup(createElement(TrendingNotice, props));
+    const both = line({ status: "No verified AI picks near Parrish right now.", buzzEmpty: true });
+    ok((both.match(/<p /g) || []).length === 1 && both.includes("No verified AI picks near Parrish right now.")
+      && (both.match(/href="\/buzzing"/g) || []).length === 1 && !/unavailable|Grok/i.test(both),
+      "empty AI picks and an empty Grok shelf share one line with one field guides link");
+    const buzzOnly = line({ status: null, buzzEmpty: true });
+    ok(buzzOnly.includes("No picks from X near you yet.") && !/unavailable|Grok/i.test(buzzOnly),
+      "an empty Grok shelf alone says there are no picks yet, not that Grok is unavailable");
+    ok(line({ status: null, buzzEmpty: false }) === "" && !line({ status: "AI picks need current local weather.", buzzEmpty: false }).includes("/buzzing"),
+      "no notice without a reason, and no field guides link unless the Grok shelf is empty");
+  }
   const empty = render();
   ok((empty.match(/data-trending-ai-status=/g) || []).length === 1 && empty.includes("No verified AI picks near Parrish right now."),
     "a confirmed empty AI result names the current city exactly once");
