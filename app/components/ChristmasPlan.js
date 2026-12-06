@@ -115,7 +115,8 @@ export default function ChristmasPlan() {
       {cards.map((card) => {
         const photo = photoOf(card);
         const href = card.detailHref && String(card.detailHref).startsWith("/") ? card.detailHref : (/^https:\/\//.test(card.url || "") ? card.url : null);
-        const when = (card.ticketRow && card.ticketRow.when) || card.when || "";
+        const timing = card.ticketRow?.when || card.when;
+        const when = typeof timing === "string" ? timing : [timing?.label, timing?.value].filter(Boolean).join(" · ");
         const mine = votes ? votes.mine.includes(card.id) : false;
         const count = votes ? votes.counts[card.id] || 0 : 0;
         return <li className="xp-item" key={card.id}>

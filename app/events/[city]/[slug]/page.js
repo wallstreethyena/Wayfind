@@ -47,6 +47,7 @@ import SaveToCalendar from "../../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../../lib/eventFaq.js";
 import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
+import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 
 export const runtime = "nodejs";
@@ -351,8 +352,17 @@ function eventLocationTrust(e) {
 export default async function EventPage({ params }) {
   params = await params;
   if (isEventWindow(params.slug)) return EventListPage({ params });
-  const e = await getEvent(params);
-  if (!e) notFound();
+  const resolved = await getEvent(params);
+  if (!resolved) notFound();
+  const show = forrestFrankShow(resolved);
+  const e = show ? {
+    ...resolved,
+    address: show.streetAddress,
+    stateCode: "FL",
+    postalCode: show.postalCode,
+    driving_destination: { venue: show.venue, address: show.fullAddress },
+    price: null,
+  } : resolved;
   const cancelled = /cancelled|canceled|postponed/i.test(e.status || "");
   const where = [e.venue, e.city].filter(Boolean).join(", ");
   // v8.88 — ONE RULE FOR WHERE (lib/placeWhere.js). This built a Maps SEARCH
@@ -369,7 +379,7 @@ export default async function EventPage({ params }) {
   // (#1144); the outbound link now is too, so the event surface is one map
   // vocabulary end to end. Same ladder, same null-means-no-button rule.
   const mapsUrl = appleDirectionsUrl(e);
-  const streetLine = addressLine(e);
+  const streetLine = show?.fullAddress || addressLine(e);
   // Pass the official URL. TicketButton wraps Ticketmaster-family through
   // /api/ticketmaster/go so the Impact URL never sits in the DOM (founder P0).
   const external = e.url || null;
@@ -390,12 +400,17 @@ export default async function EventPage({ params }) {
     ? (await eventPairings({ lat, lng, city: e.city, place_id: e.place_id || e.placeId, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre }, {}).catch(() => [])).map((p) => ({ ...p, href: pairingHref(p) }))
     : [];
   const storyEvent = eventStoryEvidence(e);
-  const initialStory = eventStoryFallback(storyEvent);
+  const initialStory = show ? {
+    whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
+    expect: "Doors open at 5 p.m. Eastern. The concert starts at 7 p.m. Eastern.",
+  } : eventStoryFallback(storyEvent);
   const organizerNotes = String(e.description || "").slice(0, 600).trim();
   // One builder for provider Event markup (lib/providerEventJsonLd.js): full
   // PostalAddress, real end/price only, url = this page. null (no place or no
   // start) publishes nothing rather than a broken Event.
   const jsonLd = providerEventJsonLd(e, { pageUrl: `${CANON}/events/${params.city}/${params.slug}` });
+  // A sale window gives its opening time, not current ticket inventory.
+  if (show && jsonLd?.offers) delete jsonLd.offers.availability;
   const A = "#F97316";
   // Event page standards (owner 2026-12-04): every event page gets Save to
   // calendar and a FAQ built only from this event's verified fields
@@ -409,7 +424,7 @@ export default async function EventPage({ params }) {
     kind: eventFaqKind({ name: e.name, category: e.segment, subcategory: e.genre }),
     when: e.date ? fmtDate(e.date, e.time) : null,
     where: [where, streetLine && streetLine !== where ? streetLine : null].filter(Boolean).join(", ") || null,
-    cost: e.price || null,
+    cost: show ? null : e.price || null,
     ticketVia: e.ticketed && external ? (isTicketmasterFamily(e.url) ? "Ticketmaster" : (e.source || null)) : null,
     status: cancelled ? (/postponed/i.test(e.status) ? "postponed" : "cancelled") : null,
   });
@@ -436,15 +451,16 @@ export default async function EventPage({ params }) {
           facts={[
             { label: "When", value: fmtDate(e.date, e.time) },
             { label: "Where", value: (where || streetLine) ? <>{where ? <div>{where}</div> : null}{streetLine && streetLine !== where ? <div>{streetLine}</div> : null}</> : null },
-            { label: "Cost", value: e.price || "See the organiser for admission details" },
+            { label: "Cost", value: show ? "Check Ticketmaster for current prices and availability." : e.price || "See the organiser for admission details" },
           ]}
+          scheduleNote={show?.saleSchedule ? <><h2>Ticket sale dates</h2><p>December 2026. All times Eastern.</p><p>{show.saleSchedule}</p></> : null}
           quickAction={!cancelled && external ? (
             <>
               {/* SEO audit 2026-11-27 (conversion): the one ticket button sits
                   under the facts, on the first phone screen, above the story. */}
               <TicketButton
                 url={external}
-                label={e.ticketed ? "Get tickets ↗" : "Official site ↗"}
+                label={show ? "Check tickets on Ticketmaster ↗" : e.ticketed ? "Get tickets ↗" : "Official site ↗"}
                 eventId={e.id}
                 provider={isTicketmasterFamily(e.url) ? "ticketmaster" : "event_official"}
                 lead={ticketDecisionLine(e, siteTodayStr())}

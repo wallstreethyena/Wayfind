@@ -7,6 +7,7 @@ import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../lib/partnerClick.js";
 import { secondaryTicketPrimaryMatches } from "../../lib/secondaryTicketPrimary.js";
+import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../lib/madeiraParadeIds.js";
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import RemindMe from "./RemindMe.js";
@@ -201,7 +202,8 @@ function InviteIcon() {
 function saveItemFor(row) {
   if (!row || row.isPlace || !row.id) return null;
   const photo = Array.isArray(row.photos) && row.photos[0] ? row.photos[0].src : null;
-  return { id: row.id, type: "event", title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "" };
+  return { id: row.id, type: "event", title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "",
+    ...(row.id === MADEIRA_PARADE_EVENT ? { legacySaveId: MADEIRA_PARADE_RESEARCH } : {}) };
 }
 
 function CardActions({ row, item, shareSurface, sharePath }) {

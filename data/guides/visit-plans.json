@@ -1522,7 +1522,7 @@
         "name": "Robinson Preserve south expansion entrance",
         "address": "10299 9th Avenue NW, Bradenton, FL 34209",
         "why": "A separate point of access for the expansion trails and a south-side paddling approach.",
-        "tip": "Save the entrance address rather than relying on a general preserve pin.",
+        "tip": "Meet in the Expansion Parking Lot for free Starry Night Astronomy on Saturday, December 12, 2026, from 6 to 8 p.m. Eastern. Advance RSVP is required.",
         "source": "https://www.mymanatee.org/connect/locations/location-details/robinson-preserve"
       }
     ],
@@ -1550,6 +1550,14 @@
       {
         "label": "Manatee County Audubon entrance and birding overview",
         "url": "https://manateeaudubon.org/hotspot/robinson-preserve/"
+      },
+      {
+        "label": "Manatee County’s December 2026 EcoEvents schedule",
+        "url": "https://www.mymanatee.org/connect/news-and-information/news-and-information/article-detail/education-and-volunteer-division-posts/2026/11/25/december-2026-ecoevents"
+      },
+      {
+        "label": "December 12 Starry Night Astronomy program and RSVP",
+        "url": "https://events.humanitix.com/robinson-astronomy/tickets?dateId=6a8ca695e082f956c3ad733d"
       }
     ]
   },
@@ -3600,8 +3608,8 @@
         "name": "The Bishop Museum of Science and Nature",
         "address": "201 10th Street West, Bradenton, FL 34205",
         "why": "The strongest downtown anchor for mixed ages, with natural-history galleries, a planetarium and a working manatee rehabilitation habitat under one roof.",
-        "tip": "Pick the planetarium program first and use the gaps for the galleries and habitat.",
-        "source": "https://bishopscience.org/plan-your-visit/"
+        "tip": "On Sunday, December 6, 2026, Manatee County residents get free admission from noon to 5 p.m. Eastern for Rotary Discovery Day. For The Alien Who Stole Christmas, pick up a timed wristband at the front desk first. Seating is limited. The 20-minute show starts hourly from 12:30 to 4:30 p.m. and is recommended for ages 5 and up. Admission also includes the Parker Manatee Rehabilitation Habitat and Mosaic Backyard Universe.",
+        "source": "https://bishopscience.org/rotary-discovery-days/"
       },
       {
         "name": "Bradenton Riverwalk Pier",
@@ -3638,6 +3646,10 @@
       {
         "label": "The Bishop Planetarium schedule",
         "url": "https://bishopscience.org/planetarium/"
+      },
+      {
+        "label": "Plan your visit to The Bishop",
+        "url": "https://bishopscience.org/plan-your-visit/"
       }
     ]
   },
