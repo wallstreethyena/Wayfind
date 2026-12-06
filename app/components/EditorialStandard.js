@@ -18,8 +18,9 @@ import { activeSeasonalMark, NORMAL_MARK } from "../../lib/seasonalBrand.js";
 import { NOT_STATED, REQUIRED_FACT_LABELS, EDITORIAL_STANDARD_ID } from "../../lib/editorialStandard.js";
 
 const GUIDE_MOBILE_STYLES = `
-/* Keep a guide's primary action and quick choices on the first phone screen.
-   The photo, four facts and editorial body retain their normal reading order. */
+/* On a phone, keep the eyebrow and the title above the hero photo.
+   Leave the quick action in its normal place after the photo so the
+   picture stays on the first screen. Facts and the story keep their order. */
 @media(max-width:800px){
   [data-editorial-guide] .wf-event-hero{display:flex;flex-direction:column;gap:0}
   [data-editorial-guide] .wf-event-booking,
@@ -27,8 +28,7 @@ const GUIDE_MOBILE_STYLES = `
   [data-editorial-guide] .wf-event-booking>*,
   [data-editorial-guide] [data-event-quick-action]>*{margin-left:22px!important;margin-right:22px!important}
   [data-editorial-guide] .wf-event-booking>.wf-event-eyebrow,
-  [data-editorial-guide] .wf-event-booking>h1,
-  [data-editorial-guide] [data-event-quick-action]>*{order:-1}
+  [data-editorial-guide] .wf-event-booking>h1{order:-1}
   [data-editorial-guide] .wf-event-booking>.wf-event-eyebrow{margin-top:22px}
   [data-editorial-guide] [data-event-quick-action]>*{margin-bottom:14px!important}
 }
