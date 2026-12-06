@@ -1,12 +1,12 @@
 import GuideFigure from "./GuideFigure";
-import MeasuredArticleLink from "./MeasuredArticleLink";
+import ArticleLinkBoundary from "./ArticleLinkBoundary";
 import { articleLinkMeasurement } from "../../lib/articleLinkMeasurement.js";
 import { FIELD_IMAGES } from "../../lib/fieldGuideImages.js";
 import styles from "./FloridaFieldArticle.module.css";
 
 function articleLink(label, href) {
   const measurement = articleLinkMeasurement(href, label);
-  return measurement ? <MeasuredArticleLink href={href} measurement={measurement}>{label}</MeasuredArticleLink> : <a href={href}>{label}</a>;
+  return measurement ? <ArticleLinkBoundary href={href} measurement={measurement}>{label}</ArticleLinkBoundary> : <a href={href}>{label}</a>;
 }
 
 export function fieldArticleSections(article, officialAction, includeOfficial = false) {
