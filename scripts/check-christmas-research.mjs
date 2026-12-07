@@ -568,7 +568,7 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   ok(threw, "a failed wf_events read still throws (an outage never 404s a live event)");
   const page = read("app/florida-events/[slug]/page.js");
   ok((page.match(/const e = await fetchCuratedEventBySlug\(params\.slug\)\.then\(\(row\) => christmasEventPageRow\(row, params\.slug\)\)\.then\(withTampaPassFacts\)/g) || []).length === 2, "the page and its metadata both pass the one wf_events read through the Christmas layer (static)");
-  ok(/label: "Cost", value: e\.christmas_price_line \|\| eventCostSummary\(e\)/.test(page) && /label: "Who it is for", value: e\.audience_label/.test(page), "the page shows the honest price line and who it is for (static)");
+  ok(/label: "Cost", value: sellerDate\?\.text \|\| e\.christmas_price_line \|\| eventCostSummary\(e\)/.test(page) && /label: "Who it is for", value: e\.audience_label/.test(page), "the page shows the honest price line and who it is for (static)");
   const sm = christmasResearchSitemapRows("https://www.gowayfind.com", TODAY);
   ok(sm.length >= 300 && sm.every((r) => /\/florida-events\//.test(r.url)) && !sm.some((r) => r.url.endsWith("/" + claimed)), `the sitemap lists the research-only event pages (${sm.length}), never a claimed duplicate`);
   ok(/christmasResearchSitemapRows\(SITE_URL, siteTodayStr\(\), eventSlugs\)/.test(read("app/sitemap.js")), "app/sitemap.js includes them, with the wf_events slugs for collisions (static)");
