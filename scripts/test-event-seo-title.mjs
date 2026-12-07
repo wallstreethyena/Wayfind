@@ -2,7 +2,7 @@
 // (SEO engine 2026-11-20). Facts from the row only: no date, no date; unknown
 // price, no price word; sold out says so; the page uses the shared function.
 import { readFileSync } from "node:fs";
-import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead } from "../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, fitSnippet } from "../lib/eventSeoTitle.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -66,7 +66,43 @@ ok(eventSeoTitle({ ...motown, ticket_status: "sold_out" }).includes("Sold Out"),
 ok(eventSeoTitle({ ...motown, start_date: null, is_free: true }) === "A Merry Motown Christmas 2026: Fort Lauderdale, Free", "compact label keeps verified free admission and skips the time without a date");
 ok(eventSeoTitle({ ...delray, admission_offer: "free_admission_paid_activities" }).endsWith(", Free Entry"), "compact labels distinguish free entry from separately paid activities");
 
+// 2026-12-07 (Search Console, parades a week out): ordinals leave the search
+// title, the searched town words lead three parades, and a one day event's
+// snippet opens with weekday, date and time. All from the row.
+ok(eventSearchName("52nd Annual Brooksville Christmas Parade") === "Brooksville Christmas Parade", "a leading ordinal leaves the search name");
+ok(eventSearchName("Greater Pompano Beach Chamber Holiday Boat Parade (64th)") === "Greater Pompano Beach Chamber Holiday Boat Parade", "a bracketed ordinal leaves the search name");
+ok(eventSearchName("Boat Parade of Lights (40th Annual)") === "Boat Parade of Lights" && eventSearchName("Palm Coast Holiday Boat Parade (43rd annual)") === "Palm Coast Holiday Boat Parade", "a bracketed 'Nth Annual' leaves too, any case");
+ok(eventSearchName("Fifth Avenue Parade (Main St)") === "Fifth Avenue Parade (Main St)" && eventSearchName("Route 66 Parade") === "Route 66 Parade" && eventSearchName("1st Friday Art Walk") === "1st Friday Art Walk", "words that are not an annual ordinal stay");
+ok(eventSearchName("50th Annual") === "50th Annual", "a name that is only an ordinal is kept, never emptied");
+const brooksville = { slug: "brooksville-kiwanis-christmas-parade-2026", event_name: "52nd Annual Brooksville Christmas Parade", year: "2026", start_date: "2026-12-12", start_time: "10:00:00", city: "Brooksville" };
+ok(eventDocumentTitle(brooksville) === "Brooksville Christmas Parade 2026: Dec 12, 10 AM | Wayfind", "Brooksville search title starts with the searched words (got " + eventDocumentTitle(brooksville) + ")");
+const puntaGorda = { slug: "charlotte-county-chamber-christmas-parade-2026", event_name: "48th Annual Charlotte County Chamber Christmas Parade", year: 2026, start_date: "2026-12-12", start_time: "12:00:00", city: "Punta Gorda", is_free: true };
+ok(eventDocumentTitle(puntaGorda) === "Punta Gorda Christmas Parade 2026: Dec 12, 12 PM, Free | Wayfind", "Punta Gorda lead keeps the row's date, time and Free (got " + eventDocumentTitle(puntaGorda) + ")");
+ok(eventSeoTitle({ ...puntaGorda, start_time: null, is_free: null, admission_offer: null }) === "Punta Gorda Christmas Parade 2026: Dec 12", "a nameless lead with no time and unknown price says only the date");
+ok(eventSeoTitle({ ...puntaGorda, end_date: "2026-12-13" }) === "Punta Gorda Christmas Parade 2026: Dec 12 to Dec 13, Free", "a nameless lead over two days gets no single time");
+ok(eventSearchLead({ ...puntaGorda, city: "Port Charlotte" }) === null, "the Punta Gorda lead never lands on a row in another town");
+const pompano = { slug: "pompano-holiday-boat-parade-2026", event_name: "Greater Pompano Beach Chamber Holiday Boat Parade (64th)", year: "2026", start_date: "2026-12-11", city: "Pompano Beach", is_free: true };
+ok(eventDocumentTitle(pompano) === "Pompano Beach Boat Parade 2026: Dec 11, Free | Wayfind", "Pompano lead puts the date back in the phone title");
+const dunedin = { slug: "dunedin-holiday-parade-old-fashioned-christmas-2026", event_name: "Holiday Parade and Old Fashioned Christmas", year: "2026", start_date: "2026-12-12", start_time: "15:30:00", city: "Dunedin", is_free: true };
+ok(eventDocumentTitle(dunedin) === "Dunedin Christmas Parade 2026: Dec 12, 3:30 PM, Free | Wayfind", "Dunedin lead names the town");
+for (const slug of Object.keys((await import("../lib/eventSeoTitle.js")).EVENT_SEARCH_LEADS)) {
+  const hit = (await import("../lib/eventSeoTitle.js")).EVENT_SEARCH_LEADS[slug];
+  ok(typeof hit.keyword === "string" && hit.keyword.length > 3 && /\d{4}$/.test(slug), "every lead records the search it answers (" + slug + ")");
+}
+ok(eventOneDayWhen({ start_date: "2026-12-12", start_time: "18:00:00" }) === "Saturday, Dec 12 at 6 PM", "one day: weekday from the row's own date, and its time");
+ok(eventOneDayWhen({ start_date: "2026-12-13", end_date: "2026-12-13" }) === "Sunday, Dec 13", "no time on the row, no time in the sentence");
+ok(eventOneDayWhen({ start_date: "2026-11-20", end_date: "2027-01-03" }) === null && eventOneDayWhen({ start_date: "2026-12-12", select_nights: true }) === null && eventOneDayWhen({ start_date: "2026-12-12", occurrence_dates: ["2026-12-12", "2026-12-19"] }) === null, "a run, select nights or several dates keep the old sentence");
+ok(eventOneDayWhen({ start_date: "2026-12-12", christmas_watchlist: true }) === null && eventOneDayWhen({ start_date: "2026-12-12", event_status: "cancelled" }) === null && eventOneDayWhen({ start_date: "2026-12-12", event_status: "postponed" }) === null, "unconfirmed, cancelled or postponed rows never say 'is Saturday'");
+ok(eventOneDayWhen({ start_date: "2026-02-30" }) === null && eventOneDayWhen({}) === null, "an impossible or missing date gives no sentence");
+ok(eventOneDaySentence({ event_name: "Pinellas Park Holiday Christmas Parade", year: "2026", start_date: "2026-12-12", start_time: "18:00:00", city: "Pinellas Park" }) === "Pinellas Park Holiday Christmas Parade 2026 is Saturday, Dec 12 at 6 PM.", "the city is not repeated when the name carries it");
+ok(eventOneDaySentence(puntaGorda) === "Charlotte County Chamber Christmas Parade 2026 is Saturday, Dec 12 at 12 PM in Punta Gorda.", "the city is added when the name lacks it");
+const long = "Ocala Christmas Parade 2026 is Saturday, Dec 12 at 5:30 PM. 1.6-mile downtown Ocala parade; 2026 theme A Red, White, and Blue Christmas. Wayfind's verdict, timing, parking and what to pair it with.";
+ok(fitSnippet(long) === "Ocala Christmas Parade 2026 is Saturday, Dec 12 at 5:30 PM. 1.6-mile downtown Ocala parade; 2026 theme A Red, White, and Blue Christmas.", "a long snippet ends at a sentence (got " + fitSnippet(long) + ")");
+const words = "A ".repeat(10) + "word ".repeat(40);
+ok(fitSnippet(words).length <= 155 && !/wor$|wo$|w$/.test(fitSnippet(words)) && fitSnippet("short.") === "short.", "otherwise it ends at a whole word, and a short one is untouched");
+
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
+ok(/eventOneDaySentence\(e\) \|\|/.test(page) && /description: fitSnippet\(desc\)/.test(page) && !/desc\.slice\(0, 155\)/.test(page), "the event page opens one day snippets with the answer and cuts at a word (static)");
 ok(/const title = eventSeoTitle\(e\);/.test(page) && !/Dates, Tickets & What to Know/.test(page), "the event page uses the shared title (static)");
 ok(/eventIsFree\(e\) \? " Free entry\." : ""/.test(page), "the description says Free entry only when the row is free (static)");
 

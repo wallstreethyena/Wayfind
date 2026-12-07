@@ -40,7 +40,7 @@ import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventDocumentTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, fitSnippet } from "../../../lib/eventSeoTitle.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
@@ -93,6 +93,13 @@ function heroInitials(name) {
   return String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 }
 
+// A hook stored without an end stop ran into the next sentence of the search
+// snippet ("... Blue Christmas Wayfind's verdict"). Empty stays empty.
+function asSentence(text) {
+  const t = String(text || "").trim();
+  return t && !/[.!?]$/.test(t) ? t + "." : t;
+}
+
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
@@ -136,12 +143,14 @@ export async function generateMetadata({ params }) {
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
-  const datedFacts = `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.${eventIsFree(e) ? " Free entry." : ""}`;
+  // 2026-12-07 (Search Console): a one day event opens with the answer to
+  // "when is ...": weekday, date and start time from the row (lib/eventSeoTitle.js).
+  const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
   const desc = article?.description || (e.christmas_watchlist
     ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
     : usesVerifiedEventFactsOnly(e) ? datedFacts
-      : `${datedFacts} ${e.card_hook || aiWhyGo || ""} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
+      : `${datedFacts} ${asSentence(e.card_hook || aiWhyGo)} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
   // THE SHARE CARD (v9, owner 2026-09-23: "everything on wayfind that is
   // sharable looks premium"). An event that has owned, consent-cleared
   // photography (lib/eventPhotos.js) now previews through the HERO ROUTE
@@ -160,8 +169,8 @@ export async function generateMetadata({ params }) {
     + `&t=${encodeURIComponent(ogTitle)}&cat=Event&loc=${encodeURIComponent(e.city || "")}`;
   return {
     title: documentTitle,
-    description: desc.slice(0, 155),
-    openGraph: { type: "article", title: publishedTitle, description: desc.slice(0, 155), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
+    description: fitSnippet(desc),
+    openGraph: { type: "article", title: publishedTitle, description: fitSnippet(desc), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
     twitter: { card: "summary_large_image", title: publishedTitle, images: [og] },
     alternates: { canonical: `${SITE_URL}/florida-events/${e.slug}` },
   };
