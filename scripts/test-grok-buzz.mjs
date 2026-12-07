@@ -58,7 +58,7 @@ placeRowToBuzz({ ...theatre, signals: {} }, (reason) => observedReasons.push(rea
 placeRowToBuzz({ ...theatre, excluded: true }, (reason) => observedReasons.push(reason));
 const seededRound = await runBuzzRound({
   env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
-  today: () => "2026-11-30", now: () => 0,
+  today: () => "2026-11-30", now: () => Date.parse("1970-01-01T15:10:00Z"),
   loadSeedRows: async (town) => town === "Tampa" ? [
     theatre, theatre, { ...theatre, name: "Hidden fixture", excluded: true },
     { ...theatre, name: "Unready fixture", signals: {} },
@@ -72,8 +72,41 @@ const seededRound = await runBuzzRound({
 });
 ok(seededCalls === 1 && seededRequest.includes("Tampa Theatre") && seededRequest.includes("Public Wayfind search hints")
   && !/Hidden fixture|Unready fixture|711 N Franklin|ChIJ98cKiInEwogRfyDonUPi2bc|theatre\.jpg/.test(seededRequest)
-  && seededRound.pulseNote.endsWith("public_seeds=1") && !seededRound.visible,
+  && seededRound.pulseNote.endsWith("seed_status=ready public_seeds=1") && !seededRound.visible,
   "one existing X search receives only public seed labels; true citations still determine eligibility");
+{
+  const cronConfig = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const buzzSchedule = cronConfig.crons.find(({ path }) => path === "/api/cron/grok-buzz")?.schedule || "";
+  const [runMinute, scheduledHours] = buzzSchedule.split(" ");
+  const scheduledTowns = [];
+  const seedOffsets = [];
+  let rotationSearches = 0;
+  const clockRound = (now) => runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+    today: () => "2026-12-07", now: () => now,
+    loadSeedRows: async (town, offset) => { scheduledTowns.push(town); seedOffsets.push(offset); return []; },
+    search: async () => { rotationSearches++; return searchReply({ matches: [], alerts: [], unseen: [] }); },
+    loadPlaces: async () => [], loadEvents: async () => [],
+    loadPending: async () => ({ titles: [], room: 0 }),
+  });
+  const rotationStartUtc = Date.parse("2026-12-07T00:00:00Z");
+  for (let day = 0; day < 8; day++) {
+    for (const hour of (scheduledHours || "").split(",")) {
+      await clockRound(rotationStartUtc + day * 86_400_000 + (Number(hour) * 60 + Number(runMinute)) * 60_000);
+    }
+  }
+  ok(scheduledTowns.length === 24 && new Set(scheduledTowns.slice(0, 12)).size === 12
+    && scheduledTowns.slice(0, 12).sort().join("|") ===
+      "Fort Lauderdale|Fort Myers|Jacksonville|Key West|Miami|Orlando|Palm Beach|Pensacola|Sarasota|St. Augustine|St. Petersburg|Tampa"
+    && scheduledTowns.slice(0, 12).join("|") === scheduledTowns.slice(12).join("|")
+    && seedOffsets.every((offset, i) => i >= 12 || seedOffsets[i + 12] === (offset + 28) % 84)
+    && rotationSearches === 24,
+    "two actual four-day cron rotations cover all 12 towns and shift the bounded inventory window without extra searches");
+  await clockRound(rotationStartUtc + (23 * 60 + 10) * 60_000);
+  await clockRound(rotationStartUtc + 86_400_000 + 5 * 60_000);
+  ok(scheduledTowns.at(-1) === scheduledTowns.at(-2) && seedOffsets.at(-1) === seedOffsets.at(-2),
+    "a delayed 23:10 invocation after midnight uses the same town and inventory window");
+}
 ok(observedReasons.join(",") === "missing_photo,hidden_place",
   "private reject labels distinguish unready and excluded place rows");
 const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
@@ -617,7 +650,7 @@ ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents
 // Exercise the real authenticated cron, paid wrapper and pulse writer against
 // the Responses API usage shape. Every fetch below is an offline fixture.
 const pulses = [], searches = [], spendOperations = [];
-let fetchedPosts = 31, providerStatus = 200;
+let fetchedPosts = 31, providerStatus = 200, seedReadFails = false;
 process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.CRON_SECRET = "offline-cron-fixture";
 globalThis.fetch = async (url, init = {}) => {
@@ -637,6 +670,9 @@ globalThis.fetch = async (url, init = {}) => {
       output_text: JSON.stringify({ matches: [], unseen: [], alerts: [] }),
       usage: { cost_in_usd_ticks: 1300000000, server_side_tool_usage_details: { x_search_calls: 1, x_posts_fetched: fetchedPosts } },
     });
+  }
+  if (u.startsWith("https://ledger.test/rest/v1/wf_inventory?") && seedReadFails) {
+    return new Response("private failed inventory fixture", { status: 503 });
   }
   if (u.startsWith("https://ledger.test/rest/v1/") && (!init.method || init.method === "GET")) return Response.json([]);
   throw new Error("unexpected offline request");
@@ -662,19 +698,24 @@ fetchedPosts = BUZZ_KEEP_CAP + 6;
 const over = await runScheduledBuzz(cronRequest());
 const overBody = await over.json();
 ok(over.ok && overBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1 && pulses.at(-1)?.failed === 0
-  && pulses.at(-1)?.note === `fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false`
+  && pulses.at(-1)?.note === `fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0`
   && !overBody.pulseNote,
   "a scheduled fetch above the cap completes and leaves a counts-only pulse");
 fetchedPosts = 31;
+seedReadFails = true;
 const largeBatch = await runScheduledBuzz(cronRequest());
 ok(largeBatch.ok && (await largeBatch.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 0
-  && pulses.at(-1)?.note === "fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
-  "31 fetched posts are processed once; without verified matches no visitor cards are published");
+  && pulses.at(-1)?.note === "fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=read_failed public_seeds=0",
+  "a seed read HTTP failure is distinct from zero eligible seeds; 31 fetched posts still get the one search and no unverified cards");
+ok(!JSON.stringify(searches.at(-1)).includes("Public Wayfind search hints") &&
+  !JSON.stringify(pulses).includes("private failed inventory fixture") && searches.length === 2,
+  "a failed seed read uses the original prompt once and does not expose the inventory error body");
+seedReadFails = false;
 fetchedPosts = 12;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();
 ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
-ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
+ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0" &&
   !Object.hasOwn(atLimitBody, "pulseNote"), "a successful empty run writes a counts-only note and preserves the refresh response");
 ok(searches.length === 3 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
 providerStatus = 429;
