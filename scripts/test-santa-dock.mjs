@@ -96,7 +96,13 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/@media\(width > 600px\)\{\s*\.wf-sd\.is-yield\{visibility:hidden/.test(CSS), "a visible hero button never hides the phone dock during a scroll or resize");
   ok(/\.wf-sd-av\{[^}]*overflow:hidden/.test(CSS) && /\.wf-sd\{[^}]*contain:layout paint/.test(CSS), "his moving parts are clipped to his own spot; the dock contains its own layout");
   ok(DOCK_H >= 56 && DOCK_H <= 72, "the dock stays slim (" + DOCK_H + "px)");
-  ok(/\.wf-sd-msg\{[^}]*-webkit-line-clamp:2/.test(CSS) && /\.wf-sd-msg\{-webkit-line-clamp:3/.test(phone), "messages are clamped to fit inside the dock");
+  ok(/\.wf-sd-msg\{[^}]*-webkit-line-clamp:2/.test(CSS), "messages are clamped to fit inside the dock");
+  // Owner 2026-12-05 and 2026-12-06: the phone bar was "too wordy, too busy", "very crowded". Phones show Santa,
+  // "Chat with Santa" and one button; no sentence in the middle, at any phone width.
+  const phoneRules = [...CSS.matchAll(/@media\(max-width:(\d+)px\)\{((?:[^{}]|\{[^{}]*\})*)\}/g)].filter((m) => Number(m[1]) <= 520);
+  ok(phoneRules.length >= 2 && /(?:^|[}\s])\.wf-sd-msg\{display:none\}/.test(phone), "phones: the middle sentence is not shown");
+  ok(phoneRules.every((m) => !/\.wf-sd-msg\{[^}]*(?:display:(?!none)|line-clamp|font-size)/.test(m[2])), "no phone rule brings the sentence back or restyles it");
+  ok(/\.wf-sd-context\{margin-left:auto\}/.test(phone), "phones: the one button sits at the right edge");
 }
 
 // 5. Motion: anchored, eased, calm; nothing but opacity and transform moves.

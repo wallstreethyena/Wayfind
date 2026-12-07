@@ -97,6 +97,9 @@ export function shortMessage(line) {
   return SHORT_LINES[line] || line;
 }
 
+// PHONES SHOW NO SENTENCE (owner 2026-12-05 and again 2026-12-06: the phone bar with "Chat with Santa", a tagline
+// sentence and the orange button is "too wordy, too busy", "very crowded"). At 520px and under the bar is Santa,
+// "Chat with Santa" and one button; his lines and quips below are for wider screens only.
 // PERSONALITY BETWEEN MESSAGES (owner 2026-11-04: "more personality, keep him
 // where he is"). After his line rests, the name tag becomes his voice: one
 // short quip under his name, changed at most every QUIP_GAP and at most
@@ -252,7 +255,8 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd{position:relative;bottom:auto;flex:0 0 auto}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-site-feedback-panel{bottom:calc(var(--wf-santa-dock) + 10px + env(safe-area-inset-bottom))}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd-fb{display:grid}
-  .wf-sd-msg{-webkit-line-clamp:3;font-size:12px;line-height:1.25}
+  .wf-sd-msg{display:none}
+  .wf-sd-context{margin-left:auto}
   .wf-sd-in{gap:8px}
   .wf-sd-chat,.wf-sd-hear{font-size:12.5px}
   .wf-sd-chat{padding:2px 6px 2px 2px;gap:7px}
@@ -269,8 +273,7 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
   .wf-sd-s{display:inline}
   .wf-sd-fb{width:36px;height:36px}
 }
-@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 10px;font-size:12px}.wf-sd-msg{font-size:11.5px}}
-@media(max-width:330px){.wf-sd-msg{-webkit-line-clamp:3;font-size:11.5px}}
+@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 10px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
