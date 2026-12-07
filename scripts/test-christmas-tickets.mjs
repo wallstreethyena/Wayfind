@@ -162,6 +162,25 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
     ok(ticket?.affiliate === true && new URL(ticket.href, "https://www.gowayfind.com").searchParams.get("offer") === offer, `${name}: the real guide pick carries the right ticket product`);
   }
   ok(guide.picks.some((p) => /Disney Springs/.test(p.name) && !p.ticket) && !/could not confirm/i.test(guide.intro), "free Springs has no paid ticket and the obsolete Universal omission is removed");
+
+  // 2026-12-07 Gabe approved: guide pick buttons whose ticket goes to Undercover
+  // Tourist name the partner. The button says "Undercover Tourist" and nothing
+  // more, so no disclosure words are added. The offer and surface stay the same.
+  const utPicks = [
+    ["Mickey's Very Merry Christmas Party", "38"], ["EPCOT International Festival of the Holidays", "61"],
+    ["Holidays at Universal Orlando", "66"], ["Disney Jollywood Nights", "39"],
+    ["Christmas Town at Busch Gardens Tampa Bay", "65"], ["SeaWorld Orlando Christmas Celebration", "62"],
+    ["Christmas Bricktacular at LEGOLAND Florida", "64"],
+  ];
+  for (const [name, offer] of utPicks) {
+    const ticket = guidePickTicket(guide.picks.find((p) => p.name === name)?.ticket);
+    const url = ticket ? new URL(ticket.href, "https://www.gowayfind.com") : null;
+    ok(ticket?.affiliate === true && ticket.label === "Undercover Tourist" && url.searchParams.get("provider") === "undercover_tourist"
+      && url.searchParams.get("offer") === offer && url.searchParams.get("surface") === "holiday_guide_pick",
+      `${name}: the guide pick button names Undercover Tourist (got ${JSON.stringify(ticket?.label ?? null)}) and keeps offer ${offer} on holiday_guide_pick`);
+  }
+  const ticketed = guide.picks.filter((p) => p.ticket);
+  ok(ticketed.length === utPicks.length, `every ticketed pick on the theme park Christmas guide is covered by the label check (got ${ticketed.length})`);
 }
 
 {
