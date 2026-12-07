@@ -67,8 +67,9 @@ ok(!!notLive, "positive control: the out-of-coverage sentence is present");
 const scarcity = src.match(/Nothing\$\{near\} clears this bar[^`]*`/);
 ok(!!scarcity, "positive control: the scarcity sentence is present");
 // Neither may be the fallback when we simply have not asked.
-const terminalChain = src.slice(src.indexOf("isFailed(railLoad)"), src.indexOf("isFailed(railLoad)") + 1400);
-ok(/!answered/.test(terminalChain),
+// Anchor on the rendered JSX copy, not earlier prop plumbing with the same predicate.
+const terminalChain = src.match(/\{isFailed\(railLoad\)\s*\? `We couldn't reach the ranking service[^]*?(?=<\/p>)/)?.[0] || "";
+ok(/:\s*!answered\s*\?[^]*?:\s*`Wayfind isn't live in/.test(terminalChain),
   "the terminal chain branches on !answered BEFORE falling through to \"Wayfind isn't live here yet\" — that sentence blames coverage for our own silence");
 ok(/haven't ranked/.test(terminalChain),
   "…and says what is actually true: we have not ranked it yet");
