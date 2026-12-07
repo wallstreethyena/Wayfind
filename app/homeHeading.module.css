@@ -2,11 +2,24 @@
   margin-block: -7px 0;
   padding: 10px max(22px, calc((100% - 1720px) / 2 + 22px));
   color: #f4f7ff;
+}
+
+.heading h1 {
+  margin: 0;
   font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.subhead {
+  margin: 4px 0 0;
+  max-width: 42rem;
+  color: #c5d0e0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 :global(html[data-wf-xmas="on"]) .heading {

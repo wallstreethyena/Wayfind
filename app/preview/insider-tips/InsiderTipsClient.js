@@ -49,7 +49,7 @@ const CSS = `
 .it-app svg{width:16px;height:16px;color:var(--it-warm)}
 .it-bar + .it-wrap .it-hero{padding-top:26px}
 .it-hero{padding:44px 0 0;text-align:center}
-.it-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--it-soft);margin:0 0 18px;padding:7px 14px;border:1px solid var(--it-line);border-radius:999px;background:rgba(255,255,255,.02)}
+.it-eyebrow{display:inline-flex;align-items:center;gap:10px;max-width:100%;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--it-soft);margin:0 0 18px;padding:7px 14px;border:1px solid var(--it-line);border-radius:999px;background:rgba(255,255,255,.02)}
 .it-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#FFC23D,var(--it-warm),var(--it-pink),#8A3CFF);box-shadow:0 0 12px rgba(255,138,61,.6)}
 .it-h1{font-family:var(--wf-display),Georgia,serif;font-weight:600;font-size:clamp(34px,6vw,62px);line-height:1.02;letter-spacing:-.025em;margin:0 0 10px}
 .it-sub{margin:0 auto 22px;max-width:520px;color:var(--it-soft);font-size:clamp(15px,2vw,17px);line-height:1.5}
@@ -376,9 +376,9 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
       ) : null}
       <div className="it-wrap">
         <header className="it-hero">
-          <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />Picked by Florida locals</p>
-          <h1 className="it-h1">Your Florida weekend, sorted.</h1>
-          <p className="it-sub">Top rated things to do this weekend, with real prices and tickets in one tap.</p>
+          <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />AI Local Decision Engine</p>
+          <h1 className="it-h1">From maybe to booked in one tap.</h1>
+          <p className="it-sub">Picks the right thing to do near you in Sarasota and Tampa Bay.</p>
         </header>
 
         {weekendTiles.length ? (
