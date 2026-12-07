@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // scripts/test-event-ticket-first-screen.mjs — on both event routes the ONE
-// ticket button sits right under the facts, above the story (SEO and
+// ticket button sits before the fact rows and story (SEO and
 // conversion audit, 2026-11-27). It used to be the first thing in the actions
 // block, after the notes, hook, summary and "why it's worth going": on a phone,
 // three or four paragraphs below the date.
 //
-//   1. EventDetailShell's real server render puts quickAction after the facts
+//   1. EventDetailShell's real server render puts quickAction before the facts
 //      and before the story and the actions block (DOM order, not a grep).
 //   2. Both pages hand the ticket control to quickAction, not to actions, so it
 //      is moved and never duplicated (one button, one decision line).
@@ -31,17 +31,21 @@ const html = renderToStaticMarkup(createElement(Shell, {
   actions: createElement("button", null, "Save"),
   media: createElement("div", { className: "wf-event-photo" }),
 }));
-ok("shell order: facts -> quick ticket -> story -> actions", () => {
+ok("shell order: title -> quick ticket -> facts -> story -> actions", () => {
+  const title = html.indexOf('<h1>Fixture</h1>');
   const facts = html.indexOf('class="wf-event-summary"');
   const quick = html.indexOf('class="wf-event-quick"');
   const reason = html.indexOf('class="wf-event-reason"');
   const actions = html.indexOf('class="wf-event-actions"');
-  assert.ok(facts >= 0 && quick > facts && reason > quick && actions > reason, `order facts=${facts} quick=${quick} reason=${reason} actions=${actions}`);
-  assert.ok(html.indexOf("data-fixture-ticket") > quick && html.indexOf("data-fixture-ticket") < reason, "the ticket renders inside the quick slot");
+  assert.ok(title >= 0 && quick > title && facts > quick && reason > facts && actions > reason, `order facts=${facts} quick=${quick} reason=${reason} actions=${actions}`);
+  assert.ok(html.indexOf("data-fixture-ticket") > quick && html.indexOf("data-fixture-ticket") < facts, "the ticket renders inside the quick slot");
+  assert.equal((html.match(/id="event-tickets"/g) || []).length, 1, "the jump has one destination");
+  assert.ok(html.indexOf('id="event-tickets"') > quick && html.indexOf('id="event-tickets"') < facts, "the ticket jump goes to the primary action");
 });
 ok("no quickAction, no empty slot", () => {
   const bare = renderToStaticMarkup(createElement(Shell, { title: "F", facts: [], actions: null, media: null }));
   assert.ok(!bare.includes("wf-event-quick"));
+  assert.match(bare, /class="wf-event-actions" id="event-tickets"/);
 });
 
 const slot = (src, name) => {
@@ -69,4 +73,4 @@ ok("/events/<city>/<slug>: TicketButton is in quickAction, not actions", () => {
   assert.doesNotMatch(a, /<TicketButton[\s/>]/);
   assert.equal((src.match(/<TicketButton[\s/>]/g) || []).length, 1, "exactly one TicketButton");
 });
-console.log("test-event-ticket-first-screen: OK - " + n + " checks; one ticket button under the facts on both event routes");
+console.log("test-event-ticket-first-screen: OK - " + n + " checks; one ticket button before the facts on both event routes");
