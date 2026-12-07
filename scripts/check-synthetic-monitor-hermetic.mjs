@@ -549,6 +549,17 @@ const FAKE_PID = "P00998877";
   ok(desc.isAttributedPartner === true, "describeRedirectDestination() correctly identifies an attributed partner host");
   ok(desc.isOwnFallback === false, "describeRedirectDestination() correctly identifies a non-fallback host");
   ok(typeof desc.hasQueryParams === "boolean", "describeRedirectDestination() reports hasQueryParams as a boolean, not the query string itself");
+  // 2026-12-07: a CJ raw-path deep link (Undercover Tourist) has its
+  // attribution in the path and no query. It counts as tracked; a bare
+  // partner homepage and a CJ host without the dlg path do not.
+  const cj = describeRedirectDestination("https://www.anrdoezrs.net/links/101643573/type/dlg/sid/home_start/https://www.undercovertourist.com/orlando/", () => true, () => false);
+  ok(cj.hasQueryParams === false && cj.carriesTracking === true && !JSON.stringify(cj).includes("101643573"), "a CJ raw-path deep link carries tracking without a query, and its PID never leaks");
+  const bare = describeRedirectDestination("https://www.undercovertourist.com/", () => true, () => false);
+  ok(bare.carriesTracking === false, "a bare partner homepage does not carry tracking");
+  const cjNoPath = describeRedirectDestination("https://www.anrdoezrs.net/", () => true, () => false);
+  ok(cjNoPath.carriesTracking === false, "a CJ host without the raw-path deep link does not carry tracking");
+  const viatorDesc = describeRedirectDestination("https://www.viator.com/tours/x?pid=P1&mcid=42383", () => true, () => false);
+  ok(viatorDesc.carriesTracking === true, "a query-string partner link still carries tracking");
   const descJson = JSON.stringify(desc);
   ok(!descJson.includes(FAKE_SECRET) && !descJson.includes(FAKE_PID),
     "describeRedirectDestination()'s return value never carries the raw secret/PID — shapes and booleans only");
