@@ -74,37 +74,39 @@ ok(seededCalls === 1 && seededRequest.includes("Tampa Theatre") && seededRequest
   && !/Hidden fixture|Unready fixture|711 N Franklin|ChIJ98cKiInEwogRfyDonUPi2bc|theatre\.jpg/.test(seededRequest)
   && seededRound.pulseNote.endsWith("seed_status=ready public_seeds=1") && !seededRound.visible,
   "one existing X search receives only public seed labels; true citations still determine eligibility");
-const cronConfig = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
-const buzzSchedule = cronConfig.crons.find(({ path }) => path === "/api/cron/grok-buzz")?.schedule || "";
-const [runMinute, scheduledHours] = buzzSchedule.split(" ");
-const scheduledTowns = [];
-const seedOffsets = [];
-let rotationSearches = 0;
-const clockRound = (now) => runBuzzRound({
-  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
-  today: () => "2026-12-07", now: () => now,
-  loadSeedRows: async (town, offset) => { scheduledTowns.push(town); seedOffsets.push(offset); return []; },
-  search: async () => { rotationSearches++; return searchReply({ matches: [], alerts: [], unseen: [] }); },
-  loadPlaces: async () => [], loadEvents: async () => [],
-  loadPending: async () => ({ titles: [], room: 0 }),
-});
-const firstDay = Date.parse("2026-12-07T00:00:00Z");
-for (let day = 0; day < 8; day++) {
-  for (const hour of (scheduledHours || "").split(",")) {
-    await clockRound(firstDay + day * 86_400_000 + (Number(hour) * 60 + Number(runMinute)) * 60_000);
+{
+  const cronConfig = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const buzzSchedule = cronConfig.crons.find(({ path }) => path === "/api/cron/grok-buzz")?.schedule || "";
+  const [runMinute, scheduledHours] = buzzSchedule.split(" ");
+  const scheduledTowns = [];
+  const seedOffsets = [];
+  let rotationSearches = 0;
+  const clockRound = (now) => runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+    today: () => "2026-12-07", now: () => now,
+    loadSeedRows: async (town, offset) => { scheduledTowns.push(town); seedOffsets.push(offset); return []; },
+    search: async () => { rotationSearches++; return searchReply({ matches: [], alerts: [], unseen: [] }); },
+    loadPlaces: async () => [], loadEvents: async () => [],
+    loadPending: async () => ({ titles: [], room: 0 }),
+  });
+  const rotationStartUtc = Date.parse("2026-12-07T00:00:00Z");
+  for (let day = 0; day < 8; day++) {
+    for (const hour of (scheduledHours || "").split(",")) {
+      await clockRound(rotationStartUtc + day * 86_400_000 + (Number(hour) * 60 + Number(runMinute)) * 60_000);
+    }
   }
+  ok(scheduledTowns.length === 24 && new Set(scheduledTowns.slice(0, 12)).size === 12
+    && scheduledTowns.slice(0, 12).sort().join("|") ===
+      "Fort Lauderdale|Fort Myers|Jacksonville|Key West|Miami|Orlando|Palm Beach|Pensacola|Sarasota|St. Augustine|St. Petersburg|Tampa"
+    && scheduledTowns.slice(0, 12).join("|") === scheduledTowns.slice(12).join("|")
+    && seedOffsets.every((offset, i) => i >= 12 || seedOffsets[i + 12] === (offset + 28) % 84)
+    && rotationSearches === 24,
+    "two actual four-day cron rotations cover all 12 towns and shift the bounded inventory window without extra searches");
+  await clockRound(rotationStartUtc + (23 * 60 + 10) * 60_000);
+  await clockRound(rotationStartUtc + 86_400_000 + 5 * 60_000);
+  ok(scheduledTowns.at(-1) === scheduledTowns.at(-2) && seedOffsets.at(-1) === seedOffsets.at(-2),
+    "a delayed 23:10 invocation after midnight uses the same town and inventory window");
 }
-ok(scheduledTowns.length === 24 && new Set(scheduledTowns.slice(0, 12)).size === 12
-  && scheduledTowns.slice(0, 12).sort().join("|") ===
-    "Fort Lauderdale|Fort Myers|Jacksonville|Key West|Miami|Orlando|Palm Beach|Pensacola|Sarasota|St. Augustine|St. Petersburg|Tampa"
-  && scheduledTowns.slice(0, 12).join("|") === scheduledTowns.slice(12).join("|")
-  && seedOffsets.every((offset, i) => i >= 12 || seedOffsets[i + 12] === (offset + 28) % 84)
-  && rotationSearches === 24,
-  "two actual four-day cron rotations cover all 12 towns and shift the bounded inventory window without extra searches");
-await clockRound(firstDay + (23 * 60 + 10) * 60_000);
-await clockRound(firstDay + 86_400_000 + 5 * 60_000);
-ok(scheduledTowns.at(-1) === scheduledTowns.at(-2) && seedOffsets.at(-1) === seedOffsets.at(-2),
-  "a delayed 23:10 invocation after midnight uses the same town and inventory window");
 ok(observedReasons.join(",") === "missing_photo,hidden_place",
   "private reject labels distinguish unready and excluded place rows");
 const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
