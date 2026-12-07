@@ -257,6 +257,7 @@ const SponsoredPlaceCard = nextDynamic(() => import("./components/SponsoredPlace
 const BookingCTA = nextDynamic(() => import("./components/BookingCTA"), { ssr: false, loading: () => null });
 import { EMPTY_ITINERARY_FLAGS, nextItineraryFlags, readItineraryFlags } from "../lib/itineraryFlags";
 import { readOneMoveEnabled } from "../lib/oneMoveFlags";
+import { mintRecId, readOutcomeLoopEnabled } from "../lib/outcomeLoopFlags";
 import * as Ranking from "../lib/ranking";
 // v6.72: ViatorRail EXTRACTED to app/components/ViatorRail.js so the nine
 // standalone intent pages can render the bookable rail too — it was a local
@@ -6086,6 +6087,27 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     openClassicSurprise();
   }
+  function noteSearchImpressions(cards) {
+    try {
+      if (!cards || !cards.length || typeof window === "undefined") return {};
+      if (!readOutcomeLoopEnabled({ posthog: window.posthog, search: window.location.search, hostname: window.location.hostname })) return {};
+      const recId = mintRecId();
+      const items = [];
+      for (let i = 0; i < cards.length && items.length < 12; i++) {
+        const card = cards[i];
+        if (!card) continue;
+        const itemId = card.kind === "event" ? (card.event_id || card.id) : card.id;
+        if (!itemId) continue;
+        try { card._recId = recId; } catch (e) {}
+        items.push({ item_type: card.kind === "event" ? "event" : "place", item_id: String(itemId), rank: items.length + 1 });
+      }
+      if (!items.length) return {};
+      import("../lib/outcomeLoopClient.js").then((m) => {
+        try { m.sendImpressions({ surface: "search", recId, context: { source: "search" }, items }, { enabled: true }); } catch (e) {}
+      }).catch(() => {});
+      return { rec_id: recId };
+    } catch (e) { return {}; }
+  }
   function pickSurprise(pool) {
     if (!pool || !pool.length) return null;
     const open = pool.filter((p) => p.openNow === true);
@@ -7108,7 +7130,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       } catch (e) {}
     }
     if (detailRequest !== detailOpenRequestRef.current) return;
-    try { if (detailOpenGateRef.current.shouldEmit(p && p.id)) { const _aud = {}; experienceBadges(p, null, 99, _aud); logEvent("detail_open", p, { identity: _aud.identity || null, blocked: (_aud.blocked || []).length, ctx: typeof context === "string" ? context : null, ...(p?._searchId ? { search_id: p._searchId } : {}) }); } } catch (e) {}
+    try { if (detailOpenGateRef.current.shouldEmit(p && p.id)) { const _aud = {}; experienceBadges(p, null, 99, _aud); logEvent("detail_open", p, { identity: _aud.identity || null, blocked: (_aud.blocked || []).length, ctx: typeof context === "string" ? context : null, ...(p?._searchId ? { search_id: p._searchId } : {}), ...(p && p._recId ? { rec_id: p._recId } : {}) }); } } catch (e) {}
     // v6.08 (PR-C): remember where we were in the list so back returns here, not to the top.
     try { if (scrollRef.current) { const _k = screen + "|" + cat + "|" + sub + "|" + vibe; scrollRestore.current = { key: _k, ...browsePosition(scrollRef.current) }; } } catch (e) {}
     setDetail(p);
@@ -8735,6 +8757,29 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, center]);
 
+  // Outcome loop: the pick is already on screen. The beacon does not block it.
+  useEffect(() => {
+    if (screen !== "surprise" || !surprisePick || !surprisePick.id) return undefined;
+    let recId = "";
+    try {
+      if (!readOutcomeLoopEnabled({ posthog: window.posthog, search: window.location.search, hostname: window.location.hostname })) return undefined;
+      recId = mintRecId();
+      surprisePick._recId = recId;
+    } catch (e) { return undefined; }
+    const itemId = surprisePick.id;
+    import("../lib/outcomeLoopClient.js").then((m) => {
+      try {
+        m.sendImpressions({
+          surface: "surprise",
+          recId,
+          context: { source: "surprise" },
+          items: [{ item_type: "place", item_id: itemId, rank: 1 }],
+        }, { enabled: true });
+      } catch (e) {}
+    }).catch(() => {});
+    return undefined;
+  }, [screen, surprisePick]);
+
 
 
   // v6.92 (owner, 2026-08-02): "i want to feature all of the cards that has a
@@ -9720,7 +9765,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           setSearchFeed(result.cards);
           setSearchFeedQuery(catalog.similar ? `More like ${q}` : q);
           setScreen("suggested");
-          attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: result.source });
+          attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: result.source, ...noteSearchImpressions(result.cards) });
         } else {
           setSearchFeed(null);
           const empty = result.status === "empty";
@@ -9920,7 +9965,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         } else {
           setScreen("suggested");
         }
-        attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: "owned-library" });
+        attempt.finish("results_shown", { status: "ok", count: result.cards.length, result_source: "owned-library", ...noteSearchImpressions(result.cards) });
         return;
       }
       // Exact identity, not merely one fuzzy result, grants automatic opening.
