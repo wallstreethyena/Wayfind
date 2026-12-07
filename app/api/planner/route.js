@@ -79,11 +79,14 @@ import {
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage } from "../../../lib/santaIntent.js";
+import { isTalkTurn } from "../../../lib/plannerTalk.js";
 import {
   normalizePlannerVoice,
   plannerPersona,
   pickLine,
   personaChatSystem,
+  personaTalkSystem,
+  personaTalkFallback,
   personaPlanReply,
   santaSocialReply,
   cleanPersonaChat,
@@ -1379,6 +1382,55 @@ export async function POST(req) {
   const planFacets = catalogFacets(parsed.raw);
   if (planFacets.length) parsed.preferences = { ...parsed.preferences, experienceFacets: planFacets };
 
+  // 0. Just talking (owner 2026-11-28: "an itinerary only when asked"; live 2026-12-06: "What can you do?" got a
+  // Parrish dinner plan). A message that asks for no plan, no picks, no table and no forecast is a conversation:
+  // the host answers what was said and builds nothing. The model writes it with the chat so far (so it never
+  // repeats itself); with no model, a hand written line that was not already said in this chat.
+  const hostSaid = conversationHistory.filter((turn) => turn.role === "assistant").map((turn) => turn.text);
+  if (!budgetTurn && !replanningDate && isTalkTurn({
+    message, today, hasDraft: hasRawDraft, hasActiveTrip: Boolean(activeTrip),
+    edit: parsed.edit, routedKind: routed.kind, askKind: ask.kind, dateOnlyReply,
+  })) {
+    let reply = personaTalkFallback(voice, message, hostSaid);
+    let source = "deterministic";
+    let fallbackReason = null;
+    if (isRateLimited(clientIp(req))) {
+      fallbackReason = "rate_limited";
+    } else {
+      let clock = "";
+      try {
+        clock = now.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
+      } catch { /* the reply works without the time */ }
+      const xmas = Date.UTC(Number(today.slice(0, 4)), 11, 25);
+      const todayUtc = Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
+      const daysToChristmas = Math.round((xmas - todayUtc) / 86_400_000);
+      const talkCity = parsePlannerCity(contextCity || "")?.name || (typeof contextCity === "string" ? contextCity.split(",")[0].trim() : "") || null;
+      const chat = await askPlannerModel(
+        {
+          system: personaTalkSystem(voice, { city: talkCity, clock, daysToChristmas }),
+          user: JSON.stringify({ history: conversationHistory.length ? conversationHistory : recent, message }),
+        },
+        { voice, maxTokens: 220, json: false },
+      );
+      const cleaned = chat.ok ? cleanPersonaChat(chat.text) : null;
+      if (cleaned && !hostSaid.includes(cleaned)) {
+        reply = cleaned;
+        source = chat.source;
+      } else {
+        fallbackReason = chat.ok ? "unusable_reply" : (chat.reason || "unavailable");
+      }
+    }
+    return okJson({
+      mode: "clarify",
+      answerKind: "talk",
+      voice,
+      reply,
+      metrics: { tripLength: 0, candidateCount: 0 },
+      source,
+      ...(source === "deterministic" ? { fallbackReason } : {}),
+    });
+  }
+
   // 1. Missing critical destination or dates -> ask ONE high-value question immediately (zero AI cost).
   // The host talks back in character (owner 2026-11-13): a short witty reply to
   // whatever they said, always ending on the city/dates ask. The model writes it
@@ -1603,6 +1655,7 @@ export async function POST(req) {
             days: days.length,
             stops: days.reduce((count, day) => count + day.stops.length, 0),
             seed: message,
+            said: hostSaid,
           });
         }
       } else {
@@ -1614,7 +1667,7 @@ export async function POST(req) {
   }
 
   if (!proposedPlan) {
-    proposedPlan = buildDeterministicPlan(parsed, candidates, { voice, seedPlace, timing });
+    proposedPlan = buildDeterministicPlan(parsed, candidates, { voice, seedPlace, timing, said: hostSaid });
     source = "deterministic";
   }
 
