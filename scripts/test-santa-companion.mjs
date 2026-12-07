@@ -95,8 +95,9 @@ let santaPoseCount = 0;
   // Owner 2026-10-30: Santa replaces Boo on EVERY page from Nov 1 (finder off the Christmas page).
   for (const p of booPaths) ok(C.pickCharacter(p, "2026-10-31") === "boo" && C.pickCharacter(p, "2026-11-01") === "santa" && C.pickCharacter(p, "2027-01-01") === "santa" && C.pickCharacter(p, "2027-01-02") === "boo", "Boo through Oct 31, Santa Nov 1 to Jan 1 on " + String(p));
   for (const p of santaPaths) ok(C.pickCharacter(p, "2026-10-15") === "santa", "the Christmas page is Santa on any date: " + p);
-  ok(C.santaApiFor("/christmas-in-florida") === C.SANTA_API && C.santaApiFor("/") === "/api/santa" && C.santaApiFor("/p/x") === "/api/santa", "tickets brain on the Christmas page, finder brain everywhere else");
-  ok(/fetch\(santaNow\(\) \? santaApiFor\(pathRef\.current\) : "\/api\/bo-haunt"/.test(comp), "the chat posts to the brain for the current page");
+  ok(C.WAYFIND_CHAT_API === "/api/wayfind-chat" && C.SANTA_API === C.WAYFIND_CHAT_API && C.WAYFIND_FINDER_API === "/api/wayfind" && C.SANTA_FINDER_API === C.WAYFIND_FINDER_API && C.WAYFIND_HAUNT_API === "/api/wayfind-haunt" && C.BOO_HAUNT_API === C.WAYFIND_HAUNT_API, "client constants point at the Wayfind routes and the old names alias them");
+  ok(C.santaApiFor("/christmas-in-florida") === C.WAYFIND_CHAT_API && C.santaApiFor("/") === C.WAYFIND_FINDER_API && C.santaApiFor("/p/x") === C.WAYFIND_FINDER_API, "tickets brain on the Christmas page, finder brain everywhere else");
+  ok(/fetch\(santaNow\(\) \? santaApiFor\(pathRef\.current\) : WAYFIND_HAUNT_API/.test(comp), "the chat posts to the brain for the current page");
   ok(/const eligible = elig\.ok && elig\.ch === character/.test(comp), "eligibility is bound to the character it was computed for (no stale Boo frame on the Christmas page)");
   ok(/seasonFor\(character\)/.test(comp), "the mount gate uses the season of the picked character");
 }
@@ -183,9 +184,9 @@ let santaPoseCount = 0;
 
 // ---- 5. wiring ------------------------------------------------------------
 {
-  ok(C.SANTA_API === "/api/santa-chat", "Santa chat endpoint is /api/santa-chat");
-  ok((comp.match(/fetch\(santaNow\(\) \? SANTA_API : "\/api\/bo-haunt",/g) || []).length === 1 && (comp.match(/fetch\(santaNow\(\) \? santaApiFor\(pathRef\.current\) : "\/api\/bo-haunt",/g) || []).length === 1, "gag mode uses /api/santa-chat, the chat uses the page's Santa brain, /api/bo-haunt for Boo");
-  ok((comp.match(/\/api\/bo-haunt/g) || []).length === 2 && !/["']\/api\/santa-chat["']/.test(comp), "no hard coded Santa URL in the component, no stray Boo URL");
+  ok(C.SANTA_API === "/api/wayfind-chat" && C.SANTA_API === C.WAYFIND_CHAT_API, "Santa chat endpoint constant is the Wayfind chat alias /api/wayfind-chat");
+  ok((comp.match(/fetch\(santaNow\(\) \? SANTA_API : WAYFIND_HAUNT_API,/g) || []).length === 1 && (comp.match(/fetch\(santaNow\(\) \? santaApiFor\(pathRef\.current\) : WAYFIND_HAUNT_API,/g) || []).length === 1, "gag mode uses the chat constant, the chat uses the page's brain, the October constant for Boo");
+  ok((comp.match(/["']\/api\/(?:bo-haunt|santa-chat|wayfind-haunt|wayfind-chat)["']/g) || []).length === 0, "no hard coded chat URL in the component; the constants own the paths");
   const bodies = [...comp.matchAll(/body: JSON\.stringify\(\{ (mode: "gag"|message)([^\n]*)/g)].map((m) => m[1]);
   ok(bodies.length === 2, "the request bodies are the same ones Boo sends (gag mode and chat)");
   // Hide keys.

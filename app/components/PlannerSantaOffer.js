@@ -15,6 +15,9 @@
 
 import { useEffect, useState } from "react";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { siteTodayStr } from "../../lib/siteTime.js";
+import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
+import { chatbotBrandFor } from "./companionCharacter.js";
 import { SantaSvg } from "./santaArt.js";
 
 export const OFFER_UP_CLASS = "wf-planner-offer-up";
@@ -72,7 +75,7 @@ export default function PlannerSantaOffer({ message, ctaLabel, onOpen, onDismiss
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       <aside className="wfp-so" data-wf-planner-santa-offer="1" aria-label="Santa, Wayfind's trip planner">
         <div className="wfp-so-in">
-          <button type="button" className="wfp-so-santa" onClick={onOpen} aria-label={`Chat with Santa: ${ctaLabel}`}>
+          <button type="button" className="wfp-so-santa" onClick={onOpen} aria-label={`${(chatbotYearRoundOn() ? chatbotBrandFor(siteTodayStr()).label : "Chat with Santa")}: ${ctaLabel}`}>
             <SantaSvg face="happy" arm="wand" glow={false} />
           </button>
           <div className={bubbleUp ? "wfp-so-bub" : `wfp-so-bub ${BUBBLE_TUCK_CLASS}`} role="status" aria-hidden={bubbleUp ? undefined : "true"}>
