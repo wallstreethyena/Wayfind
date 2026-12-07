@@ -80,6 +80,7 @@ for (const [eventId, raw] of entries) {
     // separately ticketed party.
     const REVIEWED_VIATOR_EVENTS = {
       "zootampa-christmas-wild-2026": { code: "28841P3", path: "/tours/Tampa/Christmas-in-the-Wild-at-Tampas-Lowry-Park-Zoo/d666-28841P3" },
+      "zootampa-christmas-in-the-wild-2026": { code: "28841P3", path: "/tours/Tampa/Christmas-in-the-Wild-at-Tampas-Lowry-Park-Zoo/d666-28841P3" },
     };
     const reviewed = REVIEWED_VIATOR_EVENTS[eventId];
     ok(!!reviewed && norm.offerId === reviewed.code && norm.product === "event-ticket",
@@ -118,7 +119,7 @@ for (const [eventId, raw] of entries) {
     const discoveryRow = FALL_DISCOVERIES_2026.find((r) => r.event_id === eventId);
     // wf_events rows that are not in the fall discovery file: organizer URL read
     // from the live table 2026-10-13 / 2026-10-28 (official_ticket_url || official_event_url).
-    const LIVE_ORGANIZER_URLS = { "hw26-halloween-spookquarium-clearwater-2026": "https://www.cmaquarium.org/event/halloween-spookquarium-2026/", "zootampa-creatures-2026": "https://zootampa.org/events/creatures-of-the-night/", "hw26-pirates-of-the-haunted-seas-at-sea-life-orlando-2026": "https://www.visitsealife.com/orlando/whats-inside/events-experiences/pirates-of-the-haunted-seas/", "hw26-the-great-wax-heist-at-madame-tussauds-orlando-2026": "https://www.madametussauds.com/orlando/whats-inside/events-experiences/the-great-wax-heist/", "christmas-tidings-florida-aquarium-2026": "https://www.flaquarium.org/events/christmas-tidings/" };
+    const LIVE_ORGANIZER_URLS = { "hw26-halloween-spookquarium-clearwater-2026": "https://www.cmaquarium.org/event/halloween-spookquarium-2026/", "zootampa-creatures-2026": "https://zootampa.org/events/creatures-of-the-night/", "hw26-pirates-of-the-haunted-seas-at-sea-life-orlando-2026": "https://www.visitsealife.com/orlando/whats-inside/events-experiences/pirates-of-the-haunted-seas/", "hw26-the-great-wax-heist-at-madame-tussauds-orlando-2026": "https://www.madametussauds.com/orlando/whats-inside/events-experiences/the-great-wax-heist/", "christmas-tidings-florida-aquarium-2026": "https://www.flaquarium.org/events/christmas-tidings/", "zoo-lights-miami-2026": "https://www.zoomiami.org/zoo-lights" };
     const organizerUrl = (discoveryRow && (discoveryRow.official_ticket_url || discoveryRow.official_event_url)) || LIVE_ORGANIZER_URLS[eventId]
       || (eventId === "mosi-santa-in-space-2026" ? "https://mosi.org/event/santa-in-space/" : null);
     ok(organizerUrl, `${eventId}: a discovery row names the organizer URL this mapping is checked against`);
@@ -163,6 +164,10 @@ ok(SEPARATELY_TICKETED.includes("hhn-orlando-2026") && SEPARATELY_TICKETED.inclu
   "the separately-ticketed pin names HHN, Howl-O-Scream and ZooTampa's night event");
 ok(EVENT_TICKET_DEALS["zootampa-creatures-2026"]?.provider === "tiqets" && EVENT_TICKET_DEALS["zootampa-creatures-2026"]?.product === "event-ticket" && EVENT_TICKET_DEALS["zootampa-creatures-2026"]?.offerId === "tampa-event-zootampa-creatures-of-the-night",
   "ZooTampa Creatures of the Night maps ONLY to its exact Tiqets event product (2026-10-13), never to day admission (UT/Tiqets hub)");
+ok(EVENT_TICKET_DEALS["zoo-lights-miami-2026"]?.offerId === "miami-event-zoo-lights" && isExactTiqetsProduct(partnerOfferById("miami-event-zoo-lights", "tiqets")?.destination),
+  "Zoo Lights maps to the exact Tiqets evening product page p1080713");
+ok(EVENT_TICKET_DEALS["gatorland-holiday-ho-ho-ho-down-2026"]?.deal === 13 && EVENT_TICKET_DEALS["gatorland-holiday-ho-ho-ho-down-2026"]?.product === "park-admission",
+  "the kept Gatorland holiday page sells the same included admission row as the shorter slug");
 ok(SEPARATELY_TICKETED.includes("roars-smores-snores-spooktacular-campout-zoo-miami-2026") && SEPARATELY_TICKETED.includes("zoo-miami-monster-masquerade-2026"),
   "the two other Zoo Miami nights (own-ticket campout, ticketed masquerade) are pinned separately-ticketed, distinct from the included Zoo Boo");
 ok(!("roars-smores-snores-spooktacular-campout-zoo-miami-2026" in EVENT_TICKET_DEALS) && !("zoo-miami-monster-masquerade-2026" in EVENT_TICKET_DEALS),
@@ -281,7 +286,7 @@ const page = read("app/florida-events/[slug]/page.js");
 const curated = read("lib/curatedEvents.js");
 ok(/import \{[^}]*eventTicketCta[^}]*\} from "\.\.\/\.\.\/\.\.\/\.\.\/lib\/eventTicketDeals\.js"/.test(route) && /eventTicketCta\(e\.event_id,/.test(route), "the fall route builds its ticket through eventTicketCta");
 ok(!/href:\s*deal\.affiliate_url/.test(route) && !/affiliate_url/.test(rails), "neither the route's payload nor the rail component ever renders wf_deals.affiliate_url");
-ok(/const ticket = eventDetailTicketAction\(e,/.test(page) && /eventTicketCta\(row\.event_id/.test(curated), "the /florida-events page resolves its ticket through eventDetailTicketAction, which asks the same registry first (see check-event-ticket-fallback.mjs)");
+ok(/const primaryTicket = eventDetailTicketAction\(e,/.test(page) && /const ticket = sellerDate\?\.action \|\| primaryTicket;/.test(page) && /eventTicketCta\(row\.event_id/.test(curated), "the /florida-events page resolves its ticket through eventDetailTicketAction, which asks the same registry first (see check-event-ticket-fallback.mjs)");
 ok(/<a style=\{S\.tix\} href=\{ticket\.href\} target="_blank" rel=\{ticket\.kind === "affiliate" \? "sponsored nofollow noopener" : ticket\.rel\}/.test(page), "…and renders an affiliate ticket as a disclosed, sponsored, new-tab link");
 ok(/We may earn a commission when you book through partner links\. It never changes our rankings\./.test(page), "…with a proximate disclosure");
 ok(/import \{[^}]*eventTicketHref[^}]*\} from "\.\/eventTicketDeals\.js"/.test(curated) && /url:\s*eventTicketHref\(row\.event_id/.test(curated), "curatedToFeedEvent's url is the commerce redirect when a deal exists");

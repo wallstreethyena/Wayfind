@@ -23,6 +23,7 @@
 // same-event-different-name skip is honored on the SQL path too.
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { siteTodayStr } from "../../lib/siteTime.js";
+import { christmasResearchMatchForNewEvent } from "../../lib/christmasResearch.js";
 
 const has = (k) => process.argv.includes(k);
 const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : null; };
@@ -49,7 +50,17 @@ console.log(`publish: ${rows.length} publishable rows (${refused} refused or alr
 const literal = (v) => "'" + String(v).replaceAll("'", "''") + "'";
 const NORM = (col) => `regexp_replace(regexp_replace(lower(${col}), '(19|20)[0-9]{2}', '', 'g'), '[^a-z0-9]+', '', 'g')`;
 
-let writeRows = rows;
+function dropChristmasResearchTwins(list) {
+  return list.filter((r) => {
+    const twin = christmasResearchMatchForNewEvent(r);
+    if (twin) {
+      console.log(`skip ${r.event_id}: Christmas research already lists this event as ${twin.researchId}`);
+      return false;
+    }
+    return true;
+  });
+}
+let writeRows = dropChristmasResearchTwins(rows);
 async function writeSql() {
   const rows = writeRows;
   const out = arg("--sql");
@@ -95,7 +106,7 @@ if (has("--apply") || has("--dry") || has("--sql") || has("--record")) {
   // SAME EVENT, DIFFERENT NAME: see isSameEvent in festivalRows.mjs. It is a
   // SUBSET test, not an overlap test, so a shared town name is not evidence.
   const sameEvent = (r) => live.find((l) => isSameEvent(r, l));
-  const fresh = rows.filter((r) => {
+  const fresh = writeRows.filter((r) => {
     if (ids.has(r.event_id) || ids.has(r.slug)) { console.log(`skip ${r.event_id}: id already live`); return false; }
     if (nameDate.has(normName(r.event_name) + "|" + r.start_date)) { console.log(`skip ${r.event_id}: same name and date already live`); return false; }
     const twin = sameEvent(r);

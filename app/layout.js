@@ -160,10 +160,11 @@ export default function RootLayout({ children }) {
             lib/chunkRecovery.js; app/error.js and app/global-error.js use the
             window.__wfChunkRecover hook it exposes. */}
         <script dangerouslySetInnerHTML={{ __html: chunkRecoveryScript() }} />
-        {/* Landing $pageview, before hydration. PostHog's dated default does
-            not record the document that just loaded, and the SDK itself waits
-            for idle. A paid visit that leaves in the first seconds would
-            otherwise never count. */}
+        {/* Landing $pageview for a leave that happens before the SDK boots.
+            The script stores the session immediately and beacons only on
+            pagehide, and only if the SDK has not already counted the page.
+            Sending on load produced a $pageview with no $browser and stopped
+            the SDK from sending the real one. */}
         <script dangerouslySetInnerHTML={{ __html: earlyPageviewScript(process.env.NEXT_PUBLIC_POSTHOG_KEY) }} />
         {/* Christmas backdrop clock. Blocking, in head, so a cached page compares
             the end instant before first paint and cannot keep the red up past
