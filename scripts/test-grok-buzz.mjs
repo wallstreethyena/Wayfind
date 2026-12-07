@@ -52,6 +52,30 @@ ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJy66Xe53FwogRcpjZQHX4cCI", signal
 ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJ5UOOwKux5YgRAmO1YNbhTc0", name: "Jacksonville Zoo and Botanical Gardens", locality: "Jacksonville" }),
   "an old Google Places cache entry cannot supply a new public address");
 ok(!placeRowToBuzz({ ...theatre, signals: {} }), "a verified address still requires the venue's own stored photo");
+let seededCalls = 0, seededRequest = "";
+const observedReasons = [];
+placeRowToBuzz({ ...theatre, signals: {} }, (reason) => observedReasons.push(reason));
+placeRowToBuzz({ ...theatre, excluded: true }, (reason) => observedReasons.push(reason));
+const seededRound = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-30", now: () => 0,
+  loadSeedRows: async (town) => town === "Tampa" ? [
+    theatre, theatre, { ...theatre, name: "Hidden fixture", excluded: true },
+    { ...theatre, name: "Unready fixture", signals: {} },
+  ] : [],
+  search: async (request) => {
+    seededCalls++; seededRequest = JSON.stringify(request);
+    return searchReply({ matches: [], alerts: [], unseen: [] });
+  },
+  loadPlaces: async () => [], loadEvents: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+});
+ok(seededCalls === 1 && seededRequest.includes("Tampa Theatre") && seededRequest.includes("Public Wayfind search hints")
+  && !/Hidden fixture|Unready fixture|711 N Franklin|ChIJ98cKiInEwogRfyDonUPi2bc|theatre\.jpg/.test(seededRequest)
+  && seededRound.pulseNote.endsWith("public_seeds=1") && !seededRound.visible,
+  "one existing X search receives only public seed labels; true citations still determine eligibility");
+ok(observedReasons.join(",") === "missing_photo,hidden_place",
+  "private reject labels distinguish unready and excluded place rows");
 const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
 ok(settleBuzz(theatreReport("Tampa Theatre", "Tampa"), { places: [theatreCard] }).items.length === 1 &&
   !settleBuzz(theatreReport("Another Theatre", "Tampa"), { places: [theatreCard] }).items.length &&
@@ -571,7 +595,7 @@ ok(overCap.ok && overCap.visible && overCapSaved.length === 1 && overCapSaved[0]
   "more fetched posts than the cap still caches the first filtered items and drops the rest");
 ok(!overCapSaved[0].items.some((item) => item.placeId === wrongTownKeep.placeId || item.placeId === noPhotoKeep.placeId),
   "an over-cap round still drops a wrong town and a place with no photo");
-ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true`
+ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true unresolved_or_duplicate=2`
   && !overCap.pulseNote.includes("too_many_posts"),
   "an over-cap round records the real fetch count and the filtered totals");
 

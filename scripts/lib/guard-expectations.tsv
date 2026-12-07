@@ -854,7 +854,7 @@ scripts/test-google-photo-compliance.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0
 scripts/test-google-photo-prefetch-pause.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	a1744cc54b8664b573e5f37e4cb960db168305af4696b7b9e41bfcceb7e73ae5
 scripts/test-google-photo-store.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	41	0	0	49e05a598c791766200140284d65c79a0015db28dcee29ac573b933b8b6a74b8
 scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66cd0395f4afd0cd957e5f075fcfa0827348119880606583b597e5
-scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	112	0	0	e0e7950e468467fab9d4275892c1673d575a60e168b838a1337fc6a0976cd6c3
+scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	114	0	0	d5a0081ce36ab31924bc012d417096f73107f8b23c5cb54c6a78a408e0898991
 scripts/test-grok-intel.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	710c074e98cc946b96997c8875f858f119637eb0eba012ba768bbe5b8bbd7247
 scripts/test-grok-near.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	3dd70deb09fd3a8129aeabcca71d5cf6c214fa751939366170eb7c158e6a0cc3
 scripts/test-group-plan-candidates.mjs	0	CALL	blocks-ci-and-deploy	1	-	3	0	0	a1076050c99b40f44737839f31f045303f349606708e2b0689ff96455b1aa40d
