@@ -776,7 +776,7 @@ scripts/test-event-reminder-route.mjs	0	CALL	blocks-ci-and-deploy	1	-	55	0	0	f85
 scripts/test-event-reminder.mjs	0	CALL	blocks-ci-and-deploy	1	-	135	0	0	535413d828b8bf92817a71401e5e7c68164a9008adab02319a2efae7a5ba0aed
 scripts/test-event-safety.mjs	0	CALL	blocks-ci-and-deploy	1	-	132	0	0	47bed8821ca75d07dd77ad05eac0d33606069c04f9ae1d08ed140a54f0b11a73
 scripts/test-event-section-nav.mjs	0	RENDER	blocks-ci-and-deploy	1	-	30	0	0	2f4a2bd7724ca8eb549affab187507354e900fc230cbb76d278ab5f1fd1f5c06
-scripts/test-event-seo-title.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	42ee3653fefe7937e9d392224cbfc93b776e7abc3fb13e062652f32988646779
+scripts/test-event-seo-title.mjs	0	CALL	blocks-ci-and-deploy	1	-	55	0	0	1047d721125b2e6c655bdf8cea000fd32e317536c95b96cb5c733b08253e9b7a
 scripts/test-event-signin.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	e6175f0f300675410915ecde0ed1293721a077a93b0ab5bd5530bcffb3a6a59f
 scripts/test-event-source-corrections-20261021.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	597a8f03a8df6c3dc232e817f134664b3354b3e6dfa658647c55d241bde74ac5
 scripts/test-event-stays.mjs	0	CALL	blocks-ci-and-deploy	1	-	74	0	0	760de6efc1cf22e86ec6c4c742e8fc706a0ca47d58b5bbfb8eb1267f62f6e04e
