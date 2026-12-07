@@ -3,6 +3,7 @@ import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
+import { defaultLocationStorage, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
@@ -7743,7 +7744,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const ipTimer = setTimeout(ipFallback, 2500);
     let cancelLocation;
     if (navigator.geolocation) {
-      cancelLocation = startLandingLocation(navigator, initialPlaceId, () => navigator.geolocation.getCurrentPosition(
+      // Ask once, then remember (owner 2026-12-07: "it keeps asking me this
+      // question all the time, I already answered yes"). iPhone Safari forgets a
+      // site's Allow on every page load, so the landing request goes through
+      // requestLocationOnce: a recent answer is reused and Safari's box stays
+      // closed. A reused fix keeps the time it was really taken, so a tap on
+      // Current location still reads the phone fresh.
+      cancelLocation = startLandingLocation(navigator, initialPlaceId, () => requestLocationOnce(navigator,
         async (pos) => {
           if (cancelled || requestedCurrentLocationRef.current) return;
           gotGPS = true;
@@ -7751,7 +7758,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try { setLocApprox(false); } catch (e) {}
           const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setDeviceLoc(c);
-          deviceLocAtRef.current = Date.now();
+          deviceLocAtRef.current = pos.remembered && Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now();
           if (manualRef.current) return;
           // STABILITY (owner 2026-08-07: "every refresh I get something different,
           // it switches back and forth"). Desktop geolocation is IP/Wi-Fi based and
@@ -9601,6 +9608,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        // A tapped request always reads the phone; its answer is remembered so
+        // the next page load does not ask again.
+        rememberLocationFix(defaultLocationStorage(), pos.coords, Date.now());
         if (requestedCurrentLocationRef.current !== request) return;
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setDeviceLoc(c);
@@ -9620,7 +9630,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         setLocName(name || "");
         try { logEvent("recenter_to_me", null, { hadFix: false }); } catch (e) {}
       },
-      () => {
+      (err) => {
+        if (err && err.code === 1) rememberLocationDenied(defaultLocationStorage(), Date.now());
         if (!stillRequested()) return;
         resumeStartupLocation();
         if (screen === "map") try { showToast("Location is off — exploring map area"); } catch (e) {}

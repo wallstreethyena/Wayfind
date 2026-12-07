@@ -2532,6 +2532,7 @@ node scripts/test-event-reanchor-render.mjs
 # Display distance uses one fresh device watch, never an API/search-center distance.
 node scripts/test-device-distance.mjs
 node scripts/test-rail-device-distance.mjs
+node scripts/test-location-ask-once.mjs
 
 # Itinerary option B: proximity insert, date reflow that never drops a stop,
 # lossless merge, flags default off, private share payload, and RLS on the
