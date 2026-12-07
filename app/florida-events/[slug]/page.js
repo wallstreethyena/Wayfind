@@ -47,7 +47,7 @@ import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
-import { ticketPrice as christmasTicketPrice } from "../../../lib/christmasTickets.js";
+import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
@@ -381,12 +381,15 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const ticket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
+  const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
   // prints nothing here, and a sold out page gets no line at all.
   const decisionLine = (() => {
+    if (sellerDate) return sellerDate.text;
     if (!ticket || ticketsUnavailable(e)) return null;
     if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
     const xp = christmasTicketPrice(e);
@@ -394,7 +397,7 @@ export default async function CuratedEventPage({ params }) {
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
     return ticketDecisionLine(e, siteTodayStr(), { price });
   })();
-  const resaleTicket = secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
+  const resaleTicket = sellerDate ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
   // and offer the bookable alternatives, instead of a silent organizer fallback.
   // SOLD OUT (owner rule 2026-11-04; 2026-11-19): no ticket button (above), and
@@ -534,7 +537,7 @@ export default async function CuratedEventPage({ params }) {
         facts={[
           { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
-          { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
+          { label: "Cost", value: sellerDate?.text || e.christmas_price_line || eventCostSummary(e) },
           { label: "Who it is for", value: e.audience_label || null },
           { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
           { label: "Time needed", value: e.duration_recommendation },
@@ -561,9 +564,9 @@ export default async function CuratedEventPage({ params }) {
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
           <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
             aria-label={ticket.label.replace(" ↗", "") + " for " + e.event_name}
-            {...(crownTracked ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
+            {...(crownTracked && !sellerDate ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
             {...(!crownTracked && ticket.kind === "organizer" ? { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": params.slug } : {})}>
-            {"🎟️ " + ticket.label}
+            {sellerDate ? ticket.label : "🎟️ " + ticket.label}
           </a>
           {ticket.kind === "affiliate" ? <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p> : null}
           {resaleTicket ? <p style={S.disclosure} data-secondary-resale="">
