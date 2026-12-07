@@ -49,6 +49,7 @@ import {
   recordProactiveShown,
   dismissProactiveOffers,
   proactiveWaitsForAdPicks,
+  placeDayOffer,
 } from "../lib/plannerProactive.js";
 import { parsePlannerRequest } from "../lib/plannerParse.js";
 import {
@@ -440,14 +441,34 @@ globalThis.fetch = (url, ...args) => String(url).startsWith("https://api.open-me
   // interruption per visit across every surface (owner rule 2026-11-25,
   // lib/interruptionBudget.js).
   const sess = makeMemoryStorage();
-  const placeOffer = selectProactivePlannerOffer({ pathname: "/p/ChIJ_test_place", storage: sess });
-  ok(placeOffer && placeOffer.kind === "place" && /whole day/i.test(placeOffer.message) && /build a day around this/i.test(placeOffer.ctaLabel), "Place page surfaces contextual 'build a day around this' offer");
-  recordProactiveShown(sess, placeOffer.kind);
+  // Owner 2026-12-07 ("I don't like the way this floats"): a place never gets
+  // a floating offer. Its "Build a day around this" card lives in the place sheet.
+  ok(selectProactivePlannerOffer({ pathname: "/p/ChIJ_test_place", storage: sess }) === null, "A place page gets no floating planner offer");
+  const placeOffer = placeDayOffer({ name: "The Boathouse", city: "Orlando" });
+  ok(placeOffer.kind === "place" && /whole day/i.test(placeOffer.message) && /build a day around this/i.test(placeOffer.ctaLabel)
+    && placeOffer.seedPrompt === "Build a day around The Boathouse in Orlando with great food nearby and minimal driving." && placeOffer.city === "Orlando",
+    "The place sheet's in-page card carries the 'build a day around this' offer and seeds the planner with the place and city");
+  ok(placeDayOffer(null).seedPrompt === "Build a full day around this spot with food nearby and minimal driving." && placeDayOffer({}).city === null,
+    "The in-page card still works for a place with no name or city");
+  {
+    const stripSrc = (src) => src.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    const detailSrc = stripSrc(readFileSync(path.join(REPO, "app/components/sheets/Detail.js"), "utf8"));
+    const cardAt = detailSrc.indexOf('data-build-a-day=""');
+    const mapAt = detailSrc.indexOf('id="wf-place-parking-map"');
+    const card = cardAt >= 0 && mapAt > cardAt ? detailSrc.slice(cardAt, mapAt) : "";
+    ok((detailSrc.match(/data-build-a-day=""/g) || []).length === 1 && card.length > 0, "The place sheet renders exactly one Build a day card, above Map & parking");
+    ok(/<button type="button" data-build-a-day-cta=""/.test(card) && /openWayfindPlanner\(\{[^}]*seedPlace: detail[^}]*prompt: offer\.seedPrompt/.test(card) && /\{offer\.ctaLabel\}/.test(card),
+      "The card's button opens the planner seeded with this place");
+    ok(!/position:\s*"?(fixed|sticky|absolute)/.test(card), "The Build a day card sits in the page flow: never fixed, sticky or absolute");
+  }
 
   const xmasSess = makeMemoryStorage();
   const xmasOffer = selectProactivePlannerOffer({ pathname: "/christmas-in-florida", storage: xmasSess });
   ok(xmasOffer && xmasOffer.kind === "christmas" && /Christmas plan/i.test(xmasOffer.message), "Christmas page surfaces contextual Christmas plan offer");
 
+  const shownOffer = selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", storage: sess });
+  ok(shownOffer && shownOffer.kind === "city", "A city page still gets its one floating offer");
+  recordProactiveShown(sess, shownOffer.kind);
   const cappedOffer = selectProactivePlannerOffer({ pathname: "/christmas-in-florida", unassignedSaveCount: 5, storage: sess });
   ok(MAX_PROACTIVE_OFFERS_PER_SESSION === 1 && cappedOffer === null, "Proactive offers strictly stop after 1 impression per session (one interruption per visit)");
 
@@ -1645,7 +1666,12 @@ const workingKey = seededCommit.tripKey;
   // 11a. All proactive surfaces + /partners suppression + throwing storage resilience
   const sPlace = makeMemoryStorage();
   const oPlace = selectProactivePlannerOffer({ pathname: "/places/orlando/the-boathouse", storage: sPlace });
-  ok(oPlace && oPlace.kind === "place" && oPlace.ctaLabel === "Build a day around this", "Scenario 11a: /places/... triggers 'Build a day around this'");
+  ok(oPlace === null, "Scenario 11a: /places/... never floats an offer (the card is in the place sheet)");
+  ok(selectProactivePlannerOffer({ pathname: "/", activePlace: { name: "Green Zebra Cafe", city: "Sarasota" }, unassignedSaveCount: 5, storage: makeMemoryStorage() }) === null
+    && selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", activePlace: { name: "The Boathouse" }, storage: makeMemoryStorage() }) === null,
+    "Scenario 11a: with a place sheet open, no other offer kind may float over it either");
+  ok(selectProactivePlannerOffer({ pathname: "/", unassignedSaveCount: 5, storage: makeMemoryStorage() })?.kind === "unassigned_saves",
+    "Scenario 11a: positive control, the same visit without a place open still gets its offer");
 
   const sItin = makeMemoryStorage();
   const oItin = selectProactivePlannerOffer({

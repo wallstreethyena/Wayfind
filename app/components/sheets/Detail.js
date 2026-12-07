@@ -11,6 +11,8 @@ import PlaceDistance, { usePlaceDistance } from "../PlaceDistance.js";
 // module-scope EXPERIENCES table) stays in home.js and flows through ctx,
 // same as every other extraction phase.
 import { pilotForPlace } from "../../../lib/beachPlanning";
+import { placeDayOffer } from "../../../lib/plannerProactive.js";
+import { openWayfindPlanner } from "../../../lib/plannerCompanionBridge.js";
 import { AFFILIATE_DISCLOSURE_TEXT, detailCreditCommissionLine } from "../../../lib/affiliateDisclosure.js";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -1683,6 +1685,27 @@ export default function DetailSheet({ ctx }) {
                       <WhereToGoNextRow key={"next-" + p.id} p={p} partner={partner} reason={reason} pairDistMi={pairDistMi} openDetail={openDetail} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} />
                     ))}
                     {picks.some((pick) => pick.partner) ? <FTCDisclosure /> : null}
+                  </div>
+                );
+              })()}
+
+              {/* Build a day around this place: a card IN the page, never a
+                  floating bar (owner 2026-12-07: "I don't like the way this
+                  floats"). It follows "Where to go next", where planning the
+                  rest of the day is the natural next thought. */}
+              {!detail._event && (() => {
+                const offer = placeDayOffer({ name: detail.name, city: ctaCity });
+                return (
+                  <div data-build-a-day="" style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px" }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1.35, marginBottom: 10 }}>{offer.message}</div>
+                    <button type="button" data-build-a-day-cta=""
+                      onClick={() => {
+                        try { logEvent("build_a_day_tap", detail, { surface: "detail_inline" }); } catch (e) {}
+                        openWayfindPlanner({ surface: "detail_build_a_day", city: offer.city || "", seedPlace: detail, prompt: offer.seedPrompt, pathname: typeof window !== "undefined" ? window.location.pathname : "/" });
+                      }}
+                      style={{ display: "block", width: "100%", minHeight: 46, padding: "0 16px", borderRadius: 999, border: "none", background: C.accent, color: "#0D1117", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                      {offer.ctaLabel}
+                    </button>
                   </div>
                 );
               })()}
