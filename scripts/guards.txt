@@ -287,6 +287,7 @@ node scripts/test-taste.mjs
 node scripts/test-device-id.mjs
 node scripts/test-trending-page.mjs
 node scripts/test-trending-time.mjs
+node scripts/test-trending-location.mjs
 node scripts/test-saved-items.mjs
 node scripts/test-city-gate.mjs
 node scripts/test-city-fetch.mjs
