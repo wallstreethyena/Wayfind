@@ -12,6 +12,8 @@ import {
   lineStaysTrue, metroForQuery, chooseGeminiModel, answerInsiderQuestion, plainAnswerFrom, geminiModelChoices, thinkingFor,
   __resetInsiderPreviewMemo, INSIDER_PREVIEW_SKU, INSIDER_PREVIEW_MONTHLY_CAP,
 } from "../lib/insiderTipsPreview.js";
+import { planRowOrganizerClick } from "../lib/partnerClick.js";
+import { CHRISTMAS_WEEKEND_SURFACE, VISITOR_HOME_TICKET_SURFACE, INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../lib/christmasWeekendTile.js";
 import { sellModel, sellTile, loadSellModel, __resetSellMemo } from "../lib/insiderSellPreview.js";
 import { GEMINI_DEFAULT_MODEL } from "../lib/paidGemini.js";
 import { homeFor, HOME_START_PATH, HOME_APP_COOKIE } from "../lib/homeRouting.js";
@@ -188,5 +190,33 @@ ok(HOME_START_PATH === "/start" && HOME_APP_COOKIE === "wf_app", "start path and
 const startPage = readFileSync(new URL("../app/start/page.js", import.meta.url), "utf8");
 ok(!/index:\s*false/.test(startPage) && /canonical:\s*"\/"/.test(startPage), "the live homepage is indexable with canonical /");
 ok(/appLink="\/"/.test(startPage), "the live homepage shows the bar into the full app");
+
+// Ticket attribution fixtures never open a partner link or emit an analytics event.
+const origin = "https://www.gowayfind.com";
+const testHref = "/api/viator/go?offer=abc&content_id=c1&click_id=old&surface=christmas_tickets";
+const official = { id: "c1", cta: { kind: "organizer", href: "https://tickets.example/family" } };
+const shared = { id: "c1", cta: { ...viator, href: testHref }, options: [{ provider: "ticketmaster", href: "/api/ticketmaster/go?offer=alt&content_id=c1" }] };
+const surfaces = [VISITOR_HOME_TICKET_SURFACE, INSIDER_PREVIEW_TICKET_SURFACE];
+ok(new Set([...surfaces, CHRISTMAS_WEEKEND_SURFACE]).size === 3 && surfaces.every((surface) => {
+  const row = insiderTicketRow(shared, surface);
+  const main = new URL(row.cta.href, origin);
+  const alt = new URL(row.options[0].href, origin);
+  const weekend = new URL(weekendTrackedHref(testHref, surface), origin);
+  const organizer = insiderTicketRow(official, surface);
+  const click = planRowOrganizerClick(organizer, surface, { locationHost: "www.gowayfind.com", mint: () => "test-click" });
+  return main.pathname === "/api/viator/go" && main.searchParams.get("surface") === surface
+    && main.searchParams.get("offer") === "abc" && main.searchParams.get("content_id") === "c1"
+    && !main.searchParams.has("click_id") && weekend.href === main.href
+    && alt.pathname === "/api/ticketmaster/go" && alt.searchParams.get("surface") === surface
+    && alt.searchParams.get("offer") === "alt" && alt.searchParams.get("content_id") === "c1"
+    && organizer.cta.href === official.cta.href && click?.ctx?.surface === surface;
+}) && shared.cta.href === testHref && new URL(weekendTrackedHref(testHref), origin).searchParams.get("surface") === CHRISTMAS_WEEKEND_SURFACE
+  && !weekendTrackedHref("https://tickets.example/api/viator/go?offer=abc", VISITOR_HOME_TICKET_SURFACE),
+"homepage, preview, and Christmas hub keep distinct attribution without changing provider destinations or the shared input");
+const sharedTicketClient = strip(readFileSync(new URL("../app/components/ChristmasTicketCard.js", import.meta.url), "utf8"));
+ok(/ticketSurface=\{VISITOR_HOME_TICKET_SURFACE\}/.test(startPage) && /ticketSurface = INSIDER_PREVIEW_TICKET_SURFACE/.test(client)
+  && /organizerTap\(t, ticketSurface\)/.test(client) && /emitCommerce\("commerce_cta_clicked", plan.ctx\)/.test(client)
+  && /insiderTicketRow\(row, ticketSurface\)/.test(client) && /organizerTap\(row, commerceSurface\)/.test(sharedTicketClient),
+"ticket paths retain the existing consent-aware emitter and separate the two visitor surfaces from the shared card default");
 
 console.log(`test-insider-tips-preview: OK — ${n} assertions (fact check on rewrites, capped Gemini lane, no-key and bad-JSON fallbacks, noindex + guard wiring)`);
