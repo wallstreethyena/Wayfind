@@ -8,7 +8,7 @@ import { styleHtml } from "../../../lib/styleHtml.js";
 import { safeLocalStorage } from "../../../lib/safeStorage.js";
 import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
-import { CHRISTMAS_WEEKEND_SURFACE } from "../../../lib/christmasWeekendTile.js";
+import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 
@@ -223,20 +223,21 @@ function TipCard({ c, saved, onSave, onBroken }) {
 // A tap on an organizer's own ticket page leaves our site, so it is recorded
 // here, the same way the Christmas weekend row records it. Partner /go links
 // are recorded by the server route itself.
-function organizerTap(tile) {
+function organizerTap(tile, ticketSurface) {
   try {
     const plan = planRowOrganizerClick(
       { id: tile.slug || tile.id, slug: tile.slug || null, cta: { href: tile.cta.href } },
-      CHRISTMAS_WEEKEND_SURFACE,
+      ticketSurface,
       { locationHost: typeof location !== "undefined" ? location.host : undefined, mint: mintClickId },
     );
     if (plan) emitCommerce("commerce_cta_clicked", plan.ctx);
   } catch { /* ignore */ }
 }
 
-function SellTile({ t, saved, onSave, onBroken }) {
+function SellTile({ t, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
   const affiliate = t.cta.kind === "affiliate";
+  const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
   const head = (
     <>
       <div className="it-tmedia">
@@ -259,10 +260,10 @@ function SellTile({ t, saved, onSave, onBroken }) {
         </button>
         {t.href ? <a className="it-topen" href={t.href}>{head}</a> : <div className="it-topen">{head}</div>}
         <div className="it-tfoot">
-          <a className="it-tbuy" href={t.cta.href} target="_blank"
+          <a className="it-tbuy" href={ticketHref} target="_blank"
             rel={affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
             data-commerce-owner={affiliate ? undefined : "InsiderTipsPreview"}
-            onClick={affiliate ? undefined : () => organizerTap(t)}
+            onClick={affiliate ? undefined : () => organizerTap(t, ticketSurface)}
             aria-label={"Get tickets for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}Get tickets</a>
           <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</p>
         </div>
@@ -286,7 +287,7 @@ function chooseApp() {
   safe(() => { document.cookie = HOME_APP_COOKIE + "=1; path=/; max-age=" + HOME_APP_COOKIE_MAX_AGE + "; samesite=lax"; });
 }
 
-export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null }) {
+export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null, ticketSurface = INSIDER_PREVIEW_TICKET_SURFACE }) {
   const [answer, setAnswer] = useState(initial);
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
@@ -387,7 +388,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               {weekendText(sell && sell.window) ? <p>{weekendText(sell.window)}</p> : null}
             </div>
             <ul className="it-tiles">
-              {weekendTiles.map((t) => <SellTile key={t.id} t={t} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} />)}
+              {weekendTiles.map((t) => <SellTile key={t.id} t={t} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} ticketSurface={ticketSurface} />)}
             </ul>
           </section>
         ) : null}
@@ -441,7 +442,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               <a className="it-more" href="/christmas-in-florida">See all Christmas events{Icon.arrow}</a>
             </div>
             <ul className="it-xgrid">
-              {christmasRows.map((row, i) => <li key={row.id}><TicketCard row={row} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={i < 2} /></li>)}
+              {christmasRows.map((row, i) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={i < 2} /></li>)}
             </ul>
           </section>
         ) : null}
