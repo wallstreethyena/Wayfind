@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { CHRISTMAS_RESEARCH_ROWS } from "../lib/christmasResearch.js";
+import { CHRISTMAS_RESEARCH_ROWS, christmasResearchEventBySlug } from "../lib/christmasResearch.js";
 // Existing-card October 22 refresh: exercise the actual merge, poster composer,
 // calendar/session helpers and Christmas hold. No new listing or paid lookup.
 import assert from "node:assert/strict";
@@ -87,6 +87,23 @@ const zooRows = mergeChristmasResearch([{ event_id: "zootampa-christmas-wild-202
 const publicZoo = zooRows.find((row) => row.event_id === "zootampa-christmas-wild-2026");
 ok(publicZoo && !publicZoo.christmas_excluded && JSON.stringify(publicZoo.occurrence_dates) === JSON.stringify(publicNights) && ticketDateShort(publicZoo, "2026-12-07") === "Next Fri, Dec 11", "the merged live alias retains every verified public night and the right next date");
 ok(composeChristmasIntentRails(zooRows, [], { lat: 28.014, lng: -82.469, today: "2026-12-07" }).rails.flatMap((rail) => rail.cards).some((row) => row.event_id === publicZoo.event_id || row.event_id === zoo.id), "real Christmas compose carries the card before the next public night");
+const concourse = christmasResearchEventBySlug("celebration-of-lights-concourse-2026");
+// The live database record owns the longer public slug, not the hidden research alias.
+const edisonId = "edison-and-ford-holiday-nights-2026";
+const edison = mergeChristmasResearch([{
+  event_id: edisonId, slug: edisonId, event_status: "scheduled",
+  start_date: "2026-11-27", end_date: "2027-01-03",
+  official_event_url: "https://www.fortmyersbeach.org/events/edison-ford-holiday-nights/",
+}]).find((row) => row.event_id === edisonId);
+ok(concourse?.address?.startsWith("11919 Alric Pottberg") && concourse.price_note === "$25 per car at the gate"
+  && concourse.official_ticket_url == null && concourse.occurrence_dates?.length === 17
+  && ticketDateShort(concourse, "2026-12-07") === "Next Fri, Dec 11",
+  "Concourse uses the $25 gate, exact address and dates, never the stale checkout or separate train");
+ok(edison?.price_note === "$23 per adult for standard evening admission" && edison.occurrence_dates?.length === 36
+  && !edison.occurrence_dates.includes("2026-12-24") && !edison.occurrence_dates.includes("2026-12-25")
+  && edison.official_ticket_url === "https://ecommerce.edisonfordwinterestates.org/mainstore?cid=1258&vid=0"
+  && ticketDateShort(edison, "2026-12-07") === "Today",
+  "Edison Ford uses the named evening category, real nightly schedule and two holiday closures");
 if (!mutation) {
   const child = spawnSync(process.execPath, [process.argv[1], "--mutation-child"], { cwd: process.cwd(), encoding: "utf8" });
   ok(child.status === 1 && (child.stderr + child.stdout).includes("crawl opens at 3pm"), "negative control: restoring real registry's stale 4pm opening makes the guard process exit 1");
