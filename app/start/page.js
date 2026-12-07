@@ -1,0 +1,34 @@
+// app/start/page.js — the selling homepage visitors arriving at "/" see.
+//
+// Owner 2026-12-07 ("All 5 approved", item 3: put the insider tips homepage
+// live). middleware.js rewrites a fresh arrival at "/" to this route at the
+// same URL (lib/homeRouting.js); readers already inside the app keep the full
+// interactive homepage (app/page.js), one tap away from here.
+//
+// Same page the owner reviewed at /preview/insider-tips (the client and both
+// data loaders are shared), with the homepage's own title and description,
+// indexable, canonical "/", and a bar into the full app.
+import InsiderTipsClient from "../preview/insider-tips/InsiderTipsClient";
+import NewsletterSignup from "../components/NewsletterSignup";
+import { loadInsiderTips, plainAnswerFrom, quickPicks } from "../../lib/insiderTipsPreview";
+import { loadSellModel } from "../../lib/insiderSellPreview";
+import { HOME_TITLE, HOME_DESCRIPTION } from "../../lib/homeSeo";
+
+// Same reasoning as app/page.js: the Supabase reads behind the loaders use
+// no-store fetches, which would silently make this route dynamic; it is
+// regenerated every ten minutes instead of per visit.
+export const revalidate = 600;
+export const dynamic = "force-static";
+
+export const metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+export default async function StartPage() {
+  const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
+  const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
+  const signup = <NewsletterSignup source="home-start" back="/" heading="Get the best of each weekend, free" />;
+  return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" />;
+}

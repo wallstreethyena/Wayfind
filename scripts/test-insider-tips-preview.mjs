@@ -14,6 +14,7 @@ import {
 } from "../lib/insiderTipsPreview.js";
 import { sellModel, sellTile, loadSellModel, __resetSellMemo } from "../lib/insiderSellPreview.js";
 import { GEMINI_DEFAULT_MODEL } from "../lib/paidGemini.js";
+import { homeFor, HOME_START_PATH, HOME_APP_COOKIE } from "../lib/homeRouting.js";
 
 let n = 0;
 const ok = (cond, msg) => { if (!cond) { console.error("test-insider-tips-preview: FAIL — " + msg); process.exit(1); } n++; };
@@ -164,5 +165,28 @@ ok(/<SellTile /.test(client) && /Get tickets/.test(client) && client.indexOf("da
 ok(/&plain=1/.test(client) && /Said simply by \{modelName\(answer\.model\)\}/.test(client) && !/color:transparent/.test(client), "a new town shows its verified tips first (readable, never hidden), and the AI line names the model");
 const lib = strip(readFileSync(new URL("../lib/insiderTipsPreview.js", import.meta.url), "utf8"));
 ok(!/generativelanguage\.googleapis\.com/.test(lib), "no direct Gemini endpoint outside lib/paidGemini.js");
+
+
+// 9 — the live homepage (owner 2026-12-07): arrivals get /start, the app keeps "/".
+ok(homeFor({ pathname: "/", search: "", referer: null }) === "start", "a typed or bookmarked arrival gets the selling homepage");
+ok(homeFor({ pathname: "/", search: "", referer: "https://www.google.com/" }) === "start", "a Google arrival gets the selling homepage");
+ok(homeFor({ pathname: "/", search: "", referer: "https://l.instagram.com/" }) === "start", "an Instagram arrival gets the selling homepage");
+ok(homeFor({ pathname: "/", search: "?q=pizza", referer: null }) === "app", "any query string is app state");
+ok(homeFor({ pathname: "/", search: "?code=abc", referer: "https://accounts.google.com/" }) === "app", "a sign-in return gets the app");
+ok(homeFor({ pathname: "/", search: "", referer: "https://www.gowayfind.com/florida-events/x" }) === "app", "a click from inside Wayfind gets the app");
+ok(homeFor({ pathname: "/", search: "", referer: "https://wayfind-abc.vercel.app/" }) === "app", "a preview deployment's own pages count as inside Wayfind");
+ok(homeFor({ pathname: "/", search: "", referer: "https://evil.example/gowayfind.com" }) === "start", "a look-alike referer does not count as inside Wayfind");
+ok(homeFor({ pathname: "/", search: "", rsc: true }) === "app", "client navigation keeps the app");
+ok(homeFor({ pathname: "/", search: "", prefetch: true }) === "app", "a prefetch keeps the app");
+ok(homeFor({ pathname: "/", search: "", appCookie: "1" }) === "app", "a reader who chose the app keeps it");
+ok(homeFor({ pathname: "/", search: "", method: "POST" }) === "app", "a non GET request is never rewritten");
+ok(homeFor({ pathname: "/start", search: "" }) === "app", "only / is ever rewritten");
+const mwHome = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
+ok(/matcher:\s*\[[\s\S]*?\n\s*"\/",/.test(mwHome), "middleware matches / so the rule runs");
+ok(/if \(path === "\/"\)[\s\S]{0,1200}NextResponse\.rewrite\(url\)/.test(mwHome) && mwHome.indexOf('if (path === "/")') < mwHome.indexOf("guardPaidRoute(req"), "/ is routed before the API guard, and only ever rewritten (never blocked)");
+ok(HOME_START_PATH === "/start" && HOME_APP_COOKIE === "wf_app", "start path and app cookie names");
+const startPage = readFileSync(new URL("../app/start/page.js", import.meta.url), "utf8");
+ok(!/index:\s*false/.test(startPage) && /canonical:\s*"\/"/.test(startPage), "the live homepage is indexable with canonical /");
+ok(/appLink="\/"/.test(startPage), "the live homepage shows the bar into the full app");
 
 console.log(`test-insider-tips-preview: OK — ${n} assertions (fact check on rewrites, capped Gemini lane, no-key and bad-JSON fallbacks, noindex + guard wiring)`);
