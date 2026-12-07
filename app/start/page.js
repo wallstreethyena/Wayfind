@@ -12,6 +12,7 @@ import InsiderTipsClient from "../preview/insider-tips/InsiderTipsClient";
 import NewsletterSignup from "../components/NewsletterSignup";
 import { loadInsiderTips, plainAnswerFrom, quickPicks } from "../../lib/insiderTipsPreview";
 import { loadSellModel } from "../../lib/insiderSellPreview";
+import { VISITOR_HOME_TICKET_SURFACE } from "../../lib/christmasWeekendTile.js";
 import { HOME_TITLE, HOME_DESCRIPTION } from "../../lib/homeSeo";
 
 // Same reasoning as app/page.js: the Supabase reads behind the loaders use
@@ -30,5 +31,5 @@ export default async function StartPage() {
   const [rows, sell] = await Promise.all([loadInsiderTips().catch(() => []), loadSellModel()]);
   const initial = plainAnswerFrom(rows, "", { reason: "first_paint" });
   const signup = <NewsletterSignup source="home-start" back="/" heading="Get the best of each weekend, free" />;
-  return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" />;
+  return <InsiderTipsClient initial={initial} quickPicks={quickPicks()} tipCount={rows.length} sell={sell} signup={signup} appLink="/" ticketSurface={VISITOR_HOME_TICKET_SURFACE} />;
 }
