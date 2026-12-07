@@ -61,9 +61,6 @@ ok(/as bounce/.test(mig), "bounce is the absence of an outcome");
 ok(/wf_recommendations_distinct_idx/.test(mig) && /wf_recommendations_rec_idx/.test(mig) && /wf_recommendations_created_idx/.test(mig), "visitor, rec id, and created_at are indexed");
 
 const { POST } = await import("../app/api/recs/route.js");
-const savedUrl = process.env.SUPABASE_URL;
-const savedKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const savedPublic = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 function post(body, ip) {
   return POST(new Request("https://www.gowayfind.com/api/recs", {
@@ -79,6 +76,9 @@ ok(bad.status === 400, "invalid JSON is rejected, got " + bad.status);
 const empty = await post({ events: [] }, "203.0.113.11");
 ok(empty.status === 400, "an empty batch is rejected, got " + empty.status);
 
+delete process.env.SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 const emailRow = await post({
   events: [{
     rec_id: mintRecId(),
@@ -143,9 +143,9 @@ const down = await post(goodBody, "203.0.113.23");
 ok(down.status === 204, "a storage exception is still a silent 204, got " + down.status);
 
 globalThis.fetch = realFetch;
-if (savedUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = savedUrl;
-if (savedKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = savedKey;
-if (savedPublic === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = savedPublic;
+delete process.env.SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 resetRecommendationLogState();
 
 console.log("test-outcome-loop: OK — " + pass + " assertions");
