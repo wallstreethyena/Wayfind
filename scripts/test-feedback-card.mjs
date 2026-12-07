@@ -298,8 +298,10 @@ ok(/claimInterruption\(session, "feedback_card"\)/.test(queueSrc), "showing the 
 ok(/String\(entry\.viewId\) === String\(state\.viewId \|\| ""\)/.test(queueSrc), "same view id refuses the card");
 
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-ok(/noteFeedbackEngagement\(action, engagementFields\(place, extra\)\)/.test(home), "home save and share notes pass through logEvent");
+ok(/noteFeedbackEngagement\(action, m\.engagementFields\(place, extra\)\)/.test(home), "home save and share notes pass through logEvent");
 ok(/noteScreenView\(sessionStorage, screen\)/.test(home), "a later home screen is a new view");
+ok(/from \"\.\.\/lib\/feedbackFlag\.js\"/.test(home) && !/from \"\.\.\/lib\/feedbackQueue\.js\"/.test(home) && !/from \"\.\/components\/FeedbackCard\.js\"/.test(home), "the homepage does not statically import the feedback queue or card");
+ok(/import\(\"\.\/feedbackQueue\.js\"\)/.test(readFileSync(new URL("../lib/feedbackFlag.js", import.meta.url), "utf8")), "the queue loads only after the flag is on");
 
 const cappedQueue = [];
 applyEngagement(cappedQueue, { itemId: "a", at: 1 }, 10);

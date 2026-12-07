@@ -13,7 +13,7 @@ import PlaceDistance, { usePlaceDistance } from "../PlaceDistance.js";
 import { pilotForPlace } from "../../../lib/beachPlanning";
 import { AFFILIATE_DISCLOSURE_TEXT, detailCreditCommissionLine } from "../../../lib/affiliateDisclosure.js";
 import { useEffect, useRef, useState } from "react";
-import { FeedbackBeside } from "../FeedbackCard.js";
+import { FeedbackSlot } from "../FeedbackSlot.js";
 import dynamic from "next/dynamic";
 import { safeUrl } from "../../../lib/links.js";
 import AwardsRail from "../AwardsRail";
@@ -1358,7 +1358,7 @@ export default function DetailSheet({ ctx }) {
               <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-                  <FeedbackBeside itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
+                  <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
               </div>
             </div>
             <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))" }}>

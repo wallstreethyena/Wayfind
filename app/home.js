@@ -43,8 +43,8 @@ import { cuisineMetroFor } from "../lib/cuisine";
 // v6.15: the ONE shared place classifier (labels + the junk gate now agree).
 import { primaryCategory, catOfType } from "../lib/placeCategory";
 import { deviceId } from "../lib/deviceId";
-import { noteFeedbackEngagement, engagementFields, noteScreenView, feedbackCardOn } from "../lib/feedbackQueue.js";
-import { FeedbackBeside } from "./components/FeedbackCard.js";
+import { whenFeedbackOn } from "../lib/feedbackFlag.js";
+import { FeedbackSlot } from "./components/FeedbackSlot.js";
 import { analyticsSuppressionReason, captureOrQueue, safePagePath } from "../lib/browserAnalytics";
 import { markIntroSeen } from "../lib/introGate";
 import { isNative, nativeAppleCredential, nativeOAuthSignIn } from "../lib/native";
@@ -1323,7 +1323,7 @@ function skipOwnerOrBotAnalytics(user) {
 function logEventAnon(action, place, extra) {
   try {
     if (!supabase || skipOwnerOrBotAnalytics()) return;
-    try { noteFeedbackEngagement(action, engagementFields(place, extra)); } catch (e) {}
+    try { whenFeedbackOn((m) => { m.noteFeedbackEngagement(action, m.engagementFields(place, extra)); }); } catch (e) {}
     supabase.from("events").insert({
       action,
       place_id: (place && place.id) || null,
@@ -6834,7 +6834,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // repair Supabase by double-counting the same view in PostHog and Google.
   useEffect(() => {
     if (!supabaseReady) return;
-    try { if (feedbackCardOn()) noteScreenView(sessionStorage, screen); } catch (e) {}
+    try { whenFeedbackOn((m) => { const sessionStorage = safeSessionStorage(); if (sessionStorage) m.noteScreenView(sessionStorage, screen); }); } catch (e) {}
     try { logEvent("screen_view", null, { screen }); } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, supabaseReady]);
@@ -6843,7 +6843,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // Heart rewards (lib/heartRewards.js): before the owner/bot analytics skip, so everyone sees them.
     rewardForEvent(action, place, extra);
     if (skipOwnerOrBotAnalytics(user)) return;
-    try { noteFeedbackEngagement(action, engagementFields(place, extra)); } catch (e) {}
+    try { whenFeedbackOn((m) => { m.noteFeedbackEngagement(action, m.engagementFields(place, extra)); }); } catch (e) {}
     const _exp = (() => { try { return experimentProps(); } catch (e) { return {}; } })();
     // Pre-ready queue, not raw window.posthog: a share-link landing logs
     // share_open and detail_open in the first ~2s, before the idle-booted SDK
@@ -13357,7 +13357,7 @@ function PlaceCard({ p, rank, saved, liked, disliked, onDetail, onSave, onLike, 
         </div>
       </div>
     </div>
-    <FeedbackBeside itemId={p.id} name={p.name} kind={p._event ? "event" : "place"} eventEnd={p._event && (p._event.end || p._event.eventEnd) || null} />
+    <FeedbackSlot itemId={p.id} name={p.name} kind={p._event ? "event" : "place"} eventEnd={p._event && (p._event.end || p._event.eventEnd) || null} />
     </>
   );
 }
