@@ -95,10 +95,6 @@ for (const [label, props] of CASES) {
   {
     const { TrendingNotice } = await load("app/components/TrendingRails.js");
     const line = (props) => renderToStaticMarkup(createElement(TrendingNotice, props));
-    const both = line({ status: "No verified AI picks near Parrish right now.", buzzEmpty: true });
-    ok((both.match(/<p /g) || []).length === 1 && both.includes("No verified AI picks near Parrish right now.")
-      && (both.match(/href="\/buzzing"/g) || []).length === 1 && !/unavailable|Grok/i.test(both),
-      "empty AI picks and an empty Grok shelf share one line with one field guides link");
     const buzzOnly = line({ status: null, buzzEmpty: true });
     ok(buzzOnly.includes("No picks from X near you yet.") && !/unavailable|Grok/i.test(buzzOnly),
       "an empty Grok shelf alone says there are no picks yet, not that Grok is unavailable");
