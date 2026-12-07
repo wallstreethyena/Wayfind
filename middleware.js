@@ -42,6 +42,10 @@ export const config = {
     // a same-origin XHR (app/components/EventNearbyReanchor.js), no metered
     // upstream; same-origin + per-IP rate limit, exactly like /api/search.
     "/api/events/venue-nearby",
+    // Plan my night (flag plan_my_night_v1, off unless preview query or
+    // PLAN_MY_NIGHT_V1=1): a same-origin GET of owned places and curated events.
+    // No metered upstream. The route itself 404s while the flag is off.
+    "/api/plan-my-night",
     // Homepage "This week in Florida" fallback (2026-11-27): a same-origin GET
     // from app/components/ThisWeekEvents.js when the cached HTML had no events.
     // One cached Supabase read, no metered upstream; it can also mark "/" for

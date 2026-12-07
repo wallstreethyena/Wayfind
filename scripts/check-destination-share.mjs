@@ -200,6 +200,7 @@ const EXEMPT = {
   "app/design/beach-review/page.js": { kind: "internal", why: "internal design review surface" },
   "app/v8/page.js": { kind: "internal", why: "internal rail preview" },
   "app/one-move/page.js": { kind: "internal", why: "noindex flag-gated picker, not a destination to share. A pick links to its own place or event page, which carries Share" },
+  "app/plan-my-night/page.js": { kind: "internal", why: "noindex flag-gated night route, 404 while plan_my_night_v1 is off. Each stop links to its own place or event page, which carries Share" },
 };
 
 // ── 1. Every page is classified, exactly once ───────────────────────────────
