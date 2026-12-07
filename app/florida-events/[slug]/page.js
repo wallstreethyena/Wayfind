@@ -419,10 +419,11 @@ export default async function CuratedEventPage({ params }) {
     };
   }
   const publicCost = sellerDate?.text || e.christmas_price_line || eventCostSummary(e);
+  const concourseGateAdmission = e.christmas_research_id === "celebration-of-lights-concourse-2026";
   const visitAction = ticket ? null : soldOut
     ? { href: "#event-availability", label: "See availability and nearby options", note: availability?.note }
-    : e.is_free === true && dirs
-      ? { href: dirs, label: "Get directions ↗", note: publicCost }
+    : (e.is_free === true || concourseGateAdmission) && dirs
+      ? { href: dirs, label: concourseGateAdmission ? "Directions to the gate ↗" : "Get directions ↗", note: publicCost }
       : site
         ? { href: site, label: e.is_free === true ? "See official event details ↗" : "Check official details ↗", note: publicCost }
         : null;
@@ -485,7 +486,7 @@ export default async function CuratedEventPage({ params }) {
     };
   }));
   const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
-  const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
+  const nearbyChristmasTours = (!ticket && !soldOut && !concourseGateAdmission && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
     ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
       lat: mapPoint.lat, lng: mapPoint.lng, maxMi: 40, max: 3, surface: "florida_event_page", page: "florida-event",
     })
