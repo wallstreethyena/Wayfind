@@ -131,5 +131,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3107 Supabase egress over quota (Dec 1, 2026); owner approved remembering area lists for six hours with instant refresh on 2026-12-03",
     "reason": "Additive: one sequence, two functions, two triggers on wf_inventory that move a list version when a place is added, deleted, renamed, moved, re-categorised, closed, excluded, or its photo or write-up changes (not on rating refreshes). Read by lib/inventoryAreaCache.js through rpc/wf_inventory_list_version (service_role only). Code fails safe until applied: an unreadable version bypasses the cache. Apply through scripts/apply-migration.mjs after merge. Reverse: drop triggers wf_inventory_list_version_ins_del and wf_inventory_list_version_upd, functions wf_inventory_bump_list_version and wf_inventory_list_version, sequence wf_inventory_list_version_seq."
+  },
+  {
+    "file": "supabase/migrations/20261207010000_casa_origen_intake.sql",
+    "sha256": "d3a5a38d12e6dabc5b9f1c7bc250e9ff8ea9d818e20f092a6d5ec62d0dc3ccc2",
+    "decision_owner": "wallstreethyena",
+    "tracking": "Owner Reel intake 2026-12-06 (docs/curation/casa-origen-2026-12-06.md)",
+    "reason": "Insert-only: one new wf_inventory row for Casa Origen Farm Kitchen (St. Petersburg), requested by the owner. Applied right after merge through the Supabase connector; receipt follows."
   }
 ]
