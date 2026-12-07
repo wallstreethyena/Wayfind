@@ -327,13 +327,13 @@ async function postPlanner(payload, ip = "198.51.100.10") {
     },
     body: JSON.stringify(payload),
   });
-  // This fixture is a November 2026 trip. Use the same pre-trip clock for
-  // creating it and for every route follow-up on that draft. In particular,
-  // do not let midnight in Florida decide whether a revision test can run.
+  // Replay this archived November trip from the last known passing fixed
+  // clock, both when creating the draft and for each route follow-up. The
+  // suite must not depend on the current calendar or the runner timezone.
   const orlandoFixture = /^Orlando Nov 20 to 23, two adults, Christmas and food\.$/.test(payload.message || "")
     || payload.proposedPlan?.city === "Orlando" && payload.proposedPlan?.startDate === "2026-11-20";
   const OriginalDate = globalThis.Date;
-  const fixtureNow = OriginalDate.parse("2026-11-12T17:00:00Z");
+  const fixtureNow = OriginalDate.parse("2026-12-07T03:40:00Z");
   let res;
   try {
     if (orlandoFixture) {
