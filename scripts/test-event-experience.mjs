@@ -19,6 +19,7 @@ import { eventNearbyPlaces } from '../lib/eventNearbyPlaces.js';
 import * as eventVisitFacts from '../lib/eventVisitFacts.js';
 import * as eventTimeReal from '../lib/eventTime.js';
 import * as forrestFrank from '../lib/forrestFrank2027.js';
+import * as tampaRnbTourTickets from '../lib/tampaRnbTourTickets.js';
 import { loadComponent } from './lib/jsxLoad.mjs';
 import { providerEventJsonLd } from '../lib/providerEventJsonLd.js';
 import * as crownCampaign from '../lib/crownCampaign.js';
@@ -77,6 +78,7 @@ function page(file) {
    forrestFrankShow:e=>forrestFrank.forrestFrankShow(e,today),
    forrestFrankSaleWeekShows:()=>forrestFrank.forrestFrankSaleWeekShows(today),
   };
+  if(spec.includes('tampaRnbTourTickets'))return tampaRnbTourTickets;
   if(spec.includes('providerEventJsonLd'))return {providerEventJsonLd};
   if(spec.includes('eventVisitFacts'))return eventVisitFacts;
   if(spec.includes('eventOverviewCopy'))return eventOverview;

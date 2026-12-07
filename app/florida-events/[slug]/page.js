@@ -85,6 +85,7 @@ import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
+import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -299,7 +300,7 @@ function withServableHero(row) {
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(withServableHero);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -335,6 +336,8 @@ export default async function CuratedEventPage({ params }) {
   const datesLabel = eventDatesLabel(e, dateRangeLabel(e));
   // The verifier's own bookkeeping ("start_time left null ...") never reaches
   // the reader (SEO crawl 2026-12-04, lib/visitorScheduleNote.js).
+  const tampaRnb = isTampaRnbTour(e);
+  const tampaNights = tampaRnbTicketNights(e, siteTodayStr());
   const scheduleNote = visitorScheduleNote(e.schedule_note);
   const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
@@ -397,7 +400,7 @@ export default async function CuratedEventPage({ params }) {
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
     return ticketDecisionLine(e, siteTodayStr(), { price });
   })();
-  const resaleTicket = sellerDate ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
+  const resaleTicket = sellerDate || tampaRnb ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
   // and offer the bookable alternatives, instead of a silent organizer fallback.
   // SOLD OUT (owner rule 2026-11-04; 2026-11-19): no ticket button (above), and
@@ -491,7 +494,7 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
-  const whenLine = `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
+  const whenLine = tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
   // items in wf_event_faqs first, then this row's own fields), and Save to
@@ -507,7 +510,7 @@ export default async function CuratedEventPage({ params }) {
     where: faqWhere || null,
     isFree: e.is_free === true,
     cost: e.christmas_price_line || eventCostSummary(e),
-    parking: e.parking_tip,
+    parking: tampaRnb ? "Stadium lots open at 3 p.m. ET both nights. Use the parking link for the same date as your ticket." : e.parking_tip,
     audience: e.audience,
     audienceLabel: e.audience_label,
     rules: eventRestrictions(e),
@@ -562,7 +565,28 @@ export default async function CuratedEventPage({ params }) {
           {overview.summary ? <p style={S.p} data-editorial-summary="">{overview.summary}</p> : null}
           {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
         </>}
-        quickAction={ticket ? (
+        quickAction={tampaNights.length ? (
+          <section data-tampa-rnb-nights="" aria-label="Choose your show date">
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "#F1F5F9", margin: "0 0 8px" }}>Choose your show date</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: 8 }}>
+              {tampaNights.map((show) => (
+                <div key={show.date} data-tampa-rnb-date={show.date} style={{ minWidth: 0 }}>
+                  <a data-tampa-rnb-ticket="" style={{ ...S.tix, padding: "7px 6px", minHeight: 48, fontSize: 13, display: "grid", alignContent: "center", gap: 0 }}
+                    href={show.ticketHref} target="_blank" rel="sponsored nofollow noopener"
+                    aria-label={show.label + " tickets on Ticketmaster"}>
+                    <span>{show.label}</span><span>Tickets ↗</span>
+                  </a>
+                  <a data-tampa-rnb-parking="" style={{ ...S.link, display: "flex", minHeight: 44, alignItems: "center", justifyContent: "center", fontSize: 13 }}
+                    href={show.parkingUrl} target="_blank" rel="nofollow noopener" aria-label={show.label + " parking on ParkWhiz"}>
+                    Parking ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+            <p style={{ ...S.p, fontSize: 13, margin: 0 }} data-tampa-rnb-timing="">{TAMPA_RNB_TIMING}</p>
+            <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
+          </section>
+        ) : ticket ? (
         <div style={S.ticketWrap}>
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
           <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
