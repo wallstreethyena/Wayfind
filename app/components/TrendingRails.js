@@ -111,7 +111,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, 
 }
 
 export default function TrendingRails({
-  active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
+  active = true, places = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
   localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
@@ -223,7 +223,7 @@ export default function TrendingRails({
     return <RailLoading label="Finding what's trending" />;
   }
   if (!showLead && !total && !hasBuzz) {
-    const failed = eventSurface?.failed || (currentIntelligence && !available);
+    const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
     const emptyStatus = failed
       ? "Trending is temporarily unavailable. Check back soon."
       : status || "Nothing verified is trending near you yet. Check back soon.";
