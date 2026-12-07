@@ -14,7 +14,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
-import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
+import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces, nearbyTrendingAlternatives } from "../../lib/trendingRails.js";
 import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
@@ -28,6 +28,8 @@ import { railScoreOf } from "../../lib/railRank.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 
 const C = { muted: "#8B93A1" };
+const NEARBY_RAIL = { id: "nearby-alternatives", title: "Nearby things to do", deck: "Local places worth a stop." };
+const NO_AI_PICKS = new Map();
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 const prettyType = (value) => {
   const text = String(value || "").replace(/_/g, " ").trim();
@@ -61,14 +63,14 @@ export function TrendingNotice({ status, buzzEmpty }) {
   );
 }
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function TrendingShelf({ rail, fallback = false, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
-  const railId = "trending-" + rail.id;
+  const railId = fallback ? rail.id : "trending-" + rail.id;
   return (
-    <section aria-label={rail.title} style={{ marginTop: 22 }} data-trending-rail={rail.id}>
+    <section aria-label={rail.title} style={{ marginTop: 22 }} data-trending-rail={fallback ? undefined : rail.id} data-nearby-alternatives={fallback ? "" : undefined}>
       <RailHeading title={rail.title} description={rail.deck}>
-        <RailNav railId={railId} count={count} total={count} loaded={count} unit={count === 1 ? "trending pick" : "trending picks"} />
+        <RailNav railId={railId} count={count} total={count} loaded={count} unit={fallback ? (count === 1 ? "place" : "places") : count === 1 ? "trending pick" : "trending picks"} />
       </RailHeading>
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
@@ -111,7 +113,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, 
 }
 
 export default function TrendingRails({
-  active = true, places = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
+  active = true, places = [], nearbyPlaces = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
   localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
@@ -223,6 +225,11 @@ export default function TrendingRails({
     return <RailLoading label="Finding what's trending" />;
   }
   if (!showLead && !total && !hasBuzz) {
+    const nearby = nearbyTrendingAlternatives(nearbyPlaces, center);
+    if (nearby.length) return <TrendingShelf rail={NEARBY_RAIL} fallback eventCards={[]} places={nearby}
+      whyByPlaceId={NO_AI_PICKS} aiPickSources={NO_AI_PICKS} city={city} onOpenPlace={onOpenPlace}
+      isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
+      onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />;
     const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
     const emptyStatus = failed
       ? "Trending is temporarily unavailable. Check back soon."

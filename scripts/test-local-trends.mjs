@@ -104,8 +104,12 @@ function harness(extra = {}) {
     grokBuzzItems: extra.grokBuzzItems || [],
     request: async (req, lane) => {
       calls.push({ body: req.body, lane, model: req.model });
-      const payload = extra.payload || columbiaPick();
-      return { ok: extra.ok !== false, status: extra.status || 200, json: async () => payload, text: async () => JSON.stringify(payload) };
+      const spec = extra.byModel && extra.byModel[req.model];
+      const payload = (spec && spec.payload) || extra.payload || columbiaPick();
+      const okFlag = spec ? spec.ok !== false : extra.ok !== false;
+      const status = spec ? (spec.status || (okFlag ? 200 : 500)) : (extra.status || 200);
+      const text = spec && spec.text != null ? spec.text : (extra.text != null ? extra.text : JSON.stringify(payload));
+      return { ok: okFlag, status, json: async () => payload, text: async () => text };
     },
   };
   return { cache, calls, deps };
@@ -192,8 +196,8 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
     type: "web_search", search_context_size: "low",
     user_location: { type: "approximate", city: "Tampa", region: "Florida", country: "US" },
   }], "search receives only the approximate public city and stays on low context");
-  eq([body.max_output_tokens, body.max_tool_calls, body.tool_choice, body.store, body.reasoning?.effort], [600, 1, "required", false, "low"],
-    "the non-stored request requires a search and keeps one tool call and 500 output tokens");
+  eq([body.max_output_tokens, body.max_tool_calls, body.tool_choice, body.store, body.reasoning?.effort], [2048, 1, "required", false, "low"],
+    "the non-stored request requires a search, one tool call, and room for low reasoning plus a short answer");
   eq(body.include, ["web_search_call.action.sources"], "the response includes the provider search source list");
   eq(first.body.places[0].sources, [COLUMBIA_SOURCE], "the recommendation preserves its own bound provider citation");
   eq(h.calls[0].lane.sku, "openai_local_trends", "the call takes the local-trends ledger lane");
@@ -296,6 +300,58 @@ ok(!/price|sponsor|commission|affiliate|email|phone|user_id/i.test(reads.documen
   await serveLocalTrends(request("tampa"), lowered.deps);
   eq(lowered.calls[0].lane.cap, 12, "OPENAI_LOCAL_TRENDS_MONTHLY_CAP overrides the lane cap");
   eq(localTrendsMonthlyCap({ OPENAI_LOCAL_TRENDS_MONTHLY_CAP: "nope" }), 1500, "a bad cap override keeps the hard default");
+}
+
+{
+  clearLocalTrendsFlight();
+  const h = harness({ env: { OPENAI_LOCAL_TRENDS_MODEL: "gpt-6.1-terra" } });
+  await serveLocalTrends(request("tampa"), h.deps);
+  eq(h.calls[0].model, "gpt-6.1-terra", "OPENAI_LOCAL_TRENDS_MODEL selects the Responses model");
+  const bad = harness({ env: { OPENAI_LOCAL_TRENDS_MODEL: "not a model" } });
+  await serveLocalTrends(request("tampa"), bad.deps);
+  eq(bad.calls[0].model, "gpt-6-luna", "a malformed model override keeps the default");
+}
+
+{
+  clearLocalTrendsFlight();
+  const payload = columbiaPick();
+  payload.output.push({ type: "reasoning", status: "completed" });
+  const h = harness({ payload });
+  const out = await serveLocalTrends(request("tampa"), h.deps);
+  eq(out.body.places.map((p) => p.place_id), ["p-columbia"], "a trailing reasoning item does not hide a completed search");
+}
+
+{
+  clearLocalTrendsFlight();
+  const rejected = JSON.stringify({
+    error: {
+      message: "Tool 'web_search_preview' is not supported with gpt-6-luna. sk-testsecretvalue1234567890",
+      type: "invalid_request_error",
+    },
+  });
+  const h = harness({
+    byModel: {
+      "gpt-6-luna": { ok: false, status: 400, text: rejected },
+      "gpt-6.1-terra": { ok: true },
+    },
+  });
+  const out = await serveLocalTrends(request("tampa"), h.deps);
+  eq(h.calls.map((call) => call.model), ["gpt-6-luna", "gpt-6.1-terra"], "a model that rejects web search is tried once, then the fallback");
+  eq(out.body.places.map((p) => p.place_id), ["p-columbia"], "the fallback model can still return places");
+  ok(!("detail" in out.body), "the visitor response does not include the provider error");
+  const detail = h.cache.rows.get("local-trends:v1:tampa").v.detail;
+  ok(typeof detail === "string" && detail.includes("400") && detail.includes("not supported") && detail.includes("gpt-6.1-terra"),
+    "the cache records the provider rejection and the fallback model");
+  ok(!detail.includes("sk-testsecretvalue1234567890"), "the cached provider error redacts a key");
+}
+
+{
+  clearLocalTrendsFlight();
+  const h = harness({ ok: false, status: 400, text: JSON.stringify({ error: { message: "The server had an error", type: "server_error" } }) });
+  const out = await serveLocalTrends(request("tampa"), h.deps);
+  eq([out.body.reason, out.body.places, h.calls.length], ["provider", [], 1], "an ordinary provider error does not spend a second model");
+  const detail = h.cache.rows.get("local-trends:v1:tampa").v.detail;
+  ok(detail.includes("400") && detail.includes("The server had an error"), "the cache keeps the exact provider error");
 }
 
 for (const [label, response] of [
