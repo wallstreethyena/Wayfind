@@ -169,16 +169,16 @@ ok(!/generativelanguage\.googleapis\.com/.test(lib), "no direct Gemini endpoint 
 
 // 9 — the live homepage (owner 2026-12-07): arrivals get /start, the app keeps "/".
 ok(homeFor({ pathname: "/", search: "", referer: null }) === "start", "a typed or bookmarked arrival gets the selling homepage");
-ok(homeFor({ pathname: "/", search: "", referer: "https://www.google.com/" }) === "start", "a Google arrival gets the selling homepage");
-ok(homeFor({ pathname: "/", search: "", referer: "https://l.instagram.com/" }) === "start", "an Instagram arrival gets the selling homepage");
-ok(homeFor({ pathname: "/", search: "?q=pizza", referer: null }) === "app", "any query string is app state");
+ok(["", "?utm_source=google&utm_campaign=winter", "?gclid=test", "?gbraid=test", "?wbraid=test"].every((search) => homeFor({ pathname: "/", search, referer: "https://www.google.com/" }) === "start"), "clean and attribution-only Google arrivals get the selling homepage");
+ok(["", "?fbclid=test", "?utm_source=instagram&fbclid=test"].every((search) => homeFor({ pathname: "/", search, referer: "https://l.instagram.com/" }) === "start"), "clean and attribution-only Instagram arrivals get the selling homepage");
+ok(["?q=pizza", "?utm_source=instagram&q=pizza", "?gclid=test&near=tampa", "?fbclid=test&debug=1", "?gclid=test&code=abc"].every((search) => homeFor({ pathname: "/", search, referer: null }) === "app"), "search, shared state, debug, and sign-in beat attribution-only routing");
 ok(homeFor({ pathname: "/", search: "?code=abc", referer: "https://accounts.google.com/" }) === "app", "a sign-in return gets the app");
 ok(homeFor({ pathname: "/", search: "", referer: "https://www.gowayfind.com/florida-events/x" }) === "app", "a click from inside Wayfind gets the app");
 ok(homeFor({ pathname: "/", search: "", referer: "https://wayfind-abc.vercel.app/" }) === "app", "a preview deployment's own pages count as inside Wayfind");
 ok(homeFor({ pathname: "/", search: "", referer: "https://evil.example/gowayfind.com" }) === "start", "a look-alike referer does not count as inside Wayfind");
 ok(homeFor({ pathname: "/", search: "", rsc: true }) === "app", "client navigation keeps the app");
 ok(homeFor({ pathname: "/", search: "", prefetch: true }) === "app", "a prefetch keeps the app");
-ok(homeFor({ pathname: "/", search: "", appCookie: "1" }) === "app", "a reader who chose the app keeps it");
+ok(["", "?gclid=test"].every((search) => homeFor({ pathname: "/", search, appCookie: "1" }) === "app"), "a reader who chose the app keeps it");
 ok(homeFor({ pathname: "/", search: "", method: "POST" }) === "app", "a non GET request is never rewritten");
 ok(homeFor({ pathname: "/start", search: "" }) === "app", "only / is ever rewritten");
 const mwHome = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
