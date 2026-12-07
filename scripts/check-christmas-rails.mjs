@@ -22,6 +22,7 @@ import { CHRISTMAS_KNOWN_DUPLICATE_IDS, CHRISTMAS_EVENT_VENUE_PLACE_IDS, enrichC
 import { CHRISTMAS_EVENT_RAIL, CHRISTMAS_CITY_POINTS } from "../lib/christmasDiscoveries2026.js";
 import { CHRISTMAS_HEADLINER_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch } from "../lib/christmasResearch.js";
 import { isTrusted } from "../lib/curatedEvents.js";
+import { christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { eventPlaceholder } from "../lib/eventPlaceholder.js";
 import { christmasRailGuide, withChristmasGuides } from "../lib/christmasGuides.js";
 import { GUIDES } from "../lib/guides.js";
@@ -250,16 +251,20 @@ ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.l
 // ── 4c. The research data (EXECUTED; deep checks in check-christmas-research) ─
 {
   ok(CHRISTMAS_PUBLISHED_RESEARCH.length >= 450 && CHRISTMAS_PUBLISHED_RESEARCH.every((r) => SPEC_IDS.includes(christmasEventRail(r))), `every published research listing carries one of the nine rails (${CHRISTMAS_PUBLISHED_RESEARCH.length})`);
-  // Owner 2026-11-02: these ten stay on the Christmas poster for the default
+  // Owner 2026-11-02: these verified picks stay on the Christmas poster for the default
   // Parrish seed and for Tampa and Sarasota, without a location prompt.
-  const OWNER_TEN = ["snowcat-ridge-2026", "roberts-christmas-wonderland-2026", "utc-holidays-2026", "lwr-christmas-on-main-2026", "wellen-wonderland-2026", "bradenton-holiday-lights-festival-2026", "frrm-north-pole-express-2026", "king-fisher-christmas-light-canal-cruise-2026", "palma-sola-winter-nights-2026", "bradenton-winter-wonderland-2026"];
+  const OWNER_PICKS = ["snowcat-ridge-2026", "roberts-christmas-wonderland-2026", "utc-holidays-2026", "lwr-christmas-on-main-2026", "wellen-wonderland-2026", "frrm-north-pole-express-2026", "king-fisher-christmas-light-canal-cruise-2026", "palma-sola-winter-nights-2026", "bradenton-winter-wonderland-2026"];
   const snowcat = { event_id: "snowcat-ridge-2026", id: "snowcat-ridge-2026", event_name: "Snowcat Ridge Alpine Snow Park", city: "Dade City", state: "FL", start_date: "2026-11-14", end_date: "2027-02-28", lat: 28.3783258, lng: -82.3554245, place_id: "wfadd_snowcat_ridge_dade_city", tags: ["christmas"] };
+  const unconfirmedId = "bradenton-holiday-lights-festival-2026";
+  const statusPage = christmasEventPageRow(null, unconfirmedId);
+  ok(statusPage?.christmas_watchlist === true && !statusPage?.start_date && !statusPage?.start_time && !statusPage?.official_ticket_url && !/\$25/.test(statusPage?.christmas_price_line || ""), "the old Bradenton drive-through URL stays useful without publishing old dates, hours, or prices");
   const ownerPool = [...CHRISTMAS_PUBLISHED_RESEARCH, snowcat];
+  ok(!ownerPool.some((row) => row.event_id === unconfirmedId), "unconfirmed Bradenton drive-through stays out of current poster picks");
   for (const [label, at] of [["Parrish", { lat: 27.5689, lng: -82.4393 }], ["Tampa", { lat: 27.9506, lng: -82.4572 }], ["Sarasota", SARASOTA]]) {
     const out = composeChristmasIntentRails(ownerPool, [], { ...at, today: TODAY });
     const ids = new Set(out.rails.flatMap((r) => r.cards.map((c) => c.id)));
-    const missing = OWNER_TEN.filter((id) => !ids.has(id));
-    ok(missing.length === 0, `${label} Christmas poster includes all ten owner listings (missing ${missing.join(", ")})`);
+    const missing = OWNER_PICKS.filter((id) => !ids.has(id));
+    ok(missing.length === 0, `${label} Christmas poster includes the verified owner listings (missing ${missing.join(", ")})`);
   }
   ok(Object.keys(CHRISTMAS_CITY_POINTS).length > 200 && Object.values(CHRISTMAS_CITY_POINTS).every(([la, ln]) => la > 24.3 && la < 31.1 && ln > -87.7 && ln < -79.8), "the Census city points are all in Florida");
   ok(Object.values(CHRISTMAS_EVENT_RAIL).every((r) => SPEC_IDS.includes(r)), "the fallback rail map only names the nine rails");
