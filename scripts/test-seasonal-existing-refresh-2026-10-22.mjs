@@ -88,7 +88,13 @@ const publicZoo = zooRows.find((row) => row.event_id === "zootampa-christmas-wil
 ok(publicZoo && !publicZoo.christmas_excluded && JSON.stringify(publicZoo.occurrence_dates) === JSON.stringify(publicNights) && ticketDateShort(publicZoo, "2026-12-07") === "Next Fri, Dec 11", "the merged live alias retains every verified public night and the right next date");
 ok(composeChristmasIntentRails(zooRows, [], { lat: 28.014, lng: -82.469, today: "2026-12-07" }).rails.flatMap((rail) => rail.cards).some((row) => row.event_id === publicZoo.event_id || row.event_id === zoo.id), "real Christmas compose carries the card before the next public night");
 const concourse = christmasResearchEventBySlug("celebration-of-lights-concourse-2026");
-const edison = christmasResearchEventBySlug("edison-ford-holiday-nights-2026");
+// The live database record owns the longer public slug, not the hidden research alias.
+const edisonId = "edison-and-ford-holiday-nights-2026";
+const edison = mergeChristmasResearch([{
+  event_id: edisonId, slug: edisonId, event_status: "scheduled",
+  start_date: "2026-11-27", end_date: "2027-01-03",
+  official_event_url: "https://www.fortmyersbeach.org/events/edison-ford-holiday-nights/",
+}]).find((row) => row.event_id === edisonId);
 ok(concourse?.address?.startsWith("11919 Alric Pottberg") && concourse.price_note === "$25 per car at the gate"
   && concourse.official_ticket_url == null && concourse.occurrence_dates?.length === 17
   && ticketDateShort(concourse, "2026-12-07") === "Next Fri, Dec 11",
