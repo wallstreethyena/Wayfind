@@ -31,3 +31,17 @@ Candidate, NOT a verified finding: pop-tarts-bowl-orlando-2026 (Dec 29 2026, Cam
 Cosmic rows (4): no approved-partner per-performance page. Organizer lottery page could not be read this run. MLB.com 2027 tour article (Oct 7 2026) lists only Jacksonville VyStar Ballpark among Florida stops and says dates and ticketing will be announced soon; it does not mention Miami loanDepot park or Tropicana Field, so those two wf_events rows are not corroborated by that article (event-truth sweep owns facts).
 
 Ticketmaster still not a provider in lib/eventTicketDeals.js on main. Nothing was added to Wayfind.
+
+## 2026-12-07 (no findings; Pop-Tarts candidate rejected)
+
+Approved partners read from origin/main: TicketSmarter (lib/secondaryEventTickets.js); TicketNetwork, Viator, Tiqets, Klook, Undercover Tourist (lib/eventTicketDeals.js VIA_BY_PROVIDER). Ticketmaster still not a provider there, so not treated as approved.
+
+Events checked (6): pop-tarts-bowl-orlando-2026, palm-beach-international-boat-show-2027, and the 4 Cosmic rows. Watch list unchanged since 2026-11-26.
+
+Pop-Tarts Bowl candidate from 2026-11-26 is NOT a finding. The TicketSmarter event page (https://www.ticketsmarter.com/e/pop-tarts-bowl-tickets-orlando-12-29-2026-camping-world-stadium/3392297) matches event, venue, city, date and time (Tue Dec 29 2026, 5:30 PM, Camping World Stadium, Orlando), but its listing area reads "No ... Tickets Found" with a notify-me form; the "7431 tickets available" line is template text below it. Fails the visible-inventory test. Recheck next run. The page now names the matchup Clemson vs Oklahoma State (seen on the partner page, not on an organizer page; event-truth sweep owns facts). No TicketNetwork page surfaced.
+
+Palm Beach International Boat Show: no TicketSmarter or TicketNetwork per-date page (only unapproved resellers).
+
+Cosmic rows (4): no approved-partner per-performance page. Organizer lottery page still titled "The Only Way to Get Cosmic Baseball Ticket"; no lottery dates, prices, first pitch times or matchups shown.
+
+Nothing was added to Wayfind. No notification sent.
