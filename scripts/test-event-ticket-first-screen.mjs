@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
+import { TAMPA_RNB_TOUR, tampaRnbTicketNights, tampaRnbSchemaRow, TAMPA_RNB_TIMING } from "../lib/tampaRnbTourTickets.js";
+import { tmUrlEventDate } from "../lib/ticketHandoffVerdict.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => readFileSync(path.join(REPO, f), "utf8");
@@ -65,6 +67,36 @@ ok("/florida-events/<slug>: the ticket block is in quickAction, not actions", ()
   assert.match(q, /data-ticket-decision=""/);
   assert.doesNotMatch(a, /S\.ticketWrap|data-ticket-decision/);
   assert.equal((src.match(/style=\{S\.tix\}/g) || []).length, 1, "exactly one ticket button");
+  // The exact two-night show is the alternative to (not a duplicate of) the
+  // ordinary CTA. Match both seller IDs, date-bearing URLs and parking IDs.
+  assert.match(q, /tampaNights\.length/);
+  assert.match(q, /data-tampa-rnb-nights="[\s\S]*data-tampa-rnb-ticket="[\s\S]*data-tampa-rnb-parking="/);
+  assert.doesNotMatch(a, /data-tampa-rnb-/);
+  assert.match(src, /ticket = tampaRnb \? null :/);
+  const tour = {
+    event_id: TAMPA_RNB_TOUR, slug: TAMPA_RNB_TOUR, city: "Tampa", venue: "Raymond James Stadium",
+    start_date: "2026-12-11", end_date: "2026-12-12", event_status: "scheduled", link_ok: true,
+  };
+  const nights = tampaRnbTicketNights(tour, "2026-12-07");
+  assert.deepEqual(nights.map((n) => {
+    const go = new URL(n.ticketHref, "https://www.gowayfind.com");
+    const dest = go.searchParams.get("url");
+    return [n.date, go.pathname, go.searchParams.get("content"), go.searchParams.get("surface"), go.searchParams.get("offer"), tmUrlEventDate(dest), new URL(dest).pathname.split("/").at(-1), /-(\d+)\//.exec(n.parkingUrl)[1]];
+  }), [
+    ["2026-12-11", "/api/ticketmaster/go", TAMPA_RNB_TOUR, "florida_event_page", "0D00648DEDC5E1B7", "2026-12-11", "0D00648DEDC5E1B7", "1763181"],
+    ["2026-12-12", "/api/ticketmaster/go", TAMPA_RNB_TOUR, "florida_event_page", "0D00648EC729B4A8", "2026-12-12", "0D00648EC729B4A8", "1766065"],
+  ]);
+  assert.deepEqual(tampaRnbTicketNights(tour, "2026-12-12").map((n) => n.date), ["2026-12-12"]);
+  assert.deepEqual(tampaRnbTicketNights(tour, "2026-12-13"), []);
+  for (const override of [{ link_ok: false }, { ticket_status: "off_sale" }, { event_status: "cancelled" }, { event_status: "sold_out" }, { venue: "Wrong venue" }, { slug: "another-event" }]) {
+    assert.deepEqual(tampaRnbTicketNights({ ...tour, ...override }, "2026-12-07"), []);
+  }
+  const schema = tampaRnbSchemaRow({ ...tour, start_time: "19:30:00", end_time: "22:00:00", price_min: 1, official_ticket_url: "https://www.ticketmaster.com/artist/4314089" });
+  assert.equal(schema.start_time, null);
+  assert.equal(schema.end_time, null);
+  assert.equal(schema.price_min, null);
+  assert.equal(schema.official_ticket_url, null);
+  assert.match(TAMPA_RNB_TIMING, /Ticketmaster lists 7 p\.m\. ET; the stadium calendar says 7:30 p\.m\./);
 });
 ok("/events/<city>/<slug>: TicketButton is in quickAction, not actions", () => {
   const src = strip(read("app/events/[city]/[slug]/page.js"));
