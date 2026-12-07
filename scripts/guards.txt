@@ -2784,6 +2784,11 @@ node scripts/test-planner-arrival.mjs
 node scripts/test-host-confident-voice.mjs
 node scripts/test-planner-host-voice.mjs
 node scripts/test-santa-one-thread.mjs
+# 2026-12-06: the host talks when the visitor is talking and plans only when asked ("What can you do?" got a Parrish itinerary); no line repeats inside one chat.
+node scripts/test-santa-talks.mjs
+# The host holds a conversation (owner 2026-12-07): the model answers talk, and it alone turns loose words into
+# picks, a plan or a table. Real /api/planner route, network stubbed.
+node scripts/test-planner-conversation.mjs
 # 2026-11-13: Wayfind Map Real-Time Spatial Decision Engine (7-way location truth, Near Me vs Explore Here, Hard Test Sarasota->Tampa Christmas tonight SSR, Florida water-barrier effort, hours closing feasibility, weather fit, score law, pairings/parking/backtracking, privacy, and cluster immunity).
 node scripts/test-map-spatial-decision-engine.mjs
 # 2026-11-12: First-Party Action Resolver & Detail CTA coverage gap guardrails (8 invariants + idempotency + production batch).
