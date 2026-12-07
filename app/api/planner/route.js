@@ -53,7 +53,7 @@ import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS } from "../../../lib/plannerRecommend.js";
-import { askedCount, saidWet, splitAsk } from "../../../lib/plannerAsk.js";
+import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
@@ -79,14 +79,15 @@ import {
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage } from "../../../lib/santaIntent.js";
-import { isTalkTurn } from "../../../lib/plannerTalk.js";
+import {
+  isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
+  parseConversationAnswer, conversationFallback,
+} from "../../../lib/plannerConversation.js";
 import {
   normalizePlannerVoice,
   plannerPersona,
   pickLine,
   personaChatSystem,
-  personaTalkSystem,
-  personaTalkFallback,
   personaPlanReply,
   santaSocialReply,
   cleanPersonaChat,
@@ -1174,6 +1175,93 @@ export async function POST(req) {
     });
   }
 
+  // A turn that asks for no plan, no places and no table is a conversation (owner 2026-12-06 and again 2026-12-07:
+  // "What can u do?" got a three day Parrish itinerary; "it is not capable of holding a conversation"). The model
+  // reads the thread and answers. It alone says when loose words really ask for places ("im bored"), a plan (a yes
+  // to an offered one) or a table; nothing below builds a plan from words that never asked for one. Grew from the
+  // talk turn of PR #3317; lib/plannerConversation.js.
+  const hostSaid = conversationHistory.filter((turn) => turn.role === "assistant").map((turn) => turn.text);
+  const messageDates = parsePlannerDates(message, today);
+  const namesWhen = Boolean(messageDates.explicit || messageDates.dayCount || (messageDates.days || []).length)
+    || /\b(?:tonight|today|tomorrow|this\s+(?:morning|afternoon|evening|weekend|week)|right\s+now)\b/i.test(message);
+  const conversationTurn = isConversationTurn({
+    askKind: ask.kind,
+    routedKind: routed.kind,
+    message,
+    planInput: isPlanInput({ message, askKind: ask.kind, namesCity: Boolean(parsePlannerCity(message)), namesWhen }),
+    dateOnlyReply,
+    budgetTurn: Boolean(budgetTurn),
+    editsTrip: Boolean(activeTrip && (asksToEditPlan(message) || parsePlannerRequest(message, { todayYmd: today, activeTrip, contextCity, seedPlace }).edit)),
+    hasDraft: hasRawDraft && !replanningDate,
+    editsDraft: asksToEditPlan(message),
+  });
+  // Resolves the reply for a conversation turn, or null when the visitor does want the plan path below.
+  const converse = async (draft = null) => {
+    const area = parsePlannerCity(contextCity || "") || parsePlannerCity(homeCity || "");
+    const located = area && Number.isFinite(area.lat) && Number.isFinite(area.lng) ? area : (point || null);
+    const timeZone = located ? tzForPoint(located.lat, located.lng) : "America/New_York";
+    let clock = "";
+    try {
+      clock = now.toLocaleString("en-US", { timeZone, weekday: "long", hour: "numeric", minute: "2-digit" });
+    } catch { /* the reply works without the time */ }
+    const hour = siteHourFloat(now, timeZone);
+    const dayPart = hour < 5 ? "late night" : hour < 11 ? "morning" : hour < 17 ? "afternoon" : hour < 22 ? "evening" : "late night";
+    const xmas = Date.UTC(Number(today.slice(0, 4)), 11, 25);
+    const todayUtc = Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
+    const daysToChristmas = Math.round((xmas - todayUtc) / 86_400_000);
+    const talkCity = (area && area.name) || (typeof contextCity === "string" ? contextCity.split(",")[0].trim() : "") || null;
+    let answer = null;
+    let source = "deterministic";
+    let fallbackReason = null;
+    if (isRateLimited(clientIp(req))) {
+      fallbackReason = "rate_limited";
+    } else {
+      const weather = located ? await fetchCurrentWeather(located) : null;
+      const result = await askPlannerModel({
+        system: conversationSystem(voice, { city: talkCity, clock, daysToChristmas }, { hasDraft: Boolean(draft) }),
+        user: conversationUser({
+          today, dayPart, weather,
+          draft: draftForConversation(draft),
+          history: conversationHistory.length ? conversationHistory : recent,
+          message,
+        }),
+      // json: false on purpose: the reply may be the JSON the prompt asks for or plain words, and the parser reads both.
+      }, { voice, maxTokens: 400, json: false });
+      if (result.ok) {
+        answer = parseConversationAnswer(result.text);
+        // A line the host already said in this chat is never sent twice.
+        if (answer && answer.action === "chat" && hostSaid.includes(answer.reply)) answer = null;
+        if (answer) source = result.source || "model";
+        else fallbackReason = "unusable_reply";
+      } else {
+        fallbackReason = result.reason || "unavailable";
+      }
+    }
+    const talk = (reply, src) => okJson({
+      mode: "clarify", answerKind: "talk", voice, reply,
+      metrics: { tripLength: 0, candidateCount: 0 },
+      source: src,
+      ...(src === "deterministic" ? { fallbackReason } : {}),
+    });
+    if (!answer) {
+      // No model: a polite plan request still gets its plan; every other turn gets a hand written line, never a plan.
+      if (ask.kind === "plan" && /^(?:can|could|would|will)\b/i.test(message)) return null;
+      return talk(conversationFallback(voice, message, hostSaid), "deterministic");
+    }
+    if (answer.action === "plan") return null;
+    if (answer.action === "reserve") {
+      return okJson({ mode: "reserve", voice, kind: "reserve", reply: persona.reserveIntro, reserve: routed.details, text: routed.text || message, source, fallbackReason: "routed_to_reserve" });
+    }
+    if (answer.action === "picks") {
+      const pickText = normalizeAskText(answer.query);
+      const pickFacets = catalogFacets(pickText);
+      const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
+      const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
+      return okJson(await recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace }));
+    }
+    return talk(answer.reply, source);
+  };
+
   if (hasRawDraft && !replanningDate) {
     const rawDraft = sanitizeProposedPlanDraft(body.proposedPlan);
     if (!rawDraft) {
@@ -1189,6 +1277,10 @@ export async function POST(req) {
     const draftDates = rawDraft.days.map(day => day.date);
     if (voice === "santa" && /^(?:ok(?:ay)?|great|perfect|thanks(?: so much)?|thank you|sounds good)[!. ]*$/i.test(message)) {
       return okJson({ mode: "clarify", voice, source: "deterministic", reply: "You’re welcome. Your draft is here whenever you need it." });
+    }
+    if (conversationTurn) {
+      const talk = await converse(rawDraft);
+      if (talk) return talk;
     }
     const forecastPromise = voice === "santa" && destination ? fetchForecast(destination, undefined, 1800) : Promise.resolve({});
     const changesDraft = /\b(swap|move|replace|change|add|remove|reschedule|make|switch|schedule|undo|drop|adjust|revise|edit|skip|include|shift|keep)\b/i.test(message);
@@ -1361,6 +1453,11 @@ export async function POST(req) {
     });
   }
 
+  if (conversationTurn && !(hasRawDraft && !replanningDate)) {
+    const talk = await converse(null);
+    if (talk) return talk;
+  }
+
   const parseRequest = (text) => parsePlannerRequest(text, {
     todayYmd: today,
     activeTrip,
@@ -1381,55 +1478,6 @@ export async function POST(req) {
 
   const planFacets = catalogFacets(parsed.raw);
   if (planFacets.length) parsed.preferences = { ...parsed.preferences, experienceFacets: planFacets };
-
-  // 0. Just talking (owner 2026-11-28: "an itinerary only when asked"; live 2026-12-06: "What can you do?" got a
-  // Parrish dinner plan). A message that asks for no plan, no picks, no table and no forecast is a conversation:
-  // the host answers what was said and builds nothing. The model writes it with the chat so far (so it never
-  // repeats itself); with no model, a hand written line that was not already said in this chat.
-  const hostSaid = conversationHistory.filter((turn) => turn.role === "assistant").map((turn) => turn.text);
-  if (!budgetTurn && !replanningDate && isTalkTurn({
-    message, today, hasDraft: hasRawDraft, hasActiveTrip: Boolean(activeTrip),
-    edit: parsed.edit, routedKind: routed.kind, askKind: ask.kind, dateOnlyReply,
-  })) {
-    let reply = personaTalkFallback(voice, message, hostSaid);
-    let source = "deterministic";
-    let fallbackReason = null;
-    if (isRateLimited(clientIp(req))) {
-      fallbackReason = "rate_limited";
-    } else {
-      let clock = "";
-      try {
-        clock = now.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
-      } catch { /* the reply works without the time */ }
-      const xmas = Date.UTC(Number(today.slice(0, 4)), 11, 25);
-      const todayUtc = Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
-      const daysToChristmas = Math.round((xmas - todayUtc) / 86_400_000);
-      const talkCity = parsePlannerCity(contextCity || "")?.name || (typeof contextCity === "string" ? contextCity.split(",")[0].trim() : "") || null;
-      const chat = await askPlannerModel(
-        {
-          system: personaTalkSystem(voice, { city: talkCity, clock, daysToChristmas }),
-          user: JSON.stringify({ history: conversationHistory.length ? conversationHistory : recent, message }),
-        },
-        { voice, maxTokens: 220, json: false },
-      );
-      const cleaned = chat.ok ? cleanPersonaChat(chat.text) : null;
-      if (cleaned && !hostSaid.includes(cleaned)) {
-        reply = cleaned;
-        source = chat.source;
-      } else {
-        fallbackReason = chat.ok ? "unusable_reply" : (chat.reason || "unavailable");
-      }
-    }
-    return okJson({
-      mode: "clarify",
-      answerKind: "talk",
-      voice,
-      reply,
-      metrics: { tripLength: 0, candidateCount: 0 },
-      source,
-      ...(source === "deterministic" ? { fallbackReason } : {}),
-    });
-  }
 
   // 1. Missing critical destination or dates -> ask ONE high-value question immediately (zero AI cost).
   // The host talks back in character (owner 2026-11-13): a short witty reply to

@@ -1137,6 +1137,7 @@ scripts/test-place-share-metadata.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	4c8
 scripts/test-place-suggestions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	41	1	0	118b2fd364e3f09a18419f254667082f85805150c1a8260b97a0d00afc197505
 scripts/test-places-photo-breaker.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	155b8dade6f47b1ce08e45c0f31a60e615b42e8d09d4badb1c7f68c5a3e6b8c4
 scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	0e38590eed61bd7efcf2e8061a645a46a2cf5bb2c33b081868b5c6e2e74f2e72
+scripts/test-planner-conversation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	07da6bcdf28f09f2690b0771b0a7de8e8fb2b65d4b307343439b54f54f64263f
 scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	64	0	0	f3a9bdf54484a50353aab8f5c5552959101374487c524f1cee2e73a915cc2622
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	6a350e955f47de08aa8ecb84e0a8ce9953b366e1d3f7215ad725e4704e7cf394
 scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	100	0	0	54b5d7352274b4d52b27b11d5aaee37affa21a786bc50bea81ce93fd4e7c6e8c

@@ -145,9 +145,9 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-service-key";
 // 6. RED PROOF: remove the talk gate from the real route source and the owner's bug comes back.
 {
   const src = readFileSync(routeAbs, "utf8");
-  const gate = "if (!budgetTurn && !replanningDate && isTalkTurn({";
+  const gate = "const conversationTurn = isConversationTurn({"; // 2026-12-07: the talk gate grew into the conversation step
   ok(src.split(gate).length === 2, "the route has exactly one talk gate");
-  const mutant = src.replace(gate, "if (false && isTalkTurn({");
+  const mutant = src.replace(gate, "const conversationTurn = false && isConversationTurn({");
   ok(mutant !== src, "the mutation applied");
   const broken = await loadComponent(routeAbs, REPO, { sourceOverrides: new Map([[routeAbs, mutant]]) });
   net.openaiReply = openAiReply("{}");
