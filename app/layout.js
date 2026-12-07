@@ -56,8 +56,8 @@ export const metadata = {
   // GSC (owner-approved #4): paste the Search Console token into the
   // GOOGLE_SITE_VERIFICATION env var on Vercel — no code change needed.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
-  title: "Wayfind | One place worth leaving home for",
-  description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+  title: "Wayfind | AI Local Decision Engine",
+  description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -74,8 +74,8 @@ export const metadata = {
     title: "Wayfind",
   },
   openGraph: {
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind | AI Local Decision Engine",
+    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
     url: SITE_URL,
     siteName: "Wayfind",
     type: "website",
@@ -84,14 +84,14 @@ export const metadata = {
         url: "/api/og",
         width: 1200,
         height: 630,
-        alt: "Wayfind. One place worth leaving home for.",
+        alt: "Wayfind. AI Local Decision Engine for Sarasota and Tampa Bay.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind | AI Local Decision Engine",
+    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
     images: ["/api/og"],
   },
 };
@@ -402,6 +402,7 @@ export default function RootLayout({ children }) {
         <FooterVeil>
         <footer className="wf-site-footer">
           <div className="wf-footer-inner">
+            <p className="wf-footer-tagline">AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you.</p>
             <SeasonalSearchNav />
             <nav className="wf-footer-grid" aria-label="Explore Wayfind">
               <div className="wf-footer-guides">
