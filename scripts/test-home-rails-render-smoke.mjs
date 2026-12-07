@@ -126,39 +126,38 @@ for (const [label, props] of CASES) {
       && unavailable.includes("Trending is temporarily unavailable."),
     "settled empty Trending shows one notice and one guide link in both empty and failure states");
   }
-  const empty = render();
-  ok((empty.match(/data-trending-ai-status=/g) || []).length === 1 && empty.includes("No verified AI picks near Parrish right now."),
-    "a confirmed empty AI result names the current city exactly once");
-  ok(empty.includes(ordinary.name) && !empty.includes("data-trending-ai-pick="),
-    "the empty AI state leaves ordinary Trending cards visible and unbadged");
-  ok(render({ localTrends: { ...trends, reason: "provider" } }).includes("AI picks are temporarily unavailable."),
-    "a model provider error is distinguishable from a successful empty result");
-  ok(render({ localTrends: { ...trends, reason: "cache_unverified", cached: true } }).includes("AI picks are temporarily unavailable."),
-    "a legacy unknown cache result does not assert that the search found no matches");
-  ok(render({ center: null, localTrends: null }).includes("Choose a Florida city to see AI picks."),
-    "a signed-in reader without a real local center gets the location instruction");
-  ok(!render({ isSignedIn: false }).includes("data-trending-ai-status=") && render({ active: false }) === "",
-    "guests and closed posters do not render AI status");
-  ok(!render({ hasMore: true, localTrends: { ...trends, reason: "ok" } }).includes("data-trending-ai-status="),
-    "the no-picks notice waits for additional place pages when the feed has candidates");
+  // Owner, 2026-12-07 ("Remove this disclosure globally"): a Trending panel
+  // that has cards never prints a status line about AI picks above them, in
+  // any state. The cards themselves stay.
   const sourced = { ...trends, reason: "ok", places: [
     { place_id: ordinary.id, signal: "openai", trending: true, sources: ["https://example.com/fixture"] },
   ] };
   const weather = { temp: 72, code: 0, observedAt: now };
-  const weatherWaiting = render({ localTrends: sourced });
-  ok(weatherWaiting.includes("AI picks need current local weather.") && !weatherWaiting.includes("No verified AI picks")
-    && !weatherWaiting.includes("data-trending-ai-pick=") && weatherWaiting.includes(ordinary.name),
-    "a sourced match waits for current weather without claiming a verified empty result");
-  ok(render({ localTrends: sourced, weather: { ...weather, observedAt: now - 31 * 60 * 1000 } })
-    .includes("AI picks need current local weather."), "expired weather has the same truthful status as missing weather");
-  ok(render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], place_id: "not-on-the-poster" }] } })
-    .includes("No verified AI picks near Parrish right now."), "only a sourced match on a displayed card needs the weather status");
+  const quietStates = {
+    "confirmed empty AI result": {},
+    "model provider error": { localTrends: { ...trends, reason: "provider" } },
+    "unverified cache": { localTrends: { ...trends, reason: "cache_unverified", cached: true } },
+    "no local center": { center: null, localTrends: null },
+    "guest": { isSignedIn: false },
+    "more pages loading": { hasMore: true, localTrends: { ...trends, reason: "ok" } },
+    "sourced match without weather": { localTrends: sourced },
+    "sourced match with expired weather": { localTrends: sourced, weather: { ...weather, observedAt: now - 31 * 60 * 1000 } },
+    "match that is not on the poster": { localTrends: { ...sourced, places: [{ ...sourced.places[0], place_id: "not-on-the-poster" }] } },
+  };
+  for (const [label, props] of Object.entries(quietStates)) {
+    const html = render(props);
+    ok(html.includes(ordinary.name) && !html.includes("data-trending-ai-status=") && !/AI picks/i.test(html) && !html.includes('role="status"'),
+      `Trending with cards prints no AI picks line (${label})`);
+  }
+  ok(render({ active: false }) === "", "a closed poster renders nothing");
+  ok(!render({ localTrends: sourced }).includes("data-trending-ai-pick="),
+    "a sourced match still waits for current weather before it is badged");
   const matched = render({ localTrends: sourced, weather });
   ok(matched.includes("data-trending-ai-pick=") && !matched.includes("data-trending-ai-status=")
     && matched.includes('href="https://example.com/fixture" target="_blank" rel="noopener noreferrer"'),
     "a verified match links its exact citation from the badge and suppresses the empty notice");
   const invalid = render({ localTrends: { ...sourced, places: [{ ...sourced.places[0], sources: ["https://invalid"] }] }, weather });
-  ok(!invalid.includes("data-trending-ai-pick=") && invalid.includes("No verified AI picks near Parrish right now."),
+  ok(!invalid.includes("data-trending-ai-pick=") && !invalid.includes("data-trending-ai-status="),
     "a malformed source never becomes a flame or a clickable link");
 }
 
