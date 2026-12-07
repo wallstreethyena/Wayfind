@@ -5,8 +5,12 @@
 // for. He lives in a slim dock along the bottom of the screen, and the page
 // makes room for him: html.wf-santa-docked adds the dock's height to the bottom
 // of the document (and of the app's own scroll box), so nothing is ever hidden
-// behind it and he never stands in front of words or controls. His animated
-// silhouette, his message and chat actions all stay inside the dock.
+// behind it and he never stands in front of words or controls.
+//
+// The bar is one line (owner 2026-12-04): his picture, the words "Chat with
+// Santa", and one button. The old caption ("I handle the nice list...") and
+// the idle quips stay in a clipped status region for assistive tech. They do
+// not sit in the row, so a phone at 390px never wraps.
 //
 // ONE OWNER. Every gesture goes through act(): one action at a time, each with
 // a fixed length, all timers in one set that is cleared on unmount, and the
@@ -98,12 +102,14 @@ export function shortMessage(line) {
 }
 
 // PERSONALITY BETWEEN MESSAGES (owner 2026-11-04: "more personality, keep him
-// where he is"). After his line rests, the name tag becomes his voice: one
-// short quip under his name, changed at most every QUIP_GAP and at most
-// QUIP_MAX times a page. Every quip is either a joke that claims nothing about
-// a place, or a true fact (the Eastern-calendar countdown, the time of day).
+// where he is"; owner 2026-12-04: the bar itself stays one quiet line). After
+// his line rests, one short quip is written into the clipped status region,
+// changed at most every QUIP_GAP and at most QUIP_MAX times a page. It is not
+// drawn in the bar. Every quip is either a joke that claims nothing about a
+// place, or a true fact (the Eastern-calendar countdown, the time of day).
 // Quips are not announced to screen readers (aria-live off at rest); only his
-// real messages are.
+// real messages are. The gesture (a chuckle or a peek) is the part a sighted
+// visitor still sees.
 /** Whole days from today (site calendar, Eastern) to this year's Dec 25; negative after it. */
 export function daysToChristmas(now = new Date()) {
   const { y, m, d } = siteTodayParts(now);
@@ -184,15 +190,16 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 @media(width > 600px){.wf-sd.is-yield{visibility:hidden;pointer-events:none;transform:translateY(calc(100% + 12px))}}
 .wf-sd.is-in{animation:wf-sd-rise .45s cubic-bezier(.2,.8,.25,1) both}
 @keyframes wf-sd-rise{from{transform:translateY(100%)}to{transform:none}}
-.wf-sd-in{box-sizing:border-box;max-width:780px;height:var(--wf-santa-dock);margin:0 auto;display:flex;align-items:center;gap:14px}
-.wf-sd-chat,.wf-sd-hear{box-sizing:border-box;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;cursor:pointer;white-space:nowrap;font:700 13.5px/1 var(--wf-sans,system-ui,sans-serif);letter-spacing:-.015em;transition:background .15s ease,border-color .15s ease,color .15s ease}
-.wf-sd-chat{padding:3px 10px 3px 4px;gap:10px;border:0;background:transparent;color:#F8FAFC}
-.wf-sd-chat::after{content:"›";color:rgba(255,255,255,.38);font-size:15px;font-weight:500;margin-left:-3px;transition:transform .15s ease,color .15s ease}
-.wf-sd-hear{padding:0 14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#F1F5F9}
-.wf-sd-chat:hover{background:rgba(255,255,255,.07)}
-.wf-sd-chat:hover::after{color:rgba(255,255,255,.78);transform:translateX(2px)}
-.wf-sd-hear:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24)}
+.wf-sd-in{box-sizing:border-box;max-width:720px;height:var(--wf-santa-dock);margin:0 auto;display:flex;align-items:center;flex-wrap:nowrap;gap:12px}
+.wf-sd-chat,.wf-sd-hear{box-sizing:border-box;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:999px;cursor:pointer;white-space:nowrap;font:600 15px/1 var(--wf-sans,system-ui,sans-serif);letter-spacing:-.011em;transition:background .15s ease,filter .15s ease,border-color .15s ease,color .15s ease}
+.wf-sd-chat{margin-right:auto;padding:2px 8px 2px 2px;gap:10px;border:0;background:transparent;color:#F8FAFC}
+.wf-sd-hear{padding:0 14px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#E2E8F0;font-size:13.5px}
+.wf-sd-chat:hover{background:rgba(255,255,255,.06)}
+.wf-sd-hear:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28)}
 .wf-sd-chat:focus-visible,.wf-sd-hear:focus-visible{outline:2px solid #F97316;outline-offset:2px}
+/* On the Christmas hub there is no second destination, so this control is the one button. */
+.wf-sd.is-solo .wf-sd-chat{background:#F97316;color:#111827;font-weight:700;padding:3px 16px 3px 3px}
+.wf-sd.is-solo .wf-sd-chat:hover{background:#F97316;filter:brightness(1.06)}
 .wf-sd-av{display:block;flex:0 0 auto;position:relative;width:36px;height:36px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12)}
 .wf-sd-fig{position:absolute;left:50%;bottom:-1px;width:28px;height:36px;margin-left:-14px;transform-origin:50% 100%}
 .wf-sd-fig svg .s-body{transform-box:fill-box;transform-origin:50% 100%}
@@ -222,7 +229,7 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 .wf-sd-fig[data-act="peek"] svg .s-head{animation:wf-sd-peek 1.4s cubic-bezier(.45,0,.3,1) both}
 .wf-sd-fig[data-act="peek"] svg .s-star{animation:wf-sd-glint 1.4s ease-in-out both}
 @keyframes wf-sd-peek{0%,100%{transform:rotate(0)}25%,72%{transform:rotate(7deg)}}
-.wf-sd-msg{flex:1 1 auto;min-width:0;margin:0;color:#94A3B8;font-size:13.5px;font-weight:500;line-height:1.3;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wf-sd-msg{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;pointer-events:none}
 .wf-sd-msg b{color:#E2E8F0;font-weight:650;margin-right:4px}
 .wf-sd-msg.is-said{color:#F1F5F9;font-weight:600}
 .wf-sd-q{color:#94A3B8;font-weight:500}
@@ -230,21 +237,17 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 @keyframes wf-sd-qin{from{opacity:0}to{opacity:1}}
 .wf-sd-msg.is-said span{animation:wf-sd-fade .35s ease-out both}
 @keyframes wf-sd-fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-.wf-sd-x{all:unset;box-sizing:border-box;flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:#94A3B8;font-size:17px;line-height:1;cursor:pointer;transition:color .15s ease,background .15s ease}
-.wf-sd-x:hover{color:#F8FAFC;background:rgba(255,255,255,.08)}
-.wf-sd-x:focus-visible{outline:2px solid #F97316;outline-offset:1px}
+.wf-sd-x{display:none}
 .wf-sd-fb{all:unset;box-sizing:border-box;display:none;flex:0 0 auto;width:38px;height:38px;place-items:center;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#CBD5E1;cursor:pointer}
 .wf-sd-fb:focus-visible{outline:2px solid #F97316;outline-offset:2px}
-.wf-sd-cta{flex:0 0 auto;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 18px;border:0;border-radius:11px;background:#F97316;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 10px rgba(0,0,0,.3);color:#0D1117;font:800 13.5px/1 var(--wf-sans,system-ui,sans-serif);letter-spacing:-.01em;text-decoration:none;white-space:nowrap;cursor:pointer;transition:filter .15s ease,transform .15s ease}
-.wf-sd-cta::after{content:"→";font-weight:700;transition:transform .15s ease}
+.wf-sd-cta{flex:0 0 auto;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#F97316;color:#111827;font:700 14px/1 var(--wf-sans,system-ui,sans-serif);letter-spacing:-.011em;text-decoration:none;white-space:nowrap;cursor:pointer;transition:filter .15s ease}
 .wf-sd-cta:hover{filter:brightness(1.06)}
-.wf-sd-cta:hover::after{transform:translateX(2px)}
-.wf-sd-s{display:none}
+.wf-sd-l{display:none}
+.wf-sd-s{display:inline}
 .wf-sd-cta:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(min-width:720px){
   .wf-sd{padding:2px 16px calc(10px + env(safe-area-inset-bottom));background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;box-shadow:none;pointer-events:none}
-  .wf-sd-in{max-width:780px;height:56px;padding:0 8px 0 10px;gap:14px;border-radius:16px;pointer-events:auto;background:rgba(13,17,23,.92);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.09)}
-  .wf-sd-msg{padding-left:14px;border-left:1px solid rgba(255,255,255,.1)}
+  .wf-sd-in{width:max-content;max-width:calc(100% - 32px);height:56px;padding:0 8px 0 8px;gap:18px;border-radius:999px;pointer-events:auto;background:rgba(13,17,23,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.45)}
 }
 @media(max-width:520px){
   html.wf-santa-docked.wf-has-feedback-doc body{padding-bottom:0}
@@ -252,25 +255,16 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd{position:relative;bottom:auto;flex:0 0 auto}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-site-feedback-panel{bottom:calc(var(--wf-santa-dock) + 10px + env(safe-area-inset-bottom))}
   html.wf-santa-docked.wf-has-feedback-doc body .wf-sd-fb{display:grid}
-  .wf-sd-msg{-webkit-line-clamp:3;font-size:12px;line-height:1.25}
   .wf-sd-in{gap:8px}
-  .wf-sd-chat,.wf-sd-hear{font-size:12.5px}
-  .wf-sd-chat{padding:2px 6px 2px 2px;gap:7px}
-  .wf-sd-chat::after{display:none}
-  .wf-sd-hear{padding:0 11px}
-  .wf-sd-av{width:32px;height:32px;border-radius:9px}
-  .wf-sd-fig{width:25px;height:32px;margin-left:-12.5px}
-  .wf-sd.has-audio .wf-sd-msg{display:none}
-  .wf-sd.has-audio .wf-sd-hear{margin-left:auto}
-  .wf-sd-x{display:none}
-  .wf-sd-cta{padding:0 12px;font-size:12.5px;min-height:38px}
-  .wf-sd-cta::after{display:none}
-  .wf-sd-l{display:none}
-  .wf-sd-s{display:inline}
+  .wf-sd-chat{padding:2px 4px 2px 2px;gap:8px;font-size:14.5px}
+  .wf-sd-hear{padding:0 12px;font-size:13px;min-height:36px}
+  .wf-sd-av{width:34px;height:34px;border-radius:10px}
+  .wf-sd-fig{width:26px;height:34px;margin-left:-13px}
+  .wf-sd-cta{padding:0 14px;font-size:13.5px;min-height:36px}
   .wf-sd-fb{width:36px;height:36px}
 }
-@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-cta{padding:0 10px;font-size:12px}.wf-sd-msg{font-size:11.5px}}
-@media(max-width:330px){.wf-sd-msg{-webkit-line-clamp:3;font-size:11.5px}}
+@media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-chat{font-size:13.5px;gap:6px}.wf-sd-cta{padding:0 12px;font-size:13px}}
+@media(max-width:330px){.wf-sd-chat{font-size:13px}.wf-sd-cta{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
@@ -464,7 +458,7 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showAudio ? " has-audio" : "")} aria-label="Santa, Wayfind's holiday host" data-santa-dock="">
+      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showAudio ? " has-audio" : "") + (showContext ? "" : " is-solo")} aria-label="Santa, Wayfind's holiday host" data-santa-dock="">
         <div className="wf-sd-in">
           <button type="button" className="wf-sd-chat" onClick={onChat} aria-haspopup="dialog">
             <span className="wf-sd-av" aria-hidden="true">
