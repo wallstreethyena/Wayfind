@@ -67,8 +67,8 @@ function cardPhotoIsThisPlace(card, placeId, eventIds) {
     return !!cover && image === cover;
   });
 }
-ok(cardPhotoIsThisPlace({ image: "" }, "ChIJxx", ["nightgarden-fairchild-2026"]), "positive control: a held card with no photo is the designed tile");
-ok(!cardPhotoIsThisPlace({ image: "/place-photos/other-event/x.jpg" }, "ChIJxx", ["nightgarden-fairchild-2026"]), "red-proof: a held card that shows another event's photo fails");
+ok(cardPhotoIsThisPlace({ image: "" }, "ChIJxx", ["palma-sola-winter-nights-2026"]), "positive control: a held card with no photo is the designed tile");
+ok(!cardPhotoIsThisPlace({ image: "/place-photos/other-event/x.jpg" }, "ChIJxx", ["palma-sola-winter-nights-2026"]), "red-proof: a held card that shows another event's photo fails");
 ok(!cardPhotoIsThisPlace({ image: "" }, "ChIJxx", ["not-a-held-event"]), "red-proof: a card that is not held still needs its place photo");
 ok(cardPhotoIsThisPlace({ image: "/events/christmas/wiregrass-symphony-in-lights-2026.webp" }, "ChIJxx", ["wiregrass-symphony-in-lights-2026"]), "positive control: the event's own licensed photo counts");
 ok(!cardPhotoIsThisPlace({ image: "/events/christmas/selby-lights-in-bloom-2026.jpg" }, "ChIJxx", ["wiregrass-symphony-in-lights-2026"]), "red-proof: another event's licensed photo still fails");
