@@ -72,7 +72,7 @@ async function post(body, targetRoute = route) {
   }));
   return { status: res.status, json: await res.json() };
 }
-const { plannerPersona } = await import("../lib/plannerPersona.js");
+const { plannerPersona, personaTalkFallback } = await import("../lib/plannerPersona.js");
 const santa = plannerPersona("santa");
 
 // 1. No key at all: hand written Santa line, labelled, zero provider calls.
@@ -80,7 +80,7 @@ const santa = plannerPersona("santa");
   resetCalls();
   const r = await post({ message: "hi santa!", voice: "santa" });
   ok(r.status === 200 && r.json.mode === "clarify", "no city -> clarify");
-  ok(santa.clarifyCity.includes(r.json.reply), "no key: the reply is one of Santa's hand written lines");
+  ok(r.json.reply === personaTalkFallback("santa", "hi santa!", []) && r.json.answerKind === "talk" && !/which (?:florida )?city/i.test(r.json.reply), "no key: a hello gets one of Santa's hand written talking lines, not the city and dates form (owner 2026-12-06)");
   ok(r.json.source === "deterministic" && r.json.fallbackReason === "not_configured", `no key: labelled deterministic + not_configured (got ${r.json.source}/${r.json.fallbackReason})`);
   ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "no key: zero grants or provider calls");
 }
@@ -192,7 +192,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   net.ledgerGrant = false;
   const r = await post({ message: "what's up", voice: "santa" });
   ok(r.json.source === "deterministic" && r.json.fallbackReason === "monthly_request_cap_reached_or_ledger_unavailable", `Santa cap reached: labelled ledger refusal (got ${r.json.fallbackReason})`);
-  ok(santa.clarifyCity.includes(r.json.reply), "cap reached: Santa still answers in character");
+  ok(r.json.reply === personaTalkFallback("santa", "what's up", []), "cap reached: Santa still answers in character");
   ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 1 && net.ledger[0].p_sku === "openai_santa_planner", "cap reached: only the Santa ledger is called");
   net.ledgerGrant = true;
 }
@@ -211,7 +211,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   net.openaiReply = () => new Response(JSON.stringify({ error: { message: "Your credit balance is too low to access the OpenAI API." } }), { status: 400, headers: { "content-type": "application/json" } });
   const r = await post({ message: "hello there", voice: "boo" });
   ok(r.json.source === "deterministic" && /billing|quota|http_error/.test(String(r.json.fallbackReason)), `provider failure: labelled with its kind (got ${r.json.fallbackReason})`);
-  ok(plannerPersona("boo").clarifyCity.includes(r.json.reply), "provider failure: Boo answers in Boo's voice");
+  ok(r.json.reply === personaTalkFallback("boo", "hello there", []), "provider failure: Boo answers in Boo's voice");
   ok(net.openai.length === 1 && net.anthropic === 0, `provider failure: exactly one OpenAI attempt, no Claude call (got openai ${net.openai.length}, claude ${net.anthropic})`);
 }
 

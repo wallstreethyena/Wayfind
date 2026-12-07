@@ -40,14 +40,14 @@ import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventDocumentTitle, eventIsFree } from "../../../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, fitSnippet } from "../../../lib/eventSeoTitle.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
-import { ticketPrice as christmasTicketPrice } from "../../../lib/christmasTickets.js";
+import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
@@ -93,6 +93,13 @@ function heroInitials(name) {
   return String(name || "WF").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 }
 
+// A hook stored without an end stop ran into the next sentence of the search
+// snippet ("... Blue Christmas Wayfind's verdict"). Empty stays empty.
+function asSentence(text) {
+  const t = String(text || "").trim();
+  return t && !/[.!?]$/.test(t) ? t + "." : t;
+}
+
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
@@ -136,12 +143,14 @@ export async function generateMetadata({ params }) {
   // 2026-11-27 (owner): an event with no card hook leads its search snippet with
   // the stored why-go blurb (lib/eventWhyGo.js, cache read only, never a model call).
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
-  const datedFacts = `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.${eventIsFree(e) ? " Free entry." : ""}`;
+  // 2026-12-07 (Search Console): a one day event opens with the answer to
+  // "when is ...": weekday, date and start time from the row (lib/eventSeoTitle.js).
+  const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
   const desc = article?.description || (e.christmas_watchlist
     ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
     : usesVerifiedEventFactsOnly(e) ? datedFacts
-      : `${datedFacts} ${e.card_hook || aiWhyGo || ""} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
+      : `${datedFacts} ${asSentence(e.card_hook || aiWhyGo)} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
   // THE SHARE CARD (v9, owner 2026-09-23: "everything on wayfind that is
   // sharable looks premium"). An event that has owned, consent-cleared
   // photography (lib/eventPhotos.js) now previews through the HERO ROUTE
@@ -160,8 +169,8 @@ export async function generateMetadata({ params }) {
     + `&t=${encodeURIComponent(ogTitle)}&cat=Event&loc=${encodeURIComponent(e.city || "")}`;
   return {
     title: documentTitle,
-    description: desc.slice(0, 155),
-    openGraph: { type: "article", title: publishedTitle, description: desc.slice(0, 155), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
+    description: fitSnippet(desc),
+    openGraph: { type: "article", title: publishedTitle, description: fitSnippet(desc), url: `${SITE_URL}/florida-events/${e.slug}`, siteName: "Wayfind", images: [{ url: og, width: 1200, height: 630, type: "image/jpeg", alt: publishedTitle }] },
     twitter: { card: "summary_large_image", title: publishedTitle, images: [og] },
     alternates: { canonical: `${SITE_URL}/florida-events/${e.slug}` },
   };
@@ -372,12 +381,15 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const ticket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
+  const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
   // prints nothing here, and a sold out page gets no line at all.
   const decisionLine = (() => {
+    if (sellerDate) return sellerDate.text;
     if (!ticket || ticketsUnavailable(e)) return null;
     if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
     const xp = christmasTicketPrice(e);
@@ -385,7 +397,7 @@ export default async function CuratedEventPage({ params }) {
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
     return ticketDecisionLine(e, siteTodayStr(), { price });
   })();
-  const resaleTicket = secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
+  const resaleTicket = sellerDate ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
   // and offer the bookable alternatives, instead of a silent organizer fallback.
   // SOLD OUT (owner rule 2026-11-04; 2026-11-19): no ticket button (above), and
@@ -448,7 +460,19 @@ export default async function CuratedEventPage({ params }) {
   const pairingResult = e.christmas_park_admission_note
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
-  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => ({ ...p, href: pairingHref(p) })));
+  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => {
+    const pick = { ...p, href: pairingHref(p) };
+    // The café closes at 2 p.m. Saturday, before the Manatee parade.
+    if (params.slug !== "manatee-river-boat-parade-2026" || pick.id !== "ChIJPfVM-xIXw4gRiT1_XuUakks") return pick;
+    const slotLabel = "Coffee before the parade · Closes at 2 p.m. Saturday";
+    const note = pick.rankingNote || "";
+    const suffix = note.indexOf(" · ");
+    return {
+      ...pick,
+      rankingNote: slotLabel + (suffix < 0 ? "" : note.slice(suffix)),
+      outing: { ...pick.outing, slotKey: "nearby", slotLabel, timing: null },
+    };
+  }));
   const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
   const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
     ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
@@ -513,7 +537,7 @@ export default async function CuratedEventPage({ params }) {
         facts={[
           { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
-          { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
+          { label: "Cost", value: sellerDate?.text || e.christmas_price_line || eventCostSummary(e) },
           { label: "Who it is for", value: e.audience_label || null },
           { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
           { label: "Time needed", value: e.duration_recommendation },
@@ -540,9 +564,9 @@ export default async function CuratedEventPage({ params }) {
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
           <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
             aria-label={ticket.label.replace(" ↗", "") + " for " + e.event_name}
-            {...(crownTracked ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
+            {...(crownTracked && !sellerDate ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
             {...(!crownTracked && ticket.kind === "organizer" ? { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": params.slug } : {})}>
-            {"🎟️ " + ticket.label}
+            {sellerDate ? ticket.label : "🎟️ " + ticket.label}
           </a>
           {ticket.kind === "affiliate" ? <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p> : null}
           {resaleTicket ? <p style={S.disclosure} data-secondary-resale="">

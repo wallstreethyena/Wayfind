@@ -568,7 +568,7 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   ok(threw, "a failed wf_events read still throws (an outage never 404s a live event)");
   const page = read("app/florida-events/[slug]/page.js");
   ok((page.match(/const e = await fetchCuratedEventBySlug\(params\.slug\)\.then\(\(row\) => christmasEventPageRow\(row, params\.slug\)\)\.then\(withTampaPassFacts\)/g) || []).length === 2, "the page and its metadata both pass the one wf_events read through the Christmas layer (static)");
-  ok(/label: "Cost", value: e\.christmas_price_line \|\| eventCostSummary\(e\)/.test(page) && /label: "Who it is for", value: e\.audience_label/.test(page), "the page shows the honest price line and who it is for (static)");
+  ok(/label: "Cost", value: sellerDate\?\.text \|\| e\.christmas_price_line \|\| eventCostSummary\(e\)/.test(page) && /label: "Who it is for", value: e\.audience_label/.test(page), "the page shows the honest price line and who it is for (static)");
   const sm = christmasResearchSitemapRows("https://www.gowayfind.com", TODAY);
   ok(sm.length >= 300 && sm.every((r) => /\/florida-events\//.test(r.url)) && !sm.some((r) => r.url.endsWith("/" + claimed)), `the sitemap lists the research-only event pages (${sm.length}), never a claimed duplicate`);
   ok(/christmasResearchSitemapRows\(SITE_URL, siteTodayStr\(\), eventSlugs\)/.test(read("app/sitemap.js")), "app/sitemap.js includes them, with the wf_events slugs for collisions (static)");
@@ -796,7 +796,7 @@ function CITIES() {
   ok(/ 2026$/.test(cocoaName) && /\b(\d{4}) \1$/.test(cocoaName + " 2026"), "positive control: the Cocoa Beach name already ends in 2026, so a plain append would double it");
   ok(doubled.length === 0, `no Christmas event page title repeats its year (${doubled.slice(0, 3).join(" | ")})`);
   const pageSrc = read("app/florida-events/[slug]/page.js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  ok(!/\$\{e\.event_name\} \$\{e\.year\}/.test(pageSrc) && (pageSrc.match(/eventTitleWithYear\(e\.event_name, e\.year\)/g) || []).length === 3 && /const title = eventSeoTitle\(e\);/.test(pageSrc) && /const base = eventTitleWithYear\(e\.event_name, e\.year\);/.test(read("lib/eventSeoTitle.js")), "the page titles (answer box, share, footer share, and metadata through lib/eventSeoTitle.js) all use eventTitleWithYear (static)");
+  ok(!/\$\{e\.event_name\} \$\{e\.year\}/.test(pageSrc) && (pageSrc.match(/eventTitleWithYear\(e\.event_name, e\.year\)/g) || []).length === 3 && /const title = eventSeoTitle\(e\);/.test(pageSrc) && /const base = eventTitleWithYear\(eventSearchName\(e\.event_name\), e\.year\);/.test(read("lib/eventSeoTitle.js")), "the page titles (answer box, share, footer share, and metadata through lib/eventSeoTitle.js) all use eventTitleWithYear (static)");
 
   // D. Watchlist twins: page stays, says 2026 not confirmed yet, no date, no
   //    Event JSON-LD, no dash, not in the sitemap. Every wf_events row whose
@@ -836,7 +836,12 @@ function CITIES() {
   // would exclude every descendant of a build rooted inside .next.
   const walkSource = (dir, out = []) => { for (const n of readdirSync(dir)) { const f = path.join(dir, n); const st = statSync(f); if (st.isDirectory()) { if (!["node_modules", ".next", ".wf-jsx"].includes(n)) walkSource(f, out); } else if (/\.m?js$/.test(n)) out.push(f); } return out; };
   const walkProductionJs = (dir, out = []) => { for (const n of readdirSync(dir)) { const f = path.join(dir, n); const st = statSync(f); if (st.isDirectory()) walkProductionJs(f, out); else if (/\.js$/.test(n)) out.push(f); } return out; };
-  const RESEARCH_IN_CLIENT = /weirsdale-cottom-farm-christmas-village-2026|evidence_quote|US Census 2023 Gazetteer/;
+  // Research-only FIELD markers (data/christmas-2026-research.json working
+  // notes). A row slug used to stand in here, but event slugs are public: the
+  // Dec 5 Google Maps photo batch keys the shipped photo map
+  // (lib/christmasStaticGalleryAdditions.js) by that same slug, which is a
+  // photo, not research, and turned this check red with no leak.
+  const RESEARCH_IN_CLIENT = /evidence_quote|coord_source|other_sources|US Census 2023 Gazetteer/;
   const EXPECTED_CLIENT_ROUTES = ["/page", "/christmas-in-florida/page"];
   // Shared by real build verification and the fail proofs below. Route-owned
   // entry chunks establish coverage independently of user-facing copy.

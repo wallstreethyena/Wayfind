@@ -516,7 +516,45 @@ for (const rel of ROUTES.filter((r) => r in FIX)) {
     ok(/noindex/.test(r.res.headers.get("x-robots-tag") || "") && /no-store/.test(r.res.headers.get("cache-control") || ""), `${rel} (desktop zero proof, ${label}) Continue page is noindex + no-store`);
     ok(!/https?:\/\/[^\s"'<>]*(?:viator|ticketmaster|stay22|evyy|booking|stubhub|prf)\./i.test(r.body.replace(/value="[^"]*"/g, "")), `${rel} (desktop zero proof, ${label}) Continue page carries no partner URL outside the echoed form values`);
     ok(/name="wf_confirm" value="1"/.test(r.body), `${rel} (desktop zero proof, ${label}) Continue page offers the one-tap continue (wf_confirm=1)`);
-    ok(r.started.length === 0 && r.events.length === 1 && r.refused.length === 1 && r.refused[0].properties.refusal_class === "suspect" && /^desktop-zero-proof:(?:same-origin|same-site|cross-site|none|absent)$/.test(r.refused[0].properties.refusal_reason), `${rel} (desktop zero proof, ${label}) emits one provider_redirect_refused (suspect / desktop-zero-proof:<Sec-Fetch-Site>) and no started (got ${r.events.map((e) => e.event + "/" + (e.properties.refusal_reason || "")).join(",")})`);
+    ok(r.started.length === 0 && r.events.length === 1 && r.refused.length === 1 && r.refused[0].properties.refusal_class === "suspect" && r.refused[0].properties.traffic_class === "suspect" && /^desktop-zero-proof:(?:same-origin|same-site|cross-site|none|absent)$/.test(r.refused[0].properties.refusal_reason), `${rel} (desktop zero proof, ${label}) emits one provider_redirect_refused (suspect / desktop-zero-proof:<Sec-Fetch-Site>, traffic_class suspect not human) and no started (got ${r.events.map((e) => e.event + "/" + (e.properties.traffic_class || "") + "/" + (e.properties.refusal_reason || "")).join(",")})`);
+  }
+  // 2026-12-07: a desktop Chrome with no click proof, and a desktop Chrome
+  // whose click_id the browser calls Sec-Fetch-Site none (#2917), redirects
+  // when Vercel says the visitor is in the US outside Florida. Florida,
+  // non-US, and requests with no region header keep the Continue page.
+  // Googlebot and headless Chrome stay refused in every state.
+  for (const [label, geo] of [
+    ["US outside Florida", { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "NY" }],
+    ["Florida", { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "FL" }],
+    ["outside the US", { "x-vercel-ip-country": "GB", "x-vercel-ip-country-region": "ENG" }],
+  ]) {
+    const r = await run({ ua: UA.desktopChrome, meta: true, extra: geo }, "&click_id=clk_guard12345678");
+    ok(r.refused.length === 0 && r.res.status === 302, `${rel} (${label} human tap) is redirected, not refused (status ${r.res.status}, refused ${r.refused.length})`);
+    if (fx.partner) ok(reachesPartner(r) && r.started.length === 1 && r.started[0].properties.traffic_class === "human", `${rel} (${label} human tap) reaches ${fx.partner} as human (started ${r.started.length})`);
+    else ok(r.events.length === 1 && r.refused.length === 0 && r.events[0].properties.traffic_class === "human", `${rel} (${label} human tap) is handled as a human (${r.events.map((e) => e.properties.traffic_class).join(",")})`);
+  }
+  {
+    const r = await run({ ua: UA.googlebot, extra: { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "FL" } });
+    ok(r.started.length === 0 && r.failed.length === 1 && r.failed[0].properties.failure_reason === "crawler-refused" && r.failed[0].properties.traffic_class !== "human", `${rel} (Googlebot with Florida geo headers) is still crawler-refused`);
+  }
+  {
+    const r = await run({ ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36", extra: { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "NY", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", "sec-fetch-site": "same-origin", "sec-fetch-user": "?1" } }, "&click_id=clk_guard12345678");
+    ok(r.started.length === 0 && !(fx.partner && r.loc.includes(fx.partner)) && r.failed.some((e) => e.properties.failure_reason === "crawler-refused"), `${rel} (headless Chrome, US non-Florida, with a click_id) is still crawler-refused`);
+  }
+  {
+    const r = await run({ ua: UA.desktopChrome, meta: true, extra: { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "NY" } });
+    ok(r.res.status === 302 && r.refused.length === 0, `${rel} (desktop Chrome, no click proof, US outside Florida) is redirected (status ${r.res.status}, refused ${r.refused.length})`);
+    if (fx.partner) ok(reachesPartner(r) && r.started.length === 1 && r.started[0].properties.traffic_class === "human", `${rel} (desktop Chrome from New York) reaches ${fx.partner} as human`);
+  }
+  {
+    const r = await run({ ua: UA.googlebot, extra: { "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "NY" } });
+    ok(r.started.length === 0 && r.failed.length === 1 && r.failed[0].properties.failure_reason === "crawler-refused" && !r.loc.includes("ticketmaster") && !/viator\.com|stay22|stubhub/.test(r.loc), `${rel} (Googlebot from New York) is still refused and does not reach a partner`);
+  }
+  {
+    const nyMismatch = { ua: UA.desktopChrome, extra: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", "sec-fetch-user": "?1", "sec-fetch-site": "none", "x-vercel-ip-country": "US", "x-vercel-ip-country-region": "NY" } };
+    const r = await run(nyMismatch, "&click_id=clk_guard12345678");
+    ok(r.res.status === 302 && r.refused.length === 0, `${rel} (#2917 proof mismatch does not hold a New York desktop with a click_id) (status ${r.res.status})`);
+    if (fx.partner) ok(reachesPartner(r), `${rel} (New York proof-mismatch shape) reaches ${fx.partner}`);
   }
   // Every proof, and every surface the rule must never touch, still gets the real redirect.
   for (const [label, o, extra] of [
