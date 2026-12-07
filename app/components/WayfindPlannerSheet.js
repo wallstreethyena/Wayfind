@@ -916,6 +916,19 @@ export default function WayfindPlannerSheet() {
         if (result.needsArea) pendingTicketSearchRef.current = ticketRequest;
         const picks = result.cards.map((card) => ({ ...card, statusLabel: card.timing, take: card.priceLabel }));
         setMessages((prev) => [...prev, { role: "assistant", text: result.reply }, ...(picks.length ? [{ role: "recs", picks }] : [])]);
+        if (picks.length) {
+          import("../../lib/outcomeLoopFlags.js").then((f) => {
+            if (!f.outcomeLoopOn()) return null;
+            const recId = f.mintRecId();
+            f.rememberOutcomeRec("santa", recId);
+            return import("../../lib/outcomeLoopClient.js").then((m) => m.sendImpressions({
+              surface: "santa",
+              recId,
+              context: { route: "santa_chat", provider: m.santaProvider(result), cached: result.cached === true, source: "planner" },
+              items: m.santaItems(result, "event"),
+            }, { enabled: true }));
+          }).catch(() => {});
+        }
         return;
       }
       const res = await fetch("/api/planner", {
