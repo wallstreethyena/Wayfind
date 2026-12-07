@@ -5,17 +5,52 @@
 // were UNREACHABLE: nothing ever set menuSheet to any of those values, so 208
 // lines of sheet rendered for nobody. Deleted 2026-07-29.
 //
-// Read this before adding a fifth: `menuSheet` is only written by
-// setMenuSheet("pick") in app/home.js and setMenuSheet("experiences") in this
-// file. A new sub-state needs a write that is ITSELF reachable — the "menu"
+// Read this before adding a fifth: `menuSheet` is written by
+// setMenuSheet("pick") in app/home.js, setMenuSheet("experiences") in this
+// file, and setMenuSheet("book") from the booking visibility nav when that
+// flag is on. A new sub-state needs a write that is ITSELF reachable — the "menu"
 // block held the only setter for "experiences", which is how a live-looking
 // entry point turned out to open nothing.
 import { C, sheetBg, sheet, SHEET_EASE, Grabber } from "../kit";
 import CollectionHero from "../CollectionHero";
 import { CATEGORIES } from "../../../lib/google";
 import { useContentCardActions } from "../../../lib/contentCardActions";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { styleHtml } from "../../../lib/styleHtml.js";
+import { bookTableSheetOpen } from "../../../lib/bookingVisibility.js";
+
+const ReserveConcierge = lazy(() => import("../ReserveConcierge.js"));
+
+function BookTablePanel() {
+  const [name, setName] = useState("");
+  const [started, setStarted] = useState(null);
+  const start = (e) => {
+    e.preventDefault();
+    const restaurant = name.trim().slice(0, 80);
+    setStarted(restaurant ? "Book a table at " + restaurant : "Book a table");
+  };
+  return (
+    <section aria-label="Book a table" data-book-table="sheet" style={{ display: "grid", gap: 12 }}>
+      <h2 style={{ margin: 0, fontSize: 22, lineHeight: 1.15, fontWeight: 800, color: C.text }}>Book a table</h2>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: C.muted }}>Tell us the restaurant, the day, and how many people.</p>
+      {started ? (
+        <Suspense fallback={<p style={{ margin: 0, fontSize: 14, color: C.muted }}>Opening the reservation helper.</p>}>
+          <ReserveConcierge initialMessage={started} />
+        </Suspense>
+      ) : (
+        <form onSubmit={start} style={{ display: "grid", gap: 10 }}>
+          <label htmlFor="wf-book-table-name" style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: C.light }}>
+            Restaurant name
+            <input id="wf-book-table-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" enterKeyHint="go" style={{ width: "100%", boxSizing: "border-box", minHeight: 44, padding: "0 12px", borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 16, fontFamily: "inherit" }} />
+          </label>
+          <button type="submit" style={{ minHeight: 44, borderRadius: 12, border: "none", background: C.accent, color: "#0D1117", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Start</button>
+        </form>
+      )}
+      {started ? <button type="button" onClick={() => setStarted(null)} style={{ minHeight: 44, borderRadius: 12, border: `1px solid ${C.border}`, background: "transparent", color: C.text, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Choose another restaurant</button> : null}
+      <a href="/booking-agent" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontWeight: 800, fontSize: 14 }}>How our booking helper works</a>
+    </section>
+  );
+}
 
 function playLunchCoin() {
   // Synthesized in the click gesture: no plug-in, downloaded audio, or
@@ -42,7 +77,7 @@ function playLunchCoin() {
 }
 
 export default function MenuSheet({ ctx }) {
-  const { menuSheet, setMenuSheet, sheetDragStart, sheetDragMove, sheetDragEnd, pickCat, rollLunchPick, homeRolling, rollHistory, lunchAttemptsUsed, user, setAuthOpen, FallbackImg, INTENTS, intent, setIntent, shareLink, showToast } = ctx;
+  const { menuSheet, setMenuSheet, sheetDragStart, sheetDragMove, sheetDragEnd, pickCat, rollLunchPick, homeRolling, rollHistory, lunchAttemptsUsed, user, setAuthOpen, FallbackImg, INTENTS, intent, setIntent, shareLink, showToast, bookingVisibility = false } = ctx;
   const lunchPick = rollHistory[0] || null;
   const lunchActions = useContentCardActions(lunchPick ? {
     id: lunchPick.id,
@@ -141,6 +176,7 @@ export default function MenuSheet({ ctx }) {
                 </div>}
               </>
             )}
+            {bookTableSheetOpen(menuSheet, bookingVisibility) && <BookTablePanel />}
             {menuSheet === "experiences" && (
               <>
                 {/* v6.75: the last surface still wearing the old sheet chrome

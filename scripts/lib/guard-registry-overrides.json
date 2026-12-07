@@ -1288,6 +1288,14 @@
   },
   "owner": "owner (Gabriel)"
  },
+ "scripts/test-booking-visibility.mjs": {
+  "protects": "booking_visibility_v1 stays off unless PostHog returns exactly true or a preview host passes the query, the nav and extra reserve rows stay hidden while it is off, chat handoff refuses bookstore, booked solid, and Facebook, and the Fill it in for me offer still requires the allowlist.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A flag that defaults on would put Book a table in the nav and open the concierge for every restaurant phrase. Widening the agent past the allowlist would let Fill it in for me run on restaurants Gabriel has not approved."
+  },
+  "owner": "owner (Gabriel)"
+ },
  "scripts/test-booking-agent.mjs": {
   "protects": "The supervised OpenTable agent stays dark unless all three switches are on, never types on a challenge, login, payment or code page, clicks submit once, and says Booked only when the parsed confirmation matches.",
   "blastRadius": {

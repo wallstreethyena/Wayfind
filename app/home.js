@@ -4368,6 +4368,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const tripsRef = useRef(trips);
   tripsRef.current = trips;
   const [itineraryFlags, setItineraryFlags] = useState(EMPTY_ITINERARY_FLAGS);
+  const [bookingVisibility, setBookingVisibility] = useState(false);
   const [activeTrip, setActiveTrip] = useState(null);   // open trip key, or null for the index
   const [tripNoteEdit, setTripNoteEdit] = useState(null); // place id whose note is being edited
   const [tripMoveFor, setTripMoveFor] = useState(null);   // place id being moved to another trip
@@ -7653,7 +7654,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, [locName, eventDate, query, screen]);
   useEffect(() => {
     let stop = false;
-    const read = () => { if (!stop) { try { const next = readItineraryFlags(window.posthog); setItineraryFlags((prev) => nextItineraryFlags(prev, next)); } catch (e) {} } };
+    const read = () => {
+      if (!stop) { try { const next = readItineraryFlags(window.posthog); setItineraryFlags((prev) => nextItineraryFlags(prev, next)); } catch (e) {} }
+      import("../lib/bookingVisibility.js").then((m) => {
+        if (stop) return;
+        try {
+          const next = m.readBookingVisibilityEnabled({ posthog: window.posthog, search: window.location.search, hostname: window.location.hostname });
+          setBookingVisibility((prev) => (prev === next ? prev : next));
+        } catch (e) {}
+      }).catch(() => {});
+    };
     read();
     let unsub = null;
     try { if (window.posthog && typeof window.posthog.onFeatureFlags === "function") unsub = window.posthog.onFeatureFlags(read); } catch (e) {}
@@ -10713,7 +10723,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // account sheet
     accountOpen, setAccountOpen, wfShowDiag, BUILD_ID,
     // menu sheet (6 sub-states incl. weather)
-    menuSheet, setMenuSheet, pickCat, openSurprise, libraryEvents, primaryCategory, foryouEvents, whyNow, searchRadius, setPendingRadius, setRadiusSheet, rollLunchPick, homeRolling, homeDiceFace, rollHistory, lunchAttemptsUsed, INTENTS, intent, setIntent, moonImgName, weatherAdvisory, wayfindWeatherTake, uvLabel, shareWeather,
+    menuSheet, setMenuSheet, bookingVisibility, pickCat, openSurprise, libraryEvents, primaryCategory, foryouEvents, whyNow, searchRadius, setPendingRadius, setRadiusSheet, rollLunchPick, homeRolling, homeDiceFace, rollHistory, lunchAttemptsUsed, INTENTS, intent, setIntent, moonImgName, weatherAdvisory, wayfindWeatherTake, uvLabel, shareWeather,
     // auth + password-recovery sheets
     authOpen, authMode, setAuthMode, isStandalone, signInWithProvider, authEmail, setAuthEmail, authPassword, setAuthPassword, passwordAuth, authSending, resetSending, sendPasswordReset, recoveryOpen, setRecoveryOpen, newPw, setNewPw, newPw2, setNewPw2, pwSaving, saveNewPassword, authReady,
     // detail sheet (G3)
@@ -11499,6 +11509,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   </a>
                 );
               })}
+              {bookingVisibility ? (
+                <button type="button" className="wf-dest" data-book-table="nav" style={{ minHeight: 44 }} onClick={() => { import("../lib/track.js").then((m) => { try { m.track("nav_book_table_click", { surface: "nav" }); } catch (e) {} }).catch(() => {}); setMenuSheet("book"); }}>
+                  <span>Book a table</span>
+                </button>
+              ) : null}
               <CommunityFooter key={screen} compact navigation path={screen === "suggested" ? "/" : "/" + screen} loc={locName || ""} build={BUILD_ID} userId={user?.id || null} />
             </nav>
             <button type="button" className={"wf-dest wf-dest-opener" + (navShortcuts ? " is-on" : "")}
@@ -11509,6 +11524,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             </button>
           </div>
         )}
+        {screen === "suggested" && bookingVisibility ? (
+          <div style={{ padding: "8px 12px 0" }}>
+            <button type="button" data-book-table="home" onClick={() => { import("../lib/track.js").then((m) => { try { m.track("nav_book_table_click", { surface: "home" }); } catch (e) {} }).catch(() => {}); setMenuSheet("book"); }} style={{ minHeight: 44, padding: "0 14px", borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>Book a table</button>
+          </div>
+        ) : null}
         {/* The shortcut row, as a panel (public/lab/menu.html: body.scopen
             .scpanel). This is the SAME <DiscoveryMenu> that used to sit in the
             feed under a "Shortcuts" heading — it did not get rebuilt up here,

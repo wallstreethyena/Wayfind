@@ -1,5 +1,20 @@
 "use client";
 import { useReserveEntry } from "../../lib/reserveClient.js";
+import { readBookingVisibilityEnabled } from "../../lib/bookingVisibility.js";
+import ReserveSurfaceEntry from "./ReserveSurfaceEntry.js";
+
+function recsVisibilityOn() {
+  try {
+    if (typeof window === "undefined") return false;
+    return readBookingVisibilityEnabled({
+      posthog: window.posthog,
+      search: window.location.search,
+      hostname: window.location.hostname,
+    });
+  } catch (e) {
+    return false;
+  }
+}
 // Picks the site AI returns for "one restaurant", "best brunch?", "3 bars in St Pete" (owner 2026-11-28: answer
 // exactly what was asked). Exactly the places the server chose, each with its open or hours status, a link to its
 // Wayfind page, "Book a table" for restaurants (a tap starts the booking, it never books), and one small optional
@@ -23,6 +38,7 @@ function TableAction({ pick, disabled, onBook }) {
 }
 
 export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPlan }) {
+  const bookingVisibility = recsVisibilityOn();
   const list = Array.isArray(picks) ? picks.filter((p) => p && p.id && p.name) : [];
   if (!list.length) return null;
   return (
@@ -48,6 +64,7 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
               </a>
             ) : null}
             {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : null}
+            {bookingVisibility && !(p.isFood && onBook && !p.cta) ? <ReserveSurfaceEntry place={p} surface="planner_rec" /> : null}
           </div>
           </div>
         );

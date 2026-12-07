@@ -23,6 +23,8 @@ import { MAX_COVER, rectOf, isClear, touchesAny, besideSpot, perchSpot, pickClea
 import { styleHtml } from "../../lib/styleHtml.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { maybeHandoffCompanionToPlanner, openWayfindPlanner } from "../../lib/plannerCompanionBridge.js";
+import { bookingVisibilityOn } from "../../lib/bookingVisibility.js";
+import { matchBookingReserveIntent } from "../../lib/bookingReserveIntent.js";
 
 // Table picks for "book Ulele Friday at 7 for 4": a lazy chunk, fetched only when a reservation request is typed.
 const ReservePicks = lazy(() => import("./ReservePicks.js"));
@@ -517,6 +519,15 @@ export default function BooCompanion() {
   const [msgs, setMsgs] = useState([]);
   const [cards, setCards] = useState([]);
   const [reserve, setReserve] = useState(null); // a table request: { intent, point } -> up to 3 pick chips
+  const [bookVis, setBookVis] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    let unsub = null;
+    const read = () => { if (!stop) setBookVis(bookingVisibilityOn()); };
+    read();
+    try { if (window.posthog && typeof window.posthog.onFeatureFlags === "function") unsub = window.posthog.onFeatureFlags(read); } catch { /* ignore */ }
+    return () => { stop = true; if (typeof unsub === "function") { try { unsub(); } catch { /* ignore */ } } };
+  }, []);
 
   const [pending, setPending] = useState(false);
   const [wrapped, setWrapped] = useState(false);
@@ -1743,8 +1754,17 @@ export default function BooCompanion() {
       setCards(Array.isArray(data.cards) ? data.cards.filter((c) => c && c.cta && c.cta.href).slice(0, 4) : []);
       // A table request: the brain may send reserve, or (any brain) the shared reader finds it. Only dates and a party, never a name.
       let intent = data.reserve && typeof data.reserve === "object" ? data.reserve : null;
+      let matchedBy = intent ? "server" : null;
       if (!intent && RESERVE_ASK_RX.test(message)) {
-        try { const { parseReserveIntent } = await import("../../lib/guestReserveIntent.js"); intent = parseReserveIntent(message, siteTodayStr()); } catch { intent = null; }
+        try { const { parseReserveIntent } = await import("../../lib/guestReserveIntent.js"); intent = parseReserveIntent(message, siteTodayStr()); if (intent) matchedBy = "reader"; } catch { intent = null; }
+      }
+      if (bookingVisibilityOn()) {
+        try {
+          const hit = matchBookingReserveIntent(message, siteTodayStr());
+          if (!intent && hit) { intent = hit.intent; matchedBy = hit.matchedBy; }
+          else if (intent && hit && matchedBy !== "server") matchedBy = hit.matchedBy;
+        } catch { /* the existing reader already ran */ }
+        if (intent) track("chat_reserve_handoff", { matched_by: matchedBy || "reader" });
       }
       if (intent) setReserve({ intent, point, k: Date.now(), message, place: data.reservePlace && data.reservePlace.id ? data.reservePlace : (intent.placeId ? { id: intent.placeId, name: intent.name || intent.restaurant || "" } : null) });
       if (wrap) { wrapRef.current = true; setWrapped(true); }
@@ -1838,6 +1858,16 @@ export default function BooCompanion() {
     drag.current.on = false;
     if (drag.current.dy > 80) { closeSheet(); return; }
     if (sheetRef.current) sheetRef.current.style.transform = "";
+  };
+
+  const openReserveFromChat = (matchedBy) => {
+    let point = null;
+    try {
+      const c = JSON.parse(localStorage.getItem(CENTER_KEY) || "null");
+      if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) point = { lat: c.lat, lng: c.lng };
+    } catch { /* no point: the concierge still opens */ }
+    setReserve({ intent: {}, point, k: Date.now(), message: "Reserve a table", place: null });
+    track("chat_reserve_handoff", { matched_by: matchedBy });
   };
 
   const hideBoo = () => {
@@ -1984,6 +2014,11 @@ export default function BooCompanion() {
                 </div>
               ) : null}
             </div>
+            {bookVis && !wrapped ? (
+              <div className="boo-s-chips" style={{ padding: "0 14px 8px" }}>
+                <button type="button" className="boo-s-chip" data-chat-reserve="1" style={{ minHeight: 44 }} onClick={() => openReserveFromChat("quick_action")}>Reserve a table</button>
+              </div>
+            ) : null}
             <form className="boo-s-foot" onSubmit={(e) => { e.preventDefault(); send(draft, "typed"); }}>
               <input
                 ref={inputRef}

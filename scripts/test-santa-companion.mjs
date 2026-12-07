@@ -200,7 +200,8 @@ let santaPoseCount = 0;
   ok(/ACTIVE = character;/.test(comp) && /let ACTIVE = "boo"/.test(comp), "ACTIVE follows the picked character");
   const events = [...comp.matchAll(/track\("([a-z_]+)"/g)].map((m) => m[1]);
   // boo_line_skipped_no_room is the unprompted-bubble skip (#2050). It stays a boo_* event so Santa and Boo share one stream.
-  ok(events.length >= 8 && events.every((e) => /^boo_(companion|coverage)_/.test(e) || e === "boo_line_skipped_no_room"), "event names are the existing boo_* names (" + events.length + " track calls)");
+  // chat_reserve_handoff is the booking visibility handoff. It still goes through this track(), so character and surface stay on the event.
+  ok(events.length >= 8 && events.every((e) => /^boo_(companion|coverage)_/.test(e) || e === "boo_line_skipped_no_room" || e === "chat_reserve_handoff"), "event names are the existing boo_* names plus the reserve handoff (" + events.length + " track calls)");
   // Prefetch.
   ok(/function prefetch\(k, small\) \{\s*if \(ACTIVE === "santa"\) return;/.test(comp), "Santa skips the Boo pose PNG prefetch");
   // Art + reduced motion.

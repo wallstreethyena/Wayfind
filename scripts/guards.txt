@@ -2981,3 +2981,5 @@ node scripts/test-weekend-itineraries.mjs
 node scripts/test-event-page-standards.mjs
 # Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
 node scripts/test-no-card-commission-line.mjs
+# Booking visibility (2026-12-07): booking_visibility_v1 off by default. Nav, extra reserve rows, and chat handoff stay dark until the flag is exactly true.
+node scripts/test-booking-visibility.mjs

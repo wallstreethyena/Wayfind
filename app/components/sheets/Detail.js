@@ -49,6 +49,8 @@ import { nearbyTourListAllowed, placePartnerPick } from "../../../lib/placePartn
 import { usePinQuarantine } from "../../../lib/pinQuarantine";
 import { useReserveEntry } from "../../../lib/reserveClient.js";
 import { openReserveSheet } from "../../../lib/reserveOpen.js";
+import ReserveSurfaceEntry from "../ReserveSurfaceEntry.js";
+import { useBookingVisibility } from "../useBookingVisibility.js";
 import { pairsWellWith } from "../../../lib/pairsWellWith";
 import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
 import { detailNearbyPool, detailDistanceMi, DETAIL_NEARBY_RADIUS_MI } from "../../../lib/detailNearby.js";
@@ -624,7 +626,7 @@ export function YourGamePlan({ plan, expanded, onToggleExpand, onOpenPlace, open
 // one invented for this rail. Tapping the row opens OUR detail page for that
 // place (consistent with every other nearby rail on this sheet); the pill is
 // the one monetized affordance, exactly like IconicPlaceCard's card.
-function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen, FallbackImg, ctaCity }) {
+function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen, FallbackImg, ctaCity, showReserve = false }) {
   const commerceCtx = partner ? { surface: "detail_where_next", provider: partner.provider, merchant: partner.merchant, offer_id: partner.offerId, canonical_place_id: p.id, city_id: ctaCity || null } : null;
   const impressionRef = useCommerceImpression(commerceCtx);
   const baseHref = partner ? commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "detail_where_next", contentId: p.id }) : null;
@@ -640,6 +642,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
           </div>
+          {showReserve ? <ReserveSurfaceEntry place={p} surface="detail_next" /> : null}
         </div>
       </div>
       {baseHref ? (
@@ -676,6 +679,7 @@ export default function DetailSheet({ ctx }) {
   const userDistance = usePlaceDistance(detail);
   const venueNearby = useVenueNearby(detail, [...(suggested || []), ...(places || [])], !detail?._event);
   const [lunchChallengeView, setLunchChallengeView] = useState(false);
+  const bookingVisibility = useBookingVisibility();
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
@@ -2226,6 +2230,7 @@ export default function DetailSheet({ ctx }) {
                             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
                             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
                           </div>
+                          {bookingVisibility ? <ReserveSurfaceEntry place={p} surface="detail_similar" /> : null}
                         </div>
                         <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                       </div>
@@ -2247,6 +2252,7 @@ export default function DetailSheet({ ctx }) {
                         {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
                         <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
                       </div>
+                      {bookingVisibility ? <ReserveSurfaceEntry place={p} surface="detail_compare" /> : null}
                       {reasons && reasons.length > 0 && <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 3 }}>{reasons.map((reason) => reason.replace(/^closer, .*$/, "closer to the search area")).join(" · ")}</div>}
                       {knownFor ? <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.4, marginTop: 2 }}>{knownFor.charAt(0).toUpperCase() + knownFor.slice(1)}</div> : null}
                     </div>
@@ -2276,7 +2282,7 @@ export default function DetailSheet({ ctx }) {
                 <div data-detail-next-step={nextStep.match} style={{ marginBottom: 16 }}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, marginBottom: 8 }}>{nextStep.kicker}</div>
                   {nextStep.kind === "place" ? (
-                    <WhereToGoNextRow p={nextStep.place} partner={null} reason={nextStep.reason} pairDistMi={null} openDetail={(p) => { try { logEvent(DETAIL_NEXT_STEP_OPEN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {} openDetail(p); }} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} />
+                    <WhereToGoNextRow p={nextStep.place} partner={null} reason={nextStep.reason} pairDistMi={null} openDetail={(p) => { try { logEvent(DETAIL_NEXT_STEP_OPEN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {} openDetail(p); }} liveOpen={liveOpen} FallbackImg={FallbackImg} ctaCity={ctaCity} showReserve={bookingVisibility} />
                   ) : (
                     <div style={{ border: "1px solid " + C.border, borderRadius: 14, background: "#0B0E15", overflow: "hidden" }}>
                       <a href={nextStep.href} onClick={() => { try { logEvent(DETAIL_NEXT_STEP_OPEN, detail, { match: nextStep.match, kind: nextStep.kind, target: nextStep.target }); } catch (e) {} }} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 13px", textDecoration: "none" }}>
