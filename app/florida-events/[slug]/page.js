@@ -415,6 +415,14 @@ export default async function CuratedEventPage({ params }) {
       soldOut: true,
     };
   }
+  const publicCost = sellerDate?.text || e.christmas_price_line || eventCostSummary(e);
+  const visitAction = ticket ? null : soldOut
+    ? { href: "#event-availability", label: "See availability and nearby options", note: availability?.note }
+    : e.is_free === true && dirs
+      ? { href: dirs, label: "Get directions ↗", note: publicCost }
+      : site
+        ? { href: site, label: e.is_free === true ? "See official event details ↗" : "Check official details ↗", note: publicCost }
+        : null;
   const crownTracked = CROWN_EVENT_SLUGS.has(params.slug);
   // "Remind me" (owner, 2026-10-14): only for an event with a real date. An
   // undated season, a watchlist twin and a past event get no button.
@@ -537,7 +545,7 @@ export default async function CuratedEventPage({ params }) {
         facts={[
           { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
-          { label: "Cost", value: sellerDate?.text || e.christmas_price_line || eventCostSummary(e) },
+          { label: "Cost", value: publicCost },
           { label: "Who it is for", value: e.audience_label || null },
           { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
           { label: "Time needed", value: e.duration_recommendation },
@@ -553,13 +561,7 @@ export default async function CuratedEventPage({ params }) {
           {overview.summary ? <p style={S.p} data-editorial-summary="">{overview.summary}</p> : null}
           {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
         </>}
-        quickAction={<>
-      {/* SEO audit 2026-11-27 (conversion): the ticket block sits right under
-          the facts, above the story, so it is on the first phone screen. It
-          used to come after the notes, hook, summary and "why it's worth
-          going", three or four paragraphs below the date. Moved, not copied:
-          still one ticket button and one decision line on the page. */}
-      {ticket ? (
+        quickAction={ticket ? (
         <div style={S.ticketWrap}>
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
           <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
@@ -576,8 +578,15 @@ export default async function CuratedEventPage({ params }) {
             {" · "}{resaleTicket.via}
           </p> : null}
         </div>
-      ) : null}
-        </>}
+        ) : visitAction ? (
+          <div style={S.ticketWrap}>
+            {visitAction.note ? <p style={S.decision} data-event-visit-status="">{visitAction.note}</p> : null}
+            <a style={{ ...S.tix }} href={visitAction.href}
+              {...(visitAction.href.startsWith("#") ? {} : { target: "_blank", rel: "nofollow noopener" })}>
+              {visitAction.label}
+            </a>
+          </div>
+        ) : null}
         actions={<>
       {Array.isArray(nearbyChristmasTours) && nearbyChristmasTours.length ? (
         <div style={S.box} data-nearby-holiday-tours="">
@@ -604,7 +613,7 @@ export default async function CuratedEventPage({ params }) {
         </div>
       ) : null}
       {availability ? (
-        <div style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
+        <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
           <p style={S.availabilityNote}>{availability.note}</p>
           {availability.alternatives.length ? (
             <ul style={S.availabilityList}>
