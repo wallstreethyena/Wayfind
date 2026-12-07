@@ -105,6 +105,31 @@ for (const [label, props] of CASES) {
     ok(line({ status: null, buzzEmpty: false }) === "" && !line({ status: "AI picks need current local weather.", buzzEmpty: false }).includes("/buzzing"),
       "no notice without a reason, and no field guides link unless the Grok shelf is empty");
   }
+  // A settled empty Buzz response comes after hydration. Inject just that
+  // state into the render fixture so this exercises the full empty panel.
+  {
+    const file = path.join(REPO, "app/components/TrendingRails.js");
+    const source = readFileSync(file, "utf8");
+    const withSettledBuzz = source.replace(
+      "const [buzz, setBuzz] = useState(null);",
+      'const [buzz, setBuzz] = useState({ town: buzzTown, items: [], reason: "too_few" });',
+    );
+    if (withSettledBuzz === source) throw new Error("Missing Trending Buzz state for empty panel fixture");
+    const EmptyTrending = (await loadComponent(file, REPO, {
+      sourceOverrides: new Map([[file, withSettledBuzz]]),
+    })).default;
+    const panel = (failed) => renderToStaticMarkup(createElement(EmptyTrending, {
+      places: [], eventsSlot: () => ({ failed }),
+    }));
+    const noPicks = panel(false);
+    const unavailable = panel(true);
+    ok([noPicks, unavailable].every((html) => (
+      (html.match(/role="status"/g) || []).length === 1
+      && (html.match(/href="\/buzzing"/g) || []).length === 1
+    )) && noPicks.includes("Nothing verified is trending near you yet.")
+      && unavailable.includes("Trending is temporarily unavailable."),
+    "settled empty Trending shows one notice and one guide link in both empty and failure states");
+  }
   const empty = render();
   ok((empty.match(/data-trending-ai-status=/g) || []).length === 1 && empty.includes("No verified AI picks near Parrish right now."),
     "a confirmed empty AI result names the current city exactly once");
