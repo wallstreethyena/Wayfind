@@ -1,7 +1,7 @@
 .page {
-  --nye-night: #070b22;
-  --nye-surface: #0f1740;
-  --nye-deep: #0a1030;
+  --nye-night: #090909;
+  --nye-surface: #131313;
+  --nye-deep: #0d0d0d;
   --nye-cream: #fff6e8;
   --nye-muted: #cecce3;
   --nye-gold: #f0ca83;
@@ -20,8 +20,8 @@
   /* Midnight navy sky from the owner's reference (2026-12-02); gold
      fireworks are drawn on top by NewYearsFireworks. */
   background:
-    radial-gradient(ellipse at 50% 0%, #283a8052, transparent 34rem),
-    linear-gradient(180deg, #0a1030, var(--nye-night) 40rem, #04061a);
+    radial-gradient(ellipse at 50% 0%, #31313152, transparent 34rem),
+    linear-gradient(180deg, #0d0d0d, var(--nye-night) 40rem, #000000);
   color: var(--nye-cream);
 }
 
@@ -58,13 +58,13 @@
 
 .page :is(:global(.xm-chip), :global(.xm-temporal:not([data-urgency])), :global(.xm-photo-context)) {
   border-color: var(--nye-line);
-  background: #0a1030e6;
+  background: #0d0d0de6;
   color: #fbe2ad;
 }
 
 .page :global(.xm-actions) > button {
   border-color: var(--nye-line);
-  background: #0a1030d9;
+  background: #0d0d0dd9;
 }
 
 .page :global(.xm-actions) > button[aria-pressed="true"] {
