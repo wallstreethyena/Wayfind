@@ -143,6 +143,7 @@ export async function POST(req) {
   let turn = 1;
   let mode = "";
   let area = null;
+  let bookingVisibility = false;
   try {
     const body = await req.json();
     message = String(body && body.message || "").trim().slice(0, SANTA_MAX_INPUT_CHARS);
@@ -150,6 +151,7 @@ export async function POST(req) {
     turn = sanitizeBoTurn(body && body.turn);
     mode = body?.mode;
     area = body?.area;
+    bookingVisibility = body?.bookingVisibility === true;
   } catch { message = ""; }
   if (mode === "ticket-picks" && message) return answer(await santaTicketPicks(message, area));
   if (mode === "gag" && !message) return gagResponse(page, req);
@@ -178,7 +180,7 @@ export async function POST(req) {
   // Small talk (hi, who are you, lol, a joke): local in character answer, zero
   // cards, no pitch, no model call, no rate bucket.
   // A table request: no model call, no ledger grant. The client asks /api/reserve/find with these fields.
-  const intent = santaReserveIntent(message, model.today);
+  const intent = santaReserveIntent(message, model.today, bookingVisibility ? { bookingVisibility: true } : undefined);
   if (intent) return answer({ ...santaReserveAnswer(intent), source: "reserve" });
 
   const chat = santaSmallTalk(message, message.length + turn);

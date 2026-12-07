@@ -1,5 +1,6 @@
 "use client";
 import { useReserveEntry } from "../../lib/reserveClient.js";
+import ReserveSurfaceEntry from "./ReserveSurfaceEntry.js";
 // Picks the site AI returns for "one restaurant", "best brunch?", "3 bars in St Pete" (owner 2026-11-28: answer
 // exactly what was asked). Exactly the places the server chose, each with its open or hours status, a link to its
 // Wayfind page, "Book a table" for restaurants (a tap starts the booking, it never books), and one small optional
@@ -47,7 +48,7 @@ export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPla
                 {p.cta.label}
               </a>
             ) : null}
-            {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : null}
+            {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
           </div>
           </div>
         );

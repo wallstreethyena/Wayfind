@@ -1296,6 +1296,14 @@
   },
   "owner": "owner (Gabriel)"
  },
+ "scripts/test-booking-visibility.mjs": {
+  "protects": "booking_visibility_v1 stays off unless PostHog or a preview query turns it on, the wider table reader and nav entry stay dark while it is off, and the Fill it in for me offer still requires the restaurant allowlist.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A flag that defaults on would put Book a table in the nav for every guest before the supervised agent is ready, and an offer that skipped the allowlist could start a booking run for a restaurant that was never approved."
+  },
+  "owner": "owner (Gabriel)"
+ },
  "scripts/test-booking-agent-browser.mjs": {
   "protects": "The Playwright pass serves synthetic pages from a local server and fulfills every non-local document itself, so the suite never contacts OpenTable, Resy or Tock.",
   "blastRadius": {

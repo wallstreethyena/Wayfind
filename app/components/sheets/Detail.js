@@ -48,6 +48,7 @@ import { useCommerceImpression } from "../useCommerceImpression";
 import { nearbyTourListAllowed, placePartnerPick } from "../../../lib/placePartnerPicks";
 import { usePinQuarantine } from "../../../lib/pinQuarantine";
 import { useReserveEntry } from "../../../lib/reserveClient.js";
+import ReserveSurfaceEntry from "../ReserveSurfaceEntry.js";
 import { openReserveSheet } from "../../../lib/reserveOpen.js";
 import { pairsWellWith } from "../../../lib/pairsWellWith";
 import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
@@ -640,6 +641,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
           </div>
+          <ReserveSurfaceEntry place={p} surface="detail_where_next" />
         </div>
       </div>
       {baseHref ? (
@@ -2226,6 +2228,7 @@ export default function DetailSheet({ ctx }) {
                             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
                             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
                           </div>
+                          <ReserveSurfaceEntry place={p} surface="detail_similar" />
                         </div>
                         <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                       </div>
@@ -2249,6 +2252,7 @@ export default function DetailSheet({ ctx }) {
                       </div>
                       {reasons && reasons.length > 0 && <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 3 }}>{reasons.map((reason) => reason.replace(/^closer, .*$/, "closer to the search area")).join(" · ")}</div>}
                       {knownFor ? <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.4, marginTop: 2 }}>{knownFor.charAt(0).toUpperCase() + knownFor.slice(1)}</div> : null}
+                      <ReserveSurfaceEntry place={p} surface="detail_compare" />
                     </div>
                     <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                   </div>
