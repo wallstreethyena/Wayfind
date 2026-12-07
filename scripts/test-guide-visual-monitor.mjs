@@ -4,7 +4,9 @@
 // photo as "backlog" never pages, which is the exact silence it exists to end.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseGuidePicks, parseDedicatedGuide, parseBlogItems, classify, picksExpectPhoto, makeGuideContextFor, pageReservedMedia } from "../lib/guideVisualMonitor.js";
+import { parseGuidePicks, parseDedicatedGuide, parseBlogItems, classify, picksExpectPhoto, makeGuideContextFor, pageReservedMedia, monitorGuideRows, guideVisualPulse } from "../lib/guideVisualMonitor.js";
+import { guidePickAwaitingPhoto } from "../lib/guidePhotoGate.js";
+import { FLORIDA_PULSE_2026_11_23_GUIDES } from "../lib/guidesFloridaPulse20261123.js";
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -85,5 +87,58 @@ ok(!parseGuidePicks(neutralHtml.replace('data-photo-fallback="unavailable"', '')
 const src = readFileSync(new URL("./guide-visual-monitor.mjs", import.meta.url), "utf8");
 ok(!/\/api\/photo/.test(src.replace(/^\s*\/\/.*$|^\s*\*.*$/gm, "")), "monitor code never requests /api/photo");
 ok(/succeeded:\s*bad \? 0/.test(src), "an engineering failure zeroes succeeded so job-watch escalates");
+
+// 2026-12-06: the live page ships only the photographed pick as section
+// pick-1. The hidden pub crawl has no approved photo, so the page leaves it
+// off (owner 2026-11-23). Pairing section pick-1 with data index 0 called
+// the downtown photograph an unapproved photo on a neutral pick, and then
+// said that same photograph was missing from pick-2.
+{
+  const slug = "sarasota-this-week-nov-23-2026";
+  const guide = FLORIDA_PULSE_2026_11_23_GUIDES[slug];
+  const siesta = guide.picks[0];
+  const downtown = guide.picks[1];
+  ok(guidePickAwaitingPhoto(slug, siesta, guide) === true, "the pub crawl has no approved photo, so the page leaves it off");
+  ok(guidePickAwaitingPhoto(slug, downtown, guide) === false, "downtown has its reviewed photograph, so the page ships it");
+  const html = '<section id="pick-1" class="wf-guide-pick"><h2>Downtown Sarasota Black Friday and Shop Small Saturday</h2><figure><img src="/guides/picks/sarasota-this-week-nov-23-2026/downtown-sarasota-historic-district-shops.jpg" alt=""><figcaption>Photo: Ebyabe · CC BY-SA 3.0</figcaption></figure><a href="/maps">Directions</a></section>';
+  const rows = monitorGuideRows({
+    slug,
+    guide,
+    html,
+    awaitingPhoto: guidePickAwaitingPhoto,
+    classifyOne: (_s, pick) => ({ cls: pick.name === downtown.name ? "curated" : "held" }),
+  });
+  const hidden = rows.find((r) => r.name === siesta.name);
+  const shown = rows.find((r) => r.name === downtown.name);
+  ok(hidden && hidden.withheld && classify({ ...hidden, imgOk: true })[0] === "C", "a pick the page withholds is sourcing backlog, not an engineering failure");
+  ok(shown && shown.imgs.length === 1 && shown.expectNeutral === false && classify({ ...shown, imgOk: true })[0] === "A", "the shipped downtown pick is its own approved photo, not a neutral tile with a stray button");
+  ok(classify({ imgs: shown.imgs, expectNeutral: true, credited: true, imgOk: true })[0] === "B", "the old pairing (hidden pick's neutral rule plus the next pick's photo) is exactly the false alarm");
+  const shifted = monitorGuideRows({
+    slug,
+    guide: { neutralPickFallback: false, picks: [{ name: "Has a photo" }, { name: "Also has a photo" }] },
+    html,
+    awaitingPhoto: () => false,
+    classifyOne: () => ({ cls: "curated" }),
+  });
+  ok(classify({ ...shifted[1], imgOk: true })[0] === "B", "a shipped pick with no section of its own is still an engineering failure");
+}
+
+{
+  const alarming = guideVisualPulse({
+    rows: Array.from({ length: 2107 }),
+    tally: { A: 1675, "A-context": 0, "A-live": 0, B: 1, C: 420 },
+    failures: ["guide/example :: Somewhere :: image does not load"],
+    loadErrors: [],
+  });
+  ok(alarming.succeeded === 0 && alarming.failed === 1, "a real photo failure still zeroes succeeded so job-watch pages");
+  ok(/^1 of 2107 recommendations failed to show a photo \(1675 rendered/.test(alarming.note), "the note says how many failed and how many rendered: " + alarming.note);
+  const quiet = guideVisualPulse({
+    rows: Array.from({ length: 10 }),
+    tally: { A: 8, "A-context": 0, "A-live": 0, B: 0, C: 2 },
+    failures: [],
+    loadErrors: [],
+  });
+  ok(quiet.succeeded === 8 && quiet.failed === 0 && quiet.note.startsWith("visual:"), "a run with no engineering failure reports the renders and does not page");
+}
 
 console.log(`test-guide-visual-monitor: OK — ${n} assertions`);

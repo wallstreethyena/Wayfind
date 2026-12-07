@@ -93,6 +93,8 @@ jobs:
     name: production data integrity
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      reason: ${{ steps.integrity.outputs.reason }}
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "/*\n!/public/\n", sparse-checkout-cone-mode: false }
@@ -110,6 +112,7 @@ jobs:
             exit 1
           fi
       - name: Inventory integrity
+        id: integrity
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -209,6 +212,7 @@ jobs:
           INVENTORY: ${{ needs.inventory.result }}
           METROS: ${{ needs.promote-metros.result }}
           CONTRACT: ${{ needs.deploy-contract.result }}
+          INV_REASON: ${{ needs.inventory.outputs.reason }}
         run: |
           FAILED=""
           for pair in "incident-delivery:$DELIVERY" "routes:$ROUTES" "inventory:$INVENTORY" "promote-metros:$METROS" "deploy-contract:$CONTRACT"; do
@@ -218,5 +222,11 @@ jobs:
           if [ -z "$FAILED" ]; then
             node scripts/record-workflow-pulse.mjs --job=canary --outcome=success
           else
-            node scripts/record-workflow-pulse.mjs --job=canary --outcome=failure --note="jobs not green:$FAILED"
+            # Lead with the inventory sentence when we have one. "inventory=failure"
+            # alone does not say that eight event pairs are still duplicated.
+            if [ -n "$INV_REASON" ]; then
+              node scripts/record-workflow-pulse.mjs --job=canary --outcome=failure --note="$INV_REASON. Jobs not green:$FAILED"
+            else
+              node scripts/record-workflow-pulse.mjs --job=canary --outcome=failure --note="jobs not green:$FAILED"
+            fi
           fi

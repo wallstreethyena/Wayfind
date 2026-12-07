@@ -97,6 +97,14 @@ ok(classifyHealth([]).incidents.length === 0 && classifyHealth(null).incidents.l
   ok(/atlas-build/.test(line) && /4 consecutive/.test(line), "the line names the job and the streak");
   ok(/0\/100/.test(line), "the line carries the succeeded/attempted ratio");
   ok(/last reason: 0 published of 25/.test(line), "the line carries the dominant failure reason");
+  const partial = incidentLine({
+    job: "guide-visual-monitor",
+    attempted: 2107,
+    succeeded: 0,
+    consecutive_zero: 6,
+    last_note: "12 of 2107 recommendations failed to show a photo (1675 rendered, 420 still need a photo). First: image does not load",
+  });
+  ok(/12 of 2107 failed/.test(partial) && !/0\/2107 succeeded/.test(partial), "a partial visual failure is not reported as every recommendation failing");
 }
 
 // ── it is GENERIC, not atlas-specific ─────────────────────────────────────

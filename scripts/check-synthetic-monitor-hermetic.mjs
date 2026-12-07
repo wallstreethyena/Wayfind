@@ -44,7 +44,7 @@ import path from "node:path";
 import os from "node:os";
 import assert from "node:assert/strict";
 
-import { SCENARIOS, REQUIRED_FLOWS, HOMEPAGE_CARD_BUDGET_MS, classifyCardMedia, CARD_MEDIA_TERMINAL, CARD_MEDIA_WAIT_MS, cardWindowIsStable, CARD_WINDOW_QUIET_MS, SIGNUP_OFFER_SETTLE_MS, waitForBookCtaHrefs, BOOK_CTA_WAIT_MS, BOOK_CTA_FALLBACK_WAIT_MS, BOOK_CTA_POLL_MS, isGoogleNavigationLink } from "./lib/synthetic/scenarios.mjs";
+import { SCENARIOS, REQUIRED_FLOWS, HOMEPAGE_CARD_BUDGET_MS, classifyCardMedia, CARD_MEDIA_TERMINAL, CARD_MEDIA_WAIT_MS, CARD_CONTROL_WAIT_MS, CARD_CONTROL_KEYS, visibleControlCount, cardWindowIsStable, CARD_WINDOW_QUIET_MS, SIGNUP_OFFER_SETTLE_MS, waitForBookCtaHrefs, BOOK_CTA_WAIT_MS, BOOK_CTA_FALLBACK_WAIT_MS, BOOK_CTA_POLL_MS, isGoogleNavigationLink } from "./lib/synthetic/scenarios.mjs";
 // The product decision itself. Imported so the approved poster list can be
 // checked against it rather than against a copy that drifts (see §0).
 import { RAILS } from "../lib/rails.js";
@@ -412,6 +412,15 @@ for (const s of SCENARIOS) {
     const pcc = monitorSrc.slice(monitorSrc.indexOf('id: "place-card-controls"'), monitorSrc.indexOf('id: "today"'));
     ok(/scrollIntoViewIfNeeded\(\)/.test(pcc) && /classifyCardMedia\(/.test(pcc) && /CARD_MEDIA_TERMINAL\.has\(mediaState\)/.test(pcc) && !/hasMedia/.test(pcc),
       "place-card-controls scenario scrolls the card in, polls classifyCardMedia, and asserts a terminal state (no immediate DOM read)");
+    const mobile = monitorSrc.slice(monitorSrc.indexOf('id: "mobile-390"'));
+    const zeroBoxes = Object.fromEntries(CARD_CONTROL_KEYS.map((k) => [k, { width: 0, height: 0 }]));
+    const laidOut = Object.fromEntries(CARD_CONTROL_KEYS.map((k) => [k, { width: 42, height: 34 }]));
+    ok(visibleControlCount(zeroBoxes) === 0, "mobile-390 MUTATION RED: four buttons with a 0x0 box (content-visibility skip) are not visible");
+    ok(visibleControlCount(laidOut) === 4 && visibleControlCount({ save: { width: 42, height: 34 } }) === 1,
+      "mobile-390 positive control: a laid-out button counts, and all four count as 4");
+    ok(CARD_CONTROL_WAIT_MS > 0 && CARD_CONTROL_WAIT_MS <= 10000, "mobile-390: the control wait is bounded (<=10s)");
+    ok(/scrollIntoViewIfNeeded\(\)/.test(mobile) && /waitForFunction\(/.test(mobile) && /visibleControlCount\(/.test(mobile),
+      "mobile-390 scrolls the first card into view and waits for the four button boxes before counting them");
     ok(/rail:\s*card\.closest\("\[data-rail\]"\)/.test(monitorSrc),
       "menu-poster scenario hands partitionRailCards each card's own [data-rail] so the slot is judged per rail");
     const rc = readFileSync(path.resolve("./app/components/RailCard.js"), "utf8");

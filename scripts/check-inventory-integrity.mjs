@@ -40,6 +40,7 @@ import { bucketMetro, PROMOTE_METROS } from "../lib/promoteIndex.js";
 import { findAreaTwins } from "../lib/areaTwins.js";
 import { metroPhotoCoverage, overallCoverage, lowestCoverage, servablePlaceIds, zeroPhotoMetros } from "../lib/metroPhotoCoverage.js";
 import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // Documented allowances. These are CEILINGS on known, triaged debt — not targets.
@@ -52,7 +53,8 @@ const MAX_NON_DESTINATION = 0;      // paid down 2026-09-06 (v8.99): medical pri
 const NON_DESTINATION = /(dentist|doctor|lawyer|insurance|bank|atm|storage|car_repair|auto_parts|car_dealer|real_estate|hospital|pharmacy|gas_station|laundry|hair_|nail_|barber|funeral|veterinar|plumber|electrician|roofing|accounting|moving_company|chiropractor|medical_clinic|dry_clean|locksmith|pest_control)/;
 
 let bad = 0, checks = 0;
-const ok = (c, m) => { checks++; if (!c) { bad++; console.error("check-inventory-integrity: FAIL — " + m); } };
+const reasons = [];
+const ok = (c, m) => { checks++; if (!c) { bad++; reasons.push(m); console.error("check-inventory-integrity: FAIL — " + m); } };
 
 const rows = [];
 for (let from = 0; ; from += 1000) {
@@ -278,9 +280,31 @@ if (seedOnly.length) console.log(`check-inventory-integrity: NOTE — ${seedOnly
 // the usual source, so the live check rides this 30 minute canary step.
 // Child process: its own module graph and exit code, same credentials.
 {
-  const twin = spawnSync(process.execPath, [fileURLToPath(new URL("./check-christmas-twins-live.mjs", import.meta.url))], { stdio: "inherit", env: process.env, timeout: 170000 });
-  if (twin.status !== 0) { console.error(`check-inventory-integrity: FAIL — check-christmas-twins-live exited ${twin.status ?? twin.signal}`); bad++; }
+  const twin = spawnSync(process.execPath, [fileURLToPath(new URL("./check-christmas-twins-live.mjs", import.meta.url))], { encoding: "utf8", env: process.env, timeout: 170000 });
+  if (twin.stdout) process.stdout.write(twin.stdout);
+  if (twin.stderr) process.stderr.write(twin.stderr);
+  if (twin.status !== 0) {
+    const blob = `${twin.stdout || ""}\n${twin.stderr || ""}`;
+    const noteLine = blob.split("\n").map((s) => s.trim()).find((s) => s.startsWith("TWIN_NOTE:"));
+    const why = noteLine
+      ? noteLine.slice("TWIN_NOTE:".length).trim()
+      : `christmas twin check exited ${twin.status ?? twin.signal}`;
+    reasons.push(why);
+    console.error(`check-inventory-integrity: FAIL — ${why}`);
+    bad++;
+  }
 }
 
-if (bad) { console.error(`check-inventory-integrity: ${bad} failure(s)`); process.exit(1); }
+if (bad) {
+  // The heartbeat job only sees this step's output. Write one plain sentence
+  // so the pulse says which check failed, not only "inventory=failure".
+  const reason = reasons.join(" | ").replace(/[\r\n%]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+  if (process.env.GITHUB_OUTPUT && reason) {
+    try { appendFileSync(process.env.GITHUB_OUTPUT, `reason=${reason}\n`); }
+    catch (e) { console.error("check-inventory-integrity: could not write the workflow reason: " + (e && e.message)); }
+  }
+  console.error(`check-inventory-integrity: ${bad} failure(s)`);
+  if (reason) console.error(`CANARY_REASON: ${reason}`);
+  process.exit(1);
+}
 console.log(`check-inventory-integrity: OK — ${checks} assertions over ${rows.length} live rows, ${new Set(rows.map((r) => r.metro)).size} metros, and every founder-pinned Viator product verified present + not-proven-dead in wf_experiences (unknown counted as unknown, never as dead)`);
