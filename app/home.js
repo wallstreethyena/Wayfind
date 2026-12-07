@@ -3,7 +3,7 @@ import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
-import { defaultLocationStorage, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
+import { defaultLocationStorage, fixTakenAt, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
@@ -7758,7 +7758,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try { setLocApprox(false); } catch (e) {}
           const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setDeviceLoc(c);
-          deviceLocAtRef.current = pos.remembered && Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now();
+          deviceLocAtRef.current = fixTakenAt(pos);
           if (manualRef.current) return;
           // STABILITY (owner 2026-08-07: "every refresh I get something different,
           // it switches back and forth"). Desktop geolocation is IP/Wi-Fi based and

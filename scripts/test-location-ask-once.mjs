@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   LOCATION_DENIED_MS, LOCATION_LIVE_REUSE_MS, LOCATION_MEMORY_KEY, LOCATION_REMEMBER_MS,
-  planAutoLocation, readLocationMemory, rememberLocationDenied, rememberLocationFix,
+  fixTakenAt, planAutoLocation, readLocationMemory, rememberLocationDenied, rememberLocationFix,
   requestLocationOnce, resetLocationPageGrantForTests,
 } from "../lib/locationAskOnce.js";
 import { createDeviceLocationStore } from "../lib/deviceLocationStore.js";
@@ -201,6 +201,8 @@ const HOME = { latitude: 27.587, longitude: -82.425 };
     "the home page's own landing request is requestLocationOnce");
   ok(!/startLandingLocation\([^)]*\(\) => navigator\.geolocation\.getCurrentPosition/.test(home),
     "the home page landing never calls the phone directly again");
+  ok(/deviceLocAtRef\.current = fixTakenAt\(pos\);/.test(home) && fixTakenAt({ remembered: true, timestamp: T0 }, T0 + 5) === T0 && fixTakenAt({ timestamp: T0 }, T0 + 5) === T0 + 5,
+    "a reused fix keeps the time it was really taken, so Current location still reads the phone fresh");
   ok(/import \{[^}]*\brequestLocationOnce\b[^}]*\} from "\.\.\/lib\/locationAskOnce\.js"/.test(home), "home imports the helper");
 }
 
