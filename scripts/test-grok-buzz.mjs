@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, buzzPrompt, buzzCandidates, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
 import { GET as runScheduledBuzz } from "../app/api/cron/grok-buzz/route.js";
-import { eventRowToBuzz, placeRowToBuzz, runBuzzRound } from "../lib/grokBuzzServer.js";
+import { eventRowToBuzz, placeRowToBuzz, runBuzzRound, BUZZ_KEEP_CAP } from "../lib/grokBuzzServer.js";
 import { catalogRowsForCity } from "../lib/grokResearch.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
@@ -538,6 +538,42 @@ ok(await parkMatches(crowdedInventory) === 1, "the exact Sarasota venue past 50 
 ok(await parkMatches([...crowdedInventory, { ...park, place_id: "duplicate", name: "The Bay-Park", signals: {} }]) === 0,
   "two same-town matches stay ambiguous even when only one can supply a photo");
 
+// A fetch larger than the keep cap must finish. Eligibility still drops a
+// wrong town and a card with no photo. Only the first BUZZ_KEEP_CAP
+// survivors are cached, in the model's order.
+const keepIds = Array.from({ length: BUZZ_KEEP_CAP + 2 }, (_, i) => "ChIJbuzzkeep" + String(i).padStart(4, "0"));
+const keepPlaces = keepIds.map((id, i) => place(id, "Clearwater", { name: "Keep Place " + i }));
+const noPhotoKeep = { ...place("ChIJbuzzkeepnophoto", "Clearwater", { name: "No Photo Place" }), photo: "" };
+const wrongTownKeep = place("ChIJbuzzkeepwrong", "Clearwater", { name: "Wrong Town Place" });
+const fetchedOverCap = BUZZ_KEEP_CAP + 8;
+const overCapSaved = [];
+const overCap = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-30",
+  search: async () => searchReply({
+    matches: [
+      { placeId: keepIds[0], town: "Clearwater", kind: "place", note: "Busy", posts: [post] },
+      { placeId: wrongTownKeep.placeId, town: "Tampa", kind: "place", note: "Nope", posts: [post] },
+      { placeId: noPhotoKeep.placeId, town: "Clearwater", kind: "place", note: "Nope", posts: [post] },
+      ...keepIds.slice(1).map((id) => ({ placeId: id, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+    ],
+  }, { citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: fetchedOverCap } } }),
+  loadPlaces: async () => [...keepPlaces, noPhotoKeep, wrongTownKeep],
+  loadEvents: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  saveCache: async (payload) => { overCapSaved.push(payload); },
+});
+ok(overCap.ok && overCap.visible && overCapSaved.length === 1 && overCapSaved[0].items.length === BUZZ_KEEP_CAP
+  && overCapSaved[0].items[0].placeId === keepIds[0]
+  && overCapSaved[0].items[BUZZ_KEEP_CAP - 1].placeId === keepIds[BUZZ_KEEP_CAP - 1]
+  && !overCapSaved[0].items.some((item) => item.placeId === keepIds[BUZZ_KEEP_CAP] || item.placeId === keepIds[BUZZ_KEEP_CAP + 1]),
+  "more fetched posts than the cap still caches the first filtered items and drops the rest");
+ok(!overCapSaved[0].items.some((item) => item.placeId === wrongTownKeep.placeId || item.placeId === noPhotoKeep.placeId),
+  "an over-cap round still drops a wrong town and a place with no photo");
+ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true`
+  && !overCap.pulseNote.includes("too_many_posts"),
+  "an over-cap round records the real fetch count and the filtered totals");
+
 // Failed x_search refunds both the request grant and the 25-cent reserve.
 const searchRefunds = [];
 globalThis.fetch = async (url, init = {}) => {
@@ -597,9 +633,13 @@ delete process.env.XAI_API_KEY;
 const noCredentials = await runScheduledBuzz(cronRequest());
 ok(!noCredentials.ok && !searches.length && !spendOperations.length, "missing credentials prevent a reservation or provider call");
 process.env.XAI_API_KEY = searchKey;
+fetchedPosts = BUZZ_KEEP_CAP + 6;
 const over = await runScheduledBuzz(cronRequest());
-ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 1
-  && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
+const overBody = await over.json();
+ok(over.ok && overBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1 && pulses.at(-1)?.failed === 0
+  && pulses.at(-1)?.note === `fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false`
+  && !overBody.pulseNote,
+  "a scheduled fetch above the cap completes and leaves a counts-only pulse");
 fetchedPosts = 12;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();
