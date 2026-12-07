@@ -2766,6 +2766,8 @@ node scripts/test-reserve-concierge.mjs
 node scripts/test-booking-page-finder.mjs
 # 2026-11-30: booking agent spends on OpenAI (openai_booking_agent). Claude only when OpenAI is off or capped and Claude has budget. Intent routes tickets, table, directions. Go routes stay model-free.
 node scripts/test-booking-agent-openai.mjs
+# 2026-12-07: BOOKING_AGENT_MODEL_UPGRADE is server-only and off unless exactly 1. Off keeps gpt-4o-mini. On uses gpt-6-luna and falls back to gpt-4o-mini on cap, 429, 5xx, timeout, parse or validation failure. Ledger price of the new model stays inside the 2000 request cap.
+node scripts/test-booking-agent-model-upgrade.mjs
 # 2026-11-17: phone request prototype. Fake Twilio and fake voice only. Flag off, allowlist, hours, one call per Confirm, signature, payment, disclosure. No live call.
 node scripts/test-reserve-phone.mjs
 # 2026-11-12: Reserve v2, guest app (real render: wayfind confirm card, OpenTable handoff card never shows times or says booked, none state, profile reuse, name question collected outside the chat, similar picks, history, profile editor consent/save/delete, Santa reserve chips, no dashes, 44px targets).

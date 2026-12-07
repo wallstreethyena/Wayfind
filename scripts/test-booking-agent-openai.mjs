@@ -10,6 +10,7 @@ import { createReserveHandlers } from "../lib/reserveApi.js";
 import { classifyBookingIntent, parseBookingIntent, bookingIntentEnabled, BOOKING_INTENT_SKU, BOOKING_INTENT_CAP } from "../lib/bookingIntent.js";
 import {
   bookingAgentCap, BOOKING_AGENT_SKU, BOOKING_AGENT_DEFAULT_CAP, selectBookingProvider, sendBookingOpenAi, claudeHasBudget,
+  bookingAgentUpgradeEnabled, bookingAgentModel,
 } from "../lib/bookingAgentModel.js";
 import { acceptTicketOffer, bookingRouteAnswer, carriedBookingIntent } from "../lib/bookingRoute.js";
 import { OPENAI_DEFAULT_MODEL } from "../lib/paidOpenAi.js";
@@ -33,6 +34,7 @@ const baseEnv = {
 };
 
 ok(bookingAgentCap({}) === BOOKING_AGENT_DEFAULT_CAP && bookingAgentCap({ OPENAI_BOOKING_AGENT_MONTHLY_CAP: "25" }) === 25, "the booking agent cap defaults to 2000 and accepts a positive override");
+ok(bookingAgentUpgradeEnabled({}) === false && bookingAgentUpgradeEnabled(baseEnv) === false && bookingAgentModel({}) === OPENAI_DEFAULT_MODEL, "the model upgrade flag is off unless set, and the model stays gpt-4o-mini");
 ok(bookingAgentCap({ OPENAI_BOOKING_AGENT_MONTHLY_CAP: "0" }) === 2000 && bookingAgentCap({ OPENAI_BOOKING_AGENT_MONTHLY_CAP: "nope" }) === 2000, "a zero or junk cap override falls back to 2000");
 ok(bookingIntentEnabled({}) === false && bookingIntentEnabled({ WAYFIND_BOOKING_INTENT: "on" }) === true && bookingIntentEnabled({ WAYFIND_BOOKING_INTENT: "yes" }) === false, "booking intent is on only when the flag is exactly on");
 ok(parseBookingIntent('{"intent":"table"}') === "table" && parseBookingIntent('{"intent":"buy now"}') === null, "only tickets, table, directions and none are accepted");

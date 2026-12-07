@@ -39,7 +39,7 @@ scripts/check-bare-path-redirects.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	7	0	
 scripts/check-blog-redirect.mjs	0	CALL	blocks-ci-and-deploy	1	-	4	0	0	e0b9d1e11419b22da5424ebc8d4e46d53478c700b9a6353b6d150bac28d3d9ff
 scripts/check-boo-companion.mjs	0	CALL	blocks-ci-and-deploy	1	-	287	0	0	e33472ac5ededb50f70a0d948ee0746bbfb7052002bb592b0da779fd18797f5a
 scripts/check-book-cta-needs-a-seller.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	26	0	0	e4e3109563307cbff87fb4ae2a2e662a993c26776ed8828b4e0662fd938048c3
-scripts/check-booking-agent.mjs	1	RENDER	blocks-ci-and-deploy	1	owner (Gabriel)	16	0	0	76f7341bad1eff500728b9d75886c5d3a25bdf4b7aaca67d46448aa2db0423fc
+scripts/check-booking-agent.mjs	1	RENDER	blocks-ci-and-deploy	1	owner (Gabriel)	21	0	0	19008a0953cee3bfdcb92728cf180a9d608aad79703427e380eb02829b67ae63
 scripts/check-booking-cta.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	02a459236ddc495476ff62024a08d845b2c6c7c20fe112d146705af9f89769d4
 scripts/check-boundary-alert.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	817f3e3029152801511a7bb84821beabe5fd27e6ac6e9cfee39ba352a943509d
 scripts/check-brand-assets.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	13	1	0	06a7386a06b09ca2219df346ed3fee97d8b496e33485cfe88504cadefea7d899
@@ -593,8 +593,9 @@ scripts/test-book-it.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	57c3bcb
 scripts/test-bookable-highlights-30.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	54	0	0	a041e7aeae4f1bb84d67243fffe81ae1c82e40195e05e8aa2fbc94bd740957f4
 scripts/test-bookable-near-50.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	17	0	0	0bc1fee507af5d5fc128910e7d5e80d10af5f4ff36379f6368593e7067039f79
 scripts/test-booking-agent-browser.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	5	0	0	ce95abda76187ba90b0d2807b7b0ecd6e818bc7633685ef8a57cf62e430aa246
-scripts/test-booking-agent-openai.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	60	0	0	f048517176c568c364be685d52d139ca4e86bbde6e512444d579abd482d48828
+scripts/test-booking-agent-openai.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	61	0	0	e9280a2c1666d0b4c20c834420f428be170c79838d0f447d2ad7a7648e0c1115
 scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	151	0	0	8f8efafa5313bbd6f862ac5bb36521a01f7a3150bd32aa275b6ed351fdb5bdd6
+scripts/test-booking-agent-model-upgrade.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	36	0	0	de5c12685663132c79407c9178e02c75c9151786abc48a0b9cc4bbc9f21fab70
 scripts/test-booking-audit.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	04a622ff97a114637cbee61b26e0fb0ea44de830dd9a08cb96022f512bc2acdf
 scripts/test-booking-group-vote.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	de44f005a650a7a953aebc153a7b600e4ea176bfa1c0a1279896edae550f2ae1
 scripts/test-booking-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	1	1	ba05309c1803b65dfbc4a860f723e10d335e263194eab137de525df06a8226ff
