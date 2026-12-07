@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { groupPlanHref, placeSharePreview, concreteSharePlaceId, inShareChoice, runShareChoice, isShareCancellation } from "../lib/shareContext.js";
 import { shareOut } from "../lib/shareOut.js";
 import { loadComponent } from "./lib/jsxLoad.mjs";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 class Element {
@@ -101,6 +103,25 @@ try {
   find("Group Vote").click();
   check(() => assert.match(nav[0], /^\/group-plans\/new\?place=ChIJfixture&name=Ulele$/));
   check(() => assert.equal(copied + nativeCalls, 0, "group navigation does not send or copy anything"));
+
+  // Start at an actual share menu on a place path that uses a public slug.
+  // Invalid secondary metadata must not hide the primary source identity.
+  openShareFlow({ title: "Lummus Park", url: "/places/lummus-park-miami-beach", groupId: "bad/path" });
+  await menuOpen();
+  find("Group Vote").click();
+  const handoff = new URL(nav.at(-1), location.origin);
+  const placeId = handoff.searchParams.get("place"), placeName = handoff.searchParams.get("name");
+  const ui = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.js"), ROOT);
+  check(() => {
+    assert.deepEqual([handoff.pathname, placeId, placeName], ["/group-plans/new", "ChIJ--RbNpK02YgRuBwrQraWUZQ", "Lummus Park"]);
+    const checking = renderToStaticMarkup(React.createElement(ui.GroupQuickCreate, { placeId, placeName, session: {} }));
+    assert.match(checking, /Checking your pick: <strong>Lummus Park<\/strong>/);
+    assert.match(checking, /class="gp-button primary gq-send" disabled=""/);
+    const signIn = renderToStaticMarkup(ui.signInBlock(handoff.pathname + handoff.search, placeName));
+    assert.match(signIn, /Your pick: <strong>Lummus Park<\/strong>/);
+    assert.ok(signIn.includes(encodeURIComponent(handoff.pathname + handoff.search)));
+    assert.equal(copied + nativeCalls, 0);
+  });
 
   openShareFlow(payload);
   await menuOpen();
