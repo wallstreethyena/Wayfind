@@ -1336,6 +1336,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-booking-agent-model-upgrade.mjs": {
+  "protects": "BOOKING_AGENT_MODEL_UPGRADE stays off unless it is exactly 1, and then gpt-6-luna is asked first with a fallback to gpt-4o-mini on cap, 429, 5xx, timeout, parse or validation failure, while the ledger price of that model stays inside the existing 2000-request ceiling.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A flag that defaults on would spend the booking lane on a different model without a preview check. A fallback that skips the ledger, or a model priced above gpt-4o-mini charged as one request, would raise the dollar cost of the same cap."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-booking-agent-openai.mjs": {
   "protects": "Reserve chat and the concierge spend on the OpenAI booking lane first, fall back to Claude only when OpenAI is off or capped and Claude has budget, and route tickets, a table or directions without inventing a price, an opening or a partner term.",
   "blastRadius": {

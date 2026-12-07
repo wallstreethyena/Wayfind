@@ -117,6 +117,13 @@ function main() {
 
   if (!findBanned("puppeteer-extra stealth").includes("puppeteer-extra")) fail("the banned-word probe did not fire on a known bad sample");
 
+  const modelSrc = readFileSync(join(ROOT, "lib/bookingAgentModel.js"), "utf8");
+  if (!modelSrc.includes('export const BOOKING_AGENT_UPGRADE_FLAG = "BOOKING_AGENT_MODEL_UPGRADE"')) fail("the upgrade flag must be the server env BOOKING_AGENT_MODEL_UPGRADE");
+  if (modelSrc.includes("NEXT_PUBLIC_BOOKING_AGENT_MODEL_UPGRADE")) fail("the model upgrade flag must not be public");
+  if (!modelSrc.includes('export const BOOKING_AGENT_UPGRADE_MODEL = "gpt-6-luna"')) fail("the upgrade model id changed");
+  if (!modelSrc.includes("BOOKING_AGENT_CURRENT_MODEL = OPENAI_DEFAULT_MODEL")) fail("flag off must keep the shared OpenAI default model");
+  if (!/String\(\(env && env\[BOOKING_AGENT_UPGRADE_FLAG\]\) \|\| ""\) === "1"/.test(modelSrc)) fail("the upgrade flag must be exact 1, not a loose truthy check");
+
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`check-booking-agent: OK — ${scanned} worker and manifest files, banned-package probe fired`);
 }
