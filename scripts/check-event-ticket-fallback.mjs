@@ -90,7 +90,7 @@ ok(eventDetailTicketAction(null) === null && eventDetailTicketAction(undefined) 
 
 // render, in syntactic position (page is an async server component with Supabase reads; not renderable here)
 const page = strip(read("app/florida-events/[slug]/page.js"));
-ok(/const ticket = eventDetailTicketAction\(e,/.test(page), "page resolves its ticket through eventDetailTicketAction");
+ok(/const primaryTicket = eventDetailTicketAction\(e,/.test(page) && /const ticket = sellerDate\?\.action \|\| primaryTicket;/.test(page), "page resolves its ticket through eventDetailTicketAction");
 ok(/<a style=\{S\.tix\} href=\{ticket\.href\} target="_blank" rel=\{ticket\.kind === "affiliate" \? "sponsored nofollow noopener" : ticket\.rel\}/.test(page), "page: new-tab anchor, sponsored only for affiliate");
 ok(/\{ticket\.kind === "affiliate" \? <p style=\{S\.disclosure\}>/.test(page), "commission disclosure only on the affiliate button");
 ok((page.match(/<a style=\{S\.tix\}/g) || []).length === 1, "exactly one ticket anchor on the page");
