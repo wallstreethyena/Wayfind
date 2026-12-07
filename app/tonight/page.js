@@ -6,8 +6,11 @@
 //
 // Dynamic + personal (lat/lng/city params) like its siblings, so noindex.
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import Client from "./client";
 import BuzzingNearYou from "../components/BuzzingNearYou";
+import PlanMyNightEntry from "../components/PlanMyNightEntry";
+import { planMyNightEnabled, PLAN_MY_NIGHT_FLAG } from "../../lib/planMyNightFlag.js";
 import { SITE_URL } from "../../lib/site";
 import { grokBuzzEnabled, sameTown, railReady, citationUrl, BUZZ_MIN_ITEMS } from "../../lib/grokBuzz.js";
 import { readBuzzForPage } from "../../lib/grokBuzzRead.js";
@@ -42,9 +45,17 @@ export default async function Page({ searchParams }) {
       shelf = [];
     }
   }
+  const h = await headers();
+  const host = String(h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim().split(":")[0];
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") q.set(key, value);
+  }
+  const nightOn = planMyNightEnabled({ env: process.env, search: "?" + q.toString(), hostname: host });
   return (
     <>
       {shelf.length ? <BuzzingNearYou items={shelf} /> : null}
+      <PlanMyNightEntry serverOn={nightOn} keepFlag={q.get(PLAN_MY_NIGHT_FLAG) === "1"} city={city} />
       <Suspense fallback={null}><Client /></Suspense>
     </>
   );
