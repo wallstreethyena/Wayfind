@@ -39,7 +39,7 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 // of those calls is Supabase-cached for 30 days, so an hourly revalidate is a
 // cache read and not a bill. See lib/railsData.js for the cost note.
 import { railMenuData } from "../lib/railsData";
-import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
+import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1, HOME_SUBHEAD } from "../lib/homeSeo";
 import styles from "./homeHeading.module.css";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
@@ -199,7 +199,7 @@ export default async function Page() {
           without adding its code to the homepage bundle. Anything rendered
           after <Home> would show as a loose footer under every app screen. */}
       <Home initialEvents={initialEvents} localEditGuides={localEditIndex(currentGuides(GUIDES))} thisWeekEvents={thisWeekEvents} thisWeekGuide={thisWeekGuide} railMenu={railMenu}
-        heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
+        heading={<div className={`wf-fullbleed ${styles.heading}`}><h1>{HOME_H1}</h1><p className={styles.subhead}>{HOME_SUBHEAD}</p></div>}
         cityLinks={<HomeCityLinks />}
         groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
         newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
