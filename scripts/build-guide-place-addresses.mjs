@@ -85,7 +85,12 @@ if (existsSync(DB)) {
   const rows = JSON.parse(readFileSync(DB, "utf8"));
   for (const row of rows) {
     const raw = row.official || row.card || row.address || "";
-    consider(row.id || row.place_id, raw, { name: row.name || row.venue || "", source: row.official ? "inventory-official" : "inventory-editorial", sourceUrl: "" });
+    const officialSourceUrl = row.official && /^https:\/\//i.test(row.officialSourceUrl || "") ? row.officialSourceUrl : "";
+    consider(row.id || row.place_id, raw, {
+      name: row.name || row.venue || "",
+      source: officialSourceUrl ? "official-site" : row.official ? "inventory-official" : "inventory-editorial",
+      sourceUrl: officialSourceUrl,
+    });
   }
 }
 
