@@ -556,7 +556,7 @@ ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents
 // Exercise the real authenticated cron, paid wrapper and pulse writer against
 // the Responses API usage shape. Every fetch below is an offline fixture.
 const pulses = [], searches = [], spendOperations = [];
-let fetchedPosts = 13, providerStatus = 200;
+let fetchedPosts = 31, providerStatus = 200;
 process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.CRON_SECRET = "offline-cron-fixture";
 globalThis.fetch = async (url, init = {}) => {
@@ -599,12 +599,12 @@ ok(!noCredentials.ok && !searches.length && !spendOperations.length, "missing cr
 process.env.XAI_API_KEY = searchKey;
 const over = await runScheduledBuzz(cronRequest());
 ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 1
-  && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
-fetchedPosts = 12;
+  && pulses.at(-1)?.note === "too_many_posts: fetched 31, maximum 30", "31 fetched posts fail the run and leave a safe numeric pulse");
+fetchedPosts = 30;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();
-ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
-ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
+ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "30 fetched posts are allowed to complete");
+ok(pulses.at(-1).note === "fetched=30 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
   !Object.hasOwn(atLimitBody, "pulseNote"), "a successful empty run writes a counts-only note and preserves the refresh response");
 ok(searches.length === 2 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
 providerStatus = 429;
