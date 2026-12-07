@@ -836,7 +836,12 @@ function CITIES() {
   // would exclude every descendant of a build rooted inside .next.
   const walkSource = (dir, out = []) => { for (const n of readdirSync(dir)) { const f = path.join(dir, n); const st = statSync(f); if (st.isDirectory()) { if (!["node_modules", ".next", ".wf-jsx"].includes(n)) walkSource(f, out); } else if (/\.m?js$/.test(n)) out.push(f); } return out; };
   const walkProductionJs = (dir, out = []) => { for (const n of readdirSync(dir)) { const f = path.join(dir, n); const st = statSync(f); if (st.isDirectory()) walkProductionJs(f, out); else if (/\.js$/.test(n)) out.push(f); } return out; };
-  const RESEARCH_IN_CLIENT = /weirsdale-cottom-farm-christmas-village-2026|evidence_quote|US Census 2023 Gazetteer/;
+  // Research-only FIELD markers (data/christmas-2026-research.json working
+  // notes). A row slug used to stand in here, but event slugs are public: the
+  // Dec 5 Google Maps photo batch keys the shipped photo map
+  // (lib/christmasStaticGalleryAdditions.js) by that same slug, which is a
+  // photo, not research, and turned this check red with no leak.
+  const RESEARCH_IN_CLIENT = /evidence_quote|coord_source|other_sources|US Census 2023 Gazetteer/;
   const EXPECTED_CLIENT_ROUTES = ["/page", "/christmas-in-florida/page"];
   // Shared by real build verification and the fail proofs below. Route-owned
   // entry chunks establish coverage independently of user-facing copy.

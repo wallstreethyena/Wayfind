@@ -10,6 +10,7 @@ import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { CHRISTMAS_WEEKEND_SURFACE } from "../../../lib/christmasWeekendTile.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
+import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 
 const SAVE_KEY = "wf_preview_insider_saves";
 const NUDGE_KEY = "wf_preview_insider_nudge_dismissed";
@@ -40,6 +41,13 @@ const CSS = `
   min-height:100dvh;font-family:var(--wf-sans);padding:0 16px 150px;box-sizing:border-box;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .it-page *{box-sizing:border-box}
 .it-wrap{max-width:1120px;margin:0 auto}
+.it-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:0 auto;padding:16px 0 0}
+.it-bar .it-logo{display:block;height:30px;width:auto}
+.it-app{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--it-line2);background:rgba(255,255,255,.04);color:var(--it-text);font:600 14px/1 var(--wf-sans);text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
+.it-app:hover{border-color:var(--it-warm);background:rgba(255,138,61,.08)}
+.it-app:focus-visible{outline:3px solid #FFC23D;outline-offset:2px}
+.it-app svg{width:16px;height:16px;color:var(--it-warm)}
+.it-bar + .it-wrap .it-hero{padding-top:26px}
 .it-hero{padding:44px 0 0;text-align:center}
 .it-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--it-soft);margin:0 0 18px;padding:7px 14px;border:1px solid var(--it-line);border-radius:999px;background:rgba(255,255,255,.02)}
 .it-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#FFC23D,var(--it-warm),var(--it-pink),#8A3CFF);box-shadow:0 0 12px rgba(255,138,61,.6)}
@@ -271,7 +279,14 @@ function weekendText(win) {
   return win[0] === win[1] ? one(win[0]) : [one(win[0]), one(win[1])].filter(Boolean).join(" to ");
 }
 
-export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null }) {
+// "Explore the full map": the reader chose the full app, so "/" keeps opening
+// it for them (lib/homeRouting.js). A plain link, so the click also carries a
+// same-origin Referer for browsers that refuse the cookie.
+function chooseApp() {
+  safe(() => { document.cookie = HOME_APP_COOKIE + "=1; path=/; max-age=" + HOME_APP_COOKIE_MAX_AGE + "; samesite=lax"; });
+}
+
+export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null }) {
   const [answer, setAnswer] = useState(initial);
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
@@ -352,6 +367,12 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   return (
     <main className="it-page" data-insider-preview="1" data-ai={answer && answer.ai ? "on" : "off"} data-model={(answer && answer.model) || ""}>
       <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS + CSS)} />
+      {appLink ? (
+        <nav className="it-bar" aria-label="Wayfind">
+          <a href={appLink} onClick={chooseApp} aria-label="Wayfind home"><img className="it-logo" src="/brand/wayfind-official-white.svg" alt="Wayfind" width="136" height="30" /></a>
+          <a className="it-app" href={appLink} onClick={chooseApp}>{Icon.pin}Explore the full map</a>
+        </nav>
+      ) : null}
       <div className="it-wrap">
         <header className="it-hero">
           <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />Picked by Florida locals</p>

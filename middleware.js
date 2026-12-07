@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { homeFor, HOME_START_PATH, HOME_APP_COOKIE } from "./lib/homeRouting";
 import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
@@ -27,6 +28,10 @@ import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, N
 // rather than risk breaking the event detail pages.
 export const config = {
   matcher: [
+    // The homepage (owner 2026-12-07, lib/homeRouting.js): arriving visitors
+    // get the selling homepage (/start) at the same URL; readers already in
+    // the app keep the app. A rewrite only, never a block or a redirect.
+    "/",
     // Free owned-library search: protect database reads from cross-site scraping.
     "/api/search",
     // Event page re-anchor (2026-10-22): the nearby picks and stays around the
@@ -316,6 +321,23 @@ const RATE_LIMIT_ONLY_ROUTES = new Set(["/api/reserve/slots", "/api/reserve/book
 
 export function middleware(req) {
   const path = req.nextUrl && req.nextUrl.pathname;
+  if (path === "/") {
+    const h = req.headers;
+    const which = homeFor({
+      pathname: path,
+      search: req.nextUrl.search,
+      method: req.method,
+      referer: h.get("referer"),
+      host: h.get("host"),
+      rsc: !!h.get("rsc"),
+      prefetch: !!(h.get("next-router-prefetch") || h.get("purpose") === "prefetch"),
+      appCookie: req.cookies && req.cookies.get(HOME_APP_COOKIE) ? req.cookies.get(HOME_APP_COOKIE).value : null,
+    });
+    if (which !== "start") return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = HOME_START_PATH;
+    return NextResponse.rewrite(url);
+  }
   // Operator diagnostics join the EXISTING rateLimitOnly population — the same
   // mechanism NAV_302_ROUTES and IMAGE_ROUTES use for legitimate callers that
   // cannot carry browser-origin headers. This recognises the request SHAPE
