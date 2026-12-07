@@ -173,12 +173,15 @@ try {
    try{
      const calls=[];const pool=[{id:"place-1",name:"Original museum",score:92},{id:"place-2",name:"Alternative museum",score:91}];
      const request=async(_p,payload)=>{calls.push(payload);return{plan:{id:"new-plan",groupToken:"",organizerName:"",places:pool}};};
-     const h=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:[pool,[pool[0]],false,["2026-12-05T18:00"],"America/New_York",""]});h.render();
+     // This callback test starts after the exact seed was verified. The deferred
+     // share-handoff case above exercises the real pending/verified transition.
+     const verifiedStates=(picked)=>Object.assign([pool,picked,false,["2026-12-05T18:00"],"America/New_York",""],{14:{id:"place-1",status:"verified"}});
+     const h=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:verifiedStates([pool[0]])});h.render();
      const card=nodes(h.tree).find(n=>n.type==="QuickCard"||n.props?.item?.id==="place-2");yes(card,"the second spot sits in the rail");card.props.onToggle(pool[1]);h.render();
      const send=nodes(h.tree).find(n=>n.type==="button"&&/Send to group/.test(text(n)));yes(send);matches(text(send),/2 spots/);await send.props.onClick();h.render();
      eq(calls.length,1);eq(calls[0].selectedPlaceIds,["place-1","place-2"]);eq(calls[0].openGroup,true);eq(calls[0].invitees,[]);eq("organizerName" in calls[0],false,"a blank name is optional, never sent as an empty string");
      yes(Date.parse(calls[0].deadline)<Date.parse(calls[0].times[0].startsAt),"reply deadline lands before the outing");h.dispose();
-     const empty=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:[pool,[],false,["2026-12-05T18:00"],"America/New_York",""]});empty.render();
+     const empty=hooks(UI.GroupQuickCreate,{placeId:"place-1",session:{access_token:"t"},request,initialPool:pool},{effects:false,seeds:verifiedStates([])});empty.render();
      await nodes(empty.tree).find(n=>n.type==="button"&&/Send to group/.test(text(n))).props.onClick();empty.render();eq(calls.length,1,"nothing picked, nothing created");matches(text(empty.tree),/Tap at least one spot/);empty.dispose();
    }finally{Date.now=priorNow;}
  });
