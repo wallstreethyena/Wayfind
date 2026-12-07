@@ -278,6 +278,26 @@ try {
  await test("signed-out resume keeps return path and signs in in the same tab",()=>{
    const h=hooks(UI.default,{enabled:true,mode:"new",placeId:"place-1"},{effects:false,seeds:[null,null,null,"",false,{},{}]});const tree=h.render();const sign=nodes(tree).find(n=>n.type==="a"&&text(n)==="Sign in to Wayfind");yes(sign);eq(sign.props.target,undefined);eq(sign.props.href,"/favorites?return="+encodeURIComponent("/group-plans/new?place=place-1"));matches(text(tree),/right back to this page/);h.dispose();
  });
+ await test("shared place stays pinned through slow suggestions and a retry",async()=>{
+   const first=deferred(), second=deferred(), calls=[];
+   const placeId="ChIJanchor", placeName="Selected place";
+   const request=async(path,body)=>{calls.push([path,body]);return (calls.length===1?first:second).promise;};
+   const h=hooks(UI.GroupQuickCreate,{placeId,placeName,session:{access_token:"test-only"},request});
+   const pending=h.render();
+   matches(text(pending),/Checking your pick: .*Selected place/);
+   yes(button(pending,"Send to group").props.disabled);
+   first.resolve({seed:{id:"ChIJwrong",name:"Wrong place"},places:[],experiences:[]});await flush();
+   const retry=h.render();
+   matches(text(retry),/Your pick is still .*Selected place/);
+   absent(text(retry),/Wrong place/);
+   button(retry,"Retry your pick").props.onClick();h.render();
+   second.resolve({seed:{id:placeId,name:placeName},places:[{id:placeId,name:"Duplicate"},{id:"ChIJother",name:"Other"}]});await flush();
+   const ready=h.render();
+   const original=nodes(ready).find((n)=>n.props?.item?.id===placeId&&n.props?.on===true);
+   eq([original?.props?.item?.name,original?.props?.original],[placeName,true]);
+   eq(calls.map(([,body])=>[body.action,body.placeId]),[["suggest",placeId],["suggest",placeId]]);
+   h.dispose();
+ });
  await test("mutation command is synchronously gated and bounded",async()=>{
    const pending=deferred(),calls=[],timers=[];AbortSignal.timeout=(ms)=>{const controller=new AbortController();timers.push({ms,controller});return controller.signal;};
    setGlobal("fetch",async(url,init)=>{const body=JSON.parse(init.body);calls.push({url,init,body});if(body.action==="command")return pending.promise;return Response.json({ok:true,plan:view(open)});});
