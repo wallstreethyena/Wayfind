@@ -66,9 +66,14 @@ assert.equal(schema.offers, undefined);
 assert.match(schema.description, /next Dec 5/);
 assert.ok(schema.description.includes(expected));
 assert.ok(!schema.description.includes("$169"));
-// An earlier unpriced affiliate must still follow the originally priced pick.
+// A pick whose next night is sold out at the seller stays an option but never
+// leads: bookable partner picks (priced or not) come first (2026-12-06).
 const unpriced = { ...mainRow, id: "another-ticket", city: "Tampa", price: { kind: "note", text: "Check ticket price" }, cta: { ...mainRow.cta, href: "/api/commerce/go?offer=another" } };
-const picks = christmasTopPicks({ rows: [unpriced, mainRow] });
+const priced = { ...mainRow, id: "priced-ticket", city: "St. Augustine", price: { kind: "from", amount: 43, text: "$43" }, cta: { ...mainRow.cta, href: "/api/commerce/go?offer=priced" } };
+const ordered = christmasTopPicks({ rows: [mainRow, unpriced, priced] });
+assert.deepEqual(ordered.map((r) => r.id), ["priced-ticket", "another-ticket", jollywood.id]);
+// Still the first pick when nothing bookable is left to show ahead of it.
+const picks = christmasTopPicks({ rows: [mainRow] });
 assert.equal(picks[0].id, jollywood.id);
 const feature = christmasFeaturePick([jollywood], jollywood.id, today, deals);
 assert.equal(feature.price.text, expected);
