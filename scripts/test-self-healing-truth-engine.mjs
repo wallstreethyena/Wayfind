@@ -1506,12 +1506,12 @@ const eq = (a, b, msg) => {
   });
   eq(cityMarketWithAlmostGoneTile.status, "ACTIVE", "city market listing page is never misclassified as ALMOST_GONE from a single merchant tile");
 
-  // 10b. Undercover Tourist nationwide cards renewed to 2026-12-07 with 2026-11-20 verification
+  // 10b. Undercover Tourist nationwide cards renewed to 2026-12-21 with 2026-12-07 verification
   const utCar = COUPONS.find((c) => c.id === "cpn-ut-car-rentals");
   const utMovie = COUPONS.find((c) => c.id === "cpn-ut-movie-tickets");
-  eq(UT_AUDIT_EXPIRY, "2026-12-07", "UT_AUDIT_EXPIRY is renewed to 2026-12-07");
-  ok(utCar?.expires === "2026-12-07" && utCar?.verifiedOn === "2026-11-20", "cpn-ut-car-rentals expires 2026-12-07 and verifiedOn 2026-11-20");
-  ok(utMovie?.expires === "2026-12-07" && utMovie?.verifiedOn === "2026-11-20", "cpn-ut-movie-tickets expires 2026-12-07 and verifiedOn 2026-11-20");
+  eq(UT_AUDIT_EXPIRY, "2026-12-21", "UT_AUDIT_EXPIRY is renewed to 2026-12-21");
+  ok(utCar?.expires === "2026-12-21" && utCar?.verifiedOn === "2026-12-07", "cpn-ut-car-rentals expires 2026-12-21 and verifiedOn 2026-12-07");
+  ok(utMovie?.expires === "2026-12-21" && utMovie?.verifiedOn === "2026-12-07", "cpn-ut-movie-tickets expires 2026-12-21 and verifiedOn 2026-12-07");
 
   // 10c. Rolling 7-day automated liveness past static 2026-12-21 fuse & hard stop past 30-day human ceiling
   try {
