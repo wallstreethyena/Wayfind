@@ -2568,6 +2568,10 @@ node scripts/test-search-taxonomy.mjs
 # uses the reviewed guideCardPhoto ladder (hero, pick, illustrative hero) and
 # leaves photo unset when that ladder has nothing reviewed.
 node scripts/test-guide-search-card-photos.mjs
+# Search event cards were blank when the event page already had a stored photo.
+# The card uses eventStaticCover, then hero_image, then the venue fallback.
+# A Christmas image hold still blocks that fallback when no stored cover exists.
+node scripts/test-event-search-card-photos.mjs
 
 # 2026-11-27 owner ask: Florida vibe search ("hidden springs", "family beaches").
 # A place gets a vibe only from our own data (its name and Google type for a
