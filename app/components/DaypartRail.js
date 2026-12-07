@@ -2239,6 +2239,7 @@ export default function DaypartRail({
               center={center?.hasLocalOrigin ? center : null}
               places={dropList}
               placesPending={isPending(railLoad)}
+              placesFailed={isFailed(railLoad)}
               hasMore={selectedHasMore}
               loadingMore={railPageState[selectedPageScope] === "loading"}
               onLoadMore={loadSelectedRailPage}
@@ -2511,7 +2512,7 @@ export default function DaypartRail({
                 </button>
               ) : null}
             </div>
-          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) && isPending(railLoad) ? (
+          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) && selRail.id !== "trending" && isPending(railLoad) ? (
             /* v8.46 — THE ONLY PLACE A SKELETON MAY RENDER. It is gated on an
                explicit in-flight flag that lib/loadState.js guarantees will be
                overwritten within 12s, by data or by LOAD_FAILED. It is no
@@ -2555,7 +2556,7 @@ export default function DaypartRail({
                 </div>
               ) : null}
             </div>
-          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) && answered && thinSet.has(selRail.id) ? (
+          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) && selRail.id !== "trending" && answered && thinSet.has(selRail.id) ? (
             <div className="wf8-thin">
               <p>
                 {`Nothing${near} clears this bar right now — ${selRail.emptyWhy || "nothing nearby clears the bar"}. Padding it with places that don't belong would make the rail worthless.`}
@@ -2564,12 +2565,13 @@ export default function DaypartRail({
                 <a href={railHref(selRail, shown.region, shown.citySlug)}>{selRail.cta} →</a>
               ) : null}
             </div>
-          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) ? (
+          ) : selRail && (!railOwnsItsOwnAnswer || composerWaiting) && (selRail.id !== "trending" || !isPending(railLoad)) ? (
             /* THE HONEST TERMINAL STATE. Whatever else went wrong, the reader
                gets a sentence that is true, and at least one thing to press.
                Never a grey box. */
             <div className="wf8-thin">
-              <p>
+              {/* TrendingRails owns status copy; keep this wrapper’s retry/location controls. */}
+              {selRail.id !== "trending" ? <p>
                 {isFailed(railLoad)
                   ? `We couldn't reach the ranking service just now, so we won't show you a list we haven't ranked.`
                   : railLoad === "unlocated"
@@ -2586,7 +2588,7 @@ export default function DaypartRail({
                     : !answered
                       ? `We haven't ranked${near} yet — this list arrives as soon as we have your spot.`
                       : `Wayfind isn't live in ${dropCity || "your area"} yet — we only publish a list once we've actually ranked the places in it.`}
-              </p>
+              </p> : null}
               <div className="wf8-thinact">
                 {isFailed(railLoad) ? (
                   <button type="button" className="wf8-thinbtn" onClick={() => { setRetryNonce((n) => n + 1); try { logEvent("rail_retry", { rail_id: selRail.id }); } catch (e) {} }}>

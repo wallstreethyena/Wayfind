@@ -114,16 +114,17 @@ for (const [label, props] of CASES) {
     const EmptyTrending = (await loadComponent(file, REPO, {
       sourceOverrides: new Map([[file, withSettledBuzz]]),
     })).default;
-    const panel = (failed) => renderToStaticMarkup(createElement(EmptyTrending, {
-      places: [], eventsSlot: () => ({ failed }),
+    const panel = (failed, placesFailed = false) => renderToStaticMarkup(createElement(EmptyTrending, {
+      places: [], placesFailed, eventsSlot: () => ({ failed }),
     }));
     const noPicks = panel(false);
     const unavailable = panel(true);
-    ok([noPicks, unavailable].every((html) => (
+    const placesUnavailable = panel(false, true);
+    ok([noPicks, unavailable, placesUnavailable].every((html) => (
       (html.match(/role="status"/g) || []).length === 1
       && (html.match(/href="\/buzzing"/g) || []).length === 1
     )) && noPicks.includes("Nothing verified is trending near you yet.")
-      && unavailable.includes("Trending is temporarily unavailable."),
+      && [unavailable, placesUnavailable].every((html) => html.includes("Trending is temporarily unavailable.")),
     "settled empty Trending shows one notice and one guide link in both empty and failure states");
   }
   const empty = render();
