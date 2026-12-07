@@ -56,6 +56,10 @@ export const config = {
     // Outcome loop impressions (2026-12-07): a same-origin beacon. The route
     // no-ops when the table is not there yet. This keeps the write off other sites.
     "/api/recs",
+    // Memory layer (2026-12-07): a signed-in member reads only their own
+    // recommendation outcomes. The route checks the session. Same-origin plus
+    // the per-IP limit. Coordinates are not part of this request.
+    "/api/memory/loved",
     // Log your visit / rewards read (2026-11-25): signed in members only, the
     // route verifies the session itself; this adds same-origin + per-IP limits.
     "/api/trip-log",

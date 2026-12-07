@@ -3011,3 +3011,5 @@ node scripts/test-seo-20261207-places-quality.mjs
 node scripts/test-seo-20261207-sitemap-canon.mjs
 # SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
 node scripts/test-seo-20261207-photos-robots.mjs
+# Memory layer (2026-12-07): one nearby loved place, flag memory_layer_v1 off unless exactly true.
+node scripts/test-loved-nearby.mjs
