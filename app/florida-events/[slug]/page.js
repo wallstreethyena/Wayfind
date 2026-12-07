@@ -85,7 +85,7 @@ import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
-import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbSchemaRow, TAMPA_RNB_STADIUM_PAGE, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
+import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -300,7 +300,7 @@ function withServableHero(row) {
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(withServableHero);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -338,7 +338,7 @@ export default async function CuratedEventPage({ params }) {
   // the reader (SEO crawl 2026-12-04, lib/visitorScheduleNote.js).
   const tampaRnb = isTampaRnbTour(e);
   const tampaNights = tampaRnbTicketNights(e, siteTodayStr());
-  const scheduleNote = tampaRnb ? (tampaNights.length ? null : TAMPA_RNB_TIMING) : visitorScheduleNote(e.schedule_note);
+  const scheduleNote = visitorScheduleNote(e.schedule_note);
   const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
   // v8.88 — WHERE IT IS, AND HOW TO GET THERE (owner, 2026-08-29, on this very
@@ -370,7 +370,7 @@ export default async function CuratedEventPage({ params }) {
   // link on the row (link_ok, quarantine, safeUrl). Rendered as a BUTTON
   // beside directions, not a text link at the foot of the page — owner,
   // 2026-09-06: "does not have the address nor the website for the place".
-  const site = tampaRnb && e.link_ok !== false ? TAMPA_RNB_STADIUM_PAGE : eventWebsiteUrl(e) || null;
+  const site = eventWebsiteUrl(e) || null;
   const christmasTopic = siteTodayStr() <= "2027-01-06" ? christmasTopicForEvent(e) : null;
   // Its region's Christmas page too (SEO audit 2026-12-04): hub, topic, region, event, all linked.
   const christmasRegion = christmasTopic ? christmasRegionPageFor(christmasRegionFor({ city: e.city, lat: e.lat ?? e.latitude, lng: e.lng ?? e.longitude })) : null;
@@ -386,7 +386,7 @@ export default async function CuratedEventPage({ params }) {
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
   const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page" });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
-  const ticket = tampaRnb ? null : sellerDate?.action || primaryTicket;
+  const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
@@ -492,7 +492,7 @@ export default async function CuratedEventPage({ params }) {
     : [];
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
-  const ld = e.season_undated || !e.start_date ? null : eventJsonLd(tampaRnbSchemaRow(e), { siteUrl: SITE_URL });
+  const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
   const whenLine = tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
