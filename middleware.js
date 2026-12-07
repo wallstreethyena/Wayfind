@@ -167,9 +167,15 @@ export const config = {
     // gate (lib/paidAi.js). Full same-origin + per-IP guard, like the other
     // model routes. A missing key returns the grounded fallback and spends nothing.
     "/api/bo-haunt",
+    // October chatbot alias. Same handler as /api/bo-haunt, same guard.
+    "/api/wayfind-haunt",
     // Santa's Christmas ticket chat: same gate as Bo (shared Anthropic gate in
     // lib/paidAi.js), full same-origin + per-IP guard.
     "/api/santa-chat",
+    // Christmas ticket chat alias. Same handler as /api/santa-chat, same guard.
+    "/api/wayfind-chat",
+    // Finder brain alias of /api/santa. Same paid gate as the other chatbot routes.
+    "/api/wayfind",
     // Insider-tips homepage mockup (2026-11-27, noindex preview): one capped Gemini
     // lane per question; same-origin + per-IP limit like the other AI routes.
     "/api/preview/insider-tips",
