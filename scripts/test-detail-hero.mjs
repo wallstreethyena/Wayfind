@@ -181,7 +181,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const ctx = { expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
     detail: { name: 'Fixture place' }, heroCredit: null, creditCommission: null, PhotoCredit: 'fixture-credit', PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery(direction) { galleryDirection = direction; }, galleryBtn: () => ({}), setLightbox(src) { openedPhoto = src; },
-    primaryCategory: () => 'Food', isLivePlaceId: id => !!id };
+    primaryCategory: () => 'Food', isLivePlaceId: id => !!id, FeedbackBeside: () => null };
   const render = new Function('React', ...Object.keys(ctx), heroJs + ';return render;')({ createElement, Fragment: 'fragment' }, ...Object.values(ctx));
   const nodes = walk(render());
   const images = nodes.filter(n => n.type === 'fixture-image');
@@ -217,7 +217,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
     detail: { name: 'Fixture place' }, heroCredit: { name: 'Fixture photographer', source: 'google', mapsUri: 'https://maps.google.com/?cid=1' }, creditCommission: 'Fixture commission sentence.', PhotoCredit: 'fixture-credit',
     PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery() {}, galleryBtn: () => ({}), setLightbox() {},
-    primaryCategory: () => 'Food', isLivePlaceId: id => !!id };
+    primaryCategory: () => 'Food', isLivePlaceId: id => !!id, FeedbackBeside: () => null };
   const render = new Function('React', ...Object.keys(ctx), heroJs + ';return render;')({ createElement, Fragment: 'fragment' }, ...Object.values(ctx));
   const nodes = walk(render());
   const media = nodes.find(n => 'data-detail-photo-media' in n.props);

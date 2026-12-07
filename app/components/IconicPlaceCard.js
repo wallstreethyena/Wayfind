@@ -38,6 +38,7 @@ import { toHookLine } from "../../lib/editorialHook.js";
 import { useCardActions, useActionBridge, replayEvent, ACTION_ATTR, PLACE_ATTR, toggleLike as fallbackLike, toggleDislike as fallbackDislike, toggleSave as fallbackSave, shareCard as fallbackShare } from "../../lib/cardActions";
 import { useContentCardActions } from "../../lib/contentCardActions";
 import { memo } from "react";
+import { FeedbackBeside } from "./FeedbackCard.js";
 // v8.29.6 — MERGED WITH main's PR #888 (lib/railReaction.js), which fixed the
 // same tap from the other end: it deletes the Like/Dislike anchor outright and
 // routes every reaction through one click contract that cannot navigate.
@@ -585,6 +586,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
   };
 
   return (
+    <>
     <li ref={cardRef} data-iconic-place-card data-card-opens-detail data-place-id={place.id}
       onPointerDown={tapIntent.onPointerDown} onPointerMove={tapIntent.onPointerMove}
       onPointerUp={tapIntent.onPointerUp} onPointerCancel={tapIntent.onPointerCancel}
@@ -880,6 +882,8 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
         </div>
       </div>
     </li>
+    <FeedbackBeside as="li" itemId={place.id} name={place.name} kind={place._event ? "event" : "place"} eventEnd={place._event && (place._event.end || place._event.eventEnd) || null} />
+    </>
   );
 }
 

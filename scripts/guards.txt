@@ -2973,6 +2973,8 @@ node scripts/test-christmas-resale-hold.mjs
 node scripts/test-one-move.mjs
 # Outcome loop (2026-12-07): impressions only, flag outcome_loop, missing table is a silent no-op.
 node scripts/test-outcome-loop.mjs
+# Post engagement feedback card (flag feedback_card_v1, off by default).
+node scripts/test-feedback-card.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
 node scripts/test-seo-event-page-fixes.mjs
 # Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.
