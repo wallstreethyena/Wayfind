@@ -25,6 +25,9 @@ import {
   listHref,
   previewOrdered,
 } from "../../lib/oneMove.js";
+import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { linkPointFromSearch, resolveVisitorLocationAsync, visitorAreaLabel } from "../../lib/visitorLocation.js";
+import VisitorAreaNotice from "./VisitorAreaNotice.js";
 
 const ENERGIES = ["chill", "balanced", "lively"];
 const DISTANCES = ["close", "middle", "drive"];
@@ -129,13 +132,31 @@ export default function OneMoveSheet({
   const [reason, setReason] = useState("");
   const [cta, setCta] = useState(undefined);
   const [apiWhy, setApiWhy] = useState("");
+  const [areaSource, setAreaSource] = useState("");
   const placesRef = useRef([]);
+  const areaPick = useRef(false);
   const opened = useRef(false);
   const shown = useRef("");
   const sampleBoot = useRef(false);
 
   useEffect(() => {
-    if (centerProp && centerProp.lat != null) setCenter(centerProp);
+    if (areaPick.current) return undefined;
+    if (centerProp && centerProp.lat != null && centerProp.lng != null) {
+      setCenter({ lat: Number(centerProp.lat), lng: Number(centerProp.lng) });
+      setAreaSource("provided");
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const link = typeof window !== "undefined" ? linkPointFromSearch(window.location.search) : null;
+      const stored = link ? null : readStoredCenter();
+      const point = await resolveVisitorLocationAsync({ link, stored });
+      if (cancelled || areaPick.current) return;
+      setCenter({ lat: point.lat, lng: point.lng });
+      setCityName(point.source === "default" ? "Tampa Bay" : (visitorAreaLabel(point) || "Tampa Bay"));
+      setAreaSource(point.source);
+    })();
+    return () => { cancelled = true; };
   }, [centerProp]);
   useEffect(() => {
     const label = cityLabel(cityProp);
@@ -322,6 +343,8 @@ export default function OneMoveSheet({
   }
 
   function useCity(row) {
+    areaPick.current = true;
+    setAreaSource("picked");
     setCityName(row.name);
     setCenter({ lat: row.lat, lng: row.lng });
   }
@@ -329,8 +352,10 @@ export default function OneMoveSheet({
   function useLocation() {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
+      areaPick.current = true;
+      setAreaSource("device");
       setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      setCityName((current) => current || "Near you");
+      setCityName((current) => (current && current !== "Tampa Bay" ? current : ""));
     }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
   }
 
@@ -410,6 +435,7 @@ export default function OneMoveSheet({
             {BUDGETS.map(([id, label]) => <Chip key={id} pressed={budget === id} onClick={() => setBudget(id)}>{label}</Chip>)}
           </div>
         </Field>
+        <VisitorAreaNotice source={areaSource} />
         <Field label={COPY.city}>
           <div className="wf-om-row">
             {ONE_MOVE_CITIES.map((row) => (

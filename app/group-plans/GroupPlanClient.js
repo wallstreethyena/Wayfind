@@ -14,6 +14,8 @@ import { GroupFrame, GroupVoteIntro } from "./GroupFrame.js";
 import { PlaceCard } from "./GroupPlaceOptions.js";
 import { GroupOrganizer, GroupFinal } from "./GroupOrganizer.js";
 import { GroupBallot } from "./GroupBallot.js";
+import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { resolveVisitorLocation, VISITOR_DEFAULT_NOTICE } from "../../lib/visitorLocation.js";
 
 export { GROUP_PLAN_CSS, GroupFrame } from "./GroupFrame.js";
 export { GroupPlaceOptions, groupPhotoFilter } from "./GroupPlaceOptions.js";
@@ -74,17 +76,18 @@ export function pickerAutoChoice(items,q) {
   return same.length===1?same[0]:null;
 }
 async function pickerPoint() {
-  const point=await new Promise((resolve)=>{
+  const stored = readStoredCenter();
+  if (stored) return resolveVisitorLocation({ stored });
+  const device = await new Promise((resolve) => {
     try {
-      if(!navigator.geolocation)return resolve(null);
-      const timer=setTimeout(()=>resolve(null),2500);
-      navigator.geolocation.getCurrentPosition((pos)=>{clearTimeout(timer);resolve({lat:pos.coords.latitude,lng:pos.coords.longitude});},()=>{clearTimeout(timer);resolve(null);},{timeout:2500});
-    } catch {resolve(null);}
+      if (!navigator.geolocation) return resolve(null);
+      const timer = setTimeout(() => resolve(null), 2500);
+      navigator.geolocation.getCurrentPosition((pos) => { clearTimeout(timer); resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }); }, () => { clearTimeout(timer); resolve(null); }, { timeout: 2500 });
+    } catch { resolve(null); }
   });
-  if(point)return point;
-  // No GPS answer: the area the person was already browsing on Wayfind.
-  try{const c=JSON.parse(window.localStorage.getItem("wf_center")||"null");if(c&&Number.isFinite(c.lat)&&Number.isFinite(c.lng))return {lat:c.lat,lng:c.lng};}catch{}
-  return null;
+  if (device) return resolveVisitorLocation({ device });
+  const ip = await fetchIpCenter();
+  return resolveVisitorLocation({ ip });
 }
 // Keyword search first (free). When it finds fewer than 3 spots, the server
 // reads the ask in plain language ("somewhere fun") and answers with real
@@ -106,7 +109,7 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
 const PICKER_IDEAS=["Somewhere fun","Date night","Rainy day with kids","Drinks","Brunch","Outdoors"];
 
 export function GroupPlacePicker({session,initialQuery="",request=groupRequest,navigate}) {
-  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [label,setLabel]=useState("");const [asked,setAsked]=useState("");
+  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [label,setLabel]=useState("");const [asked,setAsked]=useState("");const [areaNote,setAreaNote]=useState("");
   const go=navigate||((href)=>window.location.assign(href));
   const choose=(place)=>{
     const name=place?.name||"";
@@ -120,6 +123,7 @@ export function GroupPlacePicker({session,initialQuery="",request=groupRequest,n
     setBusy(true);setError("");setLabel("");setAsked(q);
     try {
       const near=await pickerPoint();
+      setAreaNote(near&&near.source==="default"?VISITOR_DEFAULT_NOTICE:"");
       const {items,label:smartLabel}=await searchGroupPicker(q,near,session,request);
       // Arrived from a card that had no place id: when exactly one result is
       // that same place by name, start the vote on it, as the card meant.
@@ -137,6 +141,7 @@ export function GroupPlacePicker({session,initialQuery="",request=groupRequest,n
   return <section className="gp-panel"><div className="gp-step">First · Pick the spot</div><h2>Where should your group go?</h2><p className="gp-muted">Search any place or experience on Wayfind, or just say what you feel like. We’ll pair it with similar nearby options you can keep or swap.</p>
     <form onSubmit={search} className="gp-field"><label className="gp-field">Search places & experiences<input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Try somewhere fun, date night, sushi, or a place name" autoComplete="off" enterKeyHint="search"/></label><button type="submit" className="gp-button primary" disabled={busy||!query.trim()}>{busy?"Searching…":"Search"}</button></form>
     <ErrorNotice message={error}/>
+    {areaNote?<p className="gp-note" data-visitor-area="default" role="status">{areaNote}</p>:null}
     {label&&results?.length?<p className="gp-note" role="status">Ideas for “{asked}”: {label}</p>:null}
     {results?.length?<div className="gp-people gp-pick-list">{results.map((place)=><button type="button" key={place.id} className="gp-button gp-pick" onClick={()=>choose(place)}><strong>{place.name}{place.kind==="experience"?" · Experience":""}</strong>{place.city?<span className="gp-muted">{place.city}</span>:null}</button>)}</div>:null}
     {!busy&&(!results||!results.length)?<div className="gp-ideas" aria-label="Search ideas">{PICKER_IDEAS.map((idea)=><button type="button" key={idea} className="gp-tag gp-idea" onClick={()=>tryIdea(idea)}>{idea}</button>)}</div>:null}
@@ -258,7 +263,7 @@ export function GroupCreateForm({placeId,placeName="",session,onCreated,emailAva
     try {
       const anchor=selectedPlaces[0];
       let near=(anchor&&Number.isFinite(anchor.lat)&&Number.isFinite(anchor.lng))?{lat:anchor.lat,lng:anchor.lng}:null;
-      if(!near){try{const c=JSON.parse(window.localStorage.getItem("wf_center")||"null");if(c&&Number.isFinite(c.lat)&&Number.isFinite(c.lng))near={lat:c.lat,lng:c.lng};}catch{}}
+      if(!near){const origin=await pickerPoint();near={lat:origin.lat,lng:origin.lng};}
       const items=await searchWayfindAll(q,near,session,request);
       setAddResults(items);
     } catch {setError("Search did not answer. Try again.");}
@@ -418,7 +423,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   const toggle=(item)=>{setError("");setSelected((prev)=>prev.some((p)=>p.id===item.id)?prev.filter((p)=>p.id!==item.id):prev.length>=5?prev:[...prev,item]);};
   const runAdd=async()=>{
     const q=addQuery.trim();if(!q||addBusy)return;setAddBusy(true);setError("");
-    try{const a=selected[0]||pool[0];const near=a&&Number.isFinite(a.lat)&&Number.isFinite(a.lng)?{lat:a.lat,lng:a.lng}:null;setAddResults(await searchWayfindAll(q,near,session,request));}
+    try{const a=selected[0]||pool[0];let near=a&&Number.isFinite(a.lat)&&Number.isFinite(a.lng)?{lat:a.lat,lng:a.lng}:null;if(!near){const origin=await pickerPoint();near={lat:origin.lat,lng:origin.lng};}setAddResults(await searchWayfindAll(q,near,session,request));}
     catch{setError("Search didn’t answer. Try again.");}finally{setAddBusy(false);}
   };
   const addFromSearch=(item)=>{setPool((prev)=>prev.some((p)=>p.id===item.id)?prev:[...prev,item]);if(!isOn(item))toggle(item);setAddOpen(false);setAddResults(null);setAddQuery("");};

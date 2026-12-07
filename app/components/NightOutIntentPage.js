@@ -16,7 +16,9 @@ import { canonicalShareUrl } from "../../lib/site";
 import { usePosterEvents } from "./usePosterEvents";
 import PosterEventCard from "./PosterEventCard";
 import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { resolveVisitorLocation } from "../../lib/visitorLocation.js";
 import IntentLocationChooser from "./IntentLocationChooser";
+import VisitorAreaNotice from "./VisitorAreaNotice";
 
 function nightOutLocation({ urlCity = "", urlLat = NaN, urlLng = NaN, stored = null } = {}) {
   const coords = { lat: Number(urlLat), lng: Number(urlLng) };
@@ -46,14 +48,18 @@ export default function NightOutIntentPage() {
   useEffect(() => {
     const stored = readStoredCenter();
     const next = nightOutLocation({ urlCity, urlLat, urlLng, stored });
-    setLoc(next);
-    if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) { setLocating(false); return undefined; }
-    let cancelled = false;
-    setLocating(true);
-    fetchIpCenter().then((ip) => {
-      if (cancelled) return;
-      if (ip) setLoc(nightOutLocation({ urlCity, urlLat, urlLng, stored: ip }));
+    if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) {
+      setLoc({ ...next, source: (Number.isFinite(urlLat) && Number.isFinite(urlLng)) || String(urlCity || "").trim() ? "url" : "stored" });
       setLocating(false);
+      return undefined;
+    }
+    const fallback = resolveVisitorLocation({});
+    setLoc({ lat: fallback.lat, lng: fallback.lng, city: "Tampa Bay", source: "default" });
+    setLocating(false);
+    let cancelled = false;
+    fetchIpCenter().then((ip) => {
+      if (cancelled || !ip) return;
+      setLoc({ ...nightOutLocation({ urlCity, urlLat, urlLng, stored: ip }), source: "ip" });
     });
     return () => { cancelled = true; };
   }, [urlCity, urlLat, urlLng]);
@@ -87,6 +93,7 @@ export default function NightOutIntentPage() {
       {copied ? "Link copied" : "Share this list"} <span aria-hidden="true">↗</span>
     </button>}
 >
+    <VisitorAreaNotice source={loc.source} />
     <NightOutRails active center={{ lat: loc.lat, lng: loc.lng }} city={loc.city}
       eventsSlot={(mode) => mode === "night-out" ? eventSurface : null}
       emptyLocation={<IntentLocationChooser intent="tonight" locating={locating} />} />
