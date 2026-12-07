@@ -1,5 +1,6 @@
 "use client";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
+import LovedNearby from "./components/LovedNearby.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
@@ -11769,6 +11770,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     try { shareLink(p.name, placeShareUrl(p, "", ""), () => showToast("Link copied"), fallShareLine("Check out " + p.name + " on Wayfind", p.id, siteTodayStr()), () => { try { giveawayMark(p.id); addShared(p); } catch (er) {} }, { placeId: p.id }); } catch (er) {}
                   }} />
               ) : null}
+              {/* Memory layer. Renders nothing and reads nothing while memory_layer_v1 is off. */}
+              <LovedNearby center={center} catalog={displayList} signedIn={!!user} />
               {/* v6.62 (2026-08-08, owner: "add this to the top of the page"),
                   REVERSES v6.97's "MOVED BELOW THE ANSWER" call below. The six
                   categories are back to being the first thing on the page,

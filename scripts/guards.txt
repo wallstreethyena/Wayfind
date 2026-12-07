@@ -2981,3 +2981,5 @@ node scripts/test-weekend-itineraries.mjs
 node scripts/test-event-page-standards.mjs
 # Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
 node scripts/test-no-card-commission-line.mjs
+# Memory layer (2026-12-07): one nearby loved place, flag memory_layer_v1 off unless exactly true.
+node scripts/test-loved-nearby.mjs
