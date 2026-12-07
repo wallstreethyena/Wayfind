@@ -327,8 +327,29 @@ async function postPlanner(payload, ip = "198.51.100.10") {
     },
     body: JSON.stringify(payload),
   });
-  const res = await plannerRouteMod.POST(req);
+  // This fixture is a November 2026 trip. Use the same pre-trip clock for
+  // creating it and for every route follow-up on that draft. In particular,
+  // do not let midnight in Florida decide whether a revision test can run.
+  const orlandoFixture = /^Orlando Nov 20 to 23, two adults, Christmas and food\.$/.test(payload.message || "")
+    || payload.proposedPlan?.city === "Orlando" && payload.proposedPlan?.startDate === "2026-11-20";
+  const OriginalDate = globalThis.Date;
+  const fixtureNow = OriginalDate.parse("2026-11-12T17:00:00Z");
+  let res;
+  try {
+    if (orlandoFixture) {
+      globalThis.Date = class extends OriginalDate {
+        constructor(...args) { super(...(args.length ? args : [fixtureNow])); }
+        static now() { return fixtureNow; }
+      };
+    }
+    res = await plannerRouteMod.POST(req);
+  } finally {
+    if (orlandoFixture) globalThis.Date = OriginalDate;
+  }
   const json = await res.json();
+  if (orlandoFixture && res.status >= 400) {
+    console.error("Frozen Orlando fixture response", res.status, json.code, json.mode, json.rejectedIds || [], json.errors || []);
+  }
   return { status: res.status, json };
 }
 
