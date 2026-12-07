@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import GroupPlanClient from "../GroupPlanClient.js";
 import { groupPlanPreview } from "../../../lib/groupPlanPreview.js";
 import { GROUP_INVITE_OG_REV, groupInviteMetadataCopy } from "../../../lib/groupPlanShareText.js";
+import { groupConvergePageEnabled } from "../../../lib/groupConvergeFlags.js";
 import { SITE_URL } from "../../../lib/site";
 // Invitation secrets stay in the fragment. Public crawlers receive no names,
 // roster, availability, vote result or bearer credentials.
@@ -15,4 +17,11 @@ export async function generateMetadata({params}) {
     referrer:"no-referrer",openGraph:{title,description,images:[{url:imageUrl,width:1200,height:630,alt:imageAlt}]},
     twitter:{card:"summary_large_image",title,description,images:[imageUrl]}};
 }
-export default async function GroupPlanPage({params}){const {id}=await params;return <GroupPlanClient planId={id} enabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED==="1"&&process.env.WF_GROUP_PLANS_ENABLED==="1"}/>;}
+export default async function GroupPlanPage({params,searchParams}){
+  const {id}=await params;
+  const sp=(await searchParams)||{};
+  const h=await headers();
+  const host=h.get("x-forwarded-host")||h.get("host")||"";
+  const converge=groupConvergePageEnabled(process.env,{host,flag:sp.group_converge_v1});
+  return <GroupPlanClient planId={id} enabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED==="1"&&process.env.WF_GROUP_PLANS_ENABLED==="1"} converge={converge}/>;
+}

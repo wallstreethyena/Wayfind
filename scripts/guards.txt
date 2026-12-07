@@ -2346,6 +2346,7 @@ node scripts/test-unified-share-flow.mjs
 node scripts/test-global-share-entrypoints.mjs
 
 node scripts/test-group-plan.mjs
+node scripts/test-group-converge.mjs
 node scripts/test-booking-group-vote.mjs
 
 node scripts/test-group-plan-time.mjs

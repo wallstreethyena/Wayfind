@@ -16,6 +16,8 @@ import { GroupOrganizer, GroupFinal } from "./GroupOrganizer.js";
 import { GroupBallot } from "./GroupBallot.js";
 import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
 import { resolveVisitorLocation, VISITOR_DEFAULT_NOTICE } from "../../lib/visitorLocation.js";
+import { GROUP_CONVERGE_HEADER } from "../../lib/groupConvergeFlags.js";
+import { groupConvergeBanner } from "./GroupConverge.js";
 
 export { GROUP_PLAN_CSS, GroupFrame } from "./GroupFrame.js";
 export { GroupPlaceOptions, groupPhotoFilter } from "./GroupPlaceOptions.js";
@@ -33,9 +35,10 @@ function useAccount() {
   },[]);
   return session;
 }
-async function groupRequest(path,body,session) {
+async function groupRequest(path,body,session,converge) {
   let response;
-  try {response=await fetch(path,{method:"POST",headers:{"content-type":"application/json",...(session?.access_token?{authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(20000)});}
+  const headers={"content-type":"application/json",...(session?.access_token?{authorization:`Bearer ${session.access_token}`}:{}),...(converge?{[GROUP_CONVERGE_HEADER]:"1"}:{})};
+  try {response=await fetch(path,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(20000)});}
   catch {throw new Error("We couldn’t confirm this request. Please retry; the same action will not be counted twice.");}
   const result=await response.json();
   if(!response.ok||!result.ok) throw Object.assign(new Error(result.message||"Something went wrong. Please retry."),{code:result.error});
@@ -529,7 +532,7 @@ function quickGroupText(plan,url){return url?groupShareMessage({organizerName:pl
 
 const PLAN_STATUS_LABELS={draft:"Invites not started",open:"Waiting for replies",closed:"Ready for your decision",finalized:"Final plan",cancelled:"Cancelled"};
 
-export default function GroupPlanClient({mode="view",planId,placeId,placeName="",pickQuery="",enabled=false}) {
+export default function GroupPlanClient({mode="view",planId,placeId,placeName="",pickQuery="",enabled=false,converge=false}) {
   // Keep original 7 state hooks in exact slot order (0..6) for deterministic test seeds.
   const session=useAccount();const [loaded,setLoaded]=useState(null),[listState,setListState]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[credentials,setCredentials]=useState(undefined);
   const [emailReady,setEmailReady]=useState({emailAvailable:false,hasVerifiedEmail:false});
@@ -560,7 +563,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
     try{
       setError("");
       if(mode==="view"){
-        const r=await groupRequest(`/api/group-plans/${planId}`,{action:"view",...credentials},guest?null:session);
+        const r=await groupRequest(`/api/group-plans/${planId}`,{action:"view",...credentials},guest?null:session,converge);
         acceptPlan(r.plan,requestIdentity);
       } else {
         const r=await groupRequest("/api/group-plans",{action:"list"},session);
@@ -570,7 +573,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
         }
       }
     }catch(e){if(identityRef.current===requestIdentity)setError(e.message);}
-  },[credentials,session,enabled,mode,planId,identityKey]);
+  },[credentials,session,enabled,mode,planId,identityKey,converge]);
   useEffect(()=>{load();const refresh=()=>load();window.addEventListener("focus",refresh);return()=>window.removeEventListener("focus",refresh);},[load]);
   // Explicit refresh plus a focused-tab poll; hidden tabs do not keep polling.
   useEffect(()=>{if(!plan||plan.status!=="open")return;const timer=setInterval(()=>{if(document.visibilityState==="visible")load();},30000);return()=>clearInterval(timer);},[plan?.status,load]);
@@ -583,7 +586,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
     if(pendingCommand.current?.fingerprint!==fingerprint)pendingCommand.current={fingerprint,id:crypto.randomUUID()};
     try{
       const isGuest=!!(credentials?.token||credentials?.groupToken);
-      const r=await groupRequest(`/api/group-plans/${planId}`,{action:"command",...credentials,command:{...cmd,id:pendingCommand.current.id}},isGuest?null:session);
+      const r=await groupRequest(`/api/group-plans/${planId}`,{action:"command",...credentials,command:{...cmd,id:pendingCommand.current.id}},isGuest?null:session,converge);
       if((cmd.type==="respond"||cmd.type==="join_respond")&&!cmd.declined)rewardMoment("vote");
       if(r.slotToken){
         try{window.sessionStorage?.setItem(`wf_gp_slot_${planId}`,r.slotToken);}catch{}
@@ -679,6 +682,6 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
           </div>;
         }):<p className="gp-muted">Find any place or experience you like, tap Share, then Group Vote.</p>}
       </section>
-    </>:plan?<>{plan.role==="organizer"?<GroupOrganizer key={plan.id} plan={plan} onCommand={command} onDelete={deletePlan} busy={busy||historyBusy}/>:plan.role==="final"?<><h1>Here’s the plan</h1><GroupFinal plan={plan}/></>:<GroupBallot key={plan.id} plan={plan} onCommand={command} busy={busy}/>}<button className="gp-button" disabled={busy} onClick={load}>Refresh replies</button></>:!error?<p role="status">Loading your invitation…</p>:<button className="gp-button" onClick={load}>Try again</button>}
+    </>:plan?<>{plan.role==="organizer"?<GroupOrganizer key={plan.id} plan={plan} onCommand={command} onDelete={deletePlan} busy={busy||historyBusy}/>:plan.role==="final"?<>{plan.convergence?groupConvergeBanner(plan):null}<h1>Here’s the plan</h1><GroupFinal plan={plan}/></>:<GroupBallot key={plan.id} plan={plan} onCommand={command} busy={busy} converge={converge}/>}<button className="gp-button" disabled={busy} onClick={load}>Refresh replies</button></>:!error?<p role="status">Loading your invitation…</p>:<button className="gp-button" onClick={load}>Try again</button>}
   </GroupFrame>;
 }
