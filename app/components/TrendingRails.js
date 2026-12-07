@@ -28,7 +28,7 @@ import { railScoreOf } from "../../lib/railRank.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 
 const C = { muted: "#8B93A1" };
-const NEARBY_RAIL = { id: "nearby-alternatives", title: "Nearby things to do", deck: "Explore these local places while there are no verified trending picks." };
+const NEARBY_RAIL = { id: "nearby-alternatives", title: "Nearby things to do", deck: "Local places worth a stop." };
 const NO_AI_PICKS = new Map();
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 const prettyType = (value) => {
