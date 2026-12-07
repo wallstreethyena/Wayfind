@@ -269,6 +269,19 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
 
 // Partner links come exactly from the registry; ordering never reads them
 {
+  const { jollywoodDetailSellerDecision } = await import("../lib/christmasTickets.js");
+  const jRow = { event_id: "jollywood-nights-2026", occurrence_dates: ["2026-12-07", "2026-12-12", "2026-12-14"] };
+  const jTicket = { kind: "affiliate", cta: { provider: "undercover_tourist", offer_id: 39, product: "event-ticket" } };
+  const jDec7 = jollywoodDetailSellerDecision(jRow, jTicket, "2026-12-07");
+  const jDec12 = jollywoodDetailSellerDecision(jRow, jTicket, "2026-12-12");
+  ok(jDec7?.text === "December 7 is sold out at Undercover Tourist."
+    && jDec12?.text === "December 12 is sold out at Undercover Tourist."
+    && jDec7.action.kind === "official_info"
+    && jDec7.action.href === "https://disneyworld.disney.go.com/events-tours/hollywood-studios/jollywood-nights/"
+    && !jollywoodDetailSellerDecision(jRow, jTicket, "2026-12-14")
+    && !jollywoodDetailSellerDecision(jRow, { ...jTicket, cta: { ...jTicket.cta, offer_id: 777 } }, "2026-12-07")
+    && !jollywoodDetailSellerDecision({ ...jRow, event_id: "mvmcp-2026" }, jTicket, "2026-12-07"),
+  "Jollywood detail names the unavailable seller, links to official dates, and holds only the exact known nights and offer");
   const partnerIds = Object.keys(EVENT_TICKET_DEALS).filter((id) => /christmas|holiday|mvmcp|jollywood/i.test(id));
   ok(partnerIds.length >= 4, "the registry carries Christmas partner events (" + partnerIds.join(", ") + ")");
   const mk = (id, over = {}) => base({ id, ...over });
