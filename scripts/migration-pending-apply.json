@@ -136,7 +136,7 @@
     "file": "supabase/migrations/20261207010000_casa_origen_intake.sql",
     "sha256": "d3a5a38d12e6dabc5b9f1c7bc250e9ff8ea9d818e20f092a6d5ec62d0dc3ccc2",
     "decision_owner": "wallstreethyena",
-    "tracking": "Owner Reel intake 2026-12-06 (docs/curation/casa-origen-2026-12-06.md)",
+    "tracking": "#3315 (owner Reel intake 2026-12-06, docs/curation/casa-origen-2026-12-06.md)",
     "reason": "Insert-only: one new wf_inventory row for Casa Origen Farm Kitchen (St. Petersburg), requested by the owner. Applied right after merge through the Supabase connector; receipt follows."
   }
 ]
