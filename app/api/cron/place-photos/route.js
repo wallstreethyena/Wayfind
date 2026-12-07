@@ -37,6 +37,7 @@
 // general beach/attractions scan alone). Any other value is ignored, same as
 // unset.
 //
+// Attachment rules for the Commons photos this route stores: docs/photo-importer-rules.md.
 // NEVER CALLS GOOGLE. No import of lib/spendGate.js, no reference to the
 // Places media host (googleapis dot com/v1/.../media) anywhere in this file,
 // in lib/placePhotoBackfill.js, or in lib/commonsPhotos.js — this lane is

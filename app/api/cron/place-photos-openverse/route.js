@@ -14,6 +14,7 @@
 // rejected); only errors and no-answer runs are failures.
 //
 // Keyless and Google-free by construction.
+// A photo is attached only under docs/photo-importer-rules.md.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;

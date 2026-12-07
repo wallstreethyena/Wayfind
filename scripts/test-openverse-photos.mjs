@@ -15,10 +15,11 @@ const ok = (condition, message) => { assert.ok(condition, message); assertions++
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 
 const res = (o) => ({ id: "ov-1", title: "The Barrymore Hotel Tampa Riverwalk", creator: "Stabbur's Master", license: "by-sa", license_version: "2.0",
-  url: "https://live.staticflickr.com/65535/1_b.jpg", foreign_landing_url: "https://www.flickr.com/photos/x/1", filetype: "jpg", width: 1024, height: 683,
-  attribution: '"The Barrymore Hotel Tampa Riverwalk" by Stabbur\'s Master is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://x', tags: [{ name: "tampa" }], ...o });
+  url: "https://live.staticflickr.com/65535/1_b.jpg", foreign_landing_url: "https://www.flickr.com/photos/x/1", filetype: "jpg", width: 1280, height: 853,
+  latitude: 27.901, longitude: -82.401,
+  attribution: '"The Barrymore Hotel Tampa Riverwalk" by Stabbur\'s Master is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://x', tags: [], ...o });
 const answer = (results, status = 200) => async () => ({ ok: status === 200, status, json: async () => ({ result_count: results.length, results }) });
-const barrymore = { name: "The Barrymore Hotel Tampa Riverwalk", city: "Tampa" };
+const barrymore = { name: "The Barrymore Hotel Tampa Riverwalk", city: "Tampa", lat: 27.9, lng: -82.4 };
 
 // ── Identity: exact place and town, never a lookalike. ─────────────────────
 const exact = await findOpenversePhoto(barrymore, { doFetch: answer([res()]) });
@@ -27,14 +28,14 @@ ok(exact.attribution_text === '"The Barrymore Hotel Tampa Riverwalk" by Stabbur\
 ok(exact.attribution_url === "https://www.flickr.com/photos/x/1", "credit links the https source page");
 let why = null;
 const animal = await findOpenversePhoto({ name: "Sun Bear", city: "St. Petersburg" }, { doFetch: answer([res({ title: "Sun bear at the zoo", tags: [{ name: "bear" }] })]), onReject: (r) => { why = r; } });
-ok(animal === null && why === "openverse_identity_city_mismatch", "same words, different thing (a zoo animal): refused");
+ok(animal === null && why === "importer_no_location_evidence", "same words, different thing, and no geotag: refused");
 const elsewhere = openverseDepictsPlace(barrymore, res({ tags: [{ name: "chicago" }], title: "The Barrymore Hotel Tampa Riverwalk lobby" }));
-ok(elsewhere.ok === true, "town in the title is enough");
-const otherTown = openverseDepictsPlace({ name: "Columbia Restaurant", city: "Sarasota" }, res({ title: "Columbia Restaurant, Ybor City", tags: [{ name: "tampa" }] }));
-ok(otherTown.ok === false && otherTown.reason === "openverse_identity_city_mismatch", "a chain's other branch (Tampa photo for the Sarasota place) is refused");
+ok(elsewhere.ok === false && elsewhere.reason === "importer_same_name_elsewhere", "a tag naming Chicago rejects the photo even when the title names Tampa");
+const otherTown = openverseDepictsPlace({ name: "Columbia Restaurant", city: "Sarasota", lat: 27.336, lng: -82.531 }, res({ title: "Columbia Restaurant, Ybor City", tags: [{ name: "tampa" }], latitude: 27.96, longitude: -82.44 }));
+ok(otherTown.ok === false && otherTown.reason === "importer_same_name_elsewhere", "a chain's other branch (Tampa photo for the Sarasota place) is refused");
 const partial = openverseDepictsPlace({ name: "Oak & Stone", city: "North Port" }, res({ title: "Oak tree and stone wall, North Port" }));
 ok(partial.ok === false && partial.reason === "openverse_identity_title_mismatch", "name words scattered in a title are not the place name");
-ok(openverseDepictsPlace({ name: "Sunken Gardens", city: "St. Petersburg" }, res({ title: "Sunken Gardens, Saint Petersburg" })).ok === true, "Saint/St spelling of the town matches");
+ok(openverseDepictsPlace({ name: "Sunken Gardens", city: "St. Petersburg", lat: 27.767, lng: -82.64 }, res({ title: "Sunken Gardens, Saint Petersburg", tags: [], latitude: 27.768, longitude: -82.641 })).ok === true, "a geotag at the place accepts Saint/St spelling of the town");
 ok(cityVariants("Fort Myers").includes("ft myers") && cityVariants("St. Petersburg").includes("st pete"), "town spelling variants");
 
 // ── License: commercial reuse with edits only. ─────────────────────────────
@@ -83,7 +84,7 @@ function fakeDb() {
     if (u.hostname === "api.openverse.org") {
       const q = u.searchParams.get("q");
       if (q.includes("Barrymore")) return reply({ results: [res()] });
-      if (q.includes("Jock")) return reply({ results: [res({ id: "ov-3", title: "Jock Lindsey's Hangar Bar", tags: [{ name: "lake buena vista" }] })] });
+      if (q.includes("Jock")) return reply({ results: [res({ id: "ov-3", title: "Jock Lindsey's Hangar Bar", tags: [], latitude: 28.371, longitude: -81.501 })] });
       return reply({ results: [] });
     }
     const path = u.pathname;

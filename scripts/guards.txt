@@ -1876,6 +1876,7 @@ node scripts/test-free-photo-serving.mjs
 # an exhausted 950/950 September photos ledger) this exists to make safe.
 node scripts/test-photo-vault.mjs
 node scripts/test-openverse-photos.mjs
+node scripts/test-photo-importer-rules.mjs
 
 # 2026-09-09 the permanent photo VAULT's WIRING (separate from the vault
 # CORE above, which has its own guard): lib/freePhoto.js prefers the VAULT
@@ -2975,6 +2976,8 @@ node scripts/test-one-move.mjs
 node scripts/test-outcome-loop.mjs
 # Post engagement feedback card (flag feedback_card_v1, off by default).
 node scripts/test-feedback-card.mjs
+# Capture hardening (2026-12-07): server flag WF_CAPTURE_HARDENING, off keeps /api/recs unchanged.
+node scripts/test-capture-hardening.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
 node scripts/test-seo-event-page-fixes.mjs
 # Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.

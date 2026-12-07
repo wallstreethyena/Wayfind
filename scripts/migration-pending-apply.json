@@ -138,5 +138,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3330 outcome loop impressions; owner must apply before the live outcome_loop flag can store rows",
     "reason": "NOT APPLIED. New table public.wf_recommendations (impressions only) and read-only view public.wf_recommendation_outcomes. RLS on, no policies, service role only. The outcome_loop flag is already live at 10 percent, so the capture route no-ops until this file is applied. No production write in this change. Owner applies with scripts/apply-migration.mjs after review. Reverse: drop the view, then the table."
+  },
+  {
+    "file": "supabase/migrations/20261207180000_wf_recommendations_idempotency.sql",
+    "sha256": "5532b9d464b82ebf0fce9dcd9a81ab2a1f69868d06dd22e12a418170b55c0825",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3330",
+    "reason": "NOT APPLIED. Additive idempotency_key on public.wf_recommendations for WF_CAPTURE_HARDENING, which stays off until this file and 20261207123000_wf_recommendations.sql are applied. Nullable column, check, and partial unique index only. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
   }
 ]

@@ -22,7 +22,7 @@ import { siteTodayStr } from "../../lib/siteTime.js";
 import { setLocal } from "../../lib/localStore.js";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { styleHtml } from "../../lib/styleHtml.js";
-import { SantaSvg } from "./santaArt.js";
+import { SantaFace } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useLocalSantaVoice } from "./santaSpeech.js";
 import { useDialogFocus } from "./kit.js";
@@ -305,23 +305,20 @@ const PLANNER_CSS = `
 .wfp-field:focus-within{border-color:#48484A}
 .wfp-send{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:30px;height:30px;border-radius:50%;background:#0A84FF;color:#fff;display:grid;place-items:center}
 .wfp-send:disabled{background:#3A3A3C;color:#8E8E93;cursor:default}
-.wfp-modal.is-santa{background:#120E15;color:#FFF6EA;box-shadow:0 0 0 1px #735447,0 24px 64px rgba(0,0,0,.7)}
-.wfp-modal.is-santa .wfp-head{background:linear-gradient(105deg,#4A1726,#211524 72%,#172321);border-color:#735447;padding-bottom:10px}
-.wfp-modal.is-santa .wfp-head .wfp-av{background:radial-gradient(circle at 50% 26%,#824F40,#502333);box-shadow:0 0 0 1px #AD7C60}
-.wfp-modal.is-santa .wfp-name{color:#FFF6EA;font-size:16px;font-weight:750}
-.wfp-santa-role{color:#E5C6B3;font-size:12px;line-height:1.25}
-.wfp-modal.is-santa .wfp-close{color:#FFD9AE}
-.wfp-santa-hear,.wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 11px;border:1px solid #8C6654;border-radius:999px;background:#33232B;color:#FFE1BF;font:700 13px/1.2 var(--wf-sans,system-ui,sans-serif);cursor:pointer}
-.wfp-santa-hear{position:absolute;right:8px;top:16px;font-size:12px;padding:0 9px}
-.wfp-santa-hear:hover,.wfp-santa-action:hover{background:#512938}
-.wfp-santa-hear:focus-visible,.wfp-santa-action:focus-visible,.wfp-modal.is-santa .wfp-close:focus-visible,.wfp-modal.is-santa .wfp-send:focus-visible{outline:2px solid #FFD9AE;outline-offset:2px}
-.wfp-santa-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;flex:none;padding:8px 10px;background:#1E151F;border-bottom:1px solid #503743}
+.wfp-modal.is-santa .wfp-head .wfp-av{width:54px;height:54px;background:#3B1220}
+.wfp-av.face svg{position:static;width:100%!important;height:100%!important;left:0;top:0}
+.wfp-host.face{width:28px;height:28px;border-radius:50%;overflow:hidden;margin-bottom:0;background:#3B1220}
+.wfp-modal.is-santa .wfp-plan{margin-left:35px;max-width:min(84%,calc(100% - 35px))}
+.wfp-modal.is-santa .wfp-tool{margin-left:35px;max-width:calc(100% - 35px)}
+.wfp-modal.is-santa .wfp-msg{font-size:17px;line-height:22px;letter-spacing:-.2px}
+.wfp-modal.is-santa .wfp-msg.user{background:#0A84FF}
+.wfp-santa-hear{all:unset;box-sizing:border-box;position:absolute;right:4px;top:22px;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF;cursor:pointer}
+.wfp-santa-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;flex:none;padding:6px 12px 8px;background:#000}
+.wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
+.wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
-.wfp-santa-audio-status{margin:3px 12px;color:#F3CEB4;font-size:12px;text-align:center}
-.wfp-modal.is-santa .wfp-foot{background:#2A1721;border-color:#735447}
-.wfp-modal.is-santa .wfp-field{background:#140F16;border-color:#805E54;min-height:44px}
-.wfp-modal.is-santa .wfp-field:focus-within{border-color:#FFD9AE}
-.wfp-modal.is-santa .wfp-in::placeholder{color:#BFACB2}
+.wfp-santa-hear:focus-visible,.wfp-santa-action:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+.wfp-santa-audio-status{margin:3px 12px;color:#8E8E93;font-size:12px;text-align:center}
 @media (prefers-reduced-motion:reduce){.wfp-back,.wfp-modal,.wfp-row,.wfp-plan,.wfp-typing i{animation:none!important}}
 `;
 
@@ -341,8 +338,8 @@ const BOO_POSE = "/boo/poses/01-pointing-right-star-wink-128.webp";
 function PlannerAvatar({ voice }) {
   if (voice === "santa") {
     return (
-      <span className="wfp-av" aria-hidden="true">
-        <SantaSvg face="happy" arm="rest" glow={false} />
+      <span className="wfp-av face" aria-hidden="true">
+        <SantaFace />
       </span>
     );
   }
@@ -356,13 +353,13 @@ function PlannerAvatar({ voice }) {
   return <span className="wfp-av wf" aria-hidden="true">W</span>;
 }
 
-// The host standing next to his own bubbles, full body, like the owner's
-// reference recording (2026-11-13): Santa with his wand beside the dots.
+// The host next to his own bubbles. Santa is his round contact photo, as in iPhone Messages (owner approved the
+// preview 2026-12-07; it replaces the full body Santa with his wand from 2026-11-13).
 function HostFigure({ voice }) {
   if (voice === "santa") {
     return (
-      <span className="wfp-host" aria-hidden="true">
-        <SantaSvg face="happy" arm="wand" glow={false} />
+      <span className="wfp-host face" aria-hidden="true">
+        <SantaFace />
       </span>
     );
   }
@@ -1523,39 +1520,26 @@ export default function WayfindPlannerSheet() {
               </button>
               <PlannerAvatar voice={host} />
               <span className="wfp-name">
-                {persona.name}{!santaHost && <small aria-hidden="true">›</small>}
+                {persona.name}<small aria-hidden="true">›</small>
               </span>
-              {santaHost && <span className="wfp-santa-role">Wayfind&apos;s holiday host</span>}
               {lastSantaReply && (
                 <button type="button" className="wfp-santa-hear" ref={audioButtonRef} onClick={() => playSantaReply(entryText(lastSantaReply))}>
-                  {playingSanta ? "Stop audio" : "Hear Santa"}
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {playingSanta
+                      ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />
+                      : <><path d="M4 10v4h3.500l4.500 3.800V6.200L7.500 10H4z" fill="currentColor" stroke="none" /><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.400 7.400 0 0 1 0 10.400" /></>}
+                  </svg>
+                  <span className="wfp-sr">{playingSanta ? "Stop audio" : "Hear Santa"}</span>
                 </button>
               )}
             </div>
 
-            {santaHost && (
-              <div className="wfp-santa-actions" role="group" aria-label="Ask Santa for help">
-                {christmasThread && (
-                  <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt(SANTA_TICKET_PROMPT)}>
-                    Find Christmas tickets
-                  </button>
-                )}
-                <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt("Help me book a table")}>
-                  Find a table
-                </button>
-                {christmasThread && (
-                  <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt(christmasPlanPrompt(extractCityFromPath(pathname)?.name))}>
-                    Plan a trip
-                  </button>
-                )}
-              </div>
-            )}
             {santaAudioError && <p className="wfp-santa-audio-status" role="status">Audio is unavailable. You can still read Santa&apos;s reply.</p>}
 
             <div className="wfp-body" ref={bodyRef} aria-live="polite">
               <div className="wfp-stamp">
                 {!santaHost && <><b>iMessage</b><br /></>}
-                Today {openedAt}
+                {santaHost ? <b>Today</b> : "Today"} {openedAt}
               </div>
 
               {messages.map((m, idx) => {
@@ -1738,6 +1722,23 @@ export default function WayfindPlannerSheet() {
 
             </div>
 
+            {santaHost && (
+              <div className="wfp-santa-actions" role="group" aria-label="Ask Santa for help">
+                {christmasThread && (
+                  <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt(SANTA_TICKET_PROMPT)}>
+                    Find Christmas tickets
+                  </button>
+                )}
+                <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt("Help me book a table")}>
+                  Find a table
+                </button>
+                {christmasThread && (
+                  <button type="button" className="wfp-santa-action" disabled={busyNow} onClick={() => submitPlannerPrompt(christmasPlanPrompt(extractCityFromPath(pathname)?.name))}>
+                    Plan a trip
+                  </button>
+                )}
+              </div>
+            )}
             <form
               className="wfp-foot"
               onSubmit={(e) => {
