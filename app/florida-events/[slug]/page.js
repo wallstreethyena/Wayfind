@@ -457,7 +457,19 @@ export default async function CuratedEventPage({ params }) {
   const pairingResult = e.christmas_park_admission_note
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
-  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => ({ ...p, href: pairingHref(p) })));
+  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => {
+    const pick = { ...p, href: pairingHref(p) };
+    // The café closes at 2 p.m. Saturday, before the Manatee parade.
+    if (params.slug !== "manatee-river-boat-parade-2026" || pick.id !== "ChIJPfVM-xIXw4gRiT1_XuUakks") return pick;
+    const slotLabel = "Coffee before the parade · Closes at 2 p.m. Saturday";
+    const note = pick.rankingNote || "";
+    const suffix = note.indexOf(" · ");
+    return {
+      ...pick,
+      rankingNote: slotLabel + (suffix < 0 ? "" : note.slice(suffix)),
+      outing: { ...pick.outing, slotKey: "nearby", slotLabel, timing: null },
+    };
+  }));
   const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
   const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
     ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {

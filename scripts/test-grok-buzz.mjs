@@ -251,6 +251,7 @@ ok(zeroFetched.result.pulseNote === "fetched=0 candidates=3 current_sources=0 ci
 const annotatedUrl = firstDay.replace("/i/status/", "/i/web/status/") + "?s=20";
 const supported = await groundedRound({
   citations: [lastDay],
+  usage: { server_side_tool_usage_details: { x_posts_fetched: 31 } },
   output: [{ type: "message", role: "assistant", content: [
     { type: "output_text", annotations: [{ type: "url_citation", url: annotatedUrl }] },
   ] }],
@@ -281,8 +282,8 @@ const offRail = combineBuzzAgreement(full.items, { mode: "off" });
 ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
 ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
 
-ok(supported.result.pulseNote === "fetched=unknown candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
-  "the note counts unique current sources and reports candidates through publication");
+ok(supported.result.pulseNote === "fetched=31 candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
+  "31 fetched posts still publish grounded results, with fetched and cited counts kept distinct");
 const judged = [];
 const mixedSaved = [];
 const mixed = await runBuzzRound({
@@ -556,7 +557,7 @@ ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents
 // Exercise the real authenticated cron, paid wrapper and pulse writer against
 // the Responses API usage shape. Every fetch below is an offline fixture.
 const pulses = [], searches = [], spendOperations = [];
-let fetchedPosts = 13, providerStatus = 200;
+let fetchedPosts = 31, providerStatus = 200;
 process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.CRON_SECRET = "offline-cron-fixture";
 globalThis.fetch = async (url, init = {}) => {
@@ -597,9 +598,10 @@ delete process.env.XAI_API_KEY;
 const noCredentials = await runScheduledBuzz(cronRequest());
 ok(!noCredentials.ok && !searches.length && !spendOperations.length, "missing credentials prevent a reservation or provider call");
 process.env.XAI_API_KEY = searchKey;
-const over = await runScheduledBuzz(cronRequest());
-ok(over.status === 500 && !(await over.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 1
-  && pulses.at(-1)?.note === "too_many_posts: fetched 13, maximum 12", "13 fetched posts fail the run and leave a safe numeric pulse");
+const largeBatch = await runScheduledBuzz(cronRequest());
+ok(largeBatch.ok && (await largeBatch.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 0
+  && pulses.at(-1)?.note === "fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false",
+  "31 fetched posts are processed once; without verified matches no visitor cards are published");
 fetchedPosts = 12;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();

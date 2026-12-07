@@ -111,7 +111,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, 
 }
 
 export default function TrendingRails({
-  active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
+  active = true, places = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
   localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
@@ -217,16 +217,17 @@ export default function TrendingRails({
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
   const currentBuzz = buzz?.town === buzzTown ? buzz : null;
   const hasBuzz = currentBuzz?.items.length >= 3;
-  const aiNotice = <TrendingNotice status={status} buzzEmpty={!hasBuzz && currentBuzz?.reason === "too_few"} />;
+  const buzzEmpty = !hasBuzz && currentBuzz?.reason === "too_few";
+  const aiNotice = <TrendingNotice status={status} buzzEmpty={buzzEmpty} />;
   if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
     return <RailLoading label="Finding what's trending" />;
   }
   if (!showLead && !total && !hasBuzz) {
-    const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <>
-      {aiNotice}
-      <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>
-    </>;
+    const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
+    const emptyStatus = failed
+      ? "Trending is temporarily unavailable. Check back soon."
+      : status || "Nothing verified is trending near you yet. Check back soon.";
+    return <TrendingNotice status={emptyStatus} buzzEmpty={buzzEmpty} />;
   }
 
   return <>
