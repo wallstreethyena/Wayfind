@@ -1,5 +1,5 @@
 .plan {
-  background: linear-gradient(160deg, #2a2347, #15142a 80%);
+  background: linear-gradient(160deg, #262626, #141414 80%);
   border: 1px solid #eac58259;
   border-radius: 18px;
   color: #fff6e7;
@@ -32,7 +32,7 @@
 
 .item {
   align-items: center;
-  background: #0c0c1c66;
+  background: #0c0c0c66;
   border: 1px solid #eac58233;
   border-radius: 14px;
   display: flex;
@@ -41,7 +41,7 @@
 }
 
 .thumb {
-  background: linear-gradient(160deg, #3a2f5c, #1c1a33);
+  background: linear-gradient(160deg, #343434, #1b1b1b);
   border-radius: 10px;
   display: block;
   flex: none;

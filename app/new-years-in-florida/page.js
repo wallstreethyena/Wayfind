@@ -78,42 +78,42 @@ export function generateMetadata() {
 // No light string ("remove the lights at the top").
 const BURST_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M4.9 19.1l3.5-3.5M15.6 8.4l3.5-3.5"/></svg>`;
 const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + RESALE_NOTE_CSS + HOLIDAY_TOP_PICKS_CSS + NYE_DOODLE_CSS + `
-[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#141A3A;--nye-night:#070B22;--nye-surface:#0F1740;--nye-deep:#0A1030;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT}}
+[data-nye-hub]{--wf-holiday-action-bg:linear-gradient(180deg,#FFE9B8,#E9C27A);--wf-holiday-action-text:#171717;--nye-night:#090909;--nye-surface:#131313;--nye-deep:#0D0D0D;--line:#D9AE5F8C;background:${NYE_BG_GRADIENT}}
 [data-nye-hub] .nye-fireworks{position:absolute;inset:0 0 auto;width:100%;height:clamp(22rem,65vh,36rem);height:clamp(22rem,65svh,36rem);z-index:0;pointer-events:none;opacity:.94}
 @media(prefers-reduced-motion:reduce){[data-nye-hub] .nye-fireworks{display:none}}
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
-[data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(2,4,18,.9)}
-[data-nye-hub] .wf-holiday-quick-links a{border-color:#D9AE5F;color:#FFE6B1;background:rgba(8,13,40,.6)}
-[data-nye-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#141A3A}
+[data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(0,0,0,.9)}
+[data-nye-hub] .wf-holiday-quick-links a{border-color:#D9AE5F;color:#FFE6B1;background:rgba(10,10,10,.6)}
+[data-nye-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#171717}
 [data-nye-hub] .xm-picks-label{color:#FFE6B1}
-[data-nye-hub] .xm-pick{border:1.5px solid #D9AE5F;background:linear-gradient(165deg,#111C4A,#080E2C);box-shadow:inset 0 0 0 1px rgba(255,230,170,.08),0 8px 22px rgba(1,3,14,.6)}
-[data-nye-hub] .xm-pick-photo{background:#0A1030;border-bottom-color:#D9AE5F}
-[data-nye-hub] .xm-pick-ph{background:linear-gradient(180deg,#16225A,#0A1030);color:#E8E2F2}
+[data-nye-hub] .xm-pick{border:1.5px solid #D9AE5F;background:linear-gradient(165deg,#161616,#0B0B0B);box-shadow:inset 0 0 0 1px rgba(255,230,170,.08),0 8px 22px rgba(0,0,0,.6)}
+[data-nye-hub] .xm-pick-photo{background:#0D0D0D;border-bottom-color:#D9AE5F}
+[data-nye-hub] .xm-pick-ph{background:linear-gradient(180deg,#1C1C1C,#0D0D0D);color:#E8E2F2}
 [data-nye-hub] .xm-pick-meta{color:#D8DCF0}
 [data-nye-hub] .xm-pick-from-lbl,[data-nye-hub] .xm-pick-via{color:#C9CDE4}
-[data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(2,4,18,.7)}
-[data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#E9C27A);color:#141A3A;border-color:#E9C27A}
-main[data-nye-hub] .xm-card{border:1.5px solid #D9AE5F;background:${christmasSvgUrl(NYE_FIREWORKS_TILE_SVG.replace('<svg ', '<svg opacity=".32" '))} right -40px top -30px/420px no-repeat,radial-gradient(ellipse at 100% 0%,rgba(40,58,128,.35),transparent 70%),linear-gradient(160deg,#101B48,#070C26);box-shadow:inset 0 0 0 1px rgba(255,230,170,.07),0 12px 28px rgba(1,3,14,.65),0 0 16px rgba(217,174,95,.12)}
-main[data-nye-hub] .xm-photo{border-bottom-color:#D9AE5F;background:#0A1030}
-main[data-nye-hub] .xm-ph,main[data-nye-hub] .xm-tile{background:radial-gradient(ellipse at 50% 30%,rgba(60,80,170,.35),transparent 65%),linear-gradient(150deg,#16225A,#0A1030);color:#E9C27A}
-main[data-nye-hub] .xm-chip{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6}
-main[data-nye-hub] .xm-temporal{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.6);color:#F6DEA6}
-main[data-nye-hub] .xm-temporal[data-urgency]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#141A3A}
-main[data-nye-hub] .xm-card :is(h2,h3){color:#FFFFFF;text-shadow:0 1px 3px rgba(2,4,18,.8)}
+[data-nye-hub] .xm-pick-amt{text-shadow:0 1px 2px rgba(0,0,0,.7)}
+[data-nye-hub] .xm-pick-buy{background:linear-gradient(180deg,#FFE9B8,#E9C27A);color:#171717;border-color:#E9C27A}
+main[data-nye-hub] .xm-card{border:1.5px solid #D9AE5F;background:${christmasSvgUrl(NYE_FIREWORKS_TILE_SVG.replace('<svg ', '<svg opacity=".32" '))} right -40px top -30px/420px no-repeat,radial-gradient(ellipse at 100% 0%,rgba(233,194,122,.09),transparent 70%),linear-gradient(160deg,#161616,#0A0A0A);box-shadow:inset 0 0 0 1px rgba(255,230,170,.07),0 12px 28px rgba(0,0,0,.65),0 0 16px rgba(217,174,95,.12)}
+main[data-nye-hub] .xm-photo{border-bottom-color:#D9AE5F;background:#0D0D0D}
+main[data-nye-hub] .xm-ph,main[data-nye-hub] .xm-tile{background:radial-gradient(ellipse at 50% 30%,rgba(233,194,122,.09),transparent 65%),linear-gradient(150deg,#1C1C1C,#0D0D0D);color:#E9C27A}
+main[data-nye-hub] .xm-chip{border:1.5px solid #D9AE5F;background:rgba(10,10,10,.6);color:#F6DEA6}
+main[data-nye-hub] .xm-temporal{border:1.5px solid #D9AE5F;background:rgba(10,10,10,.6);color:#F6DEA6}
+main[data-nye-hub] .xm-temporal[data-urgency]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#171717}
+main[data-nye-hub] .xm-card :is(h2,h3){color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 main[data-nye-hub] .xm-line{color:#E3E6F5;text-shadow:none}
 main[data-nye-hub] .xm-line svg{color:#E9C27A}
 main[data-nye-hub] .xm-line:has(.xm-when){color:#FFF6E8}
-main[data-nye-hub] .xm-buy{border:1.5px solid #E9C27A;background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#141A3A;box-shadow:0 4px 16px rgba(233,194,122,.25)}
+main[data-nye-hub] .xm-buy{border:1.5px solid #E9C27A;background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#171717;box-shadow:0 4px 16px rgba(233,194,122,.25)}
 main[data-nye-hub] .xm-buybox{border:1.5px solid #E9C27A;background:linear-gradient(180deg,#FFEBB8,#E9C27A)}
 main[data-nye-hub] .xm-buybox>.xm-buy{border:0;background:none;box-shadow:none}
 main[data-nye-hub] .xm-price,main[data-nye-hub] .xm-note,main[data-nye-hub] .xm-from,main[data-nye-hub] .xm-via{color:#C9CDE4;text-shadow:none}
 main[data-nye-hub] .xm-amt{color:#FFF6E8;text-shadow:none}
-main[data-nye-hub] .xm-actions>button{border:1.5px solid #D9AE5F;background:rgba(8,13,40,.72);color:#FFF6E8}
+main[data-nye-hub] .xm-actions>button{border:1.5px solid #D9AE5F;background:rgba(10,10,10,.72);color:#FFF6E8}
 main[data-nye-hub] .xm-actions>button svg{color:#E9C27A}
-main[data-nye-hub] .xm-actions>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#141A3A;border-color:#E9C27A}
-main[data-nye-hub] .xm-actions>button[aria-pressed="true"] svg{color:#141A3A}
+main[data-nye-hub] .xm-actions>button[aria-pressed="true"]{background:linear-gradient(180deg,#FFEBB8,#E9C27A);color:#171717;border-color:#E9C27A}
+main[data-nye-hub] .xm-actions>button[aria-pressed="true"] svg{color:#171717}
 `;
 
 // The Christmas page's "Top picks with tickets" row: photo, name, when and
