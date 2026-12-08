@@ -2538,6 +2538,7 @@ node scripts/test-event-reanchor-render.mjs
 # Display distance uses one fresh device watch, never an API/search-center distance.
 node scripts/test-device-distance.mjs
 node scripts/test-rail-device-distance.mjs
+node scripts/test-location-ask-once.mjs
 
 # Itinerary option B: proximity insert, date reflow that never drops a stop,
 # lossless merge, flags default off, private share payload, and RLS on the
@@ -2983,6 +2984,8 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# Booking visibility (2026-12-07): one flag, off by default. Nav, recommendation rows, and chat handoff stay unchanged until it is on. The agent offer still needs the allowlist.
+node scripts/test-booking-visibility.mjs
 # Outcome loop (2026-12-07): impressions only, flag outcome_loop, missing table is a silent no-op.
 node scripts/test-outcome-loop.mjs
 # Post engagement feedback card (flag feedback_card_v1, off by default).

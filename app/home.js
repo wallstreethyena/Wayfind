@@ -3,6 +3,7 @@ import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
+import { defaultLocationStorage, fixTakenAt, rememberLocationDenied, rememberLocationFix, requestLocationOnce } from "../lib/locationAskOnce.js";
 import { CATEGORIES, SUBFILTERS, VIBES, DEFAULT_RADIUS_MI, DEFAULT_RADIUS_M, distMeters, geocodeCity, reverseGeocode, fetchPlaceDetail, fetchPlaceById, findPlace, searchNearbyPlaces, normalizeSearchPlace, wayfindScore } from "../lib/google";
 import { fetchLivePhoto, detailGalleryPhotos, liveCreditFor } from "../lib/livePhoto";
 import PhotoCredit from "./components/PhotoCredit";
@@ -131,6 +132,7 @@ import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
 import { usePlaceProduct } from "../lib/placeProduct";
 import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
+import { BookTableNavEntry } from "./components/BookTableEntry.js";
 import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
 import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
@@ -7770,7 +7772,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const ipTimer = setTimeout(ipFallback, 2500);
     let cancelLocation;
     if (navigator.geolocation) {
-      cancelLocation = startLandingLocation(navigator, initialPlaceId, () => navigator.geolocation.getCurrentPosition(
+      // Ask once, then remember (owner 2026-12-07: "it keeps asking me this
+      // question all the time, I already answered yes"). iPhone Safari forgets a
+      // site's Allow on every page load, so the landing request goes through
+      // requestLocationOnce: a recent answer is reused and Safari's box stays
+      // closed. A reused fix keeps the time it was really taken, so a tap on
+      // Current location still reads the phone fresh.
+      cancelLocation = startLandingLocation(navigator, initialPlaceId, () => requestLocationOnce(navigator,
         async (pos) => {
           if (cancelled || requestedCurrentLocationRef.current) return;
           gotGPS = true;
@@ -7778,7 +7786,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           try { setLocApprox(false); } catch (e) {}
           const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setDeviceLoc(c);
-          deviceLocAtRef.current = Date.now();
+          deviceLocAtRef.current = fixTakenAt(pos);
           if (manualRef.current) return;
           // STABILITY (owner 2026-08-07: "every refresh I get something different,
           // it switches back and forth"). Desktop geolocation is IP/Wi-Fi based and
@@ -9651,6 +9659,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        // A tapped request always reads the phone; its answer is remembered so
+        // the next page load does not ask again.
+        rememberLocationFix(defaultLocationStorage(), pos.coords, Date.now());
         if (requestedCurrentLocationRef.current !== request) return;
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setDeviceLoc(c);
@@ -9670,7 +9681,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         setLocName(name || "");
         try { logEvent("recenter_to_me", null, { hadFix: false }); } catch (e) {}
       },
-      () => {
+      (err) => {
+        if (err && err.code === 1) rememberLocationDenied(defaultLocationStorage(), Date.now());
         if (!stillRequested()) return;
         resumeStartupLocation();
         if (screen === "map") try { showToast("Location is off — exploring map area"); } catch (e) {}
@@ -11504,6 +11516,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   </a>
                 );
               })}
+              <BookTableNavEntry surface="nav" />
               <CommunityFooter key={screen} compact navigation path={screen === "suggested" ? "/" : "/" + screen} loc={locName || ""} build={BUILD_ID} userId={user?.id || null} />
             </nav>
             <button type="button" className={"wf-dest wf-dest-opener" + (navShortcuts ? " is-on" : "")}
@@ -11527,6 +11540,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             the one moment a visitor is deciding where to go. The whole surface
             now sits at the BOTTOM of Favorites, behind sign-in, where someone
             has already opted into having a profile at all. See Saved.js. */}
+        {screen === "suggested" && <BookTableNavEntry surface="home" />}
         {screen === "suggested" && FEATURED_AREAS.length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 9, overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, flexShrink: 0 }}>Explore other areas:</span>

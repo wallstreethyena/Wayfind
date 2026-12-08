@@ -8,7 +8,7 @@ import { eventRowToBuzz, placeRowToBuzz, runBuzzRound, BUZZ_KEEP_CAP } from "../
 import { catalogRowsForCity } from "../lib/grokResearch.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
-import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS } from "../lib/paidGrok.js";
+import { grokSpendCapCents, grokSearchBody, paidGrokXSearch, GROK_SEARCH_MAX_TOOL_CALLS, GROK_SEARCH_MAX_POSTS, GROK_SEARCH_RETRY_MS, keepWithinPostCap } from "../lib/paidGrok.js";
 import { OPENAI_SKU } from "../lib/paidOpenAi.js";
 
 let failed = 0, passed = 0;
@@ -259,6 +259,22 @@ const ran = await runBuzzRound({
   saveProposal: async (p) => { proposals.push(p); return { ok: true }; },
 });
 ok(ran.ok && ran.visible && saved.length === 1 && saved[0].items.length === 3 && saved[0].comparison.mode === "grok_only" && proposals.length === 1 && proposals[0].status === "pending", "a good round caches three matches and files one pending proposal");
+const overCapRound = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-29",
+  search: async () => searchReply({
+    matches: fullPlaces.slice(0, 3).map((row) => ({ placeId: row.placeId, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+    unseen: [],
+    alerts: [],
+  }, { citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: 35 } } }),
+  loadPlaces: async () => fullPlaces.slice(0, 3),
+  loadEvents: async () => [],
+  loadRecommendedIds: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  saveCache: async (payload) => { saved.push(payload); },
+  saveProposal: async () => ({ ok: true }),
+});
+ok(overCapRound.ok && overCapRound.visible && overCapRound.selected === 3 && /over_cap=35 kept=3/.test(overCapRound.pulseNote) && !/too_many_posts/.test(overCapRound.pulseNote), "35 fetched posts are kept and the round still publishes");
 ok(saved[0].items.every((item) => !("scores" in item) && !("openai" in item)) && saved[0].scores[ids[0]].grok.relevant === true && saved[0].scores[ids[0]].openai === null, "Grok-only cache stores Grok's relevance and does not put scores on the public items");
 
 // The model's selected links must come from this search and its date window.
@@ -339,7 +355,7 @@ const offRail = combineBuzzAgreement(full.items, { mode: "off" });
 ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
 ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
 
-ok(supported.result.pulseNote === "fetched=31 candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
+ok(supported.result.pulseNote === "fetched=31 candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true over_cap=31 kept=16",
   "31 fetched posts still publish grounded results, with fetched and cited counts kept distinct");
 const judged = [];
 const mixedSaved = [];
@@ -508,10 +524,20 @@ globalThis.fetch = async (url) => {
 const blocked = await paidGrokXSearch({ apiKey: searchKey, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") });
 const blockedBody = await blocked.json();
 ok(blocked.status === 503 && blockedBody.reason === "monthly_spend_cap_reached_or_ledger_unavailable" && !calls.some((u) => u.includes("api.x.ai")), "X search stops when the $20 ledger is full");
+ok(calls.filter((u) => u.includes("wf_spend_take_n")).length === 1, "a ledger block is not retried");
 
 // Name + town resolution when placeId is omitted (real X posts do not carry Google place ids).
 const p = buzzPrompt("2026-11-30", "2026-11-23");
 ok(p.user.includes('"name":""') && /exact venue or event name/i.test(p.system), "buzzPrompt asks Grok for the venue name alongside town");
+ok(GROK_SEARCH_MAX_POSTS === 30 && p.system.includes("retrieval limit to " + GROK_SEARCH_MAX_POSTS + " posts"), "the request asks for the same 30 posts the run will keep");
+ok(GROK_SEARCH_RETRY_MS >= 2_000 && GROK_SEARCH_RETRY_MS <= 5_000, "a provider 5xx or timeout waits a few seconds before its one retry");
+const capUrls = Array.from({ length: 35 }, (_, i) => "https://x.com/florida/status/" + (1000 + i));
+const cappedPosts = keepWithinPostCap({
+  matches: [{ placeId: "a", posts: capUrls.slice(0, 20) }, { placeId: "b", posts: capUrls.slice(20) }],
+  unseen: [{ name: "Later", posts: ["https://x.com/florida/status/9999"] }],
+  alerts: [],
+});
+ok(cappedPosts.kept === 30 && cappedPosts.report.matches[0].posts.length === 20 && cappedPosts.report.matches[1].posts.length === 10 && cappedPosts.report.unseen[0].posts.length === 0 && cappedPosts.report.matches[0].posts[0] === capUrls[0], "an over cap report keeps the first 30 posts in Grok order and does not drop the batch");
 const byName = settleBuzz({
   matches: [
     { placeId: "", name: "Beach 1", town: "Clearwater", kind: "place", note: "Packed sunset", text: "Lines at Beach 1", posts: [post] },
@@ -598,7 +624,7 @@ ok(await parkMatches([...crowdedInventory, { ...park, place_id: "duplicate", nam
 
 // A fetch larger than the keep cap must finish. Eligibility still drops a
 // wrong town and a card with no photo. Only the first BUZZ_KEEP_CAP
-// survivors are cached, in the model's order.
+// survivors are cached, in the model's order. A billed count past 30 is noted.
 const keepIds = Array.from({ length: BUZZ_KEEP_CAP + 2 }, (_, i) => "ChIJbuzzkeep" + String(i).padStart(4, "0"));
 const keepPlaces = keepIds.map((id, i) => place(id, "Clearwater", { name: "Keep Place " + i }));
 const noPhotoKeep = { ...place("ChIJbuzzkeepnophoto", "Clearwater", { name: "No Photo Place" }), photo: "" };
@@ -628,24 +654,66 @@ ok(overCap.ok && overCap.visible && overCapSaved.length === 1 && overCapSaved[0]
   "more fetched posts than the cap still caches the first filtered items and drops the rest");
 ok(!overCapSaved[0].items.some((item) => item.placeId === wrongTownKeep.placeId || item.placeId === noPhotoKeep.placeId),
   "an over-cap round still drops a wrong town and a place with no photo");
-ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true unresolved_or_duplicate=2`
+ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true over_cap=${fetchedOverCap} kept=${BUZZ_KEEP_CAP + 4} unresolved_or_duplicate=2`
   && !overCap.pulseNote.includes("too_many_posts"),
   "an over-cap round records the real fetch count and the filtered totals");
 
-// Failed x_search refunds both the request grant and the 25-cent reserve.
+// A provider 5xx or a timeout is tried once more inside the same call.
+// A 429 is not. Both failed attempts still refund the request and the reserve.
 const searchRefunds = [];
+let xaiPlan = [];
+let xaiCalls = 0;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (u.includes("wf_spend_take_n")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
   if (u.includes("wf_spend_refund")) { searchRefunds.push(JSON.parse(init.body)); return new Response("true", { status: 200, headers: { "content-type": "application/json" } }); }
   if (u.includes("wf_spend_take")) return new Response("true", { status: 200, headers: { "content-type": "application/json" } });
-  if (u.includes("api.x.ai/v1/responses")) return new Response("upstream error", { status: 500 });
+  if (u.includes("api.x.ai/v1/responses")) {
+    xaiCalls += 1;
+    const step = xaiPlan.shift();
+    if (step === "throw") throw new Error("timeout");
+    if (typeof step === "number") return new Response("upstream error", { status: step });
+    return Response.json({ output_text: "{}", usage: { server_side_tool_usage_details: { x_posts_fetched: 1 } } });
+  }
   throw new Error("unexpected url: " + u);
 };
-const failedSearch = await paidGrokXSearch({ apiKey: searchKey, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") });
-const refundedSearchReq = searchRefunds.filter((r) => r.p_sku === "xai_requests").reduce((a, r) => a + r.p_n, 0);
-const refundedSearchCents = searchRefunds.filter((r) => r.p_sku === "xai_usd_cents").reduce((a, r) => a + r.p_n, 0);
-ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents === 25, "an HTTP 500 from xAI x_search refunds both 1 request and 25 cents");
+function refundTotals() {
+  return {
+    req: searchRefunds.filter((r) => r.p_sku === "xai_requests").reduce((a, r) => a + r.p_n, 0),
+    cents: searchRefunds.filter((r) => r.p_sku === "xai_usd_cents").reduce((a, r) => a + r.p_n, 0),
+  };
+}
+const searchReq = { apiKey: searchKey, retryDelayMs: 0, body: grokSearchBody({ system: "s", user: "u", fromDate: "2026-11-22" }, "2026-11-29") };
+xaiPlan = [500, 500];
+const failedSearch = await paidGrokXSearch(searchReq);
+const failedRefunds = refundTotals();
+ok(failedSearch.status === 500 && xaiCalls === 2 && failedRefunds.req === 2 && failedRefunds.cents === 50, "two HTTP 500s stop after one retry and refund both attempts");
+xaiPlan = [503, "ok"];
+const beforeRecovered = xaiCalls;
+const recovered = await paidGrokXSearch(searchReq);
+const recoveredRefunds = refundTotals();
+ok(recovered.status === 200 && xaiCalls === beforeRecovered + 2 && recoveredRefunds.req === failedRefunds.req + 1 && recoveredRefunds.cents === failedRefunds.cents + 25, "one HTTP 503 is retried once and the successful second response is kept");
+xaiPlan = ["throw", "ok"];
+const beforeTimeout = xaiCalls;
+const timedOut = await paidGrokXSearch(searchReq);
+ok(timedOut.status === 200 && xaiCalls === beforeTimeout + 2, "a timeout is retried once inside the same call");
+xaiPlan = [429];
+const before429 = xaiCalls;
+const rateLimited = await paidGrokXSearch(searchReq);
+ok(rateLimited.status === 429 && xaiCalls === before429 + 1 && xaiPlan.length === 0, "an HTTP 429 is not retried");
+const waited = [];
+const slowPlan = [503, 503];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (String(url).includes("api.x.ai/v1/responses") && slowPlan.length) waited.push(Date.now());
+  return originalFetch(url, init);
+};
+xaiPlan = slowPlan;
+const callsBeforeWait = xaiCalls;
+const waitStarted = Date.now();
+await paidGrokXSearch({ ...searchReq, retryDelayMs: 40 });
+ok(xaiCalls === callsBeforeWait + 2 && waited.length === 2 && waited[1] - waited[0] >= 30 && Date.now() - waitStarted < 2_000, "the one retry waits for the requested backoff and does not loop");
+globalThis.fetch = originalFetch;
 
 // Exercise the real authenticated cron, paid wrapper and pulse writer against
 // the Responses API usage shape. Every fetch below is an offline fixture.
@@ -701,30 +769,32 @@ process.env.XAI_API_KEY = searchKey;
 fetchedPosts = BUZZ_KEEP_CAP + 6;
 const over = await runScheduledBuzz(cronRequest());
 const overBody = await over.json();
-ok(over.ok && overBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1 && pulses.at(-1)?.failed === 0
-  && pulses.at(-1)?.note === `fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0`
+ok(over.status === 200 && over.ok && overBody.ok && overBody.status === "ok_empty" && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1 && pulses.at(-1)?.failed === 0
+  && pulses.at(-1)?.note === `warn: ok_empty fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0`
   && !overBody.pulseNote,
-  "a scheduled fetch above the cap completes and leaves a counts-only pulse");
+  "a scheduled fetch at the post cap completes as an empty warning and keeps the seed counts");
 fetchedPosts = 31;
 seedReadFails = true;
 const largeBatch = await runScheduledBuzz(cronRequest());
 ok(largeBatch.ok && (await largeBatch.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 0
-  && pulses.at(-1)?.note === "fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=read_failed public_seeds=0",
-  "a seed read HTTP failure is distinct from zero eligible seeds; 31 fetched posts still get the one search and no unverified cards");
+  && pulses.at(-1)?.note === "warn: ok_empty fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false over_cap=31 kept=0 seed_status=read_failed public_seeds=0",
+  "a seed read HTTP failure is distinct from zero eligible seeds; 31 fetched posts are kept and the empty selection is a warning");
 ok(!JSON.stringify(searches.at(-1)).includes("Public Wayfind search hints") &&
   !JSON.stringify(pulses).includes("private failed inventory fixture") && searches.length === 2,
   "a failed seed read uses the original prompt once and does not expose the inventory error body");
 seedReadFails = false;
-fetchedPosts = 12;
+fetchedPosts = GROK_SEARCH_MAX_POSTS;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();
-ok(atLimitBody.ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "12 fetched posts are allowed to complete");
-ok(pulses.at(-1).note === "fetched=12 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0" &&
-  !Object.hasOwn(atLimitBody, "pulseNote"), "a successful empty run writes a counts-only note and preserves the refresh response");
-ok(searches.length === 3 && /limit.{0,12}6/i.test(searches[0].input[0].content) && searches[0].max_tool_calls === 1, "one targeted tool call requests a small retrieval limit");
+ok(atLimitBody.ok && atLimitBody.status === "ok_empty" && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "30 fetched posts are allowed to complete");
+ok(pulses.at(-1).note === "warn: ok_empty fetched=30 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0" &&
+  !Object.hasOwn(atLimitBody, "pulseNote"), "zero selected items are logged as ok_empty with the seed counts, and the refresh response stays free of the pulse note");
+const searchesBefore429 = searches.length;
+ok(searchesBefore429 === 3 && searches[0].input[0].content.includes("retrieval limit to " + GROK_SEARCH_MAX_POSTS + " posts") && searches[0].max_tool_calls === 1 && !searches[0].search_parameters, "one targeted tool call asks for the keep cap and does not send the older web search parameters");
 providerStatus = 429;
 const providerFailure = await runScheduledBuzz(cronRequest());
 ok(providerFailure.status === 500 && !(await providerFailure.json()).ok && pulses.at(-1)?.failed === 1 && /429/.test(pulses.at(-1)?.note)
+  && searches.length === searchesBefore429 + 1
   && !JSON.stringify(pulses).includes("private fixture text"), "provider failure records only its HTTP status and never raw text");
 
 {

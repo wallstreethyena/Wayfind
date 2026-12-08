@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
-import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT } from "../lib/christmasTwins.js";
+import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { reminderFactsFor } from "../lib/eventReminderFacts.js";
@@ -280,5 +280,24 @@ ok(christmasResearchMatchForNewEvent(null) === null && christmasResearchMatchFor
 const standing = CHRISTMAS_PUBLISHED_RESEARCH.filter((r) => !isDbClaimedResearchId(r.event_id));
 const twins = findChristmasTwinCandidates(standing);
 ok(twins.length === 0, "published research has no unreviewed twins: " + twins.map((t) => t.key).join(", "));
+
+// The canary stays red on these live pairs. The pulse has to say what they are.
+{
+  const livePairs = [
+    "naples-ballet-nutcracker-artis-2026 + naples-ballet-nutcracker-artis-naples-2026",
+    "ballet-palm-beach-nutcracker-2026 + ballet-palm-beach-nutcracker-west-palm-beach-2026",
+    "gatorland-holiday-ho-down-2026 + gatorland-holiday-ho-ho-ho-down-2026",
+    "florida-orchestra-nightmare-before-christmas-2026 + nightmare-before-christmas-in-concert-st-petersburg-2026",
+    "florida-orchestra-holiday-pops-2026 + florida-orchestra-holiday-pops-tampa-bay-2026",
+    "kenny-g-miracles-holiday-and-hits-tour-clearwater-2026 + kenny-g-miracles-holiday-ruth-eckerd-2026",
+    "greater-pompano-beach-holiday-boat-parade-2026 + pompano-holiday-boat-parade-2026",
+    "jtaa-jupiter-tequesta-christmas-parade-2026 + jtaa-jupiter-tequesta-parade-2026",
+  ].map((key) => ({ key }));
+  const note = christmasTwinFailureNote(livePairs);
+  ok(/^8 duplicate Christmas event pairs still showing as two cards: /.test(note), "the canary note says eight duplicate pairs are still on the page: " + note);
+  ok(note.includes("naples ballet nutcracker artis") && note.length <= 150, "the note names a real pair and fits the pulse: " + note.length);
+  ok(christmasTwinFailureNote([{ key: "a-2026 + b-2026" }]) === "1 duplicate Christmas event pair still showing as two cards: a", "one pair is singular and named");
+  ok(christmasTwinFailureNote([]) === "0 duplicate Christmas event pairs still showing as two cards", "an empty list does not invent a pair");
+}
 
 console.log(`test-christmas-twins: OK — ${checks} assertions (28 folded twins merge to one card and redirect, detector controls, ${standing.length} research rows clean)`);
