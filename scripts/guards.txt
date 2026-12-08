@@ -2996,6 +2996,8 @@ node scripts/test-booking-visibility.mjs
 node scripts/test-outcome-loop.mjs
 # Post engagement feedback card (flag feedback_card_v1, off by default).
 node scripts/test-feedback-card.mjs
+# Net recommendation commissions: exact matched original, CJ deltas, Impact snapshots, private PGlite.
+node scripts/test-recommendation-commission-net.mjs
 # Capture hardening (2026-12-07): server flag WF_CAPTURE_HARDENING, off keeps /api/recs unchanged.
 node scripts/test-capture-hardening.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
