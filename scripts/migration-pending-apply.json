@@ -145,12 +145,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3330",
     "reason": "NOT APPLIED. Additive idempotency_key on public.wf_recommendations for WF_CAPTURE_HARDENING, which stays off until this file and 20261207123000_wf_recommendations.sql are applied. Nullable column, check, and partial unique index only. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
-  },
-  {
-    "file": "supabase/migrations/20261207220000_wf_viator_sales_ledger.sql",
-    "sha256": "4c544ca0a9cf2283713d83e1365e7b23512117233aa08886f936747e23be4fb7",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3369",
-    "reason": "NOT APPLIED YET. Lets wf_affiliate_commissions take network 'viator', backfills the three Viator bookings from Viator's partner report read 2026-12-07T21:48Z (USD 28.08 commission), and makes wf_affiliate_sales list Viator feed bookings no report has covered. Applied with its exact merged bytes right after merge under the owner's fix request (Dec 7, 'Not working'), then a receipt replaces this entry. Rollback: delete the three network='viator' rows, restore the cj|impact check, recreate the view from 20261204223000_wf_affiliate_sales.sql."
   }
 ]
