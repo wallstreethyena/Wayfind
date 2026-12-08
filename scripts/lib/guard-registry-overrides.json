@@ -1375,5 +1375,13 @@
    "detail": "A regression can drop Viator sales from the ledger, double count a booking, or show a commission Viator never reported."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-booking-page-finder.mjs": {
+  "protects": "The booking page finder only nominates through one capped OpenAI web search and the code decides: only https pages on Resy, Tock, SevenRooms, Toast reservations or OpenTable whose name and city match are accepted; flag off, cache hit, reached cap, unreadable ledger or cache, shut gate and open breaker make zero paid calls; billing failures never retry; a found OpenTable page is never routed as a raw outbound link.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can spend OpenAI money without a cap, send a guest to a different restaurant's booking page (same name, other city), or open a lookalike or malicious host inside the Wayfind sheet."
+  },
+  "owner": "Revenue QA"
  }
 }

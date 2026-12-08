@@ -2758,6 +2758,8 @@ node scripts/test-reserve-schema.mjs
 node scripts/test-reserve-v2.mjs
 # 2026-11-13: Reserve concierge (lib/reserveConcierge.js, lib/reserveProviders/*, POST /api/reserve/concierge) with NO AI key and an injected fake repository: instant times card from real slots only, returning guest "book it again", OpenTable handoff card never says booked or available, no provider alternatives, request lane (request, accept, decline), the model request never carries name, phone, email or ids, nothing books from model output.
 node scripts/test-reserve-concierge.mjs
+# 2026-12-08: booking page finder (lib/bookingPageFinder.js, off unless BOOKING_PAGE_FINDER_ENABLED=1): the model only nominates and acceptBookingUrl decides (https, allowed host, name and city must match, lookalike hosts and instructions rejected); flag off, cache hit, cap reached, unreadable cache or ledger make ZERO paid calls; a miss makes exactly one and caches it; billing failure never retries; negative cache honored 30 days; the concierge answers with the live_browser card, and a found OpenTable page falls through (flag ON path exercised through runConcierge).
+node scripts/test-booking-page-finder.mjs
 # 2026-11-30: booking agent spends on OpenAI (openai_booking_agent). Claude only when OpenAI is off or capped and Claude has budget. Intent routes tickets, table, directions. Go routes stay model-free.
 node scripts/test-booking-agent-openai.mjs
 # 2026-11-17: phone request prototype. Fake Twilio and fake voice only. Flag off, allowlist, hours, one call per Confirm, signature, payment, disclosure. No live call.
