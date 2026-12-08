@@ -70,8 +70,8 @@ const sheet = stripComments(sheetRaw);
 ok(/\.wfp-msg\.user\{background:linear-gradient\(180deg,#2B8CFF,#0A6CFF\);color:#fff\}/.test(sheet), "sent bubbles are iMessage blue");
 ok(/\.wfp-msg\.assistant\{background:#26252A;color:#fff\}/.test(sheet), "received bubbles are iMessage gray");
 ok(/function BubbleTail\(/.test(sheet) && (sheet.match(/<BubbleTail[\s/>]/g) || []).length >= 2, "bubbles carry tails");
-ok(/<PlannerAvatar voice=\{host\} \/>/.test(sheet) && /<HostFigure voice=\{host\} \/>/.test(sheet) && /<SantaSvg[\s/>]/.test(sheet),
-  "the season's host is the contact photo and stands full body beside his own bubbles");
+ok(/<PlannerAvatar voice=\{host\} \/>/.test(sheet) && /<HostFigure voice=\{host\} \/>/.test(sheet) && /<SantaFace[\s/>]/.test(sheet),
+  "the season's host is the contact photo in the header and beside his own bubbles");
 ok(/className="wfp-typing"|className="wfp-msg assistant wfp-typing"/.test(sheet) && /<i \/><i \/><i \/>/.test(sheet),
   "the AI thinking state is three typing dots in a gray bubble");
 // Positive control: the two absence probes below do match the old loading line they hunt for.
@@ -90,6 +90,33 @@ ok(/className="wfp-field">\s*<input[\s\S]*?placeholder=\{santaHost \? "Message S
   "the pill names Santa when he hosts the chat and keeps the existing placeholder for other hosts");
 ok(/className="wfp-send" aria-label="Send"/.test(sheet) && /M12 19V5M5 12l7-7 7 7/.test(sheet), "send is a round up arrow");
 ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
+
+// 2026-12-07 (owner: "it should look like an iphone screen... the santa face looks like a kid made it"; he approved
+// the preview the same day): Santa's chat is the plain iPhone Messages thread, not a themed sheet, and his contact
+// photo is the redrawn portrait.
+{
+  const santaArt = await loadComponent(path.join(REPO, "app/components/santaArt.js"), REPO);
+  const face = renderToStaticMarkup(createElement(santaArt.SantaFace));
+  ok(/<svg[^>]*viewBox="0 0 200 200"[^>]*data-santa-face="1"/.test(face) && /<feDropShadow/.test(face) && (face.match(/Gradient id=/g) || []).length >= 6,
+    "the Santa portrait renders with its shading (gradients and soft shadows)");
+  ok(!/stroke="#2a1b52"/.test(face) && /stroke="#2a1b52"/.test(renderToStaticMarkup(createElement(santaArt.SantaSvg))),
+    "the portrait has no thick purple cartoon outline (control: the full body Santa still does)");
+  const two = renderToStaticMarkup(createElement("div", null, createElement(santaArt.SantaFace), createElement(santaArt.SantaFace)));
+  const ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  ok(ids.length >= 16 && new Set(ids).size === ids.length, `two portraits on one screen never share a gradient id (${ids.length} ids)`);
+  ok((sheet.match(/<SantaFace \/>/g) || []).length === 2 && !/<SantaSvg[\s/>]/.test(sheet), "the header photo and the bubble photo are both the portrait");
+  ok(/<SantaSvg[\s/>]/.test("<SantaSvg face=\"happy\" />"), "positive control: the old drawing probe finds the old drawing");
+  const themed = ["#120E15", "#4A1726", "#2A1721", "#FFD9AE", "#33232B"];
+  ok(themed.every((hex) => !sheet.includes(hex)), "the burgundy and cream Santa theme is gone from the chat");
+  ok(themed.every((hex) => (".wfp-modal.is-santa{background:#120E15} #4A1726 #2A1721 #FFD9AE #33232B").includes(hex)), "positive control: the theme probe finds the old colors");
+  ok(!/Wayfind&apos;s holiday host/.test(sheet) && /\{persona\.name\}<small aria-hidden="true">›<\/small>/.test(sheet), "the header is the photo and the name, like a Messages contact");
+  ok(/\.wfp-host\.face\{[^}]*width:28px;height:28px;border-radius:50%/.test(sheet) && /\.wfp-modal\.is-santa \.wfp-head \.wfp-av\{width:54px;height:54px/.test(sheet), "contact photos are round: 54px in the header, 28px beside the bubbles");
+  ok(/\.wfp-santa-hear\{[^}]*min-width:44px;min-height:44px[^}]*color:#0A84FF/.test(sheet) && /<span className="wfp-sr">\{playingSanta \? "Stop audio" : "Hear Santa"\}<\/span>/.test(sheet),
+    "Hear Santa is a blue speaker icon with a full size tap target and a spoken name");
+  ok(/\.wfp-santa-action\{[^}]*min-height:44px[^}]*color:#0A84FF/.test(sheet), "the quick actions are blue Messages style pills with a full size tap target");
+  ok(sheet.indexOf('className="wfp-santa-actions"') > sheet.indexOf('className="wfp-body"') && sheet.indexOf('className="wfp-santa-actions"') < sheet.indexOf('className="wfp-foot"'),
+    "the quick actions sit just above the typing bar, under the conversation");
+}
 
 // ── 4. Personality: witty, in character, matched to the season's host ──────
 const P = await import("../lib/plannerPersona.js");

@@ -9,34 +9,52 @@ import SummerPicksRails from "../components/SummerPicksRails";
 import { RailDevError, RailMascotBusy } from "../components/kit.js";
 import { emitRailDegraded, isRailCancelled, railDeveloperFailure } from "../../lib/railFailure.js";
 import { fetchClassifiedPosterJson as fetchRailJson } from "../../lib/posterJson.js";
-import { originForCity } from "../../lib/locationHonesty.js";
 import { homeAffiliateActivities } from "../../lib/homeAffiliateActivities.js";
+import VisitorAreaNotice from "../components/VisitorAreaNotice.js";
 import { composeSummerPickRails } from "../../lib/summerPicks.js";
 import { withSummerSportsRail } from "../../lib/summerSports.js";
 import { usePosterEvents } from "../components/usePosterEvents.js";
 
 const LOAD_TIMEOUT_MS = 10000;
 
+function urlPoint(sp) {
+  const lat = Number.parseFloat(sp && sp.get ? (sp.get("lat") || "") : "");
+  const lng = Number.parseFloat(sp && sp.get ? (sp.get("lng") || "") : "");
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
 export default function SummerPicksClient() {
   const sp = useSearchParams();
-  const city = String(sp.get("city") || "").slice(0, 48);
-  const queryLat = Number.parseFloat(sp.get("lat") || "");
-  const queryLng = Number.parseFloat(sp.get("lng") || "");
-  const cityOrigin = originForCity(city);
-  const initial = Number.isFinite(queryLat) && Number.isFinite(queryLng) ? { lat: queryLat, lng: queryLng } : cityOrigin;
-  const [center, setCenter] = useState(initial || null);
+  const city = String(sp && sp.get ? (sp.get("city") || "") : "").slice(0, 48);
+  const linked = urlPoint(sp);
+  const linkedKey = linked ? `${linked.lat}|${linked.lng}` : "";
+  const [center, setCenter] = useState(linked);
+  const [areaSource, setAreaSource] = useState(linked ? "url" : "");
   const [rails, setRails] = useState(null);
   const [failure, setFailure] = useState(null);
   const [retry, setRetry] = useState(0);
-  const eventSurface = usePosterEvents({ active: !!center, center, city, mode: "summer-sports" });
+  const eventSurface = usePosterEvents({ active: !!center, center, city: city || (areaSource === "default" ? "Tampa Bay" : ""), mode: "summer-sports" });
 
   useEffect(() => {
-    if (center) return;
-    try {
-      const stored = JSON.parse(localStorage.getItem("wf_center") || "null");
-      if (stored && Number.isFinite(stored.lat) && Number.isFinite(stored.lng)) setCenter({ lat: stored.lat, lng: stored.lng });
-    } catch {}
-  }, [center]);
+    if (linkedKey) {
+      const [lat, lng] = linkedKey.split("|").map(Number);
+      setCenter({ lat, lng });
+      setAreaSource("url");
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const loc = await import("../../lib/visitorLocation.js");
+      const store = await import("../../lib/intentLocationFallback.js");
+      const link = loc.linkPointFromSearch(typeof window !== "undefined" ? window.location.search : "");
+      const stored = link ? null : store.readStoredCenter();
+      const point = await loc.resolveVisitorLocationAsync({ link, stored });
+      if (cancelled || !point) return;
+      setCenter({ lat: point.lat, lng: point.lng });
+      setAreaSource(point.source || "default");
+    })();
+    return () => { cancelled = true; };
+  }, [linkedKey]);
 
   const key = useMemo(() => center ? `${center.lat.toFixed(2)}|${center.lng.toFixed(2)}|${retry}` : "", [center, retry]);
   useEffect(() => {
@@ -76,7 +94,7 @@ export default function SummerPicksClient() {
     return () => { cancelled = true; controller.abort(); };
   }, [key]);
 
-  const headingCity = city || "Florida";
+  const headingCity = areaSource === "default" ? "Tampa Bay" : (city || "Florida");
   const sports = (eventSurface.byRail?.sports || []).map((event) => ({ ...event, kind: "event" }));
   const eventRailAvailable = sports.length > 0 || eventSurface.pending || eventSurface.failed;
   const displayRails = rails || eventRailAvailable
@@ -94,9 +112,9 @@ export default function SummerPicksClient() {
       text={`Ranked Florida summer picks around ${headingCity}. On Wayfind.`}
       label="Share" tone="dark" event="page_share" meta={{ surface: "summer_picks", placement: "hero" }} />}
   >
-    {!center ? <div style={{ padding: "18px", border: "1px solid rgba(255,255,255,.1)", borderRadius: 16, color: "#A8B0BE" }}>Open Summer Picks from the Wayfind homepage so your location can rank the rails.</div> : null}
-    {center && !rails && !failure && !sports.length ? <div role="status" aria-busy="true" aria-label="Ranking Florida summer picks">{[0, 1, 2].map((n) => <div key={n} className="wf-sk" style={{ height: 120, borderRadius: 16, marginBottom: 12 }} />)}</div> : null}
-    {center && !rails && !failure && sports.length ? <p role="status" aria-busy="true" style={{ color: "#A8B0BE" }}>Sports are ready. Still ranking the rest of your summer plans…</p> : null}
+    <VisitorAreaNotice source={areaSource} />
+    {!rails && !failure && !sports.length ? <div role="status" aria-busy="true" aria-label="Ranking Florida summer picks">{[0, 1, 2].map((n) => <div key={n} className="wf-sk" style={{ height: 120, borderRadius: 16, marginBottom: 12 }} />)}</div> : null}
+    {!rails && !failure && sports.length ? <p role="status" aria-busy="true" style={{ color: "#A8B0BE" }}>Sports are ready. Still ranking the rest of your summer plans…</p> : null}
     {failure ? (failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="summer-picks" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "summer-picks" }); }} />) : null}
     {Array.isArray(rails) && rails.length === 0 && !eventRailAvailable ? <div style={{ color: "#A8B0BE" }}>No summer picks are available yet for this area. Try another location or come back soon.</div> : null}
     {displayRails ? <SummerPicksRails rails={displayRails} city={headingCity} /> : null}

@@ -11,7 +11,8 @@
 // The live database side runs every 30 minutes in the canary
 // (scripts/check-christmas-twins-live.mjs).
 import assert from "node:assert/strict";
-import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug } from "../lib/christmasResearch.js";
+import fs from "node:fs";
+import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
@@ -186,6 +187,93 @@ for (const id of SAME_ID_2026_12_04) {
   const db = { event_id: id, slug: id, event_name: r.event_name, city: r.city, start_date: r.start_date, end_date: r.end_date, lat: r.lat, lng: r.lng, official_event_url: r.official_event_url };
   const hits = mergeChristmasResearch([db]).filter((row) => row.event_id === id || String(row.slug || "").startsWith(id));
   ok(hits.length === 1 && hits[0].slug === id, `${id} merges into one card under its own slug`);
+}
+
+// December 7, 2026 canary. Eight wf_events rows created December 3 to 6 beside
+// the research listings. The database page stays. Both old URLs redirect to it.
+// A proposed new slug for the same event is refused before insert.
+const CANARY_2026_12_07 = [
+  ["naples-ballet-nutcracker-artis-naples-2026", "naples-ballet-nutcracker-artis-2026", {
+    event_name: "The Nutcracker with Naples Ballet & Naples Philharmonic", city: "Naples", venue: "Hayes Hall, Artis Naples",
+    start_date: "2026-12-05", end_date: "2026-12-06", official_event_url: "https://artisnaples.org/events/nutcracker-naples-ballet",
+  }],
+  ["ballet-palm-beach-nutcracker-west-palm-beach-2026", "ballet-palm-beach-nutcracker-2026", {
+    event_name: "Ballet Palm Beach: The Nutcracker", city: "West Palm Beach", venue: "Alexander W. Dreyfoos Concert Hall, Kravis Center",
+    start_date: "2026-12-04", end_date: "2026-12-06", official_event_url: "https://www.kravis.org/events/bpb-nutcracker",
+  }],
+  ["gatorland-holiday-ho-ho-ho-down-2026", "gatorland-holiday-ho-down-2026", {
+    event_name: "Gatorland Holiday Ho, Ho, Ho-Down", city: "Orlando", venue: "Gatorland",
+    start_date: "2026-12-05", end_date: "2026-12-20", official_event_url: "https://www.gatorland.com/plan-your-visit/events/",
+  }],
+  ["nightmare-before-christmas-in-concert-st-petersburg-2026", "florida-orchestra-nightmare-before-christmas-2026", {
+    event_name: "Disney Tim Burton's The Nightmare Before Christmas in Concert (The Florida Orchestra)", city: "St. Petersburg", venue: "Mahaffey Theater",
+    start_date: "2026-12-05", end_date: "2026-12-06", official_event_url: "https://themahaffey.com/shows-and-events/",
+  }],
+  ["florida-orchestra-holiday-pops-tampa-bay-2026", "florida-orchestra-holiday-pops-2026", {
+    event_name: "The Florida Orchestra: Holiday Pops", city: "Tampa", venue: "Straz Center, Mahaffey Theater & Ruth Eckerd Hall",
+    start_date: "2026-12-10", end_date: "2026-12-13", official_event_url: "https://floridaorchestra.org/event/holiday-pops-tampa-bays-beloved-holiday-tradition/",
+  }],
+  ["kenny-g-miracles-holiday-and-hits-tour-clearwater-2026", "kenny-g-miracles-holiday-ruth-eckerd-2026", {
+    event_name: "Kenny G: The Miracles Holiday and Hits Tour", city: "Clearwater", venue: "Ruth Eckerd Hall",
+    start_date: "2026-12-12", end_date: null, official_event_url: "https://www.rutheckerdhall.com/events/detail/kenny-g",
+  }],
+  ["greater-pompano-beach-holiday-boat-parade-2026", "pompano-holiday-boat-parade-2026", {
+    event_name: "64th Annual Greater Pompano Beach Holiday Boat Parade", city: "Pompano Beach", venue: "Intracoastal Waterway",
+    start_date: "2026-12-11", end_date: "2026-12-11", official_event_url: "https://www.pompanobeachfl.gov/events/the-greater-pompano-beach-holiday-boat-parade",
+  }],
+  ["jtaa-jupiter-tequesta-christmas-parade-2026", "jtaa-jupiter-tequesta-parade-2026", {
+    event_name: "50th Annual JTAA Jupiter-Tequesta Christmas Parade", city: "Jupiter", venue: "Central Blvd to Abacoa Community Park",
+    start_date: "2026-12-13", end_date: null, official_event_url: "https://jtaa.org/holiday-parade/",
+  }],
+];
+ok(CANARY_2026_12_07.length === 8, "eight December 7 twins");
+for (const [dbId, rid, shape] of CANARY_2026_12_07) {
+  ok(CHRISTMAS_DB_RESEARCH_IDS[dbId] === rid, `${dbId} is linked to its research twin ${rid}`);
+  ok(!REVIEWED_DISTINCT.has(pairKey(dbId, rid)), `${dbId} is not marked distinct from its own twin`);
+  ok(isDbClaimedResearchId(rid), `${rid} is claimed`);
+  ok(retiredChristmasEventTarget(rid) === dbId, `/florida-events/${rid} redirects to ${dbId}, got ${retiredChristmasEventTarget(rid)}`);
+  ok(retiredChristmasEventTarget(rid + "-christmas") === dbId, `/florida-events/${rid}-christmas redirects to ${dbId}, got ${retiredChristmasEventTarget(rid + "-christmas")}`);
+  ok(retiredChristmasEventTarget(dbId) === null, `the surviving ${dbId} is never itself redirected`);
+  ok(christmasResearchEventBySlug(rid) === null && christmasResearchEventBySlug(rid + "-christmas") === null, `${rid} no longer has its own page`);
+  const r = published.get(rid);
+  ok(r, `${rid} is a published research listing`);
+  const db = { event_id: dbId, slug: dbId, ...shape, lat: r.lat, lng: r.lng };
+  const hits = mergeChristmasResearch([db]).filter((row) => row.event_id === dbId || row.event_id === rid);
+  ok(hits.length === 1 && hits[0].event_id === dbId && hits[0].christmas_research_id === rid, `${dbId} + ${rid} merge into one card under ${dbId}`);
+  const proposed = { ...shape, event_id: "new-" + rid, slug: "new-" + rid };
+  const match = christmasResearchMatchForNewEvent(proposed);
+  ok(match && match.researchId === rid, `a new slug for ${rid} is refused, got ${match && match.researchId}`);
+  ok(christmasResearchMatchForNewEvent({ ...shape, event_id: dbId, slug: dbId }) === null, `the kept ${dbId} page is not blocked`);
+}
+{
+  const id = "nightmare-before-christmas-in-concert-st-petersburg-2026";
+  const [row] = mergeChristmasResearch([{
+    event_id: id, slug: id, event_name: "Disney Tim Burton's The Nightmare Before Christmas in Concert (The Florida Orchestra)",
+    city: "St. Petersburg", venue: "Mahaffey Theater", start_date: "2026-12-05", end_date: "2026-12-06",
+    official_event_url: "https://themahaffey.com/shows-and-events/", official_ticket_url: null,
+  }]);
+  ok(row.official_ticket_url === "https://themahaffey.com/show/disney-tim-burtons-the-nightmare-before-christmas-in-concert/"
+    && row.event_id === id, "the Mahaffey show page fills the empty ticket link on the kept page");
+}
+ok(retiredChristmasEventTarget("floridaorchestra-holidaypops-2026") === "florida-orchestra-holiday-pops-tampa-bay-2026", "the older Holiday Pops alias lands on the kept page");
+ok(christmasResearchMatchForNewEvent({
+  event_id: "clearwater-jazz-holiday-2026", slug: "clearwater-jazz-holiday-2026",
+  event_name: "Clearwater Jazz Holiday", city: "Clearwater", venue: "Coachman Park",
+  start_date: "2026-12-12", end_date: "2026-12-12", official_event_url: "https://www.clearwaterjazz.com/holiday",
+}) === null, "another Clearwater concert on the same day is not a twin");
+ok(christmasResearchMatchForNewEvent({
+  event_id: "kenny-g-miami-2026", slug: "kenny-g-miami-2026",
+  event_name: "Kenny G: The Miracles Holiday and Hits Tour", city: "Miami", venue: "Adrienne Arsht Center",
+  start_date: "2026-12-18", end_date: "2026-12-18", official_event_url: "https://www.arshtcenter.org/kenny-g",
+}) === null, "the same tour in another city on another day is not a twin");
+ok(christmasResearchMatchForNewEvent(null) === null && christmasResearchMatchForNewEvent({}) === null, "an empty proposal is not a twin");
+{
+  const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const src = strip(fs.readFileSync("scripts/festivals/publish.mjs", "utf8"));
+  const iCall = src.indexOf("christmasResearchMatchForNewEvent(r)");
+  const iPost = src.indexOf("/rest/v1/wf_events?on_conflict=event_id");
+  ok(iCall > 0 && iPost > iCall, "the event insert checks the Christmas research list before it writes a wf_events row");
+  ok(!(() => { const bare = "await fetch(`${base}/rest/v1/wf_events?on_conflict=event_id`)"; return bare.indexOf("christmasResearchMatchForNewEvent(r)") > 0 && bare.indexOf("/rest/v1/wf_events?on_conflict=event_id") > bare.indexOf("christmasResearchMatchForNewEvent(r)"); })(), "control: a write with no research check does not satisfy the probe");
 }
 
 // The research file has no unreviewed twins of its own.

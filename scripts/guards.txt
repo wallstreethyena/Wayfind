@@ -287,6 +287,7 @@ node scripts/test-taste.mjs
 node scripts/test-device-id.mjs
 node scripts/test-trending-page.mjs
 node scripts/test-trending-time.mjs
+node scripts/test-trending-location.mjs
 node scripts/test-saved-items.mjs
 node scripts/test-city-gate.mjs
 node scripts/test-city-fetch.mjs
@@ -921,6 +922,9 @@ node scripts/test-birthday-universe.mjs
 node scripts/test-birthday-nearby.mjs
 node scripts/check-market-photo-honesty.mjs
 node scripts/test-location-context.mjs
+# One visitor location order for pages that used to render empty with no
+# ?lat/?lng and no saved center. Link, saved center, browser, IP, Tampa Bay.
+node scripts/test-visitor-location.mjs
 
 # WF-007 / WF-004 — map teardown + home/map inventory parity
 node scripts/test-map-teardown.mjs
@@ -1876,6 +1880,7 @@ node scripts/test-free-photo-serving.mjs
 # an exhausted 950/950 September photos ledger) this exists to make safe.
 node scripts/test-photo-vault.mjs
 node scripts/test-openverse-photos.mjs
+node scripts/test-photo-importer-rules.mjs
 
 # 2026-09-09 the permanent photo VAULT's WIRING (separate from the vault
 # CORE above, which has its own guard): lib/freePhoto.js prefers the VAULT
@@ -2568,6 +2573,10 @@ node scripts/test-search-taxonomy.mjs
 # uses the reviewed guideCardPhoto ladder (hero, pick, illustrative hero) and
 # leaves photo unset when that ladder has nothing reviewed.
 node scripts/test-guide-search-card-photos.mjs
+# Search event cards were blank when the event page already had a stored photo.
+# The card uses eventStaticCover, then hero_image, then the venue fallback.
+# A Christmas image hold still blocks that fallback when no stored cover exists.
+node scripts/test-event-search-card-photos.mjs
 
 # 2026-11-27 owner ask: Florida vibe search ("hidden springs", "family beaches").
 # A place gets a vibe only from our own data (its name and Google type for a
@@ -2784,6 +2793,11 @@ node scripts/test-planner-arrival.mjs
 node scripts/test-host-confident-voice.mjs
 node scripts/test-planner-host-voice.mjs
 node scripts/test-santa-one-thread.mjs
+# 2026-12-06: the host talks when the visitor is talking and plans only when asked ("What can you do?" got a Parrish itinerary); no line repeats inside one chat.
+node scripts/test-santa-talks.mjs
+# The host holds a conversation (owner 2026-12-07): the model answers talk, and it alone turns loose words into
+# picks, a plan or a table. Real /api/planner route, network stubbed.
+node scripts/test-planner-conversation.mjs
 # 2026-11-13: Wayfind Map Real-Time Spatial Decision Engine (7-way location truth, Near Me vs Explore Here, Hard Test Sarasota->Tampa Christmas tonight SSR, Florida water-barrier effort, hours closing feasibility, weather fit, score law, pairings/parking/backtracking, privacy, and cluster immunity).
 node scripts/test-map-spatial-decision-engine.mjs
 # 2026-11-12: First-Party Action Resolver & Detail CTA coverage gap guardrails (8 invariants + idempotency + production batch).
@@ -2966,6 +2980,10 @@ node scripts/test-local-trends.mjs
 node scripts/test-christmas-resale-hold.mjs
 # One Move (2026-12-04): vibe taps to one pick. Flag off leaves Surprise me alone.
 node scripts/test-one-move.mjs
+# Outcome loop (2026-12-07): impressions only, flag outcome_loop, missing table is a silent no-op.
+node scripts/test-outcome-loop.mjs
+# Capture hardening (2026-12-07): server flag WF_CAPTURE_HARDENING, off keeps /api/recs unchanged.
+node scripts/test-capture-hardening.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
 node scripts/test-seo-event-page-fixes.mjs
 # Weekend itineraries (2026-12-04): year-free trend pages, live dates only, Stay nearby, FAQ, sitemap.

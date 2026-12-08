@@ -20,8 +20,12 @@ import { wayfindScore } from "../../lib/google";
 import { attachTrendSignals } from "../../lib/trendSignal";
 import { byVisibleScore } from "../../lib/todaysBest";
 import { rankByHour, timeFit } from "../../lib/trendingTime";
+import { attachBuzzHours, filterBuzzOpenNow, trendingDefaultSort, orderTrendingRows } from "../../lib/trendingOpenNow.js";
 import { useCuratedRows } from "../../lib/curatorPicks";
 import { nowContext } from "../../lib/nowContext.js";
+import { devicePosition } from "../../lib/tripLogClient.js";
+import { fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { locationFromLink, locationFromStored, pickTrendingLocation, trendingDefaultLocation } from "../../lib/trendingVisitorLocation.js";
 import { canonicalShareUrl } from "../../lib/site";
 import { track } from "../../lib/track";
 import { readLocalLikeState, readLocalSavedState, persistLike, persistDislike, persistSave, recordLikeEvent, recordTasteSignal } from "../../lib/likeSignal";
@@ -41,12 +45,21 @@ const TRENDING_NOW_LOAD_TIMEOUT_MS = 12000;
 
 export default function TrendingNowClient() {
   const sp = useSearchParams();
+  // Link params are known on the server. Saved, browser, and IP resolve after
+  // paint so the page is never blank while a permission prompt is open.
+  const [loc, setLoc] = useState(() => locationFromLink(sp));
+  const areaSource = useRef(loc ? loc.source : "");
   const [rows, setRows] = useState(null); // null = loading
+  const [noneOpen, setNoneOpen] = useState(false);
   // wf_buzz_picks rows are keyed place_id; curatorPicks matches on id, so carry one (the card's own place={{...id: r.place_id}} is unchanged).
   const idRows = useMemo(() => (rows ? rows.map((r) => (r && r.id == null && r.place_id != null ? { ...r, id: r.place_id } : r)) : rows), [rows]);
   const curatedRows = useCuratedRows(idRows); // lib/curatorPicks.js: owner picks re-score rows BEFORE the govKey sort
   const [copied, setCopied] = useState(false);
-  const [sortBy, setSortBy] = useState("rated");
+  // At night the hour order stays the default. A rated sort would put a
+  // daytime place back on top. The visitor can still choose Top rated or Closest.
+  const areaForClock = loc || trendingDefaultLocation();
+  const [sortBy, setSortBy] = useState(() => trendingDefaultSort(nowContext({ lat: areaForClock.lat, lng: areaForClock.lng, city: areaForClock.city }).hour));
+  const sortTouched = useRef(false);
   // v6.90 — owner report: "trending near Parrish" rendered "No trending picks
   // fall within 17 miles" with real rows already fetched. Root cause: this
   // default (17) never matched the wf_buzz_picks RPC call below, which asks
@@ -120,19 +133,43 @@ export default function TrendingNowClient() {
     if (!wasSaved) { try { track("save", { place_id: p.id, surface: "trending_now" }); } catch (er) {} try { recordLikeEvent("save", p, { supabase, user }); } catch (er) {} try { recordTasteSignal("save", p, { supabase, user }); } catch (er) {} }
   }
 
-  const loc = useMemo(() => {
-    let lat = parseFloat(sp.get("lat")), lng = parseFloat(sp.get("lng"));
-    let city = (sp.get("city") || "").slice(0, 40);
-    if (!isFinite(lat) || !isFinite(lng)) {
-      try { const c = JSON.parse(localStorage.getItem("wf_center") || "null"); if (c && isFinite(c.lat)) { lat = c.lat; lng = c.lng; city = city || (c.loc || "").split(",")[0]; } } catch (e) {}
-    }
-    return { lat, lng, city: city || "your area" };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const [floridaBrief, setFloridaBrief] = useState(null);
 
   useEffect(() => {
+    if (areaSource.current === "link") return undefined;
+    const saved = locationFromStored();
+    if (saved) {
+      areaSource.current = "saved";
+      setLoc(saved);
+      return undefined;
+    }
+    if (areaSource.current !== "browser" && areaSource.current !== "ip") {
+      areaSource.current = "default";
+      setLoc(trendingDefaultLocation());
+    }
+    let dead = false;
+    devicePosition().then((pos) => {
+      if (dead || !pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return;
+      if (areaSource.current === "link" || areaSource.current === "saved") return;
+      areaSource.current = "browser";
+      setLoc(pickTrendingLocation({ browser: pos }));
+    }).catch(() => {});
+    fetchIpCenter().then((ip) => {
+      if (dead || !ip) return;
+      if (areaSource.current === "link" || areaSource.current === "saved" || areaSource.current === "browser") return;
+      areaSource.current = "ip";
+      setLoc(pickTrendingLocation({ ip }));
+    }).catch(() => {});
+    return () => { dead = true; };
+  }, []);
+
+  useEffect(() => {
+    if (sortTouched.current || !loc) return;
+    setSortBy(trendingDefaultSort(nowContext({ lat: loc.lat, lng: loc.lng, city: loc.city }).hour));
+  }, [loc]);
+
+  useEffect(() => {
+    if (!loc) return;
     if (!supabase || !isFinite(loc.lat)) { setRows([]); return; }
     let dead = false;
     settleLoad(() => (async () => {
@@ -153,13 +190,27 @@ export default function TrendingNowClient() {
           }
         }
       } catch (e) {}
-      // HOUR-AWARE: re-rank by time-of-day fit so tonight's list leans to things
-      // you can actually do now (a 9pm list shouldn't lead with museums/beaches),
-      // then take the top few and write editorial only for those.
+      // Stored inventory hours only. A failed read leaves hours unknown, and
+      // unknown stays on the page. No Google call, no service role key.
+      let hours = [];
+      try {
+        const ids = picks.map((p) => p && p.place_id).filter((id) => typeof id === "string" && id);
+        if (ids.length) {
+          const hr = await fetch("/api/trending-now/hours", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ placeIds: ids.slice(0, 12) }) });
+          const body = hr.ok ? await hr.json() : null;
+          if (body && Array.isArray(body.hours)) hours = body.hours;
+        }
+      } catch (e) {}
+      // HOUR-AWARE: drop what servableNow can prove is closed, then re-rank by
+      // time-of-day fit so tonight's list leans to things you can actually do
+      // now, then take the top few and write editorial only for those.
       // v6.72: the hour comes from nowContext (venue-local ET, one source),
       // not from the visitor's device clock. rankByHour keeps its own
       // category fit table — that is a per-category curve, not a bucket.
-      const hour = nowContext({ lat: loc.lat, lng: loc.lng, city: loc.city }).hour;
+      const now = new Date();
+      const hour = nowContext({ lat: loc.lat, lng: loc.lng, city: loc.city, now }).hour;
+      const hadSignal = picks.length > 0;
+      picks = filterBuzzOpenNow(attachBuzzHours(picks, hours), { lat: loc.lat, lng: loc.lng, now: now.getTime() });
       const ranked = rankByHour(picks, hour).slice(0, 8);
       // Editorial in the Wayfind voice — one cached call per pick. Fail-soft:
       // a pick with no honest line falls back to Gemini's cached Florida brief or data template.
@@ -178,7 +229,7 @@ export default function TrendingNowClient() {
       // sort below, the card badge, and the 🔥 disclosure all read ONE number.
       // rankByHour's hour-fit order is preserved (decoration mutates in place).
       try { await attachTrendSignals(withWhy, {}); byVisibleScore(withWhy); } catch (e) {}
-      if (!dead) setRows(withWhy);
+      if (!dead) { setNoneOpen(hadSignal && ranked.length === 0); setRows(withWhy); }
     })(), { timeoutMs: TRENDING_NOW_LOAD_TIMEOUT_MS }).then((settled) => {
       if (!settled.ok) {
         if (!dead) setRows((prev) => (prev == null ? [] : prev));
@@ -186,12 +237,14 @@ export default function TrendingNowClient() {
     });
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loc && loc.lat, loc && loc.lng]);
+
+  const areaCity = loc && loc.city ? loc.city : "Tampa Bay";
 
   const share = () => {
     // Canonical origin — see lib/site.canonicalShareUrl.
     const url = canonicalShareUrl(window.location.href);
-    openShareFlow({ title: "Trending near " + loc.city, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+    openShareFlow({ title: "Trending near " + areaCity, url }, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
   };
 
   const sharePlace = (place) => {
@@ -205,7 +258,7 @@ export default function TrendingNowClient() {
       if (!quiet) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
     }) !== "failed";
     askShareIntent({
-      name: place.name, city: loc.city, id: place.id, kind: placeKinds(place),
+      name: place.name, city: areaCity, id: place.id, kind: placeKinds(place),
       onPlain: () => doShare(url, place.name),
       onInvite: (u, t) => { try { track("place_card_share", { place_id: place.id, kind: "invite" }); } catch (e) {} return doShare(u, t, true); },
     });
@@ -215,17 +268,18 @@ export default function TrendingNowClient() {
   // shows (incl. the disclosed trending bump) — falling back to the base for
   // any row byVisibleScore could not score. Shown == sorted, on this page too.
   const govKey = (r) => (Number.isFinite(r.governed_score) ? r.governed_score : wayfindScore(r.rating, r.reviews) ?? -Infinity);
-  const visibleRows = (curatedRows || []).filter((r) => r.distance_mi == null || r.distance_mi <= radius).slice().sort((a, b) => {
-    if (sortBy === "near") return (a.distance_mi ?? 1e12) - (b.distance_mi ?? 1e12);
-    return govKey(b) - govKey(a);
-  });
+  const visibleRows = orderTrendingRows(
+    (curatedRows || []).filter((r) => r.distance_mi == null || r.distance_mi <= radius),
+    sortBy,
+    govKey,
+  );
 
   return (
     <RankedExperiencePage
       topLeft={<BackControl fallback="/" variant="editorial" />}
       titleTop="What's drawing people to"
-      titleBottom={loc.city}
-      subtitle={floridaBrief || ("The places near " + loc.city + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top.")}
+      titleBottom={areaCity}
+      subtitle={(loc && loc.source === "default" ? "Showing Tampa Bay until we know where you are. " : "") + (floridaBrief || ("The places near " + areaCity + " getting the most attention right now — measured by real signals and ordered for the time of day, so what's worth doing this hour rises to the top."))}
       actionSlot={(
         <button onClick={share} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, padding: "10px 20px", borderRadius: 14, border: "1px solid rgba(17,24,36,.12)", background: "#FF6B6B", color: "#111824", fontSize: 12.5, fontWeight: 850, cursor: "pointer", whiteSpace: "nowrap" }}>
           {copied ? "Link copied" : "Share what's trending"} <span aria-hidden="true">↗</span>
@@ -237,7 +291,7 @@ export default function TrendingNowClient() {
         <div style={{ marginTop: 18 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="wf-sk" style={{ height: 88, borderRadius: 14, marginBottom: 12, background: "#0B0E15" }} />)}</div>
       ) : rows.length ? (
         <>
-          <CollectionFilter sortBy={sortBy} onSort={setSortBy} radius={radius} onRadius={setRadius} city={loc.city} showPrice={false} />
+          <CollectionFilter sortBy={sortBy} onSort={(key) => { sortTouched.current = true; setSortBy(key); }} radius={radius} onRadius={setRadius} city={areaCity} showPrice={false} includeHour />
           {visibleRows.length ? <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {visibleRows.map((r, i) => (
               // v7.06 — THE EDITORIAL LAW, applied here by deletion. The
@@ -265,7 +319,7 @@ export default function TrendingNowClient() {
           </ol> : <p style={{ margin: "18px 0", fontSize: 13, color: "#8b93a1" }}>No trending picks fall within {radius} miles. Widen the filter to see more.</p>}
         </>
       ) : (
-        <p style={{ marginTop: 18, fontSize: 13, color: "#8b93a1" }}>Nothing is trending near you yet — the signal builds as the popularity engine gathers data. Check back soon.</p>
+        <p style={{ marginTop: 18, fontSize: 13, color: "#8b93a1" }}>{noneOpen ? "Nothing trending near you is open right now. Check back when these places are open." : "Nothing is trending near you yet — the signal builds as the popularity engine gathers data. Check back soon."}</p>
       )}
     </RankedExperiencePage>
   );

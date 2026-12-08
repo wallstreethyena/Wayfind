@@ -20,7 +20,9 @@ import { nowContext } from "../../lib/nowContext";
 import { canonicalShareUrl } from "../../lib/site";
 import { track } from "../../lib/track";
 import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { resolveVisitorLocation } from "../../lib/visitorLocation.js";
 import IntentLocationChooser from "./IntentLocationChooser";
+import VisitorAreaNotice from "./VisitorAreaNotice";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 import { normalizePartnerCity } from "../../lib/intentPartnerPicks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -319,16 +321,20 @@ export default function FamilyDayPage({ embedded = false, center = null, city = 
     }
     const stored = readStoredCenter();
     const next = familyLocation({ urlCity, urlLat, urlLng, stored });
-    setLoc(next);
-    if (embedded || (Number.isFinite(next.lat) && Number.isFinite(next.lng))) { setLocating(false); return undefined; }
-    // No URL point and no saved homepage location: try the free IP location,
-    // then show the city chooser (lib/intentLocationFallback.js).
-    let cancelled = false;
-    setLocating(true);
-    fetchIpCenter().then((ip) => {
-      if (cancelled) return;
-      if (ip) setLoc(familyLocation({ urlCity, urlLat, urlLng, stored: ip }));
+    if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) {
+      setLoc({ ...next, source: (Number.isFinite(urlLat) && Number.isFinite(urlLng)) || String(urlCity || "").trim() ? "url" : "stored" });
       setLocating(false);
+      return undefined;
+    }
+    // No URL point and no saved homepage location: try the free IP location,
+    // and until it answers rank from the labeled Tampa Bay default.
+    const fallback = resolveVisitorLocation({});
+    setLoc({ lat: fallback.lat, lng: fallback.lng, city: "Tampa Bay", source: "default" });
+    setLocating(false);
+    let cancelled = false;
+    fetchIpCenter().then((ip) => {
+      if (cancelled || !ip) return;
+      setLoc({ ...familyLocation({ urlCity, urlLat, urlLng, stored: ip }), source: "ip" });
     });
     return () => { cancelled = true; };
   }, [urlCity, urlLat, urlLng, hasProvidedPoint, providedLat, providedLng, city, embedded]);
@@ -408,6 +414,7 @@ export default function FamilyDayPage({ embedded = false, center = null, city = 
 
       `)} />
       {!embedded ? <FamilyFilters filters={filters} onChange={changeFilter} radiusMi={radiusMi} onRadius={setRadiusMi} /> : null}
+      <VisitorAreaNotice source={loc.source} />
       {outdoorGateClosed ? <p className="wf-family-weather">Outdoor picks are paused because {moment.gateWhy || "current weather is not a safe fit"}. {weatherPaused ? "Your weather choice is preserved; choose Indoors or clear it to continue." : "The rails are using verified indoor evidence."}</p> : null}
       <ThemeParkRail mode="family" familyContext={{ lat: loc.lat, lng: loc.lng, radiusMi, filters, indoorOnly, ready: weatherSettled && !!moment, paused: weatherPaused }} onOpenPlace={onOpenPlace} {...cardActions} />
       {showCuratedPartner ? <IntentPartnerPick city={partnerCity} intent="family" lat={loc.lat} lng={loc.lng} curatedOnly curatedOfferIds={INDOOR_FAMILY_OFFERS} photoNoSpend /> : null}
