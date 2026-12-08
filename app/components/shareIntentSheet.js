@@ -12,6 +12,7 @@ export { shareOut };
 import { beginShareFlow } from "../../lib/shareAttribution.js";
 import { concreteSharePlaceId, groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
 import { captureOrQueue } from "../../lib/browserAnalytics";
+import { getPlacePhoto, peekPlacePhoto } from "../../lib/photoAnswers.js";
 
 const trackSheet = (event, props) => {
   try { if (typeof window !== "undefined") captureOrQueue(window, event, props || {}); } catch (e) {}
@@ -125,19 +126,30 @@ export function askShareIntent(o) {
     });
   };
 
+  // groupId is a Group Vote-only subject (a tour's "vx_" key). It never feeds
+  // the invite or preview, which only understand inventory place ids.
+  // A card that is one place (it has place kinds, or says so) but sent no id
+  // still opens the vote searching that name, never a blank picker. Events
+  // without a venue id keep the plain picker: their title is not a place.
+  const singleSubject = Boolean(opt.kind || opt.groupSearch);
+  const groupHref = groupPlanHref(concreteSharePlaceId(opt.groupId) || opt.id, name, undefined, singleSubject ? name : "");
+
   const preview = placeSharePreview(opt.id, name, opt.city);
-  if (preview) {
-    const img = el("img", "display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:12px;margin-bottom:14px");
+  // /api/og/hero owns licensed real-photo resolution and honest typography.
+  // A failed preview never blocks the share or substitutes invented imagery.
+  const previewImage = (style) => {
+    const img = el("img", style);
     img.src = preview;
     img.alt = name ? "Share preview for " + name : "Wayfind place share preview";
-    // /api/og/hero owns licensed real-photo resolution and honest typography.
-    // A failed preview never blocks the share or substitutes invented imagery.
     img.addEventListener("error", () => { try { img.remove(); } catch {} });
-    card.appendChild(img);
+    return img;
+  };
+  if (!groupHref) {
+    if (preview) card.appendChild(previewImage("display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:12px;margin-bottom:14px"));
+    card.appendChild(el("div", "font-size:16px;font-weight:800;color:#E6EDF3;margin-bottom:3px",
+      name ? "Share " + name : "Share this"));
+    card.appendChild(el("div", "font-size:13px;color:#8B98A9;margin-bottom:14px", "Who is this for?"));
   }
-  card.appendChild(el("div", "font-size:16px;font-weight:800;color:#E6EDF3;margin-bottom:3px",
-    name ? "Share " + name : "Share this"));
-  card.appendChild(el("div", "font-size:13px;color:#8B98A9;margin-bottom:14px", "Who is this for?"));
 
   const close = () => {
     viewport?.removeEventListener("resize", fitViewport);
@@ -184,6 +196,27 @@ export function askShareIntent(o) {
     return b;
   };
 
+  // One square tile of the bottom share row (Group Vote layout). Glyphs carry
+  // U+FE0E so iOS draws them as plain text, not colour emoji. The label is
+  // first in the DOM so the button is named by its label; the glyph is drawn
+  // above it by the column-reverse and hidden from screen readers.
+  const tile = (glyph, title, onTap, keepOpen) => {
+    const b = el("button",
+      "display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;gap:7px;flex:1 1 0;min-width:0;" +
+      "padding:0;background:transparent;border:none;cursor:pointer;color:#C9D4E0;font-size:12px;font-weight:700;line-height:1.2;text-align:center");
+    b.appendChild(el("span", "display:block;max-width:100%", title));
+    const icon = el("span",
+      "display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:15px;" +
+      "background:rgba(255,255,255,.07);border:1px solid #30363D;color:#E6EDF3;font-size:22px;font-weight:700", glyph);
+    icon.setAttribute("aria-hidden", "true");
+    b.appendChild(icon);
+    b.addEventListener("click", keepOpen ? (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try { onTap(); } catch (err) {}
+    } : act(onTap));
+    return b;
+  };
+
   // A caller reporting no visible handoff gets the same explicit choices.
   // Never silently copy, claim delivery, or open a second composer underneath
   // a native sheet. More share options owns its own fresh user gesture.
@@ -198,7 +231,8 @@ export function askShareIntent(o) {
 
   // The plain share is FIRST and primary. Sharing already worked in one tap, and
   // a question in front of it makes the common case worse to serve the rare one.
-  card.appendChild(button(true, "Just share it", "", () => { opt.onPlain && opt.onPlain(); }));
+  const plainShare = () => { opt.onPlain && opt.onPlain(); };
+  if (!groupHref) card.appendChild(button(true, "Just share it", "", plainShare));
 
   // A ONE-FIELD SECOND STEP, and it had to earn its place. A form in front of a
   // share is how a share stops happening — but the owner hit the reason it is
@@ -328,24 +362,104 @@ export function askShareIntent(o) {
     } catch (e) {}
   };
 
-  card.appendChild(button(false, "I’m asking someone out",
-    "Write a little invite they can answer", askWho, true));
+  let firstFocus = null;
+  if (!groupHref) {
+    card.appendChild(button(false, "I’m asking someone out",
+      "Write a little invite they can answer", askWho, true));
+    const cancel = el("button",
+      "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
+      "font-size:13px;font-weight:700;cursor:pointer", "Cancel");
+    cancel.addEventListener("click", act(() => {}));
+    card.appendChild(cancel);
+  } else {
+    // GROUP VOTE LAYOUT (owner reference, 2026-12-08: "create this for
+    // Wayfind"). Group Vote is the picture and the one big button; the plain
+    // share and the date invite stay one tap away in the row underneath.
+    card.appendChild(el("div", "width:44px;height:5px;border-radius:99px;background:#3A4350;margin:-6px auto 16px"));
+    card.appendChild(el("div", "font-size:30px;font-weight:900;letter-spacing:-.6px;line-height:1.05;color:#fff;text-align:center", "Group Vote"));
+    card.appendChild(el("div", "font-size:16px;font-weight:600;color:#C9D4E0;text-align:center;margin:6px 0 4px", "Invite your friends to join"));
 
-  // groupId is a Group Vote-only subject (a tour's "vx_" key). It never feeds
-  // the invite or preview above, which only understand inventory place ids.
-  // A card that is one place (it has place kinds, or says so) but sent no id
-  // still opens the vote searching that name, never a blank picker. Events
-  // without a venue id keep the plain picker: their title is not a place.
-  const singleSubject = Boolean(opt.kind || opt.groupSearch);
-  const groupHref = groupPlanHref(concreteSharePlaceId(opt.groupId) || opt.id, name, undefined, singleSubject ? name : "");
-  if (groupHref) card.appendChild(button(false, "Group Vote",
-    "Friends vote on the spot and day", () => { window.location.href = groupHref; }));
+    // THE COLLAGE. Paper scraps are drawn here; the only photograph is the
+    // real, credited photo of THIS place from the shared no-spend photo
+    // answer. No photo means no polaroid: never a stand-in picture.
+    const collage = el("div", "position:relative;height:214px;max-width:330px;margin:14px auto 18px");
+    collage.setAttribute("data-share-collage", "");
+    const paper = "position:absolute;background:#F6F1E7;color:#1B2430;box-shadow:0 10px 24px rgba(0,0,0,.45);";
+    const ballot = el("div", paper + "right:8px;top:4px;width:52%;height:200px;padding:16px 14px 16px 22px;transform:rotate(4deg);border-radius:3px;" +
+      "background-image:repeating-linear-gradient(#F6F1E7,#F6F1E7 25px,#D9D2C3 26px);font-family:ui-monospace,Menlo,Consolas,monospace");
+    ballot.setAttribute("aria-hidden", "true");
+    ballot.appendChild(el("div", "font-size:13px;font-weight:800;letter-spacing:1.2px;line-height:26px", "WHO’S IN?"));
+    for (const [mark, day] of [["✓", "FRIDAY"], ["✓", "SATURDAY"], ["", "SUNDAY"]]) {
+      const row = el("div", "display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;line-height:26px");
+      row.appendChild(el("span", "display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border:2px solid #1B2430;border-radius:4px;font-size:12px;font-weight:900;line-height:1;color:#1B2430;" + (mark ? "background:#F97316" : ""), mark));
+      row.appendChild(el("span", "", day));
+      ballot.appendChild(row);
+    }
+    collage.appendChild(ballot);
+    const ticket = el("div", paper + "right:2px;bottom:4px;width:132px;padding:9px 10px;transform:rotate(-7deg);border-radius:6px;background:#F97316;color:#0B0F14;" +
+      "border-left:3px dashed rgba(11,15,20,.55);font-size:11px;font-weight:900;letter-spacing:1px;line-height:1.35;text-align:center", "ONE LINK · EVERYONE VOTES");
+    ticket.setAttribute("aria-hidden", "true");
+    collage.appendChild(ticket);
+    const centerPaper = () => { ballot.style.right = "50%"; ballot.style.width = "170px"; ballot.style.transform = "translateX(50%) rotate(-3deg)"; };
+    const photoId = concreteSharePlaceId(opt.id);
+    if (photoId) {
+      const polaroid = el("div", paper + "left:0;top:10px;width:46%;max-width:168px;padding:8px 8px 7px;transform:rotate(-5deg);border-radius:3px;background:#fff;visibility:hidden");
+      const dropPolaroid = () => { try { polaroid.remove(); } catch {} centerPaper(); };
+      const photo = el("img", "display:block;width:100%;height:auto;aspect-ratio:19/16;object-fit:cover;background:#D9D2C3");
+      photo.alt = name ? "Photo of " + name : "";
+      photo.addEventListener("load", () => { polaroid.style.visibility = "visible"; });
+      photo.addEventListener("error", dropPolaroid);
+      polaroid.appendChild(photo);
+      polaroid.appendChild(el("div", "margin-top:6px;font-size:12px;font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden", name || "Your pick"));
+      // The credit sits under the picture, never on it, with no dark plate.
+      const credit = el("a", "display:block;margin-top:2px;font-size:10px;font-weight:600;line-height:1.2;color:#5B6675;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
+      collage.appendChild(polaroid);
+      let answer = null;
+      // The answer the card on the page already holds, else one free-lane ask.
+      // nospend: opening a share menu never buys a photo.
+      try { answer = peekPlacePhoto(photoId, { nospend: true }) || getPlacePhoto(photoId, { surface: "card", nospend: true }); } catch { answer = null; }
+      Promise.resolve(answer).then((found) => {
+        if (!found || !found.src || found.placeId !== photoId) { dropPolaroid(); return; }
+        const c = found.credit && typeof found.credit === "object" ? found.credit : null;
+        const google = found.source === "google";
+        const label = google ? "Google Maps" : String((c && (c.name || c.license)) || "").slice(0, 60);
+        const href = google ? c && c.mapsUri : c && c.uri;
+        if (label) {
+          credit.textContent = (google ? "" : "Photo: ") + label;
+          if (google) credit.setAttribute("translate", "no");
+          if (/^https:\/\//.test(String(href || ""))) { credit.href = href; credit.target = "_blank"; credit.rel = "noreferrer"; }
+          polaroid.appendChild(credit);
+        }
+        photo.src = found.src;
+      }, dropPolaroid);
+    } else centerPaper();
+    card.appendChild(collage);
 
-  const cancel = el("button",
-    "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
-    "font-size:13px;font-weight:700;cursor:pointer", "Cancel");
-  cancel.addEventListener("click", act(() => {}));
-  card.appendChild(cancel);
+    const start = el("button",
+      "display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:360px;min-height:58px;margin:0 auto 18px;" +
+      "padding:14px 20px;border:none;border-radius:999px;background:#F97316;color:#0B0F14;font-size:18px;font-weight:900;cursor:pointer;" +
+      "box-shadow:0 10px 28px rgba(249,115,22,.32)");
+    start.appendChild(el("span", "", "Get started"));
+    const spark = el("span", "order:-1;font-size:18px", "\u2726\uFE0E");
+    spark.setAttribute("aria-hidden", "true");
+    start.appendChild(spark);
+    start.setAttribute("data-share-group-start", "");
+    start.addEventListener("click", act(() => {
+      trackSheet("group_vote_start_clicked", { surface: opt.surface || "share_sheet", has_place: Boolean(photoId), city: opt.city || "" });
+      window.location.href = groupHref;
+    }));
+    card.appendChild(start);
+
+    const row = el("div", "display:flex;align-items:flex-start;gap:10px;padding-top:16px;border-top:1px solid #232B36");
+    if (preview) {
+      row.appendChild(previewImage("flex:none;display:block;width:64px;height:54px;object-fit:cover;border-radius:10px;border:1px solid #30363D"));
+    }
+    firstFocus = tile("\u2197\uFE0E", "Just share it", plainShare);
+    row.appendChild(firstFocus);
+    row.appendChild(tile("\u2665\uFE0E", "I’m asking someone out", askWho, true));
+    row.appendChild(tile("\u2715\uFE0E", "Cancel", () => {}));
+    card.appendChild(row);
+  }
 
   scrim.addEventListener("click", act(() => {}));
   wrap.appendChild(scrim);
@@ -366,5 +480,5 @@ export function askShareIntent(o) {
     askWho();
     return;
   }
-  try { card.querySelector("button").focus({ preventScroll: true }); } catch (e) {}
+  try { (firstFocus || card.querySelector("button")).focus({ preventScroll: true }); } catch (e) {}
 }
