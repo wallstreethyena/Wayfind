@@ -111,7 +111,17 @@ try {
   find("Group Vote").click();
   const handoff = new URL(nav.at(-1), location.origin);
   const placeId = handoff.searchParams.get("place"), placeName = handoff.searchParams.get("name");
-  const ui = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.js"), ROOT);
+  // This SSR check already supplies the session and never runs auth effects.
+  // Keep the real JSX, but don't initialize a browser auth client inside the
+  // fake DOM: configured deploys otherwise leave a BroadcastChannel open.
+  // The Group Plan UI guard exercises auth separately with controlled fixtures.
+  const authFixture = new Map([[path.join(ROOT, "lib/supabase.js"), `
+    export const supabase = null;
+    export const supabaseLive = null;
+    export const hasSupabase = false;
+    export function liveFetch() { throw new Error("Unexpected live fetch in share-flow SSR"); }
+  `]]);
+  const ui = await loadComponent(path.join(ROOT, "app/group-plans/GroupPlanClient.js"), ROOT, { sourceOverrides: authFixture });
   check(() => {
     assert.deepEqual([handoff.pathname, placeId, placeName], ["/group-plans/new", "ChIJ--RbNpK02YgRuBwrQraWUZQ", "Lummus Park"]);
     const checking = renderToStaticMarkup(React.createElement(ui.GroupQuickCreate, { placeId, placeName, session: {} }));
