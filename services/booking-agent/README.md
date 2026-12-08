@@ -12,7 +12,7 @@ Browserbase cloud browser over raw CDP (`lib/bookingAgent/cdpSession.js`), so th
 never imports playwright-core. The tables are applied (`20261117143000_wf_booking_agent.sql`).
 It still runs only when `BOOKING_AGENT_ENABLED=1`, `BOOKING_AGENT_SITE_OPENTABLE=1`, the
 opentable row in `wf_booking_agent_sites` is `on`, and the restaurant is on the allowlist
-(`lib/bookingAgent/placeAllowlist.js`, Summer House on the Lake only). Set the row to `paused`
+(`lib/bookingAgent/placeAllowlist.js`: the four verified OpenTable restaurants, owner decision 2026-12-08). Set the row to `paused`
 or `off` to stop it at once.
 
 This folder stays for local fixture runs and a hosted worker if one is ever approved.
