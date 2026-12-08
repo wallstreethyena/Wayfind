@@ -332,7 +332,17 @@ const nextConfig = {
       destination: "/events/:city/this-weekend",
       permanent: true,
     };
-    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, cityEventRedirect, ...placeRedirects()];
+    // Direct external requests to /start permanently redirect to "/" BEFORE
+    // middleware runs; middleware's internal "/" -> "/start?_wf_home=1" rewrite
+    // carries _wf_home so Next 15's post-rewrite redirect pass lets it resolve
+    // app/start/page.js with 200 OK instead of looping.
+    const startRedirect = {
+      source: "/start",
+      missing: [{ type: "query", key: "_wf_home" }],
+      destination: "/",
+      permanent: true,
+    };
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, cityEventRedirect, startRedirect, ...placeRedirects()];
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,

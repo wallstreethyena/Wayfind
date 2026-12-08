@@ -83,8 +83,8 @@ ok(HOME_H1.toLowerCase().includes("things to do in florida"), "HOME_H1 names Flo
 ok(read("app/home.js").includes(JSON.stringify(HOME_TITLE)), "app/home.js fallback title stays synced with HOME_TITLE");
 
 const mw = strip(read("middleware.js"));
-ok(/matcher:\s*\[[\s\S]*?"\/"[\s\S]*?"\/start"/.test(mw), "middleware.js matches both / and /start");
-ok(/if \(path === HOME_START_PATH\)[\s\S]{0,300}NextResponse\.redirect\(url,\s*req\.method === "GET" \|\| req\.method === "HEAD" \? 301 : 308\)/.test(mw), "middleware.js permanently redirects direct /start requests to /");
+ok(/matcher:\s*\[[\s\S]*?"\/",/.test(mw) && !/"\/start"/.test(mw), "middleware.js matches / for the internal rewrite and does not match /start (avoids Next 15 rewrite loop)");
+ok(/if \(path === "\/"\)[\s\S]{0,1200}url\.searchParams\.set\("_wf_home",\s*"1"\)[\s\S]{0,120}NextResponse\.rewrite\(url\)/.test(mw), "middleware.js rewrites fresh arrivals at / to /start?_wf_home=1 without looping");
 
 // ── 3. Metadata length budgets (<=60 title, <=155 desc, no dashes) ──────────
 const sponsorMod = await loadComponent(path.join(ROOT, "lib/sponsorPage.js"), ROOT);
@@ -178,6 +178,8 @@ const req = createRequire(import.meta.url);
 const nextCfgMod = req(path.join(ROOT, "next.config.js"));
 const nextCfg = typeof nextCfgMod === "function" ? await nextCfgMod("phase-production-build", { defaultConfig: {} }) : nextCfgMod;
 const redirects = await nextCfg.redirects();
+const startRule = redirects.find((r) => r.source === "/start" && r.destination === "/");
+ok(!!startRule && startRule.permanent === true && Array.isArray(startRule.missing) && startRule.missing.some((m) => m.type === "query" && m.key === "_wf_home"), "next.config.js permanently redirects direct /start requests to / while allowing internal _wf_home rewrites");
 const cityRule = redirects.find((r) => typeof r.source === "string" && r.source.startsWith("/events/:city") && r.destination === "/events/:city/this-weekend");
 ok(!!cityRule && cityRule.permanent === true, "next.config.js defines a permanent edge redirect for /events/:city -> /events/:city/this-weekend");
 const patternMatch = /^\/events\/:city\(([^)]+)\)$/.exec(cityRule ? cityRule.source : "");
