@@ -32,6 +32,7 @@ const EXCLUDED = {
   "check-ux.mjs": "STALE as of 2026-07-28: fails on 'mood kicker missing'. Same situation as check-moment.mjs — triage, then either fix the surface or retire the guard.",
   "check-rpc-schema-contract.mjs": "runs in the scheduled canary workflow, not prebuild — it reads PRODUCTION Supabase (wf_rpc_signatures()) to compare every db/supabase.rpc() call site's argument names against the live function signature, and a stale production schema must never be able to block a code deploy. Wrong coupling in that direction; see .github/workflows/canary.yml. Added 2026-09-07 after #1153 shipped a 5-arg RPC caller against a still-3-arg production function (the 08:23 UTC popularity cron did zero work across all four providers) — see supabase/migrations/20260907_wf_deploy_contract_audit.sql.",
   "check-migration-reconciliation.mjs": "same reasoning as check-rpc-schema-contract.mjs, same incident — runs in the scheduled canary workflow, not prebuild, because it reads PRODUCTION Supabase (wf_migration_ledger(), wf_schema_objects()) to confirm every supabase/migrations/*.sql file was actually applied, not merely merged. Added 2026-09-07.",
+  "verify-seo-prod-deploy.mjs": "post-deploy production verification script (Req 6, 2026-12-07 SEO release): hits live https://www.gowayfind.com (or --base=<origin>) and optionally PageSpeed Insights (--cwv), so it must not run inside offline prebuild. Hermetic regression guards (scripts/test-seo-20261207-*.mjs) run in prebuild instead.",
 };
 
 const MANIFEST = path.resolve("scripts/guards.txt");
