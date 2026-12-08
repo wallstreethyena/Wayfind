@@ -12,9 +12,10 @@ const FILTER_OPTIONS = [
 // One visible filter for every ranked collection. It lives outside any one
 // intent page so homepage-hero destinations and category-chip destinations
 // cannot quietly drift back to different controls.
-export default function CollectionFilter({ sortBy, onSort, radius, onRadius, city, showPrice = true }) {
+export default function CollectionFilter({ sortBy, onSort, radius, onRadius, city, showPrice = true, includeHour = false }) {
   const [open, setOpen] = useState(false);
-  const options = showPrice ? FILTER_OPTIONS : FILTER_OPTIONS.slice(0, 2);
+  const base = showPrice ? FILTER_OPTIONS : FILTER_OPTIONS.slice(0, 2);
+  const options = includeHour ? [["hour", "Best right now"], ...base] : base;
   const label = (options.find(([key]) => key === sortBy) || options[0])[1];
   const safeRadius = Math.min(60, Math.max(1, Number(radius) || 17));
   const radiusPct = Math.round(((safeRadius - 1) / 59) * 100);
