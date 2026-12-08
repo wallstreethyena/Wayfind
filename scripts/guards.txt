@@ -2013,6 +2013,7 @@ node scripts/test-poster-performance.mjs
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
 node scripts/test-affiliate-sales.mjs
+node scripts/test-viator-partner-report.mjs
 
 node scripts/test-travelpayouts-provisioning.mjs
 

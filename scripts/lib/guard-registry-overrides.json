@@ -1367,5 +1367,13 @@
    "detail": "Found live on 2026-11-30: https://www.gowayfind.com/guides/universal-orlando-christmas-2026 rendered a bare https://www.undercovertourist.com/blog/universal-orlando-holiday-food/ supporting link with no CJ PID."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-viator-partner-report.mjs": {
+  "protects": "Viator sales reach the Wayfind sales ledger with the amount and commission Viator itself reports: report amounts are copied as-is (never estimated from a rate), non-USD money never lands in USD columns, a partial or mismatched report is refused, the migration carries exactly the importer output, and wf_affiliate_sales lists Viator bookings once.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can drop Viator sales from the ledger, double count a booking, or show a commission Viator never reported."
+  },
+  "owner": "Revenue QA"
  }
 }

@@ -1,0 +1,10 @@
+{
+  "_source": "Viator partner report (partners.viator.com > Performance > Bookings), Booking date 2026-10-01 to 2026-12-07, status All, read 2026-12-07T21:48:00Z. Booking rows only; no traveler data.",
+  "bookings": [
+    {"itineraryItemId": 1460333831, "bookingDateTime": "2026-10-28T01:26:01Z", "travelDate": "2026-10-28", "productName": "Myakka State Park E-bike Safari", "bookingStatus": "CONFIRMED", "totalBookingAmount": "USD 170.00", "commission": "USD 13.60", "paymentStatus": "PAID"},
+    {"itineraryItemId": 1460387381, "bookingDateTime": "2026-10-28T08:29:12Z", "travelDate": "2026-12-23", "productName": "Anna Maria Island Dolphin Sunset Boat Tour", "bookingStatus": "AMENDED", "totalBookingAmount": "USD 115.00", "commission": "USD 9.20", "paymentStatus": "RESERVED"},
+    {"itineraryItemId": 1460569209, "bookingDateTime": "2026-10-28T23:23:13Z", "travelDate": "2026-10-30", "productName": "Tampa Terrors Spirits & Spirits Haunted Pub Crawl", "bookingStatus": "CONFIRMED", "totalBookingAmount": "USD 66.00", "commission": "USD 5.28", "paymentStatus": "PAID"}
+  ],
+  "totalBookings": 3,
+  "estimatedCommissionPayout": "USD 28.08"
+}
