@@ -102,7 +102,10 @@ ok(/\{selRail && selRail\.id === .breakfast. && !composerWaiting \? \x28\s*<Brea
 ok(/\{selRail && selRail\.id === .eat. && !composerWaiting \? \x28\s*<WorthEatingRails/.test(RAIL),
   "WorthEatingRails renders only when the rails answer is live");
 const chainSites = (RAIL.match(/selRail && \x28!railOwnsItsOwnAnswer \|\| composerWaiting\x29/g) || []).length;
-ok(chainSites === 3, `the shared load chain (skeleton / thin / terminal) speaks for a waiting composer at all 3 sites (found ${chainSites})`);
+ok(chainSites === 3 && RAIL.includes('selRail.id !== "trending" && isPending')
+  && RAIL.includes('selRail.id !== "trending" && answered')
+  && /selRail\.id !== .trending. \? <p>\s*\{isFailed/.test(RAIL)
+  && /placesFailed=\{isFailed\(railLoad\)\}/.test(RAIL), `the shared load chain (skeleton / thin / terminal) speaks for a waiting composer at all 3 sites (found ${chainSites})`);
 ok(!/selRail && !railOwnsItsOwnAnswer && isPending\x28railLoad\x29/.test(RAIL), "no leftover chain site that still excludes composers from the skeleton");
 
 /* ── 4. Healthy empty is hidden; outages remain explicit ───────────────── */

@@ -7225,9 +7225,9 @@
     {
       "slug": "apollo-beach-manatee-viewing-center",
       "url": "https://www.gowayfind.com/guides/apollo-beach-manatee-viewing-center",
-      "primary_query": "Apollo Beach Manatee Viewing Center",
+      "primary_query": "Manatee Viewing Center Apollo Beach",
       "geography": "Tampa Bay",
-      "decision": "Check the live cameras before driving to Apollo Beach. Find TECO’s free parking, the accessible Tidal Walk, winter hours and a second stop on Tampa Bay.",
+      "decision": "Tampa Electric’s Manatee Viewing Center in Apollo Beach is free and open daily 10 a.m. to 5 p.m. through April 15. Check the live manatee cams before you go.",
       "checks": {
         "source_route": {
           "status": "pass",

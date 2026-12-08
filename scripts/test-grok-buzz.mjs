@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { settleBuzz, recheckBuzz, grokBuzzEnabled, grokBuzzOpenAiEnabled, openaiTrendsCap, citationUrl, combineBuzzAgreement, buzzPrompt, buzzCandidates, BUZZ_MIN_ITEMS } from "../lib/grokBuzz.js";
 import { readBuzzForPage, readBuzzComparison } from "../lib/grokBuzzRead.js";
 import { GET as runScheduledBuzz } from "../app/api/cron/grok-buzz/route.js";
-import { eventRowToBuzz, placeRowToBuzz, runBuzzRound } from "../lib/grokBuzzServer.js";
+import { eventRowToBuzz, placeRowToBuzz, runBuzzRound, BUZZ_KEEP_CAP } from "../lib/grokBuzzServer.js";
 import { catalogRowsForCity } from "../lib/grokResearch.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { scoreBuzzWithOpenAi, trendPrompt } from "../lib/grokBuzzOpenAi.js";
@@ -52,6 +52,63 @@ ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJy66Xe53FwogRcpjZQHX4cCI", signal
 ok(!placeRowToBuzz({ ...theatre, place_id: "ChIJ5UOOwKux5YgRAmO1YNbhTc0", name: "Jacksonville Zoo and Botanical Gardens", locality: "Jacksonville" }),
   "an old Google Places cache entry cannot supply a new public address");
 ok(!placeRowToBuzz({ ...theatre, signals: {} }), "a verified address still requires the venue's own stored photo");
+let seededCalls = 0, seededRequest = "";
+const observedReasons = [];
+placeRowToBuzz({ ...theatre, signals: {} }, (reason) => observedReasons.push(reason));
+placeRowToBuzz({ ...theatre, excluded: true }, (reason) => observedReasons.push(reason));
+const seededRound = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-30", now: () => Date.parse("1970-01-01T15:10:00Z"),
+  loadSeedRows: async (town) => town === "Tampa" ? [
+    theatre, theatre, { ...theatre, name: "Hidden fixture", excluded: true },
+    { ...theatre, name: "Unready fixture", signals: {} },
+  ] : [],
+  search: async (request) => {
+    seededCalls++; seededRequest = JSON.stringify(request);
+    return searchReply({ matches: [], alerts: [], unseen: [] });
+  },
+  loadPlaces: async () => [], loadEvents: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+});
+ok(seededCalls === 1 && seededRequest.includes("Tampa Theatre") && seededRequest.includes("Public Wayfind search hints")
+  && !/Hidden fixture|Unready fixture|711 N Franklin|ChIJ98cKiInEwogRfyDonUPi2bc|theatre\.jpg/.test(seededRequest)
+  && seededRound.pulseNote.endsWith("seed_status=ready public_seeds=1") && !seededRound.visible,
+  "one existing X search receives only public seed labels; true citations still determine eligibility");
+{
+  const cronConfig = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const buzzSchedule = cronConfig.crons.find(({ path }) => path === "/api/cron/grok-buzz")?.schedule || "";
+  const [runMinute, scheduledHours] = buzzSchedule.split(" ");
+  const scheduledTowns = [];
+  const seedOffsets = [];
+  let rotationSearches = 0;
+  const clockRound = (now) => runBuzzRound({
+    env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+    today: () => "2026-12-07", now: () => now,
+    loadSeedRows: async (town, offset) => { scheduledTowns.push(town); seedOffsets.push(offset); return []; },
+    search: async () => { rotationSearches++; return searchReply({ matches: [], alerts: [], unseen: [] }); },
+    loadPlaces: async () => [], loadEvents: async () => [],
+    loadPending: async () => ({ titles: [], room: 0 }),
+  });
+  const rotationStartUtc = Date.parse("2026-12-07T00:00:00Z");
+  for (let day = 0; day < 8; day++) {
+    for (const hour of (scheduledHours || "").split(",")) {
+      await clockRound(rotationStartUtc + day * 86_400_000 + (Number(hour) * 60 + Number(runMinute)) * 60_000);
+    }
+  }
+  ok(scheduledTowns.length === 24 && new Set(scheduledTowns.slice(0, 12)).size === 12
+    && scheduledTowns.slice(0, 12).sort().join("|") ===
+      "Fort Lauderdale|Fort Myers|Jacksonville|Key West|Miami|Orlando|Palm Beach|Pensacola|Sarasota|St. Augustine|St. Petersburg|Tampa"
+    && scheduledTowns.slice(0, 12).join("|") === scheduledTowns.slice(12).join("|")
+    && seedOffsets.every((offset, i) => i >= 12 || seedOffsets[i + 12] === (offset + 28) % 84)
+    && rotationSearches === 24,
+    "two actual four-day cron rotations cover all 12 towns and shift the bounded inventory window without extra searches");
+  await clockRound(rotationStartUtc + (23 * 60 + 10) * 60_000);
+  await clockRound(rotationStartUtc + 86_400_000 + 5 * 60_000);
+  ok(scheduledTowns.at(-1) === scheduledTowns.at(-2) && seedOffsets.at(-1) === seedOffsets.at(-2),
+    "a delayed 23:10 invocation after midnight uses the same town and inventory window");
+}
+ok(observedReasons.join(",") === "missing_photo,hidden_place",
+  "private reject labels distinguish unready and excluded place rows");
 const theatreReport = (name, town) => ({ matches: [{ placeId: theatre.place_id, name, town, kind: "place", posts: [post] }] });
 ok(settleBuzz(theatreReport("Tampa Theatre", "Tampa"), { places: [theatreCard] }).items.length === 1 &&
   !settleBuzz(theatreReport("Another Theatre", "Tampa"), { places: [theatreCard] }).items.length &&
@@ -267,6 +324,7 @@ ok(zeroFetched.result.pulseNote === "fetched=0 candidates=3 current_sources=0 ci
 const annotatedUrl = firstDay.replace("/i/status/", "/i/web/status/") + "?s=20";
 const supported = await groundedRound({
   citations: [lastDay],
+  usage: { server_side_tool_usage_details: { x_posts_fetched: 31 } },
   output: [{ type: "message", role: "assistant", content: [
     { type: "output_text", annotations: [{ type: "url_citation", url: annotatedUrl }] },
   ] }],
@@ -297,8 +355,8 @@ const offRail = combineBuzzAgreement(full.items, { mode: "off" });
 ok(cappedRail.visible && cappedRail.items.length === 3 && cappedRail.comparison.mode === "grok_only" && cappedRail.comparison.reason === "capped", "a capped OpenAI leaves the Grok rail alone");
 ok(offRail.visible && offRail.items.length === 3 && offRail.comparison.mode === "grok_only" && offRail.comparison.reason === "off", "OpenAI off keeps today's Grok rail");
 
-ok(supported.result.pulseNote === "fetched=unknown candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true",
-  "the note counts unique current sources and reports candidates through publication");
+ok(supported.result.pulseNote === "fetched=31 candidates=3 current_sources=2 cited_matches=3 eligible=3 selected=3 visible=true over_cap=31 kept=16",
+  "31 fetched posts still publish grounded results, with fetched and cited counts kept distinct");
 const judged = [];
 const mixedSaved = [];
 const mixed = await runBuzzRound({
@@ -564,6 +622,42 @@ ok(await parkMatches(crowdedInventory) === 1, "the exact Sarasota venue past 50 
 ok(await parkMatches([...crowdedInventory, { ...park, place_id: "duplicate", name: "The Bay-Park", signals: {} }]) === 0,
   "two same-town matches stay ambiguous even when only one can supply a photo");
 
+// A fetch larger than the keep cap must finish. Eligibility still drops a
+// wrong town and a card with no photo. Only the first BUZZ_KEEP_CAP
+// survivors are cached, in the model's order. A billed count past 30 is noted.
+const keepIds = Array.from({ length: BUZZ_KEEP_CAP + 2 }, (_, i) => "ChIJbuzzkeep" + String(i).padStart(4, "0"));
+const keepPlaces = keepIds.map((id, i) => place(id, "Clearwater", { name: "Keep Place " + i }));
+const noPhotoKeep = { ...place("ChIJbuzzkeepnophoto", "Clearwater", { name: "No Photo Place" }), photo: "" };
+const wrongTownKeep = place("ChIJbuzzkeepwrong", "Clearwater", { name: "Wrong Town Place" });
+const fetchedOverCap = BUZZ_KEEP_CAP + 8;
+const overCapSaved = [];
+const overCap = await runBuzzRound({
+  env: { WAYFIND_GROK_BUZZ_ENABLED: "1", WAYFIND_GROK_ENABLED: "1" },
+  today: () => "2026-11-30",
+  search: async () => searchReply({
+    matches: [
+      { placeId: keepIds[0], town: "Clearwater", kind: "place", note: "Busy", posts: [post] },
+      { placeId: wrongTownKeep.placeId, town: "Tampa", kind: "place", note: "Nope", posts: [post] },
+      { placeId: noPhotoKeep.placeId, town: "Clearwater", kind: "place", note: "Nope", posts: [post] },
+      ...keepIds.slice(1).map((id) => ({ placeId: id, town: "Clearwater", kind: "place", note: "Busy", posts: [post] })),
+    ],
+  }, { citations: [post], usage: { server_side_tool_usage_details: { x_posts_fetched: fetchedOverCap } } }),
+  loadPlaces: async () => [...keepPlaces, noPhotoKeep, wrongTownKeep],
+  loadEvents: async () => [],
+  loadPending: async () => ({ titles: [], room: 0 }),
+  saveCache: async (payload) => { overCapSaved.push(payload); },
+});
+ok(overCap.ok && overCap.visible && overCapSaved.length === 1 && overCapSaved[0].items.length === BUZZ_KEEP_CAP
+  && overCapSaved[0].items[0].placeId === keepIds[0]
+  && overCapSaved[0].items[BUZZ_KEEP_CAP - 1].placeId === keepIds[BUZZ_KEEP_CAP - 1]
+  && !overCapSaved[0].items.some((item) => item.placeId === keepIds[BUZZ_KEEP_CAP] || item.placeId === keepIds[BUZZ_KEEP_CAP + 1]),
+  "more fetched posts than the cap still caches the first filtered items and drops the rest");
+ok(!overCapSaved[0].items.some((item) => item.placeId === wrongTownKeep.placeId || item.placeId === noPhotoKeep.placeId),
+  "an over-cap round still drops a wrong town and a place with no photo");
+ok(overCap.pulseNote === `fetched=${fetchedOverCap} candidates=${BUZZ_KEEP_CAP + 4} current_sources=1 cited_matches=${BUZZ_KEEP_CAP + 4} eligible=${BUZZ_KEEP_CAP + 2} selected=${BUZZ_KEEP_CAP} visible=true over_cap=${fetchedOverCap} kept=${BUZZ_KEEP_CAP + 4} unresolved_or_duplicate=2`
+  && !overCap.pulseNote.includes("too_many_posts"),
+  "an over-cap round records the real fetch count and the filtered totals");
+
 // A provider 5xx or a timeout is tried once more inside the same call.
 // A 429 is not. Both failed attempts still refund the request and the reserve.
 const searchRefunds = [];
@@ -624,7 +718,9 @@ globalThis.fetch = originalFetch;
 // Exercise the real authenticated cron, paid wrapper and pulse writer against
 // the Responses API usage shape. Every fetch below is an offline fixture.
 const pulses = [], searches = [], spendOperations = [];
-let fetchedPosts = 31, providerStatus = 200;
+let fetchedPosts = 31, providerStatus = 200, seedReadFails = false;
+let seedReadFixture = null;
+const seedReads = [];
 process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.CRON_SECRET = "offline-cron-fixture";
 globalThis.fetch = async (url, init = {}) => {
@@ -644,6 +740,11 @@ globalThis.fetch = async (url, init = {}) => {
       output_text: JSON.stringify({ matches: [], unseen: [], alerts: [] }),
       usage: { cost_in_usd_ticks: 1300000000, server_side_tool_usage_details: { x_search_calls: 1, x_posts_fetched: fetchedPosts } },
     });
+  }
+  if (u.startsWith("https://ledger.test/rest/v1/wf_inventory?")) {
+    seedReads.push({ query: new URL(u).searchParams, signal: init.signal });
+    if (seedReadFails) return new Response("private failed inventory fixture", { status: 503 });
+    if (seedReadFixture) return Response.json(seedReadFixture);
   }
   if (u.startsWith("https://ledger.test/rest/v1/") && (!init.method || init.method === "GET")) return Response.json([]);
   throw new Error("unexpected offline request");
@@ -665,24 +766,135 @@ delete process.env.XAI_API_KEY;
 const noCredentials = await runScheduledBuzz(cronRequest());
 ok(!noCredentials.ok && !searches.length && !spendOperations.length, "missing credentials prevent a reservation or provider call");
 process.env.XAI_API_KEY = searchKey;
+fetchedPosts = BUZZ_KEEP_CAP + 6;
 const over = await runScheduledBuzz(cronRequest());
 const overBody = await over.json();
-ok(over.status === 200 && overBody.ok && overBody.status === "ok_empty" && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 0 && pulses.at(-1)?.succeeded === 1
-  && pulses.at(-1)?.note === "warn: ok_empty fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false over_cap=31 kept=0",
-  "31 fetched posts are kept, and an empty selection is a warning rather than a failed run");
-fetchedPosts = 30;
+ok(over.status === 200 && over.ok && overBody.ok && overBody.status === "ok_empty" && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1 && pulses.at(-1)?.failed === 0
+  && pulses.at(-1)?.note === `warn: ok_empty fetched=${fetchedPosts} candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0`
+  && !overBody.pulseNote,
+  "a scheduled fetch at the post cap completes as an empty warning and keeps the seed counts");
+fetchedPosts = 31;
+seedReadFails = true;
+const largeBatch = await runScheduledBuzz(cronRequest());
+ok(largeBatch.ok && (await largeBatch.json()).ok && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.failed === 0
+  && pulses.at(-1)?.note === "warn: ok_empty fetched=31 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false over_cap=31 kept=0 seed_status=read_failed public_seeds=0",
+  "a seed read HTTP failure is distinct from zero eligible seeds; 31 fetched posts are kept and the empty selection is a warning");
+ok(!JSON.stringify(searches.at(-1)).includes("Public Wayfind search hints") &&
+  !JSON.stringify(pulses).includes("private failed inventory fixture") && searches.length === 2,
+  "a failed seed read uses the original prompt once and does not expose the inventory error body");
+seedReadFails = false;
+fetchedPosts = GROK_SEARCH_MAX_POSTS;
 const atLimit = await runScheduledBuzz(cronRequest());
 const atLimitBody = await atLimit.json();
 ok(atLimitBody.ok && atLimitBody.status === "ok_empty" && pulses.at(-1)?.attempted === 1 && pulses.at(-1)?.succeeded === 1, "30 fetched posts are allowed to complete");
-ok(pulses.at(-1).note === "warn: ok_empty fetched=30 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false" &&
-  !Object.hasOwn(atLimitBody, "pulseNote"), "zero selected items are logged as ok_empty with counts, and the refresh response stays free of the pulse note");
-ok(searches.length === 2 && searches[0].input[0].content.includes("retrieval limit to " + GROK_SEARCH_MAX_POSTS + " posts") && searches[0].max_tool_calls === 1 && !searches[0].search_parameters, "one targeted tool call asks for the keep cap and does not send the older web search parameters");
+ok(pulses.at(-1).note === "warn: ok_empty fetched=30 candidates=0 current_sources=0 cited_matches=0 eligible=0 selected=0 visible=false seed_status=empty public_seeds=0" &&
+  !Object.hasOwn(atLimitBody, "pulseNote"), "zero selected items are logged as ok_empty with the seed counts, and the refresh response stays free of the pulse note");
 const searchesBefore429 = searches.length;
+ok(searchesBefore429 === 3 && searches[0].input[0].content.includes("retrieval limit to " + GROK_SEARCH_MAX_POSTS + " posts") && searches[0].max_tool_calls === 1 && !searches[0].search_parameters, "one targeted tool call asks for the keep cap and does not send the older web search parameters");
 providerStatus = 429;
 const providerFailure = await runScheduledBuzz(cronRequest());
 ok(providerFailure.status === 500 && !(await providerFailure.json()).ok && pulses.at(-1)?.failed === 1 && /429/.test(pulses.at(-1)?.note)
   && searches.length === searchesBefore429 + 1
   && !JSON.stringify(pulses).includes("private fixture text"), "provider failure records only its HTTP status and never raw text");
+
+{
+  // The actual authenticated cron, inventory reader, paid adapter, and pulse
+  // writer are exercised here; every network call is handled by the fixture.
+  const verifiedCatalog = JSON.parse(readFileSync(new URL("../data/guides/verified-place-addresses.json", import.meta.url), "utf8"));
+  const researchedRows = JSON.parse(readFileSync(new URL("../data/guides/address-source-rows.json", import.meta.url), "utf8"));
+  const ftLauderdaleProof = [
+    [
+      "ChIJOzaIz9AB2YgRJozqXFy4BIw",
+      "https://www.bonnethouse.org/directions/"
+    ],
+    [
+      "ChIJz8lhOdwB2YgRwZvR1zsI-w8",
+      "https://www.floridastateparks.org/HughTaylorBirch"
+    ],
+    [
+      "ChIJ2f1pZPkA2YgRw01q-hlXoTQ",
+      "https://mods.org/contact-us/"
+    ],
+    [
+      "ChIJx2VGL04A2YgR6vFvBouF0v4",
+      "https://casasensei.com/"
+    ]
+  ];
+  ok(ftLauderdaleProof.every(([id, url]) => {
+    const entry = verifiedCatalog.byPlaceId[id];
+    const record = researchedRows.find((row) => row.id === id);
+    return entry?.placeId === id && entry.source === "official-site" && entry.sourceUrl === url
+      && /, Fort Lauderdale, FL \d{5}$/.test(entry.address)
+      && record?.official === entry.address && record.officialSourceUrl === url;
+  }), "each exact Fort Lauderdale venue has an independently sourced public street in the catalog and its regeneration input");
+
+  const actualNow = Date.now;
+  const runAt = async (iso) => {
+    Date.now = () => Date.parse(iso);
+    const reads = seedReads.length;
+    const beginning = searches.length;
+    try {
+      const response = await runScheduledBuzz(cronRequest());
+      return { response: await response.json(), reads: seedReads.slice(reads), searches: searches.slice(beginning), note: pulses.at(-1)?.note };
+    } finally { Date.now = actualNow; }
+  };
+  providerStatus = 200;
+  const oneCard = ([id]) => ({
+    place_id: id, name: verifiedCatalog.byPlaceId[id].name, locality: "Fort Lauderdale", status: "OPERATIONAL", excluded: false,
+    signals: { photos: ["/place-photos/" + id + "/verified-venue.jpg"] },
+  });
+  seedReadFixture = [
+    oneCard(ftLauderdaleProof[0]),
+    { ...oneCard(ftLauderdaleProof[1]), locality: "Tampa" },
+    { ...oneCard(ftLauderdaleProof[2]), signals: {}, photo_ref: "places/" + ftLauderdaleProof[2][0] + "/photos/ref-only-fixture" },
+    { ...oneCard(ftLauderdaleProof[3]), signals: { photos: ["https://images.pexels.com/photos/123/stale-stock.jpg"] } },
+    { ...oneCard(ftLauderdaleProof[0]), place_id: "ChIJincorrectReturnedID" },
+  ];
+  const curatedFtl = await runAt("2026-12-10T23:10:00Z");
+  const ftlQuery = curatedFtl.reads[0]?.query;
+  const ftlPrompt = JSON.stringify(curatedFtl.searches[0]);
+  ok(curatedFtl.response.ok && !curatedFtl.response.visible && !Object.hasOwn(curatedFtl.response, "pulseNote")
+    && curatedFtl.reads.length === 1 && curatedFtl.reads[0].signal instanceof AbortSignal
+    && ftlQuery.get("limit") === String(ftLauderdaleProof.length)
+    && !ftlQuery.has("offset") && !ftlQuery.has("photo_ref")
+    && ftlQuery.get("status") === "eq.OPERATIONAL" && ftlQuery.get("excluded") === "eq.false"
+    && ftLauderdaleProof.every(([id]) => ftlQuery.get("place_id")?.includes(id))
+    && curatedFtl.searches.length === 1 && curatedFtl.searches[0].max_tool_calls === 1
+    && ftlPrompt.includes("Bonnet House Museum & Gardens")
+    && !/900 N Birch|ChIJ|stale-stock|verified-venue|Museum of Discovery|Casa Sensei|Hugh Taylor Birch/.test(ftlPrompt)
+    && curatedFtl.note.endsWith("seed_status=ready public_seeds=1"),
+  "one curated read admits only ready exact hometown IDs with a direct own photo and sends public labels in the original search");
+
+  seedReadFixture = [];
+  const legacyEmpty = await runAt("2026-12-15T15:10:00Z");
+  ok(legacyEmpty.reads.length === 1 && !legacyEmpty.reads[0].query.has("place_id")
+    && legacyEmpty.reads[0].query.get("limit") === "120" && legacyEmpty.reads[0].query.get("offset") === "28"
+    && legacyEmpty.reads[0].query.get("photo_ref") === "not.is.null"
+    && legacyEmpty.searches.length === 1 && !JSON.stringify(legacyEmpty.searches[0]).includes("Public Wayfind search hints")
+    && legacyEmpty.note.endsWith("seed_status=empty public_seeds=0"),
+  "a town with no trusted exact IDs still gets its one legacy bounded inventory read and one seedless search");
+
+  const sarasotaFirst = await runAt("2026-12-09T19:10:00Z");
+  const sarasotaNext = await runAt("2026-12-13T19:10:00Z");
+  const f1 = sarasotaFirst.reads[0]?.query.get("place_id");
+  const f2 = sarasotaNext.reads[0]?.query.get("place_id");
+  ok(sarasotaFirst.reads.length === 1 && sarasotaNext.reads.length === 1
+    && sarasotaFirst.searches.length === 1 && sarasotaNext.searches.length === 1
+    && f1 && f2 && f1 !== f2 && f1.slice(4, -1).split(",").sort().join(",") === f2.slice(4, -1).split(",").sort().join(",")
+    && Number(sarasotaFirst.reads[0].query.get("limit")) <= 24
+    && sarasotaFirst.note.endsWith("seed_status=empty public_seeds=0") && sarasotaNext.note.endsWith("seed_status=empty public_seeds=0"),
+  "subsequent scheduled visits rotate exact catalog IDs without extra reads, even when the curated query returns nothing");
+
+  seedReadFails = true;
+  const failedCatalog = await runAt("2026-12-10T23:10:00Z");
+  ok(failedCatalog.reads.length === 1 && failedCatalog.searches.length === 1
+    && failedCatalog.note.endsWith("seed_status=read_failed public_seeds=0")
+    && !JSON.stringify(failedCatalog.searches[0]).includes("Public Wayfind search hints")
+    && !JSON.stringify(failedCatalog.response).includes("seed_status"),
+  "a failed exact catalog read falls back to the original keyword search, not a second inventory read");
+  seedReadFails = false;
+  seedReadFixture = null;
+}
 delete process.env.CRON_SECRET;
 delete process.env.WAYFIND_GROK_BUZZ_ENABLED;
 globalThis.fetch = realFetch;

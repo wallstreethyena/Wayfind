@@ -1927,10 +1927,12 @@
       "wroteAt": "cache"
     },
     "ChIJOzaIz9AB2YgRJozqXFy4BIw": {
-      "address": "900 N Birch Rd, Fort Lauderdale, FL 33304",
+      "address": "900 N Birch Road, Fort Lauderdale, FL 33304",
       "name": "Bonnet House Museum & Gardens",
-      "source": "wf_places_cache",
-      "wroteAt": "cache"
+      "source": "official-site",
+      "wroteAt": "cache",
+      "placeId": "ChIJOzaIz9AB2YgRJozqXFy4BIw",
+      "sourceUrl": "https://www.bonnethouse.org/directions/"
     },
     "ChIJE5jqT1222YgR4STdDoStYPg": {
       "address": "3251 S Miami Ave, Miami, FL 33129",
@@ -1949,6 +1951,27 @@
       "name": "Swordfish Grill",
       "source": "wf_places_cache",
       "wroteAt": "cache"
+    },
+    "ChIJz8lhOdwB2YgRwZvR1zsI-w8": {
+      "placeId": "ChIJz8lhOdwB2YgRwZvR1zsI-w8",
+      "name": "Hugh Taylor Birch State Park",
+      "address": "3109 E Sunrise Blvd, Fort Lauderdale, FL 33304",
+      "source": "official-site",
+      "sourceUrl": "https://www.floridastateparks.org/HughTaylorBirch"
+    },
+    "ChIJ2f1pZPkA2YgRw01q-hlXoTQ": {
+      "placeId": "ChIJ2f1pZPkA2YgRw01q-hlXoTQ",
+      "name": "Museum of Discovery and Science",
+      "address": "401 SW Second Street, Fort Lauderdale, FL 33312",
+      "source": "official-site",
+      "sourceUrl": "https://mods.org/contact-us/"
+    },
+    "ChIJx2VGL04A2YgR6vFvBouF0v4": {
+      "placeId": "ChIJx2VGL04A2YgR6vFvBouF0v4",
+      "name": "Casa Sensei",
+      "address": "1200 East Las Olas Blvd, Fort Lauderdale, FL 33301",
+      "source": "official-site",
+      "sourceUrl": "https://casasensei.com/"
     }
   },
   "byPickKey": {

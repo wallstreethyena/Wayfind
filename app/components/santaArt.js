@@ -183,3 +183,58 @@ export function santaPose(key) {
 }
 
 export default SantaSvg;
+
+// Santa's portrait for the chat (owner 2026-12-07: the chat avatar "looks like a kid made it, it needs to be
+// enhanced"; he approved this face from a side by side preview the same day). Soft shading, a real moustache and
+// beard, small friendly eyes, no thick outline. A square portrait meant to sit inside a round frame.
+export function SantaFace({ label }) {
+  const raw = useId();
+  const u = "f" + String(raw).replace(/[^a-zA-Z0-9]/g, "");
+  const ref = (name) => "url(#" + name + u + ")";
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      width="100%"
+      height="100%"
+      data-santa-face="1"
+      role={label ? "img" : "presentation"}
+      aria-label={label || undefined}
+      aria-hidden={label ? undefined : true}
+      style={{ display: "block" }}
+    >
+      <defs>
+        <radialGradient id={"bg" + u} cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#7d1f2f" /><stop offset="1" stopColor="#3a0e1a" /></radialGradient>
+        <radialGradient id={"skin" + u} cx="45%" cy="38%" r="70%"><stop offset="0" stopColor="#ffd9c2" /><stop offset=".7" stopColor="#f6bfa2" /><stop offset="1" stopColor="#e3a184" /></radialGradient>
+        <linearGradient id={"hat" + u} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e5383b" /><stop offset=".55" stopColor="#c81d30" /><stop offset="1" stopColor="#8f1226" /></linearGradient>
+        <linearGradient id={"fur" + u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#e4e7f0" /></linearGradient>
+        <linearGradient id={"beard" + u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".6" stopColor="#f1f3f8" /><stop offset="1" stopColor="#cfd5e3" /></linearGradient>
+        <radialGradient id={"nose" + u} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#ffb3a1" /><stop offset="1" stopColor="#e98672" /></radialGradient>
+        <radialGradient id={"cheek" + u} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#f58a8a" stopOpacity=".75" /><stop offset="1" stopColor="#f58a8a" stopOpacity="0" /></radialGradient>
+        <filter id={"drop" + u} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#2a0710" floodOpacity=".45" /></filter>
+      </defs>
+      <rect width="200" height="200" fill={ref("bg")} />
+      <path d="M22 210 C28 168 62 156 100 156 C138 156 172 168 178 210Z" fill={ref("hat")} />
+      <path d="M58 162 C74 176 126 176 142 162 C146 172 132 186 100 186 C68 186 54 172 58 162Z" fill={ref("fur")} />
+      <path d="M44 102 C36 132 46 164 72 178 C88 188 112 188 128 178 C154 164 164 132 156 102 C150 120 130 128 100 128 C70 128 50 120 44 102Z" fill={ref("beard")} filter={ref("drop")} />
+      <path d="M52 92 C52 66 72 52 100 52 C128 52 148 66 148 92 C148 118 128 134 100 134 C72 134 52 118 52 92Z" fill={ref("skin")} />
+      <ellipse cx="70" cy="108" rx="15" ry="11" fill={ref("cheek")} /><ellipse cx="130" cy="108" rx="15" ry="11" fill={ref("cheek")} />
+      <g fill="none" stroke="#c3cadb" strokeWidth="2.4" strokeLinecap="round" opacity=".85">
+        <path d="M60 140 q8 10 18 4" /><path d="M122 144 q10 6 18 -4" /><path d="M88 164 q12 8 24 0" /><path d="M70 158 q6 8 14 6" /><path d="M116 164 q8 2 14 -6" />
+      </g>
+      <ellipse cx="80" cy="90" rx="6.2" ry="7.4" fill="#2b1a14" /><ellipse cx="120" cy="90" rx="6.2" ry="7.4" fill="#2b1a14" />
+      <circle cx="82.2" cy="87.2" r="2.3" fill="#fff" /><circle cx="122.2" cy="87.2" r="2.3" fill="#fff" />
+      <path d="M71 96 q9 5 18 0" stroke="#d99a80" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".7" />
+      <path d="M111 96 q9 5 18 0" stroke="#d99a80" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".7" />
+      <path d="M68 77 q11 -8 23 -2" stroke="#fff" strokeWidth="6.5" fill="none" strokeLinecap="round" />
+      <path d="M109 75 q12 -6 23 2" stroke="#fff" strokeWidth="6.5" fill="none" strokeLinecap="round" />
+      <path d="M88 126 q12 12 24 0 q-12 4 -24 0Z" fill="#8a2433" />
+      <path d="M100 114 C90 104 68 108 60 122 C74 130 92 128 100 120 C108 128 126 130 140 122 C132 108 110 104 100 114Z" fill={ref("fur")} filter={ref("drop")} />
+      <ellipse cx="100" cy="106" rx="10" ry="8.6" fill={ref("nose")} /><ellipse cx="97" cy="103" rx="3.4" ry="2.2" fill="#fff" opacity=".55" />
+      <path d="M48 70 C52 30 96 10 140 30 C164 42 176 70 172 98 C162 84 150 76 150 70 C120 58 80 58 48 70Z" fill={ref("hat")} />
+      <path d="M118 22 C142 26 164 46 172 98" stroke="#7d0f20" strokeWidth="3" fill="none" opacity=".35" />
+      <rect x="40" y="56" width="120" height="26" rx="13" fill={ref("fur")} filter={ref("drop")} />
+      <path d="M52 76 h96" stroke="#d5dae6" strokeWidth="2" strokeLinecap="round" opacity=".8" />
+      <circle cx="172" cy="102" r="13" fill={ref("fur")} filter={ref("drop")} />
+    </svg>
+  );
+}

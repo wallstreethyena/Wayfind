@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL } from "./lib/apiGuard";
+import { homeFor, HOME_START_PATH, HOME_APP_COOKIE } from "./lib/homeRouting";
+import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL, RECS_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
 // unauthenticated proxies to METERED third-party APIs — Google Places
@@ -27,6 +28,10 @@ import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, N
 // rather than risk breaking the event detail pages.
 export const config = {
   matcher: [
+    // The homepage (owner 2026-12-07, lib/homeRouting.js): arriving visitors
+    // get the selling homepage (/start) at the same URL; readers already in
+    // the app keep the app. A rewrite only, never a block or a redirect.
+    "/",
     // Free owned-library search: protect database reads from cross-site scraping.
     "/api/search",
     // Event page re-anchor (2026-10-22): the nearby picks and stays around the
@@ -45,6 +50,9 @@ export const config = {
     "/api/nearby-picks",
     // In-app feedback and recommendations write to the existing review inbox.
     "/api/feedback",
+    // Outcome loop impressions (2026-12-07): a same-origin beacon. The route
+    // no-ops when the table is not there yet. This keeps the write off other sites.
+    "/api/recs",
     // Log your visit / rewards read (2026-11-25): signed in members only, the
     // route verifies the session itself; this adds same-origin + per-IP limits.
     "/api/trip-log",
@@ -285,6 +293,9 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Trending page hours: a same-origin POST of place ids already on the page.
+    // One anon read of stored inventory hours. No Google call.
+    "/api/trending-now/hours",
     // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
     "/api/buzzing",
     "/api/buzzing/near",
@@ -316,6 +327,23 @@ const RATE_LIMIT_ONLY_ROUTES = new Set(["/api/reserve/slots", "/api/reserve/book
 
 export function middleware(req) {
   const path = req.nextUrl && req.nextUrl.pathname;
+  if (path === "/") {
+    const h = req.headers;
+    const which = homeFor({
+      pathname: path,
+      search: req.nextUrl.search,
+      method: req.method,
+      referer: h.get("referer"),
+      host: h.get("host"),
+      rsc: !!h.get("rsc"),
+      prefetch: !!(h.get("next-router-prefetch") || h.get("purpose") === "prefetch"),
+      appCookie: req.cookies && req.cookies.get(HOME_APP_COOKIE) ? req.cookies.get(HOME_APP_COOKIE).value : null,
+    });
+    if (which !== "start") return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = HOME_START_PATH;
+    return NextResponse.rewrite(url);
+  }
   // Operator diagnostics join the EXISTING rateLimitOnly population — the same
   // mechanism NAV_302_ROUTES and IMAGE_ROUTES use for legitimate callers that
   // cannot carry browser-origin headers. This recognises the request SHAPE
@@ -332,6 +360,7 @@ export function middleware(req) {
     : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
     : path === "/api/event-alerts/subscribe" ? EVENT_ALERTS_RL
-    : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
+    : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL
+    : path === "/api/recs" ? RECS_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
 }
