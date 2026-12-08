@@ -651,6 +651,8 @@ ok(failedSearch.status === 500 && refundedSearchReq === 1 && refundedSearchCents
 // the Responses API usage shape. Every fetch below is an offline fixture.
 const pulses = [], searches = [], spendOperations = [];
 let fetchedPosts = 31, providerStatus = 200, seedReadFails = false;
+let seedReadFixture = null;
+const seedReads = [];
 process.env.WAYFIND_GROK_BUZZ_ENABLED = "1";
 process.env.CRON_SECRET = "offline-cron-fixture";
 globalThis.fetch = async (url, init = {}) => {
@@ -671,8 +673,10 @@ globalThis.fetch = async (url, init = {}) => {
       usage: { cost_in_usd_ticks: 1300000000, server_side_tool_usage_details: { x_search_calls: 1, x_posts_fetched: fetchedPosts } },
     });
   }
-  if (u.startsWith("https://ledger.test/rest/v1/wf_inventory?") && seedReadFails) {
-    return new Response("private failed inventory fixture", { status: 503 });
+  if (u.startsWith("https://ledger.test/rest/v1/wf_inventory?")) {
+    seedReads.push({ query: new URL(u).searchParams, signal: init.signal });
+    if (seedReadFails) return new Response("private failed inventory fixture", { status: 503 });
+    if (seedReadFixture) return Response.json(seedReadFixture);
   }
   if (u.startsWith("https://ledger.test/rest/v1/") && (!init.method || init.method === "GET")) return Response.json([]);
   throw new Error("unexpected offline request");
@@ -722,6 +726,105 @@ providerStatus = 429;
 const providerFailure = await runScheduledBuzz(cronRequest());
 ok(providerFailure.status === 500 && !(await providerFailure.json()).ok && pulses.at(-1)?.failed === 1 && /429/.test(pulses.at(-1)?.note)
   && !JSON.stringify(pulses).includes("private fixture text"), "provider failure records only its HTTP status and never raw text");
+
+{
+  // The actual authenticated cron, inventory reader, paid adapter, and pulse
+  // writer are exercised here; every network call is handled by the fixture.
+  const verifiedCatalog = JSON.parse(readFileSync(new URL("../data/guides/verified-place-addresses.json", import.meta.url), "utf8"));
+  const researchedRows = JSON.parse(readFileSync(new URL("../data/guides/address-source-rows.json", import.meta.url), "utf8"));
+  const ftLauderdaleProof = [
+    [
+      "ChIJOzaIz9AB2YgRJozqXFy4BIw",
+      "https://www.bonnethouse.org/directions/"
+    ],
+    [
+      "ChIJz8lhOdwB2YgRwZvR1zsI-w8",
+      "https://www.floridastateparks.org/HughTaylorBirch"
+    ],
+    [
+      "ChIJ2f1pZPkA2YgRw01q-hlXoTQ",
+      "https://mods.org/contact-us/"
+    ],
+    [
+      "ChIJx2VGL04A2YgR6vFvBouF0v4",
+      "https://casasensei.com/"
+    ]
+  ];
+  ok(ftLauderdaleProof.every(([id, url]) => {
+    const entry = verifiedCatalog.byPlaceId[id];
+    const record = researchedRows.find((row) => row.id === id);
+    return entry?.placeId === id && entry.source === "official-site" && entry.sourceUrl === url
+      && /, Fort Lauderdale, FL \d{5}$/.test(entry.address)
+      && record?.official === entry.address && record.officialSourceUrl === url;
+  }), "each exact Fort Lauderdale venue has an independently sourced public street in the catalog and its regeneration input");
+
+  const actualNow = Date.now;
+  const runAt = async (iso) => {
+    Date.now = () => Date.parse(iso);
+    const reads = seedReads.length;
+    const beginning = searches.length;
+    try {
+      const response = await runScheduledBuzz(cronRequest());
+      return { response: await response.json(), reads: seedReads.slice(reads), searches: searches.slice(beginning), note: pulses.at(-1)?.note };
+    } finally { Date.now = actualNow; }
+  };
+  providerStatus = 200;
+  const oneCard = ([id]) => ({
+    place_id: id, name: verifiedCatalog.byPlaceId[id].name, locality: "Fort Lauderdale", status: "OPERATIONAL", excluded: false,
+    signals: { photos: ["/place-photos/" + id + "/verified-venue.jpg"] },
+  });
+  seedReadFixture = [
+    oneCard(ftLauderdaleProof[0]),
+    { ...oneCard(ftLauderdaleProof[1]), locality: "Tampa" },
+    { ...oneCard(ftLauderdaleProof[2]), signals: {}, photo_ref: "places/" + ftLauderdaleProof[2][0] + "/photos/ref-only-fixture" },
+    { ...oneCard(ftLauderdaleProof[3]), signals: { photos: ["https://images.pexels.com/photos/123/stale-stock.jpg"] } },
+    { ...oneCard(ftLauderdaleProof[0]), place_id: "ChIJincorrectReturnedID" },
+  ];
+  const curatedFtl = await runAt("2026-12-10T23:10:00Z");
+  const ftlQuery = curatedFtl.reads[0]?.query;
+  const ftlPrompt = JSON.stringify(curatedFtl.searches[0]);
+  ok(curatedFtl.response.ok && !curatedFtl.response.visible && !Object.hasOwn(curatedFtl.response, "pulseNote")
+    && curatedFtl.reads.length === 1 && curatedFtl.reads[0].signal instanceof AbortSignal
+    && ftlQuery.get("limit") === String(ftLauderdaleProof.length)
+    && !ftlQuery.has("offset") && !ftlQuery.has("photo_ref")
+    && ftlQuery.get("status") === "eq.OPERATIONAL" && ftlQuery.get("excluded") === "eq.false"
+    && ftLauderdaleProof.every(([id]) => ftlQuery.get("place_id")?.includes(id))
+    && curatedFtl.searches.length === 1 && curatedFtl.searches[0].max_tool_calls === 1
+    && ftlPrompt.includes("Bonnet House Museum & Gardens")
+    && !/900 N Birch|ChIJ|stale-stock|verified-venue|Museum of Discovery|Casa Sensei|Hugh Taylor Birch/.test(ftlPrompt)
+    && curatedFtl.note.endsWith("seed_status=ready public_seeds=1"),
+  "one curated read admits only ready exact hometown IDs with a direct own photo and sends public labels in the original search");
+
+  seedReadFixture = [];
+  const legacyEmpty = await runAt("2026-12-15T15:10:00Z");
+  ok(legacyEmpty.reads.length === 1 && !legacyEmpty.reads[0].query.has("place_id")
+    && legacyEmpty.reads[0].query.get("limit") === "120" && legacyEmpty.reads[0].query.get("offset") === "28"
+    && legacyEmpty.reads[0].query.get("photo_ref") === "not.is.null"
+    && legacyEmpty.searches.length === 1 && !JSON.stringify(legacyEmpty.searches[0]).includes("Public Wayfind search hints")
+    && legacyEmpty.note.endsWith("seed_status=empty public_seeds=0"),
+  "a town with no trusted exact IDs still gets its one legacy bounded inventory read and one seedless search");
+
+  const sarasotaFirst = await runAt("2026-12-09T19:10:00Z");
+  const sarasotaNext = await runAt("2026-12-13T19:10:00Z");
+  const f1 = sarasotaFirst.reads[0]?.query.get("place_id");
+  const f2 = sarasotaNext.reads[0]?.query.get("place_id");
+  ok(sarasotaFirst.reads.length === 1 && sarasotaNext.reads.length === 1
+    && sarasotaFirst.searches.length === 1 && sarasotaNext.searches.length === 1
+    && f1 && f2 && f1 !== f2 && f1.slice(4, -1).split(",").sort().join(",") === f2.slice(4, -1).split(",").sort().join(",")
+    && Number(sarasotaFirst.reads[0].query.get("limit")) <= 24
+    && sarasotaFirst.note.endsWith("seed_status=empty public_seeds=0") && sarasotaNext.note.endsWith("seed_status=empty public_seeds=0"),
+  "subsequent scheduled visits rotate exact catalog IDs without extra reads, even when the curated query returns nothing");
+
+  seedReadFails = true;
+  const failedCatalog = await runAt("2026-12-10T23:10:00Z");
+  ok(failedCatalog.reads.length === 1 && failedCatalog.searches.length === 1
+    && failedCatalog.note.endsWith("seed_status=read_failed public_seeds=0")
+    && !JSON.stringify(failedCatalog.searches[0]).includes("Public Wayfind search hints")
+    && !JSON.stringify(failedCatalog.response).includes("seed_status"),
+  "a failed exact catalog read falls back to the original keyword search, not a second inventory read");
+  seedReadFails = false;
+  seedReadFixture = null;
+}
 delete process.env.CRON_SECRET;
 delete process.env.WAYFIND_GROK_BUZZ_ENABLED;
 globalThis.fetch = realFetch;
