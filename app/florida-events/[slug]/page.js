@@ -86,6 +86,7 @@ import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
+import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -909,11 +910,18 @@ export default async function CuratedEventPage({ params }) {
       {/* Weekly email signup (owner 2026-11-27), preset to this event's area. */}
       <NewsletterSignup source="event" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
 
-      <p style={S.foot}>
-        Verified {e.last_verified_at ? String(e.last_verified_at).slice(0, 10) : "recently"} against the organiser&rsquo;s own listing.
-        {safeUrl(e.source_url) ? <>{" "}<a style={S.link} href={safeUrl(e.source_url)} rel="nofollow noopener" target="_blank">Verification source</a>.</> : null}
-        {" "}More in <a style={S.link} href="/florida-events">Florida Events</a>.
-      </p>
+      {(() => {
+        const verifiedDay = verifiedCheckDate(e.last_verified_at, siteTodayStr());
+        return (
+          <p style={S.foot}>
+            {verifiedDay
+              ? `Last verified ${verifiedDay} against the organiser\u2019s own listing.`
+              : "Confirm current dates, prices, and availability on the organiser\u2019s own listing before you go."}
+            {safeUrl(e.source_url) ? <>{" "}<a style={S.link} href={safeUrl(e.source_url)} rel="nofollow noopener" target="_blank">Verification source</a>.</> : null}
+            {" "}More in <a style={S.link} href="/florida-events">Florida Events</a>.
+          </p>
+        );
+      })()}
     </EditorialStandard>
   );
 }

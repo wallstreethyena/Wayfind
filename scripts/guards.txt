@@ -2992,3 +2992,5 @@ node scripts/test-no-card-commission-line.mjs
 node scripts/test-seo-20261207-home-meta.mjs
 # SEO audit 2026-12-07 (P0-2): city landing pages render ranked shortlist synchronously inside <main> (no Suspense fallback).
 node scripts/test-seo-20261207-isr-perf.mjs
+# 2026-12-07 SEO quality recovery: national-chain pruning, clean /places/{slug} URLs + 1-hop redirects, specific Schema.org subtypes + image, city-grouped /places directory, 6-point local usefulness provenance, and event freshness/parity rules.
+node scripts/test-seo-20261207-places-quality.mjs
