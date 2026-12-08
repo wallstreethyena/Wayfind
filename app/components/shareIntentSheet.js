@@ -10,7 +10,7 @@ import { shareOut } from "../../lib/shareOut.js";
 // first-load bundle (measured 2026-11-27); this chunk is already async.
 export { shareOut };
 import { beginShareFlow } from "../../lib/shareAttribution.js";
-import { groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
+import { concreteSharePlaceId, groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
 import { captureOrQueue } from "../../lib/browserAnalytics";
 
 const trackSheet = (event, props) => {
@@ -337,7 +337,7 @@ export function askShareIntent(o) {
   // still opens the vote searching that name, never a blank picker. Events
   // without a venue id keep the plain picker: their title is not a place.
   const singleSubject = Boolean(opt.kind || opt.groupSearch);
-  const groupHref = groupPlanHref(opt.groupId || opt.id, name, undefined, singleSubject ? name : "");
+  const groupHref = groupPlanHref(concreteSharePlaceId(opt.groupId) || opt.id, name, undefined, singleSubject ? name : "");
   if (groupHref) card.appendChild(button(false, "Group Vote",
     "Friends vote on the spot and day", () => { window.location.href = groupHref; }));
 

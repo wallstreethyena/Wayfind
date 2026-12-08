@@ -12,6 +12,7 @@ import { ticketAction, browseTicketFields } from "../lib/christmasTickets.js";
 import { CHRISTMAS_TICKETMASTER, christmasTicketmasterUrl, christmasTicketmasterAction } from "../lib/christmasTicketmaster.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 import { eventTicketDeal } from "../lib/eventTicketDeals.js";
+import { eventDetailTicketAction } from "../lib/curatedEvents.js";
 import { secondaryEventTicketAction } from "../lib/secondaryEventTickets.js";
 import { secondaryTicketPrimaryMatches } from "../lib/secondaryTicketPrimary.js";
 
@@ -21,12 +22,20 @@ const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
 const TODAY = "2026-11-11";
 
 const ids = Object.keys(CHRISTMAS_TICKETMASTER);
-ok(ids.length === 15, "15 matched Christmas shows (" + ids.length + "); a change here is a reviewed edit");
+const pageOnly = new Set([
+  "naples-ballet-nutcracker-artis-naples-2026",
+  "ballet-palm-beach-nutcracker-west-palm-beach-2026",
+  "nightmare-before-christmas-in-concert-st-petersburg-2026",
+  "florida-orchestra-holiday-pops-tampa-bay-2026",
+]);
+const browseIds = ids.filter((id) => !pageOnly.has(id));
+ok(browseIds.length === 15, "15 matched Christmas shows (" + browseIds.length + "); a change here is a reviewed edit");
+ok(pageOnly.size === 4 && [...pageOnly].every((id) => ids.includes(id)), "the four database event pages keep their own Ticketmaster rows");
 
 const listings = christmasBrowseListings([], TODAY, [], []);
 const byId = new Map(listings.map((c) => [c.id, c]));
 let wired = 0, keptResale = 0;
-for (const id of ids) {
+for (const id of browseIds) {
   const card = byId.get(id);
   ok(!!card, id + " is a real Christmas listing");
   const dates = CHRISTMAS_TICKETMASTER[id];
@@ -57,7 +66,17 @@ for (const id of ids) {
   ok(browseTicketFields(card, TODAY).cta?.href === cta.href, id + " the #browse card shows the same button");
 }
 ok(wired > 0, "at least one show is wired to Ticketmaster (" + wired + ")");
-ok(wired + keptResale === ids.length || ids.some((id) => eventTicketDeal(id)), "every match is either Ticketmaster or a kept reviewed resale night");
+ok(wired + keptResale === browseIds.length || browseIds.some((id) => eventTicketDeal(id)), "every match is either Ticketmaster or a kept reviewed resale night");
+const popsEarly = "https://www.ticketmaster.com/holiday-pops-st-petersburg-florida-12-12-2026/event/0D0064E2B6D57808";
+ok(christmasTicketmasterUrl("florida-orchestra-holiday-pops-tampa-bay-2026", "2026-12-07") === null, "Holiday Pops does not skip the Tampa nights that have no partner event page");
+ok(christmasTicketmasterUrl("florida-orchestra-holiday-pops-tampa-bay-2026", "2026-12-12") === popsEarly, "on Dec 12 Holiday Pops opens the 2 p.m. Mahaffey page");
+ok(christmasTicketmasterUrl("nightmare-before-christmas-in-concert-st-petersburg-2026", "2026-12-07") === null, "the Nightmare concerts have no remaining Ticketmaster night");
+ok(String(christmasTicketmasterUrl("naples-ballet-nutcracker-artis-naples-2026", "2026-12-05") || "").includes("Z7r9jZ1AAeva8"), "the Naples database page uses the verified Dec 5 Ticketmaster event");
+ok(String(christmasTicketmasterUrl("ballet-palm-beach-nutcracker-west-palm-beach-2026", "2026-12-04") || "").includes("Z7r9jZ1AAZyQ7"), "the Palm Beach database page uses the verified Dec 4 Ticketmaster event");
+const popsRow = { event_id: "florida-orchestra-holiday-pops-tampa-bay-2026", end_date: "2026-12-13", official_ticket_url: "https://floridaorchestra.org/events" };
+ok(eventDetailTicketAction(popsRow, { today: "2026-12-07", surface: "florida_event_page" })?.provider !== "ticketmaster", "before the matched Mahaffey night the event page does not invent a Ticketmaster button");
+const popsGo = eventDetailTicketAction(popsRow, { today: "2026-12-12", surface: "florida_event_page" });
+ok(popsGo?.provider === "ticketmaster" && popsGo.href.includes("0D0064E2B6D57808"), "the event page opens the verified Mahaffey Holiday Pops page through our redirect");
 
 // Next date that has not passed, then nothing.
 const multi = ids.find((id) => CHRISTMAS_TICKETMASTER[id].length >= 3);
@@ -109,7 +128,7 @@ for (const id of noMatch) {
 const farCard = byId.get("orlando-ballet-nutcracker-2026");
 ok(christmasShowPinDate(farCard, "2026-11-12") === null && !(ticketAction(farCard, new Map(), "2026-11-12") || {}).options, "a matched show outside its pin week has no options");
 
-console.log("test-christmas-ticketmaster: " + n + " assertions OK (" + ids.length + " matched shows, " + wired + " Ticketmaster buttons, " + keptResale + " kept official + TicketSmarter night on " + TODAY + ")");
+console.log("test-christmas-ticketmaster: " + n + " assertions OK (" + browseIds.length + " matched shows, " + pageOnly.size + " database pages, " + wired + " Ticketmaster buttons, " + keptResale + " kept official + TicketSmarter night on " + TODAY + ")");
 
 {
   // 2026-11-13 review: an option opens the SAME night the card shows, and the

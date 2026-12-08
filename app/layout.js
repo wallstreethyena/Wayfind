@@ -56,8 +56,8 @@ export const metadata = {
   // GSC (owner-approved #4): paste the Search Console token into the
   // GOOGLE_SITE_VERIFICATION env var on Vercel — no code change needed.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
-  title: "Wayfind | One place worth leaving home for",
-  description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+  title: "Wayfind | AI Local Decision Engine",
+  description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -74,8 +74,8 @@ export const metadata = {
     title: "Wayfind",
   },
   openGraph: {
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind | AI Local Decision Engine",
+    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
     url: SITE_URL,
     siteName: "Wayfind",
     type: "website",
@@ -84,14 +84,14 @@ export const metadata = {
         url: "/api/og",
         width: 1200,
         height: 630,
-        alt: "Wayfind. One place worth leaving home for.",
+        alt: "Wayfind. AI Local Decision Engine for Sarasota and Tampa Bay.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wayfind | One place worth leaving home for",
-    description: "Wayfind decides what's actually worth your time. Places are ranked on merit. Rankings are never for sale.",
+    title: "Wayfind | AI Local Decision Engine",
+    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
     images: ["/api/og"],
   },
 };
@@ -160,10 +160,11 @@ export default function RootLayout({ children }) {
             lib/chunkRecovery.js; app/error.js and app/global-error.js use the
             window.__wfChunkRecover hook it exposes. */}
         <script dangerouslySetInnerHTML={{ __html: chunkRecoveryScript() }} />
-        {/* Landing $pageview, before hydration. PostHog's dated default does
-            not record the document that just loaded, and the SDK itself waits
-            for idle. A paid visit that leaves in the first seconds would
-            otherwise never count. */}
+        {/* Landing $pageview for a leave that happens before the SDK boots.
+            The script stores the session immediately and beacons only on
+            pagehide, and only if the SDK has not already counted the page.
+            Sending on load produced a $pageview with no $browser and stopped
+            the SDK from sending the real one. */}
         <script dangerouslySetInnerHTML={{ __html: earlyPageviewScript(process.env.NEXT_PUBLIC_POSTHOG_KEY) }} />
         {/* Christmas backdrop clock. Blocking, in head, so a cached page compares
             the end instant before first paint and cannot keep the red up past
@@ -401,6 +402,7 @@ export default function RootLayout({ children }) {
         <FooterVeil>
         <footer className="wf-site-footer">
           <div className="wf-footer-inner">
+            <p className="wf-footer-tagline">AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you.</p>
             <SeasonalSearchNav />
             <nav className="wf-footer-grid" aria-label="Explore Wayfind">
               <div className="wf-footer-guides">

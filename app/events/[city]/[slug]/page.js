@@ -21,6 +21,8 @@ import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
 import { siteTodayStr } from "../../../../lib/siteTime.js";
+import { easternEndMs } from "../../../../lib/feedbackQueue.js";
+import { FeedbackSlot } from "../../../components/FeedbackSlot.js";
 import { addressLine, appleDirectionsUrl, websiteUrl } from "../../../../lib/placeWhere.js";
 import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
 import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
@@ -442,6 +444,7 @@ export default async function EventPage({ params }) {
         <EventSectionNav />
       <EventHeroPhotoProvider src={e.image || ""}>
       <EventDetailShell
+          afterTitle={(e.id ? <FeedbackSlot itemId={e.id} name={e.name} kind="event" eventEnd={(e.end_date || e.endDate) ? easternEndMs(e.end_date || e.endDate, e.end_time || e.endTime || null) : null} aliases={[e.id, e.place_id, e.placeId].filter(Boolean)} /> : null)}
           title={e.name}
           status={cancelled ? (
           <div style={{ marginTop: 14, background: "rgba(239,68,68,.12)", border: "1px solid rgba(239,68,68,.5)", borderRadius: 12, padding: "11px 14px", color: "#FCA5A5", fontWeight: 800, fontSize: 13.5 }}>

@@ -269,7 +269,7 @@ for (const ch of [[{ kind: "on_sale", back: false }], [{ kind: "date_changed", f
   const src = read("app/components/EventAlertSignup.js");
   ok(!/^\s*["']use client["']/m.test(src), "EventAlertSignup became a client component (it must stay a zero JS server form)");
   ok(/action="\/api\/event-alerts\/subscribe"/.test(src) && /method="post"/.test(src), "button form does not post to the subscribe route");
-  ok(/name="website"/.test(src) && /\{ALERT_CONSENT_TEXT\}/.test(src) && /\{CONSENT_TEXT\}/.test(src), "honeypot or consent words missing");
+  ok(/name="website"/.test(src) && /FREE_EVENT_ALERT_CONSENT_TEXT : ALERT_CONSENT_TEXT/.test(src) && /\{CONSENT_TEXT\}/.test(src), "honeypot or consent words missing");
   ok(/process\.env\.EVENT_ALERTS_ENABLED !== "1"/.test(src), "the button does not hide while alerts are off");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const React = (await import("react")).default;
@@ -281,6 +281,17 @@ for (const ch of [[{ kind: "on_sale", back: false }], [{ kind: "date_changed", f
   const on = renderToStaticMarkup(React.createElement(Comp, { slug: "holiday-lights-2026", path: "/florida-events/holiday-lights-2026", snapshot: S(), region: "tampa", name: "Holiday Lights" }));
   ok(/data-event-alerts="wfe:holiday-lights-2026"/.test(on) && /value="wfe:holiday-lights-2026"/.test(on) && /<summary[^>]*>[\s\S]*Get alerts<\/summary>/.test(on), "the button did not render its key or its Get alerts button");
   ok(/<input type="checkbox" name="weekly"[^>]*checked=""/.test(on) && /name="region" value="tampa"/.test(on), "weekly picks box missing for a known area");
+  const freeRow = EA.curatedSnapshot({ is_free: true, start_date: "2026-12-12", start_time: "18:00" }, { ticket: { href: "/optional-cruise" } });
+  const freeForm = renderToStaticMarkup(React.createElement(Comp, { slug: "free-parade", path: "/florida-events/free-parade", snapshot: freeRow }));
+  ok(/Get event updates/.test(freeForm) && freeForm.includes(EA.FREE_EVENT_ALERT_CONSENT_TEXT) && freeForm.includes(`name="consent_version" value="${EA.FREE_EVENT_ALERT_CONSENT_VERSION}"`) && !/tickets go on sale|sells out/i.test(freeForm), "a free parade offered ticket alerts, even though its paid excursion is optional");
+  const { free: _free, ...legacyFreeRow } = freeRow;
+  ok(SRV.changeHash([{ kind: "time_changed" }], freeRow) === SRV.changeHash([{ kind: "time_changed" }], legacyFreeRow), "rollout re-keyed an alert already claimed with an older snapshot");
+  ok(EA.alertPitch({...freeRow, dated: false}).head === "Get event updates", "undated free event falls through to ticket copy");
+  ok(kinds(freeRow, {...freeRow, status: "sold_out"}) === "" && kinds(freeRow, {...freeRow, status: "cancelled"}) === "cancelled" && kinds(freeRow, {...freeRow, time: "19:00"}) === "time_changed", "free event alerts did not match the event updates promised");
+  ok(EA.eventAlertConsent(EA.FREE_EVENT_ALERT_CONSENT_VERSION).text === EA.FREE_EVENT_ALERT_CONSENT_TEXT && EA.eventAlertConsent(undefined).text === EA.ALERT_CONSENT_TEXT && EA.eventAlertConsent("unknown").version === EA.ALERT_CONSENT_VERSION, "existing forms no longer record their original consent or the new choice was not recognized");
+  ok(/Know when tickets go on sale/.test(on) && on.includes(EA.ALERT_CONSENT_TEXT), "ticketed or unknown admission lost its existing alert copy");
+  const freeMail = EA.buildConfirmEmail({ event: ev, today: "2026-12-10", siteUrl: "https://www.gowayfind.com", unsubscribeUrl: UNSUB, free: true });
+  ok(!!freeMail && /postponed or cancelled/.test(freeMail.text) && !/tickets go on sale|sells out/i.test(freeMail.preheader + freeMail.text + visible(freeMail.html)), "free confirmation promises a ticket sale or omits event updates");
   const noArea = renderToStaticMarkup(React.createElement(Comp, { providerId: "tm_vvG1VZbS6peNtB", path: "/events/tampa/ed-sheeran--tm_vvG1VZbS6peNtB", snapshot: S({ buyable: true }) }));
   ok(/tm:tm_vvG1VZbS6peNtB/.test(noArea) && !/name="weekly"/.test(noArea), "provider event button wrong, or a weekly box with no area");
   ok(renderToStaticMarkup(React.createElement(Comp, { slug: "holiday-lights-2026", path: "/florida-events/holiday-lights-2026", snapshot: S({ status: "cancelled" }) })) === "", "a cancelled event offered alerts");

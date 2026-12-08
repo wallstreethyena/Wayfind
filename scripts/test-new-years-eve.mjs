@@ -162,6 +162,12 @@ ok(mosi.price?.kind === "note" && mosi.price.text === "$27" && !mosi.isFree, "MO
 ok(brevard.price?.kind === "note" && brevard.price.text === "Included with daytime zoo admission" && !brevard.isFree,
   "Brevard Zoo shows its admission requirement without an invented price");
 ok(familyBrowse.some((card) => card.id === "glazer-downtown-countdown-2026"), "Glazer remains in the Family filter");
+const mote = familyBrowse.find((card) => card.id === "mote-sea-noon-years-eve-2026");
+const moteListing = familyRail.cards.find((card) => card.id === "mote-sea-noon-years-eve-2026");
+ok(mote?.price?.kind === "note" && mote.price.text === "Included with aquarium admission" && !mote.isFree
+  && moteListing?.time === null && moteListing.when.includes("throughout the day")
+  && moteListing.officialHref === "https://mote.org/event/noon-years-eve/" && moteListing.ticket === null,
+  "Mote's family pick discloses required aquarium admission and links to the organizer without inventing a time or ticket offer");
 const adultEvent = m.all.find((card) => card.id === "regatta-grove-nye-2026");
 ok(adultEvent?.price === "Ages 21+", "the adult-only control has an explicit age restriction");
 const [adultCard] = nyeHolidayTicketRows({ all: [{ ...adultEvent, rails: ["family"], family: true }] });

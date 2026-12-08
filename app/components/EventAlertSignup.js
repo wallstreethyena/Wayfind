@@ -14,7 +14,7 @@
 // ALERT_CONSENT_TEXT, stored with every signup. The weekly picks box carries
 // the weekly email's own consent words (CONSENT_TEXT) and joins that list only
 // when it is ticked.
-import { ALERT_CONSENT_TEXT, alertPitch, eventAlertKey, isSnapshot, safeEventPath } from "../../lib/eventAlerts.js";
+import { ALERT_CONSENT_TEXT, FREE_EVENT_ALERT_CONSENT_TEXT, FREE_EVENT_ALERT_CONSENT_VERSION, alertPitch, eventAlertKey, isSnapshot, safeEventPath } from "../../lib/eventAlerts.js";
 import { CONSENT_TEXT, normalizeRegion } from "../../lib/newsletter.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
@@ -69,6 +69,8 @@ export default function EventAlertSignup({ slug = null, providerId = null, path,
   // A cancelled event has nothing left to tell anyone.
   if (isSnapshot(snapshot) && snapshot.status === "cancelled") return null;
   const pitch = alertPitch(snapshot);
+  const free = isSnapshot(snapshot) && snapshot.free === true;
+  const buttonLabel = free ? "Get event updates" : "Get alerts";
   const weeklyRegion = normalizeRegion(region);
   const id = `wf-alerts-${key.replace(/[^a-z0-9]/gi, "").slice(-24)}`;
   return (
@@ -84,11 +86,12 @@ export default function EventAlertSignup({ slug = null, providerId = null, path,
           </div>
         </div>
         <details>
-          <summary aria-label={`Get alerts${name ? " for " + name : ""}`}><Bell size={18} /> Get alerts</summary>
+          <summary aria-label={`${buttonLabel}${name ? " for " + name : ""}`}><Bell size={18} /> {buttonLabel}</summary>
           <form method="post" action="/api/event-alerts/subscribe">
             <input type="hidden" name="key" value={key} />
             <input type="hidden" name="path" value={page} />
             <input type="hidden" name="source" value="event_page" />
+            {free ? <input type="hidden" name="consent_version" value={FREE_EVENT_ALERT_CONSENT_VERSION} /> : null}
             {weeklyRegion ? <input type="hidden" name="region" value={weeklyRegion} /> : null}
             <div className="wf-alerts-hp" aria-hidden="true">
               <label>Leave this empty<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
@@ -103,7 +106,7 @@ export default function EventAlertSignup({ slug = null, providerId = null, path,
             ) : null}
             <button type="submit">Turn on alerts</button>
           </form>
-          <p className="wf-alerts-fine">{ALERT_CONSENT_TEXT} <a href="/privacy">Privacy</a></p>
+          <p className="wf-alerts-fine">{free ? FREE_EVENT_ALERT_CONSENT_TEXT : ALERT_CONSENT_TEXT} <a href="/privacy">Privacy</a></p>
         </details>
       </div>
     </section>

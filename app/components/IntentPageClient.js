@@ -50,7 +50,11 @@ import { canonicalShareUrl } from "../../lib/site";
 import { askShareIntent } from "./shareIntentSheet";
 import { placeKinds } from "../../lib/placeKinds";
 import { resolveLocationContext, locationSurface } from "../../lib/locationHonesty";
+import { analyticsArea, visitorAreaLabel } from "../../lib/visitorLocation.js";
 import { settleLoad } from "../../lib/loadState.js";
+import { useVisitorLocation } from "./useVisitorLocation.js";
+import VisitorAreaNotice from "./VisitorAreaNotice.js";
+import IntentLocationChooser from "./IntentLocationChooser.js";
 import dynamic from "next/dynamic";
 // Opt-in springs and sweet spots near the reader (2026-11-27). Its own chunk,
 // mounted on /nearby only, and it asks for location only on a tap.
@@ -170,22 +174,28 @@ export default function IntentPageClient({ intent }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Link, saved center, an already allowed browser fix, IP, then labeled Tampa Bay.
+  // First paint is the link or the default so a shared link is never an empty list.
+  const visitor = useVisitorLocation();
   const loc = useMemo(() => {
-    let stored = null;
-    try {
-      const c = JSON.parse(localStorage.getItem("wf_center") || "null");
-      if (c && isFinite(c.lat) && isFinite(c.lng)) stored = { lat: c.lat, lng: c.lng, loc: c.loc };
-    } catch (e) {}
     const ctx = resolveLocationContext({
-      urlCity: (sp.get("city") || "").slice(0, 40),
-      urlLat: parseFloat(sp.get("lat")),
-      urlLng: parseFloat(sp.get("lng")),
-      stored,
+      urlCity: visitor.source === "url" ? (visitor.loc || "") : "",
+      urlLat: visitor.source === "url" ? visitor.lat : NaN,
+      urlLng: visitor.source === "url" ? visitor.lng : NaN,
+      stored: visitor.source === "url" ? null : { lat: visitor.lat, lng: visitor.lng, loc: visitor.loc || "" },
     });
     const surface = locationSurface(ctx);
-    return { lat: ctx.lat, lng: ctx.lng, city: surface.headingCity, offersCity: surface.offersCity, links: surface.links };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const named = surface.headingCity && surface.headingCity !== "your town" ? surface.headingCity : "";
+    const city = visitor.source === "default" ? "Tampa Bay" : (named || visitorAreaLabel(visitor) || "Tampa Bay");
+    return {
+      lat: visitor.lat,
+      lng: visitor.lng,
+      city,
+      offersCity: visitor.source === "default" ? "Tampa" : (surface.offersCity || city),
+      links: surface.links,
+      source: visitor.source,
+    };
+  }, [visitor]);
 
   // v6.64: city x season editorial context for the header. Declared AFTER loc —
   // it reads loc.city, and referencing a const before its declaration is a
@@ -226,6 +236,8 @@ export default function IntentPageClient({ intent }) {
   useEffect(() => {
     if (!isFinite(loc.lat)) return;
     let dead = false;
+    setWeather(null);
+    setWeatherSettled(false);
     (async () => {
       try {
         const r = await fetch("/api/weather?lat=" + loc.lat.toFixed(2) + "&lng=" + loc.lng.toFixed(2));
@@ -235,8 +247,7 @@ export default function IntentPageClient({ intent }) {
       finally { if (!dead) setWeatherSettled(true); }
     })();
     return () => { dead = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loc.lat, loc.lng]);
   // Distinguishes "weather has not arrived yet" from "weather came back empty".
   // Without it the list would fire once ungated and again gated, and the user
   // would watch outdoor rows appear and then vanish.
@@ -251,8 +262,7 @@ export default function IntentPageClient({ intent }) {
       setNow(nowContext({ lat: loc.lat, lng: loc.lng, city: loc.city, weather, hour: hourOverride }));
     }, 5 * 60 * 1000);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weather, weatherSettled, hourOverride]);
+  }, [weather, weatherSettled, hourOverride, loc.lat, loc.lng, loc.city]);
 
   useEffect(() => {
     if (!def || !isFinite(loc.lat)) { setRows([]); return; }
@@ -357,7 +367,7 @@ export default function IntentPageClient({ intent }) {
             trace_id: traceId,
             card_id: intent,
             market: loc.city,
-            geo_cell: `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`,
+            area: analyticsArea(loc).area,
             time_bucket: now.timeBucket,
             availability: resolvePlanAhead(def, def.timeless ? null : now) ? "plan_ahead" : "now",
             radius_m: def.radiusM || 32000,
@@ -451,8 +461,7 @@ export default function IntentPageClient({ intent }) {
     // `now` here it never re-runs and the page sits in its loading skeleton
     // forever. That is exactly what shipped in the first draft of this change,
     // and no test caught it — only loading the page did.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intent, now]);
+  }, [intent, now, loc.lat, loc.lng]);
 
   useEffect(() => {
     if (!Array.isArray(rows) || !rows.length || firstRenderLoggedRef.current) return;
@@ -658,6 +667,7 @@ export default function IntentPageClient({ intent }) {
           note in ExperienceBlocks.js for why PlaceCard cannot cross the module
           boundary yet.
           Every block degrades to ABSENT, never to a placeholder. */}
+      <VisitorAreaNotice source={loc.source} />
       <div style={{ marginTop: 18 }}>
         {intent === "nearby" ? <NearbyAlerts /> : null}
         <IntentPartnerPick
@@ -714,6 +724,7 @@ export default function IntentPageClient({ intent }) {
       ) : (
         <p style={{ marginTop: 18, fontSize: 13, color: "#8b93a1" }}>Nothing near you clears the bar for this list right now — that honesty is the product. Try again closer to town.</p>
       )}
+      {loc.source === "default" ? <IntentLocationChooser intent={intent} locating={false} /> : null}
       {areaCtx ? (
         <details style={{ marginTop: 24, borderTop: "1px solid rgba(255,255,255,.08)", paddingTop: 14 }}>
           <summary style={{ cursor: "pointer", color: "#C9D1D9", fontSize: 13.5, fontWeight: 800 }}>About {loc.city}</summary>

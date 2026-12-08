@@ -287,26 +287,33 @@ equal(analytics.clickProperties(placeLink, { origin: "https://gowayfind.com" }).
   equal(body.properties.$session_id, id, "the pageview carries the bootstrapped session");
   ok(analytics.earlyPageviewScript("") === "void 0" && analytics.earlyPageviewScript("not-a-key") === "void 0", "a missing or malformed PostHog key emits no script");
   const script = analytics.earlyPageviewScript("phc_abc123");
-  ok(script.includes('"$pageview"') && script.includes("https://us.i.posthog.com/capture/") && script.includes("wf_internal_browser_v1"), "the head script sends a pageview");
+  ok(script.includes('"$pageview"') && script.includes("https://us.i.posthog.com/capture/") && script.includes("wf_internal_browser_v1") && script.includes('addEventListener("pagehide"'), "the head script can beacon a pageview, and only from pagehide");
   // 2026-11-24: the landing beacon carried no referrer, campaign or device, so
   // every Google landing since #2734 read as unattributed. Run the REAL head
-  // script in a sandbox and read what it would send.
+  // script in a sandbox and read what it would send. It must not send on load:
+  // that beacon has no $browser, and it used to block the SDK pageview.
   {
     const vm = await import("node:vm");
     const beacons = [];
     const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-    const runHead = (referrer, search, userAgent) => {
+    const runHead = (referrer, search, userAgent, { leave = true, ready = false } = {}) => {
       beacons.length = 0;
+      const listeners = [];
       const sandbox = {
         navigator: { webdriver: false, userAgent, sendBeacon: (url, blob) => { beacons.push(blob); return true; } },
         location: { pathname: "/christmas-in-florida", origin: "https://www.gowayfind.com", search },
         document: { referrer },
         localStorage: new Storage(), sessionStorage: new Storage(),
         crypto: { getRandomValues: (b) => b, randomUUID: () => "22222222-2222-4222-8222-222222222222" },
+        addEventListener: (type, fn) => { if (type === "pagehide") listeners.push(fn); },
         Blob, URL, URLSearchParams, JSON, Date, Math, RegExp, String, Object, Uint8Array,
       };
       sandbox.window = sandbox;
+      if (ready) sandbox._phInit = "ready";
       vm.runInNewContext(script, sandbox);
+      if (beacons.length !== 0) return Promise.resolve("sent-on-load");
+      if (!leave) return Promise.resolve(listeners.length === 1 ? "armed" : "not-armed");
+      listeners.forEach((fn) => fn());
       return beacons.length === 1 ? beacons[0].text().then((t) => JSON.parse(t).properties) : Promise.resolve(null);
     };
     const g = await runHead("https://www.google.com/", "", iphone);
@@ -319,6 +326,26 @@ equal(analytics.clickProperties(placeLink, { origin: "https://gowayfind.com" }).
     ok(d && d.$referring_domain === "$direct" && d.$device_type === "Desktop" && d.utm_source === undefined, "head beacon: a direct desktop visit reads $direct and an email-shaped utm is dropped");
     const t = await runHead("", "", "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148");
     ok(t && t.$device_type === "Tablet", "head beacon: an iPad is a tablet");
+    ok(await runHead("", "", iphone, { leave: false }) === "armed", "the head script arms pagehide and does not send a pageview on load");
+    ok(await runHead("", "", iphone, { ready: true }) === null, "once the SDK is ready, leaving does not beacon a second pageview");
+    // 2026-12-07: #3329 moved the landing to the SDK and has_gclid vanished
+    // from every Google ad landing. The head script must record the presence
+    // of the click id on load, for the SDK landing pageview to carry.
+    {
+      const box = {
+        navigator: { webdriver: false, userAgent: iphone, sendBeacon: () => true },
+        location: { pathname: "/christmas-in-florida", origin: "https://www.gowayfind.com", search: "?gclid=SECRETGCLID&utm_source=google" },
+        document: { referrer: "https://www.google.com/" },
+        localStorage: new Storage(), sessionStorage: new Storage(),
+        crypto: { getRandomValues: (b) => b, randomUUID: () => "33333333-3333-4333-8333-333333333333" },
+        addEventListener: () => {},
+        Blob, URL, URLSearchParams, JSON, Date, Math, RegExp, String, Object, Uint8Array,
+      };
+      box.window = box;
+      vm.runInNewContext(script, box);
+      const rec = box.__WF_LANDING_CLICK;
+      ok(rec && rec.has_gclid === true && !JSON.stringify(rec).includes("SECRETGCLID") && rec.utm_source === undefined, "head script: records only the presence of the ad click id on load");
+    }
   }
   const sent = [];
   const store = new Storage();
@@ -349,6 +376,7 @@ equal(analytics.clickProperties(placeLink, { origin: "https://gowayfind.com" }).
   ok(analytics.dispatchEarlyPageview(group, "phc_abc123") === false && !sent.includes("group"), "a private group plan does not beacon a pageview");
   ok(/earlyPageviewScript\(process\.env\.NEXT_PUBLIC_POSTHOG_KEY\)/.test(readFileSync(new URL("../app/layout.js", import.meta.url), "utf8")), "the root layout renders the early pageview script");
   ok(/capture_pageview:\s*false/.test(provider), "the SDK is told not to capture pageviews; history_change is truthy and would repeat the landing");
+  ok(/captureLandingPageview\(window\)/.test(provider) && provider.indexOf("captureLandingPageview(window)") < provider.indexOf("drainPreReadyQueue(window, ph)"), "init records one SDK landing pageview before a queued navigation is drained");
   ok(/captureSpaPageview\(window\)/.test(provider) && /if \(!landingPageview\.current\)/.test(provider), "the landing pathname is skipped and each later pathname is one pageview");
   const spa = [];
   const spaWin = {
@@ -364,6 +392,66 @@ equal(analytics.clickProperties(placeLink, { origin: "https://gowayfind.com" }).
   spaWin.__WF_ANALYTICS_SUPPRESSED = "internal";
   spaWin.location = { pathname: "/guides/anna-maria-island-day-trip", origin: "https://www.gowayfind.com" };
   ok(analytics.captureSpaPageview(spaWin) === false && spa.length === 2, "a suppressed browser does not record a navigation pageview");
+  const pageEvents = [];
+  const page = {
+    location: { pathname: "/", origin: "https://www.gowayfind.com" },
+    navigator: { userAgent: "Mozilla/5.0", webdriver: false, sendBeacon: () => false },
+    _phInit: "ready",
+    __WF_LANDING_PATH: "/",
+    __WF_LANDING_AT: "2026-11-23T00:00:00.000Z",
+    posthog: { capture: (name, props, opts) => pageEvents.push([name, props, opts]) },
+    Blob,
+  };
+  ok(analytics.captureLandingPageview(page) === "captured" && pageEvents.length === 1 && pageEvents[0][0] === "$pageview" && pageEvents[0][2] && pageEvents[0][2].timestamp.toISOString() === "2026-11-23T00:00:00.000Z", "a page load captures one $pageview");
+  ok(!pageEvents[0][1].$pathname, "the landing capture leaves the URL to the SDK on the current document");
+  ok(analytics.captureLandingPageview(page) === false && pageEvents.length === 1, "the same document does not capture a second $pageview");
+  ok(analytics.captureSpaPageview(page) === false && pageEvents.length === 1, "the landing pathname is not also a navigation $pageview");
+  page.location = { pathname: "/guides/things-to-do-sarasota", origin: "https://www.gowayfind.com" };
+  ok(analytics.captureSpaPageview(page) === "captured" && pageEvents.length === 2 && pageEvents[1][1].$pathname === "/guides/things-to-do-sarasota", "a client navigation captures one more $pageview");
+  ok(analytics.captureSpaPageview(page) === false && pageEvents.length === 2, "that navigation is not counted twice");
+  ok(analytics.dispatchEarlyPageview(page, "phc_abc123") === false, "after the SDK pageview, leaving does not beacon another");
+  const moved = [];
+  const movedWin = {
+    location: { pathname: "/map", origin: "https://www.gowayfind.com" },
+    navigator: { userAgent: "Mozilla/5.0", webdriver: false },
+    _phInit: "ready",
+    __WF_LANDING_PATH: "/",
+    __WF_LAST_PAGEVIEW_PATH: "/map",
+    posthog: { capture: (name, props) => moved.push([name, props]) },
+  };
+  ok(analytics.captureLandingPageview(movedWin) === "captured" && moved.length === 1 && moved[0][1].$pathname === "/" && movedWin.__WF_LAST_PAGEVIEW_PATH === "/map", "a navigation before init still records the loaded document once");
+  ok(analytics.captureSpaPageview(movedWin) === false && moved.length === 1, "the navigation already taken is not captured a second time");
+  // The SDK landing pageview carries has_gclid, like the head beacon did.
+  const adEvents = [];
+  const adWin = {
+    location: { pathname: "/christmas-in-florida", origin: "https://www.gowayfind.com", search: "" },
+    navigator: { userAgent: "Mozilla/5.0", webdriver: false },
+    _phInit: "ready",
+    __WF_LANDING_PATH: "/christmas-in-florida",
+    __WF_LANDING_CLICK: { has_gclid: true, has_evil: true, $referrer: "x" },
+    posthog: { capture: (name, props) => adEvents.push([name, props]) },
+  };
+  ok(analytics.captureLandingPageview(adWin) === "captured" && adEvents.length === 1 && adEvents[0][1].has_gclid === true, "an ad landing's SDK pageview carries has_gclid even after the address lost its query");
+  ok(adEvents[0][1].has_evil === undefined && adEvents[0][1].$referrer === undefined && !adEvents[0][1].$pathname, "only known click-id presence flags are copied, and the URL is still left to the SDK");
+  const liveEvents = [];
+  const liveWin = {
+    location: { pathname: "/christmas-in-florida", origin: "https://www.gowayfind.com", search: "?gbraid=SECRETGBRAID" },
+    navigator: { userAgent: "Mozilla/5.0", webdriver: false },
+    _phInit: "ready",
+    posthog: { capture: (name, props) => liveEvents.push([name, props]) },
+  };
+  ok(analytics.captureLandingPageview(liveWin) === "captured" && liveEvents[0][1].has_gbraid === true && !JSON.stringify(liveEvents[0][1]).includes("SECRETGBRAID"), "without a head record, the live address supplies the flag and never the value");
+  const plainEvents = [];
+  const plainWin = { ...liveWin, __WF_EARLY_PAGEVIEW: 0, location: { ...liveWin.location, search: "" }, posthog: { capture: (n, p) => plainEvents.push([n, p]) } };
+  ok(analytics.captureLandingPageview(plainWin) === "captured" && Object.keys(plainEvents[0][1]).every((k) => !k.startsWith("has_")), "an organic landing carries no click-id flag");
+  const queuedWin = {
+    location: { pathname: "/christmas-in-florida", origin: "https://www.gowayfind.com", search: "" },
+    navigator: { userAgent: "Mozilla/5.0", webdriver: false },
+    __WF_LANDING_CLICK: { has_gclid: true },
+  };
+  analytics.captureLandingPageview(queuedWin);
+  const queuedRow = (queuedWin.__WF_PH_QUEUE || []).find((row) => row && row[0] === "$pageview");
+  ok(queuedRow && queuedRow[1].has_gclid === true && queuedRow[1].$pathname === "/christmas-in-florida", "a landing queued before the SDK is ready keeps has_gclid");
 }
 
 console.log(`test-browser-analytics: OK — ${passed} assertions (owner/bot gate, URL redaction, safe clicks, incremental attention + visible duration, early pageview)`);

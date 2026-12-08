@@ -1292,7 +1292,7 @@ export const SCENARIOS = [
         "isAttributedPartner=true, isOwnFallback=false",
         `isAttributedPartner=${dest.isAttributedPartner} isOwnFallback=${dest.isOwnFallback} hostname=${dest.hostname}`
       );
-      ctx.ok("the redirect carried tracking (a query string), proving it is not a bare homepage link", dest.hasQueryParams, true, dest.hasQueryParams);
+      ctx.ok("the redirect carried tracking (a query string or a CJ raw-path deep link), proving it is not a bare homepage link", dest.carriesTracking, true, `hasQueryParams=${dest.hasQueryParams} carriesTracking=${dest.carriesTracking}`);
     },
   },
 

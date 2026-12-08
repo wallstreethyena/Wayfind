@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { siteHourFloat } from "../../lib/nowContext.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
+import { mintRecId, outcomeLoopOn, peekOutcomeRec, rememberOutcomeRec } from "../../lib/outcomeLoopFlags.js";
 import { BooGhostSvg } from "./booGhost.js";
 import { SantaSvg, santaPose } from "./santaArt.js";
 import SantaDock from "./SantaDock.js";
@@ -1717,6 +1718,26 @@ export default function BooCompanion() {
       if (!res.ok || !data || !data.reply) throw new Error("bad");
       source2 = data.source === "claude" ? "claude" : "fallback";
       wrap = !!data.wrap;
+      if (santaNow()) {
+        try {
+          if (outcomeLoopOn()) {
+            const recId = mintRecId();
+            rememberOutcomeRec("santa", recId);
+            const route = santaApiFor(pathRef.current) === SANTA_API ? "santa_chat" : "santa";
+            const snapshot = data;
+            import("../../lib/outcomeLoopClient.js").then((m) => {
+              try {
+                m.sendImpressions({
+                  surface: "santa",
+                  recId,
+                  context: { route, provider: m.santaProvider(snapshot), cached: snapshot.cached === true, source: "santa" },
+                  items: m.santaItems(snapshot, route === "santa_chat" ? "event" : "place"),
+                }, { enabled: true });
+              } catch (e) {}
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
       setMsgs((m) => m.concat([{ role: "boo", text: clean(data.reply), fresh: true }]));
       playAntic(data.antic);
       setCards(Array.isArray(data.cards) ? data.cards.filter((c) => c && c.cta && c.cta.href).slice(0, 4) : []);
@@ -1907,20 +1928,24 @@ export default function BooCompanion() {
               {pending ? <div className="boo-m b t">{santa ? SANTA.pending : "Boo is rattling the chains..."}</div> : null}
               {cards.length ? (
                 <div className="boo-s-cards">
-                  {cards.map((c, i) => (
+                  {cards.map((c, i) => {
+                    const santaRec = santa ? peekOutcomeRec("santa") : "";
+                    return (
                     <div className="boo-s-card" key={(c.id || "c") + i}>
                       <h4>{c.name}</h4>
                       <p>{[c.city, c.priceLabel, c.timing].filter(Boolean).join(" · ")}</p>
                       <a
                         href={c.cta.href}
                         rel={c.cta.rel || "noopener"}
+                        data-wf-rec-id={santaRec || undefined}
                         target={/^https?:/i.test(c.cta.href) ? "_blank" : undefined}
-                        onClick={() => track("boo_companion_cta_click", { haunt_id: c.id, label: c.cta.label })}
+                        onClick={() => track("boo_companion_cta_click", santaRec ? { haunt_id: c.id, label: c.cta.label, rec_id: santaRec } : { haunt_id: c.id, label: c.cta.label })}
                       >
                         {c.cta.label || "Get tickets"}
                       </a>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : null}
               {reserve ? (
