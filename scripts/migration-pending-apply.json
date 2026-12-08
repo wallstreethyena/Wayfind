@@ -150,7 +150,7 @@
     "file": "supabase/migrations/20261208120000_wf_reserve_booking_pages.sql",
     "sha256": "4f266c7a89e1a0b7c83622cb4d1bcc4b0324b77d28d6a593e38b0e4b20be0dc7",
     "decision_owner": "wallstreethyena",
-    "tracking": "#3378 booking page finder (BOOKING_PAGE_FINDER_ENABLED, off)",
+    "tracking": "#3380 booking page finder (BOOKING_PAGE_FINDER_ENABLED, off)",
     "reason": "NOT APPLIED. New table wf_reserve_booking_pages (RLS on, no policies, service role only) caching one booking page lookup per restaurant for lib/bookingPageFinder.js. Additive, rollback = drop table. The finder stays off until BOOKING_PAGE_FINDER_ENABLED=1, and with the table missing the finder cannot read its cache and makes no paid call. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
   }
 ]
