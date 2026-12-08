@@ -59,6 +59,9 @@ if (!existsSync(INSTALLED)) {
   for (const [label, rx] of REQUIRED_RUN_LINES) {
     if (!rx.test(src)) die(`.github/workflows/canary.yml no longer runs the ${label} step — one of the three jobs this workflow exists for was removed or edited away from the real script.`);
   }
+  if (!/needs\.inventory\.outputs\.reason/.test(src)) {
+    die("the canary heartbeat does not pass the inventory failure sentence (needs.inventory.outputs.reason) into the pulse note, so job-watch only says inventory=failure");
+  }
 
   // 3b. Every checkout skips public/ (2026-11-03: a full-tree fetch of ~640 MB,
   // ~580 MB of it public/ images no canary check reads, ran past the 3 and 5

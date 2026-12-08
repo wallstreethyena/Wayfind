@@ -22,7 +22,7 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = key;
 const { fetchCuratedEvents } = await import("../lib/curatedEvents.js");
 const { christmasBrowseCached, parseChristmasBrowseQuery } = await import("../lib/christmasBrowse.js");
 const { siteTodayStr } = await import("../lib/siteTime.js");
-const { findChristmasTwinCandidates } = await import("../lib/christmasTwins.js");
+const { findChristmasTwinCandidates, christmasTwinFailureNote } = await import("../lib/christmasTwins.js");
 
 const today = siteTodayStr();
 const cards = [];
@@ -36,6 +36,7 @@ for (let p = 1; p <= 100; p += 1) {
 // Fail closed: a short read must not pass as "no twins".
 if (!cards.length || cards.length !== total) {
   console.error(`check-christmas-twins-live: FAIL — read ${cards.length} of ${total} Christmas cards`);
+  console.error(`TWIN_NOTE: Christmas card read was short (${cards.length} of ${total}), so duplicate pairs could not be checked`);
   process.exit(1);
 }
 const ids = cards.map((c) => c.id);
@@ -44,6 +45,10 @@ const twins = findChristmasTwinCandidates(cards.filter((c) => c.kind === "event"
 if (repeated.length || twins.length) {
   if (repeated.length) console.error("check-christmas-twins-live: FAIL — card id repeated: " + [...new Set(repeated)].join(", "));
   for (const t of twins) console.error(`check-christmas-twins-live: FAIL — suspected twin ${t.key} (similarity ${t.similarity}${t.samePage ? ", same official page" : ""}). Same event: add the wf_events id to CHRISTMAS_DB_RESEARCH_IDS (lib/christmasResearch.js). Different events: add the pair to REVIEWED_DISTINCT (lib/christmasTwins.js).`);
+  // One line the inventory canary can put in the job-watch note. The per-pair
+  // lines above stay in the log. This line is the sentence a person reads.
+  if (twins.length) console.error("TWIN_NOTE: " + christmasTwinFailureNote(twins));
+  else console.error("TWIN_NOTE: " + repeated.length + " Christmas card id" + (repeated.length === 1 ? " is" : "s are") + " repeated: " + [...new Set(repeated)].slice(0, 4).join(", "));
   process.exit(1);
 }
 console.log(`check-christmas-twins-live: OK — ${cards.length} live Christmas cards, no repeated id, no unreviewed twin`);

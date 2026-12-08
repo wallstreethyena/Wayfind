@@ -31,8 +31,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GUIDES } from "../lib/guides.js";
 import { recordPulse } from "../lib/jobPulse.js";
-import { parseGuidePicks, parseDedicatedGuide, parseBlogItems, classify, picksExpectPhoto, makeGuideContextFor, pageReservedMedia } from "../lib/guideVisualMonitor.js";
-import { guideUsesNeutralFallback } from "../lib/guideNeutralFallback.js";
+import { parseGuidePicks, parseBlogItems, classify, makeGuideContextFor, pageReservedMedia, monitorGuideRows, guideVisualPulse } from "../lib/guideVisualMonitor.js";
+import { guidePickAwaitingPhoto } from "../lib/guidePhotoGate.js";
 export { parseGuidePicks, parseBlogItems, classify };
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -107,19 +107,15 @@ async function main() {
   const guideRows = [];
   for (const { g, html } of pages) {
     if (!html) continue;
-    const dedicated = parseDedicatedGuide(html);
-    if (dedicated) { guideRows.push({ surface: "guide", page: g.slug, placeId: null, ...dedicated, expectPhoto: true, documented: false }); continue; }
-    const parsed = parseGuidePicks(html);
-    const gaps = gapsFor(g.slug);
     const contextFor = makeGuideContextFor(guideContextPhoto, { seed: pageReservedMedia(g.slug, g, { hero: guideHero(g.slug), pickPhoto: guidePickPhoto }) });
-    (g.picks || []).forEach((pick, i) => {
-      const p = parsed.find((x) => x.n === i + 1) || { imgs: [], credited: false, live: false };
-      const { cls } = classifyPick(g.slug, pick, { manifest: GUIDE_PICK_PHOTOS, placeIndex, contextFor, guide: g });
-      const expectNeutral = guideUsesNeutralFallback(g) && cls !== "curated" && cls !== "reuse";
-      // curated, reused and labelled context photos are all server rendered,
-      // so a pick that shows none of them is an engineering failure (B).
-      guideRows.push({ surface: "guide", page: g.slug, name: pick.name, placeId: pick.placeId || null, ...p, expectPhoto: picksExpectPhoto(cls, expectNeutral), expectNeutral, documented: !!gaps[pick.name] });
-    });
+    guideRows.push(...monitorGuideRows({
+      slug: g.slug,
+      guide: g,
+      html,
+      gaps: gapsFor(g.slug),
+      awaitingPhoto: guidePickAwaitingPhoto,
+      classifyOne: (slug, pick, guide) => classifyPick(slug, pick, { manifest: GUIDE_PICK_PHOTOS, placeIndex, contextFor, guide }),
+    }));
   }
   const blogRows = [];
   for (const b of blogPages) if (b.html) for (const it of parseBlogItems(b.html)) blogRows.push({ surface: "blog", page: b.slug, ...it, expectPhoto: false, documented: false });
@@ -151,10 +147,15 @@ async function main() {
   for (const e of loadErrors.slice(0, 10)) console.log("  !  " + e);
   if (!argv.includes("--no-pulse")) {
     const bad = failures.length + loadErrors.length;
+    const pulse = guideVisualPulse({ rows, tally, failures, loadErrors });
+    // succeeded stays 0 when any engineering failure remains, so job-watch
+    // still pages. The note names how many rendered, so one bad pick is not
+    // reported as every recommendation failing.
     await recordPulse("guide-visual-monitor", {
       attempted: rows.length,
       succeeded: bad ? 0 : tally.A + tally["A-context"] + tally["A-live"],
-      note: (`visual: A=${tally.A} ctx=${tally["A-context"]} live=${tally["A-live"]} B=${tally.B} C=${tally.C} pageErr=${loadErrors.length}` + (failures[0] ? ` | first B: ${failures[0]}` : "")).slice(0, 200),
+      failed: bad,
+      note: pulse.note,
     });
   }
 }
