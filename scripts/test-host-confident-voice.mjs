@@ -10,7 +10,7 @@
 // model prompt loses its confidence rule. Options-not-orders still holds: the
 // prompts must keep asking for 2 or 3 picks.
 
-import { selectProactivePlannerOffer } from "../lib/plannerProactive.js";
+import { placeDayOffer, selectProactivePlannerOffer } from "../lib/plannerProactive.js";
 import { plannerPersona, personaPlanReply } from "../lib/plannerPersona.js";
 import { santaPrompt as santaChatPrompt } from "../lib/santaChat.js";
 import { santaPrompt as santaFinderPrompt } from "../lib/santaFinder.js";
@@ -30,7 +30,7 @@ ok(!TIMID.test("This spot deserves a whole day. I'll build it."), "probe passes 
 // 1. Every unsolicited dock offer, one context per kind.
 const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 const contexts = [
-  { kind: "place", args: { pathname: "/places/abc", activePlace: { name: "Holidays at UTC", city: "Sarasota" } } },
+  { kind: "city", args: { pathname: "/things-to-do/orlando" } },
   { kind: "unassigned_saves", args: { pathname: "/", unassignedSaveCount: 4 } },
   { kind: "itinerary", args: { pathname: "/itinerary", activeTrip: { key: "t1", city: "Tampa", items: [{ id: 1 }, { id: 2 }] } } },
   { kind: "christmas", args: { pathname: "/christmas-in-florida" } },
@@ -46,6 +46,11 @@ for (const c of contexts) {
   ok(!/[‐-―-]/.test(offer.message), `${c.kind} offer has no dash`);
 }
 ok(seen === contexts.length, `all ${contexts.length} offer kinds were exercised (${seen})`);
+// The place sheet's in-page card speaks in the same voice (owner 2026-12-07: it no longer floats).
+{
+  const inPage = placeDayOffer({ name: "Holidays at UTC", city: "Sarasota" });
+  ok(!TIMID.test(inPage.message) && !/\?\s*$/.test(inPage.message) && !/[‐-―-]/.test(inPage.message), `the place card offer is a confident statement: "${inPage.message}"`);
+}
 
 // 2. Santa's canned chat lines that close a turn.
 const santa = plannerPersona("santa");

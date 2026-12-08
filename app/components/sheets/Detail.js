@@ -11,6 +11,8 @@ import PlaceDistance, { usePlaceDistance } from "../PlaceDistance.js";
 // module-scope EXPERIENCES table) stays in home.js and flows through ctx,
 // same as every other extraction phase.
 import { pilotForPlace } from "../../../lib/beachPlanning";
+import { placeDayOffer } from "../../../lib/plannerProactive.js";
+import { openWayfindPlanner } from "../../../lib/plannerCompanionBridge.js";
 import { AFFILIATE_DISCLOSURE_TEXT, detailCreditCommissionLine } from "../../../lib/affiliateDisclosure.js";
 import { useEffect, useRef, useState } from "react";
 import { FeedbackSlot } from "../FeedbackSlot.js";
@@ -49,6 +51,7 @@ import { useCommerceImpression } from "../useCommerceImpression";
 import { nearbyTourListAllowed, placePartnerPick } from "../../../lib/placePartnerPicks";
 import { usePinQuarantine } from "../../../lib/pinQuarantine";
 import { useReserveEntry } from "../../../lib/reserveClient.js";
+import ReserveSurfaceEntry from "../ReserveSurfaceEntry.js";
 import { openReserveSheet } from "../../../lib/reserveOpen.js";
 import { pairsWellWith } from "../../../lib/pairsWellWith";
 import { chooseDetailNextStep, DETAIL_NEXT_STEP_OPEN, DETAIL_NEXT_STEP_SHOWN } from "../../../lib/detailNextStep.js";
@@ -641,6 +644,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
           </div>
+          <ReserveSurfaceEntry place={p} surface="detail_where_next" />
         </div>
       </div>
       {baseHref ? (
@@ -1691,6 +1695,27 @@ export default function DetailSheet({ ctx }) {
                 );
               })()}
 
+              {/* Build a day around this place: a card IN the page, never a
+                  floating bar (owner 2026-12-07: "I don't like the way this
+                  floats"). It follows "Where to go next", where planning the
+                  rest of the day is the natural next thought. */}
+              {!detail._event && (() => {
+                const offer = placeDayOffer({ name: detail.name, city: ctaCity });
+                return (
+                  <div data-build-a-day="" style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px" }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1.35, marginBottom: 10 }}>{offer.message}</div>
+                    <button type="button" data-build-a-day-cta=""
+                      onClick={() => {
+                        try { logEvent("build_a_day_tap", detail, { surface: "detail_inline" }); } catch (e) {}
+                        openWayfindPlanner({ surface: "detail_build_a_day", city: offer.city || "", seedPlace: detail, prompt: offer.seedPrompt, pathname: typeof window !== "undefined" ? window.location.pathname : "/" });
+                      }}
+                      style={{ display: "block", width: "100%", minHeight: 46, padding: "0 16px", borderRadius: 999, border: "none", background: C.accent, color: "#0D1117", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                      {offer.ctaLabel}
+                    </button>
+                  </div>
+                );
+              })()}
+
               <div id="wf-place-parking-map">
                 <PlaceParkingMap place={detail} nearby={venueNearby} deviceLoc={!ctx.locApprox ? (ctx.deviceLoc || null) : null} />
               </div>
@@ -2230,6 +2255,7 @@ export default function DetailSheet({ ctx }) {
                             {(() => { const lo = typeof liveOpen === "function" ? liveOpen(p) : p.openNow; return lo === true ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.green }}>· Open</span> : lo === false ? <span style={{ fontSize: 11.5, fontWeight: 700, color: C.red }}>· Closed</span> : null; })()}
                             <PlaceDistance place={p} prefix="· " style={{ fontSize: 11.5, color: C.muted }} />
                           </div>
+                          <ReserveSurfaceEntry place={p} surface="detail_similar" />
                         </div>
                         <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                       </div>
@@ -2253,6 +2279,7 @@ export default function DetailSheet({ ctx }) {
                       </div>
                       {reasons && reasons.length > 0 && <div style={{ fontSize: 12, color: C.light, fontWeight: 600, lineHeight: 1.4, marginTop: 3 }}>{reasons.map((reason) => reason.replace(/^closer, .*$/, "closer to the search area")).join(" · ")}</div>}
                       {knownFor ? <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.4, marginTop: 2 }}>{knownFor.charAt(0).toUpperCase() + knownFor.slice(1)}</div> : null}
+                      <ReserveSurfaceEntry place={p} surface="detail_compare" />
                     </div>
                     <span style={{ fontSize: 18, color: C.muted, flexShrink: 0 }}>›</span>
                   </div>

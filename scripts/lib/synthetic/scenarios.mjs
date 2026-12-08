@@ -80,6 +80,21 @@ export function isGoogleNavigationLink({ inHeroCredit = false, inCardMedia = fal
 
 /** Bounded wait for a visible card's media to settle (see place-card-controls). */
 export const CARD_MEDIA_WAIT_MS = 8000;
+/** Bounded wait for the four card buttons to finish layout at 390px (see mobile-390). */
+export const CARD_CONTROL_WAIT_MS = 8000;
+export const CARD_CONTROL_KEYS = Object.freeze(["save", "like", "dislike", "share"]);
+
+/**
+ * How many of the four card buttons have a real box. A content-visibility
+ * skip reports width 0 and height 0 for every button at once. That is not
+ * the same as the buttons being absent from the page.
+ */
+export function visibleControlCount(sizes) {
+  return CARD_CONTROL_KEYS.filter((k) => {
+    const box = sizes && sizes[k];
+    return !!box && box.width > 0 && box.height > 0;
+  }).length;
+}
 export const CARD_MEDIA_TERMINAL = Object.freeze(new Set(["image", "monogram", "unavailable"]));
 
 /**
@@ -1340,29 +1355,51 @@ export const SCENARIOS = [
       // different rail systems on the same page) — wait for the SPECIFIC
       // selector this scenario measures, not either-or, so the read below
       // never races a card that has not mounted yet.
-      await page.locator(".wf-place-card").first().waitFor({ state: "visible", timeout: 20000 }).catch(() => {});
+      const card = page.locator(".wf-place-card").first();
+      await card.waitFor({ state: "visible", timeout: 20000 }).catch(() => {});
+      // Rail cards use content-visibility:auto plus a fixed intrinsic size.
+      // On a 390x844 phone the first card is at or below the fold, so the
+      // card box is already "visible" while the browser has not laid out the
+      // save, like, dislike and share buttons. A single read then reports 0
+      // buttons. Scroll the card in (what a reader does) and wait, bounded,
+      // for the four boxes. A card that still has none after that is a real
+      // failure.
+      await card.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForFunction((keys) => {
+        const el = document.querySelector(".wf-place-card");
+        if (!el) return false;
+        return keys.every((k) => {
+          const btn = el.querySelector(".wf-place-card-" + k);
+          if (!btn) return false;
+          const r = btn.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        });
+      }, CARD_CONTROL_KEYS, { timeout: CARD_CONTROL_WAIT_MS }).catch(() => {});
 
-      const got = await page.evaluate(() => {
-        const card = document.querySelector(".wf-place-card");
-        const rect = card ? card.getBoundingClientRect() : null;
+      const got = await page.evaluate((keys) => {
+        const el = document.querySelector(".wf-place-card");
+        const rect = el ? el.getBoundingClientRect() : null;
+        const sizes = {};
+        for (const k of keys) {
+          const btn = el && el.querySelector(".wf-place-card-" + k);
+          if (!btn) { sizes[k] = null; continue; }
+          const r = btn.getBoundingClientRect();
+          sizes[k] = { width: r.width, height: r.height };
+        }
         return {
           innerWidth: window.innerWidth,
           innerHeight: window.innerHeight,
           scrollWidth: document.documentElement.scrollWidth,
           cardWidth: rect ? +rect.width.toFixed(1) : null,
-          controls: card ? ["save", "like", "dislike", "share"].filter((k) => {
-            const el = card.querySelector(".wf-place-card-" + k);
-            if (!el) return false;
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0;
-          }).length : 0,
+          sizes,
         };
-      });
+      }, CARD_CONTROL_KEYS);
+      const controls = visibleControlCount(got.sizes);
       // THE ASSERTION, NOT THE ASSUMPTION: read the width back and check it.
       ctx.ok("the iframe/page actually measured 390px wide (not a silent resize no-op)", got.innerWidth === 390, 390, got.innerWidth);
       ctx.ok("no horizontal overflow at 390px", got.scrollWidth <= 392, "<= 392px", got.scrollWidth);
       ctx.ok("the first card fits within the 390px viewport", got.cardWidth != null && got.cardWidth <= 390, "<= 390px", got.cardWidth);
-      ctx.ok("all 4 controls are visible (non-zero size) at 390px, none clipped off-card", got.controls === 4, 4, got.controls);
+      ctx.ok("all 4 controls are visible (non-zero size) at 390px, none clipped off-card", controls === 4, 4, controls);
     },
   },
 ];

@@ -124,7 +124,13 @@ ok(/visibleRails/.test(BK)
 // of the fix; an old one falls through to the fresh high-accuracy request.
 const HOME = code(read("app/home.js"));
 ok(/const deviceLocAtRef = useRef\x280\x29/.test(HOME), "home: deviceLocAtRef records WHEN the GPS fix was taken");
-ok((HOME.match(/deviceLocAtRef\.current = Date\.now\x28\x29/g) || []).length === 2, "home: both GPS success handlers (mount + recenter) stamp the fix time — and the IP fallback does not");
+// 2026-12-07: the mount handler may be handed a remembered fix (ask once,
+// lib/locationAskOnce.js), so it stamps the time the fix was really TAKEN
+// (fixTakenAt), which keeps an hours-old reused fix from passing as fresh.
+ok((HOME.match(/deviceLocAtRef\.current = Date\.now\x28\x29/g) || []).length === 1
+  && (HOME.match(/deviceLocAtRef\.current = fixTakenAt\x28pos\x29/g) || []).length === 1
+  && (HOME.match(/deviceLocAtRef\.current = /g) || []).length === 2,
+  "home: both GPS success handlers (mount + recenter) stamp the fix time — and the IP fallback does not");
 ok(/const fixFresh = deviceLocAtRef\.current > 0 && Date\.now\x28\x29 - deviceLocAtRef\.current < GPS_FIX_FRESH_MS/.test(HOME), "home: recenterToMe computes fix freshness");
 ok(/if \x28!locApprox && fixFresh && deviceLoc && isFinite\x28deviceLoc\.lat\x29\x29/.test(HOME), "home: the recenter shortcut requires a FRESH real fix; a stale one re-asks the device");
 const ipFallbackBody = (HOME.match(/const ipFallback = async \x28\x29 => \{([\s\S]*?)\n\s{4}\};/) || [])[1] || "";

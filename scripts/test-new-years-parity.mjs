@@ -336,7 +336,17 @@ const showDuration = Number(fireworks.match(/\bSHOW_DURATION\s*=\s*(\d+(?:\.\d+)
 ok(/\(prefers-reduced-motion:\s*reduce\)/.test(fireworks) && /visibilitychange/.test(fireworks)
   && /cancelAnimationFrame\(/.test(fireworks) && showDuration > 0 && showDuration <= 5,
   "the fireworks respect reduced motion, stop in a hidden tab and run for at most five seconds");
-ok(/#0A1030/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is midnight navy with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
+// Owner 2026-12-06: "I want the background black instead of blue". The sky is black and no navy is left anywhere
+// in the New Year's theme (probe proven on the old navy values first).
+{
+  const navyRx = /#(?:0A1030|070B22|04061A|0F1740|16225A|141A3A|111C4A|080E2C)\b|rgba\((?:8,13,40|40,58,128|60,80,170)\b/i;
+  ok(navyRx.test("background:#0A1030") && navyRx.test("rgba(8,13,40,.6)") && !navyRx.test("background:#000000;color:#E9C27A"), "control: the navy probe finds the old blues and passes black and gold");
+  const themeFiles = ["lib/newYearsBackdrop.js", "app/new-years-in-florida/page.js", "app/new-years-in-florida/theme.module.css", "app/new-years-in-florida/experience.module.css", "app/components/NewYearsFilter.js", "app/components/NewYearsHolidayBrowse.module.css", "app/components/NewYearsPlan.module.css"];
+  for (const rel of themeFiles) ok(!navyRx.test(read(rel)), "no navy left in " + rel);
+  const sky = (await import("../lib/newYearsBackdrop.js")).NYE_BG_GRADIENT;
+  ok(/linear-gradient\(180deg,#000000 0%,#000000 100%\)/.test(sky), "the New Year's sky is black: " + sky);
+}
+ok(/#000000/.test(backdrop) && /NYE_FIREWORKS_TILE_SVG/.test(backdrop) && /HAPPY<\/text>/.test(backdrop) && /aria-label="Happy New Year \$\{y\}"/.test(backdrop), "the sky is black with gold line fireworks, and the year emblem reads HAPPY NEW YEAR in its 0");
 ok(/nyeYearEmblemSvg\(year \+ 1\)/.test(hub), "the opening shows the coming year, never last year's");
 ok(/main\[data-nye-hub\] \.xm-card\{border:1\.5px solid #D9AE5F/.test(hub) && !/main\[data-nye-hub\] \.xm-card\{[^}]*flex-direction/.test(hub) && !/nye-rank|\.xm-photo::before/.test(hub) && /\.xm-actions>button\{border:1\.5px solid #D9AE5F/.test(hub), "cards keep the Christmas page's layout (photo on top, no rank badge; owner 2026-12-04, locked by check-holiday-page-standard) in deep navy with gold outlines");
 

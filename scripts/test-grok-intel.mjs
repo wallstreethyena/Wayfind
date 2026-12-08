@@ -9,6 +9,7 @@ import {
   settlePacketMatches, mergeGrokResearch, intelSearchPrompt, catalogRowsForCity,
 } from "../lib/grokResearch.js";
 import { attachGrokResearch } from "../lib/grokIntelServer.js";
+import { GROK_SEARCH_MAX_POSTS, keepWithinPostCap } from "../lib/paidGrok.js";
 import { withGrokBuzzCatalog } from "../lib/planMyDay.js";
 import { buildGroundedCandidatePool } from "../lib/wayfindPlanner.js";
 
@@ -52,6 +53,7 @@ ok(merged.trendingPicks.every((row, i) => row.id === before[i].id && row.signalS
 ok(merged.xResearch.private === true && merged.xResearch.matches.length === 2, "citations land as private research context");
 const prompt = intelSearchPrompt(packet, "2026-11-30");
 ok(prompt.user.includes("ev:riverwalk-lights") && prompt.user.includes("Do not invent") === false && /do not invent/i.test(prompt.system), "the daily prompt lists verified ids and forbids invented events");
+ok(GROK_SEARCH_MAX_POSTS === 30 && prompt.system.includes("at most " + GROK_SEARCH_MAX_POSTS + " posts"), "the intel request asks for the same 30 posts the run will keep");
 ok(prompt.fromDate === "2026-11-23", "the search looks at the last seven days of posts");
 
 const off = await attachGrokResearch(packet, {
@@ -101,6 +103,19 @@ const cappedAgain = await attachGrokResearch(packet, {
   search: async () => { searches++; return { ok: false, reason: "again" }; },
 });
 ok(cappedAgain.status === "cache" && searches === 1, "a failed day is not retried on the next run");
+
+const manyPosts = Array.from({ length: 35 }, (_, i) => post.slice(0, -1) + String(i));
+const trimmed = keepWithinPostCap({ matches: [{ placeId: "ev:riverwalk-lights", town: "Tampa", kind: "event", posts: manyPosts }] });
+ok(trimmed.kept === 30 && trimmed.report.matches[0].posts.length === 30 && trimmed.report.matches[0].posts[0] === manyPosts[0], "intel keeps the first 30 posts from an over cap report");
+const overSearched = await attachGrokResearch(packet, {
+  env: { WAYFIND_GROK_ENABLED: "1" },
+  today: "2026-12-02",
+  cache: null,
+  search: async () => ({ ok: true, text: JSON.stringify(report), fetchedPosts: 40 }),
+  save: async (payload) => { saved.push(payload); },
+});
+ok(overSearched.status === "searched" && overSearched.packet.xResearch.matches.length === 2, "a search billed for more than the cap is kept");
+ok(saved.at(-1).intel.status === "searched" && saved.at(-1).intel.overCap === 40 && saved.at(-1).intel.kept === 5, "the over cap count is stored as a note, not a failed day");
 
 const rows = catalogRowsForCity([
   { placeId: "ChIJtampa0000000000001", name: "Sparkman Wharf", town: "Tampa", href: "/p/ChIJtampa0000000000001", address: "615 Channelside Dr, Tampa, FL 33602", mapsUrl: "https://www.google.com/maps/search/?api=1&query=Sparkman", citations: [post], note: "Patio" },

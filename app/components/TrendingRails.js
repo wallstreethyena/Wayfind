@@ -15,7 +15,7 @@ import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
 import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces, nearbyTrendingAlternatives } from "../../lib/trendingRails.js";
-import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
+import { openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
 import { NIGHT_OUT_MAX_MI } from "../../lib/nightOutIntent.js";
@@ -36,23 +36,10 @@ const prettyType = (value) => {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 };
 
-function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, placesLoading, needsWeather }) {
-  if (!isSignedIn || hasPicks) return null;
-  if (!hasLocation || reason === "no_area" || reason === "unknown_area") {
-    return "Choose a Florida city to see AI picks.";
-  }
-  if (!reason || reason === "idle" || (reason === "ok" && placesLoading)) return null;
-  if (needsWeather) return "AI picks need current local weather.";
-  if (reason === "ok" || reason === "no_match" || reason === "no_places") {
-    return city ? `No verified AI picks near ${city} right now.` : "No verified AI picks nearby right now.";
-  }
-  return "AI picks are temporarily unavailable.";
-}
-
-// One short status line for the top of Trending Now (owner, 2026-12-05: the
-// two stacked lines read as "Grok is broken" and took too much room). An empty
-// Grok shelf never gets its own sentence when the AI picks line already says
-// there is nothing; it only adds the field guides link to that same line.
+// The one status line for an EMPTY Trending Now panel. Owner, 2026-12-07:
+// "Remove this disclosure globally": a Trending panel that has cards never
+// prints a line about AI picks, Grok or weather above them. The line only
+// shows when the panel has nothing else to show.
 export function TrendingNotice({ status, buzzEmpty }) {
   if (!status && !buzzEmpty) return null;
   return (
@@ -189,13 +176,6 @@ export default function TrendingRails({
   }, [active, hasMore, loadingMore, onLoadMore, places.length]);
 
   if (!active) return null;
-  const needsWeather = localTrends?.reason === "ok" && !hasCurrentTrendingWeather(weather, now ?? Date.now())
-    && Array.isArray(localTrends.places) && localTrends.places.some((item) => openAiTrendSource(item)
-      && curated.some((place) => place?.id === item.place_id));
-  const status = aiPicksStatus({
-    isSignedIn, hasPicks: aiPickSources.size > 0, hasLocation: !!intelUrl, city,
-    reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
-  });
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
   // The lead is only shown as something a visitor can open (owner, 2026-11-27:
@@ -220,7 +200,6 @@ export default function TrendingRails({
   const currentBuzz = buzz?.town === buzzTown ? buzz : null;
   const hasBuzz = currentBuzz?.items.length >= 3;
   const buzzEmpty = !hasBuzz && currentBuzz?.reason === "too_few";
-  const aiNotice = <TrendingNotice status={status} buzzEmpty={buzzEmpty} />;
   if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
     return <RailLoading label="Finding what's trending" />;
   }
@@ -233,12 +212,11 @@ export default function TrendingRails({
     const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
     const emptyStatus = failed
       ? "Trending is temporarily unavailable. Check back soon."
-      : status || "Nothing verified is trending near you yet. Check back soon.";
+      : "Nothing verified is trending near you yet. Check back soon.";
     return <TrendingNotice status={emptyStatus} buzzEmpty={buzzEmpty} />;
   }
 
   return <>
-    {aiNotice}
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">
