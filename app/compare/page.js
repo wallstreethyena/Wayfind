@@ -8,7 +8,7 @@ import { COMPARE_PAGES, COMPARE_GUIDE_LINKS, COMPARE_HUB_PATH, comparePath, comp
 export const revalidate = 86400;
 
 const HERO = COMPARE_PAGES[0].sides[0].photo;
-const TITLE = "Florida Showdowns: Disney vs Universal, Busch Gardens vs SeaWorld and More";
+const TITLE = "Florida Showdowns: Parks, Beaches & Events";
 const DESCRIPTION = "Honest side by side comparisons of Florida's theme parks, beaches and holiday events, with tickets for both sides.";
 
 export const metadata = {

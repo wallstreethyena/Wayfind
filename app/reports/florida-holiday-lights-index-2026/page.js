@@ -19,11 +19,11 @@ export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + LIGHTS_INDEX_PATH;
 const title = LIGHTS_INDEX_TITLE;
-const description = "Every Florida holiday light display Wayfind tracks, ranked by how long it runs, with how many are free, where they are, drive thru counts and the busiest nights. Original data, updated daily.";
+const description = "Every Florida holiday light display Wayfind tracks, ranked by run length with free counts, drive thru totals and busiest nights. Updated daily.";
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {
-  title: title + ": Christmas Lights in Florida, Ranked and Counted",
+  title: title + ": Ranked Data | Wayfind",
   description,
   alternates: { canonical: URL_ },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },

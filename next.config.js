@@ -322,7 +322,17 @@ const nextConfig = {
       { source: "/places/ChIJ3biEdVp754gRoWwBx528kNc", destination: "/places/ChIJ3YuEdVp754gRoWwBx528kNc", permanent: true },
     ];
     const { placeRedirects } = await import("./lib/placePaths.js");
-    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, ...placeRedirects()];
+    const { LANDING_CITIES } = await import("./lib/landingCities.js");
+    // Edge 308 permanent redirect for /events/:city -> /events/:city/this-weekend
+    // (replaces the slow dynamic 307 in app/events/[city]/page.js). Constrained
+    // to valid single-segment city slugs so /events/:city/:window is untouched
+    // and unknown slugs still 404.
+    const cityEventRedirect = {
+      source: `/events/:city(${Object.keys(LANDING_CITIES).join("|")})`,
+      destination: "/events/:city/this-weekend",
+      permanent: true,
+    };
+    const publicRedirects = [...blogRedirects, ...categoryRedirects, ...eventRedirects, cityEventRedirect, ...placeRedirects()];
     if (process.env.VERCEL_ENV === "preview") return publicRedirects;
     return [
       ...publicRedirects,

@@ -16,7 +16,7 @@ import { WEEKEND_CSS } from "./weekendCss.js";
 export const dynamic = "force-dynamic";
 
 const TITLE = "Florida Weekend Itineraries: Ready Made Plans | Wayfind";
-const DESCRIPTION = "Ready made Friday to Sunday plans for Florida's biggest weekends: Christmas in Orlando and Tampa Bay, Gasparilla, manatee season, the State Fair and the Daytona 500.";
+const DESCRIPTION = "Ready made Friday to Sunday Florida plans for Christmas in Orlando and Tampa Bay, Gasparilla, manatee season, the State Fair and the Daytona 500.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
