@@ -64,6 +64,23 @@ import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie";
 // double-activation, not two intents. Real re-clicks measured in production were
 // 2.9 s+ apart; the double-activation was 142 ms.
 export const DOUBLE_ACTIVATION_MS = 1000;
+const REC_ID_RX = /^rec_[0-9a-f]{32}$/;
+
+// When an impression already minted a rec id, the click id this beacon
+// already appends is that rec id once. Later clicks on the same anchor still
+// mint a fresh id. No attribute means mintClickId, exactly as before.
+function mintFor(anchor, used) {
+  return () => {
+    try {
+      const rec = anchor && anchor.getAttribute && anchor.getAttribute("data-wf-rec-id");
+      if (REC_ID_RX.test(rec || "") && !used.has(anchor)) {
+        used.add(anchor);
+        return rec;
+      }
+    } catch (e) {}
+    return mintClickId();
+  };
+}
 
 function suppressed() {
   try {
@@ -85,6 +102,7 @@ export default function CommerceClickBeacon({ surface }) {
   useEffect(() => {
     const lastActivation = new WeakMap();
     const baseHrefByAnchor = new WeakMap();
+    const recUsed = new WeakSet();
     function onClick(ev) {
       try {
         if (suppressed()) return;
@@ -131,7 +149,7 @@ export default function CommerceClickBeacon({ surface }) {
           owned,
           locationHost: typeof window !== "undefined" ? window.location.hostname : "",
           fallbackSurface: surface,
-          mint: mintClickId,
+          mint: mintFor(a, recUsed),
         });
         if (!plan) return;
         lastActivation.set(a, nowMs);
@@ -146,7 +164,13 @@ export default function CommerceClickBeacon({ surface }) {
           try { a.setAttribute("href", plan.rewriteHref); } catch (e) {}
         }
         if (plan.emitPostHog) {
-          try { emitCommerce("commerce_cta_clicked", { ...plan.ctx, click_id: plan.clickId }); } catch (e) {}
+          try {
+            let recAttr = "";
+            try { recAttr = a.getAttribute("data-wf-rec-id") || ""; } catch (e) { recAttr = ""; }
+            emitCommerce("commerce_cta_clicked", REC_ID_RX.test(recAttr)
+              ? { ...plan.ctx, click_id: plan.clickId, rec_id: recAttr }
+              : { ...plan.ctx, click_id: plan.clickId });
+          } catch (e) {}
         }
         // click_id is NOT in forwardToGoogle's allowed param list
         // (lib/analytics.js ALLOWED_PARAM_KEYS) — it never reaches Google, it

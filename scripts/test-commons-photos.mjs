@@ -998,16 +998,18 @@ async function main() {
       const srcPath = fileURLToPath(new URL("../lib/commonsPhotos.js", import.meta.url));
       const src = readFileSync(srcPath, "utf8");
       const ANCHOR = "    const ident = verifyCommonsFileIdentity(place, rec);\n    if (!ident.ok) {\n      lastIdentityReason = ident.reason || \"unverified\";\n      continue;\n    }";
+      const GATE = "      if (!gate.ok) { lastIdentityReason = gate.reason; continue; }";
       ok(src.includes(ANCHOR), "D17 MUTATION ANCHOR: the identity-continue in resolveDirectCommons is present so the red-prove can actually land");
+      ok(src.includes(GATE), "D17 MUTATION ANCHOR: the importer-rules continue is present so the red-prove can actually land");
       const mutated = src.replace(
         ANCHOR,
         "    const ident = verifyCommonsFileIdentity(place, rec);\n    if (!ident.ok) {\n      lastIdentityReason = ident.reason || \"unverified\";\n    }"
-      );
-      ok(mutated !== src && !mutated.includes(ANCHOR), "D17: watched mutation applied — identity continue was removed (a silent no-op replace must not pass)");
-      const rewritten = mutated.replace(
-        /from "\.\/popularity\.js"/,
-        `from ${JSON.stringify(new URL("../lib/popularity.js", import.meta.url).href)}`
-      );
+      ).replace(GATE, "      if (!gate.ok) { lastIdentityReason = gate.reason; }");
+      ok(mutated !== src && !mutated.includes(ANCHOR) && !mutated.includes(GATE), "D17: watched mutation applied — identity continue and importer-rules continue were removed (a silent no-op replace must not pass)");
+      const libUrl = (file) => JSON.stringify(new URL("../lib/" + file, import.meta.url).href);
+      const rewritten = mutated
+        .replace(/from "\.\/popularity\.js"/, "from " + libUrl("popularity.js"))
+        .replace(/from "\.\/photoImporterRules\.js"/, "from " + libUrl("photoImporterRules.js"));
       const tmp = join(mkdtempSync(join(tmpdir(), "wf-commons-mut-")), "commonsPhotos.mjs");
       writeFileSync(tmp, rewritten);
       try {

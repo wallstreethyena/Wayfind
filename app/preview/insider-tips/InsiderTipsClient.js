@@ -8,8 +8,9 @@ import { styleHtml } from "../../../lib/styleHtml.js";
 import { safeLocalStorage } from "../../../lib/safeStorage.js";
 import { emitCommerce, mintClickId } from "../../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
-import { CHRISTMAS_WEEKEND_SURFACE } from "../../../lib/christmasWeekendTile.js";
+import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
+import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
 
 const SAVE_KEY = "wf_preview_insider_saves";
 const NUDGE_KEY = "wf_preview_insider_nudge_dismissed";
@@ -40,6 +41,13 @@ const CSS = `
   min-height:100dvh;font-family:var(--wf-sans);padding:0 16px 150px;box-sizing:border-box;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .it-page *{box-sizing:border-box}
 .it-wrap{max-width:1120px;margin:0 auto}
+.it-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:0 auto;padding:16px 0 0}
+.it-bar .it-logo{display:block;height:30px;width:auto}
+.it-app{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--it-line2);background:rgba(255,255,255,.04);color:var(--it-text);font:600 14px/1 var(--wf-sans);text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
+.it-app:hover{border-color:var(--it-warm);background:rgba(255,138,61,.08)}
+.it-app:focus-visible{outline:3px solid #FFC23D;outline-offset:2px}
+.it-app svg{width:16px;height:16px;color:var(--it-warm)}
+.it-bar + .it-wrap .it-hero{padding-top:26px}
 .it-hero{padding:44px 0 0;text-align:center}
 .it-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--it-soft);margin:0 0 18px;padding:7px 14px;border:1px solid var(--it-line);border-radius:999px;background:rgba(255,255,255,.02)}
 .it-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#FFC23D,var(--it-warm),var(--it-pink),#8A3CFF);box-shadow:0 0 12px rgba(255,138,61,.6)}
@@ -215,20 +223,21 @@ function TipCard({ c, saved, onSave, onBroken }) {
 // A tap on an organizer's own ticket page leaves our site, so it is recorded
 // here, the same way the Christmas weekend row records it. Partner /go links
 // are recorded by the server route itself.
-function organizerTap(tile) {
+function organizerTap(tile, ticketSurface) {
   try {
     const plan = planRowOrganizerClick(
       { id: tile.slug || tile.id, slug: tile.slug || null, cta: { href: tile.cta.href } },
-      CHRISTMAS_WEEKEND_SURFACE,
+      ticketSurface,
       { locationHost: typeof location !== "undefined" ? location.host : undefined, mint: mintClickId },
     );
     if (plan) emitCommerce("commerce_cta_clicked", plan.ctx);
   } catch { /* ignore */ }
 }
 
-function SellTile({ t, saved, onSave, onBroken }) {
+function SellTile({ t, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
   const affiliate = t.cta.kind === "affiliate";
+  const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
   const head = (
     <>
       <div className="it-tmedia">
@@ -251,10 +260,10 @@ function SellTile({ t, saved, onSave, onBroken }) {
         </button>
         {t.href ? <a className="it-topen" href={t.href}>{head}</a> : <div className="it-topen">{head}</div>}
         <div className="it-tfoot">
-          <a className="it-tbuy" href={t.cta.href} target="_blank"
+          <a className="it-tbuy" href={ticketHref} target="_blank"
             rel={affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
             data-commerce-owner={affiliate ? undefined : "InsiderTipsPreview"}
-            onClick={affiliate ? undefined : () => organizerTap(t)}
+            onClick={affiliate ? undefined : () => organizerTap(t, ticketSurface)}
             aria-label={"Get tickets for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}Get tickets</a>
           <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</p>
         </div>
@@ -271,7 +280,14 @@ function weekendText(win) {
   return win[0] === win[1] ? one(win[0]) : [one(win[0]), one(win[1])].filter(Boolean).join(" to ");
 }
 
-export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null }) {
+// "Explore the full map": the reader chose the full app, so "/" keeps opening
+// it for them (lib/homeRouting.js). A plain link, so the click also carries a
+// same-origin Referer for browsers that refuse the cookie.
+function chooseApp() {
+  safe(() => { document.cookie = HOME_APP_COOKIE + "=1; path=/; max-age=" + HOME_APP_COOKIE_MAX_AGE + "; samesite=lax"; });
+}
+
+export default function InsiderTipsClient({ initial, quickPicks = [], tipCount = 0, sell = null, signup = null, appLink = null, ticketSurface = INSIDER_PREVIEW_TICKET_SURFACE }) {
   const [answer, setAnswer] = useState(initial);
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
@@ -352,6 +368,12 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
   return (
     <main className="it-page" data-insider-preview="1" data-ai={answer && answer.ai ? "on" : "off"} data-model={(answer && answer.model) || ""}>
       <style dangerouslySetInnerHTML={styleHtml(XM_CARD_CSS + CSS)} />
+      {appLink ? (
+        <nav className="it-bar" aria-label="Wayfind">
+          <a href={appLink} onClick={chooseApp} aria-label="Wayfind home"><img className="it-logo" src="/brand/wayfind-official-white.svg" alt="Wayfind" width="136" height="30" /></a>
+          <a className="it-app" href={appLink} onClick={chooseApp}>{Icon.pin}Explore the full map</a>
+        </nav>
+      ) : null}
       <div className="it-wrap">
         <header className="it-hero">
           <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />Picked by Florida locals</p>
@@ -366,7 +388,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               {weekendText(sell && sell.window) ? <p>{weekendText(sell.window)}</p> : null}
             </div>
             <ul className="it-tiles">
-              {weekendTiles.map((t) => <SellTile key={t.id} t={t} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} />)}
+              {weekendTiles.map((t) => <SellTile key={t.id} t={t} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} ticketSurface={ticketSurface} />)}
             </ul>
           </section>
         ) : null}
@@ -420,7 +442,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               <a className="it-more" href="/christmas-in-florida">See all Christmas events{Icon.arrow}</a>
             </div>
             <ul className="it-xgrid">
-              {christmasRows.map((row, i) => <li key={row.id}><TicketCard row={row} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={i < 2} /></li>)}
+              {christmasRows.map((row, i) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={i < 2} /></li>)}
             </ul>
           </section>
         ) : null}

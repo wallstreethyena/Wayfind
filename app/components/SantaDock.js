@@ -31,6 +31,7 @@ import { CHRISTMAS_PATH, isChristmasPath, isNewYearsPath } from "./companionChar
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
+import { peekOutcomeRec } from "../../lib/outcomeLoopFlags.js";
 import { siteTodayParts } from "../../lib/siteTime.js";
 import { siteHourFloat, bucketForHour, BUCKET_EDGES } from "../../lib/nowContext.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -421,7 +422,8 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
     onOpen?.(source);
   };
   const runAction = (e) => {
-    track("santa_dock_cta_click", { path: page, label: action.label, dest: action.dest });
+    const santaRec = peekOutcomeRec("santa");
+    track("santa_dock_cta_click", santaRec ? { path: page, label: action.label, dest: action.dest, rec_id: santaRec } : { path: page, label: action.label, dest: action.dest });
     if (action.kind === "ask") { e.preventDefault(); if (onAsk) onAsk(action.prompt, "dock-cta"); }
   };
 
