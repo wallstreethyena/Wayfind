@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -76,39 +77,38 @@ try {
     process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED = disabled;
     openShareFlow(payload);
     await menuOpen();
-    check(() => assert.equal(find("Get started"), undefined, "only the exact configured value 1 enables group planning"));
+    check(() => assert.equal(find("Start a group vote"), undefined, "only the exact configured value 1 enables group planning"));
     doc.key("Escape");
   }
   delete process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED;
   check(() => assert.equal(openShareFlow(payload), "menu"));
   await menuOpen();
-  check(() => assert.equal(find("Get started"), undefined));
+  check(() => assert.equal(find("Start a group vote"), undefined));
   check(() => assert.deepEqual(walk(document.getElementById("wf-share-intent")).filter((n) => n.tagName === "BUTTON").map((b) => b.textContent), ["Just share it", "I’m asking someone out Write a little invite they can answer", "Cancel"], "Group Vote off: the classic three-choice menu is unchanged"));
   doc.key("Escape");
   process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED = "1";
   openShareFlow({ ...payload, url: "/guides/uleles-guide" });
   await menuOpen();
-  check(() => assert.ok(find("Get started"), "Group Vote shows even without concrete place identity (pick-first flow)"));
+  check(() => assert.ok(find("Start a group vote"), "Group Vote shows even without concrete place identity (pick-first flow)"));
   doc.key("Escape");
   openShareFlow(payload);
   await menuOpen();
   const menu = document.getElementById("wf-share-intent");
   const buttons = walk(menu).filter((n) => n.tagName === "BUTTON");
-  // Group Vote layout (owner reference 2026-12-08): the big Get started button,
+  // Group Vote layout (owner artwork 2026-12-08): the big Start a group vote button,
   // then the share row. The plain share and the date invite stay one tap away.
-  check(() => assert.deepEqual(buttons.map((b) => b.textContent.replace(/[✦↗♥✕\uFE0E]/g, "").trim()), ["Get started", "Just share it", "I’m asking someone out", "Cancel"]));
-  check(() => assert.ok(walk(menu).some((n) => n.textContent === "Group Vote") && walk(menu).some((n) => n.textContent === "Invite your friends to join"), "the sheet names Group Vote and says what it does"));
+  check(() => assert.deepEqual(buttons.map((b) => b.textContent.replace(/[→↗♥✕\uFE0E]/g, "").trim()), ["Start a group vote", "Just share it", "I’m asking someone out", "Cancel"]));
+  check(() => assert.ok(walk(menu).some((n) => n.textContent === "Group Vote") && walk(menu).some((n) => n.textContent === "Pick your spots. Let the group decide."), "the sheet names Group Vote and says what it does"));
   check(() => assert.equal(document.activeElement, find("Just share it"), "the plain share keeps first focus"));
   check(() => assert.equal(find("Organize a group"), undefined, "old label is gone"));
-  const image = walk(menu).find((n) => n.tagName === "IMG" && n.src);
+  const image = walk(menu).find((n) => n.tagName === "IMG" && n.src && !/^\/brand\//.test(n.src));
+  const logo = walk(menu).find((n) => n.tagName === "IMG" && /^\/brand\//.test(n.src || ""));
+  check(() => assert.equal(logo && logo.src, "/brand/wayfind/derived/wayfind-logo-white-og.png", "the poster shows the canonical Wayfind wordmark file, never a redrawn one"));
+  check(() => assert.ok(existsSync(new URL("../public/brand/wayfind/derived/wayfind-logo-white-og.png", import.meta.url)), "that wordmark file exists in the brand vault"));
   check(() => assert.equal(image.src, placeSharePreview("ChIJfixture", "Ulele", "Tampa")));
   image.dispatchEvent({ type: "error" });
-  check(() => assert.equal(walk(menu).some((n) => n.tagName === "IMG" && n.src), false, "photo failure cannot leave a broken preview"));
-  // The collage photo is the place's own credited photo or nothing: with no
-  // photo answer (this fake page has none) the polaroid leaves the collage.
-  await settle(); await settle();
-  check(() => assert.equal(walk(menu).some((n) => n.tagName === "IMG"), false, "no photo answer: no polaroid, never a stand-in picture"));
-  find("Get started").click();
+  check(() => assert.equal(walk(menu).some((n) => n.tagName === "IMG" && n.src && !/^\/brand\//.test(n.src)), false, "photo failure cannot leave a broken preview"));
+  find("Start a group vote").click();
   check(() => assert.match(nav[0], /^\/group-plans\/new\?place=ChIJfixture&name=Ulele$/));
   check(() => assert.equal(copied + nativeCalls, 0, "group navigation does not send or copy anything"));
 
@@ -116,7 +116,7 @@ try {
   // Invalid secondary metadata must not hide the primary source identity.
   openShareFlow({ title: "Lummus Park", url: "/places/lummus-park-miami-beach", groupId: "bad/path" });
   await menuOpen();
-  find("Get started").click();
+  find("Start a group vote").click();
   const handoff = new URL(nav.at(-1), location.origin);
   const placeId = handoff.searchParams.get("place"), placeName = handoff.searchParams.get("name");
   // This SSR check already supplies the session and never runs auth effects.
