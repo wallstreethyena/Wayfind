@@ -21,7 +21,7 @@ export default function Privacy() {
         <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 2, 2026</div>
 
         <h2 style={S.h2}>What Wayfind is</h2>
-        <p style={S.p}>Wayfind is a local discovery app that helps visitors find great places nearby. You can use most of it without an account. WAYFIND LLC is the data controller for the personal information described here.</p>
+        <p style={S.p}>Wayfind is an AI Local Decision Engine for Sarasota and Tampa Bay. It picks the right thing to do near you. You can use most of it without an account. WAYFIND LLC is the data controller for the personal information described here.</p>
 
         <h2 style={S.h2}>What we collect</h2>
         <p style={S.p}>If you create an account: your email address. If you choose Sign in with Apple, Apple may provide the email address you choose to share (including a private relay address) and, on the first authorization, the name you choose to share. Authentication credentials are managed by Supabase and Apple; Wayfind does not receive or store plaintext passwords. Supabase stores salted password hashes for password-based accounts.</p>

@@ -90,7 +90,7 @@ export default async function BuzzingPage() {
         headline="Buzzing now in Florida"
         dekBody={rail.visible
           ? "Grok found these places in public posts on X. Wayfind matched each one to a Florida destination you can visit."
-          : "Recent picks from X are unavailable. Explore Florida with Wayfind’s local guides below."}
+          : "Recent picks from X are unavailable. Explore Sarasota and Tampa Bay with Wayfind, the AI Local Decision Engine."}
         actionSlot={<ShareButton url={pageShareUrl("/buzzing")} title="Buzzing now in Florida"
           text={rail.visible ? "Explore Florida places people are talking about on X." : "Find a Florida day out with these Wayfind guides."}
           label="Share" tone="dark" meta={{ surface: "buzzing", placement: "header" }} />}

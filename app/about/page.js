@@ -14,8 +14,8 @@ import { aboutPageLd } from "../../lib/brandEntity.js";
 // this exact moment, one public method) are the first thing a reader sees,
 // not the third paragraph. No new facts were invented — every sentence here
 // still has to be true the way the original comment above demands.
-const _t = "About Wayfind · Who we are and how we work";
-const _d = "Wayfind ranks places on merit. Payment cannot change a Score or an organic ranking. Paid placements and affiliate links are labeled.";
+const _t = "About Wayfind | AI Local Decision Engine";
+const _d = "AI Local Decision Engine for Sarasota and Tampa Bay. Ranked on merit. Payment cannot change a Score or a ranking. Paid placements are labeled.";
 const _og = "https://www.gowayfind.com/api/og?t=" + encodeURIComponent("Who is behind Wayfind");
 export const metadata = {
   title: _t,
@@ -56,7 +56,7 @@ export default function Page() {
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>About Wayfind</div>
       <h1 style={S.h1}>Built to answer one question honestly: what&apos;s actually worth your time, right now?</h1>
-      <p style={S.lede}>Wayfind is a local discovery engine operated by WAYFIND LLC and founded by <b>Gabriel Pereira</b>, based in the Sarasota–Bradenton area of Florida. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems near you using live data — real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
+      <p style={S.lede}>Wayfind is an AI Local Decision Engine operated by WAYFIND LLC and founded by <b>Gabriel Pereira</b>, based in the Sarasota and Bradenton area of Florida. It picks the right thing to do near you. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems using live data: real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
 
       <div style={S.cardGrid}>
         {DIFFERENTIATORS.map((d) => (

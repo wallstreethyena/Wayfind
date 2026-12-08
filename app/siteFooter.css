@@ -10,6 +10,14 @@
   margin-inline: auto;
 }
 
+.wf-footer-tagline {
+  margin: 0 0 18px;
+  color: #f0f4f9;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
 .wf-site-footer .wf-seasonal-search-nav {
   --wf-seasonal-gap: 6px 10px;
   --wf-seasonal-margin: 0 0 24px;
