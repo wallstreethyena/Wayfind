@@ -1367,5 +1367,13 @@
    "detail": "Found live on 2026-11-30: https://www.gowayfind.com/guides/universal-orlando-christmas-2026 rendered a bare https://www.undercovertourist.com/blog/universal-orlando-holiday-food/ supporting link with no CJ PID."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-recommendation-commission-net.mjs": {
+  "protects": "Recommendation reporting credits only matched originals, nets exact CJ orders and keeps Impact snapshots and settlement states distinct.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A token outside the allowed click window can fabricate credit, or a correction can make a refunded order look earned. The private outcome view never asserts a booking."
+  },
+  "owner": "Revenue QA"
  }
 }
