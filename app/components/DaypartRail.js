@@ -2238,6 +2238,7 @@ export default function DaypartRail({
               active
               center={center?.hasLocalOrigin ? center : null}
               places={dropList}
+              nearbyPlaces={nightOutPlaces}
               placesPending={isPending(railLoad)}
               placesFailed={isFailed(railLoad)}
               hasMore={selectedHasMore}

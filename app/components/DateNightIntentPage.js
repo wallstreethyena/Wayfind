@@ -19,7 +19,9 @@ import { resolveLocationContext, locationSurface, milesBetween } from "../../lib
 import { canonicalShareUrl } from "../../lib/site";
 import { track } from "../../lib/track";
 import { readStoredCenter, fetchIpCenter } from "../../lib/intentLocationFallback.js";
+import { resolveVisitorLocation } from "../../lib/visitorLocation.js";
 import IntentLocationChooser from "./IntentLocationChooser";
+import VisitorAreaNotice from "./VisitorAreaNotice";
 
 function dateNightLocation({ urlCity = "", urlLat = NaN, urlLng = NaN, stored = null } = {}) {
   const coords = { lat: Number(urlLat), lng: Number(urlLng) };
@@ -64,14 +66,18 @@ export default function DateNightIntentPage() {
   useEffect(() => {
     const stored = readStoredCenter();
     const next = dateNightLocation({ urlCity, urlLat, urlLng, stored });
-    setLoc(next);
-    if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) { setLocating(false); return undefined; }
-    let cancelled = false;
-    setLocating(true);
-    fetchIpCenter().then((ip) => {
-      if (cancelled) return;
-      if (ip) setLoc(dateNightLocation({ urlCity, urlLat, urlLng, stored: ip }));
+    if (Number.isFinite(next.lat) && Number.isFinite(next.lng)) {
+      setLoc({ ...next, source: (Number.isFinite(urlLat) && Number.isFinite(urlLng)) || String(urlCity || "").trim() ? "url" : "stored" });
       setLocating(false);
+      return undefined;
+    }
+    const fallback = resolveVisitorLocation({});
+    setLoc({ lat: fallback.lat, lng: fallback.lng, city: "Tampa Bay", source: "default" });
+    setLocating(false);
+    let cancelled = false;
+    fetchIpCenter().then((ip) => {
+      if (cancelled || !ip) return;
+      setLoc({ ...dateNightLocation({ urlCity, urlLat, urlLng, stored: ip }), source: "ip" });
     });
     return () => { cancelled = true; };
   }, [urlCity, urlLat, urlLng]);
@@ -126,6 +132,7 @@ export default function DateNightIntentPage() {
           claim came to have three different rules in v8.82. This shell keeps
           what a page is for — the hero, the share, the score disclosure — and
           nothing about the intent itself lives here any more. */}
+      <VisitorAreaNotice source={loc.source} />
       <DateNightRails
         active
         center={{ lat: loc.lat, lng: loc.lng }}

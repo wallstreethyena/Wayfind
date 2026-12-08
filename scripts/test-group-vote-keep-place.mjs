@@ -50,7 +50,7 @@ eq(validateAuthReturn("/group-plans/new?pick=1&q=Arcade%20Monsters"), "/group-pl
 // ── 2. Wiring: every share surface hands its place to the sheet. ────────────
 const sheet = strip(readFileSync(path.join(ROOT, "app/components/shareIntentSheet.js"), "utf8"));
 ok(/const singleSubject = Boolean\(opt\.kind \|\| opt\.groupSearch\);/.test(sheet), "the sheet treats a card with place kinds (or groupSearch) as one place");
-ok(/groupPlanHref\(opt\.groupId \|\| opt\.id, name, undefined, singleSubject \? name : ""\)/.test(sheet), "the sheet passes the place name as the picker search");
+ok(/groupPlanHref\(concreteSharePlaceId\(opt\.groupId\) \|\| opt\.id, name, undefined, singleSubject \? name : ""\)/.test(sheet), "the sheet prefers valid Group Vote identity and preserves place name as the picker search");
 const flow = strip(readFileSync(path.join(ROOT, "lib/shareFlow.js"), "utf8"));
 ok(/groupSearch: p\.groupSearch === true/.test(flow), "openShareFlow forwards groupSearch to the sheet");
 const creator = strip(readFileSync(path.join(ROOT, "app/components/CreatorFinds.js"), "utf8"));
@@ -72,7 +72,7 @@ eq(UI.pickerAutoChoice([{ id: "vx_1", kind: "experience", name: "Arcade Monsters
 const pickerSrc = strip(readFileSync(path.join(ROOT, "app/group-plans/GroupPlanClient.js"), "utf8"));
 ok(/run\(initialQuery,\{fromLink:true\}\)/.test(pickerSrc) && /const auto=fromLink\?pickerAutoChoice\(items,q\):null;/.test(pickerSrc), "only a search that came from the link may auto-start the vote");
 ok(/<GroupPlacePicker session=\{session\} initialQuery=\{pickQuery\}\/>/.test(pickerSrc), "the client passes the link's search to the picker");
-ok(/signInBlock\(returnPathFor\(mode,planId,placeId,placeName,pickQuery\)\)/.test(pickerSrc), "the sign-in return keeps the search");
+ok(/signInBlock\(returnPathFor\(mode,planId,placeId,placeName,pickQuery\),mode==="new"\?placeName\|\|pickQuery/.test(pickerSrc), "the sign-in step shows the pick and returns to the same search");
 
 // Keyword first; plain-language search only when keyword finds fewer than 3.
 {

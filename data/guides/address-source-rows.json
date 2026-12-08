@@ -49,7 +49,7 @@
   },
   {
     "id": "ChIJyyWN_lrEwogRP7gRxR2d19U",
-    "name": "Parque Amigos de Jos\u00e9 Mart\u00ed",
+    "name": "Parque Amigos de José Martí",
     "card": "1303 E 8th Ave, Ybor City, Tampa",
     "official": null
   },
@@ -409,7 +409,7 @@
   },
   {
     "id": "ChIJ98cKiInEwogRfyDonUPi2bc",
-    "name": "Tampa Theatre \u2014 Historic Duncan Auditorium",
+    "name": "Tampa Theatre — Historic Duncan Auditorium",
     "card": null,
     "official": "711 N Franklin St, Tampa, FL 33602"
   },
@@ -643,7 +643,7 @@
   },
   {
     "id": "ChIJ98cKiInEwogRfyDonUPi2bc",
-    "name": "Tampa Theatre \u2014 Historic Duncan Auditorium",
+    "name": "Tampa Theatre — Historic Duncan Auditorium",
     "card": null,
     "official": "711 N Franklin St, Tampa, FL 33602"
   },
@@ -661,13 +661,13 @@
   },
   {
     "id": "ChIJ98cKiInEwogRfyDonUPi2bc",
-    "name": "Tampa Theatre \u2014 Historic Duncan Auditorium",
+    "name": "Tampa Theatre — Historic Duncan Auditorium",
     "card": null,
     "official": "711 N Franklin St, Tampa, FL 33602"
   },
   {
     "id": "ChIJ98cKiInEwogRfyDonUPi2bc",
-    "name": "Tampa Theatre \u2014 Historic Duncan Auditorium",
+    "name": "Tampa Theatre — Historic Duncan Auditorium",
     "card": null,
     "official": "711 N Franklin St, Tampa, FL 33602"
   },
@@ -826,5 +826,33 @@
     "name": "Brevard Zoo",
     "card": null,
     "official": "8225 N Wickham Rd, Melbourne, FL 32940"
+  },
+  {
+    "id": "ChIJOzaIz9AB2YgRJozqXFy4BIw",
+    "name": "Bonnet House Museum & Gardens",
+    "card": null,
+    "official": "900 N Birch Road, Fort Lauderdale, FL 33304",
+    "officialSourceUrl": "https://www.bonnethouse.org/directions/"
+  },
+  {
+    "id": "ChIJz8lhOdwB2YgRwZvR1zsI-w8",
+    "name": "Hugh Taylor Birch State Park",
+    "card": null,
+    "official": "3109 E Sunrise Blvd, Fort Lauderdale, FL 33304",
+    "officialSourceUrl": "https://www.floridastateparks.org/HughTaylorBirch"
+  },
+  {
+    "id": "ChIJ2f1pZPkA2YgRw01q-hlXoTQ",
+    "name": "Museum of Discovery and Science",
+    "card": null,
+    "official": "401 SW Second Street, Fort Lauderdale, FL 33312",
+    "officialSourceUrl": "https://mods.org/contact-us/"
+  },
+  {
+    "id": "ChIJx2VGL04A2YgR6vFvBouF0v4",
+    "name": "Casa Sensei",
+    "card": null,
+    "official": "1200 East Las Olas Blvd, Fort Lauderdale, FL 33301",
+    "officialSourceUrl": "https://casasensei.com/"
   }
 ]

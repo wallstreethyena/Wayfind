@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { homeFor, HOME_START_PATH, HOME_APP_COOKIE } from "./lib/homeRouting";
-import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL } from "./lib/apiGuard";
+import { guardPaidRoute, isOperatorDiagnostic, APPLE_BUDGET_RL, PLAN_VOTES_RL, NEWSLETTER_RL, REENGAGE_EMAIL_RL, EVENT_ALERTS_RL, RECS_RL } from "./lib/apiGuard";
 
 // Cost-leak fix (the $735 Google Places incident): these routes are public,
 // unauthenticated proxies to METERED third-party APIs — Google Places
@@ -50,6 +50,9 @@ export const config = {
     "/api/nearby-picks",
     // In-app feedback and recommendations write to the existing review inbox.
     "/api/feedback",
+    // Outcome loop impressions (2026-12-07): a same-origin beacon. The route
+    // no-ops when the table is not there yet. This keeps the write off other sites.
+    "/api/recs",
     // Log your visit / rewards read (2026-11-25): signed in members only, the
     // route verifies the session itself; this adds same-origin + per-IP limits.
     "/api/trip-log",
@@ -290,6 +293,9 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Trending page hours: a same-origin POST of place ids already on the page.
+    // One anon read of stored inventory hours. No Google call.
+    "/api/trending-now/hours",
     // Buzzing now reads a cache. Same-origin plus the rate limit. It never calls xAI.
     "/api/buzzing",
     "/api/buzzing/near",
@@ -354,6 +360,7 @@ export function middleware(req) {
     : path === "/api/new-years/plan-votes" ? PLAN_VOTES_RL
     : path === "/api/newsletter/subscribe" ? NEWSLETTER_RL
     : path === "/api/event-alerts/subscribe" ? EVENT_ALERTS_RL
-    : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL : undefined;
+    : path === "/api/reengage/email" ? REENGAGE_EMAIL_RL
+    : path === "/api/recs" ? RECS_RL : undefined;
   return guardPaidRoute(req, { rateLimitOnly, routeLimit }) || NextResponse.next();
 }

@@ -47,7 +47,7 @@ import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
-import { ticketPrice as christmasTicketPrice } from "../../../lib/christmasTickets.js";
+import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
@@ -85,6 +85,7 @@ import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
+import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
 
 // Same two-letter monogram convention as RailCard/IconicPlaceCard's card
 // fallback (app/components/css.js .wf-place-card-monogram) — the letters an
@@ -299,7 +300,7 @@ function withServableHero(row) {
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(withServableHero);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
@@ -335,6 +336,8 @@ export default async function CuratedEventPage({ params }) {
   const datesLabel = eventDatesLabel(e, dateRangeLabel(e));
   // The verifier's own bookkeeping ("start_time left null ...") never reaches
   // the reader (SEO crawl 2026-12-04, lib/visitorScheduleNote.js).
+  const tampaRnb = isTampaRnbTour(e);
+  const tampaNights = tampaRnbTicketNights(e, siteTodayStr());
   const scheduleNote = visitorScheduleNote(e.schedule_note);
   const dateYearSuffix = e.when_label || /\b\d{4}\b/.test(datesLabel) ? "" : `, ${e.year}`;
   const shareText = `${e.event_name}, ${datesLabel}${e.is_free ? ", free" : ""}. Found this on Wayfind.`;
@@ -381,12 +384,15 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const ticket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
+  const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner
   // 2026-11-25, lib/ticketDecisionLine.js). A Christmas row prints the same
   // figure its card does (lib/christmasTickets.ticketPrice); an unknown price
   // prints nothing here, and a sold out page gets no line at all.
   const decisionLine = (() => {
+    if (sellerDate) return sellerDate.text;
     if (!ticket || ticketsUnavailable(e)) return null;
     if (!e.christmas_research_id) return ticketDecisionLine(e, siteTodayStr());
     const xp = christmasTicketPrice(e);
@@ -394,7 +400,7 @@ export default async function CuratedEventPage({ params }) {
     const price = xp.kind === "from" ? `From ${xp.text}${xp.unit ? " " + xp.unit : ""}` : xp.kind === "free" ? (/^free$/i.test(xp.text) ? "Free admission" : xp.text) : null;
     return ticketDecisionLine(e, siteTodayStr(), { price });
   })();
-  const resaleTicket = secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
+  const resaleTicket = sellerDate || tampaRnb ? null : secondaryEventTicketAction(e, { surface: "florida_event_page", primaryAction: ticket });
   // Partner tickets gone (NO_EXACT_AFFILIATE_PRODUCT visitorNote): say so plainly
   // and offer the bookable alternatives, instead of a silent organizer fallback.
   // SOLD OUT (owner rule 2026-11-04; 2026-11-19): no ticket button (above), and
@@ -412,6 +418,15 @@ export default async function CuratedEventPage({ params }) {
       soldOut: true,
     };
   }
+  const publicCost = sellerDate?.text || e.christmas_price_line || eventCostSummary(e);
+  const concourseGateAdmission = e.christmas_research_id === "celebration-of-lights-concourse-2026";
+  const visitAction = ticket ? null : soldOut
+    ? { href: "#event-availability", label: "See availability and nearby options", note: availability?.note }
+    : (e.is_free === true || concourseGateAdmission) && dirs
+      ? { href: dirs, label: concourseGateAdmission ? "Directions to the gate ↗" : "Get directions ↗", note: publicCost }
+      : site
+        ? { href: site, label: e.is_free === true ? "See official event details ↗" : "Check official details ↗", note: publicCost }
+        : null;
   const crownTracked = CROWN_EVENT_SLUGS.has(params.slug);
   // "Remind me" (owner, 2026-10-14): only for an event with a real date. An
   // undated season, a watchlist twin and a past event get no button.
@@ -471,7 +486,7 @@ export default async function CuratedEventPage({ params }) {
     };
   }));
   const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
-  const nearbyChristmasTours = (!ticket && !soldOut && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
+  const nearbyChristmasTours = (!ticket && !soldOut && !concourseGateAdmission && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
     ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
       lat: mapPoint.lat, lng: mapPoint.lng, maxMi: 40, max: 3, surface: "florida_event_page", page: "florida-event",
     })
@@ -479,7 +494,7 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
-  const whenLine = `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
+  const whenLine = tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
   // items in wf_event_faqs first, then this row's own fields), and Save to
@@ -495,7 +510,7 @@ export default async function CuratedEventPage({ params }) {
     where: faqWhere || null,
     isFree: e.is_free === true,
     cost: e.christmas_price_line || eventCostSummary(e),
-    parking: e.parking_tip,
+    parking: tampaRnb ? "Stadium lots open at 3 p.m. ET both nights. Use the parking link for the same date as your ticket." : e.parking_tip,
     audience: e.audience,
     audienceLabel: e.audience_label,
     rules: eventRestrictions(e),
@@ -534,7 +549,7 @@ export default async function CuratedEventPage({ params }) {
         facts={[
           { label: "When", value: whenLine },
           { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
-          { label: "Cost", value: e.christmas_price_line || eventCostSummary(e) },
+          { label: "Cost", value: publicCost },
           { label: "Who it is for", value: e.audience_label || null },
           { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
           { label: "Time needed", value: e.duration_recommendation },
@@ -550,20 +565,35 @@ export default async function CuratedEventPage({ params }) {
           {overview.summary ? <p style={S.p} data-editorial-summary="">{overview.summary}</p> : null}
           {overview.reason ? <><h2 style={S.h2}>Why it&rsquo;s worth going</h2><p style={S.p} data-ai-why-go={overview.aiReason ? "" : undefined}>{overview.reason}</p></> : null}
         </>}
-        quickAction={<>
-      {/* SEO audit 2026-11-27 (conversion): the ticket block sits right under
-          the facts, above the story, so it is on the first phone screen. It
-          used to come after the notes, hook, summary and "why it's worth
-          going", three or four paragraphs below the date. Moved, not copied:
-          still one ticket button and one decision line on the page. */}
-      {ticket ? (
+        quickAction={tampaNights.length ? (
+          <section data-tampa-rnb-nights="" aria-label="Choose your show date">
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "#F1F5F9", margin: "0 0 8px" }}>Choose your show date</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: 8 }}>
+              {tampaNights.map((show) => (
+                <div key={show.date} data-tampa-rnb-date={show.date} style={{ minWidth: 0 }}>
+                  <a data-tampa-rnb-ticket="" style={{ ...S.tix, padding: "7px 6px", minHeight: 48, fontSize: 13, display: "grid", alignContent: "center", gap: 0 }}
+                    href={show.ticketHref} target="_blank" rel="sponsored nofollow noopener"
+                    aria-label={show.label + " tickets on Ticketmaster"}>
+                    <span>{show.label}</span><span>Tickets ↗</span>
+                  </a>
+                  <a data-tampa-rnb-parking="" style={{ ...S.link, display: "flex", minHeight: 44, alignItems: "center", justifyContent: "center", fontSize: 13 }}
+                    href={show.parkingUrl} target="_blank" rel="nofollow noopener" aria-label={show.label + " parking on ParkWhiz"}>
+                    Parking ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+            <p style={{ ...S.p, fontSize: 13, margin: 0 }} data-tampa-rnb-timing="">{TAMPA_RNB_TIMING}</p>
+            <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
+          </section>
+        ) : ticket ? (
         <div style={S.ticketWrap}>
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
           <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
             aria-label={ticket.label.replace(" ↗", "") + " for " + e.event_name}
-            {...(crownTracked ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
+            {...(crownTracked && !sellerDate ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
             {...(!crownTracked && ticket.kind === "organizer" ? { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": params.slug } : {})}>
-            {"🎟️ " + ticket.label}
+            {sellerDate ? ticket.label : "🎟️ " + ticket.label}
           </a>
           {ticket.kind === "affiliate" ? <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p> : null}
           {resaleTicket ? <p style={S.disclosure} data-secondary-resale="">
@@ -573,8 +603,15 @@ export default async function CuratedEventPage({ params }) {
             {" · "}{resaleTicket.via}
           </p> : null}
         </div>
-      ) : null}
-        </>}
+        ) : visitAction ? (
+          <div style={S.ticketWrap}>
+            {visitAction.note ? <p style={S.decision} data-event-visit-status="">{visitAction.note}</p> : null}
+            <a style={{ ...S.tix }} href={visitAction.href}
+              {...(visitAction.href.startsWith("#") ? {} : { target: "_blank", rel: "nofollow noopener" })}>
+              {visitAction.label}
+            </a>
+          </div>
+        ) : null}
         actions={<>
       {Array.isArray(nearbyChristmasTours) && nearbyChristmasTours.length ? (
         <div style={S.box} data-nearby-holiday-tours="">
@@ -601,7 +638,7 @@ export default async function CuratedEventPage({ params }) {
         </div>
       ) : null}
       {availability ? (
-        <div style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
+        <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
           <p style={S.availabilityNote}>{availability.note}</p>
           {availability.alternatives.length ? (
             <ul style={S.availabilityList}>

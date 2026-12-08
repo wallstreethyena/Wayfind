@@ -131,5 +131,19 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3107 Supabase egress over quota (Dec 1, 2026); owner approved remembering area lists for six hours with instant refresh on 2026-12-03",
     "reason": "Additive: one sequence, two functions, two triggers on wf_inventory that move a list version when a place is added, deleted, renamed, moved, re-categorised, closed, excluded, or its photo or write-up changes (not on rating refreshes). Read by lib/inventoryAreaCache.js through rpc/wf_inventory_list_version (service_role only). Code fails safe until applied: an unreadable version bypasses the cache. Apply through scripts/apply-migration.mjs after merge. Reverse: drop triggers wf_inventory_list_version_ins_del and wf_inventory_list_version_upd, functions wf_inventory_bump_list_version and wf_inventory_list_version, sequence wf_inventory_list_version_seq."
+  },
+  {
+    "file": "supabase/migrations/20261207123000_wf_recommendations.sql",
+    "sha256": "a122cbc06537024ef48f159fbe3c47aa603d744470a11fd9ce25faaf2cb3e408",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3330 outcome loop impressions; owner must apply before the live outcome_loop flag can store rows",
+    "reason": "NOT APPLIED. New table public.wf_recommendations (impressions only) and read-only view public.wf_recommendation_outcomes. RLS on, no policies, service role only. The outcome_loop flag is already live at 10 percent, so the capture route no-ops until this file is applied. No production write in this change. Owner applies with scripts/apply-migration.mjs after review. Reverse: drop the view, then the table."
+  },
+  {
+    "file": "supabase/migrations/20261207180000_wf_recommendations_idempotency.sql",
+    "sha256": "5532b9d464b82ebf0fce9dcd9a81ab2a1f69868d06dd22e12a418170b55c0825",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3330",
+    "reason": "NOT APPLIED. Additive idempotency_key on public.wf_recommendations for WF_CAPTURE_HARDENING, which stays off until this file and 20261207123000_wf_recommendations.sql are applied. Nullable column, check, and partial unique index only. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
   }
 ]

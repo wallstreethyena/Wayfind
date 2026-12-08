@@ -283,7 +283,10 @@ const srcPath = fileURLToPath(new URL("../lib/commonsPhotos.js", import.meta.url
 const realSrc = readFileSync(srcPath, "utf8");
 
 async function loadMutant(mutatedSrc) {
-  const rewritten = mutatedSrc.replace(/from "\.\/popularity\.js"/, `from ${JSON.stringify(new URL("../lib/popularity.js", import.meta.url).href)}`);
+  const libUrl = (file) => JSON.stringify(new URL("../lib/" + file, import.meta.url).href);
+  const rewritten = mutatedSrc
+    .replace(/from "\.\/popularity\.js"/, "from " + libUrl("popularity.js"))
+    .replace(/from "\.\/photoImporterRules\.js"/, "from " + libUrl("photoImporterRules.js"));
   const tmp = join(mkdtempSync(join(tmpdir(), "wf-commons-identity-mut-")), "commonsPhotos.mjs");
   writeFileSync(tmp, rewritten);
   try {

@@ -9,12 +9,12 @@
 // connect-src, worker-src all set) and needed no change.
 //
 // `defaults: "2026-05-30"` opts into PostHog's current dated default
-// bundle. That default's capture_pageview is the string "history_change".
-// The string is truthy, so the SDK still records the landing pageview and
-// then records history changes. The head script already sends the landing
-// pageview, so init sets capture_pageview to false. A later in-site
-// navigation is counted once by captureSpaPageview. If the head beacon
-// never left, init sends the one landing pageview itself.
+// bundle. That default's capture_pageview is the string "history_change",
+// which records the landing pageview and every later pathname. Init sets
+// capture_pageview to false and captureLandingPageview sends the one
+// landing through the SDK. A later in-site navigation is counted once by
+// captureSpaPageview. The head script beacons only when the visitor leaves
+// before that landing capture.
 // `person_profiles: "identified_only"` is deliberate: Wayfind traffic is
 // mostly anonymous, and we don't want to pay for a person profile per
 // drive-by visitor — only identify() calls (real sign-ins) create one.
@@ -27,12 +27,11 @@ import { getSupabase } from "../../lib/lazySupabase";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
 import {
   EARLY_DISTINCT_KEY,
-  EARLY_PAGEVIEW_FLAG,
   EARLY_SESSION_KEY,
   INTERNAL_BROWSER_KEY,
-  PRE_READY_QUEUE_KEY,
   PRE_READY_QUEUE_MAX,
   analyticsSuppressionReason,
+  captureLandingPageview,
   captureOrQueue,
   captureSpaPageview,
   clearPreReadyQueue,
@@ -212,18 +211,12 @@ export default function PostHogProvider({ children }) {
           const properties = resolveGuideAudience(window, held);
           if (properties) ph.capture(event, properties, { timestamp });
         }
-        // App captures (emitCommerce, logEvent, track) that fired before init.
-        const queued = window[PRE_READY_QUEUE_KEY];
-        const queuedPageview = Array.isArray(queued) && queued.some((row) => row && row[0] === "$pageview");
+        // One SDK landing pageview, then anything queued during boot. A
+        // navigation queued first is a later pathname; it must not take the
+        // place of the document that loaded. The flag is set inside
+        // captureLandingPageview, so the pagehide beacon does not send too.
+        try { captureLandingPageview(window); } catch (e) {}
         drainPreReadyQueue(window, ph);
-        // One landing pageview. The head beacon already set the flag when it
-        // was accepted. A navigation that happened first is the queued
-        // pageview and must not be captured again here.
-        if (!window[EARLY_PAGEVIEW_FLAG] && !queuedPageview) {
-          try { ph.capture("$pageview"); } catch (e) {}
-          window[EARLY_PAGEVIEW_FLAG] = 1;
-          try { window.__WF_LAST_PAGEVIEW_PATH = window.location.pathname; } catch (e) {}
-        }
       } catch (e) {}
     };
     const boot = () => import("posthog-js").then(({ default: ph }) => init(ph)).catch(() => {});
