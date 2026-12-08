@@ -88,10 +88,11 @@ ok(/chrome\.bookableHighlights && railIntent && bridgeCity/.test(code) && /<Inte
 ok(/chrome\.liveDeals && dealCards\.length/.test(code) && /<GuideDealCards/.test(code),
   "GuideDealCards is gated on the helper");
 ok(/chrome\.chooseQuickly && quickChoices\.length/.test(code), "Choose quickly is gated on the helper");
-// 2026-11-11 owner direction: Choose quickly sits directly under the title, in the
-// first phone screen. The shared hero renders these choices directly after the
-// title and the primary action, before the longer intro. Below the intro it sat a
-// screen and a half down on a phone, where most phone visitors never reach it.
+// 2026-11-11 owner direction: Choose quickly sits in the shared frame under the
+// title and before the longer intro. Below the intro it sat a screen and a
+// half down on a phone, where most phone visitors never reach it.
+// 2026-12-06: do not also lift that block above the hero photo. order:-1 on
+// the quick action pushed the picture below the first 390px screen.
 {
   const at = (src, needle, what) => { const i = src.indexOf(needle); ok(i >= 0, `${what} still contains ${JSON.stringify(needle)} (order probe)`); return i; };
   const shellOpen = at(code, "<EditorialStandard", "page");
@@ -101,7 +102,7 @@ ok(/chrome\.chooseQuickly && quickChoices\.length/.test(code), "Choose quickly i
   ok(code.split('className="wf-guide-quick"').length === 2, "Choose quickly is rendered exactly once");
   const frame = readFileSync(new URL("../app/components/EventDetailShell.js", import.meta.url), "utf8");
   const editorial = readFileSync(new URL("../app/components/EditorialStandard.js", import.meta.url), "utf8");
-  ok(code.includes("quickChoices={chrome.chooseQuickly") && editorial.includes("quickAction={(primaryAction || quickChoices) ? <>{primaryAction}{quickChoices}</> : null}") && frame.indexOf("{quickAction ?") > frame.indexOf("<h1>") && frame.indexOf("{quickAction ?") < frame.indexOf("{story ?") && editorial.includes("[data-event-quick-action]>*{order:-1}"), "Choose quickly stays below the heading and before the longer content");
+  ok(code.includes("quickChoices={chrome.chooseQuickly") && editorial.includes("quickAction={(primaryAction || quickChoices) ? <>{primaryAction}{quickChoices}</> : null}") && frame.indexOf("{quickAction ?") > frame.indexOf("<h1>") && frame.indexOf("{quickAction ?") < frame.indexOf("{story ?") && /\[data-editorial-guide\] \.wf-event-booking>\.wf-event-eyebrow,\s*\[data-editorial-guide\] \.wf-event-booking>h1\{order:-1\}/.test(editorial) && !/\[data-event-quick-action\]>\*\{order:-1\}/.test(editorial), "Choose quickly stays below the heading and before the longer content, and a phone does not lift it above the hero photo");
   ok(frame.indexOf("{media}") < frame.indexOf("<h1>"), "the shared frame renders the photo before the title, matching the UTC page");
 }
 ok(/chrome\.liveNow && nowHeadline/.test(code), "the weather Right now block is gated on the helper");
