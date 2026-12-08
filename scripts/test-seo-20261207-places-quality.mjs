@@ -300,7 +300,7 @@ const indexedIds = await listIndexedIds();
   ok(roundTripFails.length === 0, `all slugs round-trip cleanly in 1 hop (zero redirect chains): ${roundTripFails.slice(0, 5).join(", ")}`);
 
   const edgeRedirs = placeRedirects();
-  ok(edgeRedirs.length >= 1 && edgeRedirs.length <= 25, `next.config.js placeRedirects() stays bounded (${edgeRedirs.length} entries)`);
+  ok(edgeRedirs.length === slugTotal && edgeRedirs.length <= 1024, `next.config.js placeRedirects() emits all ${slugTotal} clean edge redirects well under Vercel's 2,048 cap (got ${edgeRedirs.length})`);
 
   const placeRouteSrc = readFileSync(path.join(ROOT, "app/places/[id]/page.js"), "utf8");
   ok(/import\s*\{[^}]*\bpermanentRedirect\b[^}]*\}\s*from\s*["']next\/navigation["']/.test(placeRouteSrc), "app/places/[id]/page.js imports permanentRedirect");
