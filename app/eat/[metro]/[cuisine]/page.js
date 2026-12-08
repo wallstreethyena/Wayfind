@@ -113,14 +113,18 @@ export async function generateStaticParams() {
   return eatCuisineStaticParams();
 }
 
+const EAT_RESTAURANTS_CITY = { orlando: "orlando", tampa: "tampa", "manatee-sarasota": "sarasota" };
+
 export async function generateMetadata({ params }) {
   const meta = CUISINE_METROS[params.metro];
-  if (!meta) return { title: "Wayfind" };
+  if (!meta) return { title: "Wayfind", robots: { index: false, follow: true } };
   const name = pretty(params.cuisine);
+  const citySlug = EAT_RESTAURANTS_CITY[params.metro];
   return {
     title: `The best ${name} near ${meta.label} | Wayfind`,
     description: `Every ${name} place near ${meta.label} we hold real reviews for, ranked on rating strength and review depth. No ads, no paid placement.`,
-    alternates: { canonical: `${SITE_URL}/eat/${params.metro}/${params.cuisine}` },
+    alternates: { canonical: citySlug ? `${SITE_URL}/restaurants/${citySlug}` : `${SITE_URL}/eat/${params.metro}/${params.cuisine}` },
+    robots: { index: false, follow: true },
   };
 }
 

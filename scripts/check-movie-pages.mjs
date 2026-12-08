@@ -65,6 +65,7 @@ for (const id of registryIds) {
   ok(og.url === `https://www.gowayfind.com/api/og/movie?id=${id}` && og.width === 1200 && og.height === 630, `${id}: og image 1200x630`);
   ok(meta.twitter.card === "summary_large_image" && meta.twitter.images[0] === og.url, `${id}: twitter large image`);
   ok(meta.description && !dashy(meta.description), `${id}: description from the why line`);
+  ok(meta.robots && meta.robots.index === false && meta.robots.follow === true, `${id}: robots noindex, follow (off-topic movie page stays live but unindexed)`);
   const html = renderToStaticMarkup(page.default({ params: { slug: id } }));
   const hit = mp.movieById(id, today);
   ok(html.includes(hit.movie.title.replace(/'/g, "&#x27;")) || html.includes(hit.movie.title), `${id}: title rendered`);
@@ -91,12 +92,13 @@ for (const id of registryIds) {
 }
 ok(SKIP_NEXT(() => page.default({ params: { slug: "not-a-movie" } })) === "NOT_FOUND", "unknown slug calls notFound()");
 
-// 3. sitemap: the REAL function lists every movie URL
+// 3. sitemap: off-topic movie pages stay live for in-app navigation and
+//    Fandango ticket clicks, but are excluded from the Florida sitemap (2026-12-07).
 {
   const sm = await loadComponent(fileURLToPath(new URL("../app/sitemap.js", import.meta.url)), REPO);
   const rows = await sm.default();
   const urls = new Set(rows.map((r) => r.url));
-  for (const id of registryIds) ok(urls.has(`${SITE_URL}/movies/${id}`), `sitemap lists /movies/${id}`);
+  for (const id of registryIds) ok(!urls.has(`${SITE_URL}/movies/${id}`), `sitemap excludes off-topic /movies/${id}`);
 }
 
 // 4. share card model
