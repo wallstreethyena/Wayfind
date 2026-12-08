@@ -7,7 +7,10 @@
 // Pure functions are called directly; route and chat wiring is checked on source.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readAsk, askedCount, askedWhen, asksToEditPlan, dayPart, rankRecommendations, recommendReply, DEFAULT_PICKS, STATUS_LABEL } from "../lib/plannerRecommend.js";
+import { readAsk, askedCount, askedWhen, asksToEditPlan, dayPart, rankRecommendations, recommendReply, DEFAULT_PICKS, STATUS_LABEL, shownScoreOutOfTen } from "../lib/plannerRecommend.js";
+import { displayedWfScore } from "../lib/creatorBoost.js";
+import { toDisplayScore } from "../lib/score.js";
+import { buildGroundedCandidatePool } from "../lib/wayfindPlanner.js";
 import { openStatusAt } from "../lib/plannerSameDay.js";
 import { parseCurrentWeather, currentWeatherUrl } from "../lib/plannerWeather.js";
 import { resolveSearchArea, AREA_STALE_MS } from "../lib/santaArea.js";
@@ -179,6 +182,35 @@ for (const t of ["give me one restaurant", "best brunch?", "3 bars in St Pete", 
 for (const t of ["add a restaurant for dinner", "swap the park for a beach", "put a coffee stop before the park", "add one more bar to my plan", "a lunch spot instead of the bakery", "Update draft with fake spot", "edit it with a better dinner spot"]) {
   ok(asksToEditPlan(t), `"${t}" changes the open plan`);
 }
+
+// ---- 8b. a pick card carries the place's photo and its Wayfind Score (owner 2026-12-08: chat cards had neither) ----
+{
+  const base = { id: "ChIJscoreTestPlace0001", name: "Score Test Cafe", itemType: "place", city: "Venice", wfScore: 92 };
+  eq(shownScoreOutOfTen(base, 3), toDisplayScore(displayedWfScore({ ...base, distMi: 3 * 0.621371 }, "Venice")), "the chat badge is the site's own displayed score, not a second formula");
+  eq(shownScoreOutOfTen(base, 3), 9.2, "a stored 92 shows as 9.2");
+  eq(shownScoreOutOfTen({ ...base, governedScore: 88 }, 3), 8.8, "a stamped governed score wins, as on the site's chip");
+  eq(shownScoreOutOfTen({ ...base, wfScore: null }, 3), null, "an unrated place has no badge, never a made up number");
+  eq(shownScoreOutOfTen({ ...base, wfScore: 0 }, 3), null, "a zero score is no score");
+  eq(shownScoreOutOfTen({ ...base, itemType: "event" }, 3), null, "an event has no Wayfind Score badge");
+  ok(shownScoreOutOfTen(base, 40) < shownScoreOutOfTen(base, 3), "the far away deduction applies in chat as it does on a ranked card");
+  const cand = (extra) => ({ ...base, tags: ["restaurant"], type: "Restaurant", lat: 27.1, lng: -82.45, ...extra });
+  const ranked = rankRecommendations([
+    cand({ photo: "/api/photo?ref=places/ChIJscoreTestPlace0001/photos/abc" }),
+    cand({ id: "ChIJscoreTestPlace0002", name: "No Photo Diner", photo: null, wfScore: null, rating: null }),
+  ], { count: 2, subject: "food", nowMs: Date.parse("2026-11-28T18:15:00Z"), localHour: 13.25, origin: { lat: 27.1, lng: -82.45, name: "Venice" } });
+  const withPhoto = ranked.picks.find((p) => p.id === "ChIJscoreTestPlace0001");
+  const bare = ranked.picks.find((p) => p.id === "ChIJscoreTestPlace0002");
+  ok(withPhoto && withPhoto.photo === "/api/photo?ref=places/ChIJscoreTestPlace0001/photos/abc" && withPhoto.score === 9.2, "a pick carries its own photo and score: " + JSON.stringify(withPhoto && { photo: withPhoto.photo, score: withPhoto.score }));
+  ok(bare && bare.photo === null && bare.score === null, "a pick with no photo and no rating carries null for both, never a stand in");
+  const norm = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: [{ id: "ChIJscoreTestPlace0003", name: "Governed Grill", lat: 27.1, lng: -82.45, rating: 4.6, reviews: 900, governed_score: 91, creator_video: true }] }], { destination: { lat: 27.1, lng: -82.45 }, maxRadiusKm: 40 })[0];
+  ok(norm && norm.governedScore === 91 && norm.creatorVideo === true, "the grounded pool keeps what the score chip reads");
+  const recsSrc = readFileSync(new URL("../app/components/PlannerRecs.js", import.meta.url), "utf8");
+  ok(/<RecPhoto pick=\{p\} \/>/.test(recsSrc) && /<RecScore score=\{p\.score\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
+  ok(/<RecPhoto pick=\{p\} \/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
+  ok(/"&nospend=1"/.test(recsSrc), "a place without a search photo only asks for a photo Wayfind already holds, so the chat never buys one");
+  ok(/onError=\{\(\) => setGone\(true\)\}/.test(recsSrc), "a photo that cannot load removes the photo block instead of leaving an empty box");
+}
+
 const routeSrc = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
 ok(/ask\.kind === "picks" && \(!\(activeTrip \|\| hasDraftForAsk\) \|\| !asksToEditPlan\(message\)\)/.test(routeSrc), "the route sends plain asks to picks even while a plan is open");
 ok(/data\.mode === "recommend"[\s\S]{0,400}role: "recs"/.test(sheet) && !/data\.mode === "recommend"[^\n]*setProposedPlan/.test(sheet), "a picks reply leaves the open plan on screen");
