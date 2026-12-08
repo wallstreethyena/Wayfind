@@ -1260,6 +1260,7 @@ scripts/test-sentry-mapkit-nan-weather.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	
 scripts/test-sentry-mapkit-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	aa8d1e20761b0fd73344ef7fc4437127a513638d65bda5e322910b069a2af7f5
 scripts/test-sentry-meta-iab.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	0	0	6af19ced679b2e8dac94915fde48d9f55014fe16bf221fe83ab3e45dd0a8dee7
 scripts/test-sentry-webkit-bridge.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	c969671334fd3b4505d3605ad43960be12a794d5077909c9f55ab23f4acf68e6
+scripts/test-seo-20261207-photos-robots.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38	0	0	6cbd040e9872205e228674d2fa4e2751f0849693ab4df43e8b9e43a668af1c95
 scripts/test-seo-audit-entity.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	6ceccb6c3337090fb4fdc6ccf88add871950ae8419c7c61b74393f2032158759
 scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	1ac0bfd0798adfb544769391546e148630c0f02ed57103eaeafb04a0af250d68
 scripts/test-seo-money-headlines.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	609ba56d7b53c24cbffd638dc5c85bb9dbb0b99fbd3cd8141a3171294464f033

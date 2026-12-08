@@ -2988,3 +2988,5 @@ node scripts/test-weekend-itineraries.mjs
 node scripts/test-event-page-standards.mjs
 # Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
 node scripts/test-no-card-commission-line.mjs
+# SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
+node scripts/test-seo-20261207-photos-robots.mjs

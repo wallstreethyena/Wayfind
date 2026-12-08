@@ -813,7 +813,9 @@ for (const rel of ROUTES.filter((r) => r in FIX)) {
     const path = "/" + rel.replace(/^app\//, "").replace(/\/route\.js$/, "");
     ok(listed.includes(path), `app/robots.js disallows ${path} (every discovered go route must be listed; listed: ${listed.join(", ") || "none"})`);
   }
-  ok(/allow:\s*"\/"/.test(robotsSrc) && !listed.some((p) => p === "/" || p === "/api" || p === "/api/"), "app/robots.js still allows the site itself (no blanket disallow sneaks in with the go routes)");
+  const allowMatch = robotsSrc.match(/allow:\s*(?:"([^"]+)"|\[([^\]]*)\])/);
+  const allowed = allowMatch ? (allowMatch[1] ? [allowMatch[1]] : [...allowMatch[2].matchAll(/"([^"]+)"/g)].map((x) => x[1])) : [];
+  ok(allowed.includes("/") && !listed.some((p) => p === "/" || p === "/api" || p === "/api/"), "app/robots.js still allows the site itself (no blanket disallow sneaks in with the go routes)");
 }
 
 globalThis.fetch = realFetch;
