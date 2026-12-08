@@ -19,7 +19,8 @@ import { LANDING_CITIES, landingPaths } from "../lib/landing";
 import { LANDING_CITIES as CITY_STATES } from "../lib/landingCities";
 import { trendingCitySlugs } from "../lib/trending";
 import { creatorSlugs } from "../lib/creatorPages";
-import { sponsorSlugs } from "../lib/sponsoredPlaces";
+import { sponsorSlugs, sponsorBySlug, isFloridaSponsor } from "../lib/sponsoredPlaces";
+import { isSeoRedirectedPath } from "../lib/seoRedirects.js";
 import { atlasContentUpdated } from "../lib/atlasPlaceAllowlist.js";
 import { excludeInventoryClosedPlaces, listIndexedIds } from "../lib/placeIndex";
 import { placePath } from "../lib/placePaths.js";
@@ -28,7 +29,6 @@ import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
 import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
-import { movieSitemapRows } from "../lib/moviePages.js";
 import { nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
 import { SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
@@ -99,9 +99,10 @@ export default async function sitemap() {
   // (that route fans out to live, partly metered event providers per geo).
   const eventWindows = Object.keys(LANDING_CITIES).filter((c) => FL_CITY_SLUGS.has(c)).flatMap((c) => Object.keys(EVENT_WINDOWS).map((w) => ({ url: `${SITE_URL}/events/${c}/${w}` })));
   // v8.43.1 — the paid-partner layer. sponsorSlugs() only returns advertisers
-  // that cleared sponsorHasPage(), so a sponsor with no real content can never
-  // put a thin URL in here to chase a placement.
-  const partners = [`${SITE_URL}/partners`, ...sponsorSlugs().map((s) => `${SITE_URL}/partners/${s}`)].map((url) => ({ url }));
+  // that cleared sponsorHasPage(); 2026-12-07 narrows the sitemap to Florida
+  // sponsors so out-of-state venues stay live for direct links without diluting
+  // Florida topical authority.
+  const partners = [`${SITE_URL}/partners`, ...sponsorSlugs().filter((s) => isFloridaSponsor(sponsorBySlug(s))).map((s) => `${SITE_URL}/partners/${s}`)].map((url) => ({ url }));
   // 2026-09-28: the curated Florida events layer (/florida-events + one page
   // per event, each with Event JSON-LD) was indexable but absent from the
   // sitemap, which is CLAUDE.md lesson 5 ("new public content ships WITH its
@@ -139,8 +140,8 @@ export default async function sitemap() {
     if (updated) row.lastModified = updated;
     return row;
   })];
-  // Seasonal movie pages (/movies/<id>), one per live registry movie, each with Movie JSON-LD.
-  const movies = movieSitemapRows(SITE_URL, siteTodayStr());
+  // Off-topic movie pages (/movies/<id>) stay live for in-app navigation and
+  // Fandango ticket clicks, but stay noindexed and out of the Florida sitemap.
   // 2026-12-05 (Search Console): Google last crawled the Christmas hub on
   // Nov 19. The hub lists every upcoming Florida Christmas listing, recomputed
   // from today's date, and the research data has at least one listing ending
@@ -184,10 +185,13 @@ export default async function sitemap() {
   try {
     const cfg = tripLogEnv();
     const [tpl, cg] = await Promise.all([listTemplates(cfg).catch(() => []), listPublishedGuides(cfg, { limit: 48 }).catch(() => [])]);
-    community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}`, lastModified: t.generated_at ? new Date(t.generated_at) : undefined })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
+    // 2026-12-07: omit lastModified on /itineraries/* because generated_at is
+    // stamped by the twice-daily refresh cron rather than a substantive edit.
+    community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}` })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
   } catch {}
   // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...compare, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...movies, ...crown, ...community, ...buzzing, ...places];
+  // Never offer 301-redirected consolidation sources in the sitemap.
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...compare, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }

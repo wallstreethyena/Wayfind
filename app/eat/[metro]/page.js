@@ -51,9 +51,9 @@ const C = { bg: "#0B0F14", text: "#F4F6F8", muted: "#8A97A6", line: "#1C2530", g
 // is a seed and not coverage. The chooser works anywhere, but outside these three
 // most cuisines honestly gate out — that is an inventory problem, not a UI one.
 const METROS = {
-  orlando: { label: "Orlando", near: "Orlando" },
-  tampa: { label: "Tampa Bay", near: "Tampa" },
-  "manatee-sarasota": { label: "Sarasota & Bradenton", near: "Sarasota" },
+  orlando: { label: "Orlando", near: "Orlando", restaurantsCity: "orlando" },
+  tampa: { label: "Tampa Bay", near: "Tampa", restaurantsCity: "tampa" },
+  "manatee-sarasota": { label: "Sarasota & Bradenton", near: "Sarasota", restaurantsCity: "sarasota" },
 };
 
 // Display names. The stored labels are slugs so they can be compared and
@@ -141,11 +141,15 @@ async function foodToursFor(metro) {
 
 export async function generateMetadata({ params }) {
   const meta = METROS[params.metro];
-  if (!meta) return { title: "Wayfind" };
+  if (!meta) return { title: "Wayfind", robots: { index: false, follow: true } };
+  const canonical = meta.restaurantsCity
+    ? `${SITE_URL}/restaurants/${meta.restaurantsCity}`
+    : SITE_URL + "/eat/" + params.metro;
   return {
     title: `Pick your mood — ${meta.label} | Wayfind`,
     description: `Pick a kind of food and see the best of it near ${meta.near}, ranked on real reviews. No ads, no paid placement.`,
-    alternates: { canonical: SITE_URL + "/eat/" + params.metro },
+    alternates: { canonical },
+    robots: { index: false, follow: true },
   };
 }
 

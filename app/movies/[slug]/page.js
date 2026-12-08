@@ -27,7 +27,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const hit = movieById(params.slug, siteTodayStr());
   if (!hit) return { title: "Movie not found | Wayfind", alternates: { canonical: "https://www.gowayfind.com/" }, robots: { index: false, follow: true } };
-  return movieMetadata(hit.movie);
+  return { ...movieMetadata(hit.movie), robots: { index: false, follow: true } };
 }
 
 const MOVIE_CSS = `

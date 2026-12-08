@@ -2994,3 +2994,5 @@ node scripts/test-seo-20261207-home-meta.mjs
 node scripts/test-seo-20261207-isr-perf.mjs
 # 2026-12-07 SEO quality recovery: national-chain pruning, clean /places/{slug} URLs + 1-hop redirects, specific Schema.org subtypes + image, city-grouped /places directory, 6-point local usefulness provenance, and event freshness/parity rules.
 node scripts/test-seo-20261207-places-quality.mjs
+# SEO audit 2026-12-07 (P1-1/P1-2): 301 consolidation redirects, off-topic noindex/pruning, sitemap & llms.txt sync, URL ledger, zero caching changes.
+node scripts/test-seo-20261207-sitemap-canon.mjs

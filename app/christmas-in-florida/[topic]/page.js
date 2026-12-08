@@ -14,6 +14,7 @@ import {
 } from "../../../lib/christmasTopicPages.js";
 import { GUIDES } from "../../../lib/guides";
 import { currentGuides } from "../../../lib/guideLifecycle";
+import { isSeoRedirectedPath } from "../../../lib/seoRedirects.js";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../../lib/floridaMap.js";
 
 // Christmas overview pages (owner, 2026-11-25): one page per search people
@@ -127,7 +128,7 @@ export default async function ChristmasTopicPage({ params }) {
   const others = christmasTopicLinks().filter((l) => l.href !== path);
   const regions = christmasRegionLinks().filter((l) => l.href !== path);
   const guideSlug = CHRISTMAS_TOPIC_GUIDES[topic.slug];
-  const guide = guideSlug ? currentGuides(GUIDES)[guideSlug] : null;
+  const guide = guideSlug && !isSeoRedirectedPath("/guides/" + guideSlug) ? currentGuides(GUIDES)[guideSlug] : null;
   const topPicks = christmasTopPicks(tickets);
   const hasPartner = cards.some((c) => c.ticketRow && c.ticketRow.cta && c.ticketRow.cta.kind === "affiliate");
   const model = { ...tickets, chrome: { ...tickets.chrome, title: topic.h1, lede: topic.intro } };

@@ -8,7 +8,7 @@ import { placePath } from "../../../lib/placePaths.js";
 import { notFound } from "next/navigation";
 import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { TOWN_HUBS } from "../../../lib/cultureHubs";
-import { rankedFor, whyLine, LANDING_CITIES } from "../../../lib/landing";
+import { rankedFor, whyLine, LANDING_CITIES, landingPair } from "../../../lib/landing";
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import IconicPlaceCard from "../../components/IconicPlaceCard";
@@ -30,22 +30,21 @@ const KEY_BY_SLUG = Object.fromEntries(Object.entries(TOWN_HUBS).map(([k, slug])
 
 export function generateStaticParams() { return Object.values(TOWN_HUBS).map((town) => ({ town })); }
 
-// SEO recovery (2026-09-23) — low-CTR fix (/florida/bradenton: 538 impr / 1
-// click). Title now leads with "Things to Do in <Town>, FL" (the exact
-// searcher phrase) and drops the em dash; description states the same claim
-// without one long compound sentence. Both stay under the 60/155 budget for
-// every current TOWN_HUBS town (checked against "Anna Maria Island", the
-// longest) via the short-description fallback below.
+// Cannibalization consolidation (2026-12-07): /things-to-do/<town> is the
+// canonical merit-ranked "Things to Do" directory; /florida/<town> owns the
+// distinct neighborhood overview & local tips intent so the two URLs do not
+// fight for the exact same head keyword. Both stay under the 60/155 budget for
+// every current TOWN_HUBS town (longest: "Anna Maria Island").
 export async function generateMetadata({ params }) {
   const t = TOWN_PROFILES[KEY_BY_SLUG[params.town]];
   if (!t) return { title: "Not found" };
   const url = `${SITE_URL}/florida/${params.town}`;
-  const title = `Things to Do in ${t.title}, FL (${new Date().getFullYear()}): Local Guide`;
-  const longDescription = `${t.tag}. The top-rated places in ${t.title}, FL right now, ranked by real reviews. Rankings are never for sale.`;
-  const shortDescription = `${t.tag}. Top-rated in ${t.title}, FL, ranked by real reviews, never for sale.`;
+  const title = `${t.title}, FL Neighborhood Guide & Local Picks`;
+  const longDescription = `${t.tag}. Local neighborhood overview, tips, and top-rated places in ${t.title}, FL ranked on merit. Rankings are never for sale.`;
+  const shortDescription = `${t.tag}. Local neighborhood overview and top-rated picks in ${t.title}, FL, ranked on merit.`;
   const description = longDescription.length <= 155 ? longDescription : shortDescription;
   // THE SHARE-CARD RULE: a card unique to this page, never the homepage art.
-  const ogImg = `${SITE_URL}/api/og?t=${encodeURIComponent("Things to do in " + t.title + ", Florida")}&loc=${encodeURIComponent(t.title)}`;
+  const ogImg = `${SITE_URL}/api/og?t=${encodeURIComponent(t.title + ", Florida Local Guide")}&loc=${encodeURIComponent(t.title)}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: ogImg, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [ogImg] } };
 }
 
@@ -165,7 +164,7 @@ export default async function Page({ params }) {
 
       {inLanding ? (
         <p style={S.links}><b style={{ color: "#FFFFFF" }}>Ranked lists for {t.title}:</b>{" "}
-          <a style={S.a} href={`/things-to-do/${params.town}`}>Things to do</a> · <a style={S.a} href={`/restaurants/${params.town}`}>Restaurants</a> · <a style={S.a} href={`/beaches/${params.town}`}>Beaches</a> · <a style={S.a} href={`/nightlife/${params.town}`}>Nightlife</a>
+          <a style={S.a} href={`/things-to-do/${params.town}`}>Things to do</a> · <a style={S.a} href={`/restaurants/${params.town}`}>Restaurants</a> · {landingPair("beaches", params.town) ? <a style={S.a} href={`/beaches/${params.town}`}>Beaches</a> : <a style={S.a} href="/best-beaches/manatee-sarasota">Nearby beaches</a>} · <a style={S.a} href={`/nightlife/${params.town}`}>Nightlife</a>
         </p>
       ) : null}
       <p style={S.links}><b style={{ color: "#FFFFFF" }}>Nearby:</b>{" "}
