@@ -6,6 +6,7 @@ import { eventMapPoint } from "../../lib/eventLocation.js";
 
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { pinImageKey } from "../../lib/mapPinGlyph.js";
 import { createFitSettleTracker, distanceRingData, MAP_RING_MILES } from "../../lib/mapExplorer";
 import { safeRemoveMap } from "../../lib/mapTeardown";

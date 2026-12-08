@@ -17,11 +17,11 @@ export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + HOLIDAY_REPORT_PATH;
 const title = HOLIDAY_REPORT_TITLE;
-const description = "How many holiday events Florida has this season, where they are, how many are free and the busiest days. Built from Wayfind's verified listings, updated daily.";
+const description = "How many holiday events Florida has this season, where they are, how many are free and the busiest days. Verified Wayfind listings, updated daily.";
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(title);
 
 export const metadata = {
-  title: title + ": Christmas Events by the Numbers",
+  title: title + ": Data & Counts | Wayfind",
   description,
   alternates: { canonical: URL_ },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },

@@ -159,6 +159,12 @@ const CSS = `
 .it-join h3{margin:0 0 4px;font-family:var(--wf-display),Georgia,serif;font-weight:600;font-size:22px;line-height:1.2}
 .it-join p{margin:0;color:var(--it-soft);font-size:14.5px;line-height:1.45}
 .it-join button{flex:none;border:0;border-radius:999px;background:var(--it-text);color:#0B1220;font:700 15px/1 var(--wf-sans);padding:14px 20px;cursor:pointer}
+.it-explore{margin:44px 0 0;padding:22px 24px;border-radius:20px;border:1px solid var(--it-line);background:rgba(255,255,255,.02)}
+.it-explore h2{margin:0 0 12px;font-family:var(--wf-display),Georgia,serif;font-weight:600;font-size:20px;line-height:1.25}
+.it-explore-links{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.it-explore-links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--it-line2);background:rgba(255,255,255,.03);color:var(--it-text);font:600 13.5px/1.2 var(--wf-sans);text-decoration:none;transition:border-color .15s,background .15s}
+.it-explore-links a:hover{border-color:var(--it-warm);background:rgba(255,138,61,.08)}
+.it-explore-links a:focus-visible{outline:3px solid #FFC23D;outline-offset:2px}
 @media (max-width:640px){.it-join{flex-direction:column;align-items:flex-start}.it-join button{width:100%}}
 .it-note{margin:22px auto 0;text-align:center;font-size:12.5px;color:var(--it-faint);max-width:600px;line-height:1.55}
 .it-nudge{position:fixed;left:50%;bottom:calc(14px + var(--it-bar,0px));transform:translateX(-50%);width:min(560px,calc(100vw - 32px));background:#111A2A;border:1px solid var(--it-line2);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:2147483000;animation:it-up .3s ease}
@@ -377,8 +383,8 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
       <div className="it-wrap">
         <header className="it-hero">
           <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />Picked by Florida locals</p>
-          <h1 className="it-h1">Your Florida weekend, sorted.</h1>
-          <p className="it-sub">Top rated things to do this weekend, with real prices and tickets in one tap.</p>
+          <h1 className="it-h1">Things to do in Florida this weekend</h1>
+          <p className="it-sub">Your Florida weekend, sorted. Top rated picks with real prices and tickets in one tap.</p>
         </header>
 
         {weekendTiles.length ? (
@@ -446,6 +452,19 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
             </ul>
           </section>
         ) : null}
+
+        <nav className="it-explore" aria-labelledby="it-explore-h">
+          <h2 id="it-explore-h">Featured Florida guides, comparisons &amp; data reports</h2>
+          <ul className="it-explore-links">
+            <li><a href="/florida/this-weekend">This weekend in Florida</a></li>
+            <li><a href="/florida/weekend">Florida weekend itineraries</a></li>
+            <li><a href="/compare">Florida park &amp; beach comparisons</a></li>
+            <li><a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026</a></li>
+            <li><a href="/reports/florida-holiday-events-2026">Florida Holiday Events Report 2026</a></li>
+            <li><a href="/plan-my-day">Plan a day in Florida</a></li>
+            <li><a href="/places">Florida places directory</a></li>
+          </ul>
+        </nav>
 
         <aside className="it-join" aria-label="Free account">
           <div>

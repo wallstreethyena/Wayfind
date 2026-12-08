@@ -38,8 +38,8 @@ export const dynamic = "force-dynamic";
 const URL_ = SITE_URL + NYE_HUB_PATH;
 const description = "Plan New Year's Eve in Florida. Find free fireworks, early family countdowns and ticketed parties by area, with local start times and booking options.";
 const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countdowns and Parties`;
-// The <title> twin that fits a phone (2026-12-04 sitemap crawl, lib/seoTitleFit.js).
-const searchTitleFor = (year) => fitSeoTitle([titleFor(year), `New Year's Eve in Florida ${year}: Fireworks and Parties`]);
+// The <title> twin that fits a phone (<=60 chars including brand, lib/seoTitleFit.js).
+const searchTitleFor = (year) => fitSeoTitle([titleFor(year), `New Year's Eve in Florida ${year}: Events & Parties`, `New Year's Eve in Florida ${year}: Fireworks`, `New Year's Eve in Florida ${year}`], { budget: 50 });
 const INITIAL_LIMIT = 18;
 const TICKET_CHROME = { eventPage: "Full event page" };
 

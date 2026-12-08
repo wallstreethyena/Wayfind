@@ -17,7 +17,7 @@ const CANONICAL = SITE_URL + "/guides/" + SLUG;
 const hero = content.photos["nintendo-night"];
 const share = SITE_URL + hero.src;
 export const metadata = {
-  title: "Universal Orlando Christmas 2026: Food, Grinchmas & Park Map | Wayfind",
+  title: "Universal Orlando Christmas 2026: Food & Map | Wayfind",
   description: "Plan Universal Orlando Christmas 2026 with holiday food picks, photo maps, creator reels and four itineraries for the three theme parks and CityWalk.",
   alternates: { canonical: "/guides/" + SLUG },
   robots: { index: true, follow: true, "max-image-preview": "large" },

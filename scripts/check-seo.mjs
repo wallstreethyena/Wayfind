@@ -59,9 +59,12 @@ for (const p of pages) {
   if (!(s.includes("canonical") || s.includes("index: false") || s.includes("landingMetadata(") || s.includes("trendingMetadata(") || s.includes("trendingIndexMetadata(") || s.includes("placePageMetadata(") || s.includes("placesIndexMetadata(") || s.includes("creatorMetadata(") || s.includes("creatorsIndexMetadata(") || s.includes("sponsorPageMetadata(") || s.includes("partnersIndexMetadata("))) fail(`route ${p.slice(root.length)} declares neither a canonical nor noindex — it inherits canonical "/" and reads as a homepage duplicate`);
 }
 
-// 2. layout contract: homepage canonical, JSON-LD, footer links, no H1.
+// 2. layout contract: NO global canonical (so 404 pages never inherit "/"),
+//    explicit "/" canonical on app/page.js & app/start/page.js, JSON-LD, footer links, no H1.
 const lay = readFileSync(join(root, "app", "layout.js"), "utf8");
-if (!/alternates: \{ canonical: "\/" \}/.test(lay)) fail("homepage canonical missing from layout — ?go= app states would go uncanonicalized");
+if (/alternates:\s*\{\s*canonical:\s*"\/"\s*\}/.test(lay)) fail("root layout must not set global canonical \"/\" — 404 pages inherit it and tell Google they are homepage duplicates");
+const startRoute = readFileSync(join(root, "app", "start", "page.js"), "utf8");
+if (!/alternates:\s*\{\s*canonical:\s*"\/"\s*\}/.test(startRoute)) fail("app/start/page.js must explicitly declare canonical \"/\"");
 if (lay.includes("<h1")) fail("the shared layout renders an H1 — every article would carry a duplicate H1 (demote to div)");
 if (!lay.includes('type="application/ld+json"')) fail("JSON-LD missing from layout");
 for (const t of ['href={"/guides/', 'href={"/culture/', 'href="/terms"', 'href="/about"', 'href="/editorial-policy"', 'href="/how-wayfind-ranks"']) if (!lay.includes(t)) fail("footer links missing: " + t);
@@ -278,12 +281,12 @@ const { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } = await import(pathToFileURL(joi
 if ((layNow.match(/Wayfind \| One place worth leaving home for/g) || []).length < 3) fail("the brand title must stay the default document title and the Open Graph and Twitter card title");
 if (!layNow.includes("Places are ranked on merit. Rankings are never for sale.")) fail("site description lost the on merit line");
 if (!/\bFlorida\b/.test(HOME_TITLE) || !/^Things to Do in /.test(HOME_TITLE)) fail("homepage title must lead with the search phrase and name Florida: " + HOME_TITLE);
-if (!HOME_TITLE.endsWith("One place worth leaving home for")) fail("homepage title lost the brand line");
+if (HOME_TITLE.length > 60 || !HOME_TITLE.includes("Wayfind")) fail("homepage title must stay <=60 chars and include Wayfind: " + HOME_TITLE);
 if (!HOME_DESCRIPTION.includes("Places are ranked on merit. Rankings are never for sale.")) fail("homepage description lost the on merit line");
 if (HOME_DESCRIPTION.length > 160) fail("homepage description is " + HOME_DESCRIPTION.length + " chars; keep it under 160");
 for (const [name, v] of [["title", HOME_TITLE], ["description", HOME_DESCRIPTION], ["H1", HOME_H1]]) if (/\bbest\b/i.test(v)) fail("homepage " + name + " says best: " + v);
 if (/Find the Best Things to Do/.test(layNow) || /Find the Best Things to Do/.test(homeNow)) fail("homepage still says Best");
-if (!/export const metadata = \{ title: \{ absolute: HOME_TITLE \}, description: HOME_DESCRIPTION \}/.test(homePageNow)) fail("app/page.js must put HOME_TITLE and HOME_DESCRIPTION on /");
+if (!/export const metadata = \{[\s\S]{0,160}title: \{ absolute: HOME_TITLE \}[\s\S]{0,120}description: HOME_DESCRIPTION[\s\S]{0,120}alternates: \{ canonical: "\/" \}/.test(homePageNow)) fail("app/page.js must put HOME_TITLE, HOME_DESCRIPTION and canonical \"/\" on /");
 if (!/\{HOME_H1\}\s*<\/h1>/.test(homePageNow)) fail("the homepage H1 must render HOME_H1");
 if (!homeNow.includes(JSON.stringify(HOME_TITLE))) fail("the home screen fallback title (app/home.js) does not match HOME_TITLE");
 if (homeNow.includes('"' + BRAND_TITLE + '"')) fail("app/home.js still restores the old brand-only title on the feed");

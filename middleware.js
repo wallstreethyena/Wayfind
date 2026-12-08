@@ -30,8 +30,10 @@ export const config = {
   matcher: [
     // The homepage (owner 2026-12-07, lib/homeRouting.js): arriving visitors
     // get the selling homepage (/start) at the same URL; readers already in
-    // the app keep the app. A rewrite only, never a block or a redirect.
+    // the app keep the app. Direct requests to /start permanently redirect to
+    // "/" so /start cannot be indexed separately.
     "/",
+    "/start",
     // Free owned-library search: protect database reads from cross-site scraping.
     "/api/search",
     // Event page re-anchor (2026-10-22): the nearby picks and stays around the
@@ -340,6 +342,11 @@ export function middleware(req) {
     const url = req.nextUrl.clone();
     url.pathname = HOME_START_PATH;
     return NextResponse.rewrite(url);
+  }
+  if (path === HOME_START_PATH) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url, req.method === "GET" || req.method === "HEAD" ? 301 : 308);
   }
   // Operator diagnostics join the EXISTING rateLimitOnly population — the same
   // mechanism NAV_302_ROUTES and IMAGE_ROUTES use for legitimate callers that

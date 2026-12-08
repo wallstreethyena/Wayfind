@@ -123,9 +123,8 @@ export async function generateMetadata({ params }) {
   const top3 = beaches.slice(0, 3).map((b) => b.name).join("|");
   const totalReviews = beaches.reduce((a, b) => a + (b.reviews || 0), 0);
   const og = SITE_URL + "/api/og/beaches?metro=" + encodeURIComponent(params.metro) + "&t=" + encodeURIComponent(top3) + "&n=" + beaches.length + "&rv=" + totalReviews;
-  const near = NEAR_LABEL[params.metro] || meta.label;
-  const title = "The Best Beaches Near " + near + " | Wayfind";
-  const description = "Stop searching and start choosing. Wayfind's shortlist reveals the beaches near " + meta.short + " that fit the day you actually want — clear winners, honest tradeoffs, and rankings that are never for sale.";
+  const title = "Best Beaches Near " + meta.label + " | Wayfind";
+  const description = "Wayfind's merit ranked shortlist of beaches near " + meta.short + ": clear winners, honest tradeoffs and live ratings. Rankings are never for sale.";
   return {
     title, description,
     alternates: { canonical: SITE_URL + "/best-beaches/" + params.metro },
