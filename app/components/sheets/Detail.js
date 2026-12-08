@@ -1266,6 +1266,8 @@ export default function DetailSheet({ ctx }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail && detail.id, liveId]);
+  // detailGalleryPhotos normalizes storage object and render/image URLs so the
+  // vault file and the /api/photo resize of that same file count once.
   const galleryPhotos = detailGalleryPhotos(detail);
   const showHero = galleryPhotos.length > 0 && (hasRealPlacePhoto(detail) || !!(detail && detail._live));
   const photoPending = !showHero && isLivePlaceId(liveId) && !detail._liveDone;

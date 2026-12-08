@@ -14,7 +14,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
 import { selectPosterEvents } from "../../lib/posterEvents.js";
-import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces } from "../../lib/trendingRails.js";
+import { TRENDING_RAIL_DEFS, localTrendingIntelligence, splitTrendingPlaces, nearbyTrendingAlternatives } from "../../lib/trendingRails.js";
 import { hasCurrentTrendingWeather, openAiTrendSource, selectTrendingAiPicks } from "../../lib/trendingAiPicks.js";
 import BuzzingNearYou from "./BuzzingNearYou";
 import { fetchJsonWithDeadline } from "../../lib/clientJson.js";
@@ -28,6 +28,8 @@ import { railScoreOf } from "../../lib/railRank.js";
 import { useCuratedRows } from "../../lib/curatorPicks.js";
 
 const C = { muted: "#8B93A1" };
+const NEARBY_RAIL = { id: "nearby-alternatives", title: "Nearby things to do", deck: "Local places worth a stop." };
+const NO_AI_PICKS = new Map();
 const compact = (n) => Number(n) >= 1000 ? Math.round(Number(n) / 100) / 10 + "k" : String(Number(n) || 0);
 const prettyType = (value) => {
   const text = String(value || "").replace(/_/g, " ").trim();
@@ -47,14 +49,28 @@ function aiPicksStatus({ isSignedIn, hasPicks, hasLocation, city, reason, places
   return "AI picks are temporarily unavailable.";
 }
 
-function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+// One short status line for the top of Trending Now (owner, 2026-12-05: the
+// two stacked lines read as "Grok is broken" and took too much room). An empty
+// Grok shelf never gets its own sentence when the AI picks line already says
+// there is nothing; it only adds the field guides link to that same line.
+export function TrendingNotice({ status, buzzEmpty }) {
+  if (!status && !buzzEmpty) return null;
+  return (
+    <p role="status" data-trending-ai-status="" style={{ margin: "8px 2px 12px", fontSize: 13, color: C.muted }}>
+      {status || "No picks from X near you yet."}
+      {buzzEmpty ? <>{" "}<a href="/buzzing" style={{ color: "#FDBA74" }}>See Florida field guides →</a></> : null}
+    </p>
+  );
+}
+
+function TrendingShelf({ rail, fallback = false, eventCards, places, whyByPlaceId, aiPickSources, city, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const count = eventCards.length + places.length;
   if (!count) return null;
-  const railId = "trending-" + rail.id;
+  const railId = fallback ? rail.id : "trending-" + rail.id;
   return (
-    <section aria-label={rail.title} style={{ marginTop: 22 }} data-trending-rail={rail.id}>
+    <section aria-label={rail.title} style={{ marginTop: 22 }} data-trending-rail={fallback ? undefined : rail.id} data-nearby-alternatives={fallback ? "" : undefined}>
       <RailHeading title={rail.title} description={rail.deck}>
-        <RailNav railId={railId} count={count} total={count} loaded={count} unit={count === 1 ? "trending pick" : "trending picks"} />
+        <RailNav railId={railId} count={count} total={count} loaded={count} unit={fallback ? (count === 1 ? "place" : "places") : count === 1 ? "trending pick" : "trending picks"} />
       </RailHeading>
       <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={rail.title}>
         {eventCards}
@@ -97,7 +113,7 @@ function TrendingShelf({ rail, eventCards, places, whyByPlaceId, aiPickSources, 
 }
 
 export default function TrendingRails({
-  active = true, places = [], placesPending = false, hasMore = false, loadingMore = false, onLoadMore = null,
+  active = true, places = [], nearbyPlaces = [], placesPending = false, placesFailed = false, hasMore = false, loadingMore = false, onLoadMore = null,
   eventsSlot = null, center = null, city = "", buzzTown = "", onOpenPlace = null,
   localTrends = null, isSignedIn = false, weather = null, refreshWeather = null, now,
   isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare,
@@ -180,9 +196,6 @@ export default function TrendingRails({
     isSignedIn, hasPicks: aiPickSources.size > 0, hasLocation: !!intelUrl, city,
     reason: localTrends?.reason, placesLoading: placesPending || loadingMore || hasMore, needsWeather,
   });
-  const aiNotice = status ? (
-    <p role="status" data-trending-ai-status="" style={{ margin: "8px 2px 12px", fontSize: 13, color: C.muted }}>{status}</p>
-  ) : null;
   const eventSurface = eventsSlot ? eventsSlot("trending", selectPosterEvents) : null;
   const eventsByRail = eventSurface && eventSurface.byRail ? eventSurface.byRail : {};
   // The lead is only shown as something a visitor can open (owner, 2026-11-27:
@@ -206,27 +219,26 @@ export default function TrendingRails({
   const pending = placesPending || eventSurface?.pending || (intelUrl && !currentIntelligence);
   const currentBuzz = buzz?.town === buzzTown ? buzz : null;
   const hasBuzz = currentBuzz?.items.length >= 3;
-  const buzzStatus = !hasBuzz && currentBuzz?.reason === "too_few" ? (
-    <p style={{ color: C.muted, fontSize: 13 }}>
-      Recent Grok picks from X are unavailable.{" "}
-      <a href="/buzzing" style={{ color: "#FDBA74" }}>Explore Wayfind’s Florida field guides →</a>
-    </p>
-  ) : null;
+  const buzzEmpty = !hasBuzz && currentBuzz?.reason === "too_few";
+  const aiNotice = <TrendingNotice status={status} buzzEmpty={buzzEmpty} />;
   if (!showLead && !total && !hasBuzz && (pending || !currentBuzz)) {
-    return <>{buzzStatus}<RailLoading label="Finding what's trending" /></>;
+    return <RailLoading label="Finding what's trending" />;
   }
   if (!showLead && !total && !hasBuzz) {
-    const failed = eventSurface?.failed || (currentIntelligence && !available);
-    return <>
-      {aiNotice}
-      {buzzStatus}
-      <p role="status" style={{ color: C.muted, fontSize: 13, lineHeight: 1.5, padding: "7px 2px 13px" }}>{failed ? "Trending is temporarily unavailable. Check back soon." : "Nothing verified is trending near you yet. Check back soon."}</p>
-    </>;
+    const nearby = nearbyTrendingAlternatives(nearbyPlaces, center);
+    if (nearby.length) return <TrendingShelf rail={NEARBY_RAIL} fallback eventCards={[]} places={nearby}
+      whyByPlaceId={NO_AI_PICKS} aiPickSources={NO_AI_PICKS} city={city} onOpenPlace={onOpenPlace}
+      isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
+      onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />;
+    const failed = placesFailed || eventSurface?.failed || (currentIntelligence && !available);
+    const emptyStatus = failed
+      ? "Trending is temporarily unavailable. Check back soon."
+      : status || "Nothing verified is trending near you yet. Check back soon.";
+    return <TrendingNotice status={emptyStatus} buzzEmpty={buzzEmpty} />;
   }
 
   return <>
     {aiNotice}
-    {buzzStatus}
     <BuzzingNearYou items={currentBuzz?.items} statewide={currentBuzz?.scope === "florida"} />
     {showLead && leadCard ? (
       <section aria-label="Coming up nearby" style={{ marginTop: 16 }} data-trending-lead="event">

@@ -41,7 +41,7 @@ async function groupRequest(path,body,session) {
   if(!response.ok||!result.ok) throw Object.assign(new Error(result.message||"Something went wrong. Please retry."),{code:result.error});
   return result;
 }
-export function signInBlock(returnPath) {return <section className="gp-panel"><h2>Keep your group together</h2><p>Organizers sign in to manage invites and share the final plan. Friends vote from their link without an account.</p><a className="gp-button primary" href={signInUrlWithReturn(returnPath)}>Sign in to Wayfind</a><p className="gp-note">After you sign in, we bring you right back to this page.</p></section>;}
+export function signInBlock(returnPath, placeName="") {return <section className="gp-panel"><h2>Keep your group together</h2>{placeName&&<p>Your pick: <strong>{placeName}</strong></p>}<p>Organizers sign in to manage invites and share the final plan. Friends vote from their link without an account.</p><a className="gp-button primary" href={signInUrlWithReturn(returnPath)}>Sign in to Wayfind</a><p className="gp-note">After you sign in, we bring you right back to this page.</p></section>;}
 
 async function searchWayfindAll(q,near,session,request=groupRequest) {
   const params=new URLSearchParams({q});
@@ -408,17 +408,35 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   const [times,setTimes]=useState([""]),[zone,setZone]=useState("America/New_York"),[name,setName]=useState(metaName);
   const [addOpen,setAddOpen]=useState(false),[addQuery,setAddQuery]=useState(""),[addResults,setAddResults]=useState(null),[addBusy,setAddBusy]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[created,setCreated]=useState(null),[notice,setNotice]=useState("");
+  const [seedState,setSeedState]=useState(null),[seedRetry,setSeedRetry]=useState(0);
+  const selectedSeed=seedState?.id===placeId?seedState:null;
+  const checkingSeed=!demo&&!!placeId&&(!selectedSeed||selectedSeed.status==="checking");
   const createKey=useRef(null),inFlight=useRef(false);
   useEffect(()=>{setZone(Intl.DateTimeFormat().resolvedOptions().timeZone||"America/New_York");setTimes([localDefault(3,18)]);},[]);
   useEffect(()=>{
     if(demo||!placeId||!session?.access_token)return;
-    let alive=true;setLoading(true);
+    let alive=true;setLoading(true);setSeedState((prev)=>prev?.id===placeId&&prev.status==="verified"?prev:{id:placeId,status:"checking"});
     request("/api/group-plans",{action:"suggest",placeId},session)
-      .then((res)=>{if(!alive)return;const seed=res?.seed?[res.seed]:[];const more=[...(res?.places||[]),...(res?.experiences||[])];setPool([...seed,...more]);if(seed.length)setSelected((prev)=>prev.length?prev:seed);})
-      .catch((e)=>{if(alive)setError(e?.code==="PLACE_UNAVAILABLE"?`${placeName||"That spot"} can’t be used for a group vote right now. Tap + Add a place to pick another.`:"We couldn’t load that spot yet. Tap + Add a place, or refresh to try again.");})
+      .then((res)=>{
+        if(!alive)return;
+        const seed=res?.seed;
+        if(seed?.id!==placeId||!seed.name)throw new Error("Your pick did not come back.");
+        const more=[...(res?.places||[]),...(res?.experiences||[])].filter((item)=>item?.id&&item.id!==placeId);
+        setPool([seed,...more]);
+        setSelected((prev)=>{
+          if(selectedSeed?.status==="verified")return prev.map((p)=>p.id===placeId?seed:p);
+          return [seed,...prev.filter((p)=>p.id!==placeId)].slice(0,5);
+        });
+        setSeedState({id:placeId,status:"verified"});
+      })
+      .catch((e)=>{
+        if(!alive||selectedSeed?.status==="verified")return;
+        const unavailable=e?.code==="PLACE_UNAVAILABLE";
+        setSeedState({id:placeId,status:unavailable?"unavailable":"retry"});
+      })
       .finally(()=>{if(alive)setLoading(false);});
     return ()=>{alive=false;};
-  },[placeId,session?.access_token]);
+  },[placeId,session?.access_token,seedRetry]);
   const isOn=(item)=>selected.some((p)=>p.id===item.id);
   const toggle=(item)=>{setError("");setSelected((prev)=>prev.some((p)=>p.id===item.id)?prev.filter((p)=>p.id!==item.id):prev.length>=5?prev:[...prev,item]);};
   const runAdd=async()=>{
@@ -428,7 +446,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   };
   const addFromSearch=(item)=>{setPool((prev)=>prev.some((p)=>p.id===item.id)?prev:[...prev,item]);if(!isOn(item))toggle(item);setAddOpen(false);setAddResults(null);setAddQuery("");};
   const send=async()=>{
-    if(inFlight.current)return;setError("");setNotice("");
+    if(inFlight.current||checkingSeed)return;setError("");setNotice("");
     if(!selected.length){setError("Tap at least one spot so your group has something to vote on.");return;}
     let proposed;
     try{proposed=times.filter((t)=>String(t||"").trim()).map((t,i)=>({startsAt:parseZonedDateTime(t,zone,{disambiguation:"earlier"}),endsAt:null}));}
@@ -474,12 +492,15 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   const railItems=[...pool,...selected.filter((s)=>!pool.some((p)=>p.id===s.id))];
   return <div className="gq">
     <section className="gq-section" aria-label="Spots to vote on">
-      <div className="gq-head"><h2>Pick the spots</h2><span className="gq-count">{selected.length} of 5</span></div>
+      <div className="gq-head"><h2>Pick the spots</h2><span className="gq-count">{checkingSeed?"Checking pick":`${selected.length} of 5`}</span></div>
       <p className="gp-note gq-sub">Tap to add or remove. Your group votes on these.</p>
+      {checkingSeed&&<p className="gp-note" role="status">Checking your pick: <strong>{placeName||"Your shared place"}</strong></p>}
+      {selectedSeed?.status==="retry"&&<div><p className="gp-note" role="status">Your pick is still <strong>{placeName||"your shared place"}</strong>. We couldn’t check it yet.</p><button type="button" className="gp-button" onClick={()=>setSeedRetry((n)=>n+1)}>Retry your pick</button></div>}
+      {selectedSeed?.status==="unavailable"&&<p className="gp-note" role="status"><strong>{placeName||"Your shared place"}</strong> isn’t available for this vote. You can choose another place.</p>}
       <div className="gq-rail" role="list">
         {railItems.map((item)=><div role="listitem" key={item.id} className="gq-slot"><QuickCard item={item} on={isOn(item)} disabled={selected.length>=5} onToggle={toggle} original={item.id===placeId}/></div>)}
         {loading&&<div role="listitem" className="gq-slot"><div className="gq-card gq-loading" aria-label="Loading similar spots"><span className="gq-photo"/><span className="gq-body"><strong>Finding great picks…</strong></span></div></div>}
-        <div role="listitem" className="gq-slot gq-slot-add"><button type="button" className="gq-add" aria-expanded={addOpen} onClick={()=>setAddOpen((v)=>!v)}><span aria-hidden="true">+</span>Add a place</button></div>
+        <div role="listitem" className="gq-slot gq-slot-add"><button type="button" className="gq-add" aria-expanded={addOpen} disabled={checkingSeed} onClick={()=>setAddOpen((v)=>!v)}><span aria-hidden="true">+</span>Add a place</button></div>
       </div>
       {addOpen&&<div className="gq-search">
         <div className="gp-search-row"><input autoFocus value={addQuery} onChange={(e)=>setAddQuery(e.target.value)} onKeyDown={(e)=>{if(e.key==="Enter"){e.preventDefault();runAdd();}}} placeholder="A name, or brunch, bowling, date night" aria-label="Search Wayfind to add a spot" enterKeyHint="search"/>
@@ -498,7 +519,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
     </section>
     <div className="gq-bar">
       {error&&<p className="gp-status gp-error" role="alert">{error}</p>}
-      <button type="button" className="gp-button primary gq-send" disabled={busy} onClick={send}>{busy?"Creating your vote…":`Send to group${selected.length>1?` · ${selected.length} spots`:""}`}</button>
+      <button type="button" className="gp-button primary gq-send" disabled={busy||checkingSeed} onClick={send}>{busy?"Creating your vote…":`Send to group${selected.length>1?` · ${selected.length} spots`:""}`}</button>
       <p className="gp-note gq-fine">Opens your phone’s share sheet. Friends vote from the link.</p>
     </div>
   </div>;
@@ -625,7 +646,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
   return <GroupFrame>
     {mode!=="view"&&<GroupVoteIntro title={mode==="new"?"Group Vote":"Your group votes"}><p className="gp-lede">{mode==="new"?"Pick a few spots and a time. Your group votes from one link.":"Good plans start with your people. Pick up where you left off."}</p></GroupVoteIntro>}
     <ErrorNotice message={error}/>
-    {session===undefined||credentials===undefined?<p role="status">Loading your group plans…</p>:!guest&&!session?signInBlock(returnPathFor(mode,planId,placeId,placeName,pickQuery)):mode==="new"&&!placeId?<GroupPlacePicker session={session} initialQuery={pickQuery}/>:mode==="new"?<GroupQuickCreate key={session.user.id} placeId={placeId} placeName={placeName} session={session}/>:mode==="list"?<>
+    {session===undefined||credentials===undefined?<p role="status">{mode==="new"&&(placeName||pickQuery)?<>Opening Group Vote for <strong>{placeName||pickQuery}</strong>…</>:"Loading your group plans…"}</p>:!guest&&!session?signInBlock(returnPathFor(mode,planId,placeId,placeName,pickQuery),mode==="new"?placeName||pickQuery:""):mode==="new"&&!placeId?<GroupPlacePicker session={session} initialQuery={pickQuery}/>:mode==="new"?<GroupQuickCreate key={session.user.id+":"+placeId} placeId={placeId} placeName={placeName} session={session}/>:mode==="list"?<>
       {list?.notices?.length>0&&<section className="gp-panel"><h2>Updates for you</h2>{list.notices.map((notice)=><div className="gp-notice-row" key={notice.id}>
         <div>
           <a className="gp-button" href={`/group-plans/${notice.plan_id}`}>{notice.planTitle?`${notice.planTitle} · `:""}{notice.event_type==="voting_closed"?"Voting has finished":notice.event_type==="plan_finalized"?"Your plan is ready":"Plan cancelled"}</a>

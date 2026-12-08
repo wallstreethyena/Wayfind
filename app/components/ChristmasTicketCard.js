@@ -250,7 +250,7 @@ function CardActions({ row, item, shareSurface, sharePath }) {
 // the same page is never offered twice.
 export function TicketCard({
   row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2,
-  surface = SURFACE, sharePath = "https://www.gowayfind.com/christmas-in-florida",
+  surface = SURFACE, commerceSurface = surface, sharePath = "https://www.gowayfind.com/christmas-in-florida",
 }) {
   const { price, cta, secondaryCta } = row;
   const affiliate = !!cta && cta.kind === "affiliate";
@@ -314,7 +314,7 @@ export function TicketCard({
                   target="_blank"
                   rel={affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
                   data-commerce-owner={affiliate ? undefined : "ChristmasTickets"}
-                  onClick={affiliate ? undefined : () => organizerTap(row, surface)}
+                  onClick={affiliate ? undefined : () => organizerTap(row, commerceSurface)}
                 >{cta.label}</a>
               );
               // Owner rule 2026-11-18 (global): another ticket seller never gets
