@@ -23,6 +23,7 @@ import { MAX_COVER, rectOf, isClear, touchesAny, besideSpot, perchSpot, pickClea
 import { styleHtml } from "../../lib/styleHtml.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { maybeHandoffCompanionToPlanner, openWayfindPlanner } from "../../lib/plannerCompanionBridge.js";
+import { bookingVisibilityOn } from "../../lib/bookingVisibilityFlags.js";
 
 // Table picks for "book Ulele Friday at 7 for 4": a lazy chunk, fetched only when a reservation request is typed.
 const ReservePicks = lazy(() => import("./ReservePicks.js"));
@@ -517,6 +518,12 @@ export default function BooCompanion() {
   const [msgs, setMsgs] = useState([]);
   const [cards, setCards] = useState([]);
   const [reserve, setReserve] = useState(null); // a table request: { intent, point } -> up to 3 pick chips
+  const [reserveQuick, setReserveQuick] = useState(false);
+  useEffect(() => {
+    let live = false;
+    try { live = bookingVisibilityOn(); } catch { live = false; }
+    setReserveQuick(live);
+  }, [open]);
 
   const [pending, setPending] = useState(false);
   const [wrapped, setWrapped] = useState(false);
@@ -1700,9 +1707,11 @@ export default function BooCompanion() {
     const turn = turnRef.current;
     const started = Date.now();
     let source2 = "fallback", wrap = false;
+    let visibility = false;
+    try { visibility = bookingVisibilityOn(); } catch { visibility = false; }
+    let point = null;
     try {
       // Off the Christmas page Santa searches Wayfind near the feed's center.
-      let point = null;
       if (santaNow()) {
         try {
           const c = JSON.parse(localStorage.getItem(CENTER_KEY) || "null");
@@ -1712,7 +1721,7 @@ export default function BooCompanion() {
       const res = await fetch(santaNow() ? santaApiFor(pathRef.current) : "/api/bo-haunt", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, page: { path: pathRef.current, title: (document.title || "").slice(0, 120) }, turn, point }),
+        body: JSON.stringify({ message, page: { path: pathRef.current, title: (document.title || "").slice(0, 120) }, turn, point, ...(visibility ? { bookingVisibility: true } : {}) }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || !data.reply) throw new Error("bad");
@@ -1746,7 +1755,21 @@ export default function BooCompanion() {
       if (!intent && RESERVE_ASK_RX.test(message)) {
         try { const { parseReserveIntent } = await import("../../lib/guestReserveIntent.js"); intent = parseReserveIntent(message, siteTodayStr()); } catch { intent = null; }
       }
-      if (intent) setReserve({ intent, point, k: Date.now(), message, place: data.reservePlace && data.reservePlace.id ? data.reservePlace : (intent.placeId ? { id: intent.placeId, name: intent.name || intent.restaurant || "" } : null) });
+      let matchedBy = null;
+      if (visibility) {
+        try {
+          const { matchVisibleReserveIntent } = await import("../../lib/guestReserveIntent.js");
+          const wide = matchVisibleReserveIntent(message, siteTodayStr());
+          if (wide) {
+            if (!intent) intent = wide.intent;
+            matchedBy = source === "chip" && /^reserve a table$/i.test(message) ? "quick_action" : wide.matchedBy;
+          }
+        } catch { matchedBy = null; }
+      }
+      if (intent) {
+        setReserve({ intent, point, k: Date.now(), message, place: data.reservePlace && data.reservePlace.id ? data.reservePlace : (intent.placeId ? { id: intent.placeId, name: intent.name || intent.restaurant || "" } : null) });
+        if (visibility && matchedBy) import("../../lib/reserveOpen.js").then((m) => m.trackChatReserveHandoff(matchedBy)).catch(() => {});
+      }
       if (wrap) { wrapRef.current = true; setWrapped(true); }
       const nCards = Array.isArray(data.cards) ? data.cards.length : 0;
       const rp = wrap ? "bye" : data.smallTalk ? "talk" : !nCards ? "greet" : KID_RX.test(message) ? "kids" : PRICE_RX.test(message) ? "price" : "sales";
@@ -1756,6 +1779,17 @@ export default function BooCompanion() {
       playAntic();
       holdRef.current = "err"; prefetch("err", true); setPose("err");
       setCards([]);
+      if (visibility) {
+        try {
+          const { matchVisibleReserveIntent } = await import("../../lib/guestReserveIntent.js");
+          const wide = matchVisibleReserveIntent(message, siteTodayStr());
+          if (wide) {
+            const matchedBy = source === "chip" && /^reserve a table$/i.test(message) ? "quick_action" : wide.matchedBy;
+            setReserve({ intent: wide.intent, point, k: Date.now(), message, place: null });
+            import("../../lib/reserveOpen.js").then((m) => m.trackChatReserveHandoff(matchedBy)).catch(() => {});
+          }
+        } catch { /* the fallback line already explains the miss */ }
+      }
     } finally {
       pendingRef.current = false;
       setPending(false);
@@ -1852,6 +1886,7 @@ export default function BooCompanion() {
 
   const onHaunt = pathname.startsWith("/halloween");
   const chips = santa ? (isChristmasPath(pathname) ? SANTA_CHIPS : SANTA_FINDER_CHIPS) : onHaunt ? CHIPS_HALLOWEEN : CHIPS_OTHER;
+  const chipList = reserveQuick && !chips.includes("Reserve a table") ? chips.concat(["Reserve a table"]) : chips;
   const listPath = santa ? CHRISTMAS_PATH : HAUNT_PATH;
   const hasUser = msgs.some((m) => m.role === "user");
 
@@ -1980,7 +2015,7 @@ export default function BooCompanion() {
               ) : null}
               {!wrapped && !hasUser && !pending && !gap && !unk ? (
                 <div className="boo-s-chips">
-                  {chips.map((c) => (<button type="button" key={c} className="boo-s-chip" onClick={() => send(c, "chip")}>{c}</button>))}
+                  {chipList.map((c) => (<button type="button" key={c} className="boo-s-chip" onClick={() => send(c, "chip")}>{c}</button>))}
                 </div>
               ) : null}
             </div>
