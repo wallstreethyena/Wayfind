@@ -10,6 +10,7 @@ import React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as distance from '../lib/deviceDistance.js';
+import * as askOnce from '../lib/locationAskOnce.js';
 import { createDeviceLocationStore, DEVICE_LOCATION_MAX_AGE_MS } from '../lib/deviceLocationStore.js';
 import { loadComponent } from './lib/jsxLoad.mjs';
 
@@ -65,8 +66,9 @@ function exerciseBrowserTimers(source) {
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   vm.runInNewContext(compiled, {
     exports, require: spec => {
-      assert.equal(spec, './deviceDistance.js');
-      return distance;
+      const known = { './deviceDistance.js': distance, './locationAskOnce.js': askOnce };
+      assert.ok(Object.hasOwn(known, spec), 'the store only imports its two known lib modules, got ' + spec);
+      return known[spec];
     },
     window: { navigator: browser.env.navigator, document: browser.env.document },
     setTimeout: setBrowserTimeout, clearTimeout: clearBrowserTimeout,

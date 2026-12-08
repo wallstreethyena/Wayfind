@@ -98,7 +98,7 @@ ok(/else if \(nearGeo && centerAgreesWithLabel\(place, nearGeo\.name\)\)/.test(t
 ok(/if \x28c && c\.manual && storedPinFresh\x28c\x29\x29 \{/.test(HOME), "manual-pin hydration trusts a stored record only through storedPinFresh");
 ok(/savedOk = storedPinFresh\x28saved\x29;/.test(HOME), "the GPS saved-anchor shortcut trusts a stored record only through storedPinFresh");
 ok(!/!c\.ts \|\|/.test(HOME) && !/!saved\.ts \|\|/.test(HOME), "no reader of wf_center accepts a record with no timestamp any more");
-ok(/setDeviceLoc\x28c\x29;\s*deviceLocAtRef\.current = Date\.now\x28\x29;\s*if \x28manualRef\.current\x29 return;/.test(HOME),
+ok(/setDeviceLoc\x28c\x29;\s*deviceLocAtRef\.current = fixTakenAt\x28pos\x29;\s*if \x28manualRef\.current\x29 return;/.test(HOME),
   "a fresh GPS fix under a manual pin is recorded (deviceLoc + time) and does NOT move the searched centre — a deliberate search is the active fix until the reader taps Current location");
 
 /* ── 5. Observability: the rail event carries the header's city ──────────── */

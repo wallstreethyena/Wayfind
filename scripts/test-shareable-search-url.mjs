@@ -155,6 +155,9 @@ ok(api.includes('params.get("q")') && api.includes('params.get("lat")') && api.i
     setTimeout(callback) { runFallback = callback; }, clearTimeout() {},
     navigator: { geolocation: { getCurrentPosition(resolve) { receiveFix = resolve; } } },
     startLandingLocation(_navigator, _placeId, startLocation) { startLocation(); },
+    // The landing request goes through the ask once helper (2026-12-07); here it reads the fake phone directly.
+    requestLocationOnce(browser, success, error, options) { browser.geolocation.getCurrentPosition(success, error, options); },
+    fixTakenAt: () => Date.now(),
     localStorage: { getItem: () => JSON.stringify({ ...parrish, ts: Date.now() }) },
     reverseGeocode: async () => parrish.loc,
     setCenter(update) { center = centerRef.current = update(centerRef.current); },

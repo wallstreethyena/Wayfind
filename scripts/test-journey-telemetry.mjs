@@ -63,12 +63,13 @@ const s1 = mem();
 ok(canInterrupt(s1), "a fresh visit may be interrupted once");
 ok(claimInterruption(s1, "promo_sheet"), "the first claim succeeds");
 ok(!canInterrupt(s1) && !claimInterruption(s1, "planner_place"), "a second interruption in the same visit is refused");
-eq(selectProactivePlannerOffer({ pathname: "/p/ChIJabc", storage: s1 }), null, "the planner offer stays hidden once another surface used the visit's interruption");
+eq(selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", storage: s1 }), null, "the planner offer stays hidden once another surface used the visit's interruption");
 const s2 = mem();
-const offer = selectProactivePlannerOffer({ pathname: "/p/ChIJabc", storage: s2 });
-ok(offer && offer.kind === "place", "the planner offer shows on a fresh visit");
+// A place page no longer floats an offer (owner 2026-12-07); a city page still does.
+const offer = selectProactivePlannerOffer({ pathname: "/things-to-do/orlando", storage: s2 });
+ok(offer && offer.kind === "city", "the planner offer shows on a fresh visit");
 recordProactiveShown(s2, offer.kind);
-ok(!canInterrupt(s2) && JSON.parse(s2.getItem(INTERRUPTION_KEY)).kind === "planner_place", "showing the planner offer spends the visit's interruption");
+ok(!canInterrupt(s2) && JSON.parse(s2.getItem(INTERRUPTION_KEY)).kind === "planner_city", "showing the planner offer spends the visit's interruption");
 eq(selectProactivePlannerOffer({ pathname: "/christmas-in-florida", storage: s2 }), null, "no second offer of another kind in the same visit");
 ok(!canInterrupt(null) && !claimInterruption(null, "x"), "no storage fails closed");
 const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
