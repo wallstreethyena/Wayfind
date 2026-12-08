@@ -2990,3 +2990,5 @@ node scripts/test-event-page-standards.mjs
 node scripts/test-no-card-commission-line.mjs
 # SEO audit 2026-12-07: layout CSS/canonical hygiene, homepage/start SEO links & /start redirect, metadata length budgets, and /events/:city permanent edge redirect.
 node scripts/test-seo-20261207-home-meta.mjs
+# SEO audit 2026-12-07 (P0-2): city landing pages render ranked shortlist synchronously inside <main> (no Suspense fallback).
+node scripts/test-seo-20261207-isr-perf.mjs
