@@ -1,6 +1,7 @@
+import { permanentRedirect } from "next/navigation";
 import { PlacePage, placePageMetadata } from "../../../lib/placePage";
 import { listPrerenderIds } from "../../../lib/placeIndex";
-import { placeIdForSegment, placeSegment } from "../../../lib/placePaths.js";
+import { placeIdForSegment, placePath, placeSegment } from "../../../lib/placePaths.js";
 
 // Indexable per-place page; the canonical is carried by placePageMetadata().
 // Three allowlists (checked inside PlacePage -> loadPlace): wf_place_ids, a
@@ -15,5 +16,11 @@ export function generateStaticParams() { return listPrerenderIds().map((id) => (
 export function generateMetadata(props) { return placePageMetadata(props); }
 export default async function Page({ params }) {
   const { id } = await params;
-  return PlacePage({ id: placeIdForSegment(id) });
+  const canonicalId = placeIdForSegment(id);
+  // Raw Google Place IDs with a canonical clean slug permanently redirect
+  // (HTTP 308) in 1 hop to their human-readable /places/{slug} URL.
+  if (placeSegment(canonicalId) !== id) {
+    permanentRedirect(placePath(canonicalId));
+  }
+  return PlacePage({ id: canonicalId });
 }

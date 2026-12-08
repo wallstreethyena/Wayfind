@@ -29,9 +29,10 @@ const S = {
 // called off (event_status "cancelled" or "postponed", set by the event truth
 // system), so the search answer is "it was cancelled", not "page not found".
 export function endedStatusWord(e) {
-  const status = e && e.event_status;
-  if (status === "cancelled") return "Cancelled";
+  const status = String((e && e.event_status) || "").toLowerCase();
+  if (status === "cancelled" || status === "canceled") return "Cancelled";
   if (status === "postponed") return "Postponed";
+  if (status === "rescheduled") return "Rescheduled";
   return "Ended";
 }
 
@@ -41,23 +42,29 @@ export function endedEventDescription(e) {
   const word = endedStatusWord(e);
   if (word === "Cancelled") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been cancelled. See the organizer's update and what is on next nearby.`.slice(0, 155);
   if (word === "Postponed") return `${name} in ${e.city || "Florida"}${when ? `, set for ${when},` : ""} has been postponed. New dates are not confirmed yet. See what is on next nearby.`.slice(0, 155);
+  if (word === "Rescheduled") return `${name} in ${e.city || "Florida"}${when ? `, originally set for ${when},` : ""} has been rescheduled. Check the organizer's updated dates and nearby events.`.slice(0, 155);
   return `${name} in ${e.city || "Florida"} has ended${when ? ` (${when})` : ""}. See the organizer's site for future dates and what is on next nearby.`.slice(0, 155);
 }
 
-// Google asks a cancelled or postponed event to keep its Event markup with the
-// matching eventStatus. Only facts the page shows: name, date, place, status.
-// A finished event still carries none (Event markup is for upcoming events).
+// Google asks a cancelled, postponed, or rescheduled event to keep its Event
+// markup with the matching eventStatus. Only facts the page shows: name, date,
+// place, status. A finished event still carries none (Event markup is for upcoming events).
 export function calledOffEventJsonLd(e, url) {
   const word = endedStatusWord(e);
   if (word === "Ended" || !e.start_date) return null;
   const where = e.venue || e.city;
+  const schemaStatus = word === "Cancelled"
+    ? "https://schema.org/EventCancelled"
+    : word === "Rescheduled"
+      ? "https://schema.org/EventRescheduled"
+      : "https://schema.org/EventPostponed";
   return {
     "@context": "https://schema.org",
     "@type": "Event",
     name: eventTitleWithYear(e.event_name, e.year),
     startDate: e.start_date,
     ...(e.end_date ? { endDate: e.end_date } : {}),
-    eventStatus: word === "Cancelled" ? "https://schema.org/EventCancelled" : "https://schema.org/EventPostponed",
+    eventStatus: schemaStatus,
     ...(where ? { location: { "@type": "Place", name: where, address: { "@type": "PostalAddress", ...(e.address ? { streetAddress: e.address } : {}), ...(e.city ? { addressLocality: e.city } : {}), addressRegion: "FL", addressCountry: "US" } } } : {}),
     ...(url ? { url } : {}),
   };
@@ -76,9 +83,10 @@ export default function EndedEvent({ e, upcoming = [] }) {
     {ld ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /> : null}
     <nav style={S.crumbs} aria-label="Breadcrumb"><a href="/" style={S.crumbLink}>Wayfind</a> › <a href="/florida-events" style={S.crumbLink}>Florida Events</a> › {e.event_name}</nav>
     <h1 style={S.h1}>{name}</h1>
-    <span style={S.ended}>{word === "Cancelled" ? "This event was cancelled" : word === "Postponed" ? "This event was postponed" : "This event has ended"}</span>
+    <span style={S.ended}>{word === "Cancelled" ? "This event was cancelled" : word === "Postponed" ? "This event was postponed" : word === "Rescheduled" ? "This event was rescheduled" : "This event has ended"}</span>
     {word === "Cancelled" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has cancelled it.</p>
       : word === "Postponed" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was set for ${when}` : "was on the calendar"}, and the organizer has postponed it. New dates are not confirmed yet.</p>
+      : word === "Rescheduled" ? <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `was originally set for ${when}` : "was on the calendar"}, and the organizer has rescheduled it. Check the organizer&apos;s site for the updated dates.</p>
       : <p style={S.p}>{name}{where ? ` at ${where}` : ""} {when ? `ran ${when}` : "has finished"}. {summary}</p>}
     <p style={S.p}>{word === "Ended" ? "When the organizer announces the next dates, Wayfind lists them here." : "If the organizer sets new dates, Wayfind lists them here."}</p>
     <div style={S.btnRow}>
