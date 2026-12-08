@@ -4,7 +4,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 // Both event sources supply content to this shell. Reading order and action
 // spacing belong here, so a new event cannot invent another page layout.
-export default function EventDetailShell({ title, status, facts, quickAction, scheduleNote, story, similarHref, actions, note, media, credit, soldOut = false }) {
+export default function EventDetailShell({ title, status, facts, quickAction, scheduleNote, story, similarHref, actions, note, media, credit, soldOut = false, afterTitle = null }) {
   return (
     <section className="wf-event-hero" id="event-overview" data-event-section="Overview" aria-label="Event overview" tabIndex={-1}>
       <div className="wf-event-media" aria-label="Event photos" style={soldOut ? { position: "relative" } : undefined}>
@@ -19,6 +19,7 @@ export default function EventDetailShell({ title, status, facts, quickAction, sc
         <div className="wf-event-eyebrow">Your next good plan</div>
         {status}
         <h1>{title}</h1>
+        {afterTitle}
         {/* Decide before reading the detail rows; the booking control only renders once. */}
         {quickAction ? <div className="wf-event-quick" data-event-quick-action="" id="event-tickets" data-event-section="Tickets & sharing" tabIndex={-1}>{quickAction}</div> : null}
         <dl className="wf-event-summary">

@@ -23,6 +23,8 @@ import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
 import EventPlacePhoto from "../../components/EventPlacePhoto.js";
 import { EventHeroCredit } from "../../components/EventHeroPhotoContext.js";
 import EventDetailShell from "../../components/EventDetailShell.js";
+import { easternEndMs } from "../../../lib/feedbackQueue.js";
+import { FeedbackSlot } from "../../components/FeedbackSlot.js";
 import EditorialStandard from "../../components/EditorialStandard.js";
 import { notFound, permanentRedirect } from "next/navigation";
 import { safeUrl } from "../../../lib/links.js";
@@ -544,6 +546,7 @@ export default async function CuratedEventPage({ params }) {
       </>}
       overview={<EventDetailShell
         soldOut={soldOut}
+        afterTitle={<FeedbackSlot itemId={e.event_id || params.slug} name={e.event_name} kind="event" eventEnd={e.end_date ? easternEndMs(e.end_date, e.end_time || null) : null} aliases={[params.slug, e.slug, e.event_id, e.place_id].filter(Boolean)} />}
         title={eventTitleWithYear(e.event_name, e.year)}
         similarHref={similarHref}
         facts={[
