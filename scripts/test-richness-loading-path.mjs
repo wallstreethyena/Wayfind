@@ -21,6 +21,7 @@ import {
   atlasPlaceFor,
   mergePlacePage,
 } from "../lib/atlasPlaceAllowlist.js";
+import { isNationalChainPlace } from "../lib/placeEligibility.js";
 import {
   EVENT_HOTEL_EDITORIAL,
   eventHotelEditorialById,
@@ -137,17 +138,24 @@ const batchAResolved = [
   ["ChIJXaxcZ2xw54gRNoUCptQFnF4", "510 N Orlando Ave, Winter Park, FL 32789"],
   ["ChIJfyPWjCh-54gR1SvWozmef5k", "7007 Sea World Dr, Orlando, FL 32821"],
 ];
+let batchADurableCount = 0;
 for (const [id, expectedAddr] of batchAResolved) {
   const page = mergePlacePage(id, {
     skel: null,
     details: null,
     atlas: atlasPlaceFor(id),
   });
+  const expectDurable = !isNationalChainPlace(page && page.name);
+  if (expectDurable) batchADurableCount += 1;
   ok(
-    page && page.hasDetails && page.address === expectedAddr && page.durableEligible === true,
-    `Batch A card ${id} must preserve verified address "${expectedAddr}" and durableEligible when details are null`,
+    page && page.hasDetails && page.address === expectedAddr && page.durableEligible === expectDurable,
+    `Batch A card ${id} must preserve verified address "${expectedAddr}" and durableEligible=${expectDurable} when details are null`,
   );
 }
+ok(
+  batchADurableCount === 8,
+  `Expected 8 non-chain Batch A Atlas cards to remain durableEligible (got ${batchADurableCount})`,
+);
 
 // 2e. Chain-wide Atlas card (Keke's Breakfast Cafe) remains held back when details are null
 const kekesId = "ChIJu6mxR2593YgR8m4v97QK9XM";
