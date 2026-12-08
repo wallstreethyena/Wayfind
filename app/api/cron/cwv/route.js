@@ -1,8 +1,10 @@
 // v4.59 — Core Web Vitals monitor. Runs hourly via Vercel cron; each run
-// tests ONE page (rotating by hour through the homepage, guide index, all
-// guides, and all culture pages) against Google's PageSpeed Insights API
-// (mobile), and stores the lab metrics in Supabase (table cwv_runs). A full
-// sweep of all ~20 pages completes daily. Manual mode: /api/cron/cwv?url=...
+// tests ONE page (rotating by hour through the homepage, guide index, core
+// SEO templates, guides, and culture pages) against Google's PageSpeed
+// Insights API (mobile), and stores the lab metrics in Supabase (table
+// cwv_runs). Key SEO templates sit in the first 24 slots so the hourly
+// getUTCHours() rotation checks every core template daily. Manual mode:
+// /api/cron/cwv?url=...
 // Requires PAGESPEED_API_KEY in the environment; without it, responds idle.
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,6 +20,11 @@ function pageList() {
   return [
     SITE_URL + "/",
     SITE_URL + "/guides",
+    SITE_URL + "/restaurants/sarasota",
+    SITE_URL + "/things-to-do/sarasota",
+    SITE_URL + "/christmas-in-florida",
+    SITE_URL + "/florida-events",
+    SITE_URL + "/places/lummus-park-miami-beach",
     ...Object.keys(GUIDES).map((s) => SITE_URL + "/guides/" + s),
     ...Object.keys(CULTURE).map((m) => SITE_URL + "/culture/" + m),
   ];

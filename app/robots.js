@@ -10,9 +10,13 @@
 // is a real billable Google request, and a compliant crawler (Googlebot,
 // Bingbot, GPTBot, PerplexityBot, ClaudeBot) walking every card's photo URL
 // on a full site crawl costs real money for a byte stream no search result
-// ever surfaces on its own. Photos still get indexed normally — this only
-// keeps crawlers off the metered proxy endpoint itself, never off the pages
-// that reference it.
+// ever surfaces on its own.
+//
+// /api/photo/stored/ IS EXPLICITLY ALLOWED (2026-12-07). Stored place photos
+// (app/api/photo/stored/[id]/route.js) serve already-cached Supabase/Vercel CDN
+// bytes at $0 Google Places API cost. Because robots.txt uses prefix matching,
+// Disallow: /api/photo accidentally blocked /api/photo/stored/* until this
+// longer Allow rule was added (RFC 9309: longest matching directive wins).
 //
 // THE PARTNER "GO" ROUTES ARE DISALLOWED (2026-11-10). /api/{commerce,hotels,
 // stubhub,ticketmaster,viator}/go are affiliate redirects, not pages: nothing there is
@@ -27,7 +31,7 @@ export default function robots() {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      allow: ["/", "/api/photo/stored/"],
       disallow: ["/command-center", "/api/command-center", "/api/photo", "/api/commerce/go", "/api/hotels/go", "/api/reserve/go", "/api/stubhub/go", "/api/ticketmaster/go", "/api/viator/go"],
     },
     sitemap: SITE_URL + "/sitemap.xml",

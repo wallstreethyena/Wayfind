@@ -2996,3 +2996,5 @@ node scripts/test-seo-20261207-isr-perf.mjs
 node scripts/test-seo-20261207-places-quality.mjs
 # SEO audit 2026-12-07 (P1-1/P1-2): 301 consolidation redirects, off-topic noindex/pruning, sitemap & llms.txt sync, URL ledger, zero caching changes.
 node scripts/test-seo-20261207-sitemap-canon.mjs
+# SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
+node scripts/test-seo-20261207-photos-robots.mjs
