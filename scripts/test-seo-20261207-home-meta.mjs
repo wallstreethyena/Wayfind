@@ -77,7 +77,7 @@ for (const href of FLAGSHIP_LINKS) {
 }
 ok(/<h1\b[^>]*>Things to do in Florida this weekend<\/h1>/.test(insiderClient), "/start H1 aligns with Florida search intent");
 
-ok(HOME_TITLE.length <= 58 && /^Things to Do in Florida/.test(HOME_TITLE) && HOME_TITLE.includes("Wayfind") && !/\bbest\b/i.test(HOME_TITLE) && !DASH.test(HOME_TITLE), `HOME_TITLE fits <=58 chars (${HOME_TITLE.length}): ${HOME_TITLE}`);
+ok(HOME_TITLE.length <= 58 && /^Things to Do in Florida/.test(HOME_TITLE) && (HOME_TITLE.endsWith("AI Local Decision Engine") || HOME_TITLE.includes("Wayfind")) && !/\bbest\b/i.test(HOME_TITLE) && !DASH.test(HOME_TITLE), `HOME_TITLE fits <=58 chars (${HOME_TITLE.length}): ${HOME_TITLE}`);
 ok(HOME_DESCRIPTION.length <= 160 && !DASH.test(HOME_DESCRIPTION), `HOME_DESCRIPTION fits <=160 chars (${HOME_DESCRIPTION.length})`);
 ok(HOME_H1.toLowerCase().includes("things to do in florida"), "HOME_H1 names Florida");
 ok(read("app/home.js").includes(JSON.stringify(HOME_TITLE)), "app/home.js fallback title stays synced with HOME_TITLE");

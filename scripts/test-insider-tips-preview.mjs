@@ -187,6 +187,16 @@ const mwHome = readFileSync(new URL("../middleware.js", import.meta.url), "utf8"
 ok(/matcher:\s*\[[\s\S]*?\n\s*"\/",/.test(mwHome), "middleware matches / so the rule runs");
 ok(/if \(path === "\/"\)[\s\S]{0,1200}NextResponse\.rewrite\(url\)/.test(mwHome) && mwHome.indexOf('if (path === "/")') < mwHome.indexOf("guardPaidRoute(req"), "/ is routed before the API guard, and only ever rewritten (never blocked)");
 ok(HOME_START_PATH === "/start" && HOME_APP_COOKIE === "wf_app", "start path and app cookie names");
+{
+  // The production monitors measure the full app, so they must hold the app
+  // cookie or they silently measure /start instead (canary + synthetic red
+  // 2026-12-07 from #3314 until this lock).
+  const spec = readFileSync(new URL("../tests/e2e/shell-route-contract.spec.js", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("./run-synthetic-monitor.mjs", import.meta.url), "utf8");
+  ok(new RegExp(`const HOME_APP_COOKIE = "${HOME_APP_COOKIE}";`).test(spec) && /test\.beforeEach\(async \(\{ context, baseURL \}\) => \{\s*await context\.addCookies\(appCookie\(baseURL\)\)/.test(spec), "the route contract canary opens the full app, not /start");
+  ok((spec.match(/browser\.newContext\(/g) || []).length === (spec.match(/addCookies\(appCookie\(baseURL\)\)/g) || []).length - 1, "every hand-made canary context also holds the app cookie");
+  ok(/import \{ HOME_APP_COOKIE \} from "\.\.\/lib\/homeRouting\.js"/.test(runner) && /bctx\.addCookies\(\[\{ name: HOME_APP_COOKIE, value: "1", url: baseUrl \}\]\)/.test(runner), "the synthetic monitor opens the full app, not /start");
+}
 const startPage = readFileSync(new URL("../app/start/page.js", import.meta.url), "utf8");
 ok(!/index:\s*false/.test(startPage) && /canonical:\s*"\/"/.test(startPage), "the live homepage is indexable with canonical /");
 ok(/appLink="\/"/.test(startPage), "the live homepage shows the bar into the full app");

@@ -38,11 +38,12 @@ export function GET() {
 
   const body = `# Wayfind
 
-> Wayfind ranks real places in Florida — restaurants, beaches, attractions,
-> events and hidden gems — by who you are with, when you are going, your
-> budget, and how far you will drive. Built in Florida. Ratings and review
-> counts shown on a place come from Google and are attributed as such; the
-> Wayfind Score is our own ranking over them.
+> Wayfind is an AI Local Decision Engine for Sarasota and Tampa Bay.
+> It picks the right thing to do near you: restaurants, beaches, attractions
+> and events, using who you are with, when you are going, your budget, and
+> how far you will drive. Ratings and review counts shown on a place come
+> from Google and are attributed as such. The Wayfind Score is our own
+> ranking over them. Rankings are never for sale.
 
 ## How to read this site
 

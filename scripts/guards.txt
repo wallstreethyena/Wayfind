@@ -287,6 +287,7 @@ node scripts/test-taste.mjs
 node scripts/test-device-id.mjs
 node scripts/test-trending-page.mjs
 node scripts/test-trending-time.mjs
+node scripts/test-trending-location.mjs
 node scripts/test-saved-items.mjs
 node scripts/test-city-gate.mjs
 node scripts/test-city-fetch.mjs
@@ -921,6 +922,9 @@ node scripts/test-birthday-universe.mjs
 node scripts/test-birthday-nearby.mjs
 node scripts/check-market-photo-honesty.mjs
 node scripts/test-location-context.mjs
+# One visitor location order for pages that used to render empty with no
+# ?lat/?lng and no saved center. Link, saved center, browser, IP, Tampa Bay.
+node scripts/test-visitor-location.mjs
 
 # WF-007 / WF-004 — map teardown + home/map inventory parity
 node scripts/test-map-teardown.mjs
@@ -2009,6 +2013,7 @@ node scripts/test-poster-performance.mjs
 node scripts/test-fall-cache-completeness.mjs
 node scripts/test-travelpayouts-attribution.mjs
 node scripts/test-affiliate-sales.mjs
+node scripts/test-viator-partner-report.mjs
 
 node scripts/test-travelpayouts-provisioning.mjs
 
@@ -2978,6 +2983,8 @@ node scripts/test-christmas-resale-hold.mjs
 node scripts/test-one-move.mjs
 # Outcome loop (2026-12-07): impressions only, flag outcome_loop, missing table is a silent no-op.
 node scripts/test-outcome-loop.mjs
+# Post engagement feedback card (flag feedback_card_v1, off by default).
+node scripts/test-feedback-card.mjs
 # Capture hardening (2026-12-07): server flag WF_CAPTURE_HARDENING, off keeps /api/recs unchanged.
 node scripts/test-capture-hardening.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.

@@ -72,7 +72,7 @@ if (!lay.includes("Quick plans")) fail("use-case links missing from server foote
 if (!lay.includes("affiliate links")) fail("affiliate disclosure missing from server footer");
 if (!lay.includes('rel="preconnect"')) fail("preconnect hints missing");
 if (/\n  title: "Wayfind",/.test(lay)) fail("homepage title must carry search intent, not just the brand");
-if (!lay.includes("One place worth leaving home for")) fail("homepage title lost the brand line");
+if (!lay.includes("AI Local Decision Engine")) fail("homepage title lost the category line");
 
 // 3. app shell: nav anchors + go-param handoff survive.
 const page = readFileSync(join(root, "app", "home.js"), "utf8");
@@ -179,7 +179,7 @@ if (!page.startsWith('"use client"')) fail("app/home.js must stay the client app
 if (page.includes("Reading the moment")) fail('"Reading the moment" resurfaced — loading copy must state the moment and the factors');
 if (!page.includes("Finding the best options for")) fail("contextual loading copy missing");
 if (!page.includes("ranked by real reviews, not ads")) fail("loading factors sub-line missing");
-if (!lay.includes("decides what\u2019s actually worth your time") && !lay.includes("decides what's actually worth your time")) fail("decision-language value proposition missing from layout");
+if (!lay.includes("Picks the right thing to do near you")) fail("decision-language value proposition missing from layout");
 
 // 9. THE SHARE-CARD RULE (owner, 2026-07-22, global): every page that sets
 //    openGraph ships images with it (Next replaces the whole block — a
@@ -273,21 +273,29 @@ for (const hub of hubPages) {
 // share-card title (layout); "/" gets a search title that leads with what
 // people type and ENDS with the brand line (lib/homeSeo.js). The values are
 // imported and asserted, not grepped.
-const BRAND_TITLE = "Wayfind | One place worth leaving home for";
+const BRAND_TITLE = "Wayfind | AI Local Decision Engine";
 const layNow = readFileSync(join(root, "app", "layout.js"), "utf8");
 const homeNow = readFileSync(join(root, "app", "home.js"), "utf8");
 const homePageNow = readFileSync(join(root, "app", "page.js"), "utf8");
 const { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } = await import(pathToFileURL(join(root, "lib", "homeSeo.js")).href);
-if ((layNow.match(/Wayfind \| One place worth leaving home for/g) || []).length < 3) fail("the brand title must stay the default document title and the Open Graph and Twitter card title");
-if (!layNow.includes("Places are ranked on merit. Rankings are never for sale.")) fail("site description lost the on merit line");
+if ((layNow.match(/Wayfind \| AI Local Decision Engine/g) || []).length < 3) fail("the brand title must stay the default document title and the Open Graph and Twitter card title");
+if (!layNow.includes("Rankings are never for sale.")) fail("site description lost the rankings are never for sale line");
+if (!layNow.includes("Sarasota") || !layNow.includes("Tampa Bay")) fail("site description lost Sarasota and Tampa Bay");
+if (HOME_TITLE.length > 60) fail("homepage title is " + HOME_TITLE.length + " chars; keep it under 60: " + HOME_TITLE);
 if (!/\bFlorida\b/.test(HOME_TITLE) || !/^Things to Do in /.test(HOME_TITLE)) fail("homepage title must lead with the search phrase and name Florida: " + HOME_TITLE);
-if (HOME_TITLE.length > 60 || !HOME_TITLE.includes("Wayfind")) fail("homepage title must stay <=60 chars and include Wayfind: " + HOME_TITLE);
-if (!HOME_DESCRIPTION.includes("Places are ranked on merit. Rankings are never for sale.")) fail("homepage description lost the on merit line");
+if (!HOME_TITLE.endsWith("AI Local Decision Engine")) fail("homepage title lost the category line");
+if (!HOME_DESCRIPTION.includes("Rankings are never for sale.")) fail("homepage description lost the rankings are never for sale line");
+if (!HOME_DESCRIPTION.includes("Sarasota") || !HOME_DESCRIPTION.includes("Tampa Bay") || !HOME_DESCRIPTION.includes("Siesta Key") || !HOME_DESCRIPTION.includes("Anna Maria Island")) fail("homepage description lost Gulf location keywords");
 if (HOME_DESCRIPTION.length > 160) fail("homepage description is " + HOME_DESCRIPTION.length + " chars; keep it under 160");
 for (const [name, v] of [["title", HOME_TITLE], ["description", HOME_DESCRIPTION], ["H1", HOME_H1]]) if (/\bbest\b/i.test(v)) fail("homepage " + name + " says best: " + v);
+if (/[\u2012\u2013\u2014\u2015-]/.test(HOME_TITLE + HOME_DESCRIPTION + HOME_H1)) fail("homepage copy uses a dash as punctuation");
 if (/Find the Best Things to Do/.test(layNow) || /Find the Best Things to Do/.test(homeNow)) fail("homepage still says Best");
 if (!/export const metadata = \{[\s\S]{0,160}title: \{ absolute: HOME_TITLE \}[\s\S]{0,120}description: HOME_DESCRIPTION[\s\S]{0,120}alternates: \{ canonical: "\/" \}/.test(homePageNow)) fail("app/page.js must put HOME_TITLE, HOME_DESCRIPTION and canonical \"/\" on /");
 if (!/\{HOME_H1\}\s*<\/h1>/.test(homePageNow)) fail("the homepage H1 must render HOME_H1");
+// Owner decision 2026-12-08: the home page heading is the plain "Things to do in
+// Florida" line, with no category line and no sentence under it.
+if (HOME_H1 !== "Things to do in Florida") fail("the homepage heading must stay the owner's line \"Things to do in Florida\", got: " + HOME_H1);
+if (/styles\.subhead|HOME_SUBHEAD/.test(homePageNow)) fail("the homepage heading must not carry a sentence under it");
 if (!homeNow.includes(JSON.stringify(HOME_TITLE))) fail("the home screen fallback title (app/home.js) does not match HOME_TITLE");
 if (homeNow.includes('"' + BRAND_TITLE + '"')) fail("app/home.js still restores the old brand-only title on the feed");
 

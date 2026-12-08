@@ -21,6 +21,8 @@ import { createLiveTripTransport, liveTripRequest } from "../../../lib/liveTripT
 import { addCalendarDays, formatStopDate } from "../../../lib/tripDays.js";
 import SafeImg from "../../components/SafeImg";
 import { railPhotoSrc } from "../../../lib/cardPhotoRequest";
+import { readStoredCenter } from "../../../lib/intentLocationFallback.js";
+import { resolveVisitorLocationAsync, VISITOR_DEFAULT_NOTICE } from "../../../lib/visitorLocation.js";
 
 const ID_RE = /^\/trips\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 const JOIN_KEY = (id) => "wf_live_join:" + id;
@@ -214,13 +216,20 @@ function AddStop({ day, state, onDispatch, onClose }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState(null);
+  const [areaNote, setAreaNote] = useState("");
   const run = async (e) => {
     e.preventDefault();
     const query = q.trim();
     if (!query || busy) return;
     setBusy(true);
     let near = centerOf(state);
-    if (!near) { try { const c = JSON.parse(window.localStorage.getItem("wf_center") || "null"); if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) near = c; } catch {} }
+    let note = "";
+    if (!near) {
+      const point = await resolveVisitorLocationAsync({ stored: readStoredCenter() });
+      near = { lat: point.lat, lng: point.lng };
+      note = point.source === "default" ? VISITOR_DEFAULT_NOTICE : "";
+    }
+    setAreaNote(note);
     setResults(await searchPlaces(query, near));
     setBusy(false);
   };
@@ -236,6 +245,7 @@ function AddStop({ day, state, onDispatch, onClose }) {
         <input id={"lt-q-" + (day || "any")} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a place, like brunch or a museum" enterKeyHint="search" />
         <button className="gp-button primary" type="submit" disabled={busy}>{busy ? "…" : "Search"}</button>
       </form>
+      {areaNote ? <p className="gp-note" data-visitor-area="default">{areaNote}</p> : null}
       {results && !results.length ? <p className="gp-note">Nothing matched. Try a name or a kind of place.</p> : null}
       {results && results.length ? (
         <ul className="lt-results">

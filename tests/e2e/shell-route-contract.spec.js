@@ -18,6 +18,18 @@
 const { test, expect } = require("@playwright/test");
 test.use({ screenshot: "only-on-failure", trace: "retain-on-failure" });
 
+// HOME ROUTING NOTE (2026-12-07). Since #3314 a fresh arrival at "/" is
+// rewritten to the selling page (/start, lib/homeRouting.js). This contract is
+// about the full app, so every context holds the same choice cookie a reader
+// gets from "Explore the full map" (HOME_APP_COOKIE = "wf_app"). Without it the
+// canary measured /start, failed every app check while the app was healthy,
+// and could no longer see a real app failure.
+const HOME_APP_COOKIE = "wf_app";
+const appCookie = (baseURL) => [{ name: HOME_APP_COOKIE, value: "1", url: baseURL }];
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies(appCookie(baseURL));
+});
+
 // A stable, real place: Siesta Beach, 27,786 reviews, the most-reviewed row in
 // the inventory. Used as the /p/<id> deep-link fixture.
 const PLACE_ID = "ChIJh8tXh-FBw4gR9kFzfZN_g60";
@@ -280,7 +292,7 @@ test("the leading homepage Like persists in the store that card owns", async ({ 
   }, { timeout: 15_000, message: "Unlike left the leading Like stored" }).toBe(placeId ? false : 0);
 });
 
-test("a tap on a card that has not hydrated yet is never lost", async ({ browser }) => {
+test("a tap on a card that has not hydrated yet is never lost", async ({ browser, baseURL }) => {
   test.setTimeout(150_000);
   // Phone-speed regression for the pre-hydration window. Its own context so
   // no earlier test's localStorage can make this pass. The button is pinned
@@ -288,6 +300,7 @@ test("a tap on a card that has not hydrated yet is never lost", async ({ browser
   // after the click follows a different card when a later rail inserts itself
   // in front, and that card was never tapped.
   const context = await browser.newContext();
+  await context.addCookies(appCookie(baseURL));
   const page = await context.newPage();
   try {
     const cdp = await context.newCDPSession(page);

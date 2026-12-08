@@ -143,6 +143,14 @@ export function containsNoRawSecret(text, secrets) {
  * @param {(hostname: string, rawUrl: string) => boolean} isAttributedPartnerHost
  * @param {(hostname: string, rawUrl: string) => boolean} isOwnFallbackHost
  */
+const CJ_LINK_HOSTS = /(?:^|\.)(?:anrdoezrs\.net|dpbolvw\.net|tkqlhce\.com|jdoqocy\.com|kqzyfj\.com)$/i;
+export function isCjRawPathLink(rawLocation) {
+  try {
+    const u = new URL(rawLocation);
+    return u.protocol === "https:" && CJ_LINK_HOSTS.test(u.hostname) && /^\/links\/\d{6,}\/type\/dlg\/.+\/https?:\/\/./.test(u.pathname);
+  } catch { return false; }
+}
+
 export function describeRedirectDestination(rawLocation, isAttributedPartnerHost, isOwnFallbackHost) {
   let hostname = null;
   let parsed = false;
@@ -163,6 +171,11 @@ export function describeRedirectDestination(rawLocation, isAttributedPartnerHost
     // hasQueryParams tells a developer "the link carried tracking" without
     // ever surfacing what the tracking VALUE was.
     hasQueryParams: parsed ? search.length > 1 : false,
+    // carriesTracking also accepts a CJ raw-path deep link
+    // (/links/<PID>/type/dlg/...), which carries its attribution in the PATH
+    // and has no query by design (lib/deals.js: the ?url= form is dead).
+    // Undercover Tourist, TicketNetwork and Fandango links are this shape.
+    carriesTracking: parsed ? (search.length > 1 || isCjRawPathLink(rawLocation)) : false,
   };
 }
 
