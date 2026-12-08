@@ -127,7 +127,8 @@ const { LANDING_CITIES } = await import("../lib/landingCities.js");
     const evRows = params.filter((c) => TOWNS.includes(c));
     routeRows.push(...evRows.map((c) => `${cat}/${c}`));
     const lc = params.filter((c) => Object.prototype.hasOwnProperty.call(LANDING_CITIES, c));
-    ok(lc.length === Object.keys(LANDING_CITIES).length, `CONTROL: app/${cat}/[city] still lists every LANDING_CITIES slug (${lc.length}/${Object.keys(LANDING_CITIES).length})`);
+    const expectedLanding = Object.keys(LANDING_CITIES).filter((c) => !(cat === "beaches" && landing.LANDLOCKED_BEACH_CITIES.has(c))).length;
+    ok(lc.length === expectedLanding, `CONTROL: app/${cat}/[city] still lists every published LANDING_CITIES slug (${lc.length}/${expectedLanding})`);
     ok(params.length === lc.length + evRows.length && new Set(params).size === params.length, `app/${cat}/[city] params are LANDING_CITIES + evergreen, no strays or duplicates`);
   }
   ok(routeRows.length === 17 && JSON.stringify([...routeRows].sort()) === JSON.stringify([...EXPECTED].sort()),

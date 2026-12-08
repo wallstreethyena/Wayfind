@@ -35,23 +35,50 @@ function usableInitial(photo, placeId, name) {
     !/^\/(?:api|cards)\//.test(photo.src) ? photo : null;
 }
 
-const STORED_PHOTO_RX = /^\/api\/photo\/stored\/[A-Za-z0-9_-]+\?v=[a-f0-9]{64}$/;
+const STORED_PHOTO_RX = /^\/api\/photo\/stored\/([A-Za-z0-9_-]+)\?v=[a-f0-9]{64}$/;
 
-function railPhotos(photos) {
-  if (!Array.isArray(photos) || photos.length < 2) return [];
+function validPhotos(photos, placeId) {
+  if (!Array.isArray(photos) || photos.length === 0) return [];
   const out = [];
   const seen = new Set();
   for (const item of photos) {
     const raw = typeof item === "string" ? item : (item && (item._directUri || item.url || item.src || item.photo_url || item.photoUrl));
     const src = typeof raw === "string" ? raw.trim() : "";
     if (!src || seen.has(src) || isRepresentativePlacePhotoUrl(src)) continue;
-    if (!(isPlaceOwnedPhotoUrl(src) || STORED_PHOTO_RX.test(src))) continue;
+    const storedMatch = STORED_PHOTO_RX.exec(src);
+    const stored = !!storedMatch;
+    if (!(isPlaceOwnedPhotoUrl(src) || stored)) continue;
+    if (stored && (!placeId || storedMatch[1] !== placeId)) continue;
     seen.add(src);
     const credit = item && typeof item === "object" && typeof item.credit === "string" ? item.credit.trim() : "";
     const creditHref = item && typeof item === "object" && typeof item.creditHref === "string" ? item.creditHref.trim() : "";
-    out.push({ src, credit, creditHref });
+    out.push({ src, credit, creditHref, stored });
   }
-  return out.length > 1 ? out : [];
+  return out;
+}
+
+function singleServerPhoto(photos, placeId, name) {
+  if (photos.length !== 1) return null;
+  const item = photos[0];
+  if (item.stored) {
+    const author = item.credit.replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "").replace(/\s+on\s+Google\s+Maps$/i, "").trim();
+    const mapsUri = "https://www.google.com/maps/search/?api=1&query=Google&query_place_id=" + encodeURIComponent(placeId);
+    return {
+      src: item.src,
+      source: "google",
+      placeId,
+      subjectName: name,
+      credit: { name: author, uri: item.creditHref || undefined, mapsUri },
+    };
+  }
+  const creditName = item.credit.replace(/^Photo(?:\s+by)?\s*:\s*|^Photo\s+by\s+/i, "").trim();
+  return {
+    src: item.src,
+    source: creditName ? "licensed" : "wayfind",
+    placeId,
+    subjectName: name,
+    credit: creditName ? { name: creditName, uri: item.creditHref || undefined } : null,
+  };
 }
 
 function FullPhoto({ photo, name, close, fail }) {
@@ -74,16 +101,17 @@ function FullPhoto({ photo, name, close, fail }) {
 }
 
 export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, photos, titleAs = "h1", titleId, titleStyle, className, eyebrow }) {
-  const gallery = railPhotos(photos);
-  const multi = gallery.length > 1;
+  const valid = validPhotos(photos, placeId);
+  const multi = valid.length > 1;
+  const gallery = multi ? valid : [];
   const [answer, setAnswer] = useState(null);
   const [viewer, setViewer] = useState(null);
   const photoRef = useRef(null);
   const [rail, setRail] = useState(null);
   const { count: railCount, index: railAt } = useRailIndex(multi ? rail : null);
   const eligible = isGooglePlaceId(String(placeId || ""));
-  const initial = usableInitial(initialPhoto, placeId, name);
-  const initialKey = initial ? initial.src + "|" + initial.subjectName : "";
+  const initial = usableInitial(initialPhoto, placeId, name) || (!multi ? singleServerPhoto(valid, placeId, name) : null);
+  const initialKey = initial ? initial.src + "|" + initial.subjectName + "|" + (initial.credit?.name || "") : "";
   const requestKey = placeId + "|" + initialKey;
   const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false } : null;
   const photo = current?.photo || null;
@@ -125,11 +153,11 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
         {multi ? <div ref={setRail} data-place-detail-photo-rail style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
           {gallery.map((photo, i) => (
             <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
-              <PortraitAwareImg src={photo.src} alt={name} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
+              <PortraitAwareImg src={photo.src} alt={name} fetchPriority={i === 0 ? "high" : undefined} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
             </button>
           ))}
         </div> : photo ? <button type="button" onClick={() => visible && setViewer(photo)} aria-label={"View full photo of " + name} disabled={!visible} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: 0, background: "transparent", cursor: visible ? "zoom-in" : "default" }}>
-          <PortraitAwareImg imgRef={photoRef} src={photo.src} alt={name} onLoad={() => setAnswer(previous => previous?.requestKey === requestKey && previous.photo === photo ? { ...previous, loaded: true } : previous)} onError={fail} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
+          <PortraitAwareImg imgRef={photoRef} src={photo.src} alt={name} fetchPriority="high" onLoad={() => setAnswer(previous => previous?.requestKey === requestKey && previous.photo === photo ? { ...previous, loaded: true } : previous)} onError={fail} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
         </button> : <div data-place-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 12, color: "#94A3B8" }}>Loading photo…</div>}
         {multi && rail ? <>
           <RailCount index={railAt} count={railCount} onOpen={() => setViewer({ start: railAt })} style={{ position: "absolute", zIndex: 2, top: 10, right: 10 }} />

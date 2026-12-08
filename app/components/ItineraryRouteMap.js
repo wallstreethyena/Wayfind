@@ -4,6 +4,7 @@
 // a straight polyline through them. "Route it" still opens Google Maps.
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { createLocationDotElement, readGrantedDeviceLocation } from "../../lib/mapPinStandard.js";
 import { safeRemoveMap } from "../../lib/mapTeardown";
 

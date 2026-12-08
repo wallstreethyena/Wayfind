@@ -336,7 +336,7 @@ scripts/check-mobile-poster-fit.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	6	1	0	
 scripts/check-moment.mjs	0	CALL	unwired	0	-	32	0	0	d019099a86adeb301cdf7442e69078ef849215df21d725897d928c3da004d003
 scripts/check-monetized-degrade.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	15	0	0	4576ac536d7c8d7d4b2c9ed3bb89726895539530e6a45abea71d65f8955fcbf6
 scripts/check-money-funnel.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	474db2c823a5275a33285430184e5ce8901e61c353613ede2dca621f4c200cea
-scripts/check-movie-pages.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38	0	0	df2fe6c40550d331b78b92dc5f6aedc800de9c9902d02965190a0f74199affa0
+scripts/check-movie-pages.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	674e105560b0582ab3d42290b170ba71f5c1b5c28eb7f3c6b098c096913f7c25
 scripts/check-narrow-chip-inventory.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	1	2	ff8789430085b11dbde7ffd5467735976d416586abd96b26f9538d5424bb9457
 scripts/check-native-no-ad-tracking.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	55c2d20658358cc70c3005444519e42d18141484e24e38a85e438e0ba1d67fa3
 scripts/check-nearby-pool.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	c9dec95d45381ed59812d0f384ffa875dae84e1bbf9d920d47cf60aa072a89c0
@@ -400,7 +400,7 @@ scripts/check-place-featured-in.mjs	0	CALL	blocks-ci-and-deploy	1	-	39	0	0	9002e
 scripts/check-place-identity-contract.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	5924c97eee419dda2be1b160f1a0f1314175dc4b54fc8a6d877a25a09125f5cf
 scripts/check-place-page-partner.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	0a6e3d14c03a26de6ef856fb240b72786f1aa4dda2ac3c629a13f8f2f8bd4bfb
 scripts/check-place-photo-contributions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	14	0	0	a5b3d60eda59486d718abbcdcfdeb1402f2194c71c7838d1e962035b977fae9b
-scripts/check-place-sitemap-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	56	0	0	9bcb96112a936fa4e1103f2775397adaba74c9ccb1dce5109e764b7367f8c313
+scripts/check-place-sitemap-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	64	0	0	d815c38ebd42b7006d3fc946ef1b0e156238f1e360eb9053ee9deee09ea926e9
 scripts/check-popularity-attempt-ledger.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	8de50e593a9fd7c479dfc2fb117d3e0a8fe8c18b33233dc6428e0d15c28ee36b
 scripts/check-portrait-photo-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	5	0	0	14d9594873d0f79857f17461fd6c655f9dd329004886aea8e551389cdb0e3a12
 scripts/check-position-memory.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	f04789d19e67d7c2a251f6f4d80790755fff4a0505287c0d9809d7a0c44e9371
@@ -1215,7 +1215,7 @@ scripts/test-reserve-v2.mjs	0	CALL	blocks-ci-and-deploy	1	-	180	0	0	a2bfdd217aad
 scripts/test-resolver-word-boundary.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	5a42f16bb1b72847758f21eef58dba011dcfa77ecdaa04f3eabe3088c3107fb1
 scripts/test-revenue-heartbeat.mjs	0	CALL	blocks-ci-and-deploy	1	-	65	0	0	f7fe242819b4cf1e150ed79dbcfa191f45ba51d7df8562862b605c7ee4b2b523
 scripts/test-review-depth-deduction.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	0b678c1ae6a5ca8dd778a212c5c51ea2db88d85266cebea6d2103da1c4f61e01
-scripts/test-richness-loading-path.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	2d3c98ec02cfdf9f6b6078b93ffb42f43519ab2d9ce14a6e4c6a6adca6d1452b
+scripts/test-richness-loading-path.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	f7d60ea7b20a700e4f1f95642bf20ac26e9fc45aa61e2d309fb7ee4e6d011a15
 scripts/test-root-has-selectors.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	116b57d5bc97bea12b5f1064b2b50c05309e78c1890dce0377c29ae7067946dd
 scripts/test-run-guards.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	f740fb2fff07dd0a589144bd5b651165279e2f0f703e688b9e7e178015185e46
 scripts/test-safe-force-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	09804c6ab5a9bf5154763b7c14e422d56ec58f4fdbaab039ef805a0b1e0566d2
@@ -1261,6 +1261,11 @@ scripts/test-sentry-mapkit-nan-weather.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	
 scripts/test-sentry-mapkit-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	aa8d1e20761b0fd73344ef7fc4437127a513638d65bda5e322910b069a2af7f5
 scripts/test-sentry-meta-iab.mjs	0	CALL	blocks-ci-and-deploy	1	-	34	0	0	6af19ced679b2e8dac94915fde48d9f55014fe16bf221fe83ab3e45dd0a8dee7
 scripts/test-sentry-webkit-bridge.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	c969671334fd3b4505d3605ad43960be12a794d5077909c9f55ab23f4acf68e6
+scripts/test-seo-20261207-home-meta.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	04906a0f6dda0e1f2184d22271b7d0a05c103000845077174151f5648d189311
+scripts/test-seo-20261207-isr-perf.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	d2faec2af4746a28cb2de585ff266dafec2115daa181a5f066eb928d454967b5
+scripts/test-seo-20261207-photos-robots.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38	0	0	6cbd040e9872205e228674d2fa4e2751f0849693ab4df43e8b9e43a668af1c95
+scripts/test-seo-20261207-places-quality.mjs	0	RENDER	blocks-ci-and-deploy	1	-	95	0	0	b6930d61101eb3b535656b844809456adfe1121ae97a559c39a63ad5788c0756
+scripts/test-seo-20261207-sitemap-canon.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b19e64084bf49dd81523bf304513cf8367e1cb6f2a87cfb480ad4cc129f76fca
 scripts/test-seo-audit-entity.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	6ceccb6c3337090fb4fdc6ccf88add871950ae8419c7c61b74393f2032158759
 scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	1ac0bfd0798adfb544769391546e148630c0f02ed57103eaeafb04a0af250d68
 scripts/test-seo-money-headlines.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	609ba56d7b53c24cbffd638dc5c85bb9dbb0b99fbd3cd8141a3171294464f033

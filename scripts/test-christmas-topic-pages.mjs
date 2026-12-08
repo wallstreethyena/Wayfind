@@ -20,6 +20,7 @@ import { christmasTopicData } from "../lib/christmasTopicData.js";
 import { siteTodayStr } from "../lib/siteTime.js";
 import { GUIDES } from "../lib/guides.js";
 import { currentGuides } from "../lib/guideLifecycle.js";
+import { isSeoRedirectedPath } from "../lib/seoRedirects.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -209,9 +210,9 @@ ok(christmasTopicPath("parades") === "/christmas-in-florida/parades", "topic pat
       ok(html.includes('href="/christmas-in-florida"') && html.includes("application/ld+json"), `${slug}: links the hub and carries schema`);
       ok(CHRISTMAS_TOPIC_PAGES[slug].map ? (html.includes('class="xt-map"') && /data-topic-stats/.test(html)) : !html.includes('class="xt-map"'), `${slug}: map only where the topic asks for one`);
       const guideSlug = CHRISTMAS_TOPIC_GUIDES[slug];
-      const guideLive = !!(guideSlug && currentGuides(GUIDES)[guideSlug]);
+      const guideLive = !!(guideSlug && currentGuides(GUIDES)[guideSlug] && !isSeoRedirectedPath("/guides/" + guideSlug));
       ok(guideLive && expected ? html.includes('href="/guides/' + guideSlug + '"') && html.includes("data-topic-guide") : !html.includes("data-topic-guide"),
-        `${slug}: links its editorial guide only while that guide is current`);
+        `${slug}: links its editorial guide only while that guide is current and not redirected`);
       ok(!expected || (html.includes("data-topic-updated") && html.includes("Updated " + christmasTopicLongDate(pageToday)) && html.includes('"dateModified":"' + pageToday + '"')),
         `${slug}: shows the day it was updated and says so in its schema`);
       ok(!html.includes("Not stated on this page"), `${slug}: every fact row is filled, none reads "Not stated on this page"`);

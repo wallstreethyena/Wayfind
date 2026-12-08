@@ -32,8 +32,8 @@ const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events
 
 const PATH = "/cosmic-baseball-florida";
 const COSMIC_SERIES_PREFIX_ANCHOR = "cosmic-baseball-";
-const TITLE = "Cosmic Baseball Florida 2027: Jacksonville, Miami and Tampa Bay Tickets Guide";
-const DESC = "Every Florida Cosmic Baseball night in 2027, how the ticket lottery really works (selection is not a ticket), which date fits you, parking, bag rules, food and hotels near each ballpark.";
+const TITLE = "Cosmic Baseball Florida 2027: Dates & Tickets";
+const DESC = "All 2027 Florida Cosmic Baseball dates in Jacksonville, Miami and Tampa Bay, how the ticket lottery works, parking, bag rules, food and nearby hotels.";
 
 export const metadata = {
   title: TITLE + " | Wayfind",

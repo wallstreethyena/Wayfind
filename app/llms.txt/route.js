@@ -14,20 +14,27 @@ import { SITE_URL } from "../../lib/site";
 import { GUIDES } from "../../lib/guides";
 import { currentGuides } from "../../lib/guideLifecycle";
 import { COMPARE_PAGES, comparePath, COMPARE_HUB_PATH } from "../../lib/comparePages.js";
+import { FLORIDA_WEEKEND_PATH } from "../../lib/floridaWeekend.js";
+import { WEEKEND_HUB_PATH } from "../../lib/weekendItineraries.js";
+import { CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../../lib/christmasTopicPages.js";
+import { isSeoRedirectedPath } from "../../lib/seoRedirects.js";
 
 export const revalidate = 3600;
 
 export function GET() {
-  // currentGuides() is the SAME published filter app/sitemap.js uses, so this
-  // list can never advertise a guide the sitemap withholds — GUIDES holds
-  // more entries than are published, and a withheld one must not be listed
-  // here. No count is hardcoded, so this cannot drift out of date.
+  // currentGuides() is the SAME published filter app/sitemap.js uses, minus
+  // permanently consolidated guide redirects (lib/seoRedirects.js), so this
+  // list stays 100% synced with sitemap.xml and never advertises a redirected
+  // or withheld guide. No count is hardcoded, so this cannot drift out of date.
   const published = currentGuides(GUIDES) || {};
   const guides = Object.keys(published)
-    .filter((slug) => published[slug] && published[slug].title)
+    .filter((slug) => published[slug] && published[slug].title && !isSeoRedirectedPath(`/guides/${slug}`))
     .map((slug) => `- [${published[slug].title}](${SITE_URL}/guides/${slug})`);
 
   const comparisons = COMPARE_PAGES.map((p) => `- [${p.h1}](${SITE_URL}${comparePath(p.slug)})`);
+  const christmasHubs = CHRISTMAS_TOPIC_SLUGS
+    .filter((slug) => CHRISTMAS_TOPIC_PAGES[slug] && CHRISTMAS_TOPIC_PAGES[slug].kind !== "region")
+    .map((slug) => `- [${CHRISTMAS_TOPIC_PAGES[slug].h1}](${SITE_URL}${christmasTopicPath(slug)})`);
 
   const body = `# Wayfind
 
@@ -60,6 +67,16 @@ export function GET() {
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
 earn commission are disclosed on the page that carries them.
+
+## Florida hubs & planners
+
+- [This Weekend in Florida](${SITE_URL}${FLORIDA_WEEKEND_PATH}): statewide weekend events and local picks, updated daily.
+- [Florida Weekend Itineraries](${SITE_URL}${WEEKEND_HUB_PATH}): year-free Friday to Sunday trip plans built around major Florida events.
+- [Plan My Day in Florida](${SITE_URL}/plan-my-day): build a grounded day plan from Wayfind's Florida places and dated events.
+- [Florida Events Calendar](${SITE_URL}/florida-events): dated Florida events verified against organizer listings.
+- [Christmas in Florida](${SITE_URL}/christmas-in-florida): statewide directory of Florida holiday events, parades, lights, and shows.
+${christmasHubs.join("\n")}
+- [New Year's Eve in Florida](${SITE_URL}/new-years-in-florida): statewide directory of Florida New Year's Eve fireworks, events, and countdowns.
 
 ## Data reports
 

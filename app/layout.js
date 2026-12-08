@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { TRANSLATE_DOM_GUARD_SCRIPT } from "../lib/translateDomGuard.js";
 import SiteFeedback from "./components/SiteFeedbackEntry";
 import DocumentPosition from "./components/DocumentPosition";
-import "maplibre-gl/dist/maplibre-gl.css";
 import "./links.css";
 import "./placeCardPhoto.css";
 import "./siteFooter.css";
@@ -52,7 +51,6 @@ const PHOTO_VAULT_ORIGIN = (() => {
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  alternates: { canonical: "/" },
   // GSC (owner-approved #4): paste the Search Console token into the
   // GOOGLE_SITE_VERIFICATION env var on Vercel — no code change needed.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
@@ -427,6 +425,10 @@ export default function RootLayout({ children }) {
               <div>
                 <h2>Quick plans</h2>
                 <a href="/?go=events">Find something to do tonight</a>
+                <a href="/florida/this-weekend">This weekend in Florida</a>
+                <a href="/florida/weekend">Florida weekend itineraries</a>
+                <a href="/plan-my-day">Plan a day in Florida</a>
+                <a href="/compare">Compare Florida parks &amp; beaches</a>
                 <a href="/guides/things-to-do-orlando-not-theme-parks">Plan a family day out</a>
                 <a href="/?go=map">See the best places on a map</a>
               </div>
@@ -438,6 +440,9 @@ export default function RootLayout({ children }) {
                 <a href="/restaurants">Restaurants</a>
                 <a href="/beaches">Beaches</a>
                 <a href="/nightlife">Nightlife</a>
+                <a href="/places">Florida places directory</a>
+                <a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026</a>
+                <a href="/reports/florida-holiday-events-2026">Florida Holiday Events Report 2026</a>
                 <a href="/map">Map view</a>
                 <a href="/creators">Local creators</a>
                 <a href="/trending">Trending places</a>

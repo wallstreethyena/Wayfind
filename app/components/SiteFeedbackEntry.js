@@ -9,5 +9,5 @@ const SiteFeedback = dynamic(() => import("./SiteFeedback"), { ssr: false });
 
 export default function SiteFeedbackEntry() {
   const pathname = usePathname();
-  return pathname && pathname !== "/" ? <SiteFeedback /> : null;
+  return pathname && pathname !== "/" && pathname !== "/start" ? <SiteFeedback /> : null;
 }

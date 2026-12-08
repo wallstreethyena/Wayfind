@@ -45,7 +45,11 @@ import styles from "./homeHeading.module.css";
 // Homepage-only search title and description (lib/homeSeo.js). The share
 // cards (openGraph, twitter) and the default title for other routes stay on
 // the brand line in app/layout.js.
-export const metadata = { title: { absolute: HOME_TITLE }, description: HOME_DESCRIPTION };
+export const metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
 
 export const revalidate = 3600;
 // 2026-11-27 (Command Center "Slow responses from production", homepage

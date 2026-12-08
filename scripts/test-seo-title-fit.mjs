@@ -65,19 +65,19 @@ ok(/title: searchTitleFor\(year\),/.test(nyePage), "the New Year's hub <title> u
 const nyeRegionPage = read("app/new-years-in-florida/[region]/page.js");
 ok(/title: searchTitle,/.test(nyeRegionPage) && /fitSeoTitle\(\[title, region\.shortTitle/.test(nyeRegionPage), "New Year's area pages fit the heading or its short twin (static)");
 for (const r of NYE_REGIONS) {
-  const t = fitSeoTitle([r.title, r.shortTitle]);
-  ok(t.length <= 70 && /\| Wayfind$/.test(t) && t.startsWith("New Year's Eve ") && t.includes("2026"), `New Year's ${r.id}: ${t}`);
-  ok(!r.shortTitle || r.shortTitle.length <= SEO_TITLE_BUDGET, `New Year's ${r.id} short title fits`);
+  const t = fitSeoTitle([r.title, r.shortTitle], { budget: 50 });
+  ok(t.length <= 60 && /\| Wayfind$/.test(t) && t.startsWith("New Year's Eve ") && t.includes("2026"), `New Year's ${r.id}: ${t}`);
+  ok(!r.shortTitle || r.shortTitle.length <= 50, `New Year's ${r.id} short title fits`);
 }
-eq(fitSeoTitle([NYE_REGIONS.find((r) => r.id === "panhandle").title, NYE_REGIONS.find((r) => r.id === "panhandle").shortTitle]), "New Year's Eve in the Florida Panhandle 2026 | Wayfind", "the Panhandle title was 97 characters");
-for (const r of SPRING_BREAK_REGIONS) ok(r.searchTitle.length <= 70 && r.searchTitle.startsWith(`Spring Break in ${r.label} 2027`), `spring break ${r.id}: ${r.searchTitle}`);
-eq(springBreakSearchTitle("Florida"), "Spring Break in Florida 2027: Events and Things to Do | Wayfind", "spring break hub title");
+eq(fitSeoTitle([NYE_REGIONS.find((r) => r.id === "panhandle").title, NYE_REGIONS.find((r) => r.id === "panhandle").shortTitle], { budget: 50 }), "New Year's Eve in the Florida Panhandle 2026 | Wayfind", "the Panhandle title was 97 characters");
+for (const r of SPRING_BREAK_REGIONS) ok(r.searchTitle.length <= 60 && r.searchTitle.startsWith(`Spring Break in ${r.label} 2027`), `spring break ${r.id}: ${r.searchTitle}`);
+eq(springBreakSearchTitle("Florida"), "Spring Break in Florida 2027: Things to Do | Wayfind", "spring break hub title");
 ok(/title: springBreakSearchTitle\("Florida"\),/.test(read("app/spring-break-in-florida/page.js")) && /title: region\.searchTitle,/.test(read("app/spring-break-in-florida/[region]/page.js")), "spring break pages use the fitted title (static)");
 for (const r of VALENTINES_REGIONS) {
-  ok(r.searchTitle.length <= 70 && r.searchTitle.startsWith(`Valentine's Day in ${r.label} 2027`), `Valentine's ${r.id}: ${r.searchTitle}`);
-  ok(r.description.length <= 160 && r.description.includes("Feb 12 to 15") && r.description.includes(r.place), `Valentine's ${r.id} description fits 160 with the same facts (${r.description.length})`);
+  ok(r.searchTitle.length <= 60 && r.searchTitle.startsWith(`Valentine's Day in ${r.label} 2027`), `Valentine's ${r.id}: ${r.searchTitle}`);
+  ok(r.description.length <= 155 && r.description.includes("Feb 12 to 15") && r.description.includes(r.place), `Valentine's ${r.id} description fits 155 with the same facts (${r.description.length})`);
 }
-eq(valentinesSearchTitle("Florida"), "Valentine's Day in Florida 2027: Romantic Things to Do | Wayfind", "Valentine's hub title");
+eq(valentinesSearchTitle("Florida"), "Valentine's Day in Florida 2027: Romantic Ideas | Wayfind", "Valentine's hub title");
 ok(/title: valentinesSearchTitle\("Florida"\),/.test(read("app/valentines-day-in-florida/page.js")) && /title: region\.searchTitle,/.test(read("app/valentines-day-in-florida/[region]/page.js")), "Valentine's pages use the fitted title (static)");
 
 // 4. Meta descriptions the crawl flagged: 120 to 160 characters, no dashes.

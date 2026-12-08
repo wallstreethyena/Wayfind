@@ -48,7 +48,7 @@ const {
 } = await import("../lib/guidePlaceIndex.js");
 const { isIndexable, cityOf } = await import("../lib/placeData.js");
 const { listIndexedIds } = await import("../lib/placeIndex.js");
-const { placeDurableEligibility, hasStatableIdentity, hasSubstantiveWayfindText } = await import("../lib/placeEligibility.js");
+const { placeDurableEligibility, hasStatableIdentity, hasSubstantiveWayfindText, isNationalChainPlace, guideExemptsChain, EDITORIAL_WHY_MIN_LEN, EDITORIAL_COPY_MIN_LEN } = await import("../lib/placeEligibility.js");
 const { isNotPublicPlace } = await import("../lib/notPublicPlaces.js");
 
 let pass = 0;
@@ -59,13 +59,15 @@ const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 // eligibleAtlasIds()/eligibleGuidePlaceIds() build, so this guard's
 // "expected set" is derived independently of listIndexedIds() itself and can
 // actually catch a regression in it, not just echo it.
-const atlasIdentity = (id) => {
+const atlasIdentity = (id, { withGuide = false } = {}) => {
   const atlas = atlasPlaceFor(id);
-  return { atlas, name: atlas && atlas.name, lat: null, lng: null, address: atlas && atlas.address };
+  const guide = withGuide ? guidePlaceFor(id) : null;
+  return { id, atlas, guide, name: atlas && atlas.name, lat: (guide && guide.lat) ?? null, lng: (guide && guide.lng) ?? null, address: (atlas && atlas.address) || (guide && guide.address) || null };
 };
-const guideIdentity = (id) => {
+const guideIdentity = (id, { withAtlas = false } = {}) => {
   const guide = guidePlaceFor(id);
-  return { guide, name: guide && guide.name, lat: guide && guide.lat, lng: guide && guide.lng, address: guide && guide.address };
+  const atlas = withAtlas ? atlasPlaceFor(id) : null;
+  return { id, atlas, guide, name: (atlas && atlas.name) || (guide && guide.name), lat: guide && guide.lat, lng: guide && guide.lng, address: (atlas && atlas.address) || (guide && guide.address) || null };
 };
 
 // ── 1. Every publish-ready Atlas card renders through the REAL merge with
@@ -73,7 +75,7 @@ const guideIdentity = (id) => {
 // address (or explicitly suppressed in lib/notPublicPlaces.js). ───────────
 const atlasIds = listPublishReadyAtlasIds();
 ok(atlasIds.length > 0, "POSITIVE CONTROL: the Atlas publish-ready allowlist is non-empty — an empty list would make every assertion below vacuous");
-let atlasEligible = 0, atlasHeldBackByAddress = 0;
+let atlasEligible = 0, atlasHeldBack = 0, atlasExcludedChains = 0;
 for (const id of atlasIds) {
   const { atlas, address } = atlasIdentity(id);
   ok(!!atlas, `${id} is in listPublishReadyAtlasIds() but atlasPlaceFor() returned nothing`);
@@ -83,13 +85,15 @@ for (const id of atlasIds) {
   if (isIndexable(merged)) {
     atlasEligible++;
   } else {
-    atlasHeldBackByAddress++;
-    ok(!address || isNotPublicPlace(id), `${id}: not durably eligible for a reason OTHER than a missing address or notPublicPlaces (address=${JSON.stringify(address)}, description=${JSON.stringify(merged.description)}) — every publish-ready card carries sourced copy (test-atlas-place-pages.mjs), so a missing address or explicit suppression is the only legitimate reason left`);
+    atlasHeldBack++;
+    if (isNationalChainPlace(atlas.name)) atlasExcludedChains++;
+    ok(!address || isNotPublicPlace(id) || isNationalChainPlace(atlas.name), `${id}: not durably eligible for a reason OTHER than missing address, notPublicPlaces, or national-chain exclusion (name=${JSON.stringify(atlas.name)}, address=${JSON.stringify(address)})`);
   }
 }
-ok(atlasEligible + atlasHeldBackByAddress === atlasIds.length, "sanity: every publish-ready Atlas id was classified one way or the other");
-ok(atlasEligible > atlasIds.length / 2, `a MAJORITY of publish-ready Atlas cards must be durably eligible (got ${atlasEligible}/${atlasIds.length}) — if this drops near zero, the identity or content gate itself broke, not a data gap`);
-console.log(`check-place-sitemap-parity: ${atlasEligible}/${atlasIds.length} publish-ready Atlas ids eligible via mergePlacePage(details:null); ${atlasHeldBackByAddress} held back only by a missing address/suppression (real Atlas-590 data gap, not a code defect)`);
+ok(atlasEligible + atlasHeldBack === atlasIds.length, "sanity: every publish-ready Atlas id was classified one way or the other");
+ok(atlasExcludedChains >= 100, `national chain exclusion must prune the bloated Atlas chain cards (excluded ${atlasExcludedChains})`);
+ok(atlasEligible > atlasIds.length / 2, `a MAJORITY of publish-ready Atlas cards must remain durably eligible (got ${atlasEligible}/${atlasIds.length})`);
+console.log(`check-place-sitemap-parity: ${atlasEligible}/${atlasIds.length} publish-ready Atlas ids eligible via mergePlacePage(details:null); ${atlasExcludedChains} national chains pruned, ${atlasHeldBack - atlasExcludedChains} held back by missing address/suppression`);
 
 // ── 2. Every GUIDES pick whose OWN blurb clears the substantive-detail bar
 // renders through the real merge (guide-only, no skel/atlas/details), and is
@@ -109,7 +113,7 @@ for (const id of substantiveGuideIds) {
     guideEligible++;
   } else {
     guideHeldBackByCoords++;
-    ok(((lat == null || lng == null) && !guide.address) || isNotPublicPlace(id), `${id}: not durably eligible for a reason OTHER than missing coordinates, a missing street, or notPublicPlaces (lat=${lat}, lng=${lng}, address=${JSON.stringify(guide.address)}) — its blurb already cleared the substantive-detail bar`);
+    ok(((lat == null || lng == null) && !guide.address) || isNotPublicPlace(id) || (isNationalChainPlace(guide.name) && !guideExemptsChain(guide)), `${id}: not durably eligible for a reason OTHER than missing coordinates/street, notPublicPlaces, or promo-freebie national chain exclusion (name=${JSON.stringify(guide.name)}, lat=${lat}, lng=${lng}, address=${JSON.stringify(guide.address)})`);
   }
 }
 ok(guideEligible + guideHeldBackByCoords === substantiveGuideIds.length, "sanity: every substantive GUIDES id was classified one way or the other");
@@ -143,22 +147,32 @@ const addressedSkel = { place_id: "test-addressed-skeleton", name: "Addressed Di
 const addressedMerged = mergePlacePage("test-addressed-skeleton", { skel: addressedSkel, details: { address: "1 Real St, Sarasota, FL 34236" }, atlas: null, guide: null, editorial: null });
 ok(!isIndexable(addressedMerged), "a real address plus a rating, with no substantive Wayfind text, still stays NOINDEX");
 
-// A verified editorial row below EDITORIAL_WHY_MIN_LEN must not qualify either.
+// A verified editorial row below EDITORIAL_WHY_MIN_LEN or below EDITORIAL_COPY_MIN_LEN must not qualify.
 const shortEditorial = { place_id: "test-short-editorial", name: "Short Editorial Spot", why_here: "Nice place." };
 const shortEdMerged = mergePlacePage("test-short-editorial", { skel: bareSkel, details: null, atlas: null, guide: null, editorial: shortEditorial });
-ok(!isIndexable(shortEdMerged), "a sub-80-char verified editorial why_here must NOT satisfy durableEligible");
+ok(!isIndexable(shortEdMerged), "a stub verified editorial why_here must NOT satisfy durableEligible");
+const thinOneSentenceEditorial = { place_id: "test-thin-editorial", name: "Thin Editorial Spot", why_here: "A casual diner serving standard breakfast plates and coffee right off the highway with easy lot parking." };
+ok(thinOneSentenceEditorial.why_here.length >= 80 && thinOneSentenceEditorial.why_here.length < EDITORIAL_WHY_MIN_LEN, "PRECONDITION: thin 1-sentence editorial clears old 80-char bar but sits below raised EDITORIAL_WHY_MIN_LEN");
+const thinEdMerged = mergePlacePage("test-thin-editorial", { skel: bareSkel, details: null, atlas: null, guide: null, editorial: thinOneSentenceEditorial });
+ok(!isIndexable(thinEdMerged), "a 1-sentence generic editorial summary stays NOINDEX under the raised copy floor");
 
-// A verified editorial row AT/ABOVE the bar, with identity, DOES qualify —
+// A verified editorial row AT/ABOVE the raised bar, with identity, DOES qualify —
 // positive control proving the editorial rung actually works end to end.
-const LONG_WHY = "This is a real, researched reason to visit this exact spot, written by Wayfind's own editorial team rather than pulled from anywhere else.";
-ok(LONG_WHY.length >= 80, "fixture why_here must clear the real bar");
-const longEditorial = { place_id: "test-long-editorial", name: "Editorial Spot", why_here: LONG_WHY };
+const LONG_WHY = "This waterfront Sarasota spot earns repeat visits for its cedar-shaded patio on the bay, dockside Gulf grouper sandwiches, and unhurried sunset views without resort crowds or valet markups.";
+const LONG_TIP = "Arrive before 5:30 PM on weekends to grab a bayfront picnic table; free gravel lot fills fast.";
+ok(LONG_WHY.length >= EDITORIAL_WHY_MIN_LEN && (LONG_WHY + " " + LONG_TIP).length >= EDITORIAL_COPY_MIN_LEN, "fixture why_here + local_tip must clear the raised editorial bar");
+const longEditorial = { place_id: "test-long-editorial", name: "Editorial Spot", why_here: LONG_WHY, local_tip: LONG_TIP };
 const longEdMerged = mergePlacePage("test-long-editorial", { skel: bareSkel, details: null, atlas: null, guide: null, editorial: longEditorial });
-ok(!!longEdMerged && isIndexable(longEdMerged), "a verified editorial row with a real why_here (>=80 chars) plus identity DOES satisfy durableEligible");
+ok(!!longEdMerged && isIndexable(longEdMerged), "a verified editorial row with substantive why_here + local_tip plus identity DOES satisfy durableEligible");
 ok(longEdMerged.description === LONG_WHY, "the editorial why_here becomes the merged page's description (top of the priority order)");
 const tipMerged = mergePlacePage("test-tip-editorial", { skel: bareSkel, details: null, atlas: null, guide: null, editorial: { ...longEditorial, local_tip: "Park on the north lot; the south lot fills by 10.", best_time: "Weekday mornings" } });
 ok(tipMerged.localTip === "Park on the north lot; the south lot fills by 10." && tipMerged.bestTime === "Weekday mornings", "verified editorial local_tip/best_time reach the page model");
-ok(longEdMerged.localTip === null && longEdMerged.bestTime === null, "no editorial tip/best time -> nothing rendered (never a placeholder)");
+const standaloneRichEditorial = { place_id: "test-standalone-editorial", why_here: LONG_WHY + " Local anglers dock along the seawall in the late afternoon while pelicans work the pilings." };
+const noTipMerged = mergePlacePage("test-standalone-editorial", { skel: bareSkel, details: null, atlas: null, guide: null, editorial: standaloneRichEditorial });
+ok(!!noTipMerged && isIndexable(noTipMerged) && noTipMerged.localTip === null && noTipMerged.bestTime === null, "standalone rich editorial (>=220 chars) indexes with no invented tip/best time");
+const chainSkel = { place_id: "test-chain-dennys", name: "Denny's", lat: 27.4, lng: -82.5, category: "Food", signals: { rating: 4.1, reviews: 900 } };
+const chainMerged = mergePlacePage("test-chain-dennys", { skel: chainSkel, details: null, atlas: null, guide: null, editorial: longEditorial });
+ok(!isIndexable(chainMerged), "a national chain (Denny's) stays NOINDEX even with verified editorial copy when not featured in a written Wayfind guide");
 
 // ── 4. cityOf never surfaces a street or a ZIP — the exact two cases named
 // in the SEO-recovery work order. ───────────────────────────────────────────
@@ -181,10 +195,10 @@ ok(Array.isArray(indexedIds) && indexedIds.length > 0, "listIndexedIds() returne
 const sorted = [...indexedIds].sort();
 ok(JSON.stringify(indexedIds) === JSON.stringify(sorted), "listIndexedIds() must return a STABLE SORTED list, not database row order");
 
-const expectedAtlas = atlasIds.filter((id) => !isNotPublicPlace(id) && placeDurableEligibility({ ...atlasIdentity(id) }));
-const expectedGuide = substantiveGuideIds.filter((id) => !isNotPublicPlace(id) && placeDurableEligibility({ ...guideIdentity(id) }));
-ok(expectedAtlas.length === atlasEligible, "sanity: the independently-recomputed eligible-Atlas count matches step 1's count");
-ok(expectedGuide.length === guideEligible, "sanity: the independently-recomputed eligible-GUIDES count matches step 2's count");
+const expectedAtlas = atlasIds.filter((id) => !isNotPublicPlace(id) && placeDurableEligibility({ ...atlasIdentity(id, { withGuide: true }) }));
+const expectedGuide = substantiveGuideIds.filter((id) => !isNotPublicPlace(id) && placeDurableEligibility({ ...guideIdentity(id, { withAtlas: true }) }));
+ok(expectedAtlas.length >= atlasEligible, "sanity: eligible-Atlas count with guide exemptions is at least the Atlas-only eligible count");
+ok(expectedGuide.length >= guideEligible, "sanity: eligible-GUIDES count with Atlas addresses is at least the guide-only eligible count");
 const expected = new Set([...expectedAtlas, ...expectedGuide]);
 let missing = 0, unexpected = 0;
 for (const id of expected) { if (!indexedIds.includes(id)) missing++; }
@@ -246,8 +260,18 @@ for (const id of indexedIds) {
   globalThis.fetch = async (url) => {
     const u = String(url);
     seen.push(u);
-    const body = u.includes("/wf_place_ids") ? [{ place_id: "ed-1", name: "Editorial One", lat: 27.3, lng: -82.5, category: "food" }, { place_id: "ed-2", name: "Half Coords", lat: 27.3, lng: null }]
-      : [{ place_id: "ed-1", why_here: LONG_WHY }, { place_id: "ed-2", why_here: LONG_WHY }];
+    const body = u.includes("/wf_place_ids")
+      ? [
+          { place_id: "ed-1", name: "Editorial One", lat: 27.3, lng: -82.5, category: "food" },
+          { place_id: "ed-2", name: "Half Coords", lat: 27.3, lng: null },
+          { place_id: "ed-chain", name: "Tractor Supply Co.", lat: 27.3, lng: -82.5, category: "shopping" },
+        ]
+      : [
+          { place_id: "ed-1", why_here: LONG_WHY, local_tip: LONG_TIP },
+          { place_id: "ed-2", why_here: LONG_WHY, local_tip: LONG_TIP },
+          { place_id: "ed-chain", why_here: LONG_WHY, local_tip: LONG_TIP },
+          { place_id: "ed-thin", why_here: thinOneSentenceEditorial.why_here },
+        ];
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   };
   try {
@@ -258,8 +282,10 @@ for (const id of indexedIds) {
     ok(selects.every((x) => x === EDITORIAL_SERVABLE_SELECT), `the render and sitemap editorial reads must select the same columns (got ${JSON.stringify(selects)})`);
     ok(EDITORIAL_SERVABLE_SELECT.split(",").every((c) => ["place_id", "why_here", "local_tip", "best_time"].includes(c)), `EDITORIAL_SERVABLE_SELECT may only name columns the view is known to carry (got ${EDITORIAL_SERVABLE_SELECT})`);
     ok(!!row && row.why_here === LONG_WHY, "getVerifiedEditorial returns the row the view answered with");
-    ok(ids.includes("ed-1"), "an editorial id with a name and both coordinates enters the sitemap set");
+    ok(ids.includes("ed-1"), "an editorial id with a name, both coordinates, and rich copy enters the sitemap set");
     ok(!ids.includes("ed-2"), "an editorial id with only one coordinate stays out: the page would not index it");
+    ok(!ids.includes("ed-chain"), "a national chain editorial id stays out of the sitemap set");
+    ok(!ids.includes("ed-thin"), "a thin 1-sentence editorial id stays out of the sitemap set");
   } finally {
     globalThis.fetch = realFetch;
     delete process.env.SUPABASE_URL;
@@ -277,8 +303,12 @@ ok(placeDurableEligibility({ name: null, lat: 1, lng: 2, address: "1 St", atlas:
   "substantive text alone (no name) is never eligible — a name is part of identity");
 ok(placeDurableEligibility({ name: "X", lat: null, lng: null, address: null, atlas: { description: "Real sourced copy." }, guide: null, editorial: null }) === false,
   "substantive text with NEITHER lat/lng NOR address is never eligible — identity needs a location, not just a name");
-ok(placeDurableEligibility({ name: "X", lat: 1, lng: 2, address: null, atlas: { description: "Real, sourced, substantive copy about this exact place." }, guide: null, editorial: null }) === true,
-  "identity + one substantive source (Atlas) is eligible");
+ok(placeDurableEligibility({ name: "X", lat: 1, lng: 2, address: null, atlas: { description: "Real, sourced, substantive copy about this exact place." }, guide: null, editorial: null }) === false,
+  "a short 55-char Atlas description stub is rejected under the raised copy floor");
+ok(placeDurableEligibility({ name: "X", lat: 1, lng: 2, address: null, atlas: { description: LONG_WHY }, guide: null, editorial: null }) === true,
+  "identity + one substantive source (Atlas >=160 chars) is eligible");
+ok(placeDurableEligibility({ name: "Tractor Supply Co.", lat: 1, lng: 2, address: "1 Main St, Bradenton, FL", atlas: { description: LONG_WHY }, guide: null, editorial: null }) === false,
+  "national chain with Atlas copy but no guide feature stays ineligible");
 
 if (fail.length) {
   console.error("check-place-sitemap-parity: FAIL");

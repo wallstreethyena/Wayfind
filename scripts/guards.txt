@@ -2995,3 +2995,13 @@ node scripts/test-weekend-itineraries.mjs
 node scripts/test-event-page-standards.mjs
 # Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
 node scripts/test-no-card-commission-line.mjs
+# SEO audit 2026-12-07: layout CSS/canonical hygiene, homepage/start SEO links & /start redirect, metadata length budgets, and /events/:city permanent edge redirect.
+node scripts/test-seo-20261207-home-meta.mjs
+# SEO audit 2026-12-07 (P0-2): city landing pages render ranked shortlist synchronously inside <main> (no Suspense fallback).
+node scripts/test-seo-20261207-isr-perf.mjs
+# 2026-12-07 SEO quality recovery: national-chain pruning, clean /places/{slug} URLs + 1-hop redirects, specific Schema.org subtypes + image, city-grouped /places directory, 6-point local usefulness provenance, and event freshness/parity rules.
+node scripts/test-seo-20261207-places-quality.mjs
+# SEO audit 2026-12-07 (P1-1/P1-2): 301 consolidation redirects, off-topic noindex/pruning, sitemap & llms.txt sync, URL ledger, zero caching changes.
+node scripts/test-seo-20261207-sitemap-canon.mjs
+# SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
+node scripts/test-seo-20261207-photos-robots.mjs

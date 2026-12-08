@@ -31,6 +31,9 @@ export const config = {
     // The homepage (owner 2026-12-07, lib/homeRouting.js): arriving visitors
     // get the selling homepage (/start) at the same URL; readers already in
     // the app keep the app. A rewrite only, never a block or a redirect.
+    // Direct external requests to /start are permanently redirected to "/"
+    // before middleware via next.config.js redirects() so the internal rewrite
+    // never loops.
     "/",
     // Free owned-library search: protect database reads from cross-site scraping.
     "/api/search",
@@ -342,6 +345,7 @@ export function middleware(req) {
     if (which !== "start") return NextResponse.next();
     const url = req.nextUrl.clone();
     url.pathname = HOME_START_PATH;
+    url.searchParams.set("_wf_home", "1");
     return NextResponse.rewrite(url);
   }
   // Operator diagnostics join the EXISTING rateLimitOnly population — the same
