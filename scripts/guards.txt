@@ -922,6 +922,9 @@ node scripts/test-birthday-universe.mjs
 node scripts/test-birthday-nearby.mjs
 node scripts/check-market-photo-honesty.mjs
 node scripts/test-location-context.mjs
+# One visitor location order for pages that used to render empty with no
+# ?lat/?lng and no saved center. Link, saved center, browser, IP, Tampa Bay.
+node scripts/test-visitor-location.mjs
 
 # WF-007 / WF-004 — map teardown + home/map inventory parity
 node scripts/test-map-teardown.mjs

@@ -43,7 +43,7 @@ eq(await fetchIpCenter({ fetchImpl: reply({ ok: true, lat: 27.86, lng: -82.33, n
   { lat: 27.86, lng: -82.33, loc: "Riverview, FL", source: "ip" }, "B1 a Florida IP point becomes the ranking origin with its city");
 eq(await fetchIpCenter({ fetchImpl: reply({ ok: true, lat: 27.86, lng: -82.33, name: "Riverview" }) }),
   { lat: 27.86, lng: -82.33, loc: "", source: "ip" }, "B2 a name without ', FL' is dropped (coordinates kept, no guessed city)");
-eq(await fetchIpCenter({ fetchImpl: reply({ ok: false, outsideFlorida: true }) }), null, "B3 outside Florida -> null (chooser shows)");
+eq(await fetchIpCenter({ fetchImpl: reply({ ok: false, outsideFlorida: true }) }), null, "B3 outside Florida -> null (the caller uses the labeled Tampa Bay default)");
 eq(await fetchIpCenter({ fetchImpl: reply({ ok: false, lat: 39.96, lng: -83.0, name: "Columbus, OH" }) }), null, "B3b a refused answer is refused even if it carries coordinates");
 eq(await fetchIpCenter({ fetchImpl: reply({ ok: true, lat: "nope", lng: 1 }) }), null, "B4 bad coordinates -> null");
 eq(await fetchIpCenter({ fetchImpl: reply({}, false) }), null, "B5 HTTP failure -> null");
