@@ -15,7 +15,7 @@ import { isSyntheticRequest } from "../../../../lib/productionWriteFirewall.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const FIELDS = ["email", "key", "path", "weekly", "region", "source", "website"];
+const FIELDS = ["email", "key", "path", "weekly", "region", "source", "website", "consent_version"];
 
 async function readBody(req) {
   const type = String(req.headers.get("content-type") || "").toLowerCase();
@@ -42,7 +42,7 @@ export async function POST(req) {
   if (String(data.website || "").trim()) return json ? Response.json({ ok: true }) : redirect(req, landing({ ok: "1" }));
   if (isSyntheticRequest(req)) return json ? Response.json({ ok: true, synthetic: true }) : redirect(req, landing({ ok: "1" }));
   const weekly = data.weekly === true || data.weekly === "1" || data.weekly === "on";
-  const res = await subscribeToEventAlerts({ email: data.email, eventKey: String(data.key || ""), path: String(data.path || ""), weekly, region: data.region, source: data.source || "event_page" });
+  const res = await subscribeToEventAlerts({ email: data.email, eventKey: String(data.key || ""), path: String(data.path || ""), weekly, region: data.region, source: data.source || "event_page", consentVersion: data.consent_version });
   if (!res.ok) {
     const known = ["bad_email", "bad_event", "cancelled", "too_many"];
     const reason = known.includes(res.reason) ? res.reason : "unavailable";

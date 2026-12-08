@@ -49,7 +49,7 @@ export default async function AlertsOn({ searchParams }) {
         <div style={S.bell}><Bell /></div>
         <h1 style={S.h1}>Alerts are on</h1>
         <p style={S.p}>
-          We&apos;ll email you only when something real changes: tickets go on sale, the dates move, or it sells out or is cancelled.
+          We&apos;ll email you only when there&apos;s a verified change to this event.
           {sp.w === "1" ? " Your free weekly picks start this Thursday too." : ""}
         </p>
         <p style={{ ...S.p, fontSize: 13.5, color: "#94A3B8" }}>A confirmation is on its way. Every email has a one click way to stop.</p>
