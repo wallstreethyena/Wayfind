@@ -79,6 +79,17 @@ export default function PostHogProvider({ children }) {
       }
     } catch (e) {}
     startAuth.current();
+    // Sitewide fallback RUM Core Web Vitals (LCP, INP, CLS, TTFB, FCP) tagged
+    // with device class (mobile vs desktop) and target thresholds. Child routes
+    // that already start vitals (app/home.js or <FieldVitals />) set
+    // window._wfVitals before this parent effect runs, so nothing reports twice.
+    if (!isGroupPlanPath(window.location.pathname) && !window._wfVitals) {
+      import("../../lib/fieldVitals.js")
+        .then(({ startFieldVitals }) => {
+          try { startFieldVitals(window, { release: process.env.NEXT_PUBLIC_WF_BUILD || null }); } catch (e) {}
+        })
+        .catch(() => {});
+    }
   }, []);
 
   useLayoutEffect(() => {
