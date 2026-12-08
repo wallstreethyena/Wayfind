@@ -42,6 +42,7 @@ import { runEvidenceDir, writeScenarioFailureEvidence } from "./lib/synthetic/ev
 import { isAttributedRedirectHost } from "../lib/commerceProviders.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
 import { SARASOTA } from "./lib/synthetic/fixtures.mjs";
+import { HOME_APP_COOKIE } from "../lib/homeRouting.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_BASE_URL = "https://www.gowayfind.com";
@@ -155,6 +156,13 @@ function buildCtx({ baseUrl, browser }) {
         permissions: ["geolocation"],
       });
       openedContexts.push(bctx);
+      // Since #3314 (2026-12-07) a fresh arrival at "/" is rewritten to the
+      // selling page (/start). Every homepage scenario here measures the full
+      // app (rails, place cards, posters), so the monitor holds the same
+      // choice cookie a reader gets from "Explore the full map". Without it
+      // the monitor saw /start and reported the app as broken while it was
+      // healthy, and could not see a real app failure at all.
+      await bctx.addCookies([{ name: HOME_APP_COOKIE, value: "1", url: baseUrl }]);
       const page = await bctx.newPage();
       lastPage = page;
       page.on("console", (msg) => {
