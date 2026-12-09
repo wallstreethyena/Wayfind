@@ -133,6 +133,19 @@ import os from "node:os";
 import path from "node:path";
 import { CREDENTIALED_GUARDS, credentialedEnv } from "./lib/guardEnv.mjs";
 import { parseShardSpec, selectShard, shardOutputLines, verifyShardReport } from "./lib/guardShards.mjs";
+import { previewGuardSkip } from "./lib/previewGuardSkip.mjs";
+
+// Vercel PREVIEW builds only (2026-12-09): GitHub already runs this suite for the pull
+// request and the production build runs it again, so a preview skips it and frees the
+// single Vercel build slot ~11 minutes sooner. Rules, and every case that never skips:
+// scripts/lib/previewGuardSkip.mjs (locked by scripts/test-preview-guard-skip.mjs).
+{
+  const decision = previewGuardSkip(process.env, process.argv);
+  if (decision.skip) {
+    console.log(`run-guards: SKIP — ${decision.reason}. Set WAYFIND_PREVIEW_FULL_GUARDS=1 to run it here.`);
+    process.exit(0);
+  }
+}
 
 const OVERRIDE = process.env.GUARD_MANIFEST || "";
 const MANIFEST = OVERRIDE ? path.resolve(OVERRIDE) : path.resolve("scripts/guards.txt");

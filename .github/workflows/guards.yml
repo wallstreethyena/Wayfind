@@ -18,9 +18,11 @@
 # test-guard-shards.mjs proves the shards cover scripts/guards.txt exactly once)
 # next to the rendered/audit and build jobs. The final job is still named
 # "guards" and fails unless every part succeeded, so branch protection is
-# unchanged and nothing is skipped. Vercel still runs the full unsharded suite:
-# its buildCommand is `npm run build`, whose prebuild is `node scripts/run-guards.mjs`
-# with GUARD_SHARD unset.
+# unchanged and nothing is skipped. Vercel PRODUCTION builds still run the full
+# unsharded suite: its buildCommand is `npm run build`, whose prebuild is
+# `node scripts/run-guards.mjs` with GUARD_SHARD unset. Vercel PREVIEW builds skip it
+# since 2026-12-09 (this workflow already ran it for the pull request); rules in
+# scripts/lib/previewGuardSkip.mjs, switch back with WAYFIND_PREVIEW_FULL_GUARDS=1.
 # SHARD MULTIPLICITY 2026-11-14. "Every shard succeeded" is not "every guard ran":
 # each shard now reports executed_<i>/digest_<i>/shards_<i> through GITHUB_OUTPUT
 # (scripts/run-guards.mjs; guards cannot write it), and the "guards" job re-derives

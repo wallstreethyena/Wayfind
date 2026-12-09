@@ -2640,6 +2640,8 @@ node scripts/test-repair-queue-starvation.mjs
 # 2026-10-27: parallel guard runner (worker pool, serial list, fail-closed exit codes). Fake-guard scenarios against the real runner, plus --red-prove mutants of the runner.
 node scripts/test-run-guards.mjs
 node scripts/test-run-guards.mjs --red-prove
+node scripts/test-preview-guard-skip.mjs
+node scripts/test-agent-merge.mjs
 
 # 2026-11-13: GUARD_SHARD=i/n deterministic sharding for parallel CI jobs. Real-manifest partition for n=1..8 must be disjoint, complete, kind-preserving; malformed specs rejected; shard reports cover the manifest exactly once.
 node scripts/test-guard-shards.mjs

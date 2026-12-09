@@ -1,0 +1,81 @@
+{
+  "about": "Who owns which part of the Wayfind repo. Read by scripts/agent-preflight.mjs; explained in docs/agents/OWNERSHIP.md. Owner = the agent (or kind of agent) whose open work there wins; anyone may still make a small, coordinated fix (docs/agents/PLAYBOOK.md). Change a row in the same pull request that changes the ownership, and say why. Every path pattern must match at least one tracked file (scripts/test-agent-merge.mjs).",
+  "updated": "2026-12-09",
+  "areas": [
+    {
+      "name": "Guides and blog",
+      "owner": "guides agent (the agent Gabe set to bring posts and guides up to standard; also owns the wayfind-blog repo)",
+      "paths": ["app/guides/**", "data/guides/**", "app/components/Guide*", "lib/guides*.js", "docs/GUIDE_BLOG_STANDARD.md"],
+      "note": "Owner directive 2026-11-27: other agents stay out. Read-only for everyone else unless that agent has no open work there and Gabe asked for the change."
+    },
+    {
+      "name": "Place photos",
+      "owner": "photo wave agent (Cursor, photos/ and photo-* branches)",
+      "paths": ["public/place-photos/**", "supabase/photo-batches/**"],
+      "note": "Bulk, data only. Never mix code changes into a photo wave pull request."
+    },
+    {
+      "name": "Event listings and event facts",
+      "owner": "event editorial agent (fix/ and editorial/ branches; commits as WAYFIND LLC with no Lane line yet)",
+      "paths": ["app/florida-events/**", "app/events/**", "lib/eventTicketDeals.js", "lib/christmasResearch*.js", "lib/christmasTwins.js", "data/christmas-2026-research.json"],
+      "note": "Many small fact fixes per day. Shared with the live bug sweep; preflight before touching."
+    },
+    {
+      "name": "Holiday ticket pages (Christmas, New Year's Eve and every future holiday page)",
+      "owner": "shared: live bug sweep thread leads; holiday page standard is the owner rule",
+      "paths": ["app/christmas-in-florida/**", "app/new-years-in-florida/**", "lib/christmas*.js", "lib/newYears*.js", "lib/holidayPageStandard.js"],
+      "note": "Layout is locked by the holiday page standard (CLAUDE.md). Change themes, not structure."
+    },
+    {
+      "name": "Group Vote and the share menu",
+      "owner": "Claude threads (share menu deck, Group Vote) and Cursor (group convergence, draft #3349)",
+      "paths": ["app/group-plans/**", "lib/groupPlan*.js", "app/components/shareIntentSheet.js"],
+      "note": "Two agents collided here on 2026-12-08 (share menu broke the production build). Always preflight; one open pull request on this area at a time."
+    },
+    {
+      "name": "Santa chat and the planner",
+      "owner": "Claude threads (Santa replies, pick deck)",
+      "paths": ["lib/santa*.js", "app/components/Santa*", "app/components/PlannerSantaOffer.js", "app/components/NewYearsAskSanta.js", "lib/groupPlanSanta.js"]
+    },
+    {
+      "name": "Booking a table",
+      "owner": "Claude threads (booking page finder, booking robot); Cursor for flagged experiments",
+      "paths": ["services/booking-agent/**", "lib/booking*.js", "lib/bookingAgent/**", "app/components/ReserveSheet.js"]
+    },
+    {
+      "name": "Bell Estates resident portal",
+      "owner": "Claude thread for Bell Estates",
+      "paths": ["app/bell-estates/**", "lib/bellEstates.js"],
+      "note": "Private, noindex, real residents' data. Privacy rules in its migration; never touch without reading them."
+    },
+    {
+      "name": "Search engine pages and site map",
+      "owner": "SEO routine (seo/ branches)",
+      "paths": ["app/sitemap.js"]
+    },
+    {
+      "name": "Owner tools",
+      "owner": "Claude threads (Command Center, AI team board)",
+      "paths": ["app/command-center/**", "lib/aiBoard/**"],
+      "note": "Owner-only screens. Nothing private from here may appear on a public page."
+    },
+    {
+      "name": "Merge, checks and build machinery",
+      "owner": "agent coordination (docs/agents); every agent may fix a red check, nobody may weaken one",
+      "paths": ["scripts/run-guards.mjs", "scripts/guards.txt", "scripts/guards-serial.txt", "scripts/lib/guard*.mjs", "scripts/lib/previewGuardSkip.mjs", "scripts/lib/agentMerge.mjs", "scripts/agent-merge.mjs", "scripts/agent-preflight.mjs", "scripts/vercel-ignore-build.sh", ".github/workflows/**", "vercel.json", "package.json"],
+      "note": "A change here affects every agent at once. Explain it in docs/agents/LESSONS.md."
+    },
+    {
+      "name": "Agent rules",
+      "owner": "agent coordination (weekly agent review)",
+      "paths": ["docs/agents/**", "CLAUDE.md", "AGENTS.md", "docs/claude-lessons.md"],
+      "note": "Any agent appends to docs/agents/LESSONS.md. Rule changes come from the weekly review or an owner instruction."
+    },
+    {
+      "name": "Database migrations and receipts",
+      "owner": "whoever owns the feature; receipts in one place",
+      "paths": ["supabase/migrations/**", "scripts/migration-apply-log.jsonl", "scripts/migration-pending-apply.json"],
+      "note": "Receipt files are edited by many pull requests on the same day: keep receipt pull requests tiny and merge them first."
+    }
+  ]
+}

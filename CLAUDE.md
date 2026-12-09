@@ -8,6 +8,12 @@ reproductions) is in **`docs/claude-lessons.md`** — read the matching section 
 changing, relaxing or arguing with a rule, and whenever a script comment cites "CLAUDE.md".
 Revenue-audit detail: `docs/POSTMORTEM_2026-08-25_REVENUE_PATH.md`.
 
+**Working alongside other agents (2026-12-09):** follow `docs/agents/PLAYBOOK.md`. Before
+editing, run `node scripts/agent-preflight.mjs <files>` (who owns the area, who else has an
+open pull request on the same files). Merge only with `node scripts/agent-merge.mjs <pr>`
+(it requires current main and `guards` green on that exact head; main has no branch
+protection). End every job with an entry in `docs/agents/LESSONS.md`.
+
 ---
 
 ## GABRIEL EXECUTION AUTONOMY (owner operating mode, 2026-11-12, extended 2026-11-13)

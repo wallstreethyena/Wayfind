@@ -1,0 +1,76 @@
+# Lessons log — every agent adds one entry at the end of a job
+
+Newest at the bottom. Append, never rewrite another agent's entry. The weekly review
+(`WEEKLY_REVIEW.md`) reads this, turns anything that happened twice into a rule or a check,
+and marks the entry `PROMOTED → <where>`. Longer incident stories stay in
+`docs/claude-lessons.md`; this log is the short intake.
+
+Public repo: no secrets, keys, personal details, money figures or partner terms here.
+
+Format (keep it to these lines):
+
+```
+### YYYY-MM-DD · <lane> · <pull request or task>
+- What happened: <one line>
+- Real cause: <one line, the root, not the symptom>
+- Rule or check that prevents it: <one line; "none needed" is fine>
+- Status: NEW | PROMOTED → <file or guard> | WATCH
+```
+
+A job with nothing to learn still gets one line: `### date · lane · PR — nothing new`.
+
+---
+
+### 2026-12-08 · claude.exe · #3375 share menu
+- What happened: #3375 merged with `guards` green, and the production build failed; #3377, #3379 and #3380 failed on top of it until #3378 repaired it.
+- Real cause: `guards` had run on a head that did not contain current main. main has no branch protection, so nothing required a re-test after main moved. A green check only proves the code it ran on.
+- Rule or check that prevents it: merge only through `scripts/agent-merge.mjs` (contains current main + `guards` green on that exact head). Locked by `scripts/test-agent-merge.mjs`, which replays this case.
+- Status: PROMOTED → PLAYBOOK.md §3, scripts/agent-merge.mjs
+
+### 2026-12-09 · claude.exe · agent coordination
+- What happened: production deploys sat QUEUED behind ten or more preview builds; live fixes waited an hour or more.
+- Real cause: Vercel builds one deployment at a time for the team, and each preview took about 25 minutes: about 6 to clone the repo and about 11 to rerun the whole guard suite that GitHub had already run for the same pull request.
+- Rule or check that prevents it: preview builds skip the guard suite (production and GitHub never do); `scripts/lib/previewGuardSkip.mjs`, locked by `scripts/test-preview-guard-skip.mjs`. The 6 minute clone is still open: the repo carries tens of thousands of photo files.
+- Status: PROMOTED → run-guards.mjs; WATCH clone time
+
+### 2026-12-08 · claude.exe · Group Vote
+- What happened: a Claude thread and a Cursor agent both changed Group Vote (#3349 conflicted in the Group Vote screen while the share menu was being rebuilt).
+- Real cause: nothing showed either agent that the other had open work on the same files.
+- Rule or check that prevents it: `scripts/agent-preflight.mjs` before starting; draft pull request as the claim; `docs/agents/areas.json` names the area and says one open pull request at a time.
+- Status: PROMOTED → PLAYBOOK.md §1
+
+### 2026-12-09 · claude.exe · agent coordination (history audit)
+- What happened: the last two weeks of main carry more than 20 spellings of the `Lane:` line, and the event editorial agent's commits carry none, so "who changed this" could not be answered from git.
+- Real cause: the lane list lived only in CLAUDE.md for Claude; other agents invented their own.
+- Rule or check that prevents it: one exact `Lane:` line per family in `OWNERSHIP.md`. A guard that rejects unknown Lane lines is the next step if this repeats.
+- Status: WATCH
+
+### 2026-12-08 · claude.exe · live bug sweep
+- What happened: helpers stopped mid-task waiting on CI or a queued preview instead of finishing or handing back.
+- Real cause: waiting was done by polling inside the turn; when the session ended the wait ended with it.
+- Rule or check that prevents it: subscribe to the pull request's activity and end the turn; `agent-merge.mjs` exits WAIT (2) or UPDATED (3) to make the moment explicit.
+- Status: PROMOTED → PLAYBOOK.md §3
+
+### 2026-12-08 · claude.exe · analytics checks
+- What happened: the PostHog connector started answering "invalid token", and several threads raised the same manual action again.
+- Real cause: no shared list of known tool outages, so each thread rediscovered it.
+- Rule or check that prevents it: PLAYBOOK.md §7 "Known tool problems" lists it with the fallback (Supabase `wf_` tables) and says not to raise it again.
+- Status: PROMOTED → PLAYBOOK.md §7
+
+### 2026-12-03 · claude.exe · several merges
+- What happened: cancelling stale Vercel builds and some merge calls were denied by the platform's own checks; a few threads retried or looked for another way.
+- Real cause: a platform denial was treated as an obstacle instead of a stop.
+- Rule or check that prevents it: a denial is reported once as MANUAL ACTION REQUIRED and never routed around (CLAUDE.md); with previews faster, cancelling builds is rarely needed.
+- Status: PROMOTED → PLAYBOOK.md §3 and §7
+
+### 2026-12-09 · claude.exe · agent coordination (build log read)
+- What happened: the homepage first-load bundle has 2.3 KB left under its 545 KB budget (Dec 9 preview build log).
+- Real cause: features keep landing on first paint.
+- Rule or check that prevents it: `check-bundle` already fails the build at the budget. Any agent adding homepage code loads it after the page opens (next/dynamic) from now on; the next feature on first paint will turn the build red.
+- Status: WATCH
+
+### 2026-11-27 · claude.exe · backlinks and guides
+- What happened: a thread edited posts that another agent was bringing up to standard.
+- Real cause: no ownership map.
+- Rule or check that prevents it: guides and blog area in `areas.json`, closed to other agents.
+- Status: PROMOTED → areas.json
