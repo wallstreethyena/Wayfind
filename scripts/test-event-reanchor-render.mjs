@@ -359,7 +359,7 @@ try {
   ok(stale.length === OTHER_PICKS.length && !stale.some((id) => id.startsWith("api")), "probe control: the untouched surface really lists only its own picks");
   // Node's own runtime warnings (printed as "(node:<pid>) XxxWarning: ...", e.g. Node 26's
   // localStorage ExperimentalWarning) are not React output; only that exact printer shape is excluded.
-  eq(consoleErrors.filter((m) => !/ReactDOMTestUtils|not implemented/i.test(m) && !/^\(node:\d+\) \w*Warning: /.test(m)), [], "no React warnings or errors during any scenario");
+  eq(consoleErrors.filter((m) => !/ReactDOMTestUtils|not implemented/i.test(m) && !/^\(node:\d+\) ExperimentalWarning: /.test(m)), [], "no React warnings or errors during any scenario");
   console.log(`test-event-reanchor-render: OK - ${pass} assertions (real cards, stays rail, map-pin hook and EventPlan in jsdom: no answer keeps the server's content and fetches nothing; confirmed, sub-300 m and other-venue answers swap nothing; a corrected answer makes ONE request from Apple's point and moves cards, stays, pins and the plan origin together; failures, stale responses, empty shelves and two events on one page behave).`);
   console.error = realConsoleError;
   process.exit(0);

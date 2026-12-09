@@ -874,10 +874,18 @@ function BrowseByKind({ index }) {
                   const where = guideWhereForRecord({ name: event.venue || event.event_name, placeId: event.place_id, address: event.address, pickKey: "florida-fall-festivals-2026\t" + event.event_name });
                   return (
                     <div className={styles.bucketRow} key={event.event_id}>
-                      <a href={fallGuideEventHref(event) || "#guide"}>
-                        <span>{event.event_name}</span>
-                        <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
-                      </a>
+                      {/* No event page or official URL: plain text, never a self link labeled as the event. */}
+                      {fallGuideEventHref(event) ? (
+                        <a href={fallGuideEventHref(event)}>
+                          <span>{event.event_name}</span>
+                          <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
+                        </a>
+                      ) : (
+                        <div>
+                          <span>{event.event_name}</span>
+                          <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
+                        </div>
+                      )}
                       {where ? <a href={where.mapsUrl} target="_blank" rel="noopener noreferrer">{where.address ? where.address + " " : ""}Directions</a> : null}
                     </div>
                   );
@@ -912,7 +920,7 @@ function BrowseByRegion({ index }) {
                   const where = guideWhereForRecord({ name: event.venue || event.event_name, placeId: event.place_id, address: event.address, pickKey: "florida-fall-festivals-2026\t" + event.event_name });
                   return (
                     <div className={styles.bucketRow} key={event.event_id}>
-                      <a href={fallGuideEventHref(event) || "#guide"}>{event.event_name}</a>
+                      {fallGuideEventHref(event) ? <a href={fallGuideEventHref(event)}>{event.event_name}</a> : <span>{event.event_name}</span>}
                       {where ? <a href={where.mapsUrl} target="_blank" rel="noopener noreferrer">{where.address ? where.address + " " : ""}Directions</a> : null}
                     </div>
                   );

@@ -91,8 +91,8 @@ const D = {
   sub: { fontSize: 13.5, color: "#8B949E", margin: "0 0 10px" },
   summary: { cursor: "pointer", fontSize: 14.5, fontWeight: 800, color: "#FFFFFF", padding: "10px 0", borderBottom: "1px solid #21262D", listStylePosition: "inside" },
   ul: { listStyle: "none", margin: 0, padding: "6px 0 10px" },
-  li: { fontSize: 13.5, lineHeight: 1.45, padding: "6px 0", color: "#8B949E", overflowWrap: "anywhere" },
-  a: { color: "#E6EDF3", textDecoration: "none", fontWeight: 700 },
+  li: { fontSize: 13.5, lineHeight: 1.45, padding: "2px 0 6px", color: "#8B949E", overflowWrap: "anywhere" },
+  a: { display: "flex", alignItems: "center", minHeight: 44, color: "#E6EDF3", textDecoration: "none", fontWeight: 700 },
 };
 
 export default function FloridaEventsDirectory({ events, today }) {

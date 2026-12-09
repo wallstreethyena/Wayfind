@@ -1361,7 +1361,7 @@ export default async function GuidePage({ params }) {
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
             {tripLinks.map((l) => (
               <li key={l.to} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <a href={l.to} style={{ display: "inline", minHeight: 0, padding: 0, border: 0, background: "none", color: "#fbbf24", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{l.anchor}</a>
+                <a href={l.to} style={{ display: "flex", alignItems: "center", minHeight: 44, padding: 0, border: 0, background: "none", color: "#fbbf24", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{l.anchor}</a>
                 <span style={{ fontSize: 13, lineHeight: 1.4, color: "#94a3b8" }}>{l.reason}</span>
               </li>
             ))}
