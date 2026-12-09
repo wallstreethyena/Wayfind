@@ -1407,5 +1407,13 @@
    "detail": "A regression can spend OpenAI money without a cap, send a guest to a different restaurant's booking page (same name, other city), or open a lookalike or malicious host inside the Wayfind sheet."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-recommendation-commission-net.mjs": {
+  "protects": "Recommendation reporting credits only matched originals, nets exact CJ orders and keeps Impact snapshots and settlement states distinct.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A token outside the allowed click window can fabricate credit, or a correction can make a refunded order look earned. The private outcome view never asserts a booking."
+  },
+  "owner": "Revenue QA"
  }
 }

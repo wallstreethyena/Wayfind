@@ -158,9 +158,11 @@ try {
           lineShown: getComputedStyle(front.querySelector("[data-deck-line]")).display !== "none", footShown: getComputedStyle(front.querySelector("[data-deck-foot]")).display !== "none",
           bg: getComputedStyle(front).backgroundColor, onTop: (() => { const h = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2); return !!h && front.contains(h); })() },
         inside: cards.every((n) => { const r = n.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1; }),
-        sides: cards.filter((c) => c !== front).map((c) => { const slot = c.getAttribute("data-slot"), t = textBox(c.querySelector("[data-deck-title]")), ic = c.querySelector("[data-deck-icon]").getBoundingClientRect();
-          return { key: c.getAttribute("data-deck-card"), slot, titleClear: slot === "left" ? t.right <= fr.left + 1 : t.left >= fr.right - 1, iconClear: slot === "left" ? ic.right <= fr.left + 1 : ic.left >= fr.right - 1,
-            clipped: c.scrollHeight > c.clientHeight + 1, lineHidden: getComputedStyle(c.querySelector("[data-deck-line]")).display === "none" }; }),
+        sides: cards.filter((c) => c !== front).map((c) => { const slot = c.getAttribute("data-slot"), r = c.getBoundingClientRect(), ic = c.querySelector("[data-deck-icon]").getBoundingClientRect();
+          const peek = slot === "left" ? fr.left - r.left : r.right - fr.right;
+          return { key: c.getAttribute("data-deck-card"), slot, peek: Math.round(peek), behind: Math.round((1 - peek / r.width) * 100),
+            iconClear: slot === "left" ? ic.right <= fr.left + 1 : ic.left >= fr.right - 1, iconHit: (() => { const h = document.elementFromPoint(ic.left + ic.width / 2, ic.top + ic.height / 2); return !!h && c.contains(h); })(),
+            titleHidden: getComputedStyle(c.querySelector("[data-deck-title]")).display === "none", lineHidden: getComputedStyle(c.querySelector("[data-deck-line]")).display === "none" }; }),
         icons: stage.querySelectorAll("svg").length, pill: card.firstElementChild.lastElementChild.textContent, dotsOn: [...card.querySelectorAll("[data-deck-dot]")].map((d) => d.getAttribute("data-on")).join(""),
         buttons: [...card.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") || b.textContent), focus: document.activeElement && (document.activeElement.getAttribute("aria-label") || document.activeElement.textContent),
         moves: getComputedStyle(front).transitionDuration, text: card.textContent };
@@ -168,7 +170,10 @@ try {
     const checkDeck = (g, want) => {
       ok(g.front.key === want.key && g.go.key === want.key && g.go.text.startsWith(want.cta) && g.pill === want.pill && g.dotsOn === want.dots, `${width}: ${want.key} in front; the big button says "${want.cta}", the tag says "${want.pill}" (${JSON.stringify([g.front.key, g.go.text, g.pill, g.dotsOn])})`);
       ok(g.front.onTop && !g.front.clipped && g.front.lineShown && g.front.footShown && g.front.bg === "rgb(255, 122, 26)", `${width}: the ${want.key} card is the orange one on top with all its words showing (${JSON.stringify(g.front)})`);
-      ok(g.inside && g.sides.length === 2 && g.sides.every((s) => s.titleClear && s.iconClear && !s.clipped && s.lineHidden), `${width}: with ${want.key} in front, both side cards stay inside the sheet and their name and icon are not hidden behind it (${JSON.stringify(g.sides)})`);
+      // "More stacked together" (owner 2026-12-09): each side card sits mostly BEHIND the
+      // front one, showing just a corner with its icon. Red if they drift apart again.
+      ok(g.inside && g.sides.length === 2 && g.sides.every((s) => s.behind >= 60 && s.peek >= 24), `${width}: with ${want.key} in front, both side cards are tucked behind it as one deck, each at least 60% covered with a corner showing (${JSON.stringify(g.sides)})`);
+      ok(g.sides.every((s) => s.iconClear && s.iconHit && s.titleHidden && s.lineHidden), `${width}: each tucked card shows its icon in the corner and nothing half-hidden (${JSON.stringify(g.sides)})`);
       ok(g.card.left >= -1 && g.card.right <= g.vw + 1 && g.overflow <= 1 && g.card.top >= -1 && g.card.bottom <= g.vh + 1 && g.scrolls <= 1, `${width}: sheet fits an 844px tall phone without scrolling (${JSON.stringify(g.card)}, scroll ${g.scrolls})`);
       ok(g.go.width >= 200 && g.go.height >= 48 && g.go.top >= g.stage.bottom - 1, `${width}: the big button is full size and the cards never cover it (${JSON.stringify(g.go)})`);
     };
@@ -176,7 +181,7 @@ try {
     ok(/Less chat\.More plans\./.test(g.text) && g.icons === 3 && JSON.stringify(g.buttons) === JSON.stringify(["Group Vote", "Just share it", "I’m asking someone out", "Start a group vote→︎", "Cancel"]), `${width}: the deck rendered with its three named cards, one big button and Cancel (${JSON.stringify(g.buttons)})`);
     ok(g.logo && g.logo.src === "/brand/wayfind/derived/wayfind-logo-white-og.png" && g.logo.alt === "Wayfind" && g.logo.height >= 20 && Math.abs(g.logo.width / g.logo.height - g.logo.ratio) < 0.05,
       `${width}: the real Wayfind wordmark file is shown, loaded and not stretched (${JSON.stringify(g.logo)})`);
-    ok(g.focus === "Just share it", `${width}: the plain share keeps first focus (${g.focus})`);
+    ok(/^Start a group vote/.test(g.focus), `${width}: the big button has first focus (${g.focus})`);
     ok(/0\.45s/.test(g.moves), `${width}: the cards glide between places (${g.moves})`);
     checkDeck(g, { key: "group", cta: "Start a group vote", pill: "Group Vote", dots: "100" });
     if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}.png` });
@@ -202,12 +207,17 @@ try {
     let before = await page.evaluate(() => window.plainShares);
     await page.getByRole("button", { name: "Share it now", exact: false }).click();
     ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: with the share card in front, the big button shares`);
-    // Every card is a button too: the plain share is still one tap from a side card.
+    // A tucked card: tap its corner and it comes to the front; tap it again and it acts.
+    const tapCorner = async (key) => { const pt = await page.evaluate((k) => { const r = document.querySelector(`#wf-share-intent [data-deck-card="${k}"] [data-deck-icon]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, key); await page.mouse.click(pt.x, pt.y); await atRest(); };
     await openGroup(PLACE); await fanned(); await atRest();
     before = await page.evaluate(() => window.plainShares);
+    await tapCorner("share");
+    ok(JSON.stringify(await slots()) === JSON.stringify(["left", "front", "right"]) && await page.evaluate((n) => window.plainShares === n && !!document.getElementById("wf-share-intent"), before), `${width}: tapping the share card's corner brings it to the front and shares nothing yet (${await slots()})`);
     await page.getByRole("button", { name: "Just share it", exact: true }).click();
-    ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: the plain share is still one tap, from its side card`);
+    ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: tapping the front share card shares`);
     await openGroup(PLACE); await fanned(); await atRest();
+    await tapCorner("date");
+    ok(JSON.stringify(await slots()) === JSON.stringify(["right", "left", "front"]), `${width}: tapping the date card's corner brings it to the front (${await slots()})`);
     await page.getByRole("button", { name: "I’m asking someone out", exact: true }).click();
     ok(await page.evaluate(() => /Who are you asking\?/.test(document.getElementById("wf-share-intent").textContent)), `${width}: the date invite opens from its card`);
     await page.keyboard.press("Escape");

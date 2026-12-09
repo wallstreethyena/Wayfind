@@ -20,13 +20,21 @@ const ok = (c, m) => { if (!c) fail(m); pass++; };
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
 
 // Flag off unless PostHog says exactly true, or a preview host asks with ?booking_visibility_v1=1.
-ok(readBookingVisibilityEnabled({}) === false, "a missing reader stays off");
-ok(readBookingVisibilityEnabled({ posthog: null, search: "?booking_visibility_v1=1", hostname: "www.gowayfind.com" }) === false, "production ignores the query");
-ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: () => "true" }, hostname: "www.gowayfind.com" }) === false, "a non boolean flag stays off");
-ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: () => { throw new Error("x"); } } }) === false, "a thrown read stays off");
-ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: (k) => k === BOOKING_VISIBILITY_FLAG } }) === true, "the flag is on only when PostHog returns exactly true");
-ok(readBookingVisibilityEnabled({ search: "?booking_visibility_v1=1", hostname: "wayfind-git-preview.vercel.app" }) === true, "a vercel preview can force the flag");
-ok(readBookingVisibilityEnabled({ search: "?booking_visibility_v1=1", hostname: "localhost" }) === true, "localhost can force the flag");
+// Owner decision 2026-12-09: on for every visitor, with two off switches.
+ok(readBookingVisibilityEnabled({}) === true, "on with no PostHog at all (the SDK boots after the entries mount)");
+ok(readBookingVisibilityEnabled({ posthog: null, hostname: "www.gowayfind.com" }) === true, "on in production before PostHog has loaded");
+ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: () => undefined }, hostname: "www.gowayfind.com" }) === true, "on while the flags have not loaded yet");
+ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: () => { throw new Error("x"); } } }) === true, "a thrown read does not hide booking");
+ok(readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: (k) => k === BOOKING_VISIBILITY_FLAG } }) === true, "on when PostHog answers true");
+{
+  let asked = "";
+  const off = readBookingVisibilityEnabled({ posthog: { isFeatureEnabled: (k) => { asked = k; return false; } }, hostname: "www.gowayfind.com" });
+  ok(off === false && asked === BOOKING_VISIBILITY_FLAG, "off switch 1: PostHog answering exactly false on booking_visibility_v1 turns it off");
+}
+ok(readBookingVisibilityEnabled({ env: { NEXT_PUBLIC_BOOKING_VISIBILITY_OFF: "1" }, posthog: { isFeatureEnabled: () => true }, hostname: "www.gowayfind.com" }) === false, "off switch 2: the build time env turns it off even when PostHog says true");
+ok(readBookingVisibilityEnabled({ env: { NEXT_PUBLIC_BOOKING_VISIBILITY_OFF: "0" } }) === true, "only the exact value 1 is the off switch");
+ok(readBookingVisibilityEnabled({ env: { NEXT_PUBLIC_BOOKING_VISIBILITY_OFF: "1" }, search: "?booking_visibility_v1=1", hostname: "wayfind-git-preview.vercel.app" }) === true, "a vercel preview can still force it on");
+ok(readBookingVisibilityEnabled({ env: { NEXT_PUBLIC_BOOKING_VISIBILITY_OFF: "1" }, search: "?booking_visibility_v1=1", hostname: "www.gowayfind.com" }) === false, "production ignores the query");
 ok(bookingVisibilityOn() === false, "node has no window, so the live reader stays off");
 
 const TODAY = "2026-11-12";

@@ -8,6 +8,9 @@ import { GroupPlaceOptions } from "./GroupPlaceOptions.js";
 import { GroupFinal } from "./GroupOrganizer.js";
 import { GroupVoteIntro } from "./GroupFrame.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { track } from "../../lib/track.js";
+import { GROUP_CONVERGE_COPY, orderedReactions } from "../../lib/groupConverge.js";
+import { convergeSendPlaceId, groupConvergeForm } from "./GroupConverge.js";
 
 // Component-scoped styles matching Wayfind's native dark slate + orange palette.
 // Width fits canonical .wf-place-card cleanly without overriding card geometry.
@@ -97,7 +100,7 @@ function CheckIcon() {
   return <svg className="gb-check" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10.5l3.6 3.6 7.4-8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-export function GroupBallot({plan,onCommand,busy}) {
+export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
   const [selected,setSelected]=useState(plan.invitee?.response?.placeId||plan.originalPlaceId||plan.places[0]?.id||"");
   const [available,setAvailable]=useState(plan.invitee?.response?.availableTimeIds||[]);
   const [error,setError]=useState("");
@@ -108,7 +111,16 @@ export function GroupBallot({plan,onCommand,busy}) {
   const [guestName,setGuestName]=useState("");
   const [smsOn,setSmsOn]=useState(false);
   const [voterPhone,setVoterPhone]=useState("");
-  useEffect(()=>{setCelebrate(previousResponse.current!==responseKey&&!!plan.invitee?.response);previousResponse.current=responseKey;setSelected(plan.invitee?.response?.placeId||plan.originalPlaceId||plan.places[0]?.id||"");setAvailable(plan.invitee?.response?.availableTimeIds||[]);setError("");setPlaceChosen(!!plan.invitee?.response&&!plan.invitee.response.declined);},[responseKey]);
+  const [reactions,setReactions]=useState(plan.invitee?.response?.reactions||{});
+  const convergedRef=useRef("");
+  useEffect(()=>{setCelebrate(previousResponse.current!==responseKey&&!!plan.invitee?.response);previousResponse.current=responseKey;setSelected(plan.invitee?.response?.placeId||plan.originalPlaceId||plan.places[0]?.id||"");setAvailable(plan.invitee?.response?.availableTimeIds||[]);setError("");setPlaceChosen(!!plan.invitee?.response&&!plan.invitee.response.declined);if(converge)setReactions(plan.invitee?.response?.reactions||{});},[responseKey,converge]);
+  useEffect(()=>{
+    if(!converge||!plan.convergence?.settled||!plan.convergence.placeId)return;
+    if(convergedRef.current===plan.convergence.placeId)return;
+    convergedRef.current=plan.convergence.placeId;
+    const fn=typeof onTrack==="function"?onTrack:track;
+    try{fn("group_converged",{});}catch(e){}
+  },[converge,plan.convergence,onTrack]);
   const isGroupJoin=plan.role==="group"&&!plan.invitee;
   const response=plan.invitee?.response;
   const sameDays=response&&!response.declined&&JSON.stringify([...(response.availableTimeIds||[])].sort())===JSON.stringify([...available].sort());
@@ -142,6 +154,24 @@ export function GroupBallot({plan,onCommand,busy}) {
       onCommand({type:"respond",slotId:plan.invitee.id,placeId:null,availableTimeIds:[],declined:true});
     }
   };
+  if(converge){
+    const setReaction=(placeId,value)=>{setReactions((prev)=>({...prev,[placeId]:value}));setError("");setCelebrate(false);const fn=typeof onTrack==="function"?onTrack:track;try{fn("group_react",{value});}catch(e){}};
+    const sendReactions=()=>{
+      if(isGroupJoin&&!guestName.trim()){setError(GROUP_CONVERGE_COPY.nameFirst);return;}
+      const packed=orderedReactions(plan.places,reactions);
+      if(plan.places.some((place)=>!packed[place.id])){setError(GROUP_CONVERGE_COPY.needReactions);return;}
+      if(!available.length){setError(GROUP_CONVERGE_COPY.needDay);return;}
+      if(smsOn&&!/^\+?1?\D*\d{3}\D*\d{3}\D*\d{4}\D*$/.test(voterPhone.trim())){setError("Enter your mobile number, or untick the text box");return;}
+      const placeId=convergeSendPlaceId(plan,packed);
+      if(!placeId){setError(GROUP_CONVERGE_COPY.needReactions);return;}
+      setError("");
+      const smsExtra=smsOn&&voterPhone.trim()?{subscribeConsent:true,subscribePhone:voterPhone.trim(),subscribeName:subscriberName}:{};
+      if(isGroupJoin)onCommand({type:"join_respond",guestName:guestName.trim(),placeId,availableTimeIds:available,declined:false,reactions:packed,...smsExtra});
+      else onCommand({type:"respond",slotId:plan.invitee.id,placeId,availableTimeIds:available,declined:false,reactions:packed,...smsExtra});
+    };
+    const reactionSaved=!!response&&(response.declined||(JSON.stringify(orderedReactions(plan.places,response.reactions||{}))===JSON.stringify(orderedReactions(plan.places,reactions))&&!!sameDays));
+    return groupConvergeForm({plan,busy,error,guestName,setGuestName,reactions,setReaction,available,toggle,smsOn,setSmsOn:(value)=>{setSmsOn(value);setError("");},voterPhone,setVoterPhone:(value)=>{setVoterPhone(value);setError("");},onSend:sendReactions,onDecline:decline,onWithdraw:()=>onCommand({type:"withdraw",slotId:plan.invitee.id}),isGroupJoin,saved:reactionSaved,response,onTrack});
+  }
   return <div className="gb"><style dangerouslySetInnerHTML={styleHtml(GROUP_BALLOT_CSS)}/>
     <GroupVoteIntro title={`${firstName(plan.organizerName)} started a group vote`}><p className="gp-lede">{plan.invitee?.name?`An invitation for ${plan.invitee.name}`:"Pick your spot and the days you can make it."}</p></GroupVoteIntro>
     {plan.status!=="open"?<>

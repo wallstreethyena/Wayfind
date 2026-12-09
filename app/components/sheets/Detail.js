@@ -1269,8 +1269,11 @@ export default function DetailSheet({ ctx }) {
     return acquireDetailPhoto(liveId, (live) => {
       setDetail((d) => (d && d.id === id && (d.placeId || d.id) === liveId ? (live ? { ...d, _live: live, _liveDone: true } : { ...d, _liveDone: true }) : d));
     });
+    // The settled flag is a dependency: a second open of the same place swaps in a
+    // fresh object without it, and the lookup must run again or the hero says
+    // "Loading photo…" forever (owner report 2026-12-09, Casa Origen).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail && detail.id, liveId]);
+  }, [detail && detail.id, liveId, !!(detail && (detail._live || detail._liveDone))]);
   // detailGalleryPhotos normalizes storage object and render/image URLs so the
   // vault file and the /api/photo resize of that same file count once.
   const galleryPhotos = detailGalleryPhotos(detail);

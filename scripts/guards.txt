@@ -2346,6 +2346,7 @@ node scripts/test-unified-share-flow.mjs
 node scripts/test-global-share-entrypoints.mjs
 
 node scripts/test-group-plan.mjs
+node scripts/test-group-converge.mjs
 node scripts/test-booking-group-vote.mjs
 
 node scripts/test-group-plan-time.mjs
@@ -2958,6 +2959,9 @@ node scripts/test-santa-multi-part.mjs
 node scripts/test-ai-engine-rls.mjs
 node scripts/test-web-push.mjs
 node scripts/test-web-push-client.mjs
+# 2026-11-28 re-engagement PR 2 (Lane A): value gated push prompt, iPhone Add to Home Screen helper, POST /api/reengage/push. The kernel vector, the
+# offer truth table and the Yes path order are asserted on CALLS against a real DOM; opt out gets nothing; the endpoint is sealed, never logged or returned.
+node scripts/test-reengage-push.mjs
 node scripts/test-guide-video-timeline.mjs
 node scripts/test-guide-video-render.mjs
 node scripts/test-city-weekend-seo.mjs
@@ -2998,6 +3002,8 @@ node scripts/test-booking-visibility.mjs
 node scripts/test-outcome-loop.mjs
 # Post engagement feedback card (flag feedback_card_v1, off by default).
 node scripts/test-feedback-card.mjs
+# Net recommendation commissions: exact matched original, CJ deltas, Impact snapshots, private PGlite.
+node scripts/test-recommendation-commission-net.mjs
 # Capture hardening (2026-12-07): server flag WF_CAPTURE_HARDENING, off keeps /api/recs unchanged.
 node scripts/test-capture-hardening.mjs
 # SEO crawl 2026-12-04: event pages print no null or coming soon in schedule notes, keep verified dates and Event JSON-LD, omit an unknown endDate, and show no empty photo box.
@@ -3023,3 +3029,7 @@ node scripts/test-loved-nearby.mjs
 # Plan my night (2026-12-07): three stops, flag plan_my_night_v1 off by default, no invented partner link.
 node scripts/test-plan-my-night.mjs
 node scripts/test-bell-estates-portal.mjs
+
+# 2026-11-28 re-engagement PR 2 (sender): dispatcher, conversion suppression seam, signal route, Resend webhook; sealed push kernel; UTM and no go links on every message.
+node scripts/test-reengage-dispatch.mjs
+node scripts/test-reengage-edges.mjs
