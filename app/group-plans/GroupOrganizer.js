@@ -13,6 +13,7 @@ import { GroupPlaceOptions, PlaceCard, staleFactsNote, groupPhotoFilter } from "
 import { GroupVoteIntro } from "./GroupFrame.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { groupConvergeBanner } from "./GroupConverge.js";
 
 // Group Vote organizer dashboard (Wayfind dark slate + orange + green).
 // Motion budget: everything <= 0.6s, confetti <= 1s, and every animation is
@@ -146,7 +147,7 @@ function FinalPlaceCard({place,plan}) {
   return <><PhotoSrcFilterContext.Provider value={groupPhotoFilter(place)}><ul className="gp-card-list gpo-final-card"><IconicPlaceCard place={{id:place.id,name:place.name,lat:place.lat,lng:place.lng,primaryType:place.primaryType,cardCategory:place.category,governed_score:place.score,photo:place.photo||null,_members:{ownerPick:place.curatorPick},creator_video:place.creatorVideo,trending:place.trending,trend_reason:place.trendReason}} href={place.placeUrl} photoAttr={place.photoAttr} photoAttrHref={place.photoAttrHref} editorial={place.editorial?.text||null} cardActionsReadOnly surface="group_plan"/></ul></PhotoSrcFilterContext.Provider>{staleFactsNote(place,plan.timeZone)}</>;
 }
 const CONFETTI=Array.from({length:12},(_,i)=><i key={i}/>);
-export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride}) {
+export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride,onTrack}) {
   const [notice,setNotice]=useState("");const [placeId,setPlaceId]=useState(plan.summary.winnerPlaceId||plan.places[0]?.id||"");
   const [timeId,setTimeId]=useState(plan.summary.commonTimeIds[0]||"");
   const [ackPartial,setAckPartial]=useState(false),[ackTie,setAckTie]=useState(false),[ackUnavailable,setAckUnavailable]=useState(false),[hoursAck,setHoursAck]=useState(false);
@@ -192,6 +193,7 @@ export function GroupOrganizer({plan,onCommand,onDelete,busy,nowMs:nowOverride})
   const openHeadline=plan.openGroup?(summary.responseCount===0?"Ready to share with your group":openReplyLabel(summary.responseCount)):`${summary.responseCount} of ${summary.expectedCount} friends replied`;
   return <div className={`gpo${plan.status==="open"&&groupUrl?" has-send-bar":""}`}>
     <style dangerouslySetInnerHTML={styleHtml(GROUP_ORGANIZER_CSS)}/>
+    {plan.convergence?groupConvergeBanner(plan,onTrack):null}
     <div className="gpo-head"><GroupVoteIntro><p className="gp-lede">{plan.status==="draft"?"Your next good day starts here. Review your group, then open the vote.":"Your people. A few great options. One plan together."}</p></GroupVoteIntro>{plan.status==="open"&&<CountdownRing plan={plan} nowMs={nowMs}/>}</div>
     <div className="gpo-layout"><div className="gpo-ballot">
     <section className={`gp-panel gpo-overview${plan.status==="draft"?" is-draft":""}`} aria-label="Your group vote at a glance">

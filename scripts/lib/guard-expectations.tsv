@@ -864,6 +864,7 @@ scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66c
 scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	131	0	0	462695636042892dd1c218f652c336a8dd4f48e964a498322d18f6762347b158
 scripts/test-grok-intel.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	b0a93ce0a2e8fa795d9159162566f4c6bef0e5db5bccea64e369a5dbfe6b9cbb
 scripts/test-grok-near.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	3dd70deb09fd3a8129aeabcca71d5cf6c214fa751939366170eb7c158e6a0cc3
+scripts/test-group-converge.mjs	0	RENDER	blocks-ci-and-deploy	1	-	122	0	0	dbd6af39ae2f30bd2d6f8e799e42360dd5375c03f3b6c9298f6053d5470c68c9
 scripts/test-group-plan-candidates.mjs	0	CALL	blocks-ci-and-deploy	1	-	3	0	0	a1076050c99b40f44737839f31f045303f349606708e2b0689ff96455b1aa40d
 scripts/test-group-plan-notifications.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0	d6c289d382b44ee8468804c2547a6e89b2b4ce3790e5fe783adfb5fa09a72737
 scripts/test-group-plan-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	7bb7c952b106870ee40ed001cc1bd3ebf70f295c837e4561f1abf4407addcc1c
@@ -1201,12 +1202,16 @@ scripts/test-ranking-editorial.mjs	0	CALL	blocks-ci-and-deploy	1	-	48	0	0	a95471
 scripts/test-rating-backfill.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	4e664a8c71c7ae97a9955722acbc7254fb0e74516f68952aeb8ec804813fcf9c
 scripts/test-rays-world-series-poster.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	66132bc6f871596d4edbf408d53f37be6969d9b585776f175b83a806dbbd16a7
 scripts/test-reaction-affordance.mjs	0	RENDER	blocks-ci-and-deploy	1	-	6	0	0	220676c3fce47c15caef74152814bc4cb854b6dd2eafb823e4526e90555db2b2
+scripts/test-recommendation-commission-net.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	77	0	0	d85ddfdcea5cdee50f565ecb97694846a62ea3a2c7d34e8b28d3a7ddf7109518
 scripts/test-reconcile-list-map-live.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	dca906ab3e256ee0683cd2195cebbd3fa1ba7a9cb7491201f1bd37a7ff1e652a
 scripts/test-red-tide.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	3665c2f2520aa17bb8ea626382bfb62e9fe5e2d003f19766b480c7ef13281b5e
 scripts/test-redirect-failure-quality.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	29	0	0	7906ef5ad79ad3329304baf889d0dea77fdbe448226f710b1ec786884069aadf
 scripts/test-redirect-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	12	0	0	790d24d12b3b1c8d27042d4e54666b92e602bfb441d32e31422a32a22c8bae83
 scripts/test-redirect-visitor-scope.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	bd6aaa4c3eed3fa111ca756b67a22f22fb610766ec10d65cb94237d17a0c2010
-scripts/test-reengage-client.mjs	0	RENDER	blocks-ci-and-deploy	1	-	168	0	0	08b41e53a181162b5f57ab5fb9c6a70c642a8a77bfcbfc9f7a7728a0d2201bca
+scripts/test-reengage-client.mjs	0	RENDER	blocks-ci-and-deploy	1	-	187	0	0	d1df62e6804e5ca1fc8abbcecb726438e20f69c60ba785feb9c7e73f2cec53d3
+scripts/test-reengage-dispatch.mjs	0	RENDER	blocks-ci-and-deploy	1	-	136	0	0	49801154f20ae684e81e4a70783aab108e1a7a30222293b83c09a1d5b6b7637a
+scripts/test-reengage-edges.mjs	0	RENDER	blocks-ci-and-deploy	1	-	153	0	0	2a06b4e31601d5cc50332efb3cc8279b52aab02762549677306811dea6f748d5
+scripts/test-reengage-push.mjs	0	RENDER	blocks-ci-and-deploy	1	-	275	0	0	00f299d5ee87fe0f953791ae906ad93331fafcb43e53f24206f0a00d99a1c7b2
 scripts/test-reengage-server.mjs	0	RENDER	blocks-ci-and-deploy	1	-	242	0	0	d49c22bf3a931e911f3becbcf5b21fce8db38f75350f2cd25944e74fa3777d46
 scripts/test-refresh-dedup.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	58	0	0	cff3d058266b8f8541b84d174d17d926d6c404850ec72f73db62db449dcbc18a
 scripts/test-refresh-reserve.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	12	0	0	fbff7f398a7c411c0e88e4490a10ce721a0709f7ca7ec4a672a62ee62f373d6c
