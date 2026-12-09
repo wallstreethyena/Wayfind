@@ -145,12 +145,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3389 (Bell Estates resident portal page, owner ask 2026-12-09)",
     "reason": "NOT APPLIED YET. Additive only: a table level UPDATE grant on be_requests for signed in accounts (the board only UPDATE policy from the first migration still decides who), plus a trigger that refuses any change to a request's sender, unit, kind, words or date. Needed so the board's request updates from /bell-estates are visible to the permission contract. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-09, and this entry is then replaced by a receipt. Reverse: the statements in the file header."
-  },
-  {
-    "file": "supabase/migrations/20261209200000_breakfast_company_parrish_listing.sql",
-    "sha256": "68e8e48a52b3648416c2e9e19ed1b82d8836b44d761beac9f68af449b33c5ec1",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3395 owner request 2026-12-09: list The Breakfast Company Parrish as a new breakfast place",
-    "reason": "One row data fix on wf_inventory (place ChIJX8MaUgAjw4gRebBz-eMHMOE): breakfast type, tag and cuisine, Parrish locality, Palmetto postal city, a short new location description and official address and website. Update only, asserts exactly one row, writes no rating or score. Applied right after merge by the same lane, receipt follows."
   }
 ]
