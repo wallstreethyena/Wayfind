@@ -1,3 +1,7 @@
+## v8.65.1: unblock production builds (inventory cache test no longer reads the real service key)
+
+Every production build since #3394 failed at `test-inventory-area-cache`: the reader falls back to `SUPABASE_SERVICE_ROLE_KEY`, production builds have that key set, and six cases expected the fake caller key. The test now clears that variable first, so it gives the same answer on a laptop, in CI and on the production build machine. Test only, no behavior change. Proved red with the variable set, green after.
+
 ## v8.65.0: guides link the places they name, and every upcoming event has a door
 
 A crawl of all 2,251 sitemap URLs (`scripts/audit-site-structure.mjs`, report in `docs/site-structure-audit.md`) found guides that named venues without linking their place cards, compare pages that linked neither park they compared, 8 dead event links in the fall guide, and 173 event pages linked from nowhere but the sitemap.

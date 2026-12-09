@@ -7,6 +7,11 @@
 import { readFileSync } from "node:fs";
 import { cachedInventoryRead, resetInventoryReadCache, inventoryReadCacheEnabled, inventoryReadStats, INVENTORY_READ_TTL_MS, INVENTORY_VERSION_CHECK_MS } from "../lib/inventoryAreaCache.js";
 
+// Hermetic: the reader falls back to SUPABASE_SERVICE_ROLE_KEY from the environment.
+// Production builds have that key set, so without this the "Bearer k" cases fail
+// there and block every deploy (Dec 9). Cases that test the service key pass it in.
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 let assertions = 0, failed = 0;
 const check = (ok, label) => { assertions++; if (!ok) { failed++; console.error("FAIL:", label); } };
 const SB = { url: "https://db.example", key: "k" };
