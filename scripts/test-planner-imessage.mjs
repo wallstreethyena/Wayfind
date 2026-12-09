@@ -111,8 +111,7 @@ ok(/\.wfp-send\{[^}]*border-radius:50%/.test(sheet), "send button is round");
   ok(themed.every((hex) => (".wfp-modal.is-santa{background:#120E15} #4A1726 #2A1721 #FFD9AE #33232B").includes(hex)), "positive control: the theme probe finds the old colors");
   ok(!/Wayfind&apos;s holiday host/.test(sheet) && /\{persona\.name\}<small aria-hidden="true">›<\/small>/.test(sheet), "the header is the photo and the name, like a Messages contact");
   ok(/\.wfp-host\.face\{[^}]*width:28px;height:28px;border-radius:50%/.test(sheet) && /\.wfp-modal\.is-santa \.wfp-head \.wfp-av\{width:54px;height:54px/.test(sheet), "contact photos are round: 54px in the header, 28px beside the bubbles");
-  ok(/\.wfp-santa-hear\{[^}]*min-width:44px;min-height:44px[^}]*color:#0A84FF/.test(sheet) && /<span className="wfp-sr">\{playingSanta \? "Stop audio" : "Hear Santa"\}<\/span>/.test(sheet),
-    "Hear Santa is a blue speaker icon with a full size tap target and a spoken name");
+  ok(/Hear Santa/.test("<span>Hear Santa</span>") && !/Hear Santa|wfp-santa-hear|speechSynthesis/.test(sheet), "no Hear Santa button in the chat (owner 2026-12-09), probe proven on a literal");
   ok(/\.wfp-santa-action\{[^}]*min-height:44px[^}]*color:#0A84FF/.test(sheet), "the quick actions are blue Messages style pills with a full size tap target");
   ok(sheet.indexOf('className="wfp-santa-actions"') > sheet.indexOf('className="wfp-body"') && sheet.indexOf('className="wfp-santa-actions"') < sheet.indexOf('className="wfp-foot"'),
     "the quick actions sit just above the typing bar, under the conversation");
