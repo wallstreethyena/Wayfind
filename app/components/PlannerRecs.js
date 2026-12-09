@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import CardPhoto from "./CardPhoto.js";
+import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { isGooglePlaceId } from "../../lib/placePhoto.js";
 import { BAND_COLOR, SCORE_TOKENS, formatScore, getScoreBand, isValidScore, pinGlyphColor } from "../../lib/score.js";
 import { useReserveEntry } from "../../lib/reserveClient.js";
@@ -24,14 +25,18 @@ export function recPhotoSrc(p) {
   return isGooglePlaceId(id) ? "/api/photo?place=" + encodeURIComponent(id) + "&nospend=1" : null;
 }
 
+// Every card has the same photo block, so every card is the same size (owner 2026-12-09: "everything should be the
+// same size"). A place with no usable photo gets the site's one honest "no photo" tile in that block, never an empty
+// box, never a shorter card and never another place's picture.
 function RecPhoto({ pick }) {
   const src = recPhotoSrc(pick);
-  const [gone, setGone] = useState(false);
-  if (!src || gone) return null;
+  const category = pick.isFood ? "food" : pick.type;
   return (
-    <div data-wf-rec-photo={pick.id} style={{ position: "relative", aspectRatio: "16 / 9", background: "#0F1420", overflow: "hidden" }}>
-      <CardPhoto src={src} alt={pick.name} loading="lazy" onError={() => setGone(true)}
-        style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+    <div data-wf-rec-photo={pick.id} style={{ position: "relative", aspectRatio: "16 / 9", background: "#0F1420", overflow: "hidden", flex: "none" }}>
+      {src
+        ? <CardPhoto src={src} alt={pick.name} loading="lazy" fallbackCategory={category} draggable={false}
+            style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+        : <PhotoFallbackTile name={pick.name} category={category} />}
     </div>
   );
 }
@@ -39,11 +44,18 @@ function RecPhoto({ pick }) {
 // The Wayfind Score badge, the same look as the site's place cards (kit WayfindScoreBadge), drawn here so the chat
 // chunk does not pull in the homepage card code. It sits top right of the card's text, never on the photo (owner
 // rule 2026-08-26). The number comes from the server, already the site's own displayed score; no score, no badge.
-function RecScore({ score }) {
+function RecScore({ score, compact = false }) {
   if (!isValidScore(score)) return null;
   const band = getScoreBand(score);
   const color = BAND_COLOR[band];
   const glyph = pinGlyphColor(band);
+  // A card waiting behind the front one shows only its edge, so its score shrinks to the number alone and stays readable.
+  if (compact) return (
+    <span role="img" data-wf-rec-score={formatScore(score)} data-wf-rec-score-compact="1" aria-label={`Wayfind Score ${formatScore(score)} out of 10`}
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, minWidth: 30, height: 24, padding: "0 4px", boxSizing: "border-box", background: SCORE_TOKENS.bg, border: `2px solid ${color}`, borderRadius: 8, fontSize: 13, fontWeight: 800, color: SCORE_TOKENS.text, lineHeight: 1 }}>
+      {formatScore(score)}
+    </span>
+  );
   return (
     <span role="img" data-wf-rec-score={formatScore(score)} aria-label={`Wayfind Score ${formatScore(score)} out of 10`}
       style={{ display: "inline-flex", alignItems: "stretch", flexShrink: 0, background: SCORE_TOKENS.bg, border: `2px solid ${color}`, borderRadius: 9, overflow: "hidden", lineHeight: 1 }}>
@@ -70,48 +82,148 @@ function TableAction({ pick, disabled, onBook }) {
   const label = entry.lane === "request" ? "Request a table" : "Check tables";
   return (
     <button type="button" data-wf-rec-book={pick.id} disabled={disabled} onClick={() => onBook({ placeId: pick.id, name: pick.name })}
-      style={{ marginTop: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.text, borderRadius: 999, padding: "6px 12px", fontWeight: 700, cursor: "pointer", minHeight: 32 }}>
+      style={{ background: "transparent", border: `1px solid ${C.border}`, color: C.text, borderRadius: 999, padding: "6px 12px", fontWeight: 700, cursor: "pointer", minHeight: 32 }}>
       {label}
     </button>
+  );
+}
+
+const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+
+// ONE pick card. Every card has the same parts in the same order (photo, name on up to two lines, one line each for
+// the facts, the hours and the reason, then one action row pinned to the bottom), and the deck stretches all of its
+// cards to the tallest one, so no card is ever a different size from its neighbours.
+function RecCard({ pick: p, slot, disabled, onBook }) {
+  const front = slot === "front" || slot === "solo";
+  const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
+  const reason = p.fitReason || p.take || "";
+  return (
+    <div data-wf-rec={p.id} data-wf-rec-status={p.status} inert={front ? undefined : ""}
+      style={{ display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", pointerEvents: front ? "auto" : "none" }}>
+      <RecPhoto pick={p} />
+      <div style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", padding: "10px 12px", minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: slot === "left" ? "row-reverse" : "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25, minHeight: "2.5em", color: C.text, overflowWrap: "anywhere", minWidth: 0, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>
+            {p.href ? <a href={p.href} style={{ color: C.text, textDecoration: "none" }}>{p.name}</a> : p.name}
+          </div>
+          <RecScore score={p.score} compact={!front} />
+        </div>
+        <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, color: C.muted, marginTop: 4, ...ONE_LINE }}>{meta}</div>
+        <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>
+        <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 18, color: C.light, marginTop: 3, ...ONE_LINE }}>{reason}</div>
+        <div data-wf-rec-actions={p.id} style={{ marginTop: "auto", paddingTop: 4, minHeight: 44, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
+          {p.cta ? (
+            <a href={p.cta.href} rel={p.cta.rel} target="_blank" aria-label={`${p.cta.label}: ${p.name}`}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800 }}>
+              {p.cta.label}
+            </a>
+          ) : null}
+          {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
+          {!p.cta && p.href ? (
+            <a href={p.href} data-wf-rec-details={p.id} aria-label={`See details: ${p.name}`}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none" }}>
+              See details
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Where each card sits. The front card is whole; the next and the one before wait fanned out behind it with their
+// score showing at the edge; with more than three, the rest wait hidden in the stack.
+export function recDeckSlot(i, front, n) {
+  if (n <= 1) return "solo";
+  if (i === front) return "front";
+  if (i === (front + 1) % n) return "right";
+  if (n > 2 && i === (front - 1 + n) % n) return "left";
+  return "stack";
+}
+const SLOT_STYLE = {
+  solo: { transform: "none", zIndex: 3 },
+  front: { transform: "none", zIndex: 3, boxShadow: "0 12px 26px rgba(0,0,0,.55)" },
+  right: { transform: "translateX(24%) rotate(5deg) scale(.88)", zIndex: 2, filter: "brightness(.8)" },
+  left: { transform: "translateX(-24%) rotate(-5deg) scale(.88)", zIndex: 2, filter: "brightness(.8)" },
+  stack: { transform: "scale(.84)", zIndex: 1, opacity: 0, pointerEvents: "none" },
+};
+const SWIPE_PX = 36;
+
+// THE DECK (owner 2026-12-09: "stacked like cards that you can swipe left and right but you can see the score",
+// like the share menu's deck). The picks sit stacked in one spot: a swipe, a tap on a card behind, or the arrow keys
+// brings the next one to the front. All cards share one grid cell, so they are all exactly the same size.
+function RecDeck({ picks, disabled, onBook }) {
+  const n = picks.length;
+  const [front, setFront] = useState(0);
+  const downX = useRef(null);
+  const swiped = useRef(false);
+  const at = front < n ? front : 0;
+  const turn = (step) => setFront((f) => ((f < n ? f : 0) + step + n) % n);
+  const many = n > 1;
+  return (
+    <div data-wf-rec-deck={n}>
+      <style>{"@media (prefers-reduced-motion: reduce){[data-wf-rec-slot]{transition:none!important}}"}</style>
+      <div data-wf-rec-stage="1" role="group" aria-roledescription={many ? "carousel" : undefined} aria-label={many ? `${n} picks. Swipe or use the arrow keys to see each one.` : undefined}
+        tabIndex={many ? 0 : undefined}
+        onPointerDown={many ? (e) => { downX.current = e.clientX; swiped.current = false; } : undefined}
+        onPointerUp={many ? (e) => {
+          if (downX.current === null) return;
+          const dx = e.clientX - downX.current;
+          downX.current = null;
+          if (Math.abs(dx) < SWIPE_PX) return;
+          swiped.current = true;
+          turn(dx < 0 ? 1 : -1);
+          // A touch swipe sends no click to clear the flag, so it clears itself.
+          setTimeout(() => { swiped.current = false; }, 350);
+        } : undefined}
+        onPointerCancel={many ? () => { downX.current = null; } : undefined}
+        onClickCapture={many ? (e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation(); } } : undefined}
+        onKeyDown={many ? (e) => {
+          if (e.key === "ArrowRight") { e.preventDefault(); turn(1); }
+          else if (e.key === "ArrowLeft") { e.preventDefault(); turn(-1); }
+        } : undefined}
+        style={{ display: "grid", padding: "6px 0 14px", overflow: "hidden", touchAction: "pan-y", WebkitUserSelect: "none", userSelect: "none", outline: "none" }}>
+        {picks.map((p, i) => {
+          const slot = recDeckSlot(i, at, n);
+          return (
+            <div key={p.id} data-wf-rec-slot={slot} aria-hidden={slot === "front" || slot === "solo" ? undefined : true}
+              onClick={slot === "left" || slot === "right" ? () => setFront(i) : undefined}
+              style={{ gridArea: "1 / 1", width: "72%", justifySelf: many ? "center" : "start", borderRadius: 14, willChange: "transform", cursor: slot === "left" || slot === "right" ? "pointer" : undefined,
+                transition: "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease", ...SLOT_STYLE[slot] }}>
+              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} />
+            </div>
+          );
+        })}
+      </div>
+      {many ? (
+        <div data-wf-rec-dots={n} aria-hidden="true" style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 2 }}>
+          {picks.map((p, i) => (
+            <span key={p.id} data-wf-rec-dot={i === at ? "1" : "0"} style={{ display: "block", height: 6, width: i === at ? 18 : 6, borderRadius: 99, background: i === at ? C.accent : "#3A4252", transition: "width .3s ease, background-color .3s ease" }} />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 export default function PlannerRecs({ picks, planPrompt, disabled, onBook, onPlan }) {
   const list = Array.isArray(picks) ? picks.filter((p) => p && p.id && p.name) : [];
   if (!list.length) return null;
+  // A many-part answer ("dinner then something fun") is one deck per step, each titled once above its deck.
+  const steps = [];
+  for (const p of list) {
+    const last = steps[steps.length - 1];
+    if (last && (last.group || "") === (p.group || "")) last.picks.push(p);
+    else steps.push({ group: p.group || "", picks: [p] });
+  }
   return (
     <div data-wf-recs={list.length} style={{ margin: "8px 0 4px", display: "grid", gap: 8 }}>
-      {list.map((p, i) => {
-        // A many-part answer ("dinner then something fun") titles each step once, above its first pick.
-        const heading = p.group && p.group !== list[i - 1]?.group ? p.group : null;
-        const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
-        return (
-          <div key={(p.group || "") + p.id} style={{ display: "grid", gap: 6 }}>
-          {heading ? <div data-wf-rec-group={heading} style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.3, textTransform: "uppercase", color: C.accent, marginTop: i ? 6 : 0 }}>{heading}</div> : null}
-          <div data-wf-rec={p.id} data-wf-rec-status={p.status} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-            <RecPhoto pick={p} />
-            <div style={{ padding: "10px 12px" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-              <div style={{ fontSize: 16, fontWeight: 800, color: C.text, overflowWrap: "anywhere", minWidth: 0 }}>
-                {p.href ? <a href={p.href} style={{ color: C.text, textDecoration: "none" }}>{p.name}</a> : p.name}
-              </div>
-              <RecScore score={p.score} />
-            </div>
-            {meta ? <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2, overflowWrap: "anywhere" }}>{meta}</div> : null}
-            {p.statusLabel ? <div style={{ fontSize: 12.5, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 4 }}>{p.statusLabel}</div> : null}
-            {(p.fitReason || p.take) ? <div style={{ fontSize: 13, color: C.light, marginTop: 4, lineHeight: 1.4 }}>{p.fitReason || p.take}</div> : null}
-            {p.cta ? (
-              <a href={p.cta.href} rel={p.cta.rel} target="_blank" aria-label={`${p.cta.label}: ${p.name}`}
-                style={{ marginTop: 4, display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800 }}>
-                {p.cta.label}
-              </a>
-            ) : null}
-            {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
-            </div>
-          </div>
-          </div>
-        );
-      })}
+      {steps.map((step, i) => (
+        <div key={step.group + ":" + step.picks[0].id} style={{ display: "grid", gap: 6, minWidth: 0 }}>
+          {step.group ? <div data-wf-rec-group={step.group} style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.3, textTransform: "uppercase", color: C.accent, marginTop: i ? 6 : 0 }}>{step.group}</div> : null}
+          <RecDeck picks={step.picks} disabled={disabled} onBook={onBook} />
+        </div>
+      ))}
       {planPrompt && onPlan ? (
         <button type="button" data-wf-rec-plan="1" disabled={disabled} onClick={() => onPlan(planPrompt)}
           style={{ justifySelf: "start", background: "transparent", border: "none", color: C.accent, fontSize: 13, fontWeight: 700, padding: "4px 2px", cursor: "pointer", minHeight: 32 }}>
