@@ -159,6 +159,24 @@ ok(routeSrc.indexOf("return okJson(await recommendParts(") > 0 && routeSrc.index
 ok(/HOLIDAY_SUBJECTS\.has\(subject\.key\) && inHolidayWindow\(localDate\)/.test(routeSrc) && /cta: ctaById\.get\(pick\.id\)/.test(routeSrc), "holiday events carry their server built ticket button into the picks");
 ok(read("app/api/planner/route.js").includes("/^\\/api\\/[a-z0-9/_-]+/i.test(href) || /^https:\\/\\//i.test(href)"), "a ticket button is one of our go routes or an https organizer page, nothing else");
 const recs = read("app/components/PlannerRecs.js");
-ok(/const heading = p\.group && p\.group !== list\[i - 1\]\?\.group \? p\.group : null;/.test(recs) && /data-wf-rec-group=\{heading\}/.test(recs), "the picks card titles each step once");
+{
+  // Called, not grepped: two steps of two picks each must come back as two decks, each titled once.
+  const recsModule = await loadComponent(path.join(REPO, "app/components/PlannerRecs.js"), REPO);
+  const { default: PlannerRecs, recDeckSlot, recPhotoSrc } = recsModule;
+  eq([0, 1, 2].map((i) => recDeckSlot(i, 0, 3)), ["front", "right", "left"], "three picks: one in front, one waiting each side");
+  eq([0, 1, 2].map((i) => recDeckSlot(i, 2, 3)), ["right", "left", "front"], "turning the deck wraps around");
+  eq([0, 1].map((i) => recDeckSlot(i, 0, 2)), ["front", "right"], "two picks never show the same card on both sides");
+  eq([0, 1, 2, 3, 4].map((i) => recDeckSlot(i, 1, 5)), ["left", "front", "right", "stack", "stack"], "past three, the rest wait in the stack");
+  eq(recDeckSlot(0, 0, 1), "solo", "one pick is a single card, not a deck");
+  eq(recPhotoSrc({ id: "not-a-google-id", photo: null }), null, "a pick with no photo and no Google place id asks for nothing");
+  const tree = PlannerRecs({ picks: [
+    { id: "a", name: "A", group: "Cheap dinner spots" }, { id: "b", name: "B", group: "Cheap dinner spots" },
+    { id: "c", name: "C", group: "Fun spots" }, { id: "d", name: "D", group: "Fun spots" },
+  ] });
+  const steps = tree.props.children.find((child) => Array.isArray(child));
+  const titles = steps.map((step) => step.props.children.filter(Boolean).map((child) => child.props["data-wf-rec-group"]).filter(Boolean));
+  eq(titles, [["Cheap dinner spots"], ["Fun spots"]], "the picks card titles each step once");
+  eq(steps.map((step) => step.props.children.filter(Boolean).find((child) => child.props.picks).props.picks.map((pick) => pick.id)), [["a", "b"], ["c", "d"]], "each step is its own deck of its own picks");
+}
 
 console.log(`test-santa-multi-part: ${count} assertions passed`);
