@@ -12,7 +12,8 @@
 // (scripts/check-christmas-twins-live.mjs).
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent } from "../lib/christmasResearch.js";
+import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
+import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
@@ -298,6 +299,20 @@ ok(twins.length === 0, "published research has no unreviewed twins: " + twins.ma
   ok(note.includes("naples ballet nutcracker artis") && note.length <= 150, "the note names a real pair and fits the pulse: " + note.length);
   ok(christmasTwinFailureNote([{ key: "a-2026 + b-2026" }]) === "1 duplicate Christmas event pair still showing as two cards: a", "one pair is singular and named");
   ok(christmasTwinFailureNote([]) === "0 duplicate Christmas event pairs still showing as two cards", "an empty list does not invent a pair");
+}
+
+// A folded duplicate keeps the wf_events page. When the research row holds the
+// photo gallery, the kept card and page must still show it (Dec 9, 2026: the
+// Gulfshore Nutcracker card fell back to the blank Christmas tile after its fold).
+{
+  const bare = [];
+  for (const [dbId, rid0] of Object.entries(CHRISTMAS_DB_RESEARCH_IDS)) {
+    const rid = CHRISTMAS_RESEARCH_ALIASES[rid0] || rid0;
+    if (christmasStaticPhotos(rid).length && !christmasStaticPhotos(dbId).length) bare.push(dbId + " -> " + rid);
+  }
+  ok(bare.length === 0, "every kept page of a folded duplicate reads its research gallery (add a CHRISTMAS_STATIC_ALIAS row): " + bare.join(", "));
+  ok(christmasStaticPhotos("gulfshore-ballet-nutcracker-fort-myers-2026")[0]?.src === christmasStaticPhotos("bbmann-gulfshore-ballet-nutcracker-2026")[0]?.src, "the kept Gulfshore Nutcracker page shows the Barbara B. Mann gallery");
+  ok(christmasStaticPhotos("not-a-folded-event-2026").length === 0, "control: an id with no gallery and no alias stays bare");
 }
 
 console.log(`test-christmas-twins: OK — ${checks} assertions (28 folded twins merge to one card and redirect, detector controls, ${standing.length} research rows clean)`);
