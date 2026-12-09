@@ -205,10 +205,16 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
   const norm = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: [{ id: "ChIJscoreTestPlace0003", name: "Governed Grill", lat: 27.1, lng: -82.45, rating: 4.6, reviews: 900, governed_score: 91, creator_video: true }] }], { destination: { lat: 27.1, lng: -82.45 }, maxRadiusKm: 40 })[0];
   ok(norm && norm.governedScore === 91 && norm.creatorVideo === true, "the grounded pool keeps what the score chip reads");
   const recsSrc = readFileSync(new URL("../app/components/PlannerRecs.js", import.meta.url), "utf8");
-  ok(/<RecPhoto pick=\{p\} \/>/.test(recsSrc) && /<RecScore score=\{p\.score\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
+  ok(/<RecPhoto pick=\{p\} \/>/.test(recsSrc) && /<RecScore score=\{p\.score\} compact=\{!front\} \/>/.test(recsSrc), "the pick card draws the photo and the score badge");
   ok(/<RecPhoto pick=\{p\} \/>[\s\S]*?<RecScore score=/.test(recsSrc) && !/data-wf-rec-photo[^>]*>[\s\S]{0,400}<RecScore/.test(recsSrc), "the score badge sits in the card text, never on the photo");
   ok(/"&nospend=1"/.test(recsSrc), "a place without a search photo only asks for a photo Wayfind already holds, so the chat never buys one");
-  ok(/onError=\{\(\) => setGone\(true\)\}/.test(recsSrc), "a photo that cannot load removes the photo block instead of leaving an empty box");
+  // ---- 8c. the picks are ONE deck of same-size cards you swipe (owner 2026-12-09) ----
+  ok(/gridArea: "1 \/ 1"/.test(recsSrc), "every card of a deck shares one grid cell, so they are all stretched to exactly the same size");
+  ok(!/setGone/.test(recsSrc) && /: <PhotoFallbackTile name=\{pick\.name\} category=\{category\} \/>/.test(recsSrc), "a card with no photo keeps its photo block with the site's no photo tile, so it is never a shorter card");
+  ok(/WebkitLineClamp: 2/.test(recsSrc) && /minHeight: "2\.5em"/.test(recsSrc), "a name takes two lines at most and always reserves two");
+  ok(/Math\.abs\(dx\) < SWIPE_PX/.test(recsSrc) && /e\.key === "ArrowRight"/.test(recsSrc) && /onClick=\{slot === "left" \|\| slot === "right" \? \(\) => setFront\(i\) : undefined\}/.test(recsSrc), "a swipe, the arrow keys or a tap on a waiting card turns the deck");
+  ok(/inert=\{front \? undefined : ""\}/.test(recsSrc), "only the front card's links and buttons can be pressed");
+  ok(/prefers-reduced-motion: reduce/.test(recsSrc), "the deck does not animate for people who asked for less motion");
 }
 
 const routeSrc = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
