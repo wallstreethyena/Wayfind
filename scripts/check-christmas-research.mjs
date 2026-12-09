@@ -530,8 +530,8 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   const other = { event_id: "some-live-event-2026", slug: "some-live-event-2026", event_name: "Some live event", start_date: "2026-12-05", end_date: "2026-12-05" };
   ok(isDbClaimedResearchId(lantern) && !mergeLiveChristmasResearch([other]).some((row) => row.event_id === lantern),
     "a live read without the suspended lantern festival row drops its research twin");
-  ok(mergeLiveChristmasResearch([]).some((row) => row.event_id === lantern),
-    "an empty read (build time or outage) keeps the research rows as the fallback");
+  ok(!mergeLiveChristmasResearch([]).some((row) => row.event_id === lantern),
+    "an empty read must not revive the officially suspended lantern festival from research");
   ok(mergeLiveChristmasResearch([other]).some((row) => row.event_id === other.event_id),
     "the live row itself always stays");
 }
