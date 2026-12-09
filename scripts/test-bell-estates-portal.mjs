@@ -12,7 +12,8 @@
 //     set by the database, never by the browser;
 //   - only the board moderates, frees a unit or edits settings, and the pay
 //     link can only be a Stripe payment link.
-// And that /bell-estates is a private path: no third-party tags, scrubbed error reports.
+// And statically: the page is noindex, carries no third-party tags, shows no
+// Wayfind footer or mascot, and is not in the sitemap.
 //
 // auth.uid() and the storage tables are created here because Supabase already
 // provides them in production; the migration must not redefine them.
@@ -253,4 +254,26 @@ eq(isGroupPlanPath("/bell-estates-fan-page"), false, "a look-alike path is not s
   const safe = scrubGroupPlanTelemetry({ request: { url: "https://www.gowayfind.com/bell-estates", data: { phone: "508-555-0101" }, headers: { cookie: "x" } }, user: { id: "u1" }, extra: { name: "Alice Reed" } });
   ok(!/508-555-0101|Alice Reed|u1/.test(JSON.stringify(safe)), "an error report from the portal carries no resident detail");
 }
-console.log(`test-bell-estates-portal: ${count} assertions passed on embedded PostgreSQL; production was not contacted`);
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const page = strip(await read("app/bell-estates/page.js"));
+ok(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false/.test(page), "the page is noindex, nofollow");
+ok(/referrer:\s*"no-referrer"/.test(page), "the page sends no referrer");
+const veil = strip(await read("app/components/FooterVeil.js"));
+ok(/pathname === "\/bell-estates"\)\s*return null/.test(veil), "no Wayfind footer on the portal");
+const boo = strip(await read("app/components/BooCompanion.js"));
+const rp = boo.match(/const\s+RESERVED_PATHS\s*=\s*\[([^\]]*)\]/);
+ok(rp && rp[1].includes('"/group-plans"') && rp[1].includes('"/bell-estates"'), "no Wayfind mascot on the portal");
+ok(/<div className="be-root" data-wf-own-theme="bell-estates">/.test(page), "the portal owns its theme, so no Wayfind seasonal decoration draws on it");
+{
+  const gate = await read("lib/christmasBackdrop.js");
+  ok(/SITE_GATE = 'html\[data-wf-xmas="on"\]:not\(:has\(\[data-wf-own-theme\]\)\)/.test(gate), "the seasonal backdrop still steps aside for data-wf-own-theme");
+}
+const sitemap = strip(await read("app/sitemap.js"));
+ok(/SITE_URL/.test(sitemap), "the sitemap probe reads the real file");
+ok(!/bell-estates/.test(sitemap), "the portal is not in the sitemap");
+const client = strip(await read("app/bell-estates/BellEstatesClient.js"));
+ok(/signInWithOAuth\(\{\s*provider/.test(client) && /go\("google"\)/.test(client) && /go\("apple"\)/.test(client), "sign in offers Google and Apple");
+ok(!/posthog|fbq\(|gtag\(|logEvent\(/i.test(client), "the portal sends no analytics events");
+ok(!/service_role|SERVICE_ROLE/.test(client), "the portal never touches a service key");
+
+console.log(`test-bell-estates-portal: ${count} assertions passed on embedded PostgreSQL and the page source; production was not contacted`);

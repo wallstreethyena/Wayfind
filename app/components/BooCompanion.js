@@ -39,7 +39,8 @@ const HIDE_KEY = "wf_boo_hidden";
 // executive-grade, premium, clean and credible."
 // /trips: Live Trips (2026-11-27) are private group pages like /group-plans,
 // so the same "out of the group pages" rule applies.
-const RESERVED_PATHS = ["/api", "/go", "/oauth", "/embed", "/share", "/group-plans", "/trips", "/partners"];
+// /bell-estates: the Bell Estates resident portal is not a Wayfind page.
+const RESERVED_PATHS = ["/api", "/go", "/oauth", "/embed", "/share", "/group-plans", "/trips", "/partners", "/bell-estates"];
 const HAUNT_PATH = "/halloween-in-florida";
 
 // Oct 1 through Oct 31 inclusive, by the Eastern site date (Santa takes Nov 1).
