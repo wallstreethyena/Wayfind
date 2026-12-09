@@ -208,7 +208,20 @@ try {
   release(response(photo(A))); await settle(alias);
   assert.equal(alias.detail()._live.placeId, B, "placeId dependency rejects stale alias response");
   assert.equal(calls.length, 2); alias.unmount();
-  console.log("test-detail-photo-acquisition: OK — actual Detail effect + hero/credit: delayed free recovery, terminal misses/removal, bounded exhaustion, healthy reuse, cancellation and place switching");
+
+  // Owner report 2026-12-09 (Casa Origen): a Wayfind-owned place with no photo
+  // said "Loading photo…" forever. A second open of the same place swaps in a
+  // fresh object without the settled flag; the lookup must settle again.
+  reset(() => { throw new Error("a non-Google id must never reach the network"); });
+  const W = "wfadd_casa_origen_farm_kitchen_st_petersburg";
+  const owned = host({ id: W, name: "Fixture owned" }); await settle(owned);
+  assert.equal(owned.detail()._liveDone, true, "a place with no possible photo settles");
+  assert.ok(!owned.nodes().some(n => "data-detail-photo-pending" in n.props), "settled miss shows no loading frame");
+  owned.update({ id: W, name: "Fixture owned" }); await settle(owned);
+  assert.equal(owned.detail()._liveDone, true, "re-opening the same place settles again");
+  assert.ok(!owned.nodes().some(n => "data-detail-photo-pending" in n.props), "re-opened place never loads forever");
+  assert.equal(calls.length, 0); owned.unmount();
+  console.log("test-detail-photo-acquisition: OK — actual Detail effect + hero/credit: delayed free recovery, terminal misses/removal, bounded exhaustion, healthy reuse, cancellation, place switching and same-place re-open");
 } finally {
   globalThis.fetch = originals.fetch; globalThis.setTimeout = originals.setTimeout; globalThis.clearTimeout = originals.clearTimeout;
   globalThis.sessionStorage = originals.sessionStorage; Date.now = originals.now;
