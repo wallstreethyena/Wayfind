@@ -99,5 +99,55 @@ const sql = readFileSync(new URL("../supabase/migrations/20261204000000_wf_inven
 check(/after insert or delete on public\.wf_inventory/.test(sql) && /old\.excluded is distinct from new\.excluded/.test(sql) && /old\.status is distinct from new\.status/.test(sql), "adds, deletes, closures and exclusions move the version");
 check(!/old\.signals/.test(sql), "rating refreshes do not move the version");
 
+// 9. Version is read with the service key even when the caller reads areas
+//    with the public key (Dec 9 production: 1,209 version reads refused 401)
+resetInventoryReadCache();
+{
+  const seen = [];
+  const fetch = async (url, i) => {
+    seen.push({ url, auth: i.headers.Authorization });
+    if (url.endsWith("/rpc/wf_inventory_list_version")) return i.headers.Authorization === "Bearer svc" ? new Response("3", { status: 200 }) : new Response("{}", { status: 401 });
+    return new Response("[]", { status: 200 });
+  };
+  const deps = { fetch, now: () => 5, enabled: true, serviceKey: "svc" };
+  await cachedInventoryRead({ url: SB.url, key: "anon" }, AREA, init(), 1000, deps);
+  await cachedInventoryRead({ url: SB.url, key: "anon" }, AREA, init(), 1000, deps);
+  check(seen.filter(s => s.url.includes("/rpc/")).every(s => s.auth === "Bearer svc"), "version read uses the service key");
+  check(seen.filter(s => !s.url.includes("/rpc/")).every(s => s.auth === undefined || s.auth === "Bearer k"), "area read keeps the caller's own headers");
+  check(seen.filter(s => !s.url.includes("/rpc/")).length === 1, "with the service key the second public-key read is remembered");
+}
+
+// 10. Identical reads arriving together share one Supabase request
+resetInventoryReadCache();
+{
+  let areaCalls = 0, release;
+  const gate = new Promise(r => { release = r; });
+  const fetch = async (url) => {
+    if (url.endsWith("/rpc/wf_inventory_list_version")) return new Response("4", { status: 200 });
+    areaCalls++; await gate; return new Response('[{"place_id":"z"}]', { status: 200 });
+  };
+  const deps = { fetch, now: () => 9, enabled: true };
+  const all = Promise.all([1, 2, 3, 4].map(() => cachedInventoryRead(SB, AREA, init(), 1000, deps)));
+  await new Promise(r => setTimeout(r, 5)); release();
+  const out = await Promise.all((await all).map(r => r.json()));
+  check(areaCalls === 1, "four simultaneous identical reads make one Supabase request");
+  check(out.every(rows => rows[0].place_id === "z"), "every simultaneous caller gets the rows");
+}
+resetInventoryReadCache();
+{
+  let areaCalls = 0, release;
+  const gate = new Promise(r => { release = r; });
+  const fetch = async (url) => {
+    if (url.endsWith("/rpc/wf_inventory_list_version")) return new Response("4", { status: 200 });
+    areaCalls++; if (areaCalls === 1) { await gate; return new Response("busy", { status: 503 }); }
+    return new Response("[]", { status: 200 });
+  };
+  const deps = { fetch, now: () => 9, enabled: true };
+  const all = Promise.all([1, 2, 3].map(() => cachedInventoryRead(SB, AREA, init(), 1000, deps)));
+  await new Promise(r => setTimeout(r, 5)); release();
+  const res = await all;
+  check(res[0].status === 503 && res.slice(1).every(r => r.status === 200), "when the shared read fails, waiters make their own request");
+}
+
 if (failed) { console.error(`test-inventory-area-cache: ${failed} of ${assertions} failed`); process.exit(1); }
 console.log(`test-inventory-area-cache: OK (${assertions} assertions)`);
