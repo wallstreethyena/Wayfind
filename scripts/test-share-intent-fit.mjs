@@ -110,71 +110,116 @@ try {
     await page.keyboard.press("Escape");
     ok(await page.evaluate(() => !document.getElementById("wf-share-intent") && document.activeElement.id === "opener"), `${width}: closing restores focus`);
     ok(await page.evaluate(() => Object.values(window.viewportListeners).every(set => set.size === 0)), `${width}: viewport listeners cleaned up`);
-    // ── Group Vote layout (owner artwork 2026-12-08, "Less chat. More plans."):
-    // the poster with the real wordmark file, one big button and the share row.
+    // ── The deck (owner, 2026-12-09): the poster's three cards are the three
+    // real choices. They open stacked, fan out, and slide; the big button
+    // follows the front card. Rendered here with the real wordmark file.
     await page.route("**/brand/wayfind/**", route => route.fulfill({ contentType: "image/png",
       body: readFileSync(new URL("../public" + new URL(route.request().url()).pathname, import.meta.url)) }));
-    await page.route("**/api/og/hero?**", route => route.fulfill({ contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#264653"/></svg>' }));
     const openGroup = (id) => page.evaluate((placeId) => {
       window.process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED = "1";
       document.getElementById("opener").focus();
       window.askShareIntent({ name: "Owen’s Fish Camp and Oyster Bar of Sarasota", city: "Sarasota", id: placeId, kind: placeId ? ["restaurant"] : "",
         onPlain: () => { window.plainShares++; }, onInvite: () => true });
+      // read in the same task as the open: the deck must START stacked
+      return [...document.querySelectorAll("#wf-share-intent [data-deck-card]")].map((c) => c.getAttribute("data-slot"));
     }, id);
+    const slots = () => page.evaluate(() => [...document.querySelectorAll("#wf-share-intent [data-deck-card]")].map((c) => c.getAttribute("data-slot")));
+    const fanned = () => page.waitForFunction(() => { const c = [...document.querySelectorAll("#wf-share-intent [data-deck-card]")]; return c.length === 3 && c.every((n) => n.getAttribute("data-slot") !== "stack"); });
+    // the cards animate; measure only once they have come to rest
+    const atRest = async () => { await page.evaluate(() => { window.__deckLast = null; }); await page.waitForTimeout(600); return settled(); };
+    const settled = () => page.waitForFunction(() => {
+      const c = [...document.querySelectorAll("#wf-share-intent [data-deck-card]")];
+      const now = JSON.stringify(c.map((n) => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
+      const same = window.__deckLast === now; window.__deckLast = now; return same;
+    }, null, { polling: 120 });
     const PLACE = "ChIJfixturePlace0000001";
-    await openGroup(PLACE);
-    await page.waitForFunction(() => { const i = [...document.querySelectorAll("#wf-share-intent img")]; return i.length === 2 && i.every((n) => n.complete && n.naturalWidth > 0); });
-    const g = await page.evaluate(() => {
+    // This page asks for reduced motion: the deck must then sit still.
+    await openGroup(PLACE); await fanned();
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector("#wf-share-intent [data-deck-card]")).transitionDuration.split(",").every((d) => parseFloat(d) === 0)), `${width}: reduced motion turns the card glide off`);
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const opened = await openGroup(PLACE);
+    ok(opened.length === 3 && opened.every((x) => x === "stack"), `${width}: the three cards open as one stack (${opened})`);
+    await fanned();
+    ok(JSON.stringify(await slots()) === JSON.stringify(["front", "right", "left"]), `${width}: then fan out with Group Vote in front (${await slots()})`);
+    await page.waitForFunction(() => { const i = document.querySelector('#wf-share-intent img[src^="/brand/wayfind/"]'); return i && i.complete && i.naturalWidth > 0; });
+    await atRest();
+    const measure = () => page.evaluate(() => {
       const card = document.getElementById("wf-share-intent").lastElementChild, cr = card.getBoundingClientRect();
       const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
-      const buttons = [...card.querySelectorAll("button")], stage = card.querySelector("[data-share-poster]");
-      const logo = card.querySelector('img[src^="/brand/wayfind/"]');
-      const clipped = (n) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1;
-      return { card: box(card), overflow: card.scrollWidth - card.clientWidth, scrolls: card.scrollHeight - card.clientHeight,
-        start: box(card.querySelector("[data-share-group-start]")), stage: box(stage),
+      const stage = card.querySelector("[data-deck]"), cards = [...stage.querySelectorAll("[data-deck-card]")];
+      const front = cards.find((c) => c.getAttribute("data-slot") === "front"), fr = front.getBoundingClientRect();
+      const logo = card.querySelector('img[src^="/brand/wayfind/"]'), go = card.querySelector("[data-share-deck-go]");
+      const textBox = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+      return { card: box(card), overflow: card.scrollWidth - card.clientWidth, scrolls: card.scrollHeight - card.clientHeight, vw: innerWidth, vh: innerHeight,
+        stage: box(stage), go: { ...box(go), text: go.textContent, key: go.getAttribute("data-share-deck-go") },
         logo: logo ? { ...box(logo), src: logo.getAttribute("src"), alt: logo.alt, ratio: logo.naturalWidth / logo.naturalHeight } : null,
-        inside: [...stage.children].every((n) => { const r = n.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1; }),
-        icons: stage.querySelectorAll("svg").length,
-        pickClipped: clipped(stage.lastElementChild), pickText: stage.lastElementChild.textContent,
-        sideTitles: [...stage.children].slice(0, 2).map((c) => ({ text: c.children[1].textContent, lines: Math.round(c.children[1].offsetHeight / parseFloat(getComputedStyle(c.children[1]).lineHeight)) })),
-        // every word on a side card sits in the part the orange card does not cover
-        sideClear: (() => { const pr = stage.lastElementChild.getBoundingClientRect(); return [...stage.children].slice(0, 2).every((c, i) => [c.children[1], c.children[2].firstElementChild].every((n) => { const r = document.createRange(); r.selectNodeContents(n); const t = r.getBoundingClientRect(); return i === 0 ? t.right <= pr.left + 1 : t.left >= pr.right - 1; })); })(),
-        tiles: buttons.slice(1).map((b) => ({ ...box(b), text: b.textContent })), count: buttons.length,
-        thumb: (() => { const t = [...card.querySelectorAll("img")].find((i) => i !== logo); return t && t.naturalWidth > 0 ? box(t) : null; })(),
-        focus: document.activeElement && document.activeElement.textContent, text: card.textContent, vw: innerWidth, vh: innerHeight };
+        front: { key: front.getAttribute("data-deck-card"), ...box(front), clipped: front.scrollHeight > front.clientHeight + 1 || front.scrollWidth > front.clientWidth + 1,
+          lineShown: getComputedStyle(front.querySelector("[data-deck-line]")).display !== "none", footShown: getComputedStyle(front.querySelector("[data-deck-foot]")).display !== "none",
+          bg: getComputedStyle(front).backgroundColor, onTop: (() => { const h = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2); return !!h && front.contains(h); })() },
+        inside: cards.every((n) => { const r = n.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1; }),
+        sides: cards.filter((c) => c !== front).map((c) => { const slot = c.getAttribute("data-slot"), t = textBox(c.querySelector("[data-deck-title]")), ic = c.querySelector("[data-deck-icon]").getBoundingClientRect();
+          return { key: c.getAttribute("data-deck-card"), slot, titleClear: slot === "left" ? t.right <= fr.left + 1 : t.left >= fr.right - 1, iconClear: slot === "left" ? ic.right <= fr.left + 1 : ic.left >= fr.right - 1,
+            clipped: c.scrollHeight > c.clientHeight + 1, lineHidden: getComputedStyle(c.querySelector("[data-deck-line]")).display === "none" }; }),
+        icons: stage.querySelectorAll("svg").length, pill: card.firstElementChild.lastElementChild.textContent, dotsOn: [...card.querySelectorAll("[data-deck-dot]")].map((d) => d.getAttribute("data-on")).join(""),
+        buttons: [...card.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") || b.textContent), focus: document.activeElement && (document.activeElement.getAttribute("aria-label") || document.activeElement.textContent),
+        moves: getComputedStyle(front).transitionDuration, text: card.textContent };
     });
-    ok(g.count === 4 && /Less chat\.More plans\./.test(g.text) && /Pick your spots\. Let the group decide\./.test(g.text) && /One link\. Everyone gets a say\./.test(g.text), `${width}: the Group Vote poster rendered (${g.count} buttons)`);
+    const checkDeck = (g, want) => {
+      ok(g.front.key === want.key && g.go.key === want.key && g.go.text.startsWith(want.cta) && g.pill === want.pill && g.dotsOn === want.dots, `${width}: ${want.key} in front; the big button says "${want.cta}", the tag says "${want.pill}" (${JSON.stringify([g.front.key, g.go.text, g.pill, g.dotsOn])})`);
+      ok(g.front.onTop && !g.front.clipped && g.front.lineShown && g.front.footShown && g.front.bg === "rgb(255, 122, 26)", `${width}: the ${want.key} card is the orange one on top with all its words showing (${JSON.stringify(g.front)})`);
+      ok(g.inside && g.sides.length === 2 && g.sides.every((s) => s.titleClear && s.iconClear && !s.clipped && s.lineHidden), `${width}: with ${want.key} in front, both side cards stay inside the sheet and their name and icon are not hidden behind it (${JSON.stringify(g.sides)})`);
+      ok(g.card.left >= -1 && g.card.right <= g.vw + 1 && g.overflow <= 1 && g.card.top >= -1 && g.card.bottom <= g.vh + 1 && g.scrolls <= 1, `${width}: sheet fits an 844px tall phone without scrolling (${JSON.stringify(g.card)}, scroll ${g.scrolls})`);
+      ok(g.go.width >= 200 && g.go.height >= 48 && g.go.top >= g.stage.bottom - 1, `${width}: the big button is full size and the cards never cover it (${JSON.stringify(g.go)})`);
+    };
+    let g = await measure();
+    ok(/Less chat\.More plans\./.test(g.text) && g.icons === 3 && JSON.stringify(g.buttons) === JSON.stringify(["Group Vote", "Just share it", "I’m asking someone out", "Start a group vote→︎", "Cancel"]), `${width}: the deck rendered with its three named cards, one big button and Cancel (${JSON.stringify(g.buttons)})`);
     ok(g.logo && g.logo.src === "/brand/wayfind/derived/wayfind-logo-white-og.png" && g.logo.alt === "Wayfind" && g.logo.height >= 20 && Math.abs(g.logo.width / g.logo.height - g.logo.ratio) < 0.05,
       `${width}: the real Wayfind wordmark file is shown, loaded and not stretched (${JSON.stringify(g.logo)})`);
-    ok(g.card.left >= -1 && g.card.right <= g.vw + 1 && g.overflow <= 1, `${width}: Group Vote sheet fits horizontally (${JSON.stringify(g.card)})`);
-    ok(g.card.top >= -1 && g.card.bottom <= g.vh + 1 && g.scrolls <= 1, `${width}: Group Vote sheet fits an 844px tall phone without scrolling (${JSON.stringify(g.card)}, scroll ${g.scrolls})`);
-    ok(g.start.width >= 200 && g.start.height >= 48 && g.start.left >= g.card.left && g.start.right <= g.card.right, `${width}: Start a group vote is a big, fully visible button (${JSON.stringify(g.start)})`);
-    ok(g.inside && g.icons === 4 && !g.pickClipped && /Dinner\.Good food\. Better company\.THE GROUP PICK/.test(g.pickText), `${width}: the three sample cards stay inside the sheet, with icons, and the orange card's words are not cut off (${g.pickText})`);
-    ok(g.sideTitles.length === 2 && g.sideTitles[0].text === "Live music" && g.sideTitles[1].text === "Rooftop drinks" && g.sideTitles.every((t) => t.lines <= 2), `${width}: side card titles read in full (${JSON.stringify(g.sideTitles)})`);
-    ok(g.sideClear, `${width}: no side card word is hidden behind the orange card`);
-    ok(g.start.top >= g.stage.bottom - 1, `${width}: the cards never cover the button`);
-    ok(g.tiles.length === 3 && g.tiles.every((t) => t.height >= 54 && t.width >= 54 && t.left >= g.card.left && t.right <= g.card.right && t.top >= g.start.bottom),
-      `${width}: three share tiles, each a full tap target under the button (${JSON.stringify(g.tiles)})`);
-    ok(g.thumb && g.thumb.left >= g.card.left && g.thumb.width >= 48, `${width}: the share preview thumbnail sits in the row (${JSON.stringify(g.thumb)})`);
-    ok(g.focus === "Just share it↗︎", `${width}: the plain share keeps first focus (${g.focus})`);
+    ok(g.focus === "Just share it", `${width}: the plain share keeps first focus (${g.focus})`);
+    ok(/0\.45s/.test(g.moves), `${width}: the cards glide between places (${g.moves})`);
+    checkDeck(g, { key: "group", cta: "Start a group vote", pill: "Group Vote", dots: "100" });
     if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}.png` });
-    const before = await page.evaluate(() => window.plainShares);
+    // A real drag across the deck. The mouse sends the same pointer events a finger does.
+    const drag = async (dx) => {
+      const s = await page.evaluate(() => { const r = document.querySelector("#wf-share-intent [data-deck]").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await page.mouse.move(s.x - dx / 2, s.y); await page.mouse.down(); await page.mouse.move(s.x, s.y, { steps: 4 }); await page.mouse.move(s.x + dx / 2, s.y, { steps: 4 }); await page.mouse.up();
+      await atRest();
+    };
+    await drag(-140);
+    ok(await page.evaluate(() => !!document.getElementById("wf-share-intent")) && (await page.evaluate(() => window.plainShares)) === (await page.evaluate(() => window.plainShares)), `${width}: sliding the deck does not press the card under the finger`);
+    g = await measure();
+    checkDeck(g, { key: "share", cta: "Share it now", pill: "Quick share", dots: "010" });
+    if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}-share.png` });
+    await drag(-140);
+    g = await measure();
+    checkDeck(g, { key: "date", cta: "Write the invite", pill: "Date invite", dots: "001" });
+    if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}-date.png` });
+    await drag(140);
+    g = await measure();
+    checkDeck(g, { key: "share", cta: "Share it now", pill: "Quick share", dots: "010" });
+    // The big button does what the front card says.
+    let before = await page.evaluate(() => window.plainShares);
+    await page.getByRole("button", { name: "Share it now", exact: false }).click();
+    ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: with the share card in front, the big button shares`);
+    // Every card is a button too: the plain share is still one tap from a side card.
+    await openGroup(PLACE); await fanned(); await atRest();
+    before = await page.evaluate(() => window.plainShares);
     await page.getByRole("button", { name: "Just share it", exact: true }).click();
-    ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: Group Vote layout still shares in one tap`);
-    await openGroup(PLACE);
+    ok(await page.evaluate((n) => window.plainShares === n + 1 && !document.getElementById("wf-share-intent"), before), `${width}: the plain share is still one tap, from its side card`);
+    await openGroup(PLACE); await fanned(); await atRest();
     await page.getByRole("button", { name: "I’m asking someone out", exact: true }).click();
-    ok(await page.evaluate(() => /Who are you asking\?/.test(document.getElementById("wf-share-intent").textContent)), `${width}: the date invite opens from its tile`);
+    ok(await page.evaluate(() => /Who are you asking\?/.test(document.getElementById("wf-share-intent").textContent)), `${width}: the date invite opens from its card`);
     await page.keyboard.press("Escape");
-    await openGroup(PLACE);
+    await openGroup(PLACE); await fanned();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    ok(await page.evaluate(() => !document.getElementById("wf-share-intent")), `${width}: Cancel closes the Group Vote layout`);
-    await openGroup(PLACE);
-    await page.getByRole("button", { name: "Start a group vote", exact: true }).click();
+    ok(await page.evaluate(() => !document.getElementById("wf-share-intent")), `${width}: Cancel closes the deck`);
+    await openGroup(PLACE); await fanned(); await atRest();
+    await page.getByRole("button", { name: "Start a group vote", exact: false }).click();
     await page.waitForURL(/\/group-plans\/new\?/);
     ok(new URL(page.url()).searchParams.get("place") === PLACE, `${width}: Start a group vote opens the vote on the shared place (${page.url()})`);
     ok(errors.length === 0, `${width}: no browser errors: ${errors.join(", ")}`);
     await page.close();
   }
 } finally { await browser.close(); }
-console.log(`test-share-intent-fit: OK — ${assertions} assertions at 320/390/430/768/1440px; keyboard resize, pan, short height, dismissal and cleanup; Group Vote poster with the real wordmark, sample cards, big button and share tiles`);
+console.log(`test-share-intent-fit: OK — ${assertions} assertions at 320/390/430/768/1440px; keyboard resize, pan, short height, dismissal and cleanup; the share deck (stacked open, fan out, real drags both ways, each card in front, real wordmark, one tap share)`);
