@@ -5,6 +5,7 @@ import PhotoFallbackTile from "./PhotoFallbackTile.js";
 import { isGooglePlaceId } from "../../lib/placePhoto.js";
 import { BAND_COLOR, SCORE_TOKENS, formatScore, getScoreBand, isValidScore, pinGlyphColor } from "../../lib/score.js";
 import { useReserveEntry } from "../../lib/reserveClient.js";
+import { styleHtml } from "../../lib/styleHtml.js";
 import ReserveSurfaceEntry from "./ReserveSurfaceEntry.js";
 // Picks the site AI returns for "one restaurant", "best brunch?", "3 bars in St Pete" (owner 2026-11-28: answer
 // exactly what was asked). Exactly the places the server chose, each with its open or hours status, a link to its
@@ -162,7 +163,7 @@ function RecDeck({ picks, disabled, onBook }) {
   const many = n > 1;
   return (
     <div data-wf-rec-deck={n}>
-      <style>{"@media (prefers-reduced-motion: reduce){[data-wf-rec-slot]{transition:none!important}}"}</style>
+      <style dangerouslySetInnerHTML={styleHtml("@media (prefers-reduced-motion: reduce){[data-wf-rec-slot]{transition:none!important}}")} />
       <div data-wf-rec-stage="1" role="group" aria-roledescription={many ? "carousel" : undefined} aria-label={many ? `${n} picks. Swipe or use the arrow keys to see each one.` : undefined}
         tabIndex={many ? 0 : undefined}
         onPointerDown={many ? (e) => { downX.current = e.clientX; swiped.current = false; } : undefined}
