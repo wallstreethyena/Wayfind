@@ -5,6 +5,12 @@
 // version, errors, malformed bodies and non-production all go to Supabase;
 // served copies cannot be changed by a caller; both real readers use it.
 import { readFileSync } from "node:fs";
+// The reader takes SUPABASE_SERVICE_ROLE_KEY from the environment when the
+// caller passes none (#3394). Vercel's build has the real key set, so a test
+// that depends on the ambient value passes locally and fails the production
+// build (2026-12-09, deploys of #3405/#3406/#3407). Pin the environment; the
+// service-key path is asserted explicitly in its own case below.
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 import { cachedInventoryRead, resetInventoryReadCache, inventoryReadCacheEnabled, inventoryReadStats, INVENTORY_READ_TTL_MS, INVENTORY_VERSION_CHECK_MS } from "../lib/inventoryAreaCache.js";
 
 let assertions = 0, failed = 0;
@@ -32,6 +38,24 @@ function world() {
   };
 }
 const read = (w, url = AREA, i = init()) => cachedInventoryRead(SB, url, i, 1000, w.deps);
+
+// 0. With a service key (production), the version RPC authenticates with it,
+//    whether the caller passes it or it comes from the environment.
+{
+  resetInventoryReadCache();
+  const seen = [];
+  const fetchSvc = async (url, i) => {
+    if (url.endsWith("/rpc/wf_inventory_list_version")) { seen.push(i.headers.Authorization); return new Response("7", { status: 200 }); }
+    return new Response("[]", { status: 200 });
+  };
+  await cachedInventoryRead(SB, AREA, init(), 1000, { fetch: fetchSvc, now: () => 1, enabled: true, serviceKey: "svc" });
+  check(seen[0] === "Bearer svc", "a passed service key authorizes the version RPC");
+  resetInventoryReadCache();
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "envsvc";
+  await cachedInventoryRead(SB, AREA, init(), 1000, { fetch: fetchSvc, now: () => 1, enabled: true });
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  check(seen[1] === "Bearer envsvc", "the environment's service key authorizes the version RPC");
+}
 
 // 1. Repeats are served from memory with the same status, range and body
 resetInventoryReadCache();
