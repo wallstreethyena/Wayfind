@@ -1,6 +1,5 @@
 "use client";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
-import LovedNearby from "./components/LovedNearby.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
 import { startLandingLocation } from "../lib/deviceLocationStore.js";
@@ -209,6 +208,9 @@ const loadThingsToDo = () => import("./components/ThingsToDoList");
 const ThingsToDoList = nextDynamic(loadThingsToDo, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const UnifiedBrowseCommerceRail = nextDynamic(() => import("./components/UnifiedBrowseCommerceRail"), { ssr: false });
 const TripConnections = nextDynamic(() => import("./components/TripConnections"), { ssr: false });
+// Memory layer strip: loads after the page opens, so a flag that is off costs
+// the homepage first load nothing (check-bundle headroom).
+const LovedNearby = nextDynamic(() => import("./components/LovedNearby.js"), { ssr: false });
 // 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle. Unlike
 // ThingsToDoList above, this rail renders on the first paint whenever no
 // category is picked (it holds the homepage's first place cards, ~860px down

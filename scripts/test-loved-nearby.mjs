@@ -183,7 +183,7 @@ ok(!/wf-place-card/.test(comp), "the strip is not a second place card");
 ok(comp.includes(LOVED_NEARBY_COPY) || comp.includes("LOVED_NEARBY_COPY"), "the visible line is the shared copy");
 
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-ok(home.includes('import LovedNearby from "./components/LovedNearby.js"'), "home mounts the strip from the shared component");
+ok(home.includes('const LovedNearby = nextDynamic(() => import("./components/LovedNearby.js"), { ssr: false });') && !home.includes('import LovedNearby from'), "home mounts the shared strip lazily, off the first-load bundle");
 ok(home.indexOf("{railMenuBand}") !== -1 && home.indexOf("{railMenuBand}") < home.indexOf("<LovedNearby"), "the rail still leads the feed");
 
 const mw = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
