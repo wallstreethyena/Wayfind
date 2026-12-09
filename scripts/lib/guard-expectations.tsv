@@ -538,6 +538,7 @@ scripts/test-affiliate-chip.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	
 scripts/test-affiliate-sales.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	44	0	0	df3dc02b706b149d76831eeea170b501a09b44a38525abef5a32372589205497
 scripts/test-affiliate-tags.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	c6816c329a1a3cefe2cf8e2aec37cfee8e0d871fb8082575e5c9e85c27635ffd
 scripts/test-affiliates.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	16	0	0	50facb4684811511654df66a057b13563dcb91afed2961a4f266b5093d9d4343
+scripts/test-agent-merge.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	0c087513923d2c541a7c4fca90565731c329c1af48c75d46211f1d5b059e481a
 scripts/test-ai-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	89	0	0	7b86d4e7def622a019625fa5fa04ec13556c1c992592679cb8cdc58319ee1d89
 scripts/test-ai-engine-community.mjs	0	RENDER	blocks-ci-and-deploy	1	-	125	0	0	a4891bdf9f8491c4b7673ce91ccff43da80a98af53951b509d85da4744436947
 scripts/test-ai-engine-rls.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	fb702054edf271a8067b05815e2341be352e2883f7390db2a7d453fe90d5785e
@@ -1167,6 +1168,7 @@ scripts/test-poster-rail-tracking.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA
 scripts/test-poster-recovery.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	e09b852a9b3589f74c4cde20e53c470dcc9f7a0ad1f2bf6173ca408b61891c83
 scripts/test-posthog-timeout-retry.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	dcbd93054dc45c2404fd5141d1af648aa8a488955f78bbf9ee0eb31a27571aa6
 scripts/test-preserve-placeholder-photo.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	f4bd2584d64bdf053afa5790b2a2c7ff04c4250edc3ab23ce33dfec5208c58db
+scripts/test-preview-guard-skip.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	03460ad613154572ebee449926af821ead4e2d638004930fff4511ec0b72e353
 scripts/test-price.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	f383792345d3a5c88cf0fe6729d8fe0a3adae15c1a68e7224b1cced23c927d7b
 scripts/test-primary-cta-gap.mjs	0	CALL	blocks-ci-and-deploy	1	-	68	0	0	9f817b315e63594b07a67e03a0516da5ce06f26cb59fa679d05e8006f000d526
 scripts/test-privileged-rpc-contract.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	9a0dfa88b7d2cd22d5958e8d5a7768d0f9ffa3389ddc986ea760f383734ffa01
