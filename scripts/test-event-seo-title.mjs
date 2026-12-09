@@ -85,6 +85,16 @@ const pompano = { slug: "pompano-holiday-boat-parade-2026", event_name: "Greater
 ok(eventDocumentTitle(pompano) === "Pompano Beach Boat Parade 2026: Dec 11, Free | Wayfind", "Pompano lead puts the date back in the phone title");
 const dunedin = { slug: "dunedin-holiday-parade-old-fashioned-christmas-2026", event_name: "Holiday Parade and Old Fashioned Christmas", year: "2026", start_date: "2026-12-12", start_time: "15:30:00", city: "Dunedin", is_free: true };
 ok(eventDocumentTitle(dunedin) === "Dunedin Christmas Parade 2026: Dec 12, 3:30 PM, Free | Wayfind", "Dunedin lead names the town");
+// 2026-12-09: the Punta Gorda Isles boat parade and WEC Winter Wonderland lead with the searched words.
+const pgBoat = { slug: "the-saturday-night-before-christmas-eve-boat-parade-punta-gorda-isles-2026", event_name: "The Saturday Night Before Christmas Eve Boat Parade (Punta Gorda Isles)", year: "2026", start_date: "2026-12-19", start_time: "18:00:00", city: "Punta Gorda" };
+ok(eventDocumentTitle(pgBoat) === "Punta Gorda Boat Parade 2026: Dec 19, 6 PM | Wayfind", "Punta Gorda boat parade lead puts the date and time back in the phone title (got " + eventDocumentTitle(pgBoat) + ")");
+ok(eventSearchLead({ ...pgBoat, city: "Port Charlotte" }) === null, "the Punta Gorda boat parade lead never lands on another town");
+ok(!/Free/.test(eventSeoTitle(pgBoat)), "no Free word when the row does not say free");
+const wec = { slug: "wec-winter-wonderland-2026", event_name: "WEC Winter Wonderland", year: "2026", start_date: "2026-11-27", end_date: "2026-12-23", city: "Ocala", is_free: false, price_min: 8 };
+ok(/^Ocala WEC Christmas Lights 2026: Winter Wonderland/.test(eventDocumentTitle(wec)) && eventDocumentTitle(wec).endsWith(" | Wayfind"), "WEC lead names the searched words and keeps Winter Wonderland (got " + eventDocumentTitle(wec) + ")");
+ok(eventSeoTitle(wec) === "Ocala WEC Christmas Lights 2026: Winter Wonderland, Nov 27 to Dec 23", "WEC share title keeps the row's dates");
+ok(eventSeoTitle({ ...wec, ticket_status: "sold_out" }).includes("Sold Out"), "a lead never hides sold out");
+ok(/runsLabel\(eventDatesLabel\(/.test(readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8")), "the runs sentence lower cases Select nights (static)");
 for (const slug of Object.keys((await import("../lib/eventSeoTitle.js")).EVENT_SEARCH_LEADS)) {
   const hit = (await import("../lib/eventSeoTitle.js")).EVENT_SEARCH_LEADS[slug];
   ok(typeof hit.keyword === "string" && hit.keyword.length > 3 && /\d{4}$/.test(slug), "every lead records the search it answers (" + slug + ")");
