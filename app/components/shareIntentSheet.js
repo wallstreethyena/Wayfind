@@ -355,9 +355,10 @@ export function askShareIntent(o) {
     // the other ... the cards should be for these choices"). His "Less chat.
     // More plans." poster, with its three cards now the three real choices:
     // Group Vote, the plain share, the date invite. They open stacked and fan
-    // out; a swipe (or the arrow keys) brings the next one to the front, and
-    // the big button always does what the front card says. Every card is also
-    // a button in its own right, so the plain share is still one tap.
+    // out only a little, so they read as one deck (owner, same day: "more
+    // stacked together, it is very apart right now"). A swipe, the arrow keys
+    // or a tap on a tucked card brings that card to the front, and the front
+    // card and the big button do what it says.
     // The wordmark is the canonical brand file, never redrawn.
     // Card positions are CSS keyed on data-slot, set with setAttribute only:
     // the build's page model has no element.style (the #3375 deploy failure).
@@ -375,15 +376,16 @@ export function askShareIntent(o) {
             "font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform;" +
             "transition:transform .45s cubic-bezier(.2,.8,.2,1),background-color .3s ease,border-color .3s ease,color .3s ease,opacity .3s ease}" +
           C + '[data-slot="stack"]{transform:translateX(0) rotate(0deg) scale(.9);z-index:1;opacity:.35}' +
-          C + '[data-slot="left"]{transform:translateX(-68%) rotate(-8deg) scale(.8);z-index:2}' +
-          C + '[data-slot="right"]{transform:translateX(68%) rotate(8deg) scale(.8);z-index:2;align-items:flex-end;text-align:right}' +
+          C + '[data-slot="left"]{transform:translateX(-34%) translateY(8px) rotate(-7deg) scale(.9);z-index:2;box-shadow:0 8px 20px rgba(0,0,0,.5)}' +
+          C + '[data-slot="right"]{transform:translateX(34%) translateY(8px) rotate(7deg) scale(.9);z-index:2;align-items:flex-end;text-align:right;box-shadow:0 8px 20px rgba(0,0,0,.5)}' +
           C + '[data-slot="front"]{transform:translateX(0) rotate(0deg) scale(1);z-index:3;background:' + ORANGE + ";border-color:" + ORANGE +
             ";color:#0A0A0A;box-shadow:0 14px 30px rgba(0,0,0,.55)}" +
           C + " [data-deck-icon]{order:-1;display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:9px;" +
             "background:#232323;color:" + CREAM + ";transition:background-color .3s ease,color .3s ease}" +
           C + '[data-slot="front"] [data-deck-icon]{background:#0A0A0A;color:' + ORANGE + "}" +
-          C + " [data-deck-title]{margin-top:12px;font-size:14px;font-weight:800;line-height:1.1;letter-spacing:-.3px;max-width:56%}" +
-          C + '[data-slot="front"] [data-deck-title],' + C + '[data-slot="stack"] [data-deck-title]{font-size:clamp(19px,5.6vw,23px);font-weight:900;letter-spacing:-.7px;line-height:1.04;max-width:100%}' +
+          C + " [data-deck-title]{display:none;margin-top:12px;font-size:clamp(19px,5.6vw,23px);font-weight:900;letter-spacing:-.7px;line-height:1.04}" +
+          C + '[data-slot="front"] [data-deck-title],' + C + '[data-slot="stack"] [data-deck-title]{display:block}' +
+          C + '[data-slot="left"] [data-deck-icon]{margin-left:-4px}' + C + '[data-slot="right"] [data-deck-icon]{margin-right:-4px}' +
           C + " [data-deck-line]{display:none;margin-top:6px;font-size:11px;font-weight:600;line-height:1.25;color:#5A2600}" +
           C + " [data-deck-foot]{display:none;margin-top:auto;padding-top:8px;border-top:1px solid rgba(10,10,10,.4);align-self:stretch;justify-content:space-between;" +
             "font-size:9px;font-weight:900;letter-spacing:1.2px;white-space:nowrap}" +
@@ -440,7 +442,7 @@ export function askShareIntent(o) {
     stage.setAttribute("tabindex", "-1");
     // A drag that turned the deck must not also press the card under the finger.
     let front = 0, swiped = false, downX = null;
-    const cards = choices.map((choice) => {
+    const cards = choices.map((choice, index) => {
       const c = el("button", "");
       c.setAttribute("data-deck-card", choice.key);
       c.setAttribute("data-slot", "stack");
@@ -466,6 +468,9 @@ export function askShareIntent(o) {
       c.appendChild(foot);
       c.addEventListener("click", (e) => {
         if (swiped) { swiped = false; try { e.preventDefault(); e.stopPropagation(); } catch (err) {} return; }
+        // A card tucked behind shows only its corner: tapping it brings it to
+        // the front. Only the front card, with its name showing, acts.
+        if (index !== front) { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} turn(index - front); return; }
         choice.run(e);
       });
       stage.appendChild(c);
@@ -531,7 +536,7 @@ export function askShareIntent(o) {
       else layOut();
     } catch (e) { layOut(); }
 
-    firstFocus = cards[1];
+    firstFocus = go;
     const cancel = el("button",
       "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
       "font-size:13px;font-weight:700;cursor:pointer", "Cancel");
