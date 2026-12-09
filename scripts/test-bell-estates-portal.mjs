@@ -51,6 +51,9 @@ try {
   const sql = await read(MIGRATION);
   await db.exec(sql);
   await db.exec(sql); // idempotent: a second apply must not fail or duplicate units
+  const sql2 = await read("supabase/migrations/20261209200000_be_requests_board_update.sql");
+  await db.exec(sql2);
+  await db.exec(sql2);
   count += 1;
 
   const [alice, bob, mallory, gabe] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
@@ -181,6 +184,9 @@ try {
   eq((await asUser(gabe, "select * from public.be_vehicles")).rows.length, 2, "the board reads every vehicle");
   eq((await asUser(gabe, "update public.be_requests set status = 'in_progress', board_note = 'On it' where id = $1 returning status", [req.id])).rows[0].status, "in_progress", "the board updates a request");
   await denied(() => asUser(gabe, "update public.be_requests set body = 'rewritten' where id = $1", [req.id]), "the board rewriting a resident's words");
+  await denied(() => asUser(gabe, "update public.be_requests set unit = '57' where id = $1", [req.id]), "the board moving a request to another unit");
+  eq((await db.query("select has_table_privilege('authenticated', 'public.be_requests', 'UPDATE') as u")).rows[0].u, true, "the update grant is table level, so the permission contract can see it");
+  eq((await db.query("select body, status, board_note from public.be_requests where id = $1", [req.id])).rows[0], { body: "Needed by: Rocket", status: "in_progress", board_note: "On it" }, "after the refused edits the request still holds the resident's words and the board's update");
   eq((await asUser(gabe, "insert into public.be_posts (body, author_id) values ('Snow removal Friday', $1) returning author_name", [gabe])).rows[0].author_name, "Bell Estates Board", "a board post is labelled as the board");
   eq((await asUser(gabe, "delete from public.be_posts where id = $1 returning id", [anon.id])).rows.length, 1, "the board removes a post");
   await asUser(gabe, "insert into public.be_settings (key, value) values ('pay_url', 'https://buy.stripe.com/test_abc123XYZ')");
