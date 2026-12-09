@@ -50,6 +50,18 @@ ok(callAt > 0, "run-guards.mjs calls previewGuardSkip(process.env, process.argv)
 ok(manifestAt > 0, "run-guards.mjs reads the manifest (probe finds a known positive)");
 ok(callAt > 0 && manifestAt > callAt, "the preview decision is made before the manifest is read");
 
+// ── the verify job's sparse checkout carries every module the runner imports ──
+// (2026-12-09: the final "guards" job checks out only a few files and ran
+// run-guards.mjs --verify-shards without this module: ERR_MODULE_NOT_FOUND, red.)
+const runnerRaw = readFileSync(path.join(ROOT, "scripts/run-guards.mjs"), "utf8");
+const localImports = [...runnerRaw.matchAll(/^import\s[^;]*?from\s+"\.\/(lib\/[^"]+)"/gm)].map((m) => "scripts/" + m[1]);
+ok(localImports.includes("scripts/lib/previewGuardSkip.mjs") && localImports.includes("scripts/lib/guardShards.mjs"), `the import probe finds the runner's local modules (got ${localImports.join(", ")})`);
+const wf = readFileSync(path.join(ROOT, ".github/workflows/guards.yml"), "utf8");
+const verifyAt = wf.indexOf("run-guards.mjs --verify-shards");
+const sparseBlock = wf.slice(wf.lastIndexOf("sparse-checkout: |", verifyAt), verifyAt);
+ok(verifyAt > 0 && sparseBlock.includes("/scripts/run-guards.mjs"), "found the verify job's sparse checkout (positive control)");
+for (const mod of localImports) ok(sparseBlock.includes("/" + mod), `guards.yml verify checkout must include /${mod} (run-guards.mjs imports it)`);
+
 // ── the real runner ──────────────────────────────────────────────────────────
 const baseEnv = { ...process.env };
 for (const k of ["GITHUB_ACTIONS", "GUARD_SHARD", "GUARD_MANIFEST", "GUARD_SERIAL", "WAYFIND_PREVIEW_FULL_GUARDS", "VERCEL", "VERCEL_ENV", "GITHUB_OUTPUT"]) delete baseEnv[k];

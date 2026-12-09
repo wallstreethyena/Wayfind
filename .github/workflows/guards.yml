@@ -264,6 +264,7 @@ jobs:
             /scripts/guards-serial.txt
             /scripts/lib/guardEnv.mjs
             /scripts/lib/guardShards.mjs
+            /scripts/lib/previewGuardSkip.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:

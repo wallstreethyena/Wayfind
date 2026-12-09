@@ -75,3 +75,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: no ownership map.
 - Rule or check that prevents it: guides and blog area in `areas.json`, closed to other agents.
 - Status: PROMOTED → areas.json
+
+### 2026-12-09 · claude.exe · #3402 agent coordination
+- What happened: all four guard shards passed, then the final "guards" job failed: it checks out only a handful of files, and the runner now imported a module that was not among them.
+- Real cause: the verify job's sparse checkout list in guards.yml is a second copy of the runner's imports, and nothing kept the two in step.
+- Rule or check that prevents it: `scripts/test-preview-guard-skip.mjs` now fails when any module `run-guards.mjs` imports is missing from that checkout list (red-proved).
+- Status: PROMOTED → scripts/test-preview-guard-skip.mjs
