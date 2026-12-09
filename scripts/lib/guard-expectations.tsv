@@ -76,7 +76,7 @@ scripts/check-christmas-photo-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0
 scripts/check-christmas-photo-rights-field.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	0c16e188d61aa809b99247f66599a39f9f0458fb0b95a5b52beb742139f153e1
 scripts/check-christmas-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	262	0	0	5a16ca9fe98f6c53fbf5c13c6442e022a44ad20712a9b6064d61ac160ff7bb51
 scripts/check-christmas-rejected-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	819c85fc14cdcf04b76f2bbd1946ff834bcda13de5d35d073aa7edea6bbd31ce
-scripts/check-christmas-research.mjs	0	CALL	blocks-ci-and-deploy	1	-	233	0	0	669e6b03a0c28471479c57617f30a91f5c745cc0d6f92583214f284e911f3ea9
+scripts/check-christmas-research.mjs	0	CALL	blocks-ci-and-deploy	1	-	236	0	0	114d117a9e7356f972b6532eee06977474807c4d682dedd27657617a0f49e038
 scripts/check-christmas-retired-redirects.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	2a11628d0cd415d33ed15417c0c49836e074f08e38df83da73c1f8c51e213b48
 scripts/check-christmas-static-gallery-rights.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	8034aeecc1fae46c7c29699a51a43245bd5ecb3b553f6fe978116fe73179f170
 scripts/check-christmas-treats-rail.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	8955551c1c731e4d2e06d94bd5850dcfc51eb239115115fbbd5d1e3a1813a9fd
@@ -593,9 +593,9 @@ scripts/test-book-it.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	57c3bcb
 scripts/test-bookable-highlights-30.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	54	0	0	a041e7aeae4f1bb84d67243fffe81ae1c82e40195e05e8aa2fbc94bd740957f4
 scripts/test-bookable-near-50.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	17	0	0	0bc1fee507af5d5fc128910e7d5e80d10af5f4ff36379f6368593e7067039f79
 scripts/test-booking-agent-browser.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	5	0	0	ce95abda76187ba90b0d2807b7b0ecd6e818bc7633685ef8a57cf62e430aa246
+scripts/test-booking-agent-model-upgrade.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	36	0	0	de5c12685663132c79407c9178e02c75c9151786abc48a0b9cc4bbc9f21fab70
 scripts/test-booking-agent-openai.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	61	0	0	e9280a2c1666d0b4c20c834420f428be170c79838d0f447d2ad7a7648e0c1115
 scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	151	0	0	8f8efafa5313bbd6f862ac5bb36521a01f7a3150bd32aa275b6ed351fdb5bdd6
-scripts/test-booking-agent-model-upgrade.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	36	0	0	de5c12685663132c79407c9178e02c75c9151786abc48a0b9cc4bbc9f21fab70
 scripts/test-booking-audit.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	04a622ff97a114637cbee61b26e0fb0ea44de830dd9a08cb96022f512bc2acdf
 scripts/test-booking-group-vote.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	de44f005a650a7a953aebc153a7b600e4ea176bfa1c0a1279896edae550f2ae1
 scripts/test-booking-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	1	1	ba05309c1803b65dfbc4a860f723e10d335e263194eab137de525df06a8226ff
@@ -1226,7 +1226,7 @@ scripts/test-root-has-selectors.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	116
 scripts/test-run-guards.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	f740fb2fff07dd0a589144bd5b651165279e2f0f703e688b9e7e178015185e46
 scripts/test-safe-force-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	52	0	0	09804c6ab5a9bf5154763b7c14e422d56ec58f4fdbaab039ef805a0b1e0566d2
 scripts/test-santa-chat.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	9020ffcac388f2aad73d64d4bf490371b40a61aee948cbf421a9dfd016d88aef
-scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	87	0	0	a870c90f363c9aac1cae5488ef8da3ff5cf33bc8ea212ffaeaabdd7cfebd37c6
+scripts/test-santa-companion.mjs	0	RENDER	blocks-ci-and-deploy	1	-	88	0	0	bba3edf5e5f47ae6f879d7f54316bedfe8ea0c06ad5ea69a4267d3d89042cdc4
 scripts/test-santa-dock.mjs	0	RENDER	blocks-ci-and-deploy	1	-	86	0	0	5b5f8d769d77bb9259b6463f1db2a0a0867534e0f62afb809a2ec50a4cc8c359
 scripts/test-santa-fallback-fix.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e7096d1cb4b7f4fd74dfc37ee42c7190d2dd89a11ba52972633d8485babbd7b4
 scripts/test-santa-lane.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	a39c3be132f3536b9cd464d2d3d910aa3ba504ac7aab11fc7da53fa3135553d1
@@ -1371,6 +1371,7 @@ scripts/test-viator-visitor-hash.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	10
 scripts/test-visitor-location.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	0e024e26b0883b8d08efc37ec6ec078000e7edf1e9fa86394e221cf8cc5cd17b
 scripts/test-vitals-attribution.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	9f1223849f2faf480ee689775d31c65ce07fcc79a0dd3cdd4ae04333776da676
 scripts/test-wayfind-awards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	6d690640351ab61be2764dca75f80fbb35bf517f5caf2bd7053267bf3794d9e9
+scripts/test-wayfind-chatbot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	d676da0d57ecc1d1928f390cad0d7b3529db609c06a77fa59ab3c3ea7109a3ff
 scripts/test-web-push-client.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	11eb9157b14ed34320395bed86c8b007ec77c0f16cafb6dc94409d5297d136bc
 scripts/test-web-push.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	36cbeb517c3377819588881c99029bd36bd9b5e5d899dc118ae9207498144b87
 scripts/test-weekend-itineraries.mjs	0	CALL	blocks-ci-and-deploy	1	-	87	0	0	ab06962b7c7444ce9864d2776552a0fe48af579a261abae845210ede9ede4161
