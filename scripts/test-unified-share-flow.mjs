@@ -105,7 +105,14 @@ try {
   const deckCards = walk(menu).filter((n) => n.tagName === "BUTTON" && n.getAttribute("data-deck-card"));
   check(() => assert.deepEqual(deckCards.map((c) => [c.getAttribute("data-deck-card"), c.getAttribute("data-slot"), c.getAttribute("aria-label")]),
     [["group", "front", "Group Vote"], ["share", "right", "Just share it"], ["date", "left", "I’m asking someone out"]], "Group Vote opens in front, each card named for its choice"));
-  check(() => assert.equal(document.activeElement, find("Just share it"), "the plain share keeps first focus"));
+  check(() => assert.equal(document.activeElement, find("Start a group vote"), "the big button has first focus"));
+  // Tucked cards (owner 2026-12-09, "more stacked together"): a tap on a card
+  // behind brings it forward and does nothing else; the front card acts.
+  deckCards[2].dispatchEvent({ type: "click", preventDefault() {}, stopPropagation() {} });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["right", "left", "front"], "tapping a tucked card brings that card to the front"));
+  check(() => assert.ok(document.getElementById("wf-share-intent")) || assert.equal(copied + nativeCalls, 0));
+  deckCards[0].dispatchEvent({ type: "click", preventDefault() {}, stopPropagation() {} });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["front", "right", "left"], "and tapping another brings that one"));
   const logo = walk(menu).find((n) => n.tagName === "IMG" && /^\/brand\//.test(n.src || ""));
   check(() => assert.equal(logo && logo.src, "/brand/wayfind/derived/wayfind-logo-white-og.png", "the poster shows the canonical Wayfind wordmark file, never a redrawn one"));
   check(() => assert.ok(existsSync(new URL("../public/brand/wayfind/derived/wayfind-logo-white-og.png", import.meta.url)), "that wordmark file exists in the brand vault"));
@@ -169,6 +176,8 @@ try {
 
   openShareFlow(payload);
   await menuOpen();
+  find("Just share it").click();
+  check(() => assert.ok(document.getElementById("wf-share-intent"), "first tap on the tucked share card only brings it forward"));
   find("Just share it").click();
   check(() => assert.equal(document.getElementById("wf-share-intent"), null));
   const chooser = document.getElementById("wf-share-out-chooser");

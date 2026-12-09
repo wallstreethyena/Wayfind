@@ -139,7 +139,10 @@ try {
   assert.equal(shareCard({ id: "nearby-place", name: "Nearby Place" }, { surface: "event_nearby" }), "menu");
   // lib/shareFlow.js fetches the intent sheet on the tap (dynamic import).
   assert.equal(await waitFor(() => doc.getElementById("wf-share-intent")), true, "the share intent menu opens after the tap");
-  flatten(doc.getElementById("wf-share-intent")).find((n) => n.tagName === "BUTTON" && n.children.some((x) => x.textContent === "Just share it")).click();
+  const plainChoice = flatten(doc.getElementById("wf-share-intent")).find((n) => n.tagName === "BUTTON" && n.children.some((x) => x.textContent === "Just share it"));
+  plainChoice.click();
+  // In the deck layout (Group Vote on, as production builds) the share card starts tucked behind: the first tap brings it forward, the second shares.
+  if (plainChoice.getAttribute("data-deck-card") && doc.getElementById("wf-share-intent")) plainChoice.click();
   const cardDialog = doc.getElementById("wf-share-out-chooser");
   assert.ok(cardDialog, "the real IconicPlaceCard store fallback opens the shared chooser");
   const cardEmail = flatten(cardDialog).find((n) => n.textContent === "Email");
