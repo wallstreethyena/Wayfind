@@ -195,27 +195,6 @@ export function askShareIntent(o) {
     return b;
   };
 
-  // One square tile of the bottom share row (Group Vote layout). Glyphs carry
-  // U+FE0E so iOS draws them as plain text, not colour emoji. The label is
-  // first in the DOM so the button is named by its label; the glyph is drawn
-  // above it by the column-reverse and hidden from screen readers.
-  const tile = (glyph, title, onTap, keepOpen) => {
-    const b = el("button",
-      "display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;gap:7px;flex:1 1 0;min-width:0;" +
-      "padding:0;background:transparent;border:none;cursor:pointer;color:#C9D4E0;font-size:12px;font-weight:700;line-height:1.2;text-align:center");
-    b.appendChild(el("span", "display:block;max-width:100%", title));
-    const icon = el("span",
-      "display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:15px;" +
-      "background:rgba(255,255,255,.07);border:1px solid #30363D;color:#E6EDF3;font-size:22px;font-weight:700", glyph);
-    icon.setAttribute("aria-hidden", "true");
-    b.appendChild(icon);
-    b.addEventListener("click", keepOpen ? (e) => {
-      e.preventDefault(); e.stopPropagation();
-      try { onTap(); } catch (err) {}
-    } : act(onTap));
-    return b;
-  };
-
   // A caller reporting no visible handoff gets the same explicit choices.
   // Never silently copy, claim delivery, or open a second composer underneath
   // a native sheet. More share options owns its own fresh user gesture.
@@ -371,23 +350,51 @@ export function askShareIntent(o) {
     cancel.addEventListener("click", act(() => {}));
     card.appendChild(cancel);
   } else {
-    // GROUP VOTE LAYOUT (owner reference, 2026-12-08: "create this for
-    // Wayfind"). Group Vote is the picture and the one big button; the plain
-    // share and the date invite stay one tap away in the row underneath.
-    // THE POSTER (owner artwork, 2026-12-08: "use this image but use our
-    // logo"). His "Less chat. More plans." design, drawn here in type so the
-    // button is a real button and it stays sharp on every phone. The wordmark
-    // is the canonical brand file, never redrawn. The three cards are sample
-    // plan ideas, not places, so nothing here poses as a real venue.
+    // THE DECK (owner, 2026-12-09: "make the cards the actual options ... an
+    // animation of the cards where it stacks but the user can slide from one to
+    // the other ... the cards should be for these choices"). His "Less chat.
+    // More plans." poster, with its three cards now the three real choices:
+    // Group Vote, the plain share, the date invite. They open stacked and fan
+    // out; a swipe (or the arrow keys) brings the next one to the front, and
+    // the big button always does what the front card says. Every card is also
+    // a button in its own right, so the plain share is still one tap.
+    // The wordmark is the canonical brand file, never redrawn.
+    // Card positions are CSS keyed on data-slot, set with setAttribute only:
+    // the build's page model has no element.style (the #3375 deploy failure).
     const ORANGE = "#FF7A1A", CREAM = "#F6F3EC", GREY = "#A8A8A8";
-    const svg = (paths, stroke, size) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + size + '" height="' + size +
-      '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
-    const ICON = {
-      music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-      dinner: '<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M16 21V3c2.2 1 3.5 3.2 3.5 6S18.2 13 16 13.5"/>',
-      drinks: '<path d="M5 5h14l-7 8zM12 13v7M8.5 20h7M15 8l4-3"/>',
-      check: '<path d="M6 12.5l4 4 8-9"/>',
-    };
+    try {
+      const deckCss = "wf-share-deck-css";
+      if (!document.getElementById(deckCss)) {
+        const st = document.createElement("style");
+        st.id = deckCss;
+        const C = "#" + ID + " [data-deck-card]";
+        st.textContent =
+          "#" + ID + " [data-deck]{position:relative;height:198px;margin:20px 0 10px;touch-action:pan-y;-webkit-user-select:none;user-select:none;outline:none}" +
+          C + "{position:absolute;top:0;left:50%;width:48%;height:198px;margin:0 0 0 -24%;box-sizing:border-box;padding:13px;border-radius:17px;" +
+            "border:1px solid #333;background:#151515;color:" + CREAM + ";display:flex;flex-direction:column;align-items:flex-start;text-align:left;" +
+            "font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform;" +
+            "transition:transform .45s cubic-bezier(.2,.8,.2,1),background-color .3s ease,border-color .3s ease,color .3s ease,opacity .3s ease}" +
+          C + '[data-slot="stack"]{transform:translateX(0) rotate(0deg) scale(.9);z-index:1;opacity:.35}' +
+          C + '[data-slot="left"]{transform:translateX(-68%) rotate(-8deg) scale(.8);z-index:2}' +
+          C + '[data-slot="right"]{transform:translateX(68%) rotate(8deg) scale(.8);z-index:2;align-items:flex-end;text-align:right}' +
+          C + '[data-slot="front"]{transform:translateX(0) rotate(0deg) scale(1);z-index:3;background:' + ORANGE + ";border-color:" + ORANGE +
+            ";color:#0A0A0A;box-shadow:0 14px 30px rgba(0,0,0,.55)}" +
+          C + " [data-deck-icon]{order:-1;display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:9px;" +
+            "background:#232323;color:" + CREAM + ";transition:background-color .3s ease,color .3s ease}" +
+          C + '[data-slot="front"] [data-deck-icon]{background:#0A0A0A;color:' + ORANGE + "}" +
+          C + " [data-deck-title]{margin-top:12px;font-size:14px;font-weight:800;line-height:1.1;letter-spacing:-.3px;max-width:56%}" +
+          C + '[data-slot="front"] [data-deck-title],' + C + '[data-slot="stack"] [data-deck-title]{font-size:clamp(19px,5.6vw,23px);font-weight:900;letter-spacing:-.7px;line-height:1.04;max-width:100%}' +
+          C + " [data-deck-line]{display:none;margin-top:6px;font-size:11px;font-weight:600;line-height:1.25;color:#5A2600}" +
+          C + " [data-deck-foot]{display:none;margin-top:auto;padding-top:8px;border-top:1px solid rgba(10,10,10,.4);align-self:stretch;justify-content:space-between;" +
+            "font-size:9px;font-weight:900;letter-spacing:1.2px;white-space:nowrap}" +
+          C + '[data-slot="front"] [data-deck-line]{display:block}' + C + '[data-slot="front"] [data-deck-foot]{display:flex}' +
+          "#" + ID + " [data-deck-dot]{display:block;width:6px;height:6px;border-radius:50%;background:#3A3A3A;transition:background-color .3s ease,width .3s ease}" +
+          "#" + ID + ' [data-deck-dot][data-on="1"]{background:' + ORANGE + ";width:18px;border-radius:99px}" +
+          "@media (prefers-reduced-motion: reduce){" + C + ",#" + ID + " [data-deck-dot]{transition:none!important}}";
+        (document.head || document.body).appendChild(st);
+      }
+    } catch (e) {}
+
     const top = el("div", "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px");
     const logo = el("img", "display:block;height:24px;width:auto");
     logo.src = "/brand/wayfind/derived/wayfind-logo-white-og.png";
@@ -399,79 +406,137 @@ export function askShareIntent(o) {
     const dot = el("span", "display:block;width:6px;height:6px;border-radius:50%;background:" + ORANGE);
     dot.setAttribute("aria-hidden", "true");
     pill.appendChild(dot);
-    pill.appendChild(el("span", "", "Group Vote"));
+    const pillText = el("span", "", "");
+    pill.appendChild(pillText);
+    pill.setAttribute("aria-hidden", "true");
     top.appendChild(pill);
     card.appendChild(top);
     const headline = "font-size:clamp(34px,11.5vw,46px);font-weight:800;letter-spacing:-1.6px;line-height:1;";
     card.appendChild(el("div", headline + "color:" + CREAM, "Less chat."));
     card.appendChild(el("div", headline + "color:" + ORANGE, "More plans."));
-    card.appendChild(el("div", "font-size:15px;font-weight:500;color:" + GREY + ";margin:10px 0 0", "Pick your spots. Let the group decide."));
+    card.appendChild(el("div", "font-size:15px;font-weight:500;color:" + GREY + ";margin:10px 0 0", "Three ways to send it. Swipe to pick."));
 
-    const stage = el("div", "position:relative;height:172px;margin:22px 0 10px");
-    stage.setAttribute("data-share-poster", "");
-    stage.setAttribute("aria-hidden", "true");
-    const sideCard = (side, icon, title, line) => {
-      const c = el("div", "position:absolute;top:16px;" + side + ":0;width:41%;height:136px;box-sizing:border-box;padding:12px;border-radius:14px;" +
-        "background:#151515;border:1px solid #333;transform:rotate(" + (side === "left" ? "-8deg" : "8deg") + ");" +
-        "display:flex;flex-direction:column;align-items:" + (side === "left" ? "flex-start" : "flex-end") + ";text-align:" + side);
-      const box = el("span", "display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#232323");
-      box.innerHTML = svg(icon, CREAM, 16);
-      c.appendChild(box);
-      c.appendChild(el("div", "margin-top:10px;font-size:clamp(14px,4.4vw,17px);font-weight:800;line-height:1.1;letter-spacing:-.3px;color:" + CREAM + ";max-width:62%", title));
-      // The middle card covers each side card's inner edge, so its words are
-      // kept to the part that shows.
-      const foot = el("div", "margin-top:auto;padding-top:7px;border-top:1px solid #333;align-self:stretch;font-size:10px;font-weight:500;line-height:1.25;color:" + GREY);
-      foot.appendChild(el("span", "display:block;max-width:62%;" + (side === "left" ? "" : "margin-left:auto"), "○ " + line));
-      c.appendChild(foot);
-      return c;
-    };
-    stage.appendChild(sideCard("left", ICON.music, "Live music", "A little louder."));
-    stage.appendChild(sideCard("right", ICON.drinks, "Rooftop drinks", "Raise the bar."));
-    const pick = el("div", "position:absolute;top:0;left:50%;width:44%;height:172px;box-sizing:border-box;padding:13px;border-radius:17px;" +
-      "transform:translateX(-50%);background:" + ORANGE + ";color:#0A0A0A;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.55)");
-    const pickTop = el("div", "display:flex;align-items:flex-start;justify-content:space-between");
-    const fork = el("span", "display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:#0A0A0A");
-    fork.innerHTML = svg(ICON.dinner, ORANGE, 18);
-    pickTop.appendChild(fork);
-    const tick = el("span", "display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#0A0A0A");
-    tick.innerHTML = svg(ICON.check, ORANGE, 14);
-    pickTop.appendChild(tick);
-    pick.appendChild(pickTop);
-    pick.appendChild(el("div", "margin-top:12px;font-size:25px;font-weight:900;letter-spacing:-.8px;line-height:1", "Dinner."));
-    pick.appendChild(el("div", "margin-top:5px;font-size:10.5px;font-weight:600;line-height:1.25;color:#5A2600", "Good food. Better company."));
-    const pickFoot = el("div", "margin-top:auto;padding-top:8px;border-top:1px solid rgba(10,10,10,.4);display:flex;justify-content:space-between;" +
-      "font-size:9px;font-weight:900;letter-spacing:1.2px;white-space:nowrap");
-    pickFoot.appendChild(el("span", "", "THE GROUP PICK"));
-    pickFoot.appendChild(el("span", "", "→︎"));
-    pick.appendChild(pickFoot);
-    stage.appendChild(pick);
-    card.appendChild(stage);
-    card.appendChild(el("div", "font-size:14px;font-weight:500;color:" + GREY + ";text-align:center;margin:0 0 14px", "One link. Everyone gets a say."));
-
+    const svg = (paths) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
     const photoId = concreteSharePlaceId(opt.id);
-    const start = el("button",
-      "display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin:0 0 18px;" +
+    const choices = [
+      { key: "group", title: "Group Vote", line: "Friends vote on the spot and the day.", foot: "ONE LINK", tag: "Group Vote", cta: "Start a group vote",
+        icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c2 .7 3.2 2.4 3.2 5.2"/>',
+        run: act(() => {
+          trackSheet("group_vote_start_clicked", { surface: opt.surface || "share_sheet", has_place: Boolean(photoId), city: opt.city || "" });
+          window.location.href = groupHref;
+        }) },
+      { key: "share", title: "Just share it", line: "Send it to anyone, in any app.", foot: "ONE TAP", tag: "Quick share", cta: "Share it now",
+        icon: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
+        run: act(plainShare) },
+      { key: "date", title: "I’m asking someone out", line: "Write a little invite they can answer.", foot: "YES OR NO", tag: "Date invite", cta: "Write the invite",
+        icon: '<path d="M12 20.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 8a4 4 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',
+        run: (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} try { askWho(); } catch (err) {} } },
+    ];
+    const stage = el("div", "");
+    stage.setAttribute("data-deck", "");
+    stage.setAttribute("role", "group");
+    stage.setAttribute("aria-label", "Ways to send this. Swipe or use the arrow keys to switch.");
+    stage.setAttribute("tabindex", "-1");
+    // A drag that turned the deck must not also press the card under the finger.
+    let front = 0, swiped = false, downX = null;
+    const cards = choices.map((choice) => {
+      const c = el("button", "");
+      c.setAttribute("data-deck-card", choice.key);
+      c.setAttribute("data-slot", "stack");
+      c.setAttribute("aria-label", choice.title);
+      // Title first in the DOM so the button reads by its name; the icon is
+      // drawn above it by CSS order.
+      const t = el("span", "", choice.title);
+      t.setAttribute("data-deck-title", "");
+      c.appendChild(t);
+      const icon = el("span", "");
+      icon.setAttribute("data-deck-icon", "");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = svg(choice.icon);
+      c.appendChild(icon);
+      const line = el("span", "", choice.line);
+      line.setAttribute("data-deck-line", "");
+      c.appendChild(line);
+      const foot = el("span", "");
+      foot.setAttribute("data-deck-foot", "");
+      foot.setAttribute("aria-hidden", "true");
+      foot.appendChild(el("span", "", choice.foot));
+      foot.appendChild(el("span", "", "→︎"));
+      c.appendChild(foot);
+      c.addEventListener("click", (e) => {
+        if (swiped) { swiped = false; try { e.preventDefault(); e.stopPropagation(); } catch (err) {} return; }
+        choice.run(e);
+      });
+      stage.appendChild(c);
+      return c;
+    });
+    card.appendChild(stage);
+    const dots = el("div", "display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px");
+    dots.setAttribute("aria-hidden", "true");
+    const dotEls = choices.map(() => { const d = el("span", ""); d.setAttribute("data-deck-dot", ""); dots.appendChild(d); return d; });
+    card.appendChild(dots);
+
+    const go = el("button",
+      "display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin:0 0 6px;" +
       "padding:14px 20px;border:none;border-radius:999px;background:" + ORANGE + ";color:#0A0A0A;font-size:18px;font-weight:800;cursor:pointer");
-    start.appendChild(el("span", "", "Start a group vote"));
+    const goLabel = el("span", "", "");
+    go.appendChild(goLabel);
     const arrow = el("span", "font-size:20px;line-height:1", "→︎");
     arrow.setAttribute("aria-hidden", "true");
-    start.appendChild(arrow);
-    start.setAttribute("data-share-group-start", "");
-    start.addEventListener("click", act(() => {
-      trackSheet("group_vote_start_clicked", { surface: opt.surface || "share_sheet", has_place: Boolean(photoId), city: opt.city || "" });
-      window.location.href = groupHref;
-    }));
-    card.appendChild(start);
+    go.appendChild(arrow);
+    go.setAttribute("data-share-deck-go", "");
+    go.addEventListener("click", (e) => choices[front].run(e));
+    card.appendChild(go);
 
-    const row = el("div", "display:flex;align-items:flex-start;gap:10px;padding-top:16px;border-top:1px solid #232B36");
-    if (preview) {
-      row.appendChild(previewImage("flex:none;display:block;width:64px;height:54px;object-fit:cover;border-radius:10px;border:1px solid #30363D"));
-    }
-    firstFocus = tile("\u2197\uFE0E", "Just share it", plainShare);
-    row.appendChild(firstFocus);
-    row.appendChild(tile("\u2665\uFE0E", "I’m asking someone out", askWho, true));
-    row.appendChild(tile("\u2715\uFE0E", "Cancel", () => {}));
-    card.appendChild(row);
+    // front in the middle, the next choice on the right, the one before on the left.
+    const paint = () => {
+      cards.forEach((c, i) => c.setAttribute("data-slot", i === front ? "front" : i === (front + 1) % cards.length ? "right" : "left"));
+      dotEls.forEach((d, i) => d.setAttribute("data-on", i === front ? "1" : "0"));
+      pillText.textContent = choices[front].tag;
+      goLabel.textContent = choices[front].cta;
+      go.setAttribute("data-share-deck-go", choices[front].key);
+    };
+    const turn = (step) => {
+      front = (front + step + cards.length) % cards.length;
+      paint();
+      trackSheet("share_deck_turned", { surface: opt.surface || "share_sheet", to: choices[front].key });
+    };
+    stage.addEventListener("pointerdown", (e) => { downX = e.clientX; swiped = false; });
+    stage.addEventListener("pointerup", (e) => {
+      if (downX === null) return;
+      const dx = e.clientX - downX;
+      downX = null;
+      if (Math.abs(dx) < 36) return;
+      swiped = true;
+      turn(dx < 0 ? 1 : -1);
+      // a touch swipe sends no click to clear the flag, so it clears itself
+      try { setTimeout(() => { swiped = false; }, 350); } catch (err) { swiped = false; }
+    });
+    stage.addEventListener("pointercancel", () => { downX = null; });
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); turn(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); turn(-1); }
+    });
+    // Open stacked, then fan out on the next frame. Without a frame clock (the
+    // build's page model) the deck is simply laid out at once.
+    pillText.textContent = choices[front].tag;
+    goLabel.textContent = choices[front].cta;
+    go.setAttribute("data-share-deck-go", choices[front].key);
+    dotEls.forEach((d, i) => d.setAttribute("data-on", i === front ? "1" : "0"));
+    let laidOut = false;
+    const layOut = () => { if (!laidOut) { laidOut = true; paint(); } };
+    try {
+      if (typeof requestAnimationFrame === "function") { requestAnimationFrame(() => requestAnimationFrame(layOut)); setTimeout(layOut, 220); }
+      else layOut();
+    } catch (e) { layOut(); }
+
+    firstFocus = cards[1];
+    const cancel = el("button",
+      "display:block;width:100%;padding:11px;background:transparent;border:none;color:#8B98A9;" +
+      "font-size:13px;font-weight:700;cursor:pointer", "Cancel");
+    cancel.addEventListener("click", act(() => {}));
+    card.appendChild(cancel);
   }
 
   scrim.addEventListener("click", act(() => {}));

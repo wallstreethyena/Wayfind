@@ -95,19 +95,45 @@ try {
   await menuOpen();
   const menu = document.getElementById("wf-share-intent");
   const buttons = walk(menu).filter((n) => n.tagName === "BUTTON");
-  // Group Vote layout (owner artwork 2026-12-08): the big Start a group vote button,
-  // then the share row. The plain share and the date invite stay one tap away.
-  check(() => assert.deepEqual(buttons.map((b) => b.textContent.replace(/[→↗♥✕\uFE0E]/g, "").trim()), ["Start a group vote", "Just share it", "I’m asking someone out", "Cancel"]));
-  check(() => assert.ok(walk(menu).some((n) => n.textContent === "Group Vote") && walk(menu).some((n) => n.textContent === "Pick your spots. Let the group decide."), "the sheet names Group Vote and says what it does"));
+  // The deck (owner, 2026-12-09): the three cards ARE the three choices, then
+  // the one big button for whichever card is in front, then Cancel.
+  check(() => assert.deepEqual(buttons.map((b) => b.textContent.replace(/[→\uFE0E]/g, "").replace(/\s+/g, " ").trim()), [
+    "Group Vote Friends vote on the spot and the day. ONE LINK",
+    "Just share it Send it to anyone, in any app. ONE TAP",
+    "I’m asking someone out Write a little invite they can answer. YES OR NO",
+    "Start a group vote", "Cancel"]));
+  const deckCards = walk(menu).filter((n) => n.tagName === "BUTTON" && n.getAttribute("data-deck-card"));
+  check(() => assert.deepEqual(deckCards.map((c) => [c.getAttribute("data-deck-card"), c.getAttribute("data-slot"), c.getAttribute("aria-label")]),
+    [["group", "front", "Group Vote"], ["share", "right", "Just share it"], ["date", "left", "I’m asking someone out"]], "Group Vote opens in front, each card named for its choice"));
   check(() => assert.equal(document.activeElement, find("Just share it"), "the plain share keeps first focus"));
-  check(() => assert.equal(find("Organize a group"), undefined, "old label is gone"));
-  const image = walk(menu).find((n) => n.tagName === "IMG" && n.src && !/^\/brand\//.test(n.src));
   const logo = walk(menu).find((n) => n.tagName === "IMG" && /^\/brand\//.test(n.src || ""));
   check(() => assert.equal(logo && logo.src, "/brand/wayfind/derived/wayfind-logo-white-og.png", "the poster shows the canonical Wayfind wordmark file, never a redrawn one"));
   check(() => assert.ok(existsSync(new URL("../public/brand/wayfind/derived/wayfind-logo-white-og.png", import.meta.url)), "that wordmark file exists in the brand vault"));
-  check(() => assert.equal(image.src, placeSharePreview("ChIJfixture", "Ulele", "Tampa")));
-  image.dispatchEvent({ type: "error" });
-  check(() => assert.equal(walk(menu).some((n) => n.tagName === "IMG" && n.src && !/^\/brand\//.test(n.src)), false, "photo failure cannot leave a broken preview"));
+  // Sliding the deck: the next card comes to the front and the big button follows it.
+  const stage = walk(menu).find((n) => n.getAttribute && n.getAttribute("data-deck") !== null && n.getAttribute("data-deck") !== undefined && n.tagName === "DIV" && n.getAttribute("role") === "group");
+  const bigButton = () => walk(menu).find((n) => n.tagName === "BUTTON" && n.getAttribute("data-share-deck-go"));
+  stage.dispatchEvent({ type: "pointerdown", clientX: 300 });
+  stage.dispatchEvent({ type: "pointerup", clientX: 180 });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["left", "front", "right"], "a swipe left brings the next card forward"));
+  check(() => assert.match(bigButton().textContent, /^Share it now/, "the big button now does the plain share"));
+  check(() => assert.equal(bigButton().getAttribute("data-share-deck-go"), "share"));
+  // The card under the finger is not pressed by the swipe that moved it.
+  const sharesBefore = copied + nativeCalls;
+  deckCards[1].dispatchEvent({ type: "click", preventDefault() {}, stopPropagation() {} });
+  check(() => assert.ok(document.getElementById("wf-share-intent"), "the swipe's own click is swallowed; the menu stays open"));
+  check(() => assert.equal(copied + nativeCalls, sharesBefore));
+  stage.dispatchEvent({ type: "pointerdown", clientX: 180 });
+  stage.dispatchEvent({ type: "pointerup", clientX: 190 });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["left", "front", "right"], "a small wobble is a tap, not a swipe"));
+  stage.dispatchEvent({ type: "pointerdown", clientX: 100 });
+  stage.dispatchEvent({ type: "pointerup", clientX: 260 });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["front", "right", "left"], "a swipe right goes back"));
+  stage.dispatchEvent({ type: "keydown", key: "ArrowLeft", preventDefault() {} });
+  check(() => assert.deepEqual(deckCards.map((c) => c.getAttribute("data-slot")), ["right", "left", "front"], "arrow keys turn the deck and it wraps around"));
+  check(() => assert.match(bigButton().textContent, /^Write the invite/));
+  stage.dispatchEvent({ type: "keydown", key: "ArrowRight", preventDefault() {} });
+  check(() => assert.match(bigButton().textContent, /^Start a group vote/));
+  await settle();
   find("Start a group vote").click();
   check(() => assert.match(nav[0], /^\/group-plans\/new\?place=ChIJfixture&name=Ulele$/));
   check(() => assert.equal(copied + nativeCalls, 0, "group navigation does not send or copy anything"));
