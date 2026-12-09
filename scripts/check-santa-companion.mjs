@@ -23,7 +23,7 @@ const ok = (cond, msg) => { n++; if (!cond) { failed++; console.error("  FAIL: "
 // 1. Date switch: Boo through Oct 31, Santa on every page Nov 1 to Jan 1; the
 // finder answers everywhere except the Christmas page.
 ok(pickCharacter("/", "2026-10-31") === "boo" && pickCharacter("/", "2026-11-01") === "santa", "Santa takes every page on Nov 1 (owner go-live date)");
-ok(santaApiFor("/") === "/api/santa" && santaApiFor("/christmas-in-florida") === "/api/santa-chat", "finder off the Christmas page, tickets on it");
+ok(santaApiFor("/") === "/api/wayfind" && santaApiFor("/christmas-in-florida") === "/api/wayfind-chat", "finder off the Christmas page, tickets on it");
 
 // 2. Links: only same-site Wayfind paths survive.
 ok(safeSitePath("/p/abc") === "/p/abc", "a place path is kept");

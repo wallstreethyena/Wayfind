@@ -2400,6 +2400,7 @@ node scripts/test-seasonal-search.mjs
 node scripts/test-halloween-haunt.mjs
 # 2026-10-30 Santa chat (Claude powered Christmas guide, /api/santa-chat): catalog honesty, /go + https hrefs, no dashes, parser rejections.
 node scripts/test-santa-chat.mjs
+node scripts/test-santa-fallback-fix.mjs
 node scripts/test-santa-lane.mjs
 node scripts/test-santa-openai-failover.mjs
 node scripts/test-haunt-photos.mjs
@@ -2616,6 +2617,8 @@ node scripts/check-santa-companion.mjs
 node scripts/check-boo-companion.mjs
 node scripts/test-santa-companion.mjs
 node scripts/test-santa-dock.mjs
+# Year-round chatbot flag, Dec 25 / Dec 26 brand switch, route aliases, hide keys.
+node scripts/test-wayfind-chatbot.mjs
 node scripts/test-root-has-selectors.mjs
 node scripts/check-style-html-stable.mjs
 # 2026-10-27 (fix-affiliate-synthetic-traffic) - prefetch, QA opt-in and burst traffic never follow a
@@ -2764,6 +2767,8 @@ node scripts/test-reserve-concierge.mjs
 node scripts/test-booking-page-finder.mjs
 # 2026-11-30: booking agent spends on OpenAI (openai_booking_agent). Claude only when OpenAI is off or capped and Claude has budget. Intent routes tickets, table, directions. Go routes stay model-free.
 node scripts/test-booking-agent-openai.mjs
+# 2026-12-07: BOOKING_AGENT_MODEL_UPGRADE is server-only and off unless exactly 1. Off keeps gpt-4o-mini. On uses gpt-6-luna and falls back to gpt-4o-mini on cap, 429, 5xx, timeout, parse or validation failure. Ledger price of the new model stays inside the 2000 request cap.
+node scripts/test-booking-agent-model-upgrade.mjs
 # 2026-11-17: phone request prototype. Fake Twilio and fake voice only. Flag off, allowlist, hours, one call per Confirm, signature, payment, disclosure. No live call.
 node scripts/test-reserve-phone.mjs
 # 2026-11-12: Reserve v2, guest app (real render: wayfind confirm card, OpenTable handoff card never shows times or says booked, none state, profile reuse, name question collected outside the chat, similar picks, history, profile editor consent/save/delete, Santa reserve chips, no dashes, 44px targets).
@@ -3011,3 +3016,7 @@ node scripts/test-seo-20261207-places-quality.mjs
 node scripts/test-seo-20261207-sitemap-canon.mjs
 # SEO audit 2026-12-07 (P0-3/P0-4/P1-5): robots allows /api/photo/stored/ (keeps /api/photo blocked), stored CDN/takedown lock, single-photo SSR hero in PlaceDetailPhotoHeader, CWV SEO templates.
 node scripts/test-seo-20261207-photos-robots.mjs
+# Memory layer (2026-12-07): one nearby loved place, flag memory_layer_v1 off unless exactly true.
+node scripts/test-loved-nearby.mjs
+# Plan my night (2026-12-07): three stops, flag plan_my_night_v1 off by default, no invented partner link.
+node scripts/test-plan-my-night.mjs

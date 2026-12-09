@@ -9,10 +9,27 @@
 // the path and the Eastern date: there is no state in which both can be picked.
 
 export const CHRISTMAS_PATH = "/christmas-in-florida";
-export const SANTA_API = "/api/santa-chat";
-// Off the Christmas page Santa is a finder grounded in Wayfind's own search.
-export const SANTA_FINDER_API = "/api/santa";
+
+// The dock and the chat sheet call this chatbot "Wayfind chatbot". "santa" and
+// "boo" below are internal season ids (which art and which date gate), not the
+// name a visitor reads.
+export const WAYFIND_CHATBOT_NAME = "Wayfind chatbot";
+
+// Client calls use these paths. The old paths stay mounted as aliases so a
+// cached page or an outside caller still reaches the same handler.
+export const WAYFIND_CHAT_API = "/api/wayfind-chat";
+export const WAYFIND_FINDER_API = "/api/wayfind";
+export const WAYFIND_HAUNT_API = "/api/wayfind-haunt";
+export const SANTA_API = WAYFIND_CHAT_API;
+export const SANTA_FINDER_API = WAYFIND_FINDER_API;
+export const BOO_HAUNT_API = WAYFIND_HAUNT_API;
+
+// Hide lives in sessionStorage (one tab). New hides write WAYFIND_CHAT_HIDE_KEY.
+// A visitor who already hid the chatbot still has wf_santa_hidden or
+// wf_boo_hidden, and companionHidden() still treats either as hidden.
+export const WAYFIND_CHAT_HIDE_KEY = "wf_wayfind_chat_hidden";
 export const SANTA_HIDE_KEY = "wf_santa_hidden";
+export const BOO_HIDE_KEY = "wf_boo_hidden";
 
 function cleanPath(p) {
   const s = String(p == null ? "/" : p).split(/[?#]/)[0].replace(/\/+$/, "");
@@ -61,10 +78,11 @@ export function santaEverywhere(d) {
   return md >= "11-01" || md <= "01-01";
 }
 
-/** The API Santa's chat uses on path p: tickets on the Christmas page, the finder elsewhere. */
+/** Tickets brain on the Christmas page, finder brain everywhere else. */
 export function santaApiFor(p) {
-  return isChristmasPath(p) ? SANTA_API : SANTA_FINDER_API;
+  return isChristmasPath(p) ? WAYFIND_CHAT_API : WAYFIND_FINDER_API;
 }
+export const wayfindApiFor = santaApiFor;
 
 // Both gates take the Eastern site date ("YYYY-MM-DD", from lib/siteTime
 // siteTodayStr) or just "MM-DD". Santa's window crosses the new year, so it is
@@ -77,10 +95,70 @@ export function booSeasonOpen(d) {
   const md = monthDay(d);
   return md >= "10-01" && md <= "10-31";
 }
+/** Same October window as booSeasonOpen. The old name stays for every caller. */
+export function wayfindOctoberSeasonOpen(d) {
+  return booSeasonOpen(d);
+}
 export function santaSeasonOpen(d) {
   const md = monthDay(d);
   return md >= "10-01" || md <= "01-01";
 }
 export function seasonOpenFor(character, d) {
   return character === "santa" ? santaSeasonOpen(d) : booSeasonOpen(d);
+}
+
+/**
+ * True when this tab already hid the chatbot.
+ * The shared key hides either season. A legacy key hides only the season that
+ * wrote it, so an older hide is not dropped and is not widened.
+ * storage is sessionStorage, or any object with getItem. A throw means not hidden.
+ */
+export function companionHidden(storage, character) {
+  if (!storage || typeof storage.getItem !== "function") return false;
+  try {
+    if (storage.getItem(WAYFIND_CHAT_HIDE_KEY) === "1") return true;
+    const legacy = character === "santa" ? SANTA_HIDE_KEY : BOO_HIDE_KEY;
+    return storage.getItem(legacy) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Eastern site date "YYYY-MM-DD". Through Christmas Day 2026 the bar is Santa.
+// From Dec 26 the pin and the Wayfind label take over, and (when the flag is
+// on) the dock no longer shuts down for the season. The flag lives in
+// lib/chatbotFlags.js; this function is only the date.
+export const CHATBOT_PIN_DATE = "2026-12-26";
+export const CHATBOT_SANTA_LABEL = "Chat with Santa";
+export const CHATBOT_WAYFIND_LABEL = "Chat with Wayfind";
+// Transparent GoWayfind pin (public/brand/wayfind-pin.svg). Same mark as the
+// map pin, no black tile, so it sits in the dock's existing icon slot.
+export const CHATBOT_PIN_SRC = "/brand/wayfind-pin.svg";
+
+export function chatbotBrandFor(siteDate) {
+  const day = String(siteDate || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= CHATBOT_PIN_DATE) {
+    return { avatar: "pin", label: CHATBOT_WAYFIND_LABEL };
+  }
+  return { avatar: "santa", label: CHATBOT_SANTA_LABEL };
+}
+
+/** Flag off, or still before Dec 26: the date switch has not happened. */
+export function chatbotUsesPin(flagOn, siteDate) {
+  return !!flagOn && chatbotBrandFor(siteDate).avatar === "pin";
+}
+
+/**
+ * Whether the chatbot may mount.
+ * Before the pin date, or with the flag off: the seasonal gate (seasonOpenFor)
+ * plus Santa's path rules. From Dec 26 with the flag on: no season gate.
+ * Dock paths stay date-independent either way. A manual hide or a reserved
+ * path always wins.
+ */
+export function chatbotMounted({ flagOn, siteDate, path, character, hidden, reserved }) {
+  if (hidden || reserved) return false;
+  if (chatbotUsesPin(flagOn, siteDate)) return santaDockOnPath(path);
+  if (!seasonOpenFor(character, siteDate)) return false;
+  if (character === "santa" && (santaOffPath(path) || !santaDockOnPath(path))) return false;
+  return true;
 }

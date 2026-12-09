@@ -140,13 +140,6 @@
     "reason": "Insert-only: one new wf_inventory row for Casa Origen Farm Kitchen (St. Petersburg), requested by the owner. Applied right after merge through the Supabase connector; receipt follows."
   },
   {
-    "file": "supabase/migrations/20261207123000_wf_recommendations.sql",
-    "sha256": "a122cbc06537024ef48f159fbe3c47aa603d744470a11fd9ce25faaf2cb3e408",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3330 outcome loop impressions; owner must apply before the live outcome_loop flag can store rows",
-    "reason": "NOT APPLIED. New table public.wf_recommendations (impressions only) and read-only view public.wf_recommendation_outcomes. RLS on, no policies, service role only. The outcome_loop flag is already live at 10 percent, so the capture route no-ops until this file is applied. No production write in this change. Owner applies with scripts/apply-migration.mjs after review. Reverse: drop the view, then the table."
-  },
-  {
     "file": "supabase/migrations/20261207180000_wf_recommendations_idempotency.sql",
     "sha256": "5532b9d464b82ebf0fce9dcd9a81ab2a1f69868d06dd22e12a418170b55c0825",
     "decision_owner": "wallstreethyena",

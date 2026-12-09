@@ -53,6 +53,7 @@ const ALLOW = {
   "app/components/PlaceDetailPhotoHeader.js": [1, "detail header: height auto, the whole photo at its own aspect"],
   "app/components/PortraitAwareImg.js": [1, "portrait photo over a blurred cover backdrop of itself (check-portrait-photo-fit.mjs), so there are no empty bands"],
   "app/components/PoweredByStrip.js": [1, "partner logos"],
+  "app/components/SantaDock.js": [1, "28x36 Wayfind pin icon on the Chat with Wayfind bar (after Dec 26, chatbot_year_round_v1)"],
   "app/components/WayfindPlannerSheet.js": [2, "Boo mascot art in the planner sheet"],
   "app/components/sheets/Intro.js": [1, "intro brand logo"],
   "app/go/florida/florida.module.css": [1, "Florida landing logo tile"],

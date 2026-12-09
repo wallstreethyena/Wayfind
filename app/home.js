@@ -208,6 +208,9 @@ const loadThingsToDo = () => import("./components/ThingsToDoList");
 const ThingsToDoList = nextDynamic(loadThingsToDo, { ssr: false, loading: () => <Loader label="Loading" pad="16px 2px" /> });
 const UnifiedBrowseCommerceRail = nextDynamic(() => import("./components/UnifiedBrowseCommerceRail"), { ssr: false });
 const TripConnections = nextDynamic(() => import("./components/TripConnections"), { ssr: false });
+// Memory layer strip: loads after the page opens, so a flag that is off costs
+// the homepage first load nothing (check-bundle headroom).
+const LovedNearby = nextDynamic(() => import("./components/LovedNearby.js"), { ssr: false });
 // 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle. Unlike
 // ThingsToDoList above, this rail renders on the first paint whenever no
 // category is picked (it holds the homepage's first place cards, ~860px down
@@ -11788,6 +11791,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                     try { shareLink(p.name, placeShareUrl(p, "", ""), () => showToast("Link copied"), fallShareLine("Check out " + p.name + " on Wayfind", p.id, siteTodayStr()), () => { try { giveawayMark(p.id); addShared(p); } catch (er) {} }, { placeId: p.id }); } catch (er) {}
                   }} />
               ) : null}
+              {/* Memory layer. Renders nothing and reads nothing while memory_layer_v1 is off. */}
+              <LovedNearby center={center} catalog={displayList} signedIn={!!user} />
               {/* v6.62 (2026-08-08, owner: "add this to the top of the page"),
                   REVERSES v6.97's "MOVED BELOW THE ANSWER" call below. The six
                   categories are back to being the first thing on the page,

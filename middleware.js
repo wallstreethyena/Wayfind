@@ -42,6 +42,10 @@ export const config = {
     // a same-origin XHR (app/components/EventNearbyReanchor.js), no metered
     // upstream; same-origin + per-IP rate limit, exactly like /api/search.
     "/api/events/venue-nearby",
+    // Plan my night (flag plan_my_night_v1, off unless preview query or
+    // PLAN_MY_NIGHT_V1=1): a same-origin GET of owned places and curated events.
+    // No metered upstream. The route itself 404s while the flag is off.
+    "/api/plan-my-night",
     // Homepage "This week in Florida" fallback (2026-11-27): a same-origin GET
     // from app/components/ThisWeekEvents.js when the cached HTML had no events.
     // One cached Supabase read, no metered upstream; it can also mark "/" for
@@ -56,6 +60,10 @@ export const config = {
     // Outcome loop impressions (2026-12-07): a same-origin beacon. The route
     // no-ops when the table is not there yet. This keeps the write off other sites.
     "/api/recs",
+    // Memory layer (2026-12-07): a signed-in member reads only their own
+    // recommendation outcomes. The route checks the session. Same-origin plus
+    // the per-IP limit. Coordinates are not part of this request.
+    "/api/memory/loved",
     // Log your visit / rewards read (2026-11-25): signed in members only, the
     // route verifies the session itself; this adds same-origin + per-IP limits.
     "/api/trip-log",
@@ -159,9 +167,15 @@ export const config = {
     // gate (lib/paidAi.js). Full same-origin + per-IP guard, like the other
     // model routes. A missing key returns the grounded fallback and spends nothing.
     "/api/bo-haunt",
+    // October chatbot alias. Same handler as /api/bo-haunt, same guard.
+    "/api/wayfind-haunt",
     // Santa's Christmas ticket chat: same gate as Bo (shared Anthropic gate in
     // lib/paidAi.js), full same-origin + per-IP guard.
     "/api/santa-chat",
+    // Christmas ticket chat alias. Same handler as /api/santa-chat, same guard.
+    "/api/wayfind-chat",
+    // Finder brain alias of /api/santa. Same paid gate as the other chatbot routes.
+    "/api/wayfind",
     // Insider-tips homepage mockup (2026-11-27, noindex preview): one capped Gemini
     // lane per question; same-origin + per-IP limit like the other AI routes.
     "/api/preview/insider-tips",
