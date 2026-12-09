@@ -157,7 +157,7 @@
     "file": "supabase/migrations/20261209190000_be_resident_portal.sql",
     "sha256": "862f13915b921fb742ddf1d294ca205bb4adc09236c50dac550039e5c14ecc31",
     "decision_owner": "wallstreethyena",
-    "tracking": "Bell Estates resident portal PR (owner ask 2026-12-09)",
+    "tracking": "#3387 (Bell Estates resident portal, owner ask 2026-12-09)",
     "reason": "NOT APPLIED YET. Additive only: ten new be_ tables (row level security on all, no anon grants), their functions and triggers, and a private storage bucket be-wall for the Bell Estates resident portal at /bell-estates. Touches no wf_ table. The mission the owner approved on 2026-12-09 covers applying it; it is applied with the exact merged bytes right after merge and this entry is then replaced by a receipt. Until then /bell-estates signs people in but shows an error instead of the unit list. Reverse: the drop statements in the file header."
   }
 ]
