@@ -3020,3 +3020,4 @@ node scripts/test-seo-20261207-photos-robots.mjs
 node scripts/test-loved-nearby.mjs
 # Plan my night (2026-12-07): three stops, flag plan_my_night_v1 off by default, no invented partner link.
 node scripts/test-plan-my-night.mjs
+node scripts/test-bell-estates-portal.mjs
