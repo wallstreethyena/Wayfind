@@ -9,6 +9,7 @@ import { classifyPage } from "../lib/bookingAgent/detectors.js";
 import { parseConfirmation, confirmationMatches } from "../lib/bookingAgent/confirmation.js";
 import { applyChallenge } from "../lib/bookingAgent/circuitBreaker.js";
 import { agentEnabled, placeAllowed, refusalFor } from "../lib/bookingAgent/flags.js";
+import { DEFAULT_PLACE_ALLOWLIST } from "../lib/bookingAgent/placeAllowlist.js";
 import { redact } from "../lib/bookingAgent/redact.js";
 import { sentenceFor } from "../lib/bookingAgent/copy.js";
 import { AGENT_UA } from "../lib/bookingAgent/constants.js";
@@ -110,6 +111,11 @@ const confirmed = { html: html("confirmation.html") };
   }
   ok(placeAllowed({}, PLACE) === false, "an unset allowlist does not allow the synthetic restaurant");
   ok(placeAllowed({ BOOKING_AGENT_PLACE_ALLOWLIST: "" }, PLACE) === false, "an empty allowlist allows no restaurant");
+  // Owner decision 2026-12-08: every verified OpenTable restaurant (the four active wf_reserve_platform_links rows), never every restaurant.
+  const VERIFIED_OPENTABLE = ["ChIJ3Vyq7WTEwogRA-WDC7Mze2E", "ChIJz8e7TVLEwogRBeybvscHnD4", "ChIJiydUsfPEwogRpCvlFFYLch8", "ChIJb6B8uZx_3YgRjEUVK2NK1wE"];
+  ok(DEFAULT_PLACE_ALLOWLIST.length === 4 && VERIFIED_OPENTABLE.every((id) => DEFAULT_PLACE_ALLOWLIST.includes(id) && placeAllowed({}, id)), "the default allowlist is exactly the four verified OpenTable restaurants");
+  ok(placeAllowed({}, "ChIJnotVerified0001") === false && placeAllowed({}, "") === false, "an unverified or empty place id is never allowed by the default list");
+  ok(placeAllowed({ BOOKING_AGENT_PLACE_ALLOWLIST: "" }, VERIFIED_OPENTABLE[0]) === false && placeAllowed({ BOOKING_AGENT_PLACE_ALLOWLIST: "ChIJother" }, VERIFIED_OPENTABLE[0]) === false, "the env override still replaces the default list, and an empty override means none");
   ok(placeAllowed({ BOOKING_AGENT_PLACE_ALLOWLIST: "ChIJother" }, PLACE) === false, "a different restaurant is not allowed");
   ok(placeAllowed(ON, PLACE) === true, "the named restaurant is allowed");
   for (const [label, env] of [

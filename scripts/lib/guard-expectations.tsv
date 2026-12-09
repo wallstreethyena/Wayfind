@@ -594,13 +594,14 @@ scripts/test-bookable-highlights-30.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue 
 scripts/test-bookable-near-50.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	17	0	0	0bc1fee507af5d5fc128910e7d5e80d10af5f4ff36379f6368593e7067039f79
 scripts/test-booking-agent-browser.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	5	0	0	ce95abda76187ba90b0d2807b7b0ecd6e818bc7633685ef8a57cf62e430aa246
 scripts/test-booking-agent-openai.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	60	0	0	f048517176c568c364be685d52d139ca4e86bbde6e512444d579abd482d48828
-scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	148	0	0	96fb68979cb4a83e6275c848be6c53d4f69a579f7ae3e75054eed06d75b5e691
+scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	151	0	0	8f8efafa5313bbd6f862ac5bb36521a01f7a3150bd32aa275b6ed351fdb5bdd6
 scripts/test-booking-audit.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	04a622ff97a114637cbee61b26e0fb0ea44de830dd9a08cb96022f512bc2acdf
 scripts/test-booking-group-vote.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	de44f005a650a7a953aebc153a7b600e4ea176bfa1c0a1279896edae550f2ae1
 scripts/test-booking-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	1	1	ba05309c1803b65dfbc4a860f723e10d335e263194eab137de525df06a8226ff
+scripts/test-booking-page-finder.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	137	0	0	24d5e7cd2728f933dfede08a1873b19d315e7705dff8c404d079f5e7a285e78d
 scripts/test-booking-resolve-extraction.mjs	1	CALL	blocks-ci-and-deploy	1	Qwen (Engineering)	41	1	4	93277e74fc91f92fdf466189922f7de2357fa237750e8bb120cb9335b5adae03
 scripts/test-booking-resolver.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	d2f7118869278729bae40235c5c4f3b305f2dbfd6641be604d8004c8d6d1a459
-scripts/test-booking-visibility.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	34	0	0	a10cc8bea86e09d90e1cc094b0a3b32bea1d5c70a4426af031ce924570de0e09
+scripts/test-booking-visibility.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	35	0	0	1da28b7de2a321dfabc1125bb86e19fcc3842c156b1bee17cd70c30f4d62d07f
 scripts/test-brand-rail-dedupe.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	0	0	e32f7977c9b1e3a2dd55594dddee87c3cba1e394954a9fa5278e03229228eca8
 scripts/test-brand-vault.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	f7d6c2b605e7f8e9cf5e8781f63a6cbb119d51cb9b955bd484849fc051f12d6d
 scripts/test-brand.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	12	1	0	3e7b8d8bf6679d8518b16a393c51aa3c07ba180f561f53ae89bd64717ebee795

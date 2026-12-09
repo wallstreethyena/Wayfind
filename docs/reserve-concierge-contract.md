@@ -10,6 +10,8 @@ Claude is the concierge. Providers are plumbing.
 | handoff | `opentable_handoff` | active verified `wf_reserve_platform_links` row | none (never claimed) | not possible: returns `HANDOFF_ONLY` + `/api/reserve/go?...` URL |
 | api | `opentable_api` | NEVER selected unless `RESERVE_OPENTABLE_API=on` AND credentials exist (they do not) | throws `NOT_ENABLED` | throws `NOT_ENABLED` |
 | none | `none` | everything else | none | `NO_PROVIDER` |
+
+The `none` lane has one extra step before the "I can't book" answer, in this order: (1) a known booking page (`lookupLiveBrowserTarget`), (2) the booking page finder, (3) the existing answer. Both (1) and (2) need the live browser configured (`BROWSERBASE_*`).
 | phone_request | `phone_request` | `RESERVE_PHONE_ENABLED=1`, place id on `RESERVE_PHONE_ALLOWLIST` (empty by default), and a verified row in `wf_reserve_phone_places` | none (never claimed) | only when the guest taps Confirm: at most one outbound call, outcome `confirmed` / `declined` / `alternative_offered` / `needs_guest` / `failed` |
 
 ## Phone request (draft)
@@ -67,6 +69,7 @@ Response (`ok: true` always unless a 4xx input error):
 - `profile` — `{ needs: ["name"] }`; client shows first/last name (+ optional mobile) and a "Save for future bookings" checkbox, PUTs `/api/reserve/profile` when checked, then resends the turn.
 - `signin` — the user must sign in to book on Wayfind.
 - `choose` — `{ restaurants: [{ placeId, name, address }] }` (ambiguous name).
+- `live_browser` — `{ placeId, restaurantName, targetUrl, provider, date, time, partySize, contact }`. The guest opens the restaurant's own Resy, Tock, SevenRooms or Toast page inside the Wayfind sheet and picks a time there. Never says booked or available. It comes from a known page, or from the booking page finder below.
 - `alternatives` — `{ picks }` from `findTables` when the restaurant is full or has no provider.
 - `null` — just a question (missing date/time/party) or a final message.
 
@@ -76,6 +79,15 @@ Rules:
 - "it", "again", "same place" → the user's most recent booking (`listAllUserBookings`), reusing its party size and time unless the user gives new ones.
 - Booking happens ONLY from a structured user tap posting to `/api/reserve/book`, never from model output.
 - Degraded (AI blocked, breaker open, unparseable) → deterministic parser fallback, still `ok: true`.
+
+## Booking page finder (`lib/bookingPageFinder.js`, the `none` lane)
+Off unless `BOOKING_PAGE_FINDER_ENABLED=1`. Off means today's behavior byte for byte: no cache read, no paid call.
+- **The model only nominates.** One OpenAI Responses web search (same path and model as `lib/localTrends.js`, via `paidOpenAiWebSearch`) is asked for the restaurant's own reservation page and answers `{"url": string|null}`. Its output and the web are untrusted data.
+- **The code decides** (`acceptBookingUrl`, pure): https only; host is resy.com, exploretock.com, sevenrooms.com, toasttab.com (reservations pages only) or opentable.com; tracking params stripped; the restaurant's significant name tokens must be in the URL slug; Resy (`/cities/<city>/venues/<slug>`) and OpenTable (`/r/<slug>`) must also match the restaurant's city or metro. Unsure means reject.
+- **Spend:** own ledger SKU `openai_booking_page_finder`, cap `BOOKING_PAGE_FINDER_MONTHLY_CAP` (default 300, a bad value means 0). `WAYFIND_GATE` open or free, `OPENAI_MONTHLY_REQUEST_CAP`, the OpenAI breaker and a readable ledger must all allow it. Billing or quota failures trip the breaker and never retry.
+- **Cache:** `wf_reserve_booking_pages` (service role only, RLS on). One lookup per restaurant. Not found is rechecked after 30 days; a provider error after 1 day. A cache that cannot be read (for example the table is not applied yet) means NO paid call.
+- **Answer:** a found Resy, Tock, SevenRooms or Toast page becomes the `live_browser` card (`I found <name>'s booking page on <provider>. I can open it right here inside Wayfind. Check it is the right place, then pick your time.`). Resy gets `?date=YYYY-MM-DD&seats=N`; other platforms are passed unchanged. A found OpenTable page is NOT used: `/api/reserve/go` needs a verified numeric id from `wf_reserve_platform_links`, and a raw outbound link would break the rule that commercial links go through our go routes. It falls through to the existing "I can't book" answer.
+- Locked by `scripts/test-booking-page-finder.mjs`.
 
 ## Booked card (client)
 `Booked. Wayfind Test Kitchen, Friday at 7:15 PM for 4.` + confirmation code, Add to itinerary, Directions, Add to calendar, Cancel. Request: `Request sent to <name> for Friday at 7:15 PM for 4. We'll show their answer in My reservations.`

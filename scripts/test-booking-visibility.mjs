@@ -59,9 +59,13 @@ for (const text of NEGATIVE) {
 }
 
 // The allowlist is untouched, and a visibility flag in the env does not widen it.
-ok(DEFAULT_PLACE_ALLOWLIST.length === 1 && DEFAULT_PLACE_ALLOWLIST[0] === "ChIJb6B8uZx_3YgRjEUVK2NK1wE", "the committed allowlist is still only Summer House");
+// Owner decision 2026-12-08: the committed list is every verified OpenTable restaurant (four), never "all".
+const VERIFIED_OPENTABLE = ["ChIJ3Vyq7WTEwogRA-WDC7Mze2E", "ChIJz8e7TVLEwogRBeybvscHnD4", "ChIJiydUsfPEwogRpCvlFFYLch8", "ChIJb6B8uZx_3YgRjEUVK2NK1wE"];
+const SUMMER_HOUSE = "ChIJb6B8uZx_3YgRjEUVK2NK1wE";
+ok(DEFAULT_PLACE_ALLOWLIST.length === 4 && VERIFIED_OPENTABLE.every((id) => DEFAULT_PLACE_ALLOWLIST.includes(id)), "the committed allowlist is exactly the four verified OpenTable restaurants");
+ok(placeAllowed({}, "ChIJnotOnTheVerifiedList01") === false, "a restaurant off the verified list is still refused");
 ok(placeAllowed({ booking_visibility_v1: "1" }, "ChIJother") === false, "the visibility flag does not allow another restaurant");
-ok(placeAllowed({}, DEFAULT_PLACE_ALLOWLIST[0]) === true, "Summer House stays allowed by the committed list");
+ok(placeAllowed({}, SUMMER_HOUSE) === true, "Summer House stays allowed by the committed list");
 const concierge = read("lib/reserveConcierge.js");
 ok(/agentEnabled\(env, siteRow, nowMs\) && placeAllowed\(env, placeId\)/.test(concierge), "the agent offer still requires the allowlist");
 
@@ -143,7 +147,7 @@ for (const [id, entry] of Object.entries(actions.places || {})) {
 }
 const census = countAgentEligibleIfWidened({ allowlist: DEFAULT_PLACE_ALLOWLIST, platformLinkIds, reservationPlaceIds });
 ok(census.wouldBecomeEligible === 8 && census.alreadyAllowlisted === 1 && census.total === 9, "repo reservation data would add 8 places if the allowlist were widened (got " + JSON.stringify(census) + ")");
-ok(platformLinkIds.length === 1 && platformLinkIds[0] === DEFAULT_PLACE_ALLOWLIST[0], "the only committed OpenTable platform link is already allowlisted, so the agent offer gains no new handoff row from that table");
+ok(platformLinkIds.length === 1 && DEFAULT_PLACE_ALLOWLIST.includes(platformLinkIds[0]), "the only committed OpenTable platform link is already allowlisted, so the agent offer gains no new handoff row from that table");
 
 console.log("test-booking-visibility: " + pass + " checks passed");
 console.log("eligible if allowlist widened: " + census.wouldBecomeEligible + " (verified platform links already allowlisted: " + census.alreadyAllowlisted + ")");
