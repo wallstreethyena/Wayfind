@@ -30,6 +30,13 @@ Standing rules for this worker:
 fixture debugging. Local fixture tests: `node scripts/test-booking-agent.mjs` and
 `node scripts/test-booking-agent-browser.mjs` (no live booking site).
 
+This worker does not call a model. The reserve chat and concierge do, in
+`lib/bookingAgentModel.js`. `BOOKING_AGENT_MODEL_UPGRADE` is a server env var
+(never `NEXT_PUBLIC`). Leave it unset to keep `gpt-4o-mini`. Set it to exactly
+`1` on a preview to ask `gpt-6-luna` first; a cap, 429, 5xx, timeout, or a bad
+JSON answer falls back to `gpt-4o-mini`, and Claude remains the last resort
+when that attempt is capped. Do not set it in production from this folder.
+
 Twilio confirmation texts reuse the existing `RESERVE_SMS_ENABLED=1` + Twilio credentials when the guest opts in on the booking card. OpenTable SMS verification codes are relayed inline in the Wayfind chat (`POST /api/reserve/agent/code`).
 
 The only runtime dependency is `playwright-core`. The Next.js app does not import this folder.

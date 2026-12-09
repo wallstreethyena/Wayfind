@@ -147,10 +147,10 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/sessionStorage/.test(dock) && /SAID_KEY/.test(dock) && /said < SAID_MAX/.test(dock), "the unsolicited line cap is kept in the tab session, so it survives navigation");
   ok(/track\("santa_dock_cta_click"/.test(dock) && /track\("santa_dock_open"/.test(dock) && /captureOrQueue\(window/.test(dock) && !/track\("santa_dock_[a-z_]+", \{[^}]*\b(?:act|blink|antic)\b\s*[:,}]/.test(dock) && !/track\([^)]*doAct|doAct\([^)]*track/.test(dock), "engagement goes through the site's one capture path; animation cycles are never tracked");
   const boo = strip(read("app/components/BooCompanion.js"));
-  ok(/const roam = eligible && !santa;/.test(boo), "BooCompanion's roaming machinery is Boo only");
+  ok(/const roam = eligible && !santa && !pinEra;/.test(boo), "BooCompanion's roaming machinery is Boo only, and it stays off once the pin replaces him");
   ok(/const drifting = roam && !reduced/.test(boo) && !/const drifting = eligible/.test(boo), "the roaming animation loop never runs for Santa");
   // 2026-11-14: the shared chat is the one iMessage Santa thread (planning + tables); the dock's button carries its prompt into it.
-  ok(/\{santa \? \(\s*<SantaDock/.test(boo) && /onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo) && /if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "for Santa BooCompanion renders the dock, which opens the shared chat");
+  ok(/\{\(santa \|\| pinEra\) \? \(\s*<SantaDock/.test(boo) && /brand=\{pinEra \? chatbotBrandFor\(siteTodayStr\(\)\) : null\}/.test(boo) && /onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo) && /if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "for Santa BooCompanion renders the dock, which opens the shared chat; the pin brand is passed only in the pin era");
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
   ok(boo.includes('src === "dock-hear" ? { focus: "santa-audio" }') && sheet.includes('openFocusRef.current === "santa-audio"') && sheet.includes('className="wfp-santa-hear" ref={audioButtonRef} onClick='), "the audio entry opens the same conversation and focuses explicit playback");
   ok(sheet.includes('placeholder={santaHost ? "Message Santa"') && sheet.includes("Find Christmas tickets") && sheet.includes("Find a table") && sheet.includes("Plan a trip"), "the Santa conversation exposes typing, holiday tickets, restaurant help and Christmas trip planning");

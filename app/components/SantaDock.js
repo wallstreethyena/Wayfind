@@ -27,7 +27,7 @@ import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
 import { useLocalSantaVoice } from "./santaSpeech.js";
-import { CHRISTMAS_PATH, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
+import { CHRISTMAS_PATH, CHATBOT_PIN_SRC, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
@@ -266,10 +266,11 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 }
 @media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-chat{font-size:13.5px;gap:6px}.wf-sd-cta{padding:0 12px;font-size:13px}}
 @media(max-width:330px){.wf-sd-chat{font-size:13px}.wf-sd-cta{padding:0 10px}}
+.wf-sd-pin{display:block;width:100%;height:100%;object-fit:contain}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
-export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
+export default function SantaDock({ path, reduced = false, onOpen, onAsk, brand = null }) {
   const [act, setAct] = useState(null); // greet | point | delight | null
   const [blink, setBlink] = useState(false);
   const [msg, setMsg] = useState(""); // the unsolicited line on screen, or ""
@@ -442,7 +443,7 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
   return createPortal(
     <DockView
       action={action} msg={msg && tight ? shortMessage(msg) : msg} quip={quip} tight={tight} act={act} face={face} arm={arm} reduced={reduced} rise={rise} yielded={yielded}
-      showAudio={christmas && Boolean(localVoice)} showContext={!christmas}
+      showAudio={christmas && Boolean(localVoice)} showContext={!christmas} brand={brand}
       onChat={() => tapSanta("dock-chat")} onHear={() => tapSanta("dock-hear")} onCta={runAction} onDismiss={() => setMsg("")} onFeedback={openFeedback}
     />,
     document.body
@@ -450,35 +451,41 @@ export default function SantaDock({ path, reduced = false, onOpen, onAsk }) {
 }
 
 /** The dock's markup, pure (no DOM reads), so a guard can render it. */
-export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, showAudio = false, showContext = true, onChat, onHear, onCta, onDismiss, onFeedback }) {
+export function DockView({ action, msg, quip = "", tight = false, act, face = "happy", arm = "wand", reduced = false, rise = false, yielded = false, showAudio = false, showContext = true, onChat, onHear, onCta, onDismiss, onFeedback, brand = null }) {
   const label = (
     <>
       <span className="wf-sd-l">{action.label}</span>
       <span className="wf-sd-s">{action.short}</span>
     </>
   );
+  // brand is null until Dec 26 with the year-round flag on. Until then the
+  // markup stays the Santa bar, including the accessible name.
+  const pin = !!(brand && brand.avatar === "pin");
+  const chatLabel = pin ? brand.label : "Chat with Santa";
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showAudio ? " has-audio" : "") + (showContext ? "" : " is-solo")} aria-label="Santa, Wayfind's holiday host" data-santa-dock="">
+      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showAudio ? " has-audio" : "") + (showContext ? "" : " is-solo")} aria-label={pin ? chatLabel : "Santa, Wayfind's holiday host"} data-santa-dock="">
         <div className="wf-sd-in">
           <button type="button" className="wf-sd-chat" onClick={onChat} aria-haspopup="dialog">
             <span className="wf-sd-av" aria-hidden="true">
-              <span className={"wf-sd-fig" + (reduced ? "" : " wf-sd-live")} data-act={act || undefined}>
-                <SantaSvg face={face} arm={arm} glow={false} />
+              <span className={"wf-sd-fig" + (pin || reduced ? "" : " wf-sd-live")} data-act={pin ? undefined : (act || undefined)}>
+                {pin
+                  ? <img className="wf-sd-pin" src={CHATBOT_PIN_SRC} alt="" width="28" height="36" />
+                  : <SantaSvg face={face} arm={arm} glow={false} />}
               </span>
             </span>
-            Chat with Santa
+            {chatLabel}
           </button>
           <p className={"wf-sd-msg" + (msg ? " is-said" : "")} role="status" aria-live={msg ? "polite" : "off"}>
             {msg
               ? <span key={msg}>{msg}</span>
               : quip
-                ? <span>{tight ? null : <><b>Santa:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
+                ? <span>{tight ? null : <><b>{pin ? "Wayfind" : "Santa"}:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
                 : <span>Wayfind&apos;s holiday host</span>}
           </p>
-          {msg ? <button type="button" className="wf-sd-x" aria-label="Dismiss Santa's message" onClick={onDismiss}>{"×"}</button> : null}
-          {showAudio ? <button type="button" className="wf-sd-hear" onClick={onHear} aria-haspopup="dialog">Hear Santa</button> : null}
+          {msg ? <button type="button" className="wf-sd-x" aria-label={pin ? "Dismiss Wayfind message" : "Dismiss Santa's message"} onClick={onDismiss}>{"×"}</button> : null}
+          {showAudio ? <button type="button" className="wf-sd-hear" onClick={onHear} aria-haspopup="dialog">{pin ? "Hear Wayfind" : "Hear Santa"}</button> : null}
           {showContext && (action.kind === "link"
             ? <a className="wf-sd-cta wf-sd-context" href={action.href} onClick={onCta} title={action.label}>{label}</a>
             : <button type="button" className="wf-sd-cta wf-sd-context" onClick={onCta} aria-haspopup="dialog" title={action.label}>{label}</button>)}

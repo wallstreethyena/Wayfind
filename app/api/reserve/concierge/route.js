@@ -1,8 +1,9 @@
 // POST /api/reserve/concierge - the Reserve concierge. OpenAI is the model
 // (lib/bookingAgentModel.js, sku openai_booking_agent). Claude is reached ONLY
 // through paidAnthropicRequest, and only when OpenAI is off or capped and Claude
-// has budget. With no key, a shut gate or a bad answer the deterministic parser
-// still answers: degraded is not failed.
+// has budget. BOOKING_AGENT_MODEL_UPGRADE is server-only: unset keeps
+// gpt-4o-mini, exact "1" asks gpt-6-luna first. With no key, a shut gate or a
+// bad answer the deterministic parser still answers: degraded is not failed.
 import { createReserveHandlers } from "../../../../lib/reserveApi.js";
 import { aiKey } from "../../../../lib/aiKey.js";
 import { paidAnthropicRequest } from "../../../../lib/paidAi.js";

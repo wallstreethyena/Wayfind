@@ -21,6 +21,7 @@ import {
   sanitizePageContext,
   santaCards,
   santaFallback,
+  santaFallbackFixEnabled,
   santaGagFallback,
   santaGagPrompt,
   santaModel,
@@ -226,7 +227,7 @@ export async function POST(req) {
         messages: [{ role: "user", content: prompt.user }],
       }),
     }, santaAnthropicLane() || { feature: "anthropic_santa" }),
-    parse: (text) => parseSantaReply(text, model, message),
+    parse: (text) => parseSantaReply(text, model, message, { fix: santaFallbackFixEnabled() }),
   });
   if (!settled.value) return answer({ ...santaFallback(message, model), source: "fallback", provider: "catalog" });
 

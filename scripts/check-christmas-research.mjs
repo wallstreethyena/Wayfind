@@ -22,7 +22,7 @@ import { scheduledPerformancesForDate } from "../lib/scheduledPerformances.js";
 import {
   CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_WATCHLIST_2026,
   CHRISTMAS_RESEARCH_CORRECTIONS, CHRISTMAS_SEASON_UNDATED_LINE, mergeChristmasResearch, researchPrice, parseSelectNights, parseResearchTimes,
-  christmasResearchEventBySlug, christmasResearchSitemapRows, isDbClaimedResearchId, researchEvent, CHRISTMAS_SLUG_SUFFIX,
+  christmasResearchEventBySlug, christmasResearchSitemapRows, joinSentences, isDbClaimedResearchId, researchEvent, CHRISTMAS_SLUG_SUFFIX,
   christmasCorrectionPlaceLine, isChristmasWatchlistTwin, withoutChristmasWatchlistTwins, CHRISTMAS_PUBLISHED_STATES, mergeLiveChristmasResearch,
 } from "../lib/christmasResearch.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
@@ -950,6 +950,16 @@ function CITIES() {
   const recovered = await christmasBrowseCached(parseChristmasBrowseQuery({}), day, fetchRows, { now: 1_900_000_000_001, fetchPlaces, catalog: [claim] });
   await christmasBrowseCached(parseChristmasBrowseQuery({ category: "popup-bars" }), day, fetchRows, { now: 1_900_000_000_002, fetchPlaces, catalog: [claim] });
   ok(failed && eventReads === 2 && placeReads === 2 && recovered.listings.some((card) => card.id === claim.place_id), "inventory failure is not cached; recovery includes hospitality and both owned reads are then reused");
+}
+
+{
+  // Schedule notes join the schedule and the times. A schedule that already ends
+  // a sentence must not gain a second stop ("December 25.. 6:30 p.m.", live Dec 9).
+  const notes = RAW.map(researchEvent).filter(Boolean).map((e) => e.schedule_note || "");
+  ok(notes.length > 0 && notes.every((n) => !/\.\.(?!\.)/.test(n)), "no research schedule note shows a doubled full stop");
+  const taxi = christmasResearchEventBySlug("water-taxi-holiday-lights-cruise-2026");
+  ok(taxi && taxi.schedule_note.includes("December 25. 6:30 p.m."), "the water taxi cruise note reads December 25. 6:30 p.m., one stop");
+  ok(joinSentences(["Fridays and Saturdays", "6 to 9 p.m."]) === "Fridays and Saturdays. 6 to 9 p.m." && joinSentences(["Nightly", null, ""]) === "Nightly", "joinSentences still adds a stop between pieces that lack one and drops empty pieces");
 }
 
 console.log(`\ncheck-christmas-research: ${fail ? "FAIL" : "OK"}: ${pass} assertions (executed the merge, ${cards.length} cards, the browse, the event page loader and the composer for 17 cities on ${RAW.length} research rows)`);
