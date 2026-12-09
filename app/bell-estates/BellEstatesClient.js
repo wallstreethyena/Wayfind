@@ -200,7 +200,7 @@ function Dues({ settings, unit }) {
 }
 
 // ── proof of insurance ───────────────────────────────────────────────────────
-function Insurance({ settings, onSent }) {
+function Insurance({ settings, userId, onSent }) {
   const [who, setWho] = useState("");
   const [sendTo, setSendTo] = useState("");
   const [notes, setNotes] = useState("");
@@ -211,7 +211,7 @@ function Insurance({ settings, onSent }) {
     say();
     if (!who.trim() || !sendTo.trim()) { say("err", "Tell us who needs it and where to send it."); return; }
     setBusy(true);
-    const { error } = await supabase.from("be_requests").insert({ kind: "insurance", body: beInsuranceBody({ who, sendTo, notes }) });
+    const { error } = await supabase.from("be_requests").insert({ kind: "insurance", user_id: userId, body: beInsuranceBody({ who, sendTo, notes }) });
     setBusy(false);
     if (error) { say("err", beErrorText(error)); return; }
     setWho(""); setSendTo(""); setNotes("");
@@ -255,7 +255,7 @@ function Requests({ userId, version }) {
     say();
     if (!body.trim()) { say("err", "Write your message first."); return; }
     setBusy(true);
-    const { error } = await supabase.from("be_requests").insert({ kind, body: body.trim() });
+    const { error } = await supabase.from("be_requests").insert({ kind, user_id: userId, body: body.trim() });
     setBusy(false);
     if (error) { say("err", beErrorText(error)); return; }
     setBody("");
@@ -410,7 +410,7 @@ function CommentBox({ postId, userId, onDone }) {
 }
 
 // ── board ────────────────────────────────────────────────────────────────────
-function Board({ settings, onSettings }) {
+function Board({ settings, userId, onSettings }) {
   const [units, setUnits] = useState(null);
   const [people, setPeople] = useState({});
   const [requests, setRequests] = useState(null);
@@ -448,16 +448,12 @@ function Board({ settings, onSettings }) {
     const rows = Object.entries(form).map(([key, value]) => ({ key, value: String(value || "").trim() })).filter((r) => r.value);
     if (form.pay_url.trim() && !bePayHref(form.pay_url.trim(), "55")) { say("err", "The payment link must be a Stripe payment link that starts with https://buy.stripe.com/"); return; }
     if (rows.length) {
-      const { error } = await supabase.from("be_settings").upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })));
+      // Board only (row level security); never sent without a signed in account.
+      const { error } = !userId ? { error: { message: "be_sign_in_required" } } : await supabase.from("be_settings").upsert(rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })));
       if (error) { say("err", beErrorText(error)); return; }
     }
     say("ok", "Settings saved.");
     onSettings();
-  }
-  async function setRequest(id, patch) {
-    const { error } = await supabase.from("be_requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
-    if (error) { say("err", beErrorText(error)); return; }
-    load();
   }
   return (
     <>
@@ -492,7 +488,7 @@ function Board({ settings, onSettings }) {
         <h2>Requests inbox</h2>
         {!requests ? <p>Loading…</p> : !requests.length ? <p>No requests yet.</p> : (
           <div className="be-stack">
-            {requests.map((r) => <BoardRequest key={r.id} row={r} onSave={setRequest} />)}
+            {requests.map((r) => <BoardRequest key={r.id} row={r} />)}
           </div>
         )}
       </div>
@@ -509,20 +505,14 @@ function Board({ settings, onSettings }) {
   );
 }
 
-function BoardRequest({ row, onSave }) {
-  const [note, setNote] = useState(row.board_note || "");
+// Read only for now: marking a request in progress or done from here waits on
+// supabase/migrations/20261209200000_be_requests_board_update.sql being applied.
+function BoardRequest({ row }) {
   return (
     <div className="be-item">
-      <span className="be-pill">{KIND_LABEL[row.kind] || row.kind}</span> <span className="be-meta">{row.unit ? "Unit " + row.unit : "Board"} · {new Date(row.created_at).toLocaleDateString()}</span>
+      <span className="be-pill">{KIND_LABEL[row.kind] || row.kind}</span> <span className="be-meta">{row.unit ? "Unit " + row.unit : "Board"} · {new Date(row.created_at).toLocaleDateString()} · {STATUS_LABEL[row.status] || row.status}</span>
       <div className="be-post-body">{row.body}</div>
-      <div className="be-row two">
-        <Field label="Status">
-          <select className="be-in" value={row.status} onChange={(e) => onSave(row.id, { status: e.target.value })}>
-            <option value="open">Received</option><option value="in_progress">In progress</option><option value="done">Done</option>
-          </select>
-        </Field>
-        <Field label="Note to the resident"><input className="be-in" value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note !== (row.board_note || "")) onSave(row.id, { board_note: note || null }); }} maxLength={2000} /></Field>
-      </div>
+      {row.board_note ? <div className="be-note">Board: {row.board_note}</div> : null}
     </div>
   );
 }
@@ -594,9 +584,9 @@ export default function BellEstatesClient() {
         {tab === "wall" && <Wall userId={user.id} isAdmin={!!who.is_admin} />}
         {tab === "dues" && <Dues settings={settings} unit={who.unit || "55"} />}
         {tab === "info" && who.unit && <ProfileForm unit={who.unit} year={who.year} initial={profile} onSaved={refresh} />}
-        {tab === "insurance" && <Insurance settings={settings} onSent={() => setReqVersion((n) => n + 1)} />}
+        {tab === "insurance" && <Insurance settings={settings} userId={user.id} onSent={() => setReqVersion((n) => n + 1)} />}
         {tab === "requests" && <Requests userId={user.id} version={reqVersion} />}
-        {tab === "board" && who.is_admin && <Board settings={settings} onSettings={refresh} />}
+        {tab === "board" && who.is_admin && <Board settings={settings} userId={user.id} onSettings={refresh} />}
       </>
     );
   }

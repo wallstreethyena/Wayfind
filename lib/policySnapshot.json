@@ -7,6 +7,14 @@
     "note": "Tables only. Views are never written by the client, so they are out of scope. wf_itineraries and wf_itinerary_items are the grants in supabase/migrations/20261020120000_wf_itineraries.sql. That migration is declared pending and is not in production. Re-run sync-policy-snapshot after it is applied; until then these two rows are the migration contract, proved by scripts/test-itinerary-rls.mjs."
   },
   "tables": {
+    "be_comments":              { "authenticated": ["DELETE","INSERT","SELECT"] },
+    "be_pets":                  { "authenticated": ["SELECT"] },
+    "be_posts":                 { "authenticated": ["DELETE","INSERT","SELECT"] },
+    "be_requests":              { "authenticated": ["INSERT","SELECT"] },
+    "be_residents":             { "authenticated": ["SELECT"] },
+    "be_settings":              { "authenticated": ["INSERT","SELECT","UPDATE"] },
+    "be_units":                 { "authenticated": ["SELECT"] },
+    "be_vehicles":              { "authenticated": ["SELECT"] },
     "comments":                 { "anon": ["INSERT","SELECT","UPDATE"], "authenticated": ["DELETE","INSERT","SELECT","UPDATE"] },
     "cwv_runs":                 { "anon": ["INSERT","SELECT"], "authenticated": ["INSERT","SELECT"] },
     "events":                   { "anon": ["INSERT"], "authenticated": ["INSERT"] },
