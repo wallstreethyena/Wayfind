@@ -152,5 +152,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3380 booking page finder (BOOKING_PAGE_FINDER_ENABLED, off)",
     "reason": "NOT APPLIED. New table wf_reserve_booking_pages (RLS on, no policies, service role only) caching one booking page lookup per restaurant for lib/bookingPageFinder.js. Additive, rollback = drop table. The finder stays off until BOOKING_PAGE_FINDER_ENABLED=1, and with the table missing the finder cannot read its cache and makes no paid call. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
+  },
+  {
+    "file": "supabase/migrations/20261209190000_be_resident_portal.sql",
+    "sha256": "862f13915b921fb742ddf1d294ca205bb4adc09236c50dac550039e5c14ecc31",
+    "decision_owner": "wallstreethyena",
+    "tracking": "Bell Estates resident portal PR (owner ask 2026-12-09)",
+    "reason": "NOT APPLIED YET. Additive only: ten new be_ tables (row level security on all, no anon grants), their functions and triggers, and a private storage bucket be-wall for the Bell Estates resident portal at /bell-estates. Touches no wf_ table. The mission the owner approved on 2026-12-09 covers applying it; it is applied with the exact merged bytes right after merge and this entry is then replaced by a receipt. Until then /bell-estates signs people in but shows an error instead of the unit list. Reverse: the drop statements in the file header."
   }
 ]
