@@ -159,12 +159,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3380 booking page finder (BOOKING_PAGE_FINDER_ENABLED, off)",
     "reason": "NOT APPLIED. New table wf_reserve_booking_pages (RLS on, no policies, service role only) caching one booking page lookup per restaurant for lib/bookingPageFinder.js. Additive, rollback = drop table. The finder stays off until BOOKING_PAGE_FINDER_ENABLED=1, and with the table missing the finder cannot read its cache and makes no paid call. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
-  },
-  {
-    "file": "supabase/migrations/20261209150000_wf_affiliate_clicks_counted.sql",
-    "sha256": "51113d217414dfdc1a88743ccef1a639be702283e4b3ed7922c4b8ffbc030009",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3384 Make partner ticket buttons work on the first tap (owner ask 2026-12-09)",
-    "reason": "Applied right after merge under the owner's mission. Two read-only views over wf_affiliate_clicks (wf_affiliate_click_quality with not_counted_reason, wf_affiliate_clicks_counted with the counted rows), security_invoker, closed to anon and authenticated, select for service_role. No table change and no row written. Rollback: drop both views."
   }
 ]
