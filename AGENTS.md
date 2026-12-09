@@ -3,6 +3,8 @@
 Paste this at the start of every session, in every terminal (Claude, GWEN, DeepSeek, LLAMA, Kim).
 If anything below conflicts with your own reasoning, this file wins.
 
+**Today's agents (Claude, Cursor, Codex, the Grok bot, the photo, SEO and event routines) also follow `docs/agents/PLAYBOOK.md`:** preflight before editing (`node scripts/agent-preflight.mjs`), merge only with `node scripts/agent-merge.mjs`, ownership in `docs/agents/OWNERSHIP.md`, one entry in `docs/agents/LESSONS.md` per job. (Added 2026-12-09 without renumbering any section.)
+
 **Kim** = CPO / product strategy + owner of the money funnel. Kim owns recommendations, specs, critiques, metrics framing, and the server-side commerce-event capture pipeline. Kim routes product-code work to lane owners and does not write product code owned by another lane, but builds the instrumentation and analytics that prove revenue changes worked.
 > **⚠ SECTION NUMBERS CHANGED — 2026-07-29, in the commit that added §5.** §5 ("Absent configuration fails loudly") was
 > INSERTED, which shifted every section after it by one. Any citation written before this
