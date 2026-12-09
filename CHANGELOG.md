@@ -1,3 +1,7 @@
+## v8.65.2: place card trip links are full size tap targets
+
+Measured live at a real 390 by 844 viewport after v8.65.0 shipped: the "Plan the rest of the trip" links on place cards (Busch Gardens, Adventure Island, SeaWorld) were 15px tall. They are now at least 44px, matching the guide, compare and events sections, which measured 44px or more.
+
 ## v8.65.1: unblock production builds (inventory cache test no longer reads the real service key)
 
 Every production build since #3394 failed at `test-inventory-area-cache`: the reader falls back to `SUPABASE_SERVICE_ROLE_KEY`, production builds have that key set, and six cases expected the fake caller key. The test now clears that variable first, so it gives the same answer on a laptop, in CI and on the production build machine. Test only, no behavior change. Proved red with the variable set, green after.
