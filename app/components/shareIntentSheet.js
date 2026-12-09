@@ -379,7 +379,6 @@ export function askShareIntent(o) {
     // button is a real button and it stays sharp on every phone. The wordmark
     // is the canonical brand file, never redrawn. The three cards are sample
     // plan ideas, not places, so nothing here poses as a real venue.
-    card.style.background = "#0A0A0A";
     const ORANGE = "#FF7A1A", CREAM = "#F6F3EC", GREY = "#A8A8A8";
     const svg = (paths, stroke, size) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + size + '" height="' + size +
       '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";

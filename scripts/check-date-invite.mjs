@@ -1052,6 +1052,34 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
   ok(typeof canonicalShareUrl === "function", "control: the executed transport graph exposes its real canonical URL helper");
   ok(typeof askShareIntent === "function", "the sheet did not load — everything below this line is vacuous");
 
+  // (0) GROUP VOTE ON, as the production build has it. Vercel builds with
+  // NEXT_PUBLIC_GROUP_PLANS_ENABLED=1 while CI leaves it unset, so a layout that
+  // only exists with the flag on was first executed by the deploy itself and
+  // failed it (2026-12-08, #3375: an element property this page model lacks).
+  // Both layouts are opened here on every run, whatever the environment says.
+  for (const flag of ["1", ""]) {
+    const before = process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED;
+    if (flag) process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED = flag; else delete process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED;
+    try {
+      const body = mount();
+      let plain = 0, threw = null;
+      try { askShareIntent({ name: "Ulele", city: "Tampa", id: "ChIJfixturePlace0000001", kind: "dinner", onPlain() { plain++; }, onInvite() { return true; } }); }
+      catch (e) { threw = e; }
+      ok(!threw, `the share menu must open with Group Vote ${flag ? "ON" : "OFF"}; it threw: ${threw && threw.message}`);
+      ok(Boolean(btn(body, "Start a group vote")) === Boolean(flag), `Group Vote ${flag ? "ON shows" : "OFF hides"} the Start a group vote button`);
+      ok(!!btn(body, "Just share it") && !!btn(body, "asking someone out") && !!btn(body, "Cancel"), `Group Vote ${flag ? "ON" : "OFF"}: share, date invite and Cancel are all present`);
+      if (flag) {
+        btn(body, "Start a group vote").fire("click");
+        ok(/^\/group-plans\/new\?/.test(body.nav[body.nav.length - 1] || "") && /place=ChIJfixturePlace0000001/.test(body.nav[body.nav.length - 1]), `Start a group vote opens the vote on the shared place (${body.nav[body.nav.length - 1]})`);
+      } else {
+        btn(body, "Just share it").fire("click");
+        ok(plain === 1, "the plain share runs from the classic menu");
+      }
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED; else process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED = before;
+    }
+  }
+
   // (a) A LAPTOP. Nothing native opened, so the sheet owes the user a sentence.
   {
     const body = mount();
