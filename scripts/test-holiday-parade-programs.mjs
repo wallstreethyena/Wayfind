@@ -344,6 +344,17 @@ function renderDirections(detail) {
   ok(retiredChristmasEventTarget(researchId) === id && !retiredChristmasEventTarget(starlightId), "the boat alias and distinct Starlight URL retain their destinations");
   const star = christmasEventPageRow({ ...boat, event_id: starlightId, slug: starlightId, event_name: "Palm Coast Starlight Parade", venue: "Central Park in Town Center", start_date: "2026-12-12", end_date: "2026-12-12", lat: 29.4852592, lng: -81.2079697, end_time: null }, starlightId);
   ok(!star.driving_destination && /Santa.*4 to 5 PM Eastern.*December 12.*Starlight Parade starts at 6 PM/.test(star.schedule_note) && !/Waterfront Park/.test(appleDirectionsUrl(star)), "Starlight retains its own destination and distinguishes Santa from its parade");
+  ok(star.address?.startsWith("975 Central Ave.") && star.official_event_url?.endsWith("/2026-starlight-parade") && star.schedule_note?.includes("close at 5 PM") && /Flagler Palm Coast High School.*accessible spaces on Central Avenue/.test(star.parking_tip), "Starlight uses the city arrival facts without changing the separate boat parade");
+}
+
+{
+  const id = "panama-city-beach-christmas-parade-pier-park-2026";
+  const researchId = "pcb-optimist-christmas-parade-2026";
+  const source = "https://optimistpcb.org/christmas-parade/";
+  const row = { event_id: id, slug: id, event_name: "Panama City Beach Christmas Parade at Pier Park", city: "Panama City Beach", state: "FL", county: "Bay", start_date: "2026-12-12", start_time: "17:00:00", venue: "Pier Park", source_url: source, official_event_url: source, event_status: "scheduled", source_tier: 1, verification_confidence: "high" };
+  const detail = christmasEventPageRow(row, id);
+  ok(retiredChristmasEventTarget(researchId) === id && !retiredChristmasEventTarget(id), "Pier Park research URL redirects only toward the original database permalink");
+  ok(detail.slug === id && detail.start_time?.startsWith("17:00") && detail.end_time == null && detail.is_free !== true && detail.official_event_url === source, "Pier Park keeps the exact organizer and start without guessing an end time or free entry");
   ok(star.pairing_event?.slug === "fantasy-lights-festival-palm-coast-2026" && !detail.pairing_event, "the Starlight pairing links the existing Town Center lights event");
 
   const doc = renderDirections(detail);
