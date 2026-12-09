@@ -583,7 +583,7 @@ scripts/test-beach-never-booking.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	
 scripts/test-beach-planning.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	3920872cd9edaecfe01a8919747c3d5b56b1f428f524f41a3537292c13297593
 scripts/test-beach-water.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	71a161ea97da1b9768ec62296469f9e4e651c21c2e3ffd59ee6dd1eecc5be51a
 scripts/test-beaches-page.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2fbcc89b947d9724ae6e0e9f408491707360bb1dedf8b71df76453ffb0cd262a
-scripts/test-bell-estates-portal.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	1ddcf579a6643d6110bb9c26572262a0e00996e39795bb041b899ed678f8ec00
+scripts/test-bell-estates-portal.mjs	0	CALL	blocks-ci-and-deploy	1	-	75	0	0	c60a146e0a1c96e96206096263f05ee3e3ac94ef276cf7f0f0cf146a07f99970
 scripts/test-best-photo-selection.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	86168ff4475213a09ab65bc9419eceea71a70e1fac31802ce2a10f1be04fc760
 scripts/test-birthday-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	338f764a922836fc5a210a1f29ec46ef63a8d55d47dcfa6252692651563de304
 scripts/test-birthday-nearby.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f60ce3efb0532d56df79f5538d22a053f3a3b57d4e4d2c80b0c0858e3ee98c4a

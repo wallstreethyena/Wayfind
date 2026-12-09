@@ -154,10 +154,10 @@
     "reason": "NOT APPLIED. New table wf_reserve_booking_pages (RLS on, no policies, service role only) caching one booking page lookup per restaurant for lib/bookingPageFinder.js. Additive, rollback = drop table. The finder stays off until BOOKING_PAGE_FINDER_ENABLED=1, and with the table missing the finder cannot read its cache and makes no paid call. No production write in this change. Owner applies with scripts/apply-migration.mjs after review."
   },
   {
-    "file": "supabase/migrations/20261209190000_be_resident_portal.sql",
-    "sha256": "862f13915b921fb742ddf1d294ca205bb4adc09236c50dac550039e5c14ecc31",
+    "file": "supabase/migrations/20261209200000_be_requests_board_update.sql",
+    "sha256": "f8ca23f2c0c53b1d6deb81c6985c7cedb6d6b533e9f48abb3b64e2473e00cb06",
     "decision_owner": "wallstreethyena",
-    "tracking": "#3387 (Bell Estates resident portal, owner ask 2026-12-09)",
-    "reason": "NOT APPLIED YET. Additive only: ten new be_ tables (row level security on all, no anon grants), their functions and triggers, and a private storage bucket be-wall for the Bell Estates resident portal at /bell-estates. Touches no wf_ table. The mission the owner approved on 2026-12-09 covers applying it; it is applied with the exact merged bytes right after merge and this entry is then replaced by a receipt. Until then /bell-estates signs people in but shows an error instead of the unit list. Reverse: the drop statements in the file header."
+    "tracking": "#3389 (Bell Estates resident portal page, owner ask 2026-12-09)",
+    "reason": "NOT APPLIED YET. Additive only: a table level UPDATE grant on be_requests for signed in accounts (the board only UPDATE policy from the first migration still decides who), plus a trigger that refuses any change to a request's sender, unit, kind, words or date. Needed so the board's request updates from /bell-estates are visible to the permission contract. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-09, and this entry is then replaced by a receipt. Reverse: the statements in the file header."
   }
 ]
