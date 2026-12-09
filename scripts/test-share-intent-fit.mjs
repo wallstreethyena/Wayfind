@@ -110,12 +110,10 @@ try {
     await page.keyboard.press("Escape");
     ok(await page.evaluate(() => !document.getElementById("wf-share-intent") && document.activeElement.id === "opener"), `${width}: closing restores focus`);
     ok(await page.evaluate(() => Object.values(window.viewportListeners).every(set => set.size === 0)), `${width}: viewport listeners cleaned up`);
-    // ── Group Vote layout (owner reference 2026-12-08): the collage, one big
-    // Get started button and the share row, rendered with a real photo answer.
-    await page.route("**/api/photo?**", route => route.fulfill({ contentType: "application/json",
-      body: JSON.stringify({ src: "https://fixture.wayfind.test/fixture-photo.svg", source: "wayfind", credit: { name: "Fixture Photographer", uri: "https://example.org/credit" } }) }));
-    await page.route("**/fixture-photo.svg", route => route.fulfill({ contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#2a9d8f"/><circle cx="320" cy="240" r="120" fill="#e9c46a"/></svg>' }));
+    // ── Group Vote layout (owner artwork 2026-12-08, "Less chat. More plans."):
+    // the poster with the real wordmark file, one big button and the share row.
+    await page.route("**/brand/wayfind/**", route => route.fulfill({ contentType: "image/png",
+      body: readFileSync(new URL("../public" + new URL(route.request().url()).pathname, import.meta.url)) }));
     await page.route("**/api/og/hero?**", route => route.fulfill({ contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#264653"/></svg>' }));
     const openGroup = (id) => page.evaluate((placeId) => {
@@ -130,31 +128,36 @@ try {
     const g = await page.evaluate(() => {
       const card = document.getElementById("wf-share-intent").lastElementChild, cr = card.getBoundingClientRect();
       const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
-      const img = card.querySelector("[data-share-collage] img"), credit = card.querySelector("[data-share-collage] a");
-      const buttons = [...card.querySelectorAll("button")];
+      const buttons = [...card.querySelectorAll("button")], stage = card.querySelector("[data-share-poster]");
+      const logo = card.querySelector('img[src^="/brand/wayfind/"]');
+      const clipped = (n) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1;
       return { card: box(card), overflow: card.scrollWidth - card.clientWidth, scrolls: card.scrollHeight - card.clientHeight,
-        start: box(card.querySelector("[data-share-group-start]")), img: box(img), polaroidShown: getComputedStyle(img.parentElement).visibility,
-        credit: credit ? { ...box(credit), text: credit.textContent, href: credit.getAttribute("href") } : null,
-        collage: box(card.querySelector("[data-share-collage]")),
-        inside: [...card.querySelectorAll("[data-share-collage] > *")].every((n) => { const r = n.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1; }),
+        start: box(card.querySelector("[data-share-group-start]")), stage: box(stage),
+        logo: logo ? { ...box(logo), src: logo.getAttribute("src"), alt: logo.alt, ratio: logo.naturalWidth / logo.naturalHeight } : null,
+        inside: [...stage.children].every((n) => { const r = n.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1; }),
+        icons: stage.querySelectorAll("svg").length,
+        pickClipped: clipped(stage.lastElementChild), pickText: stage.lastElementChild.textContent,
+        sideTitles: [...stage.children].slice(0, 2).map((c) => ({ text: c.children[1].textContent, lines: Math.round(c.children[1].offsetHeight / parseFloat(getComputedStyle(c.children[1]).lineHeight)) })),
+        // every word on a side card sits in the part the orange card does not cover
+        sideClear: (() => { const pr = stage.lastElementChild.getBoundingClientRect(); return [...stage.children].slice(0, 2).every((c, i) => [c.children[1], c.children[2].firstElementChild].every((n) => { const r = document.createRange(); r.selectNodeContents(n); const t = r.getBoundingClientRect(); return i === 0 ? t.right <= pr.left + 1 : t.left >= pr.right - 1; })); })(),
         tiles: buttons.slice(1).map((b) => ({ ...box(b), text: b.textContent })), count: buttons.length,
-        thumb: (() => { const t = [...card.querySelectorAll("img")].find((i) => !i.closest("[data-share-collage]")); return t && t.naturalWidth > 0 ? box(t) : null; })(),
-        ballotText: (() => { const b = card.querySelector("[data-share-collage]").firstElementChild.firstElementChild, r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 4, r.top + r.height / 2); return !!hit && b.parentElement.contains(hit); })(),
+        thumb: (() => { const t = [...card.querySelectorAll("img")].find((i) => i !== logo); return t && t.naturalWidth > 0 ? box(t) : null; })(),
         focus: document.activeElement && document.activeElement.textContent, text: card.textContent, vw: innerWidth, vh: innerHeight };
     });
-    ok(g.count === 4 && /Group Vote/.test(g.text) && /Invite your friends to join/.test(g.text), `${width}: Group Vote layout rendered (${g.count} buttons)`);
+    ok(g.count === 4 && /Less chat\.More plans\./.test(g.text) && /Pick your spots\. Let the group decide\./.test(g.text) && /One link\. Everyone gets a say\./.test(g.text), `${width}: the Group Vote poster rendered (${g.count} buttons)`);
+    ok(g.logo && g.logo.src === "/brand/wayfind/derived/wayfind-logo-white-og.png" && g.logo.alt === "Wayfind" && g.logo.height >= 20 && Math.abs(g.logo.width / g.logo.height - g.logo.ratio) < 0.05,
+      `${width}: the real Wayfind wordmark file is shown, loaded and not stretched (${JSON.stringify(g.logo)})`);
     ok(g.card.left >= -1 && g.card.right <= g.vw + 1 && g.overflow <= 1, `${width}: Group Vote sheet fits horizontally (${JSON.stringify(g.card)})`);
     ok(g.card.top >= -1 && g.card.bottom <= g.vh + 1 && g.scrolls <= 1, `${width}: Group Vote sheet fits an 844px tall phone without scrolling (${JSON.stringify(g.card)}, scroll ${g.scrolls})`);
-    ok(g.start.width >= 200 && g.start.height >= 48 && g.start.left >= g.card.left && g.start.right <= g.card.right, `${width}: Get started is a big, fully visible button (${JSON.stringify(g.start)})`);
-    ok(g.polaroidShown === "visible" && g.img.width > 100 && g.img.height > 90 && g.inside, `${width}: the place photo shows in the collage and no scrap leaves the sheet`);
-    ok(g.credit && g.credit.text === "Photo: Fixture Photographer" && g.credit.href === "https://example.org/credit" && g.credit.top >= g.img.bottom - 6,
-      `${width}: the photo credit is printed under the picture, not on it (${JSON.stringify(g.credit)})`);
-    ok(g.start.top >= g.collage.bottom - 1, `${width}: the collage never covers the button`);
+    ok(g.start.width >= 200 && g.start.height >= 48 && g.start.left >= g.card.left && g.start.right <= g.card.right, `${width}: Start a group vote is a big, fully visible button (${JSON.stringify(g.start)})`);
+    ok(g.inside && g.icons === 4 && !g.pickClipped && /Dinner\.Good food\. Better company\.THE GROUP PICK/.test(g.pickText), `${width}: the three sample cards stay inside the sheet, with icons, and the orange card's words are not cut off (${g.pickText})`);
+    ok(g.sideTitles.length === 2 && g.sideTitles[0].text === "Live music" && g.sideTitles[1].text === "Rooftop drinks" && g.sideTitles.every((t) => t.lines <= 2), `${width}: side card titles read in full (${JSON.stringify(g.sideTitles)})`);
+    ok(g.sideClear, `${width}: no side card word is hidden behind the orange card`);
+    ok(g.start.top >= g.stage.bottom - 1, `${width}: the cards never cover the button`);
     ok(g.tiles.length === 3 && g.tiles.every((t) => t.height >= 54 && t.width >= 54 && t.left >= g.card.left && t.right <= g.card.right && t.top >= g.start.bottom),
       `${width}: three share tiles, each a full tap target under the button (${JSON.stringify(g.tiles)})`);
     ok(g.thumb && g.thumb.left >= g.card.left && g.thumb.width >= 48, `${width}: the share preview thumbnail sits in the row (${JSON.stringify(g.thumb)})`);
-    ok(g.ballotText, `${width}: the polaroid does not cover the ballot's heading`);
-    ok(g.focus === "Just share it\u2197\uFE0E", `${width}: the plain share keeps first focus (${g.focus})`);
+    ok(g.focus === "Just share it↗︎", `${width}: the plain share keeps first focus (${g.focus})`);
     if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}.png` });
     const before = await page.evaluate(() => window.plainShares);
     await page.getByRole("button", { name: "Just share it", exact: true }).click();
@@ -166,19 +169,12 @@ try {
     await openGroup(PLACE);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     ok(await page.evaluate(() => !document.getElementById("wf-share-intent")), `${width}: Cancel closes the Group Vote layout`);
-    // No place id (a guide, a list): no photograph at all, only the paper scraps.
-    await openGroup("");
-    await page.waitForTimeout(50);
-    ok(await page.evaluate(() => { const c = document.querySelector("#wf-share-intent [data-share-collage]"); return !!c && !c.querySelector("img") && c.children.length === 2; }),
-      `${width}: without a place there is no picture, never a stand-in`);
-    if (process.env.WF_SHARE_SHEET_SHOT) await page.screenshot({ path: `${process.env.WF_SHARE_SHEET_SHOT}-${width}-nophoto.png` });
-    await page.keyboard.press("Escape");
     await openGroup(PLACE);
-    await page.getByRole("button", { name: "Get started", exact: true }).click();
+    await page.getByRole("button", { name: "Start a group vote", exact: true }).click();
     await page.waitForURL(/\/group-plans\/new\?/);
-    ok(new URL(page.url()).searchParams.get("place") === PLACE, `${width}: Get started opens the vote on the shared place (${page.url()})`);
+    ok(new URL(page.url()).searchParams.get("place") === PLACE, `${width}: Start a group vote opens the vote on the shared place (${page.url()})`);
     ok(errors.length === 0, `${width}: no browser errors: ${errors.join(", ")}`);
     await page.close();
   }
 } finally { await browser.close(); }
-console.log(`test-share-intent-fit: OK — ${assertions} assertions at 320/390/430/768/1440px; keyboard resize, pan, short height, dismissal and cleanup; Group Vote layout with photo, credit, tiles and no-photo case`);
+console.log(`test-share-intent-fit: OK — ${assertions} assertions at 320/390/430/768/1440px; keyboard resize, pan, short height, dismissal and cleanup; Group Vote poster with the real wordmark, sample cards, big button and share tiles`);

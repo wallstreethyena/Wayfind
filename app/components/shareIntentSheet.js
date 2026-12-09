@@ -12,7 +12,6 @@ export { shareOut };
 import { beginShareFlow } from "../../lib/shareAttribution.js";
 import { concreteSharePlaceId, groupPlanHref, placeSharePreview, runShareChoice } from "../../lib/shareContext.js";
 import { captureOrQueue } from "../../lib/browserAnalytics";
-import { getPlacePhoto, peekPlacePhoto } from "../../lib/photoAnswers.js";
 
 const trackSheet = (event, props) => {
   try { if (typeof window !== "undefined") captureOrQueue(window, event, props || {}); } catch (e) {}
@@ -375,74 +374,88 @@ export function askShareIntent(o) {
     // GROUP VOTE LAYOUT (owner reference, 2026-12-08: "create this for
     // Wayfind"). Group Vote is the picture and the one big button; the plain
     // share and the date invite stay one tap away in the row underneath.
-    card.appendChild(el("div", "width:44px;height:5px;border-radius:99px;background:#3A4350;margin:-6px auto 16px"));
-    card.appendChild(el("div", "font-size:30px;font-weight:900;letter-spacing:-.6px;line-height:1.05;color:#fff;text-align:center", "Group Vote"));
-    card.appendChild(el("div", "font-size:16px;font-weight:600;color:#C9D4E0;text-align:center;margin:6px 0 4px", "Invite your friends to join"));
+    // THE POSTER (owner artwork, 2026-12-08: "use this image but use our
+    // logo"). His "Less chat. More plans." design, drawn here in type so the
+    // button is a real button and it stays sharp on every phone. The wordmark
+    // is the canonical brand file, never redrawn. The three cards are sample
+    // plan ideas, not places, so nothing here poses as a real venue.
+    const ORANGE = "#FF7A1A", CREAM = "#F6F3EC", GREY = "#A8A8A8";
+    const svg = (paths, stroke, size) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + size + '" height="' + size +
+      '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+    const ICON = {
+      music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+      dinner: '<path d="M7 3v8M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 11v10M16 21V3c2.2 1 3.5 3.2 3.5 6S18.2 13 16 13.5"/>',
+      drinks: '<path d="M5 5h14l-7 8zM12 13v7M8.5 20h7M15 8l4-3"/>',
+      check: '<path d="M6 12.5l4 4 8-9"/>',
+    };
+    const top = el("div", "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px");
+    const logo = el("img", "display:block;height:24px;width:auto");
+    logo.src = "/brand/wayfind/derived/wayfind-logo-white-og.png";
+    logo.alt = "Wayfind";
+    logo.addEventListener("error", () => { try { logo.remove(); } catch {} });
+    top.appendChild(logo);
+    const pill = el("div", "display:flex;align-items:center;gap:7px;margin-left:auto;padding:6px 12px;border:1px solid #4A3320;border-radius:999px;" +
+      "color:" + ORANGE + ";font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap");
+    const dot = el("span", "display:block;width:6px;height:6px;border-radius:50%;background:" + ORANGE);
+    dot.setAttribute("aria-hidden", "true");
+    pill.appendChild(dot);
+    pill.appendChild(el("span", "", "Group Vote"));
+    top.appendChild(pill);
+    card.appendChild(top);
+    const headline = "font-size:clamp(34px,11.5vw,46px);font-weight:800;letter-spacing:-1.6px;line-height:1;";
+    card.appendChild(el("div", headline + "color:" + CREAM, "Less chat."));
+    card.appendChild(el("div", headline + "color:" + ORANGE, "More plans."));
+    card.appendChild(el("div", "font-size:15px;font-weight:500;color:" + GREY + ";margin:10px 0 0", "Pick your spots. Let the group decide."));
 
-    // THE COLLAGE. Paper scraps are drawn here; the only photograph is the
-    // real, credited photo of THIS place from the shared no-spend photo
-    // answer. No photo means no polaroid: never a stand-in picture.
-    const collage = el("div", "position:relative;height:214px;max-width:330px;margin:14px auto 18px");
-    collage.setAttribute("data-share-collage", "");
-    const paper = "position:absolute;background:#F6F1E7;color:#1B2430;box-shadow:0 10px 24px rgba(0,0,0,.45);";
-    const ballot = el("div", paper + "right:8px;top:4px;width:52%;height:200px;padding:16px 14px 16px 22px;transform:rotate(4deg);border-radius:3px;" +
-      "background-image:repeating-linear-gradient(#F6F1E7,#F6F1E7 25px,#D9D2C3 26px);font-family:ui-monospace,Menlo,Consolas,monospace");
-    ballot.setAttribute("aria-hidden", "true");
-    ballot.appendChild(el("div", "font-size:13px;font-weight:800;letter-spacing:1.2px;line-height:26px", "WHO’S IN?"));
-    for (const [mark, day] of [["✓", "FRIDAY"], ["✓", "SATURDAY"], ["", "SUNDAY"]]) {
-      const row = el("div", "display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;line-height:26px");
-      row.appendChild(el("span", "display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border:2px solid #1B2430;border-radius:4px;font-size:12px;font-weight:900;line-height:1;color:#1B2430;" + (mark ? "background:#F97316" : ""), mark));
-      row.appendChild(el("span", "", day));
-      ballot.appendChild(row);
-    }
-    collage.appendChild(ballot);
-    const ticket = el("div", paper + "right:2px;bottom:4px;width:132px;padding:9px 10px;transform:rotate(-7deg);border-radius:6px;background:#F97316;color:#0B0F14;" +
-      "border-left:3px dashed rgba(11,15,20,.55);font-size:11px;font-weight:900;letter-spacing:1px;line-height:1.35;text-align:center", "ONE LINK · EVERYONE VOTES");
-    ticket.setAttribute("aria-hidden", "true");
-    collage.appendChild(ticket);
-    const centerPaper = () => { ballot.style.right = "50%"; ballot.style.width = "170px"; ballot.style.transform = "translateX(50%) rotate(-3deg)"; };
+    const stage = el("div", "position:relative;height:172px;margin:22px 0 10px");
+    stage.setAttribute("data-share-poster", "");
+    stage.setAttribute("aria-hidden", "true");
+    const sideCard = (side, icon, title, line) => {
+      const c = el("div", "position:absolute;top:16px;" + side + ":0;width:41%;height:136px;box-sizing:border-box;padding:12px;border-radius:14px;" +
+        "background:#151515;border:1px solid #333;transform:rotate(" + (side === "left" ? "-8deg" : "8deg") + ");" +
+        "display:flex;flex-direction:column;align-items:" + (side === "left" ? "flex-start" : "flex-end") + ";text-align:" + side);
+      const box = el("span", "display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#232323");
+      box.innerHTML = svg(icon, CREAM, 16);
+      c.appendChild(box);
+      c.appendChild(el("div", "margin-top:10px;font-size:clamp(14px,4.4vw,17px);font-weight:800;line-height:1.1;letter-spacing:-.3px;color:" + CREAM + ";max-width:62%", title));
+      // The middle card covers each side card's inner edge, so its words are
+      // kept to the part that shows.
+      const foot = el("div", "margin-top:auto;padding-top:7px;border-top:1px solid #333;align-self:stretch;font-size:10px;font-weight:500;line-height:1.25;color:" + GREY);
+      foot.appendChild(el("span", "display:block;max-width:62%;" + (side === "left" ? "" : "margin-left:auto"), "○ " + line));
+      c.appendChild(foot);
+      return c;
+    };
+    stage.appendChild(sideCard("left", ICON.music, "Live music", "A little louder."));
+    stage.appendChild(sideCard("right", ICON.drinks, "Rooftop drinks", "Raise the bar."));
+    const pick = el("div", "position:absolute;top:0;left:50%;width:44%;height:172px;box-sizing:border-box;padding:13px;border-radius:17px;" +
+      "transform:translateX(-50%);background:" + ORANGE + ";color:#0A0A0A;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.55)");
+    const pickTop = el("div", "display:flex;align-items:flex-start;justify-content:space-between");
+    const fork = el("span", "display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:#0A0A0A");
+    fork.innerHTML = svg(ICON.dinner, ORANGE, 18);
+    pickTop.appendChild(fork);
+    const tick = el("span", "display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#0A0A0A");
+    tick.innerHTML = svg(ICON.check, ORANGE, 14);
+    pickTop.appendChild(tick);
+    pick.appendChild(pickTop);
+    pick.appendChild(el("div", "margin-top:12px;font-size:25px;font-weight:900;letter-spacing:-.8px;line-height:1", "Dinner."));
+    pick.appendChild(el("div", "margin-top:5px;font-size:10.5px;font-weight:600;line-height:1.25;color:#5A2600", "Good food. Better company."));
+    const pickFoot = el("div", "margin-top:auto;padding-top:8px;border-top:1px solid rgba(10,10,10,.4);display:flex;justify-content:space-between;" +
+      "font-size:9px;font-weight:900;letter-spacing:1.2px;white-space:nowrap");
+    pickFoot.appendChild(el("span", "", "THE GROUP PICK"));
+    pickFoot.appendChild(el("span", "", "→︎"));
+    pick.appendChild(pickFoot);
+    stage.appendChild(pick);
+    card.appendChild(stage);
+    card.appendChild(el("div", "font-size:14px;font-weight:500;color:" + GREY + ";text-align:center;margin:0 0 14px", "One link. Everyone gets a say."));
+
     const photoId = concreteSharePlaceId(opt.id);
-    if (photoId) {
-      const polaroid = el("div", paper + "left:0;top:10px;width:46%;max-width:168px;padding:8px 8px 7px;transform:rotate(-5deg);border-radius:3px;background:#fff;visibility:hidden");
-      const dropPolaroid = () => { try { polaroid.remove(); } catch {} centerPaper(); };
-      const photo = el("img", "display:block;width:100%;height:auto;aspect-ratio:19/16;object-fit:cover;background:#D9D2C3");
-      photo.alt = name ? "Photo of " + name : "";
-      photo.addEventListener("load", () => { polaroid.style.visibility = "visible"; });
-      photo.addEventListener("error", dropPolaroid);
-      polaroid.appendChild(photo);
-      polaroid.appendChild(el("div", "margin-top:6px;font-size:12px;font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden", name || "Your pick"));
-      // The credit sits under the picture, never on it, with no dark plate.
-      const credit = el("a", "display:block;margin-top:2px;font-size:10px;font-weight:600;line-height:1.2;color:#5B6675;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
-      collage.appendChild(polaroid);
-      let answer = null;
-      // The answer the card on the page already holds, else one free-lane ask.
-      // nospend: opening a share menu never buys a photo.
-      try { answer = peekPlacePhoto(photoId, { nospend: true }) || getPlacePhoto(photoId, { surface: "card", nospend: true }); } catch { answer = null; }
-      Promise.resolve(answer).then((found) => {
-        if (!found || !found.src || found.placeId !== photoId) { dropPolaroid(); return; }
-        const c = found.credit && typeof found.credit === "object" ? found.credit : null;
-        const google = found.source === "google";
-        const label = google ? "Google Maps" : String((c && (c.name || c.license)) || "").slice(0, 60);
-        const href = google ? c && c.mapsUri : c && c.uri;
-        if (label) {
-          credit.textContent = (google ? "" : "Photo: ") + label;
-          if (google) credit.setAttribute("translate", "no");
-          if (/^https:\/\//.test(String(href || ""))) { credit.href = href; credit.target = "_blank"; credit.rel = "noreferrer"; }
-          polaroid.appendChild(credit);
-        }
-        photo.src = found.src;
-      }, dropPolaroid);
-    } else centerPaper();
-    card.appendChild(collage);
-
     const start = el("button",
-      "display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:360px;min-height:58px;margin:0 auto 18px;" +
-      "padding:14px 20px;border:none;border-radius:999px;background:#F97316;color:#0B0F14;font-size:18px;font-weight:900;cursor:pointer;" +
-      "box-shadow:0 10px 28px rgba(249,115,22,.32)");
-    start.appendChild(el("span", "", "Get started"));
-    const spark = el("span", "order:-1;font-size:18px", "\u2726\uFE0E");
-    spark.setAttribute("aria-hidden", "true");
-    start.appendChild(spark);
+      "display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin:0 0 18px;" +
+      "padding:14px 20px;border:none;border-radius:999px;background:" + ORANGE + ";color:#0A0A0A;font-size:18px;font-weight:800;cursor:pointer");
+    start.appendChild(el("span", "", "Start a group vote"));
+    const arrow = el("span", "font-size:20px;line-height:1", "→︎");
+    arrow.setAttribute("aria-hidden", "true");
+    start.appendChild(arrow);
     start.setAttribute("data-share-group-start", "");
     start.addEventListener("click", act(() => {
       trackSheet("group_vote_start_clicked", { surface: opt.surface || "share_sheet", has_place: Boolean(photoId), city: opt.city || "" });
