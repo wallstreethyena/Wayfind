@@ -4,6 +4,8 @@ import { forrestFrankSaleWeekShows } from "../../lib/forrestFrank2027.js";
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import CardPhoto from "../components/CardPhoto.js";
+import FloridaEventsDirectory from "../components/FloridaEventsDirectory";
+import { siteTodayStr } from "../../lib/siteTime";
 // v7.45 — The Florida Events hub. Server-rendered so crawlers read every card
 // and every date without executing JavaScript.
 //
@@ -183,6 +185,10 @@ export default async function FloridaEventsHub() {
           ))}
         </section>
       ))}
+
+      {/* Every eligible event, not just the eight per rail: the rails cap, so
+          without this the rest were linked from the sitemap alone. */}
+      {model.skipped ? null : <FloridaEventsDirectory events={model.eligible} today={siteTodayStr(now)} />}
 
       <p style={S.foot}>
         Planning around one of these? Our city guides cover what else to do while you are there —{" "}

@@ -151,7 +151,7 @@ const mapSpots = [
     when: "From Sep 21 • 9 AM to 9 PM",
     detail: "An easy neighborhood pumpkin stop with a goat pen, food trailer and an expanded 2026 layout.",
     tip: "Casual family photos are free; professional sessions require a reservation.",
-    href: "/florida-events/gallaghers-pumpkins-2026",
+    href: null, // /florida-events/gallaghers-pumpkins-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 27.843052,
     lng: -82.6449,
     category: "attractions",
@@ -165,7 +165,7 @@ const mapSpots = [
     when: "Sep 26 to Oct 25",
     detail: "A weekend-only Plant City corn maze and pumpkin patch with live music, duck races and a patch you actually pick from.",
     tip: "The last hour before close is cooler and quieter. Kids under 3 are free.",
-    href: "/florida-events/fox-squirrel-maze-2026",
+    href: null, // /florida-events/fox-squirrel-maze-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 28.0990771,
     lng: -82.1554914,
     category: "attractions",
@@ -303,7 +303,7 @@ const mapSpots = [
     when: "Sep 11 to Oct 31 • nights",
     detail: "Haunted houses, scare zones and Busch Gardens coasters after dark make this the full theme-park scare-night commitment.",
     tip: "September weeknights are the quieter and cheaper part of the run.",
-    href: "/florida-events/howl-o-scream-tampa-2026",
+    href: null, // /florida-events/howl-o-scream-tampa-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 28.0371,
     lng: -82.4195,
     category: "shows",
@@ -317,7 +317,7 @@ const mapSpots = [
     when: "Sep 4 to Nov 1 • nights",
     detail: "A standalone horror park spread across 60 rural acres, with multiple haunts plus a 2026 midway with food trucks, fire pits and a beer garden.",
     tip: "Buy a timed ticket online. October Saturdays have the toughest walk-up queues.",
-    href: "/florida-events/screamageddon-2026",
+    href: null, // /florida-events/screamageddon-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 28.341,
     lng: -82.254,
     category: "shows",
@@ -458,7 +458,7 @@ const mapSpots = [
     when: "Sep 26 to Nov 15",
     detail: "A giant corn maze, jumping pillow, zip line and super slide make the maze the main event instead of background decor.",
     tip: "Plan a half day if your group wants to do the maze and attractions without rushing.",
-    href: "/florida-events/great-scott-fall-fest-2026",
+    href: null, // /florida-events/great-scott-fall-fest-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 28.72853,
     lng: -81.6682,
     category: "attractions",
@@ -473,7 +473,7 @@ const mapSpots = [
     when: "Oct 3 to Nov 1 • 10 AM to 5 PM",
     detail: "Pumpkin photos, fall vendors, food and kids activities at the working grove market east of I-75. Festival entry is free.",
     tip: "Morning light is better for patch photos. Parking is $5.",
-    href: "/florida-events/fruitville-grove-pumpkin-2026",
+    href: null, // /florida-events/fruitville-grove-pumpkin-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 27.3378046,
     lng: -82.4230065,
     category: "attractions",
@@ -488,7 +488,7 @@ const mapSpots = [
     when: "Oct 10 to 25 • 10 AM to 5 PM",
     detail: "A costume parade, candy trails, the Swamp Ghost Museum and a cryptid-themed train, all inside Gatorland.",
     tip: "Halloween activities are included with regular admission, parking is free, and the event is designed to stay non-gory.",
-    href: "/florida-events/gatorland-ghosts-goblins-2026",
+    href: "/places/gatorland-orlando", // event row never existed (404); the venue card is real
     lat: 28.3556496,
     lng: -81.4022109,
     category: "shows",
@@ -542,7 +542,7 @@ const mapSpots = [
     when: "Oct 16 to 25",
     detail: "A ten-day costume and street festival that takes over Key West and ends with the big Duval Street parade.",
     tip: "Midweek is easier than closing weekend. Once you arrive, avoid moving the car; parking is the pain point.",
-    href: "/florida-events/fantasy-fest-2026",
+    href: null, // /florida-events/fantasy-fest-2026 has no event row (404 on 2026-12-09); no link beats a dead one
     lat: 24.5551,
     lng: -81.8,
     category: "shows",
@@ -874,10 +874,18 @@ function BrowseByKind({ index }) {
                   const where = guideWhereForRecord({ name: event.venue || event.event_name, placeId: event.place_id, address: event.address, pickKey: "florida-fall-festivals-2026\t" + event.event_name });
                   return (
                     <div className={styles.bucketRow} key={event.event_id}>
-                      <a href={fallGuideEventHref(event) || "#guide"}>
-                        <span>{event.event_name}</span>
-                        <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
-                      </a>
+                      {/* No event page or official URL: plain text, never a self link labeled as the event. */}
+                      {fallGuideEventHref(event) ? (
+                        <a href={fallGuideEventHref(event)}>
+                          <span>{event.event_name}</span>
+                          <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
+                        </a>
+                      ) : (
+                        <div>
+                          <span>{event.event_name}</span>
+                          <small>{event.city || "Florida"} · {formatGuideDate(event.start_date)}</small>
+                        </div>
+                      )}
                       {where ? <a href={where.mapsUrl} target="_blank" rel="noopener noreferrer">{where.address ? where.address + " " : ""}Directions</a> : null}
                     </div>
                   );
@@ -912,7 +920,7 @@ function BrowseByRegion({ index }) {
                   const where = guideWhereForRecord({ name: event.venue || event.event_name, placeId: event.place_id, address: event.address, pickKey: "florida-fall-festivals-2026\t" + event.event_name });
                   return (
                     <div className={styles.bucketRow} key={event.event_id}>
-                      <a href={fallGuideEventHref(event) || "#guide"}>{event.event_name}</a>
+                      {fallGuideEventHref(event) ? <a href={fallGuideEventHref(event)}>{event.event_name}</a> : <span>{event.event_name}</span>}
                       {where ? <a href={where.mapsUrl} target="_blank" rel="noopener noreferrer">{where.address ? where.address + " " : ""}Directions</a> : null}
                     </div>
                   );
