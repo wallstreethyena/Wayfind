@@ -36,7 +36,7 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
     reserveFind(body).then((r) => {
       if (stop) return;
       const picks = r && r.ok && Array.isArray(r.picks) ? r.picks.filter((p) => p && p.placeId && p.name && p.placeId !== exclude).slice(0, 3) : null;
-      setState(picks ? { s: "ready", picks, needsArea: Boolean(r.needsArea) } : { s: "error", picks: [] });
+      setState(picks ? { s: "ready", picks, needsArea: Boolean(r.needsArea), online: r.online !== false } : { s: "error", picks: [] });
     });
     return () => { stop = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,6 +58,12 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
               Look up to 60 miles away
             </button>
           ) : null}
+        </div>
+      ) : null}
+      {santa && state.s === "ready" && state.picks.length && state.online === false ? (
+        <div data-reserve-picks-offline="1" style={{ fontSize: 13, lineHeight: 1.4, color: C.light, marginBottom: 8 }}>
+          {intent?.date && intent?.time ? "None of these take online bookings through Wayfind yet. " : "These don't take online bookings through Wayfind yet. "}
+          Tap one for its phone number and website.
         </div>
       ) : null}
       <div style={{ display: "grid", gap: 8 }}>

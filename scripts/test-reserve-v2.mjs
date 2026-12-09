@@ -11,6 +11,7 @@ import { createReserveHandlers } from "../lib/reserveApi.js";
 import { openTableHandoffUrl, roundToHalfHour, resolveBookingPath, bookOnOpenTable } from "../lib/reservePath.js";
 import { validateProfileInput, toE164, fillBookingFromProfile, PROFILE_CONSENT_VERSION } from "../lib/reserveProfile.js";
 import { findTables, cleanFindRequest } from "../lib/reserveFind.js";
+import * as F from "../lib/reserveFind.js";
 import { cleanGuestName } from "../lib/reserve.js";
 import { ReserveStorageError } from "../lib/reserveRepository.js";
 import { wayfindScore } from "../lib/wayfindScore.js";
@@ -335,7 +336,27 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   ok(lateDinner.picks.map((pick) => pick.placeId).join() === [dinner.place_id, B.place_id].join(), "Santa finds online routes beyond the browse cap, favors listed hours, drops known closed places and avoids contact-only filler");
   ok(lateDinner.picks[0].reasons.includes("Listed open at 8:00 PM") && lateDinner.picks.every((pick) => !pick.times && pick.reasons.every((reason) => !reason.includes("was available"))), "business hours inform the pick without claiming an OpenTable opening");
   const noOnline = await run(dinnerTime, { inventory: overflow, links: [], partners: [] });
-  ok(noOnline.picks.length === 0, "a timed booking request with no usable online route does not suggest random contact-only venues");
+  // 2026-12-09 (owner: "Italian in Sarasota tonight around 7 for two" answered "no online booking options"; "it should
+  // not fail"): with no online route the best matching restaurants are still shown, honestly marked, never an empty list.
+  ok(noOnline.picks.length === 3 && noOnline.online === false && noOnline.picks.every((pick) => pick.path === "none" && !pick.times && pick.reasons.every((reason) => !/available/.test(reason))),
+    "a timed request with no online route still gets matching restaurants, marked as not bookable online, with no availability claim");
+  ok(lateDinner.online === true && lateDinner.picks.every((pick) => pick.path === "opentable"), "when online routes exist they are shown alone, and the answer says they can be booked online");
+  const cookie = row("ChIJcookiecounter000001", "Cookie Counter", 4.9, 9000, { primary_type: "bakery" });
+  const trattoria = row("ChIJtrattoria0000000001", "Trattoria", 4.4, 300, { primary_type: "italian_restaurant", cuisines: ["italian"] });
+  const unknownType = row("ChIJunknowntype00000001", "No Type Bistro", 4.2, 150);
+  const shut = row("ChIJshutatseven00000001", "Shut By Eight", 5, 9999, { cuisines: ["italian"], signals: { rating: 5, reviews: 9999, owned_hours: regular(20) } });
+  const tables = await run(dinnerTime, { inventory: [cookie, trattoria, unknownType, shut], links: [], partners: [] });
+  ok(tables.picks.map((pick) => pick.placeId).sort().join() === [trattoria.place_id, unknownType.place_id].sort().join(),
+    `the fallback keeps real restaurants and an unknown type, and drops the cookie counter and the place listed closed at that time (got ${tables.picks.map((pick) => pick.name).join(", ")})`);
+  const italian = await run({ ...dinnerTime, cuisine: "italian" }, { inventory: [cookie, trattoria, unknownType, B], links: [{ place_id: B.place_id, external_id: "7", active: true }], partners: [] });
+  ok(italian.picks.length === 1 && italian.picks[0].placeId === trattoria.place_id && italian.online === false,
+    "asking for a cuisine nobody books online returns that cuisine, never a bookable place of another cuisine");
+  const linkedBakery = await run(dinnerTime, { inventory: [cookie], links: [{ place_id: cookie.place_id, external_id: "9", active: true }], partners: [] });
+  ok(linkedBakery.picks.length === 1 && linkedBakery.picks[0].path === "opentable", "a place with a real booking route is never dropped for its type");
+  ok(F.seatsAtTable({ primary_type: "Bakery" }) === false && F.seatsAtTable({ primary_type: "seafood_restaurant" }) === true && F.seatsAtTable({}) === true && F.COUNTER_TYPES.has("dessert_shop"),
+    "the counter list is read case blind and an unknown type is kept");
+  const browse = await run({ cuisine: "cuban", lat: 27.95, lng: -82.46 });
+  ok(!("online" in browse), "the plain similar places lookup keeps its old answer shape");
   const far = await run({ cuisine: "cuban", date: "2026-11-14", time: "22:30", party: 4 });
   ok(!far.picks.some((p) => p.path === "wayfind") && far.picks.some((p) => p.path === "opentable"), "no real slot within 60 minutes: the partner is left out (nothing invented), the handoff pick stays");
   const down = await run({ cuisine: "cuban", date: "2026-11-14", time: "20:00", party: 4 }, { failSlotsFor: ["ChIJwayfindpartner01"] });
