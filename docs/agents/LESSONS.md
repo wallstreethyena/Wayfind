@@ -31,7 +31,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: production deploys sat QUEUED behind ten or more preview builds; live fixes waited an hour or more.
 - Real cause: Vercel builds one deployment at a time for the team, and each preview took about 25 minutes: about 6 to clone the repo and about 11 to rerun the whole guard suite that GitHub had already run for the same pull request.
 - Rule or check that prevents it: preview builds skip the guard suite (production and GitHub never do); `scripts/lib/previewGuardSkip.mjs`, locked by `scripts/test-preview-guard-skip.mjs`. The 6 minute clone is still open: the repo carries tens of thousands of photo files.
-- Status: PROMOTED → run-guards.mjs; WATCH clone time
+- Status: PROMOTED → run-guards.mjs; WATCH clone time and wayfind-lab
+- Also seen: a second Vercel project, wayfind-lab, builds a preview of every pull request too (its bot comment on #3402), so each push takes two turns of the same build slot. Its settings are not visible to the agents' Vercel connector; the preview skip applies to it only if it runs `npm run build`.
 
 ### 2026-12-08 · claude.exe · Group Vote
 - What happened: a Claude thread and a Cursor agent both changed Group Vote (#3349 conflicted in the Group Vote screen while the share menu was being rebuilt).
