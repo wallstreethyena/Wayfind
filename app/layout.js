@@ -11,6 +11,7 @@ import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
 import SeasonalSearchNav from "./components/SeasonalSearchNav";
 import { cardActionBridgeScript } from "../lib/cardActionAttrs";
+import { partnerTapGuardScript, PARTNER_TAP_CSS } from "../lib/partnerTapGuard.js";
 import { chunkRecoveryScript } from "../lib/chunkRecovery";
 import { earlyPageviewScript } from "../lib/browserAnalytics";
 import { GUIDES } from "../lib/guides";
@@ -253,6 +254,13 @@ export default function RootLayout({ children }) {
             Built from lib/cardActionAttrs.js — the card renders the same
             constants, so the selector and the markup cannot drift apart. */}
         <script dangerouslySetInnerHTML={{ __html: cardActionBridgeScript() }} />
+        {/* Partner ticket buttons open the partner once per tap (2026-12-09):
+            a repeat tap inside the hold, including one made before the page's
+            scripts have loaded, is cancelled, and the button shows it is
+            opening. lib/partnerTapGuard.js; locked by
+            scripts/test-partner-first-tap.mjs. */}
+        <script dangerouslySetInnerHTML={{ __html: partnerTapGuardScript() }} />
+        <style dangerouslySetInnerHTML={styleHtml(PARTNER_TAP_CSS)} />
         {/* Browser translation guard (WAYFIND-1X): Chrome's page translator
             swaps React's text nodes for <font> wrappers, so React's later
             removeChild/insertBefore throws and unmounts the route. Steps in

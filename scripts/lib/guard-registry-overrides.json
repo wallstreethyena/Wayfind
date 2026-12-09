@@ -704,6 +704,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-partner-first-tap.mjs": {
+  "protects": "One tap on a partner ticket button opens the partner once (a repeat tap inside the hold is cancelled, including before page scripts load), the same browser asking for the same offer again within seconds reuses the first click token instead of writing a second click row, and partner counts come from wf_affiliate_clicks_counted, which leaves out repeats and robot bursts.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can open several partner tabs per tap, inflate Wayfind's own partner traffic and click counts, or leave a button that never opens."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-travelpayouts-attribution.mjs": {
   "protects": "Travelpayouts click tokens are stored before redirect, account and campaign identities match, and provider bookings reconcile idempotently with monotonic status and nullable money.",
   "blastRadius": {
