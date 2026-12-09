@@ -149,7 +149,11 @@ export async function generateMetadata({ params }) {
   const aiWhyGo = e.card_hook ? null : await readWhyGo(e);
   // 2026-12-07 (Search Console): a one day event opens with the answer to
   // "when is ...": weekday, date and start time from the row (lib/eventSeoTitle.js).
-  const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${eventDatesLabel(e, dateRangeLabel(e))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
+  // 2026-12-09: "runs Select nights, Nov 27 ..." read as a typo in Google's
+  // snippet; inside the sentence the schedule word is lower case. Weekday and
+  // month names keep their capitals.
+  const runsLabel = (label) => String(label || "").replace(/^(Select|Every|Daily|Nightly|Most)\b/, (w) => w.toLowerCase());
+  const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${runsLabel(eventDatesLabel(e, dateRangeLabel(e)))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
   const desc = article?.description || (e.christmas_watchlist
     ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
