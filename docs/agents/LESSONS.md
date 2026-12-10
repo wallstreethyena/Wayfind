@@ -105,3 +105,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
 - Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe (Wayfind lane) · #3424 book a table in the chat
+- What happened: the booking page finder accepted OpenTable pages and then dropped every one, so the biggest booking site could never produce a booking route; and #3424 went UPDATED four times in a row because main moved faster than one `guards` run.
+- Real cause: the finder had no route for an OpenTable page without a numeric id (now a link only card through `/api/reserve/go`, read with `cacheOnly`). The merge race: auto-merge cannot be turned on (no branch protection, "unstable status"), so the merge train never queues a pull request and each agent races main by hand.
+- Rule or check that prevents it: `test-booking-page-finder` now locks the OpenTable route and that a redirect never buys a lookup. The merge race needs the train to accept a queue signal that does not depend on GitHub auto-merge (a label, say).
+- Status: NEW
