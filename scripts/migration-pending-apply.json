@@ -145,12 +145,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3389 (Bell Estates resident portal page, owner ask 2026-12-09)",
     "reason": "NOT APPLIED YET. Additive only: a table level UPDATE grant on be_requests for signed in accounts (the board only UPDATE policy from the first migration still decides who), plus a trigger that refuses any change to a request's sender, unit, kind, words or date. Needed so the board's request updates from /bell-estates are visible to the permission contract. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-09, and this entry is then replaced by a receipt. Reverse: the statements in the file header."
-  },
-  {
-    "file": "supabase/migrations/20261210180000_wf_editorial_index_watch.sql",
-    "sha256": "67757bf8d5782496975fc16c3f47f504c8cb2a81bdd733d8ddadf95dc293b2ca",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3438 (Florida Experiences Editorial Index, owner ask 2026-12-10)",
-    "reason": "NOT APPLIED YET. Additive only: one new RLS-locked table (no policies, no anon or authenticated grants) where the nightly editorial-index-recheck cron stores what it saw on each venue page and opens alerts for review. Until it exists the cron records a failed pulse and changes nothing. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-10, and this entry is then replaced by a receipt. Reverse: drop table if exists public.wf_editorial_index_watch."
   }
 ]
