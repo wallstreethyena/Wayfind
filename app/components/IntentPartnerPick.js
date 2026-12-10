@@ -242,7 +242,7 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
         <span className={compactStyles ? "wf-ipp-aff" : undefined} style={compactStyles ? undefined : { color: C.muted, fontSize: 9.5, whiteSpace: "nowrap" }}>Affiliate links</span>
       </div>
       <p className={compactStyles ? "wf-ipp-disc" : undefined} style={compactStyles ? undefined : { margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
-      <div ref={railRef} aria-label={`Bookable highlights near ${city}`} className={compactStyles ? "wf-ipp-rail" : undefined} style={compactStyles ? { overflowX: "auto" } : { display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", overscrollBehaviorInline: "contain", scrollSnapType: "x proximity", paddingBottom: 4 }}>
+      <div ref={railRef} aria-label={`Bookable highlights near ${city}`} className={compactStyles ? "wf-ipp-rail" : undefined} style={compactStyles ? { overflowX: "auto", overscrollBehaviorX: "contain" } : { display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", overscrollBehaviorInline: "contain", scrollSnapType: "x proximity", paddingBottom: 4 }}>
         {shown.map((pick, index) => {
           const href = pick.kind === "coupon"
             ? `/coupons?view=clipped&focus=${encodeURIComponent(pick.offerId)}`
