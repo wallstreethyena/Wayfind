@@ -175,4 +175,8 @@ ok(/enable row level security/.test(mig) && /revoke all on public\.wf_editorial_
 const card = read("app/components/EditorialIndex.module.css");
 ok(/\.credit \{[^}]*right: 8px;[^}]*bottom: 8px;/s.test(card), "photo credit sits bottom right");
 
+for (const f of ["app/components/EditorialIndexCard.js", "app/components/EditorialIndexBrowse.js", "app/components/EditorialBookingGuide.js"]) {
+  ok(!/from\s+["'][^"']*lib\/editorialIndex(\.js)?["']/.test(read(f)), "client bundle never carries the venue JSON: " + f);
+}
+
 console.log(`test-editorial-index: ${pass} passed`);

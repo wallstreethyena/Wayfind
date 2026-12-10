@@ -24,6 +24,7 @@ import { C, TYPE, RADII, MOTION } from "../components/kit";
 import styles from "./command-center.module.css";
 import VisitorReport from "./VisitorReport";
 import AiBoard from "./AiBoard";
+import EditorialFactCheck from "./EditorialFactCheck";
 import {
   CAT, STATUS, Delta, DefTip, SourceBadge, NotConnected, Frame, DataTable, EmptyNote,
   StatTile, Sparkline, LineChart, Columns, StackedColumns, HBarList, Funnel, CohortGrid, StatusPill,
@@ -1470,6 +1471,7 @@ export default function CommandCenter() {
           <>
             <GroupHeading group={group} />
             <IntelligenceSection auth={auth} />
+            <EditorialFactCheck auth={auth} authHeaders={authHeaders} />
             <FeedbackSection auth={auth} />
             <OpsSection auth={auth} />
             <SourcesFooter auth={auth} />

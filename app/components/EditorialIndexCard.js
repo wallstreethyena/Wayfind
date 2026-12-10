@@ -2,12 +2,14 @@
 // Editorial Index (lib/editorialIndex.js). Renders only from cardModel(), so
 // the publish gates, badge rules and holds live in one place.
 //
+// No import from lib/editorialIndex.js here: this file is also bundled for the
+// client filter grid, and that lib carries the whole venue JSON.
+//
 // The photo credit sits on the photo's bottom right corner (owner rule,
 // Dec 10 2026) and links to the source and licence in a new tab.
 import LicensedPhoto from "./LicensedPhoto";
 import PhotoCreditLink from "./PhotoCreditLink";
 import styles from "./EditorialIndex.module.css";
-import { AS_OF_LABEL } from "../../lib/editorialIndex.js";
 
 export function PhotoCredit({ photo }) {
   return (
@@ -97,7 +99,7 @@ export default function EditorialIndexCard({ card, headingLevel = 3, priority = 
           {card.booking ? <a className={styles.bookBtn} href={card.booking.url} target="_blank" rel="noopener nofollow">Book or plan a visit</a> : null}
           {card.officialUrl ? <a className={styles.siteBtn} href={card.officialUrl} target="_blank" rel="noopener nofollow">Hours and menu</a> : null}
         </div>
-        {card.booking ? <p className={styles.asOf}>Booking details {AS_OF_LABEL}.</p> : null}
+        {card.booking ? <p className={styles.asOf}>Booking details {card.booking.asOf}.</p> : null}
         <SourcesLine card={card} />
       </div>
     </article>

@@ -316,6 +316,8 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Editorial Index fact-check queue (2026-12-10): owner-only, same lock.
+    "/api/command-center/editorial-index",
     // Trending page hours: a same-origin POST of place ids already on the page.
     // One anon read of stored inventory hours. No Google call.
     "/api/trending-now/hours",
