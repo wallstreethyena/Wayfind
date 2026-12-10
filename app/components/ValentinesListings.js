@@ -23,7 +23,7 @@ function ExperienceCard({ card, surface }) {
     take={card.pitch}
     actionItem={{ id: card.id, type: "experience", title: card.name, image: photo, url: card.href, provider: "viator" }}
     separateActions
-    ctaNode={<a className="wf-place-card-book wf-rail-card-cta" href={card.href} rel="sponsored noopener" target="_blank"
+    ctaNode={<a className="wf-place-card-book wf-rail-card-cta" href={card.href} rel="sponsored nofollow noopener" target="_blank"
       aria-label={`See availability for ${card.name} on Viator`} data-commerce-surface={surface} data-vday-book={card.id}>{card.cta}</a>}
   />;
 }

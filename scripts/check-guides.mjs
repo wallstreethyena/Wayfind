@@ -32,7 +32,9 @@ for (const [name, s] of [["guides", g], ["culture", c]]) {
     : s
       + readFileSync(new URL("../app/components/TrackedOfferLink.js", import.meta.url), "utf8")
       + readFileSync(new URL("../app/components/HubConversion.js", import.meta.url), "utf8");
-  const hasRel = relHost.includes('rel="noreferrer sponsored"') || relHost.includes('rel: "noreferrer sponsored"');
+  const hasRel = name === "guides"
+    ? (relHost.includes('rel="noreferrer sponsored"') || relHost.includes('rel: "noreferrer sponsored"'))
+    : (relHost.includes('rel="noreferrer sponsored nofollow"') && relHost.includes('rel: "noreferrer sponsored nofollow"'));
   if (!hasRel) fail(name + " monetized links missing sponsored rel");
   if (name === "guides") {
     // ...and it must be CONDITIONAL on the resolver marking the CTA sponsored, so

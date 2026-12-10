@@ -786,7 +786,7 @@ export default function RailCard({
             <a
               className="wf-place-card-book wf-rail-card-cta"
               href={ctaHref || cta.href || "#"}
-              {...(cta.external ? { target: "_blank", rel: cta.sponsored ? "sponsored nofollow noopener" : "noreferrer" } : {})}
+              {...(cta.external ? { target: "_blank", rel: cta.sponsored ? "sponsored nofollow noopener" : "noreferrer" } : cta.sponsored ? { rel: "sponsored nofollow" } : {})}
               data-commerce-owner={cta.commerce ? "RailCard" : undefined}
               onClick={(e) => {
                 e.stopPropagation();

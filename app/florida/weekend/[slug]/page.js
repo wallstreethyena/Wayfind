@@ -89,14 +89,14 @@ function EventCard({ ev }) {
 
 function TourCard({ t }) {
   return <article className="wk-card wk-tour">
-    <a href={t.href} rel="sponsored noopener" className="wk-card-photo" aria-label={t.title}>
+    <a href={t.href} rel="sponsored nofollow noopener" className="wk-card-photo" aria-label={t.title}>
       {t.image ? <WeekendPhoto src={t.image} alt={t.title} width={640} height={360} loading="lazy" fallbackText={t.title} /> : <span className="wk-card-ph">{t.title}</span>}
     </a>
     <div className="wk-card-body">
       <h3>{t.title}</h3>
       <p className="wk-when">{[t.rating ? `★ ${t.rating} (${t.reviews.toLocaleString("en-US")} reviews)` : null, t.duration || null].filter(Boolean).join(" · ")}</p>
       <div className="wk-card-foot">
-        <a className="wk-buy" href={t.href} rel="sponsored noopener">See availability ↗</a>
+        <a className="wk-buy" href={t.href} rel="sponsored nofollow noopener">See availability ↗</a>
         <span className="wk-price">From ${t.price}</span>
       </div>
     </div>

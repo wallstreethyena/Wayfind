@@ -3049,3 +3049,5 @@ node scripts/test-home-mobile-speed-cls.mjs
 node scripts/test-press-reports-hub.mjs
 # 2026-12-10 Event Rich Results schema validator: required/recommended Event JSON-LD fields, free/paid/partner-deal/sold-out/unknown offers parity, named organizer honesty, and full Christmas research corpus verification.
 node scripts/check-event-rich-results.mjs
+# 2026-12-10 Press/Reports footer discovery & non-guide affiliate rel hygiene: /press beside /partners in wf-footer-company, /reports in Explore footer, and rel=sponsored + nofollow across every non-guide affiliate anchor (SSR render/CALL + repo sweep).
+node scripts/test-press-footer-and-rel-hygiene.mjs

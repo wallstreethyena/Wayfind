@@ -238,7 +238,7 @@ function OfferCard({ offer, ctaLabel, contentPrefix }) {
       <h3>{offer.title}</h3>
       <p className={styles.cardBlurb}>{offerContext(offer)}</p>
       <div className={styles.cardActionRow}>
-        <a className={styles.cardAction} href={href} rel="sponsored noopener" target="_blank">{label}<span className={styles.srOnly}> for {offer.title}, opens a new tab</span></a>
+        <a className={styles.cardAction} href={href} rel="sponsored nofollow noopener" target="_blank">{label}<span className={styles.srOnly}> for {offer.title}, opens a new tab</span></a>
         <span className={styles.seller}>via {providerLabel(offer.provider)}</span>
       </div>
       {game3 ? <p className={styles.offerDisclosure}>{GUIDE_OFFER_COMMISSION_LINE}</p> : null}
@@ -254,14 +254,14 @@ function SearchIntentCard({ item }) {
     {art?.src ? <figure className={styles.cardFigure}><div className={styles.media}><GuidePhoto {...art} loading="lazy" className={styles.offerImage} fallbackClassName={styles.photoFallback} fallbackText={item.title} />{art.source ? <PhotoCredit art={art} /> : art.credit ? <span className={styles.credit}>{art.credit}</span> : null}</div>{art.cardCaption || art.caption ? <figcaption className={styles.cardCaption}>{art.cardCaption || art.caption}</figcaption> : null}</figure> : null}
     <div className={styles.cardBody}><p className={styles.meta}>{item.city}</p><h3>{item.title}</h3><p className={styles.cardBlurb}>{item.blurb}</p>
       <span className={styles.editorialLabel}>Compare tour options</span>
-      <a className={styles.textLink} href={href} rel="sponsored noopener" target="_blank">{AVAILABILITY_CTA_LABEL}<span className={styles.srOnly}> for {item.title}, opens a new tab</span></a>
+      <a className={styles.textLink} href={href} rel="sponsored nofollow noopener" target="_blank">{AVAILABILITY_CTA_LABEL}<span className={styles.srOnly}> for {item.title}, opens a new tab</span></a>
     </div>
   </article>;
 }
 
 function BoatRentalChoices({ offers }) {
   if (!offers.length) return null;
-  return <aside className={styles.rentalChoices}><div className={styles.rentalContent}><div><p className={styles.eyebrow}>Choose your departure city</p><h3>Rent a boat for your own kind of day</h3><p>Compare local boats, captained trips and rental requirements with SamBoat.</p></div><nav aria-label="Boat rental cities">{offers.map((offer) => <a key={offer.offerId} className={styles.textLink} href={commerceHref({ provider: offer.provider, offerId: offer.offerId, surface: SURFACE, contentId: "florida-nature-" + offer.offerId })} rel="sponsored noopener" target="_blank">{offer.market} ↗<span className={styles.srOnly}> boat rentals, opens a new tab</span></a>)}</nav></div></aside>;
+  return <aside className={styles.rentalChoices}><div className={styles.rentalContent}><div><p className={styles.eyebrow}>Choose your departure city</p><h3>Rent a boat for your own kind of day</h3><p>Compare local boats, captained trips and rental requirements with SamBoat.</p></div><nav aria-label="Boat rental cities">{offers.map((offer) => <a key={offer.offerId} className={styles.textLink} href={commerceHref({ provider: offer.provider, offerId: offer.offerId, surface: SURFACE, contentId: "florida-nature-" + offer.offerId })} rel="sponsored nofollow noopener" target="_blank">{offer.market} ↗<span className={styles.srOnly}> boat rentals, opens a new tab</span></a>)}</nav></div></aside>;
 }
 
 function EventCard({ event, cta }) {
@@ -272,7 +272,7 @@ function EventCard({ event, cta }) {
     <p className={styles.meta}>{dateRangeLabel(event)} · {event.city}</p>
     <h3>{event.event_name}</h3>
     {event.card_hook ? <p>{event.card_hook}</p> : null}
-    <a className={styles.textLink} href={cta.href} rel="sponsored noopener" target="_blank">{cta.label}<span className={styles.srOnly}> for {event.event_name}, opens a new tab</span></a>
+    <a className={styles.textLink} href={cta.href} rel="sponsored nofollow noopener" target="_blank">{cta.label}<span className={styles.srOnly}> for {event.event_name}, opens a new tab</span></a>
     </div>
   </article>;
 }
