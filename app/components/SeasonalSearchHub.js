@@ -88,7 +88,7 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnl
         <div className={styles.sectionHead}><h2>{section.title}</h2></div>
         <GuideFigure role="pick" image={sectionImages[index]} />
         <p style={{ fontSize: 17, lineHeight: 1.75 }}>{section.text}</p>
-        {section.links.length ? <ul>{section.links.map((link) => <li key={link.href}><a href={link.href} rel={link.sponsored ? "sponsored noopener" : undefined} data-commerce-surface={link.sponsored ? "seasonal_hub" : undefined} style={{ color: hub.accent, display: "inline-flex", alignItems: "center", minHeight: 44 }}>{link.label}</a></li>)}</ul>
+        {section.links.length ? <ul>{section.links.map((link) => <li key={link.href}><a href={link.href} rel={link.sponsored ? "sponsored nofollow noopener" : undefined} data-commerce-surface={link.sponsored ? "seasonal_hub" : undefined} style={{ color: hub.accent, display: "inline-flex", alignItems: "center", minHeight: 44 }}>{link.label}</a></li>)}</ul>
           : <p>Check <a href="/florida-events" style={{ color: hub.accent }}>upcoming Florida events</a> for current announcements. Previous editions are in <a href="/guides/past" style={{ color: hub.accent }}>past guides</a>.</p>}
       </section>)}
       <section className={styles.section} aria-labelledby="before-you-go">

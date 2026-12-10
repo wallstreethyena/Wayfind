@@ -65,7 +65,7 @@ export default function TrackedOfferLink({
       ref={ref}
       href={finalHref}
       target="_blank"
-      rel="noreferrer sponsored"
+      rel="noreferrer sponsored nofollow"
       data-commerce-owner="TrackedOfferLink"
       style={style}
       onClick={() => {

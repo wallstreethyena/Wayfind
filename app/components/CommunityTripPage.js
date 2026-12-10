@@ -148,7 +148,7 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
                       {href ? <a href={href} style={S.name} data-guide-stop={s.ref_id}>{s.name}</a> : <span style={S.name}>{s.name}</span>}
                       {s.blurb ? <p style={S.blurb}>{s.blurb}</p> : null}
                       {photo && photo.credit ? <div style={S.credit}>Photo: {photo.credit}</div> : null}
-                      {t ? <a href={t.href} rel={t.rel || "sponsored noopener"} style={S.ticket}>{t.label}</a> : null}
+                      {t ? <a href={t.href} rel={t.rel || "sponsored nofollow noopener"} style={S.ticket}>{t.label}</a> : null}
                     </div>
                   </li>
                 );

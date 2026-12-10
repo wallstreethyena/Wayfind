@@ -37,7 +37,7 @@ export default function PlacePageBookLink({ provider, offerId, contentId, mercha
   return (
     <a
       href={href}
-      rel="sponsored noreferrer"
+      rel="sponsored nofollow noreferrer"
       data-commerce-owner="PlacePageBookLink"
       onClick={() => {
         try {

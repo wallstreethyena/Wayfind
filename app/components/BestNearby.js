@@ -1121,6 +1121,7 @@ export default function BestNearby({
                       label: partnerTicketLabel(partner.merchant, { card: true, product: partner.product }),
                       href: commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "top40_rail", contentId: p.place_id }),
                       external: true,
+                      sponsored: true,
                       onClick: (e) => {
                         const clickId = mintClickId();
                         const live = commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "top40_rail", contentId: p.place_id, clickId });
@@ -1265,7 +1266,7 @@ export default function BestNearby({
                               fmtDur(r.duration_min),
                               r.reviews ? compactReviews(r.reviews) + " reviews" : null,
                             ].filter(Boolean)}
-                            cta={r.booking_url ? { label: "Book \u2197", href: r.booking_url, external: true } : null}
+                            cta={r.booking_url ? { label: "Book \u2197", href: r.booking_url, external: true, sponsored: true } : null}
                             ariaLabel={"Book " + r.title}
                             href={r.booking_url} external
                           />

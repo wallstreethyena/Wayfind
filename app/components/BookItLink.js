@@ -91,7 +91,7 @@ export default function BookItLink({ detail, city, logEvent, addReservation }) {
     <a
       ref={ref}
       href={href}
-      rel="sponsored noreferrer"
+      rel="sponsored nofollow noreferrer"
       data-commerce-owner="BookItLink"
       onClick={() => {
         try {

@@ -1177,6 +1177,7 @@ scripts/test-poster-rail-tracking.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA
 scripts/test-poster-recovery.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	e09b852a9b3589f74c4cde20e53c470dcc9f7a0ad1f2bf6173ca408b61891c83
 scripts/test-posthog-timeout-retry.mjs	0	CALL	blocks-ci-and-deploy	1	-	28	0	0	dcbd93054dc45c2404fd5141d1af648aa8a488955f78bbf9ee0eb31a27571aa6
 scripts/test-preserve-placeholder-photo.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	f4bd2584d64bdf053afa5790b2a2c7ff04c4250edc3ab23ce33dfec5208c58db
+scripts/test-press-footer-and-rel-hygiene.mjs	0	RENDER	blocks-ci-and-deploy	1	-	41	0	0	fdbef3dbf68cb1da27ce2ad2444ae3ed4aea3c3c98a4a6ff849b5fc01f98a3e3
 scripts/test-press-reports-hub.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	ebefd02fc0a15343920c8394f1144cc62098d3c8e682aa024bb3adc9d9b441e4
 scripts/test-preview-guard-skip.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	0d07c7251d0b8ab707b528448a6ad9d99627de86fd3af9558867577adafc0532
 scripts/test-price.mjs	0	CALL	blocks-ci-and-deploy	1	-	19	0	0	f383792345d3a5c88cf0fe6729d8fe0a3adae15c1a68e7224b1cced23c927d7b

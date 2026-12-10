@@ -535,7 +535,7 @@ export default function OneMoveSheet({
             data-one-move-cta="1"
             data-wf-rec-id={recStamp || undefined}
             target="_blank"
-            rel="sponsored noopener noreferrer"
+            rel="sponsored nofollow noopener noreferrer"
             onClick={() => emit("one_move_cta_click", withRec({ kind: pick.kind, partner: cta.partner, id: pick.sourceId }, recStamp))}
             style={primaryStyle(false)}
           >{cta.label}</a>
