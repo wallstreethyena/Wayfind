@@ -44,12 +44,14 @@ import {
   markInternalBrowser,
   measurementAudience,
   resolveGuideAudience,
+  safePagePath,
+  safeReferrerDomain,
   sanitizeAnalyticsProperties,
 } from "../../lib/browserAnalytics";
 import { readCrownCampaign } from "../../lib/crownCampaign.js";
 import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
-import { wfOptedOut } from "../../lib/deviceId.js";
+import { deviceId, wfOptedOut } from "../../lib/deviceId.js";
 import { isNative } from "../../lib/native";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/shareAttribution.js";
@@ -57,6 +59,43 @@ import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/s
 export default function PostHogProvider({ children }) {
   const pathname = usePathname();
   const startAuth = useRef(null);
+  const fpSentPaths = useRef(new Set());
+  const fpBeaconTimer = useRef(null);
+  const sendFirstPartyVisit = (rawPath, { allowSendBeacon = true } = {}) => {
+    try {
+      if (typeof window === "undefined" || window.__WF_ANALYTICS_SUPPRESSED) return;
+      if (window.__WF_AUTH_CLASSIFIED !== true) return;
+      const raw = String(rawPath || window.location.pathname || "/");
+      if (isGroupPlanPath(raw) || /^\/(?:group-plans|bell-estates|command-center|api)(?:\/|$)/i.test(raw)) return;
+      const ls = safeLocalStorage();
+      const phKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+      if (wfOptedOut() || window.navigator?.globalPrivacyControl || window.posthog?.has_opted_out_capturing?.()) return;
+      if (ls?.getItem(INTERNAL_BROWSER_KEY) === "1" || (phKey && ls?.getItem("__ph_opt_in_out_" + phKey) === "0")) return;
+      if (analyticsSuppressionReason({ storage: ls, userAgent: window.navigator?.userAgent, webdriver: !!window.navigator?.webdriver })) return;
+      const path = safePagePath(raw);
+      if (!path || path.includes("/:private") || fpSentPaths.current.has(path)) return;
+      const did = deviceId();
+      if (!did) return;
+      fpSentPaths.current.add(path);
+      const body = JSON.stringify({ path, device_id: did, ref_domain: safeReferrerDomain(document.referrer), vw: window.innerWidth, vh: window.innerHeight });
+      if (allowSendBeacon && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        const payload = typeof Blob === "function" ? new Blob([body], { type: "application/json" }) : body;
+        if (navigator.sendBeacon("/api/metrics/visit", payload)) return;
+      }
+      fetch("/api/metrics/visit", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+    } catch (e) {}
+  };
+  const scheduleFirstPartyVisit = (rawPath) => {
+    try {
+      if (fpBeaconTimer.current != null) { clearTimeout(fpBeaconTimer.current); fpBeaconTimer.current = null; }
+      const run = () => {
+        fpBeaconTimer.current = null;
+        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => sendFirstPartyVisit(rawPath), { timeout: 2000 });
+        else sendFirstPartyVisit(rawPath);
+      };
+      fpBeaconTimer.current = setTimeout(run, 2500);
+    } catch (e) {}
+  };
 
   useEffect(() => {
     if (!startAuth.current) return;
@@ -105,6 +144,7 @@ export default function PostHogProvider({ children }) {
       // release an action from a document that departed before authorization.
       if (window.__WF_HOLD_GUIDE_AUTH) window.__WF_HOLD_GUIDE_AUTH = { allowed: false };
       try { dispatchEarlyPageview(window, key); } catch (e) {}
+      sendFirstPartyVisit(window.location.pathname, { allowSendBeacon: false });
     };
     window.addEventListener("pagehide", onEarlyLeave);
     let tracker = null;
@@ -133,6 +173,7 @@ export default function PostHogProvider({ children }) {
     const suppress = (reason) => {
       window.__wfTakeChunkIncident?.();
       window.__WF_ANALYTICS_SUPPRESSED = reason;
+      if (fpBeaconTimer.current != null) { clearTimeout(fpBeaconTimer.current); fpBeaconTimer.current = null; }
       try { if (window.posthog) window.posthog.opt_out_capturing(); } catch (e) {}
       phClient = null;
       pendingEvents.length = 0;
@@ -304,6 +345,7 @@ export default function PostHogProvider({ children }) {
       try { window.removeEventListener("pagehide", onEarlyLeave); } catch (e) {}
       if (idleHandle != null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleHandle);
       if (timerHandle != null) clearTimeout(timerHandle);
+      if (fpBeaconTimer.current != null) { clearTimeout(fpBeaconTimer.current); fpBeaconTimer.current = null; }
       if (tracker) tracker.stop();
       try { if (authSubscription) authSubscription.unsubscribe(); } catch (e) {}
       try {
@@ -327,6 +369,7 @@ export default function PostHogProvider({ children }) {
     try { if (window.__WF_PAGE_TRACKER) window.__WF_PAGE_TRACKER.navigate(pathname); } catch (e) {}
     // The document that just loaded is the head beacon (or the one capture
     // in boot). Only a later pathname is another pageview.
+    scheduleFirstPartyVisit(pathname);
     if (!landingPageview.current) { landingPageview.current = true; return; }
     try { captureSpaPageview(window); } catch (e) {}
   }, [pathname]);

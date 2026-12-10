@@ -3051,3 +3051,5 @@ node scripts/test-press-reports-hub.mjs
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
+# 2026-12-10 First-party visitor telemetry + taps_per_100_visitors + partner attribution/date-prefill fixes: /api/metrics/visit bot/private/firewall gates, Command Center overview/places taps_per_100_visitors, event hotel date prefill & surface sync, Viator search token attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster Referer page fallback.
+node scripts/test-revenue-visitor-telemetry.mjs

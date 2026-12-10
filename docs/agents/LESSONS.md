@@ -99,3 +99,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `app/badge/[id]/page.js` bypassed `placeIdForSegment()` and no lookup route existed to bridge venue owners from `/press` to their badge without manual hunting; E-E-A-T Organization policy properties (`publishingPrinciples`, `correctionsPolicy`, `ethicsPolicy`, `contactPoint`, `knowsAbout`) and report `data.json` endpoints had not been wired alongside `data.csv`.
 - Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · revenue-telemetry-visitors
+- What happened: `taps per 100 visitors` went blank when the PostHog connector token broke, and verified hotel/Viator-search/CityPASS/Vrbo/Ticketmaster partner handoffs dropped event dates, surfaces, page context, or per-click attribution tokens.
+- Real cause: standalone SSR routes never emitted a first-party `page_view` row into `public.events`, Command Center did not compute `taps_per_100_visitors` from `wf_partner_clicks_audit` + first-party `active_devices`, and several `/api/*/go` branches skipped click-token persistence or date/surface forwarding.
+- Rule or check that prevents it: locked by `scripts/test-revenue-visitor-telemetry.mjs` (first-party visit beacon bot/private/firewall/rate-limit gates, Command Center `taps_per_100_visitors` math & zero-denominator handling, hotel date prefill + surface sync, Viator search attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster same-host Referer page attribution).
+- Status: NEW
