@@ -278,7 +278,7 @@ export default async function Page() {
       <section className={styles.section} id="cite" aria-labelledby="cite-h">
         <h2 id="cite-h">How to cite the Lights Index</h2>
         <p className={styles.cite}>{citeText}</p>
-        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce dates, so include the date. Questions about the data: <a className={styles.inline} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a>.</p>
+        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce dates, so include the date. Ready to copy HTML citations, event updates, and brand logos live on our <a className={styles.inline} href="/press">press and local organizer page</a>, or browse all datasets in the <a className={styles.inline} href="/reports">Florida Data Reports hub</a>. Questions about the data: <a className={styles.inline} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a>.</p>
       </section>
 
       <section className={`${styles.section} ${styles.prose}`} id="method" aria-labelledby="method-h">
