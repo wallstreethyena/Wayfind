@@ -17,6 +17,7 @@ import { SITE_URL } from "../../../lib/site";
 import {
   AS_OF_LABEL, BOOKING_TABS, EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, MICHELIN_LABELS, PLATFORM_LABELS, POLICY_NOTE,
   bookingGuide, cardModel, guidePage, guidePath, guideTitle, guideVenues, isGuidePublished, itemListJsonLd, michelinBadge, publishedGuides,
+  heroCard,
 } from "../../../lib/editorialIndex.js";
 import styles from "../why.module.css";
 
@@ -109,7 +110,7 @@ export default async function Page({ params }) {
   const cards = venues.map(cardModel);
   const title = guideTitle(g);
   const url = SITE_URL + guidePath(g);
-  const hero = cards.find((c) => c.photo) || null;
+  const hero = heroCard(cards, { cardsShowPhotos: g.kind !== "michelin" });
   const rows = g.kind === "michelin" && g.slug.endsWith("gulf-coast") ? bookingRows(venues) : [];
   const graph = [
     { "@type": "CollectionPage", "@id": url, url, name: title, description: describe(g, venues.length), dateModified: EDITORIAL_INDEX_UPDATED, isPartOf: { "@type": "WebSite", name: "Wayfind", url: SITE_URL }, mainEntity: itemListJsonLd(title, venues, SITE_URL) },
