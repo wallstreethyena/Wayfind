@@ -605,7 +605,7 @@ scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	151
 scripts/test-booking-audit.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	04a622ff97a114637cbee61b26e0fb0ea44de830dd9a08cb96022f512bc2acdf
 scripts/test-booking-group-vote.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	de44f005a650a7a953aebc153a7b600e4ea176bfa1c0a1279896edae550f2ae1
 scripts/test-booking-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	1	1	ba05309c1803b65dfbc4a860f723e10d335e263194eab137de525df06a8226ff
-scripts/test-booking-page-finder.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	137	0	0	24d5e7cd2728f933dfede08a1873b19d315e7705dff8c404d079f5e7a285e78d
+scripts/test-booking-page-finder.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	150	0	0	dec7fe16ef45a4274e9fc62229aa20930c05b133492aade6795b385787a1f3d5
 scripts/test-booking-resolve-extraction.mjs	1	CALL	blocks-ci-and-deploy	1	Qwen (Engineering)	41	1	4	93277e74fc91f92fdf466189922f7de2357fa237750e8bb120cb9335b5adae03
 scripts/test-booking-resolver.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	22	0	0	d2f7118869278729bae40235c5c4f3b305f2dbfd6641be604d8004c8d6d1a459
 scripts/test-booking-visibility.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	38	0	0	36ae24d839e0813a7fa1a9f43e771efd631c851da5a70d13b2d7042039865518
@@ -1234,8 +1234,8 @@ scripts/test-reserve-logic.mjs	0	CALL	blocks-ci-and-deploy	1	-	183	0	0	8ac39821a
 scripts/test-reserve-phone.mjs	0	RENDER	blocks-ci-and-deploy	1	-	104	0	0	36783503806d8e98153e2690d2be6e2eea4a237efdf9db752be95a5f4a3f6e4b
 scripts/test-reserve-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	f19a6fd8025b5fa57245b01cc0f759277085ee60e8472f78dd6969f894fa936a
 scripts/test-reserve-sms.mjs	0	CALL	blocks-ci-and-deploy	1	-	103	0	0	240c4e254277a267cb655c7c2ffe52db0160bb437d7a757295160b806613ce50
-scripts/test-reserve-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	260	0	0	8d22d0ccfb265e6ef05533ba4a603acd4f05d5388e8a7d7944259b54c32d2035
-scripts/test-reserve-v2.mjs	0	CALL	blocks-ci-and-deploy	1	-	190	0	0	f675d1c4fd5da6342bfbcc8dcecf9a0b69054e1ad981f6a1b077b1b13b8bc6c6
+scripts/test-reserve-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	268	0	0	7a8ad9ebc2d1ffcd3378a2d26359654db03f0ca064bf37476d14c7ab1296c3f7
+scripts/test-reserve-v2.mjs	0	CALL	blocks-ci-and-deploy	1	-	194	0	0	60accde7f1b65879c09eabc5dc2703c82c5834b5cc4d9d36d7c5eb63218bbcd8
 scripts/test-resolver-word-boundary.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	5a42f16bb1b72847758f21eef58dba011dcfa77ecdaa04f3eabe3088c3107fb1
 scripts/test-revenue-heartbeat.mjs	0	CALL	blocks-ci-and-deploy	1	-	65	0	0	f7fe242819b4cf1e150ed79dbcfa191f45ba51d7df8562862b605c7ee4b2b523
 scripts/test-review-depth-deduction.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	0b678c1ae6a5ca8dd778a212c5c51ea2db88d85266cebea6d2103da1c4f61e01

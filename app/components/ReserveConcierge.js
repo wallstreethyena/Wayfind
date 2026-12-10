@@ -118,6 +118,9 @@ function HandoffCard({ card, state, place }) {
   const party = Number((q && q.get("party")) || (state && state.partySize)) || null;
   const summary = [exactDay(date), timeLabel(shown), party ? partyWord(party) : ""].filter(Boolean).join(" · ");
   const rounded = Boolean(card && card.sentTime && asked && card.sentTime !== asked);
+  // embed false: the restaurant's own OpenTable page (found by the booking page finder). OpenTable refuses to show that
+  // page inside another site, so it is a link only. Every card with a verified restaurant id gets the form in the chat.
+  const embed = !(card && card.embed === false);
   const log = () => safe(() => addHandoff({
     placeId: (q && q.get("placeId")) || (place && place.id) || "",
     name: (place && place.name) || (state && state.restaurantName) || "",
@@ -129,10 +132,21 @@ function HandoffCard({ card, state, place }) {
     <div data-reserve-card="handoff" style={{ margin: "0 0 10px" }}>
       {summary ? <div data-reserve-handoff-summary="1" style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1.35, marginBottom: 8, overflowWrap: "anywhere" }}>{summary}</div> : null}
       {rounded ? <div data-reserve-handoff-rounded="1" style={{ fontSize: 12.5, color: C.light, margin: "-2px 0 8px", overflowWrap: "anywhere" }}>OpenTable books on the half hour, so I filled in {timeLabel(card.sentTime)}.</div> : null}
+      {/* The booking form itself, inside the chat (owner 2026-12-09: "Wayfind needs to find a way to book it", no API and
+          no partner sign up). This is OpenTable's own reservation form for this restaurant, opened through our
+          /api/reserve/go link with the day, time and party filled in. The guest picks a time and confirms here, in their
+          own browser, without leaving Wayfind. It is sandboxed: it can run its form but can never move the Wayfind page.
+          Wayfind cannot see inside it, so nothing here ever says "booked". */}
+      {embed ? (
+        <iframe data-reserve-embed="1" title={"Book " + ((place && place.name) || (state && state.restaurantName) || "this restaurant") + " on OpenTable"} src={card.url}
+          loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+          onLoad={() => track("reserve_opentable_embed_shown", { place_id: place && place.id })}
+          style={{ display: "block", width: "100%", height: 600, border: 0, borderRadius: 14, background: "#fff", margin: "0 0 8px" }} />
+      ) : null}
       <a data-reserve-go="1" href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => { log(); setOpened(true); track("reserve_opentable_handoff", { place_id: place && place.id }); }}
-        style={{ ...mainBtn, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", textAlign: "center", padding: "8px 16px", overflowWrap: "anywhere" }}>{card.label}</a>
+        style={embed ? { display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, color: C.accent, fontSize: 14, fontWeight: 700, textDecoration: "underline", boxSizing: "border-box", textAlign: "center", padding: "8px 16px", overflowWrap: "anywhere" } : { ...mainBtn, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box", textAlign: "center" }}>{card.label}</a>
       <div role="status" data-reserve-handoff-opened={opened ? "1" : undefined} style={{ fontSize: 13.5, fontWeight: 700, color: C.accent, marginTop: opened ? 8 : 0, overflowWrap: "anywhere" }}>{opened ? "Opened on OpenTable. Saved to My reservations." : ""}</div>
-      <Note>You'll finish on OpenTable. Wayfind hasn't booked this yet.</Note>
+      <Note>{embed ? "Pick a time and finish in the form above. It is OpenTable's own form, so your confirmation comes from OpenTable by email. Wayfind hasn't booked this yet." : "Pick a time and finish on OpenTable. Your confirmation comes from OpenTable by email. Wayfind hasn't booked this yet."}</Note>
     </div>
   );
 }
