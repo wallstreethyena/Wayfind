@@ -3057,3 +3057,5 @@ node scripts/check-event-rich-results.mjs
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
+# 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
+node scripts/test-perf-sdk-defer.mjs
