@@ -35,6 +35,7 @@ import {
 } from "../lib/christmasTickets.js";
 import { existsSync } from "node:fs";
 import { CHRISTMAS_EVENT_PLACE, CHRISTMAS_MAX_PHOTOS, CHRISTMAS_STATIC_GALLERY, LEGOLAND_ARCH_FILE, christmasCardRail, christmasPlaceFor, christmasStaticPhotos, christmasTaggedPhotos, readChristmasEventPhotos } from "../lib/christmasPlacePhotos.js";
+import { optimizeLocalPhotoSrc } from "../lib/startImageUrl.js"; // a local pick photo is drawn at card size (app/components/LightPhoto.js, audit 2026-12-10)
 
 const root = process.cwd();
 let checks = 0;
@@ -647,7 +648,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       "the inline script marks a Google ad visit before paint, remembers it for the tab, and leaves every other visit alone");
   }
   ok((pickHtml.match(/data-pick-id="/g) || []).length === picks.length && picks.every((r) => pickHtml.includes('data-pick-id="' + r.id + '"')
-    && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && pickHtml.includes(r.photos[0].src)),
+    && pickHtml.includes("href=\"" + r.cta.href.replace(/&/g, "&amp;") + "\"") && pickHtml.includes(">" + r.cta.label.replace(/&/g, "&amp;") + "<") && [r.photos[0].src, optimizeLocalPhotoSrc(r.photos[0].src, { width: 640, quality: 72 })].some((u) => pickHtml.includes(u.replace(/&/g, "&amp;")))),
     "each pick shows its photo and the exact registry href and label of its ticket button");
   ok(picks.every((r) => r.cta.kind !== "affiliate" || new RegExp('rel="sponsored nofollow noopener"[^>]*href="' + r.cta.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/&/g, "&amp;")).test(pickHtml) || pickHtml.includes('rel="sponsored nofollow noopener"')),
     "partner buttons in the picks are marked sponsored");
@@ -1178,7 +1179,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     const tropicalHtml = renderToStaticMarkup(createElement(Card, { card: tropicalOut, rank: 1, today: TODAY }));
     ok((tropicalHtml.match(/class="xm-slide"/g) || []).length === 6, "the guide card renders all 6 Tropical Park photos");
     const venueHtml = renderToStaticMarkup(createElement(Card, { card: singleton.cards[1], rank: 1, today: TODAY }));
-    ok(venueHtml.includes("Venue photo") && venueHtml.includes(shotsFor(1)[0].src) && !venueHtml.includes('class="xm-dots"'), "one venue photo renders with honest context and no empty swipe control");
+    ok(venueHtml.includes("Venue photo") && [shotsFor(1)[0].src, optimizeLocalPhotoSrc(shotsFor(1)[0].src, { width: 828, quality: 72 })].some((u) => venueHtml.includes(u.replace(/&/g, "&amp;"))) && !venueHtml.includes('class="xm-dots"'), "one venue photo renders with honest context and no empty swipe control");
     const galleryHtml = renderToStaticMarkup(createElement(Card, { card: out.cards[0], rank: 1, today: TODAY }));
     ok((galleryHtml.match(/class="xm-slide"/g) || []).length === 3 && galleryHtml.includes('class="xm-dots"'), "the gallery renders as the swipeable photo strip with dots on the one card");
     const failed = await withPhotos(pageIn, [ev, noTicket], TODAY, new Map(), { noMemo: true, readTagged: async () => { throw new Error("down"); }, readGoogle: async () => { throw new Error("down"); }, readVault: async () => { throw new Error("down"); } });

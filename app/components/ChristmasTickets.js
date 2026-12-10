@@ -116,7 +116,6 @@ function PickCard({ row, rank, surface, fallbackText }) {
           height={photo.height}
           sizes="(min-width: 720px) 300px, 78vw"
           loading={rank === 1 ? "eager" : "lazy"}
-          fetchpriority={rank === 1 ? "high" : undefined}
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}

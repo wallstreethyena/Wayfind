@@ -31,6 +31,11 @@ for (const src of ["https://s1.ticketm.net/dam/a/abc/photo.jpg", "/api/photo?pla
 }
 ok(/<img[^>]+width="1280"[^>]+height="853"/.test(draw({ src: local, cardWidth: 828 })), "the photo's own width and height still reach the img (no layout shift)");
 
+// Positive control for the absence probe below: it does find a GuidePhoto where one is drawn.
+const lpCode = readFileSync(path.join(ROOT, "app/components/LightPhoto.js"), "utf8").replace(/\/\/.*$/gm, "");
+ok(/<GuidePhoto[\s>]/.test(lpCode), "positive control: the GuidePhoto probe finds the one LightPhoto draws");
+ok(/<GuidePhoto[\s>]/.test("<GuidePhoto src={photo.src} />") && !/<GuidePhoto[\s>]/.test("<LightPhoto src={photo.src} />"), "the probe matches a GuidePhoto tag and not a LightPhoto tag");
+
 // The widths the cards ask for must be widths Next serves.
 for (const file of ["app/components/ChristmasTicketCard.js", "app/components/ChristmasTickets.js"]) {
   const code = readFileSync(path.join(ROOT, file), "utf8").replace(/\/\/.*$/gm, "");
