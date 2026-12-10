@@ -42,6 +42,7 @@ import { listPublishedGuides } from "../lib/communityGuides";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
 import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
+import { PRESS_PATH, REPORTS_PATH } from "../lib/pressResource.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
@@ -68,7 +69,7 @@ export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal
   // query variants, or infinite share-state. Durable events live at
   // /events/{city}/{window}. Durable places use their canonical /places/ path.
-  const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
+  const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", PRESS_PATH, "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
   // 2026-12-04: the permanent This Weekend in Florida page. Its picks are
   // recomputed daily (and rebuilt every Thursday), so its date is today's.
   const floridaWeekend = [{ url: SITE_URL + FLORIDA_WEEKEND_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
@@ -175,7 +176,11 @@ export default async function sitemap() {
   // The Lights Index recomputes its counts and "data as of" date every day
   // from the live listings (like This Weekend in Florida above), so its date
   // is today's; that also puts it in the daily IndexNow run for Bing.
-  const reports = [{ url: SITE_URL + HOLIDAY_REPORT_PATH }, { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
+  const reports = [
+    { url: SITE_URL + REPORTS_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) },
+    { url: SITE_URL + HOLIDAY_REPORT_PATH },
+    { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) },
+  ];
   // Tour hubs (lib/eventSeriesHubs.js): one page compares every Florida date of a tour.
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];

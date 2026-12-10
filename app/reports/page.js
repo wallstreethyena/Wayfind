@@ -1,0 +1,210 @@
+import ReturnToWayfind from "../components/ReturnToWayfind";
+import ShareButton from "../components/ShareButton";
+import { SITE_URL } from "../../lib/site";
+import { pageShareUrl } from "../../lib/pageShareUrl";
+import { holidayReportData } from "../../lib/holidayReportData";
+import { lightsIndexData } from "../../lib/lightsIndexData";
+import {
+  HOLIDAY_REPORT_CSV_PATH,
+  HOLIDAY_REPORT_PATH,
+  HOLIDAY_REPORT_PUBLISHED,
+  HOLIDAY_REPORT_TITLE,
+  reportLongDate,
+  reportShortDay,
+} from "../../lib/holidayReport";
+import {
+  LIGHTS_INDEX_CSV_PATH,
+  LIGHTS_INDEX_PATH,
+  LIGHTS_INDEX_PUBLISHED,
+  LIGHTS_INDEX_TITLE,
+} from "../../lib/lightsIndex";
+import {
+  PRESS_EMAIL,
+  PRESS_PATH,
+  REPORTS_DESCRIPTION,
+  REPORTS_PATH,
+  REPORTS_TITLE,
+  pressFactSheet,
+  reportsIndexSchema,
+} from "../../lib/pressResource";
+import styles from "../press/press.module.css";
+
+// Live report summaries are computed from Wayfind's verified cached datasets.
+export const dynamic = "force-dynamic";
+
+const PAGE_URL = SITE_URL + REPORTS_PATH;
+const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent("Wayfind Florida Data Reports");
+
+export const metadata = {
+  title: REPORTS_TITLE,
+  description: REPORTS_DESCRIPTION,
+  alternates: { canonical: PAGE_URL },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  openGraph: {
+    title: REPORTS_TITLE,
+    description: REPORTS_DESCRIPTION,
+    url: PAGE_URL,
+    siteName: "Wayfind",
+    type: "website",
+    images: [{ url: OG_URL, width: 1200, height: 630, alt: "Wayfind Florida Data Reports" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: REPORTS_TITLE,
+    description: REPORTS_DESCRIPTION,
+    images: [OG_URL],
+  },
+};
+
+const BACK_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: 44,
+  fontSize: 13,
+  fontWeight: 700,
+  color: "#9aa6b3",
+  textDecoration: "none",
+};
+
+export default async function Page() {
+  const [holidayRes, lightsRes] = await Promise.all([
+    holidayReportData().catch(() => ({ ok: false, today: null })),
+    lightsIndexData().catch(() => ({ ok: false, today: null })),
+  ]);
+
+  const today = holidayRes?.today || lightsRes?.today || null;
+  const holidayModel = holidayRes?.ok ? holidayRes.model : null;
+  const lightsModel = lightsRes?.ok ? lightsRes.model : null;
+
+  const facts = pressFactSheet(holidayModel, lightsModel, { today });
+  const schema = reportsIndexSchema({ siteUrl: SITE_URL, today, description: REPORTS_DESCRIPTION });
+
+  return (
+    <article className={`${styles.page} wf-page-canvas`}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+      />
+      <div className={styles.backRow}>
+        <ReturnToWayfind style={BACK_STYLE} />
+      </div>
+
+      <p className={styles.eyebrow}>Wayfind Research</p>
+      <h1 className={styles.title}>Florida Data Reports</h1>
+      <p className={styles.lede}>
+        Original counts and indexes built exclusively from Wayfind&rsquo;s verified Florida event listings. Every report is recomputed daily with a free CSV download and transparent methodology for journalists, chambers, and local researchers.
+      </p>
+      {facts.asOf ? (
+        <p className={styles.meta}>
+          Data as of <strong>{facts.asOf}</strong>. Updated daily.
+        </p>
+      ) : null}
+
+      <div className={styles.actions}>
+        <ShareButton
+          url={pageShareUrl("/reports")}
+          title={REPORTS_TITLE}
+          text={REPORTS_DESCRIPTION}
+          tone="dark"
+          event="page_share"
+          meta={{ surface: "reports_hub" }}
+        />
+        <a className={styles.btnOutline} href={PRESS_PATH}>
+          Press, citations &amp; organizer desk
+        </a>
+      </div>
+
+      <section className={styles.section} aria-labelledby="published-h">
+        <h2 id="published-h">Published 2026 Florida Reports</h2>
+        <p className={styles.sub}>
+          Each report excludes third party tour resellers and counts only listings verified against official organizer sources.
+        </p>
+
+        <div className={styles.grid2}>
+          <div className={styles.card}>
+            <p className={styles.cardKicker}>
+              Published {reportLongDate(HOLIDAY_REPORT_PUBLISHED)} &middot; Updated daily
+            </p>
+            <h3 className={styles.cardTitle}>{HOLIDAY_REPORT_TITLE}</h3>
+            <p className={styles.cardBody}>
+              Statewide counts of verified Florida holiday events, parades, boat parades, markets, and shows by region, city, price status, and day, plus separate New Year&rsquo;s Eve totals.
+            </p>
+            {facts.holiday ? (
+              <p className={styles.cardMeta}>
+                Current snapshot: <strong>{facts.holiday.total}</strong> upcoming events across{" "}
+                <strong>{facts.holiday.cityCount}</strong> Florida cities through {reportShortDay(facts.holiday.seasonEnd)}.
+                {facts.freeShareOfPriced != null ? ` ${facts.freeShareOfPriced}% of priced events are free.` : ""}
+              </p>
+            ) : (
+              <p className={styles.cardMeta}>Live counts refresh daily from Wayfind&rsquo;s verified holiday listings.</p>
+            )}
+            <div className={styles.cardActions}>
+              <a className={styles.btnPrimary} href={HOLIDAY_REPORT_PATH}>
+                Open full report
+              </a>
+              <a className={styles.btnOutline} href={HOLIDAY_REPORT_CSV_PATH} download>
+                Download CSV
+              </a>
+            </div>
+          </div>
+
+          <div className={styles.card}>
+            <p className={styles.cardKicker}>
+              Published {reportLongDate(LIGHTS_INDEX_PUBLISHED)} &middot; Updated daily
+            </p>
+            <h3 className={styles.cardTitle}>{LIGHTS_INDEX_TITLE}</h3>
+            <p className={styles.cardBody}>
+              Every Florida holiday light display Wayfind tracks, ranked by season length with breakdowns by region, city, walk through vs drive through format, and free vs ticketed access.
+            </p>
+            {facts.lights ? (
+              <p className={styles.cardMeta}>
+                Current snapshot: <strong>{facts.lights.total}</strong> verified light displays across{" "}
+                <strong>{facts.lights.cityCount}</strong> Florida cities ({facts.lights.free} free).
+              </p>
+            ) : (
+              <p className={styles.cardMeta}>Live display rankings refresh daily from Wayfind&rsquo;s verified listings.</p>
+            )}
+            <div className={styles.cardActions}>
+              <a className={styles.btnPrimary} href={LIGHTS_INDEX_PATH}>
+                Open lights index
+              </a>
+              <a className={styles.btnOutline} href={LIGHTS_INDEX_CSV_PATH} download>
+                Download CSV
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${styles.section} ${styles.prose}`} aria-labelledby="methodology-h">
+        <h2 id="methodology-h">How to cite or request custom Florida counts</h2>
+        <p>
+          You are welcome to quote figures or embed tables from any report above with a link back to the report URL and the &ldquo;data as of&rdquo; date. Ready to copy citation snippets and official brand logos are available on our{" "}
+          <a className={styles.link} href={PRESS_PATH}>
+            press and local organizer page
+          </a>
+          .
+        </p>
+        <p>
+          Need a regional cut for a local newsroom, chamber newsletter, or community calendar? Email{" "}
+          <a className={styles.link} href={`mailto:${PRESS_EMAIL}`}>
+            {PRESS_EMAIL}
+          </a>
+          . Read how our editorial verification works in our{" "}
+          <a className={styles.link} href="/editorial-policy">
+            editorial policy
+          </a>{" "}
+          and{" "}
+          <a className={styles.link} href="/how-wayfind-ranks">
+            how Wayfind ranks
+          </a>
+          .
+        </p>
+      </section>
+    </article>
+  );
+}
