@@ -3039,3 +3039,5 @@ node scripts/check-site-structure-copy.mjs
 node scripts/check-guide-place-mentions.mjs
 node scripts/check-trip-cross-links.mjs
 node scripts/check-florida-events-directory.mjs
+# SEO CTR audit (2026-12-10): parade/event mobile SERP titles, abbreviation-safe snippets, fresh hubs, free Event JSON-LD.
+node scripts/test-parade-ctr-seo.mjs
