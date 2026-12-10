@@ -93,17 +93,62 @@ const S = {
     fontSize: 14,
     cursor: "pointer",
   },
+  dataLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: 44,
+    padding: "0 14px",
+    borderRadius: 999,
+    border: "1px solid #f6a36c",
+    color: "#fde2c9",
+    fontSize: 13.5,
+    fontWeight: 700,
+    textDecoration: "none",
+  },
   status: {
     fontSize: 13,
     color: "#86EFAC",
   },
 };
 
-export default function PressCopySnippet({ id, audience, title, description, html, plainText }) {
+const FESTIVE = {
+  card: {
+    background: "rgba(34,4,9,0.72)",
+    border: "1px solid rgba(245,196,81,0.42)",
+  },
+  audience: { color: "#F5C451" },
+  desc: { color: "#f3dccb" },
+  box: {
+    background: "rgba(20,2,6,0.82)",
+    color: "#fff7ee",
+    border: "1px solid rgba(245,196,81,0.35)",
+  },
+  btn: {
+    background: "#F5C451",
+    color: "#220409",
+  },
+  dataLink: {
+    border: "1px solid rgba(245,196,81,0.65)",
+    color: "#ffe9b8",
+  },
+};
+
+export default function PressCopySnippet({
+  id,
+  audience,
+  title,
+  description,
+  html,
+  plainText,
+  csvHref = null,
+  jsonHref = null,
+  tone = "dark",
+}) {
   const [mode, setMode] = useState("html");
   const [status, setStatus] = useState("");
   const fieldId = `press-snippet-${id}`;
   const value = mode === "html" ? html : plainText;
+  const festive = tone === "festive";
 
   function handleCopy() {
     const el = document.getElementById(fieldId);
@@ -130,10 +175,10 @@ export default function PressCopySnippet({ id, audience, title, description, htm
   }
 
   return (
-    <div style={S.card}>
-      <p style={S.audience}>{audience}</p>
+    <div style={festive ? { ...S.card, ...FESTIVE.card } : S.card}>
+      <p style={festive ? { ...S.audience, ...FESTIVE.audience } : S.audience}>{audience}</p>
       <h3 style={S.title}>{title}</h3>
-      <p style={S.desc}>{description}</p>
+      <p style={festive ? { ...S.desc, ...FESTIVE.desc } : S.desc}>{description}</p>
       <div style={S.tabs} role="group" aria-label={`Format for ${title}`}>
         <button
           type="button"
@@ -165,13 +210,23 @@ export default function PressCopySnippet({ id, audience, title, description, htm
         id={fieldId}
         readOnly
         value={value}
-        style={S.box}
+        style={festive ? { ...S.box, ...FESTIVE.box } : S.box}
         onFocus={(e) => e.target.select()}
       />
       <div style={S.row}>
-        <button type="button" onClick={handleCopy} style={S.btn}>
+        <button type="button" onClick={handleCopy} style={festive ? { ...S.btn, ...FESTIVE.btn } : S.btn}>
           Copy snippet
         </button>
+        {csvHref ? (
+          <a href={csvHref} download style={festive ? { ...S.dataLink, ...FESTIVE.dataLink } : S.dataLink}>
+            Download CSV
+          </a>
+        ) : null}
+        {jsonHref ? (
+          <a href={jsonHref} target="_blank" rel="noopener" style={festive ? { ...S.dataLink, ...FESTIVE.dataLink } : S.dataLink}>
+            JSON data
+          </a>
+        ) : null}
         <span role="status" aria-live="polite" style={S.status}>
           {status}
         </span>

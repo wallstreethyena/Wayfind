@@ -6,6 +6,7 @@ import { holidayReportData } from "../../lib/holidayReportData";
 import { lightsIndexData } from "../../lib/lightsIndexData";
 import {
   HOLIDAY_REPORT_CSV_PATH,
+  HOLIDAY_REPORT_JSON_PATH,
   HOLIDAY_REPORT_PATH,
   HOLIDAY_REPORT_PUBLISHED,
   HOLIDAY_REPORT_TITLE,
@@ -14,6 +15,7 @@ import {
 } from "../../lib/holidayReport";
 import {
   LIGHTS_INDEX_CSV_PATH,
+  LIGHTS_INDEX_JSON_PATH,
   LIGHTS_INDEX_PATH,
   LIGHTS_INDEX_PUBLISHED,
   LIGHTS_INDEX_TITLE,
@@ -149,6 +151,9 @@ export default async function Page() {
               <a className={styles.btnOutline} href={HOLIDAY_REPORT_CSV_PATH} download>
                 Download CSV
               </a>
+              <a className={styles.btnOutline} href={HOLIDAY_REPORT_JSON_PATH} target="_blank" rel="noopener">
+                JSON API
+              </a>
             </div>
           </div>
 
@@ -174,6 +179,9 @@ export default async function Page() {
               </a>
               <a className={styles.btnOutline} href={LIGHTS_INDEX_CSV_PATH} download>
                 Download CSV
+              </a>
+              <a className={styles.btnOutline} href={LIGHTS_INDEX_JSON_PATH} target="_blank" rel="noopener">
+                JSON API
               </a>
             </div>
           </div>

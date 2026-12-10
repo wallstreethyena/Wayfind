@@ -1,3 +1,6 @@
+import ReturnToWayfind from "../components/ReturnToWayfind";
+import EditorialTrustBlock from "../components/EditorialTrustBlock";
+import { policyPageLd } from "../../lib/brandEntity.js";
 // v5.29 — E-E-A-T foundation; v6.35 — editorial-opinion framing.
 // Owner 2026-10-08: the scoring model is proprietary. This page states the
 // PRINCIPLES readers can rely on (merit only, labeled sponsorships outside the
@@ -17,6 +20,7 @@ export const metadata = {
 
 const S = {
   page: { maxWidth: 720, margin: "0 auto", padding: "28px 18px 60px", background: "#0D1117", color: "#E6EDF3", fontFamily: "var(--wf-sans)", lineHeight: 1.65 },
+  back: { display: "inline-block", fontSize: 13, fontWeight: 700, color: "#8b93a1", textDecoration: "none", marginBottom: 18 },
   kicker: { fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#CBD5E1" },
   h1: { fontSize: 30, lineHeight: 1.2, margin: "10px 0 14px", fontWeight: 800, color: "#FFFFFF" },
   h2: { fontSize: 20, fontWeight: 800, color: "#FFFFFF", margin: "26px 0 8px" },
@@ -25,9 +29,17 @@ const S = {
   lede: { fontSize: 16.5, color: "#E6EDF3", margin: "0 0 14px", lineHeight: 1.6 },
 };
 
+const PAGE_LD = policyPageLd({
+  path: "/how-wayfind-ranks",
+  name: "How Wayfind ranks places",
+  description: metadata.description,
+});
+
 export default function Page() {
   return (
     <article style={S.page} className="wf-page-canvas">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PAGE_LD) }} />
+      <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>How Wayfind ranks</div>
       <h1 style={S.h1}>Ranked on merit, never for money</h1>
       <p style={S.lede}>Every list on Wayfind is ordered by one thing: how good we think a place is for what you want right now. Nobody can pay to be on a list or to move up one.</p>
@@ -43,6 +55,8 @@ export default function Page() {
 
       <h2 style={S.h2}>Tell us when we get it wrong</h2>
       <p style={S.p}>Like any honest opinion, ours can be wrong. If a pick disappoints or a fact is off, tell us at <a style={S.a} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a> and we&apos;ll verify and correct it.</p>
+
+      <EditorialTrustBlock current="/how-wayfind-ranks" />
     </article>
   );
 }
