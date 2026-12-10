@@ -245,7 +245,10 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   const fetchImpl = async (url, init) => { seen.push(init || {}); return { ok: true, json: async () => [{ place_id: "a" }, { place_id: "a" }, { place_id: "b" }] }; };
   __resetCuratorPicksServerForTest();
   const page = await loadOwnerPickIds({ fetchImpl });
-  ok(page && page.join(",") === "a,b", "the server pick read returns de-duplicated place ids");
+  // Owner decision 2026-12-09: owner-set places (lib/ownerSetScores.js) are owner
+  // picks by definition, so they follow the liked ids. The liked part is unchanged.
+  const { ownerSetScoreIds } = await import("../lib/ownerSetScores.js");
+  ok(page && page.join(",") === ["a", "b", ...ownerSetScoreIds()].join(","), "the server pick read returns de-duplicated place ids");
   ok(seen[0].cache !== "no-store" && seen[0].next && seen[0].next.revalidate === PAGE_SAFE_REVALIDATE_S && PAGE_SAFE_REVALIDATE_S >= 3600,
     "a page-path read uses the data cache at >= the homepage's 3600s — it can neither opt a page into dynamic rendering nor shorten its schedule");
   await loadOwnerPickIds({ fetchImpl, revalidate: 60 });
