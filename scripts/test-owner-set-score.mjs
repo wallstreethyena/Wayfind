@@ -46,6 +46,15 @@ ok(Array.isArray(got) && got.includes(ID) && got.includes("liked-1"), "server pi
 const down = await readOwnerPickIds(["owner"], async () => ({ ok: false, json: async () => [] }), {});
 ok(down === null, "a failed likes read stays UNKNOWN (null), never a partial set");
 
+// Serve gate: an unrated owner-set row reaches a ranked list; any other unrated row never does.
+const { rankInventory } = await import("../lib/inventoryServe.js");
+const mk = (place_id, signals) => ({ place_id, name: place_id, lat: 27.6, lng: -82.5, status: "OPERATIONAL", category: "food", signals });
+const ranked = rankInventory([mk(ID, { rating: null, reviews: 0 }), mk("unrated-other", { rating: null, reviews: 0 }), mk("rated", { rating: 4.6, reviews: 900 })], 27.6, -82.5, 8000, 20);
+const rankedIds = (ranked || []).map((x) => (x && (x.place_id || x.id || (x.row && x.row.place_id))));
+ok(rankedIds.includes(ID), "an unrated owner-set place is served into ranked lists");
+ok(!rankedIds.includes("unrated-other"), "any other unrated place is still never served (v6.40 gate intact)");
+ok(rankedIds.includes("rated") && rankedIds.indexOf(ID) < rankedIds.indexOf("rated"), "the owner-set place ranks by its set number");
+
 // One door: no other source file writes a score from OWNER_SET_SCORES.
 const bump = readFileSync(new URL("../lib/ownerBump.js", import.meta.url), "utf8");
 ok((bump.match(/ownerSetScore\(/g) || []).length === 1, "ownerBump applies the set score in exactly one place");
