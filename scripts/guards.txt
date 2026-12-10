@@ -190,6 +190,7 @@ node scripts/check-geo-gated-boosts.mjs
 node scripts/test-editorial-card.mjs
 node scripts/test-atlas-card-hooks.mjs
 node scripts/test-atlas-place-pages.mjs
+node scripts/test-restaurant-history-batch.mjs
 node scripts/test-owner-places-2026-08-29.mjs
 node scripts/test-owner-places-2026-08-29b.mjs
 node scripts/test-owner-places-2026-08-29c.mjs
