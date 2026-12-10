@@ -1,7 +1,6 @@
 import { eventStays } from "../../lib/eventStays.js";
 import { guideStaysPlaces as selectGuideStays, acceptVerifiedHotel } from "../../lib/guideStays.js";
 import { unstable_cache } from "next/cache";
-import { WF_PLACE_CARD_CSS } from "./css";
 import EventStayCards from "./EventStayCards";
 import { styleHtml } from "../../lib/styleHtml.js";
 
@@ -15,12 +14,14 @@ const cachedGuideStays = unstable_cache(
 );
 
 // Empty or unavailable rails never render (unlike the event page's notice).
+// Mounted only inside app/guides/[slug]/page.js, which already injects
+// WF_PLACE_CARD_CSS once above this section — do not duplicate that ~70KB block.
 export default async function GuideStays({ slug }) {
   const found = await selectGuideStays(slug, cachedGuideStays);
   if (!found) return null;
   const { cfg, places } = found;
   return <section id="guide-stays" data-guide-section="Stays" className="wf-guide-stays" aria-label={`Where to stay in ${cfg.label}`}>
-    <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS + `
+    <style dangerouslySetInnerHTML={styleHtml(`
       .wf-guide-stays{margin:28px 0 20px;min-width:0}
       .wf-guide-stays-note{font-size:12.5px;line-height:1.5;color:#94A3B8;margin:8px 2px 0}
     `)} />

@@ -390,6 +390,12 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   ok(rn.status === 200 && rn.body.needsArea === true && rn.body.picks.length === 0, "find route with no area: needsArea, no picks");
   ok(rf.status === 200 && rf.body.ok && Array.isArray(rf.body.picks) && rf.body.picks.length === 2 && rf.body.picks.every((p) => p.path !== "none") && rf.headers.get("cache-control") === "no-store", "find route: {ok,picks}, uncached");
   ok((await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban" }, { origin: "https://evil.example" })))).status === 403, "find route needs the exact origin");
+  // lookup: only when the booking page finder and the live browser are both on does the list promise to check a pick.
+  { const hon = harness({ env: { ...PROD, BOOKING_PAGE_FINDER_ENABLED: "1", BROWSERBASE_API_KEY: "k", BROWSERBASE_PROJECT_ID: "p" }, inventory, partners, links });
+    const on = await json(await hon.handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    const off = await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    const half = await json(await harness({ env: { ...PROD, BOOKING_PAGE_FINDER_ENABLED: "1" }, inventory, partners, links }).handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    ok(on.body.lookup === true && off.body.lookup === false && half.body.lookup === false && !("lookup" in rf.body), "find route: lookup is true only with the finder AND the live browser on, and only in recommend mode"); }
 }
 
 // ---- 8. go route ---------------------------------------------------------------------------------------

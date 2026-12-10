@@ -7,6 +7,7 @@
 // title, facts, story, media, and credit, and this frame builds the same shell.
 import GuidePhoto from "./GuidePhoto.js";
 import { guideHeroDisplaySrc } from "../../lib/guideHeroLcp.js";
+import { guidePhotoSrcSet } from "../../lib/guideImageUrl.js";
 import { guideFigureMedia, googleCreditMissing, GuideFigureCredit } from "./GuideFigure.js";
 import EventDetailShell from "./EventDetailShell.js";
 import EventExperienceStyles from "./EventExperienceStyles.js";
@@ -67,12 +68,35 @@ function heroRecord(image) {
 export function EditorialHeroMedia({ image }) {
   const media = heroRecord(image);
   if (!media) return null;
+  const displaySrc = guideHeroDisplaySrc(media.src);
+  const heroSizes = "(max-width: 800px) calc(100vw - 40px), 980px";
+  const heroSrcSet = guidePhotoSrcSet(displaySrc, { maxWidth: media.width || 1200 });
+  const isUnsplash = /^https:\/\/images\.unsplash\.com\//i.test(displaySrc);
   // data-editorial-hero-src stays the reviewed original. The <img> names the
   // smaller derivative when one exists, because that URL is what gets preloaded.
   return (
     <div className="wf-event-photo" data-editorial-hero="" data-editorial-hero-src={media.src}>
-      <GuidePhoto src={guideHeroDisplaySrc(media.src)} alt={media.alt || ""} width={media.width || undefined} height={media.height || undefined}
-        loading="eager" fetchpriority="high" decoding="sync" style={media.position ? { objectPosition: media.position } : undefined} />
+      {isUnsplash ? <link rel="preconnect" href="https://images.unsplash.com" /> : null}
+      <link
+        rel="preload"
+        as="image"
+        href={heroSrcSet ? undefined : displaySrc}
+        imageSrcSet={heroSrcSet}
+        imageSizes={heroSrcSet ? heroSizes : undefined}
+        fetchPriority="high"
+      />
+      <GuidePhoto
+        src={displaySrc}
+        srcSet={heroSrcSet}
+        sizes={heroSizes}
+        alt={media.alt || ""}
+        width={media.width || 1200}
+        height={media.height || 800}
+        loading="eager"
+        fetchpriority="high"
+        decoding="sync"
+        style={media.position ? { objectPosition: media.position } : undefined}
+      />
     </div>
   );
 }

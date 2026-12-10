@@ -13,6 +13,7 @@
 .regions { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 24px; }
 .regions a { display: inline-flex; align-items: center; min-height: 44px; color: #dde3e9; font-size: 13px; text-decoration: underline; text-decoration-color: #56616c; text-underline-offset: 6px; }
 .section { margin-top: 40px; scroll-margin-top: 24px; }
+.section:nth-of-type(n+2) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .sectionHead h2 { margin: 0; font: 400 30px/1.2 var(--wf-display), Georgia, serif; letter-spacing: -.025em; }
 .sectionHead span { flex: none; color: #9aa6b3; font-size: 12px; }
