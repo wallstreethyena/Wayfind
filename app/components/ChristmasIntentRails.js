@@ -99,7 +99,7 @@ function eventCta(card, onTrack) {
 // card draws is in its props: saved/liked/disliked arrive as the booleans the
 // old inline expressions computed, `today` is the shared clock's day, and
 // `eyebrow` is the label. Same markup, same props to RailCard as before.
-export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, eyebrow, today, isSentinel, sentinelRef, saved, liked, disliked, hasOpen, hasSave, hasLike, hasDislike, hasShare, handlers, city }) {
+export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, eyebrow, today, isSentinel, sentinelRef, saved, liked, disliked, hasOpen, hasSave, hasLike, hasDislike, hasShare, handlers, city, eagerMedia = false }) {
   const onOpenPlace = hasOpen ? (...args) => handlers.current.onOpenPlace(...args) : undefined;
   const onTrack = (...args) => handlers.current.onTrack?.(...args);
   const onSave = hasSave ? (...args) => handlers.current.onSave(...args) : undefined;
@@ -130,7 +130,7 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     placeholder={isEvent && !card.image ? card.placeholder || null : null}
     photoFallbackCategory="christmas"
     photoFallback={isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
-    eagerMedia={index < 3}
+    eagerMedia={eagerMedia}
     visitFacts={isEvent ? card : null}
     photoPosition={card.photoPosition || "50% 50%"}
     photoAttr={card.photoAttr || null} photoAttrHref={card.photoAttrHref || null} place={place}
@@ -201,6 +201,7 @@ function ChristmasRailSection({ rail, order = 0, lat, lng, onOpenPlace, onTrack,
         {items.slice(0, shown).map((card, index) => {
           const isEvent = card.kind === "event";
           return <ChristmasRailCard key={card.id} card={card} index={index} eyebrow={CHRISTMAS_CARD_LABELS[rail.id] || rail.title} today={today}
+            eagerMedia={order === 0 && index < 2}
             isSentinel={index === Math.min(sentinelIndex, items.length - 1)} sentinelRef={sentinelRef}
             saved={!isEvent && isSaved ? !!isSaved(card.id) : undefined}
             liked={isEvent ? null : (isLiked ? !!isLiked(card.id) : liked ? !!liked[card.id] : undefined)}
@@ -229,7 +230,7 @@ const TOUR_SURFACE = "christmas_tile_tours";
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
 const TourRailCard = memo(function TourRailCard({ card, index, track }) {
   return <RailCard key={card.id} className="wf-exploding-primary"
-    photo={card.image || null} photoFallbackCategory="christmas" eagerMedia={index < 3}
+    photo={card.image || null} photoFallbackCategory="christmas" eagerMedia={false}
     photoAttr={card.credit || null}
     title={card.title} eyebrow="Light tour" rank={index + 1} score={null}
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}
@@ -299,7 +300,6 @@ export default function ChristmasIntentRails({
     const requestKey = key + "|" + retry;
     if (!key || asked.current === requestKey) return;
     asked.current = requestKey;
-    setPayload(null);
     setFailure(null);
     let cancelled = false;
     const controller = new AbortController();
@@ -309,15 +309,17 @@ export default function ChristmasIntentRails({
       .then((result) => {
         if (cancelled) return;
         if (!result || !Array.isArray(result.rails) || result.rails.length !== RAIL_COUNT) {
+          setPayload(null);
           setFailure(railDeveloperFailure("invalid_payload", { route: "/api/events/christmas" }));
           return;
         }
-        setPayload(result);
+        setPayload({ ...result, _lat: Number(queryLat), _lng: Number(queryLng) });
         try { onTrack?.("christmas_intent_collection_open", { city, rails: result.rails.map((rail) => rail.id).join(","), cards: result.rails.reduce((sum, rail) => sum + rail.cards.length, 0) }); } catch {}
       })
       .catch((error) => {
         if (cancelled || isRailCancelled(error)) return;
         if (error?.kind === "developer") console.error("[ChristmasIntentRails] request contract failure", error);
+        setPayload(null);
         setFailure(error);
       });
     return () => { cancelled = true; controller.abort(); asked.current = ""; };
@@ -327,13 +329,15 @@ export default function ChristmasIntentRails({
 
   if (!active) return null;
   if (!key) return <p style={{ color: COLORS.muted, fontSize: 13 }}>Share your location to rank Florida&apos;s Christmas options for you.</p>;
-  if ((!payload && !failure) || (payload?.today && payload.today !== today)) return <RailLoading label="Ranking Florida Christmas plans" />;
+  if ((!payload && !failure) || (payload?.today && payload.today !== today)) return <div style={{ minHeight: "85dvh" }}><RailLoading label="Ranking Florida Christmas plans" /></div>;
   if (failure) return failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="christmas" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "christmas" }); }} />;
 
+  const railLat = payload._lat ?? lat;
+  const railLng = payload._lng ?? lng;
   // Each rail links its OWN guide (owner, 2026-10-08), carried server side on
   // rail.guide and placed INSIDE that rail as its third card (RailGuideSlot,
   // lib/railGuideSlot.js): nothing renders between the rails.
-  return <>{withChristmasTourRail(withMoviesRail(payload.rails.map((rail, order) => <ChristmasRailSection key={`${today}:${rail.id}`} rail={rail} order={order} lat={lat} lng={lng} onOpenPlace={onOpenPlace} onTrack={onTrack} city={city}
+  return <>{withChristmasTourRail(withMoviesRail(payload.rails.map((rail, order) => <ChristmasRailSection key={`${today}:${rail.id}`} rail={rail} order={order} lat={railLat} lng={railLng} onOpenPlace={onOpenPlace} onTrack={onTrack} city={city}
     isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
     onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />), <SeasonalMoviesRail key="seasonal-movies" collection="christmas" active={active} onTrack={onTrack} />),
     payload.rails, Array.isArray(payload.tours) && payload.tours.length ? <ChristmasTourRail key="christmas-tours" tours={payload.tours} onTrack={onTrack} order={STAGE_FIRST} /> : null)}

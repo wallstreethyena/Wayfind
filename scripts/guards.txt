@@ -3039,3 +3039,5 @@ node scripts/check-site-structure-copy.mjs
 node scripts/check-guide-place-mentions.mjs
 node scripts/check-trip-cross-links.mjs
 node scripts/check-florida-events-directory.mjs
+# Mobile homepage LCP + CLS fixes (2026-12-10): /start SellTile LCP image optimization & priority, below-the-fold lazy TicketCards, #219 primer skip on [data-insider-preview], lazyOnload ad tags, BookTableNavEntry SSR parity, 85dvh composed rail fallback, and no geo-resolve ChristmasIntentRails collapse.
+node scripts/test-home-mobile-speed-cls.mjs
