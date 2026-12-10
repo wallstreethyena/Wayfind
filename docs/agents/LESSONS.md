@@ -81,3 +81,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the verify job's sparse checkout list in guards.yml is a second copy of the runner's imports, and nothing kept the two in step.
 - Rule or check that prevents it: `scripts/test-preview-guard-skip.mjs` now fails when any module `run-guards.mjs` imports is missing from that checkout list (red-proved).
 - Status: PROMOTED → scripts/test-preview-guard-skip.mjs
+
+### 2026-12-09 · claude.exe · owner-set score (The Breakfast Company, Parrish)
+- What happened: the owner asked for a new place to list with a 9.7; the first pass fixed the listing but could not show any score, and a rebase in a shallow clone replayed other lanes' commits onto a receipt branch.
+- Real cause: the score is formula only and an owner pick refuses to mint a number for an unrated place, so there was no door for an owner decision; and a plain `git rebase origin/main` in a depth limited clone has no merge base.
+- Rule or check that prevents it: owner-set scores live in `lib/ownerSetScores.js`, always with the Curator's pick mark, locked by `scripts/test-owner-set-score.mjs`. In a shallow clone rebuild the branch from fresh `origin/main` instead of rebasing.
+- Status: NEW
