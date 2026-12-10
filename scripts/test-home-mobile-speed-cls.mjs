@@ -209,11 +209,9 @@ const ok = (cond, msg) => {
   const prevIO = globalThis.IntersectionObserver;
   const prevRAF = globalThis.requestAnimationFrame;
   const prevCAF = globalThis.cancelAnimationFrame;
-  const prevAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
 
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
   globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
@@ -260,8 +258,11 @@ const ok = (cond, msg) => {
   };
 
   try {
+    // Vercel runs prebuild with NODE_ENV=production where React.act() throws;
+    // use flushSync + timer ticks so all 42 assertions execute in prod builds too.
     const { createRoot } = await import("react-dom/client");
-    const { act } = React;
+    const { flushSync } = await import("react-dom");
+    const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
     const { default: ChristmasIntentRails } = await loadComponent(
       path.join(ROOT, "app/components/ChristmasIntentRails.js"),
       ROOT,
@@ -269,16 +270,17 @@ const ok = (cond, msg) => {
     const rootEl = dom.window.document.getElementById("root");
     const root = createRoot(rootEl);
 
-    await act(async () => {
+    flushSync(() => {
       root.render(e(ChristmasIntentRails, { active: true, center: { lat: 27.57, lng: -82.44 }, city: "Parrish" }));
     });
+    await tick(10);
     const loadingBox = rootEl.querySelector('[style*="85dvh"]');
     ok(!!loadingBox, "ChristmasIntentRails reserves 85dvh while its initial fetch is pending");
     ok(resolvers.length === 1, `initial Christmas fetch started (count=${resolvers.length})`);
 
     // Resolve Parrish seed
-    await act(async () => { resolvers.shift()(makePayload("Parrish")); });
-    for (let i = 0; i < 65; i++) await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+    resolvers.shift()(makePayload("Parrish"));
+    for (let i = 0; i < 65; i++) await tick(25);
 
     const railsAfterSeed = [...rootEl.querySelectorAll("[data-rail^='christmas-intent-']")];
     ok(railsAfterSeed.length === 10, `9 intent rails + 1 tour rail mounted after seed (got ${railsAfterSeed.length})`);
@@ -289,9 +291,10 @@ const ok = (cond, msg) => {
     ok(!!tourRail && tourRail.querySelectorAll("img[loading='eager']").length === 0, "ChristmasTourRail loads all tour images lazily");
 
     // Simulate geolocation resolving to Miami: fetch #2 is PENDING — rails must NOT collapse!
-    await act(async () => {
+    flushSync(() => {
       root.render(e(ChristmasIntentRails, { active: true, center: { lat: 25.76, lng: -80.19 }, city: "Miami" }));
     });
+    await tick(10);
     ok(resolvers.length === 1, "center update triggered fresh /api/events/christmas fetch for Miami");
     const railsWhileRefetching = [...rootEl.querySelectorAll("[data-rail^='christmas-intent-']")];
     ok(
@@ -300,11 +303,11 @@ const ok = (cond, msg) => {
     );
 
     // Resolve Miami response -> cards update in place
-    await act(async () => { resolvers.shift()(makePayload("Miami")); });
-    for (let i = 0; i < 15; i++) await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    resolvers.shift()(makePayload("Miami"));
+    for (let i = 0; i < 15; i++) await tick(20);
     ok(rootEl.textContent.includes("Miami lights 0"), "once Miami resolves, cards swap atomically to Miami");
 
-    await act(async () => { root.unmount(); });
+    flushSync(() => { root.unmount(); });
   } finally {
     globalThis.window = prevWin;
     globalThis.document = prevDoc;
@@ -312,7 +315,6 @@ const ok = (cond, msg) => {
     globalThis.IntersectionObserver = prevIO;
     globalThis.requestAnimationFrame = prevRAF;
     globalThis.cancelAnimationFrame = prevCAF;
-    globalThis.IS_REACT_ACT_ENVIRONMENT = prevAct;
   }
 }
 
