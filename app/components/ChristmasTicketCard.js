@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import GuidePhoto from "./GuidePhoto.js";
+import LightPhoto from "./LightPhoto.js";
 import PhotoCreditLink from "./PhotoCreditLink.js";
 import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
@@ -135,8 +135,9 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
       <div className="xm-strip" onScroll={onScroll} role="group" aria-label="Photos" tabIndex={photos.length > 1 ? 0 : undefined}>
         {photos.map((photo, i) => (
           <div className="xm-slide" key={photo.src}>
-            <GuidePhoto
+            <LightPhoto
               src={photo.src}
+              cardWidth={828}
               alt={photo.alt}
               width={photo.width}
               height={photo.height}

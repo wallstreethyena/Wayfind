@@ -1000,6 +1000,7 @@ scripts/test-ledger-month.mjs	0	CALL	blocks-ci-and-deploy	1	-	9	0	0	d1711bd14395
 scripts/test-leftover-venue-copy.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	2f48823dca8b1e965ffa377c37c332eb91992255683dbdd6df440b29cb381b1e
 scripts/test-licensed-event-covers.mjs	0	CALL	blocks-ci-and-deploy	1	-	17	0	0	5f9a23d690840567a862b1b82060efd6f54d5e0c4bd9349c17b817ee779de544
 scripts/test-lifecycle-keeps-click-id.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	b4b5d882b9323b5430427a5d6f21c46159a9ee1108a5548b20de72a58c23fc8c
+scripts/test-light-photo.mjs	0	RENDER	blocks-ci-and-deploy	1	-	8	1	1	971559f6418117ed95498adbbcd12a9784b0a106536404ebf3561e0f243fd2ef
 scripts/test-lightbox-paging.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	c3d8b20d203badaaa35927398bb338094274dd7d3c153898b4b887de9a386f22
 scripts/test-lights-index.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	a2e1100320bf8670ad3139d9d736cbee6e73bbe58d6c3c1d55d43ae10170feb9
 scripts/test-like-global-sync.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	caabf9f5b077ddb4a31e77a4bc15244dc57f85af2a5a2ae64826d06683cbf086

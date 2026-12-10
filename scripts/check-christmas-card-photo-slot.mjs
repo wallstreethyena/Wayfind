@@ -28,6 +28,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import { christmasEventCard } from "../lib/christmasCards.js";
+import { optimizeLocalPhotoSrc } from "../lib/startImageUrl.js";
 import { enrichChristmasEvent } from "../lib/christmasPool.js";
 import { CHRISTMAS_INTENT_RAIL_DEFS, christmasEventRail } from "../lib/christmasIntentRails.js";
 
@@ -109,7 +110,12 @@ for (const def of CHRISTMAS_INTENT_RAIL_DEFS) {
         const slot = /<div class="xm-photo"[\s\S]*?(?=<div class="xm-body")/.exec(html)?.[0] || "";
         ok(slot.length > 0, `${where2}: the ticket card photo slot rendered`);
         if (!image) ok(/data-event-tile/.test(slot) && slot.includes(tile.label) && !/<img/.test(slot), `${where2}: the designed event tile, no image`);
-        else ok(/<img[^>]+src="/.test(slot) && slot.includes(image.replace(/&/g, "&amp;")), `${where2}: the photo renders in the slot`);
+        // Audit 2026-12-10: a local photo is drawn at card size through Next's optimizer (app/components/LightPhoto.js),
+        // so the slot carries that same photo as the optimized URL (828 wide) or, for remote photos, the original.
+        else {
+          const sameImage = [image, optimizeLocalPhotoSrc(image, { width: 828, quality: 72 })].map((u) => u.replace(/&/g, "&amp;"));
+          ok(/<img[^>]+src="/.test(slot) && sameImage.some((u) => slot.includes(u)), `${where2}: the photo renders in the slot`);
+        }
         const credit = /<p class="xm-credit"[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] || "";
         if (image && attr) ok(credit.includes(attr), `${where2}: a licensed photo keeps its required credit`);
         else if (image && image.startsWith("/api/photo")) ok(credit.includes("Photo from Google Maps"), `${where2}: a Google photo says so`);
