@@ -7863,6 +7863,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, []);
 
   useEffect(() => {
+    if (screen === "suggested" && !browseCat) return;
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
     if (!q || searchMode) return;
     let cancelled = false;
@@ -8057,7 +8058,15 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, 300);
     return () => { cancelled = true; clearTimeout(_debTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, sub, vibe, center, searchRadius, searchMode, feedRetry, supabaseReady]);
+  }, [screen, browseCat, cat, sub, vibe, center, searchRadius, searchMode, feedRetry]);
+
+  useEffect(() => {
+    if (!supabaseReady || !supabase || !places.length) return;
+    let cancelled = false;
+    fetchMemberSignals(supabase, places).then((sig) => { if (!cancelled && sig) setPlaces((cur) => withMemberSignal(cur, sig)); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabaseReady]);
 
   // Load events when on the Events screen or when the location changes.
   useEffect(() => {
@@ -8921,7 +8930,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (screen !== "suggested" || !center) return;
     let cancelled = false;
-    (async () => {
+    let idleTimer = null;
+    const run = async () => {
+      if (cancelled) return;
       setSuggestedLoading(true);
       try {
         const h = siteHourFloat();
@@ -9001,8 +9012,20 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       } finally {
         if (!cancelled) setSuggestedLoading(false);
       }
-    })();
-    return () => { cancelled = true; };
+    };
+    if (intent) {
+      void run();
+      return () => { cancelled = true; };
+    }
+    const arm = () => { if (!cancelled) idleTimer = setTimeout(() => { void run(); }, 4500); };
+    if (typeof document !== "undefined" && document.readyState === "complete") arm();
+    else if (typeof window !== "undefined") window.addEventListener("load", arm, { once: true });
+    else arm();
+    return () => {
+      cancelled = true;
+      if (idleTimer !== null) clearTimeout(idleTimer);
+      if (typeof window !== "undefined") window.removeEventListener("load", arm);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, center, wetTick, intent]);
 
@@ -9010,7 +9033,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // to do card shows real attractions, not the food feed. Cached ~24h per area,
   // so it costs roughly one Google search per area per day.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center || (!introOpen && !intent)) return;
     let cancelled = false;
     (async () => {
       try {
@@ -9036,7 +9059,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center]);
+  }, [screen, center, introOpen, intent]);
 
   // v1.3: make the browser/Safari back button (and swipe-back) close the detail
   // sheet instead of leaving the app. Push one history entry when it opens; all
@@ -9122,6 +9145,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // result set used to refire this on every new id. The signature is sorted,
   // the fetch waits 800ms, and a newer list aborts the request in flight.
   useEffect(() => {
+    if (screen !== "explore") return undefined;
     const src = (suggested && suggested.length > 0 ? suggested : places).filter(Boolean);
     if (src.length < 3) return undefined;
     const _tb = bucketForHour(siteHourFloat()).charAt(0);
@@ -9150,7 +9174,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, HOOK_FETCH_SETTLE_MS);
     return () => { clearTimeout(timer); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hookSrcSig]);
+  }, [screen, hookSrcSig]);
 
   // Lightweight events strip for the For You screen. Fail-soft: any error just
   // hides the strip and never blocks the picks.
@@ -9172,9 +9196,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     let cancelled = false;
     (async () => {
       try {
-        const settled = await settleLoad(async () => _primeOk
+        const _evKey = `${center.lat.toFixed(2)}|${center.lng.toFixed(2)}|25`;
+        const _evLoad = (async () => _primeOk
           ? await _prime.p
-          : await fetch("/api/events?lat=" + center.lat.toFixed(2) + "&lng=" + center.lng.toFixed(2) + "&radius=25&city=" + encodeURIComponent(locName || "")).then((r) => (r.ok ? r.json() : null))); // GET = CDN-cacheable (2dp — the server cache key's own granularity)
+          : await fetch("/api/events?lat=" + center.lat.toFixed(2) + "&lng=" + center.lng.toFixed(2) + "&radius=25&city=" + encodeURIComponent(locName || "")).then((r) => (r.ok ? r.json() : null)))(); // GET = CDN-cacheable (2dp — the server cache key's own granularity)
+        if (typeof window !== "undefined") window.__wfEvShared = { key: _evKey, p: _evLoad, ts: Date.now() };
+        const settled = await settleLoad(() => _evLoad);
         const data = settled.ok ? settled.data : null;
         if (!Array.isArray(data?.events)) { if (!cancelled) { setForyouEvents([]); setForyouEventsFailed(true); } return; }
         const evs = ((data && data.events) || []).filter((e) => e && e.dest);
@@ -12839,7 +12866,7 @@ function ExperienceCategoryRail({ metro, lat, lng, logEvent }) {
             // v6.79 (AGENTS.md §6b): null means UNATTRIBUTABLE, so suppress the row entirely. Rendering <a> with href={null} would be a dead link that looks clickable — worse than the untracked one it replaced.
             if (!href) return null;
             return (
-              <a key={t.code} href={href} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || href; log("tickets_out", { kind: "exp_rail", cat, code: t.code }); openExternal(_live); }} style={{ position: "relative", background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", textDecoration: "none" }}>
+              <a key={t.code} href={href} target="_blank" rel="nofollow sponsored noreferrer" onClick={(e) => { e.preventDefault(); const _live = (e.currentTarget && e.currentTarget.href) || href; log("tickets_out", { kind: "exp_rail", cat, code: t.code }); openExternal(_live); }} style={{ position: "relative", background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", textDecoration: "none" }}>
                 {t.sellingOut ? <span style={{ position: "absolute", top: 7, left: 7, zIndex: 2, fontSize: 10, fontWeight: 800, padding: "2px 7px", borderRadius: 999, background: "rgba(13,17,23,.82)", color: "#FF8A3D", backdropFilter: "blur(4px)" }}>🔥 Selling out</span> : null}
                 {t.image ? <img src={t.image} alt="" loading="lazy" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} /> : <div style={{ width: "100%", height: 96, background: C.adim }} />}
                 <div style={{ padding: "8px 10px" }}>

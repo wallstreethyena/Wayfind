@@ -131,6 +131,7 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     photoFallbackCategory="christmas"
     photoFallback={isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
     eagerMedia={eagerMedia}
+    optimizePhoto
     visitFacts={isEvent ? card : null}
     photoPosition={card.photoPosition || "50% 50%"}
     photoAttr={card.photoAttr || null} photoAttrHref={card.photoAttrHref || null} place={place}
@@ -230,7 +231,7 @@ const TOUR_SURFACE = "christmas_tile_tours";
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
 const TourRailCard = memo(function TourRailCard({ card, index, track }) {
   return <RailCard key={card.id} className="wf-exploding-primary"
-    photo={card.image || null} photoFallbackCategory="christmas" eagerMedia={false}
+    photo={card.image || null} photoFallbackCategory="christmas" eagerMedia={false} optimizePhoto
     photoAttr={card.credit || null}
     title={card.title} eyebrow="Light tour" rank={index + 1} score={null}
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}

@@ -11,6 +11,12 @@ import { MAX_ATTEMPTS, RETRY_DELAY_MS, peekPlacePhoto, photoAnswerStatus } from 
 
 const control = { background: "#101820", color: "#fff", border: "1px solid #64748b", borderRadius: 6, cursor: "pointer", pointerEvents: "auto" };
 const creditLine = { color: "rgba(255,255,255,.6)", textShadow: "0 1px 2px rgba(0,0,0,.65)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "Roboto, sans-serif", fontSize: 9.5, lineHeight: "12px", fontWeight: 500 };
+const LOCAL_CARD_RASTER_RX = /^\/place-photos\/[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
+const optimizeCardLocalSrc = (s, compact) => (
+  typeof s === "string" && LOCAL_CARD_RASTER_RX.test(s)
+    ? `/_next/image?url=${encodeURIComponent(s)}&w=${compact ? 384 : 640}&q=75`
+    : s
+);
 const stop = (e) => e.stopPropagation();
 const safe = (href) => typeof href === "string" && /^https:\/\//.test(href) ? href : undefined;
 const activateKey = (fn) => (e) => { e.stopPropagation(); if (e.key === "Enter" || e.key === " ") fn(e); };
@@ -90,7 +96,7 @@ function LinkedPhotoCredit({ anchor, photo, alt, open }) {
 // never a broken glyph): pending = quiet tile, no photo / refused / network / decode
 // error = "Photo not available" tile. `fallbackIcon` / `fallbackCategory` only choose
 // the tile's art; they never reach the <img>.
-export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
+export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onClick, style, compact = false, optimizeLocal = false, fallbackIcon, fallbackCategory, missSrc, inLink = false, placeholder, ...props }) {
   const src = upgradePartnerImageUrl(srcProp);
   // Linked cards remain read-only. Retained Google answers keep their exact
   // credit through a separate control without changing card geometry.
@@ -111,9 +117,12 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
   const [failed, setFailed] = useState(null);
   const [viewer, setViewer] = useState(null);
   const [rawFailed, setRawFailed] = useState(null);
+  const [rawOptFallback, setRawOptFallback] = useState(null);
   const photo = answer?.request === request ? allow(answer.photo) : peeked;
   const visible = !!photo && failed !== request;
   const rawSrc = blocked ? null : (request ? (!visible && failed === request ? missSrc : null) : src);
+  const optRawSrc = rawSrc && optimizeLocal ? optimizeCardLocalSrc(rawSrc, compact) : rawSrc;
+  const activeRawSrc = rawSrc && rawOptFallback !== rawSrc ? optRawSrc : rawSrc;
   const rawImage = useRef(null);
   const handledRawError = useRef(null);
   function handleRawError(event) {
@@ -121,6 +130,10 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
     const url = image.currentSrc || image.src;
     if (handledRawError.current?.image === image && handledRawError.current.url === url) return;
     handledRawError.current = { image, url };
+    if (rawSrc && optRawSrc !== rawSrc && rawOptFallback !== rawSrc) {
+      setRawOptFallback(rawSrc);
+      return;
+    }
     if (onError) onError(event);
     else setRawFailed(rawSrc);
   }
@@ -128,8 +141,8 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
     // A server-rendered image can finish failing before React attaches onError.
     // Replay that one failure through the same caller-owned or default ladder.
     const image = rawImage.current;
-    if (rawSrc && image?.complete && image.naturalWidth === 0) image.dispatchEvent(new Event("error"));
-  }, [rawSrc]);
+    if (activeRawSrc && image?.complete && image.naturalWidth === 0) image.dispatchEvent(new Event("error"));
+  }, [activeRawSrc]);
   const notifyError = () => {
     if (!onErrorRef.current || missSrc) return;
     const fbRaw = fallbackAttrRef.current || "";
@@ -186,7 +199,7 @@ export default function CardPhoto({ src: srcProp, alt = "", onError, onLoad, onC
     // A custom handler owns its fallback. Without one, a failed direct photo
     // or a failed replacement uses the same unavailable tile.
     if (!onError && (!rawSrc || rawFailed === rawSrc)) return placeholder || <PhotoFallbackTile name={alt} icon={fallbackIcon} category={fallbackCategory} compact={compact} style={style} />;
-    return <img {...props} key={rawSrc} ref={rawImage} src={rawSrc} alt={alt} style={style} onError={handleRawError} onLoad={onLoad} onClick={request ? undefined : onClick} />;
+    return <img {...props} key={activeRawSrc} ref={rawImage} src={activeRawSrc} alt={alt} style={style} onError={handleRawError} onLoad={onLoad} onClick={request ? undefined : onClick} />;
   }
   // The viewer holds the exact {photo, credit} object of THIS request; a place
   // change makes viewer.request stale, so an old photo/credit pair can't render.
