@@ -65,7 +65,7 @@ export default function PlaceDealOffer({ deal, showBusiness = false }) {
         style={btn}
         onClick={onClick}
         data-commerce-owner="PlaceDealOffer"
-        rel={deal.commerce ? "sponsored noreferrer" : deal.external ? "noopener noreferrer" : undefined}
+        rel={deal.commerce ? "sponsored nofollow noreferrer" : deal.external ? "noopener noreferrer" : undefined}
         target={!deal.commerce && deal.external ? "_blank" : undefined}
       >
         {deal.cta}{deal.external ? " ↗" : ""}

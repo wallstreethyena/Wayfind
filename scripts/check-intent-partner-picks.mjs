@@ -329,7 +329,7 @@ ok(/aria-label=\{`Partner \$\{partner\.product === \"tour\" \? \"tours\" : partn
   && /\{partner\.product === "tour" \? "Tours" : partner\.product === "transfer" \? "Transfers" : partner\.product === "storage" \? "Storage" : "Tickets"\}/.test(placeClientSrc)
   && /\{partner\.merchant\}/.test(placeClientSrc)
   && /Wayfind may earn a commission; rankings never change\./.test(placeClientSrc)
-  && /rel="sponsored noopener"/.test(placeClientSrc),
+  && /rel="sponsored nofollow noopener"/.test(placeClientSrc),
   "global place cards disclose exact partner ticket links: visible label names the merchant + full aria/title disclosure + sponsored rel");
 // This table is the record of what was CONTENT-verified in wf_experiences, so a
 // code the 2026-09-09 audit proved absent must not still read as "live-verified"

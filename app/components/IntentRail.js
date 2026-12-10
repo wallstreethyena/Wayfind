@@ -550,6 +550,7 @@ export default function IntentRailBody({
                     label: partnerTicketLabel(partner.merchant, { card: true, product: partner.product }),
                     href: commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "intent_rail", contentId: r.id }),
                     external: true,
+                    sponsored: true,
                     onClick: (e) => {
                       const clickId = mintClickId();
                       const live = commerceHref({ provider: partner.provider, offerId: partner.offerId, surface: "intent_rail", contentId: r.id, clickId });

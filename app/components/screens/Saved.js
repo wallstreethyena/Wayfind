@@ -418,7 +418,7 @@ export default function SavedScreen({ ctx }) {
                 <div className="wf-saved-items-grid">
                   {savedItems.map((it) => (
                     <div className="wf-saved-item" key={it.id}>
-                      <a href={it.item_url || "#"} {...(it.item_type === "guide" ? {} : { target: "_blank", rel: "noopener sponsored" })}>
+                      <a href={it.item_url || "#"} {...(it.item_type === "guide" ? {} : { target: "_blank", rel: "noopener sponsored nofollow" })}>
                         <PhotoBackdrop className="wf-saved-item-image" src={it.item_image} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="wf-saved-item-title">{it.item_title}</div>

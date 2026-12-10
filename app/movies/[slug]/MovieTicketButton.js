@@ -18,7 +18,7 @@ export default function MovieTicketButton({ href, label, movieId, provider, offe
     }).catch(() => {});
   };
   return (
-    <a ref={linkRef} href={href} onClick={onClick} rel="noreferrer sponsored" data-s22-autopilot="false" data-commerce-owner="MovieTicketButton"
+    <a ref={linkRef} href={href} onClick={onClick} rel="noreferrer sponsored nofollow" data-s22-autopilot="false" data-commerce-owner="MovieTicketButton"
       style={{ display: "block", textAlign: "center", background: "#F97316", color: "#0D1117", fontWeight: 800, fontSize: 16, borderRadius: 12, padding: "14px 0", textDecoration: "none" }}>
       {label}
     </a>

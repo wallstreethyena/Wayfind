@@ -738,7 +738,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
               <a
                 href={partnerHref}
                 target="_blank"
-                rel="sponsored noopener"
+                rel="sponsored nofollow noopener"
                 data-commerce-owner="IconicPlaceCard"
                 aria-label={`Partner ${partner.product === "tour" ? "tours" : partner.product === "transfer" ? "transfers" : partner.product === "storage" ? "luggage storage" : "tickets"} for ${place.name} via ${partner.merchant}`}
                 title="Partner link. Wayfind may earn a commission; rankings never change."

@@ -3047,3 +3047,5 @@ node scripts/test-parade-ctr-seo.mjs
 node scripts/test-home-mobile-speed-cls.mjs
 # 2026-12-09 Florida backlink & press hub: /press (Press, Media & Local Organizers) and /reports (Florida Data Reports hub) with live verified counts, escaped citation snippets, JSON-LD, brand vault check, sitemap & llms.txt sync.
 node scripts/test-press-reports-hub.mjs
+# 2026-12-10 Press/Reports footer discovery & non-guide affiliate rel hygiene: /press beside /partners in wf-footer-company, /reports in Explore footer, and rel=sponsored + nofollow across every non-guide affiliate anchor (SSR render/CALL + repo sweep).
+node scripts/test-press-footer-and-rel-hygiene.mjs
