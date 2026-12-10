@@ -34,7 +34,7 @@ for (const hub of SEASONAL_SEARCH_HUBS) {
       if (link.sponsored) {
         // 2026-10-21: ticket links only via the tracked redirect, from the registry.
         assert.match(link.href, /^\/api\/commerce\/go\?provider=undercover_tourist&offer=\d+&surface=seasonal_hub&content=[a-z0-9-]+$/, "tracked ticket link: " + link.href);
-        assert.ok(html.includes('href="' + attr + '" rel="sponsored noopener"'), "sponsored rel: " + link.href);
+        assert.ok(html.includes('href="' + attr + '" rel="sponsored nofollow noopener"'), "sponsored rel: " + link.href);
         assert.ok(!collection.mainEntity.itemListElement.some((item) => item.url.includes("/api/commerce/go")), "no redirect in schema");
         assert.ok(html.includes("Some links on this page and in our guides are affiliate links"), hub.slug + " discloses on-page affiliate links");
       }

@@ -121,7 +121,7 @@ const linkHtml = renderToStaticMarkup(createElement(TrackedOfferLink, {
   surface: "culture", slugKey: "culture_slug", slug: "orlando", city: "Orlando",
   category: "tours", provider: "viator", offerId: "product:Foo", variant: "culture_item_v1", position: 2,
 }));
-ok(/rel="noreferrer sponsored"/.test(linkHtml), "TrackedOfferLink must keep rel=noreferrer sponsored — FTC + SEO");
+ok(/rel="noreferrer sponsored nofollow"/.test(linkHtml), "TrackedOfferLink must keep rel=noreferrer sponsored nofollow — FTC + SEO");
 ok(/target="_blank"/.test(linkHtml), "TrackedOfferLink must keep target=_blank so the article is not lost");
 ok(/<a /.test(linkHtml) && !/<button/.test(linkHtml),
   "TrackedOfferLink must stay an anchor — a button breaks cmd-click, middle-click and keyboard activation");

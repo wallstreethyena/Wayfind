@@ -435,6 +435,7 @@ export default function RootLayout({ children }) {
                 <a href="/beaches">Beaches</a>
                 <a href="/nightlife">Nightlife</a>
                 <a href="/places">Florida places directory</a>
+                <a href="/reports">Florida data reports</a>
                 <a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026</a>
                 <a href="/reports/florida-holiday-events-2026">Florida Holiday Events Report 2026</a>
                 <a href="/map">Map view</a>
@@ -448,6 +449,7 @@ export default function RootLayout({ children }) {
               <a href="/how-wayfind-ranks">How we rank</a>
               <a href="/editorial-policy">Editorial policy</a>
               <a href="/partners">Partners</a>
+              <a href="/press">Press</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
               <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>

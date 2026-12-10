@@ -1053,11 +1053,13 @@ export default function MapScreen({ ctx }) {
       {mapMode === "events" && eventPreview && (() => {
         const ev = eventPreview;
         const dl = ev.date ? (() => { try { return new Date(ev.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); } catch { return ev.date; } })() : "";
+        const evHref = ev.dest ? (ev.destKind === "internal" ? ev.dest : ticketUrl(ev.dest)) : null;
+        const evEarning = typeof evHref === "string" && /^\/api\/(?:commerce|viator|hotels|ticketmaster|stubhub)\/go\?/.test(evHref);
         return (
           <div className="wf-map-event-preview" style={{ position: "absolute", left: 12, right: 12, bottom: 76, zIndex: 6 }}>
             <div style={{ position: "relative", background: C.panel, border: `1px solid ${C.border}`, borderRadius: 16, overflow: "hidden", boxShadow: "0 10px 34px rgba(0,0,0,.6)" }}>
               {ev.dest ? (
-                <a href={ev.destKind === "internal" ? ev.dest : ticketUrl(ev.dest)} {...(ev.destKind === "internal" ? {} : { target: "_blank", rel: "noreferrer" })} onClick={() => { try { logEvent("event_open", null, { id: ev.id, kind: ev.destKind, src: "map_preview" }); } catch (e2) {} }} style={{ display: "flex", minWidth: 0, textDecoration: "none" }}>
+                <a href={evHref} {...(ev.destKind === "internal" ? {} : { target: "_blank", rel: evEarning ? "noreferrer sponsored nofollow" : "noreferrer" })} onClick={() => { try { logEvent("event_open", null, { id: ev.id, kind: ev.destKind, src: "map_preview" }); } catch (e2) {} }} style={{ display: "flex", minWidth: 0, textDecoration: "none" }}>
                   <FallbackImg src={ev.image} icon="🎫" style={{ width: 96, height: 96, objectFit: "cover", flexShrink: 0, display: "block" }} />
                   <div style={{ padding: "10px 12px", minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 22 }}>{ev.name}</div>

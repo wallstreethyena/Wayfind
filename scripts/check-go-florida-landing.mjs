@@ -221,10 +221,10 @@ ok(resolveGoSlug("florida").kind === "not-found", 'resolveGoSlug("florida") is s
   ok(!withoutFlorida.includes("florida"), "self-test: the reservation check correctly fails on a fixture list missing \"florida\" (red-prove)");
 })();
 
-// ── 12. rel="sponsored noopener" target="_blank" on every commerce card
+// ── 12. rel="sponsored nofollow noopener" target="_blank" on every commerce card
 // template (OfferCard, SearchIntentCard, EventCard, BoatRentalChoices) — 4 template sites.
-const sponsoredCount = (rawPage.match(/rel="sponsored noopener"\s+target="_blank"/g) || []).length;
-ok(sponsoredCount === 4, `exactly 4 commerce-link templates carry rel="sponsored noopener" target="_blank" (OfferCard, SearchIntentCard, EventCard, BoatRentalChoices) — found ${sponsoredCount}`);
+const sponsoredCount = (rawPage.match(/rel="sponsored nofollow noopener"\s+target="_blank"/g) || []).length;
+ok(sponsoredCount === 4, `exactly 4 commerce-link templates carry rel="sponsored nofollow noopener" target="_blank" (OfferCard, SearchIntentCard, EventCard, BoatRentalChoices) — found ${sponsoredCount}`);
 
 // ── 13. the sitewide experience-CTA copy is used verbatim, and only there
 ok(rawData.includes('AVAILABILITY_CTA_LABEL = "See availability ↗"'), 'AVAILABILITY_CTA_LABEL is exactly "See availability ↗"');
