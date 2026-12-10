@@ -105,3 +105,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
 - Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · Florida Experiences Editorial Index (/why-locals-go)
+- What happened: the owner's editorial index arrived in eight phases with researcher claims that disagreed with venue sites (closures, moved addresses, wrong founding years, a beef roulade that is beet), and a shared client card component first imported the lib that carries the 646 KB venue JSON, which would have shipped it to every phone.
+- Real cause: third party guide text is a claim, not a fact; and a component used by both a server page and a client filter grid is bundled for the browser, so anything it imports goes to the browser too.
+- Rule or check that prevents it: `scripts/test-editorial-index.mjs` locks the publish gates (open status, address and hours confirmed on the venue's own site; photo cards need a credited rights-cleared photo), the MICHELIN badge rule (tier read on the venue's own MICHELIN page), held booking facts, sponsored listings never counting, no dashes in public copy, robots.txt manners of the nightly re-check, and that client components never import `lib/editorialIndex.js`.
+- Status: NEW
