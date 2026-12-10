@@ -271,8 +271,8 @@ const eq = (a, b, msg) => {
   }
   eq(withHours, 424, "424 of 485 Atlas cards carry visitor-clean owned hours (4 internal audit notes rejected; +4 from the 2026-12-10 restaurant batch)");
   ok(withStructuredPeriods >= 280, `at least 280 Atlas cards parse into structured periods (got ${withStructuredPeriods})`);
-  eq(withStructuredPeriods + withProseOnly, 420, "every clean owned hours string produces either structured periods or prose weekdayDescriptions");
-  eq(skeletonSurvived, 420, "100% of clean owned hours (420/420) survive inventoryToSkeleton for /p/[id] pages");
+  eq(withStructuredPeriods + withProseOnly, 424, "every clean owned hours string produces either structured periods or prose weekdayDescriptions");
+  eq(skeletonSurvived, 424, "100% of clean owned hours (424/424) survive inventoryToSkeleton for /p/[id] pages");
   eq(atlasPlaceFor("ChIJrdwEqrURw4gRLAb8rKRkYqQ")?.oh, null, "Skinny's Place internal conflict note is rejected and never leaks to visitors");
 
   // Edge cases in parseOwnedHours & businessStatus:
