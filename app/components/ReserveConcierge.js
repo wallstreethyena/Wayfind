@@ -757,9 +757,10 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
     push({ role: "user", text: r.name });
     runTurn();
   };
-  const pickAlt = (p) => {
+  // keepTime: a cuisine browse ("Italian in Sarasota at 7") keeps the asked time; a "no tables then" list does not.
+  const pickAlt = (p, keepTime = false) => {
     pid.current = p.placeId;
-    srv.current = Object.assign({}, srv.current, { placeId: p.placeId, restaurantName: p.name, lane: undefined, time: null });
+    srv.current = Object.assign({}, srv.current, { placeId: p.placeId, restaurantName: p.name, lane: undefined, time: keepTime ? srv.current.time || null : null });
     place.current = { id: p.placeId, name: p.name };
     push({ role: "user", text: p.name });
     runTurn();
@@ -807,7 +808,7 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
       case "alternatives": return (
         <div data-reserve-card="alternatives">
           {c.contact && c.contact.url ? <a data-reserve-contact="1" href={c.contact.url} style={{ ...linkBtn, margin: "0 0 10px" }}>{c.contact.label}</a> : null}
-          {Array.isArray(c.picks) && c.picks.length ? <ReservePicks picks={c.picks} title="Similar places nearby" exclude={pid.current} onPick={pickAlt} /> : null}
+          {Array.isArray(c.picks) && c.picks.length ? <ReservePicks picks={c.picks} title={typeof c.title === "string" && c.title ? c.title : "Similar places nearby"} exclude={pid.current} onPick={(p) => pickAlt(p, c.keepTime === true)} /> : null}
         </div>
       );
       case "booked": return <BookedCard card={c} place={pl} />;
