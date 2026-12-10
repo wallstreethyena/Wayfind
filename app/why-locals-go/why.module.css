@@ -40,6 +40,9 @@
   color: #9aa6b3;
   font-size: 13.5px;
 }
+.shareRow {
+  margin: -12px 0 24px;
+}
 .hero {
   position: relative;
   margin: 0 0 28px;

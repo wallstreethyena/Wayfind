@@ -5,6 +5,8 @@
 // links to every guide page that has enough of them to publish.
 import Link from "next/link";
 import ReturnToWayfind from "../components/ReturnToWayfind";
+import ShareButton from "../components/ShareButton";
+import { pageShareUrl } from "../../lib/pageShareUrl";
 import EditorialIndexBrowse from "../components/EditorialIndexBrowse";
 import LicensedPhoto from "../components/LicensedPhoto";
 import { PhotoCredit } from "../components/EditorialIndexCard";
@@ -60,6 +62,9 @@ export default function Page() {
         The restaurants, bars and local spots that Florida guides keep recommending, rewritten in plain words with what to order, an insider tip and how to get a table. We only show a place once its own website confirms it is open, where it is and when.
       </p>
       <p className={styles.meta}>Updated {updatedText(EDITORIAL_INDEX_UPDATED)}. {cards.length} places shown so far, with more added as each one is checked.</p>
+      <div className={styles.shareRow}>
+        <ShareButton url={pageShareUrl("/why-locals-go")} title={TITLE} text={DESCRIPTION} tone="dark" event="page_share" meta={{ surface: "editorial_index" }} />
+      </div>
       {hero ? (
         <figure className={styles.hero}>
           <LicensedPhoto src={hero.photo.src} alt={hero.photo.alt} width={hero.photo.width} height={hero.photo.height} sizes="(max-width: 1080px) calc(100vw - 36px), 1044px" className={styles.heroImg} style={{ objectPosition: hero.photo.position }} priority />

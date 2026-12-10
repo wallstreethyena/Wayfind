@@ -25,7 +25,10 @@ export async function GET(req) {
   if (!secret || auth !== "Bearer " + secret) return new Response("unauthorized", { status: 401 });
 
   const s = sbEnv();
-  if (!s) return Response.json({ ok: false, reason: "not_configured" });
+  if (!s) {
+    await recordPulse(JOB, { attempted: 0, succeeded: 0, failed: 1, note: "unavailable: storage not configured" }).catch(() => {});
+    return Response.json({ ok: false, reason: "not_configured" });
+  }
   const h = { apikey: s.key, Authorization: "Bearer " + s.key, "Content-Type": "application/json" };
 
   let prevRows = [];

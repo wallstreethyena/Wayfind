@@ -7,6 +7,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
+import ShareButton from "../../components/ShareButton";
+import { pageShareUrl } from "../../../lib/pageShareUrl";
 import EditorialIndexCard, { Badges, PhotoCredit, SourcesLine, TipCallout } from "../../components/EditorialIndexCard";
 import EditorialBookingGuide from "../../components/EditorialBookingGuide";
 import LicensedPhoto from "../../components/LicensedPhoto";
@@ -137,6 +139,9 @@ export default async function Page({ params }) {
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.lede}>{g.intro}</p>
       <p className={styles.meta}>Updated {updatedText(EDITORIAL_INDEX_UPDATED)}. {cards.length} places, each checked against its own website.</p>
+      <div className={styles.shareRow}>
+        <ShareButton url={pageShareUrl(`/why-locals-go/${g.slug}`)} title={title} text={g.intro} tone="dark" event="page_share" meta={{ surface: "editorial_index_guide", guide: g.slug }} />
+      </div>
       {hero ? (
         <figure className={styles.hero}>
           <LicensedPhoto src={hero.photo.src} alt={hero.photo.alt} width={hero.photo.width} height={hero.photo.height} sizes="(max-width: 1080px) calc(100vw - 36px), 1044px" className={styles.heroImg} style={{ objectPosition: hero.photo.position }} priority />
