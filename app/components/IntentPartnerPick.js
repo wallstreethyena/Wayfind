@@ -58,7 +58,7 @@ const evidenceScore = (pick, hour) => {
   return base + discountDepthBonus(pick?.discount || pick?.badge || pick?.eyebrow || "") + timeOfDayBonus(text, hour);
 };
 
-export default function IntentPartnerPick({ city, intent, inventory, initialInventory, accent = "#F97316", lat, lng, couponIntent, onOpenCoupons, onLog, photoNoSpend, curatedOnly = false, curatedOfferIds }) {
+export default function IntentPartnerPick({ city, intent, inventory, initialInventory, accent = "#F97316", lat, lng, couponIntent, onOpenCoupons, onLog, photoNoSpend, curatedOnly = false, curatedOfferIds, compactStyles = false }) {
   const [networkDeals, setNetworkDeals] = useState([]);
   // HYDRATION-SAFE TIME-OF-DAY (2026-09-29). The order below folds in
   // siteHourFloat() — the hour it is RIGHT NOW. Once this rail is server-rendered
@@ -236,13 +236,13 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
   if (!shown.length) return null;
 
   return (
-    <aside ref={rootRef} data-intent-partner-pick data-intent-partner-rail style={{ margin: "4px 0 14px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
-        <span style={{ color: C.muted, fontSize: 12, fontWeight: 800, letterSpacing: ".4px", textTransform: "uppercase" }}>Bookable highlights near {city}</span>
-        <span style={{ color: C.muted, fontSize: 9.5, whiteSpace: "nowrap" }}>Affiliate links</span>
+    <aside ref={rootRef} data-intent-partner-pick data-intent-partner-rail className={compactStyles ? "wf-ipp-wrap" : undefined} style={compactStyles ? undefined : { margin: "4px 0 14px" }}>
+      <div className={compactStyles ? "wf-ipp-head" : undefined} style={compactStyles ? undefined : { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+        <span className={compactStyles ? "wf-ipp-kicker" : undefined} style={compactStyles ? undefined : { color: C.muted, fontSize: 12, fontWeight: 800, letterSpacing: ".4px", textTransform: "uppercase" }}>Bookable highlights near {city}</span>
+        <span className={compactStyles ? "wf-ipp-aff" : undefined} style={compactStyles ? undefined : { color: C.muted, fontSize: 9.5, whiteSpace: "nowrap" }}>Affiliate links</span>
       </div>
-      <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
-      <div ref={railRef} aria-label={`Bookable highlights near ${city}`} style={{ display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", overscrollBehaviorInline: "contain", scrollSnapType: "x proximity", paddingBottom: 4 }}>
+      <p className={compactStyles ? "wf-ipp-disc" : undefined} style={compactStyles ? undefined : { margin: "0 0 8px", fontSize: 13, lineHeight: 1.45, color: "#E6EDF3" }}>{AFFILIATE_DISCLOSURE_TEXT}</p>
+      <div ref={railRef} aria-label={`Bookable highlights near ${city}`} className={compactStyles ? "wf-ipp-rail" : undefined} style={compactStyles ? { overflowX: "auto" } : { display: "flex", gap: 10, overflowX: "auto", overscrollBehaviorX: "contain", overscrollBehaviorInline: "contain", scrollSnapType: "x proximity", paddingBottom: 4 }}>
         {shown.map((pick, index) => {
           const href = pick.kind === "coupon"
             ? `/coupons?view=clipped&focus=${encodeURIComponent(pick.offerId)}`
@@ -282,17 +282,18 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
                   });
                 } catch {}
               }}
-              style={{ flex: "0 0 200px", scrollSnapAlign: "start", borderRadius: 12, overflow: "hidden", border: `1px solid ${C.border}`, background: C.card, color: "inherit", textDecoration: "none" }}
+              className={compactStyles ? "wf-ipp-card" : undefined}
+              style={compactStyles ? { flex: "0 0 200px" } : { flex: "0 0 200px", scrollSnapAlign: "start", borderRadius: 12, overflow: "hidden", border: `1px solid ${C.border}`, background: C.card, color: "inherit", textDecoration: "none" }}
             >
-              <div data-bookable-card-media aria-hidden="true" style={{ position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
-                <CardPhoto inLink src={pick.image} alt="" loading="lazy" decoding="async" onError={(event) => { const card = event.currentTarget.closest("a"); if (card) card.style.display = "none"; }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
-                <span data-partner-badge style={{ position: "absolute", top: 7, right: 7, zIndex: 1, padding: "3px 6px", borderRadius: 999, border: "1px solid rgba(255,255,255,.24)", background: "rgba(7,12,20,.82)", backdropFilter: "blur(8px)", color: "#fff", fontSize: 8.5, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>via {pick.merchant}</span>
+              <div data-bookable-card-media aria-hidden="true" className={compactStyles ? "wf-ipp-media" : undefined} style={compactStyles ? { height: 86 } : { position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
+                <CardPhoto inLink src={pick.image} alt="" loading="lazy" decoding="async" onError={(event) => { const card = event.currentTarget.closest("a"); if (card) card.style.display = "none"; }} className={compactStyles ? "wf-ipp-img" : undefined} style={compactStyles ? undefined : { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
+                <span data-partner-badge className={compactStyles ? "wf-ipp-badge" : undefined} style={compactStyles ? undefined : { position: "absolute", top: 7, right: 7, zIndex: 1, padding: "3px 6px", borderRadius: 999, border: "1px solid rgba(255,255,255,.24)", background: "rgba(7,12,20,.82)", backdropFilter: "blur(8px)", color: "#fff", fontSize: 8.5, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>via {pick.merchant}</span>
               </div>
-              <div style={{ padding: "8px 10px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
-                  <span style={{ color: accent, fontSize: 8.5, fontWeight: 850, letterSpacing: ".45px", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pick.eyebrow}</span>
+              <div className={compactStyles ? "wf-ipp-body" : undefined} style={compactStyles ? undefined : { padding: "8px 10px" }}>
+                <div className={compactStyles ? "wf-ipp-eyerow" : undefined} style={compactStyles ? undefined : { display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                  <span className={compactStyles ? "wf-ipp-eye" : undefined} style={compactStyles ? (accent !== "#F97316" ? { color: accent } : undefined) : { color: accent, fontSize: 8.5, fontWeight: 850, letterSpacing: ".45px", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pick.eyebrow}</span>
                 </div>
-                <div style={{ color: C.text, fontSize: 12.5, lineHeight: 1.35, fontWeight: 750, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{pick.title}</div>
+                <div className={compactStyles ? "wf-ipp-title" : undefined} style={compactStyles ? undefined : { color: C.text, fontSize: 12.5, lineHeight: 1.35, fontWeight: 750, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{pick.title}</div>
                 {/* v8.29.4 — THE ROW ALWAYS RENDERS. It used to be gated on
                     having a price, a duration or a score, and an Undercover
                     Tourist card has none of the three, so LEGOLAND and Busch
@@ -300,9 +301,9 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
                     this rail now states what is true about it: the Wayfind
                     score when the venue is confirmed in inventory, "Bookable"
                     when it is not, and the discount or price beside it. */}
-                <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 4 }}>
-                    {pick.rating > 0 && pick.reviews > 0 ? <PlaceScoreChip p={{ rating: pick.rating, reviews: pick.reviews }} size={12} /> : <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted }}>Bookable</span>}
-                    {pick.fromPrice || pick.duration || pick.discount ? <span style={{ color: pick.discount ? "#7DD3A8" : C.muted, fontSize: 11, fontWeight: pick.discount ? 800 : 400 }}>{pick.discount || (pick.fromPrice ? `from $${Math.round(pick.fromPrice)}` : "")}{pick.duration ? ` · ${pick.duration}` : ""}</span> : null}
+                <div className={compactStyles ? "wf-ipp-meta" : undefined} style={compactStyles ? undefined : { display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 4 }}>
+                    {pick.rating > 0 && pick.reviews > 0 ? <PlaceScoreChip p={{ rating: pick.rating, reviews: pick.reviews }} size={12} /> : <span className={compactStyles ? "wf-ipp-bookable" : undefined} style={compactStyles ? undefined : { fontSize: 10.5, fontWeight: 700, color: C.muted }}>Bookable</span>}
+                    {pick.fromPrice || pick.duration || pick.discount ? <span className={compactStyles ? (pick.discount ? "wf-ipp-discprice" : "wf-ipp-price") : undefined} style={compactStyles ? undefined : { color: pick.discount ? "#7DD3A8" : C.muted, fontSize: 11, fontWeight: pick.discount ? 800 : 400 }}>{pick.discount || (pick.fromPrice ? `from $${Math.round(pick.fromPrice)}` : "")}{pick.duration ? ` · ${pick.duration}` : ""}</span> : null}
                 </div>
               </div>
             </a>
