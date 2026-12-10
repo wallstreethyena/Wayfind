@@ -142,10 +142,18 @@ ok(inlineRootGeometry.length === 0, `place-card roots may not own inline dimensi
 const wrapperInlineOverrides = inlineCriticalOverrides.filter((item) => !Object.hasOwn(RENDERER_ADAPTERS, item.rel));
 ok(wrapperInlineOverrides.length === 0, `route/wrapper code may not restyle canonical card descendants inline: ${wrapperInlineOverrides.map((item) => `${item.rel}:${item.line} ${item.token}.${item.key}`).join("; ")}`);
 
-// CSS ownership scan. Only the canonical stylesheet may size a card root or
-// the two shared container primitives. Descendant controls are deliberately
+// CSS ownership scan. Only the canonical stylesheet (and its byte-for-byte
+// static CSS mirror used by city landing pages) may size a card root or the
+// two shared container primitives. Descendant controls are deliberately
 // outside this test: their final selector compound is not a card root.
 const CANONICAL_CSS_OWNER = "app/components/css.js";
+const CANONICAL_CSS_MIRROR = "app/components/wfPlaceCard.css";
+const { WF_PLACE_CARD_CSS } = await loadComponent(path.join(ROOT, CANONICAL_CSS_OWNER), ROOT);
+const mirrorPath = path.join(ROOT, CANONICAL_CSS_MIRROR);
+const mirrorMatchesCanonical = existsSync(mirrorPath)
+  && readFileSync(mirrorPath, "utf8").trim() === String(WF_PLACE_CARD_CSS || "").trim();
+ok(mirrorMatchesCanonical,
+  `${CANONICAL_CSS_MIRROR} must stay byte-for-byte identical to WF_PLACE_CARD_CSS in ${CANONICAL_CSS_OWNER}`);
 const ROOT_DECL = /^(?:--wf-card-h|--wf-place-card-width|width|min-width|max-width|height|min-height|max-height|flex|flex-basis|grid-template-columns|grid-auto-columns)$/i;
 const DESCENDANT_DECLS = {
   "wf-place-card-content": /^(?:padding|padding-(?:top|right|bottom|left|inline|block))$/i,
@@ -171,7 +179,7 @@ const finalOwnedToken = (selector) => {
 
 for (const absolute of sourceFiles) {
   const rel = path.relative(ROOT, absolute).replace(/\\/g, "/");
-  if (rel === CANONICAL_CSS_OWNER) continue;
+  if (rel === CANONICAL_CSS_OWNER || (rel === CANONICAL_CSS_MIRROR && mirrorMatchesCanonical)) continue;
   let source = readFileSync(absolute, "utf8");
   if (MUTATION && rel === "app/components/EventPlaceRail.js") {
     const target = ".wf-event-place-rail{min-width:0}";
@@ -200,7 +208,6 @@ if (MUTATION) ok(structuralMutationApplied, "MUTATION SETUP: the 340px EventPlac
 ok(cssOffenders.length === 0,
   `card geometry is owned only by ${CANONICAL_CSS_OWNER}; bespoke overrides found:\n    ${cssOffenders.join("\n    ")}`);
 
-const { WF_PLACE_CARD_CSS } = await loadComponent(path.join(ROOT, "app/components/css.js"), ROOT);
 const compactCss = String(WF_PLACE_CARD_CSS).replace(/\s+/g, "");
 ok(compactCss.includes(`--wf-card-h:${PLACE_CARD_HEIGHT_PX}px`) && compactCss.includes(`height:var(--wf-card-h)`), "canonical CSS consumes the shared 268px height constant");
 ok(compactCss.includes(`max-width:${PLACE_CARD_MAX_WIDTH_PX}px`) || compactCss.includes(`${PLACE_CARD_MAX_WIDTH_PX}px`), "canonical CSS consumes the shared 440px width cap");
