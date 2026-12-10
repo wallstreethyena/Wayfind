@@ -42,7 +42,7 @@ export default function MetaPixel() {
 
   return (
     <>
-      <Script id="meta-pixel-init" strategy="afterInteractive">
+      <Script id="meta-pixel-init" strategy="lazyOnload">
         {`
           try { (function(){
           if (!/(^|\.)gowayfind\.com$/i.test(String(location.hostname || ""))) return;

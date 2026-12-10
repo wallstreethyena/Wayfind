@@ -11,6 +11,7 @@ import { planRowOrganizerClick } from "../../../lib/partnerClick.js";
 import { INSIDER_PREVIEW_TICKET_SURFACE, insiderTicketRow, weekendTrackedHref } from "../../../lib/christmasWeekendTile.js";
 import { TicketCard, XM_CARD_CSS } from "../../components/ChristmasTicketCard.js";
 import { HOME_APP_COOKIE, HOME_APP_COOKIE_MAX_AGE } from "../../../lib/homeRouting.js";
+import { optimizeLocalPhotoSrc } from "../../../lib/startImageUrl.js";
 
 const SAVE_KEY = "wf_preview_insider_saves";
 const NUDGE_KEY = "wf_preview_insider_nudge_dismissed";
@@ -197,6 +198,13 @@ function Heart({ on }) {
 }
 
 function TipCard({ c, saved, onSave, onBroken }) {
+  const optPhoto = optimizeLocalPhotoSrc(c.photo, { width: 640, quality: 75 });
+  const [useRaw, setUseRaw] = useState(false);
+  const photoSrc = useRaw ? c.photo : optPhoto;
+  const onPhotoError = () => {
+    if (!useRaw && optPhoto !== c.photo) { setUseRaw(true); return; }
+    onBroken(c.id);
+  };
   return (
     <article className="it-card" data-insider-card={c.id}>
       <button type="button" className="it-heart" aria-pressed={saved ? "true" : "false"} aria-label={(saved ? "Remove " : "Save ") + c.name} onClick={() => onSave(c.id)}>
@@ -204,7 +212,7 @@ function TipCard({ c, saved, onSave, onBroken }) {
       </button>
       <a href={c.href} aria-label={c.name + ", " + c.town}>
         <div className="it-media">
-          <img className="it-photo" src={c.photo} alt={c.name} loading="lazy" decoding="async" width="640" height="480" onError={() => onBroken(c.id)} />
+          <img className="it-photo" src={photoSrc} alt={c.name} loading="lazy" decoding="async" width="640" height="480" onError={onPhotoError} />
           {c.town ? <span className="it-place">{Icon.place}{c.town}</span> : null}
         </div>
         <div className="it-body">
@@ -240,14 +248,22 @@ function organizerTap(tile, ticketSurface) {
   } catch { /* ignore */ }
 }
 
-function SellTile({ t, saved, onSave, onBroken, ticketSurface }) {
+function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
   const affiliate = t.cta.kind === "affiliate";
   const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
+  const optPhoto = optimizeLocalPhotoSrc(t.photo, { width: 640, quality: 75 });
+  const [useRaw, setUseRaw] = useState(false);
+  const photoSrc = useRaw ? t.photo : optPhoto;
+  const isLcp = index === 0;
+  const onPhotoError = () => {
+    if (!useRaw && optPhoto !== t.photo) { setUseRaw(true); return; }
+    onBroken(t.id);
+  };
   const head = (
     <>
       <div className="it-tmedia">
-        <img className="it-tphoto" src={t.photo} alt={t.title} loading="lazy" decoding="async" width="640" height="400" onError={() => onBroken(t.id)} />
+        <img className="it-tphoto" src={photoSrc} alt={t.title} loading={index < 2 ? "eager" : "lazy"} fetchPriority={isLcp ? "high" : "low"} decoding="async" width="640" height="400" onError={onPhotoError} />
         {t.topRated ? <span className="it-tbadge">{Icon.award}Top rated on Wayfind</span> : null}
         {t.urgency ? <span className="it-turgent">{t.urgency}</span> : null}
       </div>
@@ -326,7 +342,16 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
     setPhase("done");
   }, []);
 
-  useEffect(() => { setSaves(readSaves()); ask(""); }, [ask]);
+  useEffect(() => {
+    setSaves(readSaves());
+    const run = () => { if (seq.current === 0) ask(""); };
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 3500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(run, 1500);
+    return () => clearTimeout(timer);
+  }, [ask]);
 
   const onSave = useCallback((id) => {
     setSaves((prev) => {
@@ -394,7 +419,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               {weekendText(sell && sell.window) ? <p>{weekendText(sell.window)}</p> : null}
             </div>
             <ul className="it-tiles">
-              {weekendTiles.map((t) => <SellTile key={t.id} t={t} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} ticketSurface={ticketSurface} />)}
+              {weekendTiles.map((t, i) => <SellTile key={t.id} t={t} index={i} saved={saves.has(t.id)} onSave={onSave} onBroken={onBroken} ticketSurface={ticketSurface} />)}
             </ul>
           </section>
         ) : null}
@@ -448,7 +473,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
               <a className="it-more" href="/christmas-in-florida">See all Christmas events{Icon.arrow}</a>
             </div>
             <ul className="it-xgrid">
-              {christmasRows.map((row, i) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={i < 2} /></li>)}
+              {christmasRows.map((row) => <li key={row.id}><TicketCard row={insiderTicketRow(row, ticketSurface)} commerceSurface={ticketSurface} chrome={(sell && sell.chrome) || { eventPage: "Full event page" }} idPrefix="it-x-" headingLevel={3} priority={false} /></li>)}
             </ul>
           </section>
         ) : null}

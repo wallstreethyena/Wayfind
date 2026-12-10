@@ -18,6 +18,7 @@ import { FLORIDA_WEEKEND_PATH } from "../../lib/floridaWeekend.js";
 import { WEEKEND_HUB_PATH } from "../../lib/weekendItineraries.js";
 import { CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../../lib/christmasTopicPages.js";
 import { isSeoRedirectedPath } from "../../lib/seoRedirects.js";
+import { PRESS_PATH, REPORTS_PATH } from "../../lib/pressResource.js";
 
 export const revalidate = 3600;
 
@@ -63,6 +64,7 @@ export function GET() {
 - [How Wayfind ranks](${SITE_URL}/how-wayfind-ranks)
 - [Editorial policy](${SITE_URL}/editorial-policy)
 - [About Wayfind](${SITE_URL}/about)
+- [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
 
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
@@ -80,6 +82,9 @@ ${christmasHubs.join("\n")}
 
 ## Data reports
 
+- [Florida Data Reports](${SITE_URL}${REPORTS_PATH}):
+  index of Wayfind's daily computed Florida holiday event and light display
+  datasets, with CSV downloads and citation guidelines.
 - [Florida Holiday Events Report 2026](${SITE_URL}/reports/florida-holiday-events-2026):
   counts of Florida holiday events by region, city, type, price status and
   day, computed daily from Wayfind's own listings, with a CSV download.

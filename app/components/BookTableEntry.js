@@ -3,7 +3,7 @@
 // Renders nothing until booking_visibility_v1 is exactly on, so flag off
 // leaves the nav and the feed unchanged.
 import { useEffect, useState } from "react";
-import { bookingVisibilityOn } from "../../lib/bookingVisibilityFlags.js";
+import { bookingVisibilityOn, readBookingVisibilityEnabled } from "../../lib/bookingVisibilityFlags.js";
 import { C } from "./kit";
 
 const navBtn = { minHeight: 44 };
@@ -25,7 +25,7 @@ const blockBtn = {
 };
 
 export function BookTableNavEntry({ surface = "nav" }) {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(() => readBookingVisibilityEnabled({ env: { NEXT_PUBLIC_BOOKING_VISIBILITY_OFF: process.env.NEXT_PUBLIC_BOOKING_VISIBILITY_OFF } }));
   useEffect(() => {
     let live = false;
     try { live = bookingVisibilityOn(); } catch (e) { live = false; }

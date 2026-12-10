@@ -11177,7 +11177,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 (see below) where any name fits. Locked by check-home-location. */}
 
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flex: 1, minWidth: 0 }}>
             {weather && (weather.feels != null || weather.temp != null) && (
               <button className="wf-weather-button" onClick={() => setWxOpen((v) => !v)} aria-label="Weather forecast" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "none", color: C.text, cursor: "pointer", padding: "2px 4px" }}>
                 <span style={{ fontSize: 18 }}>{wxIconNow(weather)}</span>
