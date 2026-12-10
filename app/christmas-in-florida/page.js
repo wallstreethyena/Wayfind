@@ -46,7 +46,7 @@ const seasonal = seasonalSearchMetadata("christmas-in-florida");
 // No " | Wayfind" suffix here: the searched words need the full width, and
 // Google shows the site name beside the result on its own.
 const title = "Christmas in Florida 2026: Events, Lights & Things to Do";
-const description = "Christmas events in Florida 2026: light shows, parades, Nutcracker ballets, zoo lights, theme park nights and holiday things to do, with dates, times and tickets.";
+const description = "Christmas events in Florida 2026: light shows, parades, boat parades, Nutcracker ballets, zoo lights and holiday nights with verified dates and tickets.";
 const ogTitle = "Christmas in Florida 2026: Events, Lights & Things to Do";
 // Versioned first-party artwork keeps shared links in the page's festive theme.
 const christmasShareImage = {

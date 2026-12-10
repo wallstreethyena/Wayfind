@@ -35,8 +35,8 @@ export const revalidate = 3600;
 // entry was served for good. New key retires that pinned entry.
 const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events-hub-packed-v3-holiday-discovery"]);
 
-const TITLE = "Florida Events 2026: What's Actually Worth Going To";
-const DESC = "Verified Florida festival dates, checked against official sources: Halloween Horror Nights, Fantasy Fest, Hulaween, EDC, Gasparilla.";
+const TITLE = "Florida Events 2026: Verified Dates & Festivals";
+const DESC = "Verified Florida events for 2026 and 2027, checked against official sources: holiday parades, light shows, New Year's Eve, Gasparilla, concerts and fairs.";
 const _og = SITE_URL + "/og/florida-events-2026-worth-leaving-home-v2.jpg";
 
 export const metadata = {
