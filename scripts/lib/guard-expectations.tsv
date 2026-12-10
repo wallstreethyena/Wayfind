@@ -918,6 +918,7 @@ scripts/test-guide-stays.mjs	0	RENDER	blocks-ci-and-deploy	1	-	22	0	0	f38fd627c7
 scripts/test-guide-video-render.mjs	0	RENDER	blocks-ci-and-deploy	1	-	2	0	0	425fc7838838b86e6fbd488073d68191300166a39389ff3c739addf99435759d
 scripts/test-guide-video-timeline.mjs	0	CALL	blocks-ci-and-deploy	1	-	36	0	0	8632050d10967192df6679161ee739a99dc361a383a145df267a0059c58db47c
 scripts/test-guide-visual-monitor.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	b14c99a9feef21f0e324d0c5c977aa044c036a72ca1c61914204ea954f95bead
+scripts/test-guides-speed-cls.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	2bde76ac64f426b4f24e6a7a2fc8649785eb359335ba5c03d105c4edb4b5aa95
 scripts/test-gulf-coast-brunch-date-night.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	e9f66b81ad1c2c33cfe7845b7b0677896a1e4f97032c01c6a288f093607ef963
 scripts/test-halloween-crown.mjs	0	RENDER	blocks-ci-and-deploy	1	-	75	0	0	72dae7d6f783e0b3813f791460b67f95aedb1480bf396af420f57e51d0073fe7
 scripts/test-halloween-haunt.mjs	0	RENDER	blocks-ci-and-deploy	1	-	291	0	0	e63d3a6fcacca01e2ac4a6a508a700cfcbd3921748f5ec0c135dd8a9eb092126
@@ -1109,6 +1110,7 @@ scripts/test-partner-image-url.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	83dce3
 scripts/test-partner-offer-health.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	ef8b6957943abafef9eb5e770ccddf5c806b205a61626f8b61871460754b8549
 scripts/test-partner-rail-render.mjs	0	RENDER	blocks-ci-and-deploy	1	-	52	0	0	5c792a6ff5db031a9b243e2bd923152800b1af229fc053bf4f6e8e8c45263cff
 scripts/test-partner-revenue-engine.mjs	0	RENDER	blocks-ci-and-deploy	1	-	104	0	0	0acbde60f8aed16941f93899bf6059dfba11901e8e29d76304e1a39337b1e040
+scripts/test-perf-sdk-defer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	67	0	0	05df5899b70ace044a39bba571b8e8a6bd017a4b729f9b2ec87d6553c44b9438
 scripts/test-personalization.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	ff9c6fb7d5aa60cd088202df40964d969cdbfd3f4bb63f0a84f45a075be61941
 scripts/test-photo-answers.mjs	0	CALL	blocks-ci-and-deploy	1	-	68	0	0	9449e6688dafcf99a1d7374edb8d77deeafc0cc55f8aa90719da6abf338fce4f
 scripts/test-photo-cache-width-reuse.mjs	0	CALL	blocks-ci-and-deploy	1	-	39	0	0	0dc741b09c2acc6b436b5814b462bdd38e7cb97640874a3bd866213037f5b8df

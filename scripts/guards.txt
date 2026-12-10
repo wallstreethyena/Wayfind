@@ -3057,3 +3057,7 @@ node scripts/test-press-footer-and-rel-hygiene.mjs
 node scripts/test-trust-authority.mjs
 # 2026-12-10: restaurant history and insider tips migration (supabase/migrations/20261210150000_restaurant_history_and_tips.sql): every number and name in the six rows is backed by a sourced fact (verifyAtlasEditorial), no dashes, banned words or prices, and the writes stay safe to re-run.
 node scripts/test-restaurant-editorial-dec10.mjs
+# Guide pages speed & CLS (2026-12-10): responsive /_next/image & Unsplash srcSet with raw onError fallback in GuidePhoto, EditorialHeroMedia preload + default dimensions, ChristmasTickets rank-1 LCP + ChristmasTicketCard lazy multi-slide mounting, deduplicated post-hero WF_PLACE_CARD_CSS, deferred below-fold CreatorAppleMap, and offscreen content-visibility containment.
+node scripts/test-guides-speed-cls.mjs
+# 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
+node scripts/test-perf-sdk-defer.mjs

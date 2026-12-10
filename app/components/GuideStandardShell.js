@@ -119,10 +119,10 @@ export default function GuideStandardShell({
         <GuideVisitPlan plan={visitPlan} />
         {visitPlan && typeof intro !== "string" ? intro : null}
       </>}
-      where={<EventWhere {...guideEditorialWhere(record, slug)} />}
+      where={<><style dangerouslySetInnerHTML={styleHtml(`${WF_PLACE_CARD_CSS}`)} /><EventWhere {...guideEditorialWhere(record, slug)} skipPlaceCardCss /></>}
       afterWhere={<section data-editorial-nearby="" aria-label="Before and after"><h2>Before and after</h2><p>{NEARBY_EMPTY}</p></section>}
       leading={<>
-        <style dangerouslySetInnerHTML={styleHtml(GUIDE_STANDARD_CSS + WF_PLACE_CARD_CSS + GUIDE_EDITORIAL_CSS + css)} />
+        <style dangerouslySetInnerHTML={styleHtml(GUIDE_STANDARD_CSS + GUIDE_EDITORIAL_CSS + css)} />
         {[...guideStandardLd({ slug, title, description, published, updated, image, byline }), ...extraLd].map((ld, i) => (
           <script key={i} type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
         ))}
