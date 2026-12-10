@@ -59,5 +59,49 @@ for (const c of cases) {
   }
 }
 
+// ── Own-origin absolute photos (vault photos arrive as https://www.gowayfind.com/place-photos/...) ──
+// Same file under public/, but the local-path test missed the absolute form, so the hub's top pick and
+// ticket cards shipped it raw (Lighthouse mobile 2026-12-10 on the deploy with the tile fix: the same
+// 276 KB photo still listed). Every surface below must send it through the optimizer.
+{
+  const { sameOriginPhotoPath } = await import(path.join(ROOT, "lib/startImageUrl.js"));
+  const own = "https://www.gowayfind.com" + local;
+  ok(sameOriginPhotoPath(own) === local, "www.gowayfind.com photo becomes its local path");
+  ok(sameOriginPhotoPath("https://gowayfind.com" + local) === local, "gowayfind.com photo becomes its local path");
+  for (const keep of [
+    remote,
+    "https://gowayfind.com.evil.example" + local,
+    "https://evil.example/https://www.gowayfind.com" + local,
+    "http://www.gowayfind.com" + local,
+    "https://www.gowayfind.com//evil.example/x.jpg",
+    "https://www.gowayfind.com/api/photo/stored/abc.jpg",
+    "https://www.gowayfind.com/brand/wayfind/logo.svg",
+    local,
+  ]) ok(sameOriginPhotoPath(keep) === keep, "left unchanged: " + keep);
+  ok(sameOriginPhotoPath("") === "" && sameOriginPhotoPath(undefined) === "", "empty stays empty");
+
+  for (const c of cases) {
+    const mod = await loadComponent(path.join(ROOT, c.file), ROOT);
+    const s = srcOf(renderToStaticMarkup(React.createElement(mod[c.name], { src: own })));
+    ok(s === `/_next/image?url=${encodeURIComponent(local)}&w=${c.width}&q=72`, `${c.name} optimizes an own-origin photo: ${s}`);
+  }
+
+  const imgs = (html) => [...new JSDOM(html).window.document.querySelectorAll("img")];
+  const optimized = (img) => !!img && img.getAttribute("src") === local && (img.getAttribute("srcset") || "").includes("/_next/image?url=" + encodeURIComponent(local));
+  const { TopPicks } = await loadComponent(path.join(ROOT, "app/components/ChristmasTickets.js"), ROOT);
+  const pick = (src) => ({ id: "p1", name: "Pick", city: "Tampa", when: "Dec 12", photos: [{ src, alt: "Pick" }],
+    cta: { kind: "organizer", label: "Get tickets", href: "https://example.com/p1", via: "Official" } });
+  const [pickImg] = imgs(renderToStaticMarkup(React.createElement(TopPicks, { picks: [pick(own)] })));
+  ok(optimized(pickImg), "top pick card sends an own-origin photo through the optimizer: " + (pickImg && pickImg.outerHTML.slice(0, 220)));
+  const [remotePick] = imgs(renderToStaticMarkup(React.createElement(TopPicks, { picks: [pick(remote)] })));
+  ok(!!remotePick && remotePick.getAttribute("src") === remote, "top pick card leaves a remote photo as it is");
+
+  const { TicketCard } = await loadComponent(path.join(ROOT, "app/components/ChristmasTicketCard.js"), ROOT);
+  const row = { id: "c1", name: "Card", chip: "Lights", city: "Tampa", when: "Dec 12", photos: [{ src: own, alt: "Card" }],
+    price: { kind: "free", text: "Free" }, eventHref: "/florida-events/x" };
+  const [cardImg] = imgs(renderToStaticMarkup(React.createElement(TicketCard, { row, chrome: { eventPage: "Full event page" } })));
+  ok(optimized(cardImg), "ticket card sends an own-origin photo through the optimizer: " + (cardImg && cardImg.outerHTML.slice(0, 220)));
+}
+
 if (failed) { console.error(`test-christmas-small-photos: ${failed} of ${count} FAILED`); process.exit(1); }
-console.log(`test-christmas-small-photos: OK (${count} assertions: weekend tiles at 640, plan thumbnails at 256, remote untouched, original as fallback)`);
+console.log(`test-christmas-small-photos: OK (${count} assertions: weekend tiles at 640, plan thumbnails at 256, remote untouched, original as fallback, own-origin photos optimized on tiles, thumbnails, top picks and ticket cards)`);
