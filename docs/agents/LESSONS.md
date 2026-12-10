@@ -134,3 +134,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `findTables` only kept bookable places first in recommendation mode; every other caller ("similar places" under an unbookable restaurant, the table list in chat) was filled up with path "none" rows. And a new entry point shipped on "turn it on for visitors" without the owner seeing where it would sit.
 - Rule or check that prevents it: outside recommendation mode `findTables` returns bookable paths only (`scripts/test-reserve-v2.mjs`, red-proved); `scripts/test-booking-visibility.mjs` fails if a standalone Book a table entry returns to the home page or menu. Booking is reached from Santa's chat and from the Reserve button on a place with a real route. A new button on the home page needs the owner to see its placement first.
 - Status: NEW
+
+### 2026-12-10 · claude.exe · Christmas hub photos: our own photos given as full addresses skipped the resizer
+- What happened: after #3442 shipped (weekend tiles and plan thumbnails through `/_next/image`), Lighthouse mobile on the live deploy still listed the same 276 KB, 1280px place photo on `/christmas-in-florida`.
+- Real cause: vault photos reach the hub as absolute `https://www.gowayfind.com/place-photos/...` URLs (`christmasVaultPhoto` in `lib/christmasTickets.js`). Every local-photo optimizer (`lib/startImageUrl.js`, `lib/guideImageUrl.js`, `GuidePhoto`) only matches paths that start with `/`, so our own files went out raw. A unit test fed a relative path and passed.
+- Rule or check that prevents it: `sameOriginPhotoPath` in `lib/startImageUrl.js` turns our own https origin back into the local path (raster only, look-alike hosts and `//` refused); `optimizeLocalPhotoSrc`, the hub's top picks and the ticket cards use it; `scripts/test-christmas-small-photos.mjs` feeds the absolute form to all four surfaces (red-proved on each). Measure the live page again after an image fix: a test with the wrong input shape proves nothing.
+- Still open: `GuidePhoto` and `lib/guideImageUrl.js` (guides agent's area) have the same gap for any other caller that passes an absolute own-origin URL.
+- Status: NEW
