@@ -4,7 +4,8 @@ import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js"
 import { randomUUID } from "node:crypto";
 import { commercePayload, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
+import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 import { isHotelBookingVerified } from "../../../../lib/hotelBookingVerification.js";
 import {
   HOTEL_REDIRECT_FALLBACK,
@@ -45,8 +46,11 @@ export async function GET(req) {
     click_id: clickId,
   };
 
-  // Our own verifier scripts (WayfindVerify UA, bare node fetch) still get the real redirect; only the class changes.
+  // Our own verifier scripts (WayfindVerify UA, bare node fetch) and synthetic
+  // monitors still get the real redirect; only the class changes.
+  const synthTraffic = classifySyntheticTraffic(req);
   let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
+  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const emit = (event, extra) => {
     try {
       const properties = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
@@ -70,7 +74,7 @@ export async function GET(req) {
 
   if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "stay22:" + (params.get("mode") === "area" ? "area:" : "") + (contentId || params.get("name") || "hotel-search"),
+    offerKey: canonicalRedirectOfferKey("stay22", (params.get("mode") === "area" ? "area:" : "") + (contentId || params.get("name") || "hotel-search")),
     siteLocation: new URL(HOTEL_REDIRECT_FALLBACK, req.url).toString(),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });

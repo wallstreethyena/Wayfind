@@ -32,7 +32,7 @@ export default function robots() {
     rules: {
       userAgent: "*",
       allow: ["/", "/api/photo/stored/"],
-      disallow: ["/command-center", "/api/command-center", "/api/photo", "/api/commerce/go", "/api/hotels/go", "/api/reserve/go", "/api/stubhub/go", "/api/ticketmaster/go", "/api/viator/go"],
+      disallow: ["/command-center", "/api/command-center", "/api/photo", "/api/commerce/go", "/api/hotels/go", "/api/reserve/go", "/api/stubhub/go", "/api/ticketmaster/go", "/api/viator/go", "/api/partner/outbound"],
     },
     sitemap: SITE_URL + "/sitemap.xml",
   };

@@ -186,7 +186,7 @@ async function journey(range) {
 }
 
 async function places(range) {
-  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp, s22] = await Promise.all([
+  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp, s22, clickQuality] = await Promise.all([
     fp.topPlaces(range.from, range.to, "view", 5),
     fp.topPlaces(range.from, range.to, "save", 5),
     fp.topPlaces(range.from, range.to, "share", 5),
@@ -198,6 +198,7 @@ async function places(range) {
     fp.kpis(range.from, range.to),
     tpStats(range.from, range.to),
     stay22Stats(range.from, range.to),
+    fp.partnerClickQuality(range.from, range.to),
   ]);
   const k = kpis.data || {};
   return {
@@ -207,6 +208,7 @@ async function places(range) {
       placements: outSrc,
       travelpayouts: tp,
       stay22: s22,
+      clickQuality,
       integrityNote: "Affiliate availability and payout NEVER feed Wayfind Scores or editorial ranking — reporting here is read-only and fully separate from lib/score.js / lib/ranking.js.",
     },
     conversion: {

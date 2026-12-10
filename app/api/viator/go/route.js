@@ -24,7 +24,7 @@ import { withViatorTracking, viatorCampaign, viatorPageHint } from "../../../../
 import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
 import { FALLBACK } from "../../../../lib/commerceProviders.js";
 import { isCrawler, isInternalVerifier, isSyntheticMonitor } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, noStoreRedirect, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, noStoreRedirect, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
 import {
   chooseViatorGoLocation,
   isDeniedViatorSku,
@@ -326,9 +326,9 @@ export async function GET(req) {
     return noStoreRedirect(siteLocation(req, chosen.location), 302);
   }
 
-  // Prefetch / QA opt-in / burst: refused before any search or product handoff.
+  // Prefetch / QA opt-in / single-offer hammer / burst: refused before any search or product handoff.
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "viator:" + (rawProduct || placeId || q || "unknown"),
+    offerKey: canonicalRedirectOfferKey("viator", rawProduct ? (viatorProductCode(rawProduct) || rawProduct) : (placeId || q || "unknown")),
     siteLocation: siteLocation(req, FALLBACK),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });
@@ -482,7 +482,7 @@ export async function GET(req) {
         gpc: gpcFromHeaders(req.headers),
         distinctId: cookieDistinctId || null,
         trafficClass,
-      });
+      }, { headers: req.headers });
       if (attributed && attributed.url) finalResolvedLocation = attributed.url;
     } catch {}
   }

@@ -1415,5 +1415,13 @@
    "detail": "A token outside the allowed click window can fabricate credit, or a correction can make a refunded order look earned. The private outcome view never asserts a booking."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-bot-affiliate-tap-filter.mjs": {
+  "protects": "Single-offer repeat hammers and distributed unattached-visitor floods on every /api/*/go route are held at the one-tap Continue interstitial without blocking real human or in-app browser taps; Viator and Travelpayouts click writers deduplicate rapid repeats without collapsing distinct visitors; additive Postgres click-quality views and JS hygiene match 100% while preserving every raw row.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Unfiltered single-offer bot hammers inflate partner tap counts, distort conversion baselines, and risk affiliate network click-fraud flags without producing sales."
+  },
+  "owner": "Revenue QA"
  }
 }
