@@ -50,6 +50,8 @@ const { placeCity } = await import("../lib/placeCity.js");
 const {
   LOCAL_USEFULNESS_CRITERIA,
   assessPlaceUsefulness,
+  evaluatePlaceUsefulness,
+  placeUsefulnessSummary,
   placeSourcingProvenance,
   hasUnverifiedFirstPersonClaim,
 } = await import("../lib/placeUsefulness.js");
@@ -511,6 +513,103 @@ const indexedIds = await listIndexedIds();
   });
   ok(mergedWithFacts.admission === "$27.99 adults" && mergedWithFacts.duration === "2 to 3 hours", "mergePlacePage threads verified admission and duration");
   ok(mergedWithFacts.sourcingKind === "editorial_sourced" && typeof mergedWithFacts.sourcingLabel === "string", "mergePlacePage attaches honest sourcing provenance");
+  ok(evaluatePlaceUsefulness === assessPlaceUsefulness, "evaluatePlaceUsefulness exports the same evaluator as assessPlaceUsefulness");
+
+  // Visible "Know before you go" usefulness summary + honest provenance rendering on /places/[id]
+  const richSummary = placeUsefulnessSummary(
+    {
+      id: "ChIJrichUsefulness1",
+      name: "Sarasota Bay Aquarium",
+      description: "Waterfront marine museum with shaded indoor aquarium galleries and outdoor bay views.",
+      priceSummary: "$$ · Moderate",
+      bestTime: "Weekday mornings right after opening.",
+      lat: 27.333,
+      lng: -82.577,
+      rating: 4.7,
+      reviews: 1850,
+    },
+    { featured: { nearby: [{ id: "ChIJaW-sUB9rw4gRrQvxVM94nOY", name: "Lido Beach", category: "beaches" }] } }
+  );
+  ok(richSummary.items.length === 6, `rich place usefulness summary builds all 6 backed items (got ${richSummary.items.length})`);
+  ok(richSummary.items.map((i) => i.key).join(",") === LOCAL_USEFULNESS_CRITERIA.join(","), "rich summary items cover all 6 canonical criteria in order");
+  ok(richSummary.provenance.kind === "editorial_sourced" && richSummary.provenance.shortLabel.includes("Google ratings"), "rich rated non-visited place provenance cites public details + Google ratings");
+  const nearbyItem = richSummary.items.find((i) => i.key === "nearbyPairing");
+  ok(Boolean(nearbyItem && nearbyItem.links && nearbyItem.links[0] && nearbyItem.links[0].href === placePath("ChIJaW-sUB9rw4gRrQvxVM94nOY")), "nearbyPairing builds a real clean /places/ link from featured.nearby");
+
+  const bareSummary = placeUsefulnessSummary({ id: "ChIJbareUsefulness1", name: "Quiet Corner Shop" });
+  ok(bareSummary.items.length === 0, `bare place with no backed fields produces 0 usefulness items (got ${bareSummary.items.length})`);
+  ok(bareSummary.provenance.kind === "editorial_sourced" && !bareSummary.provenance.shortLabel.includes("Google ratings"), "unrated bare place provenance does NOT falsely claim Google ratings");
+
+  const partialSummary = placeUsefulnessSummary({ id: "ChIJpartialUsefulness1", name: "Downtown Art Gallery", description: "Small art gallery downtown." });
+  ok(partialSummary.items.length === 1 && partialSummary.items[0].key === "whyAndWho", `partial sparse place emits ONLY whyAndWho with zero fabricated budget/when/parking/weather/pairing (got ${partialSummary.items.map((i) => i.key).join(",")})`);
+
+  // Real server render of PlacePage for rich, team-visited, and sparse places
+  const placePageAbsRender = path.join(ROOT, "lib/placePage.js");
+  const placePageSrcRender = readFileSync(placePageAbsRender, "utf8");
+  const renderFixtures = {
+    ChIJrichRender1: {
+      id: "ChIJrichRender1",
+      name: "Sarasota Bay Aquarium",
+      category: "Attractions",
+      address: "1600 Ken Thompson Pkwy, Sarasota, FL 34236",
+      description: "Waterfront marine museum with shaded indoor aquarium galleries and outdoor bay views.",
+      priceSummary: "$$ · Moderate",
+      bestTime: "Weekday mornings right after opening.",
+      lat: 27.333,
+      lng: -82.577,
+      rating: 4.7,
+      reviews: 1850,
+      hours: ["Monday: 9:30 AM – 5:00 PM"],
+    },
+    ChIJsparseRender1: {
+      id: "ChIJsparseRender1",
+      name: "Minimal Local Spot",
+      hours: [],
+    },
+    [sampleCindyId]: {
+      id: sampleCindyId,
+      name: "Cindy Covered Cafe",
+      category: "Food",
+      description: "Neighborhood coffee bar with covered patio tables and seasonal cold brew.",
+      price: "$",
+      hours: ["Monday: 7:00 AM – 3:00 PM"],
+      rating: 4.8,
+      reviews: 420,
+    },
+  };
+  globalThis.__WF_USEFULNESS_TEST_FIXTURES = renderFixtures;
+  const placeRenderMod = await loadComponent(placePageAbsRender, ROOT, {
+    sourceOverrides: new Map([[
+      placePageAbsRender,
+      placePageSrcRender
+        .replace(/import\s*\{\s*notFound\s*\}\s*from\s*["']next\/navigation["'];?/, 'const notFound = () => { throw new Error("NOT_FOUND"); };')
+        .replace(
+          /import\s*\{\s*loadPlace,\s*placePagePartner,\s*placeCity,\s*isIndexable\s*\}\s*from\s*["']\.\/placeData["'];?/,
+          'import { placePagePartner, placeCity, isIndexable } from "./placeData";\nconst loadPlace = async (id) => (globalThis.__WF_USEFULNESS_TEST_FIXTURES && globalThis.__WF_USEFULNESS_TEST_FIXTURES[id]) || null;'
+        ),
+    ]]),
+  });
+  try {
+    const richHtml = renderToStaticMarkup(await placeRenderMod.PlacePage({ id: "ChIJrichRender1" }));
+    ok(richHtml.includes('data-place-usefulness=""') && richHtml.includes(">Know before you go<"), "PlacePage renders visible 'Know before you go' section on rich place");
+    for (const key of LOCAL_USEFULNESS_CRITERIA) {
+      ok(richHtml.includes(`data-usefulness-item="${key}"`), `PlacePage renders backed usefulness item "${key}" on rich place`);
+    }
+    ok(richHtml.includes('data-place-provenance="editorial_sourced"') && richHtml.includes("not a personal team visit"), "PlacePage renders honest editorial_sourced provenance visibly on non-visited place");
+    ok(!/\b(?:we visited|when we went|on our visit)\b/i.test(richHtml), "PlacePage never fabricates first-person visit claims on non-visited place");
+
+    const sparseHtml = renderToStaticMarkup(await placeRenderMod.PlacePage({ id: "ChIJsparseRender1" }));
+    ok(!sparseHtml.includes('data-place-usefulness=""') && !sparseHtml.includes(">Know before you go<"), "PlacePage omits empty 'Know before you go' section on bare sparse place");
+    ok(!sparseHtml.includes("data-usefulness-item="), "PlacePage renders zero fabricated usefulness items on bare sparse place");
+    ok(sparseHtml.includes('data-place-provenance="editorial_sourced"') && !sparseHtml.includes("+ Google ratings"), "PlacePage renders honest provenance without claiming Google ratings on unrated sparse place");
+
+    if (hasRealCindy) {
+      const cindyHtml = renderToStaticMarkup(await placeRenderMod.PlacePage({ id: sampleCindyId }));
+      ok(cindyHtml.includes('data-place-provenance="team_visit"') && cindyHtml.includes("@cindy.selects"), "PlacePage renders visible team_visit provenance with @cindy.selects on verified first-hand place");
+    }
+  } finally {
+    delete globalThis.__WF_USEFULNESS_TEST_FIXTURES;
+  }
 }
 
 // ── 7. Req 5: Outdated Event Freshness Rules & schema parity ────────────────
@@ -645,10 +744,14 @@ const indexedIds = await listIndexedIds();
     "docs/seo/url-change-ledger-places-2026-12-07.md",
     "docs/seo/local-place-usefulness-standard.md",
     "docs/seo/recurring-holiday-update-plan.md",
+    "docs/seo/seo-results-report-2026-12-07.md",
   ];
   for (const rel of requiredDocs) {
     ok(existsSync(path.join(ROOT, rel)), `required SEO documentation exists: ${rel}`);
   }
+  const resultsReport = readFileSync(path.join(ROOT, "docs/seo/seo-results-report-2026-12-07.md"), "utf8");
+  ok(resultsReport.includes("Pre-Release Baseline (28d)") && resultsReport.includes("TOTAL SITEMAP URLs"), "SEO results baseline report preserves baseline windows and sitemap diff tables");
+  ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(resultsReport) && !/\/Users\//.test(resultsReport), "SEO results baseline report contains zero personal emails or local filesystem paths");
   const ledger = readFileSync(path.join(ROOT, "docs/seo/url-change-ledger-places-2026-12-07.md"), "utf8");
   ok(ledger.includes("[BASELINE CAPTURE REQUIRED BEFORE DEPLOY]"), "URL change ledger explicitly marks pending GSC/PostHog baseline capture instead of fabricating numbers");
 
