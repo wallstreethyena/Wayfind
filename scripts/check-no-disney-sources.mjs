@@ -148,6 +148,20 @@ const EXPLICIT_CROSS_CARD_SOURCES = new Map([
   ["ChIJOeE5xFR-54gR0waxD2npG4M", new Set(["timeout.com"])],
   // Outta Control Magic Dinner Show: the I-Drive district guide (address).
   ["ChIJRdxzRk1-54gRvzuwSgYoDV0", new Set(["internationaldriveorlando.com"])],
+  // Gulf Coast restaurant history batch (2026-12-10), reviewed per card,
+  // each claim read on the cited page:
+  // Salt Rock Grill: Urban Dining Guide's listing carries the restaurant's own
+  // aging-room and oak and citrus wood fire wording; Florida Trend credits
+  // Frank Chivas with building it.
+  ["ChIJm_sXnTj5wogRdsFOovTLNSs", new Set(["urbandiningguide.com", "floridatrend.com"])],
+  // Doc Ford's Fort Myers Beach: Santiva Chronicle (2009 opening, Ian surge,
+  // July 2023 reopening, 2021 Tripadvisor Everyday Eats No. 1), Fort Myers
+  // Beach Talk (Sanibel 2003 origin), Best Beach Bars (Caribbean Rim menu,
+  // shrimp fleet, Randy Wayne White's character).
+  ["ChIJXcmR7Qk824gRBAZE-WEmS3o", new Set(["santivachronicle.com", "fortmyersbeachtalk.com", "bestbeachbars.com"])],
+  // Dixie Fish Co.: its owner's own history page (HM Restaurant Group, 1997)
+  // and MustDo's listing (Matanzas Pass and shrimp fleet view, hours).
+  ["ChIJtRAj3gk824gRS2InArHtwMM", new Set(["hmrestaurantgroup.com", "mustdo.com"])],
 ]);
 
 // ── hostname handling ─────────────────────────────────────────────────────
