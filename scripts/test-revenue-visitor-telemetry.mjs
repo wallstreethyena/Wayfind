@@ -278,11 +278,26 @@ function mkVisitReq(body, { ua = UA.mobileSafari, extra = {} } = {}) {
   ok(routeRes.status === 204 && written.length === routeBefore + 1, "app/api/metrics/visit POST handler writes via handleFirstPartyVisit");
   globalThis.fetch = realFetch;
 
-  // 1i. PostHogProvider deferred beacon contract (zero-LCP-impact, private/opt-out skip, dedupe)
+  // 1i. PostHogProvider lazy dynamic import + firstPartyVisitClient deferred beacon contract
   const phSrc = readFileSync(path.join(REPO, "app/components/PostHogProvider.js"), "utf8");
-  ok(/\/api\/metrics\/visit/.test(phSrc) && /sendBeacon/.test(phSrc) && /requestIdleCallback/.test(phSrc), "PostHogProvider emits deferred post-idle sendBeacon to /api/metrics/visit");
-  ok(/bell-estates/.test(phSrc) && /command-center/.test(phSrc) && /isGroupPlanPath/.test(phSrc), "PostHogProvider skips /group-plans, /bell-estates, /command-center, /api before beaconing");
-  ok(/fpSentPaths/.test(phSrc) && /wfOptedOut\(\)/.test(phSrc) && /INTERNAL_BROWSER_KEY/.test(phSrc), "PostHogProvider dedupes per pathname and honors opt-out + internal browser exclusion");
+  const fpClientSrc = readFileSync(path.join(REPO, "lib/firstPartyVisitClient.js"), "utf8");
+  ok(
+    /import\(["']\.\.\/\.\.\/lib\/firstPartyVisitClient\.js["']\)/.test(phSrc) &&
+      !/^\s*import\s+.*firstPartyVisitClient/m.test(phSrc),
+    "PostHogProvider dynamically lazy-loads lib/firstPartyVisitClient.js off first paint (zero root-layout first-load JS bloat)"
+  );
+  ok(
+    /\/api\/metrics\/visit/.test(fpClientSrc) && /sendBeacon/.test(fpClientSrc) && /requestIdleCallback/.test(fpClientSrc),
+    "firstPartyVisitClient emits deferred post-idle sendBeacon to /api/metrics/visit"
+  );
+  ok(
+    /bell-estates/.test(fpClientSrc) && /command-center/.test(fpClientSrc) && /isGroupPlanPath/.test(fpClientSrc),
+    "firstPartyVisitClient skips /group-plans, /bell-estates, /command-center, /api before beaconing"
+  );
+  ok(
+    /fpSentPaths/.test(fpClientSrc) && /wfOptedOut\(\)/.test(fpClientSrc) && /INTERNAL_BROWSER_KEY/.test(fpClientSrc),
+    "firstPartyVisitClient dedupes per pathname and honors opt-out + internal browser exclusion"
+  );
 }
 
 /* ── 2. Command Center `taps_per_100_visitors` Math, Provenance & Panels ─── */
