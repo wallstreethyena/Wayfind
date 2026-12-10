@@ -99,3 +99,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `app/badge/[id]/page.js` bypassed `placeIdForSegment()` and no lookup route existed to bridge venue owners from `/press` to their badge without manual hunting; E-E-A-T Organization policy properties (`publishingPrinciples`, `correctionsPolicy`, `ethicsPolicy`, `contactPoint`, `knowsAbout`) and report `data.json` endpoints had not been wired alongside `data.csv`.
 - Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · home speed wave 2 (/start HTML/images/a11y + /?app=1 rail images)
+- What happened: `/` (`/start` rewrite) shipped 247 KB HTML (20 multi-slide raw 1280px photos in `sell.christmas`, 16 KB inline CSS, 87 duplicated SVGs) and 3 mobile accessibility failures (`FooterVeil` `aria-hidden="true"` without `inert`, `.it-turgent` 4.20:1 contrast, `TipCard` conflicting `aria-label`), while `/?app=1` downloaded ~3.9 MB of raw unoptimized 150–371 KB `.jpg` photos via `ChristmasIntentRails` and eager below-fold `SeasonalMoviesRail` cards.
+- Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
+- Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
+- Status: NEW
