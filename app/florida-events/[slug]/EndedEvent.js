@@ -65,7 +65,8 @@ export function calledOffEventJsonLd(e, url) {
     startDate: e.start_date,
     ...(e.end_date ? { endDate: e.end_date } : {}),
     eventStatus: schemaStatus,
-    ...(where ? { location: { "@type": "Place", name: where, address: { "@type": "PostalAddress", ...(e.address ? { streetAddress: e.address } : {}), ...(e.city ? { addressLocality: e.city } : {}), addressRegion: "FL", addressCountry: "US" } } } : {}),
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    ...(where ? { location: { "@type": "Place", name: where, address: { "@type": "PostalAddress", ...(e.address ? { streetAddress: e.address } : {}), ...(e.city ? { addressLocality: e.city } : {}), addressRegion: e.state || "FL", addressCountry: "US" } } } : {}),
     ...(url ? { url } : {}),
   };
 }

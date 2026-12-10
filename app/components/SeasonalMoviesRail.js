@@ -86,7 +86,8 @@ const MovieRailCard = memo(function MovieRailCard({ movie, index, collection, ey
   return <RailCard key={movie.id} className="wf-exploding-primary wf-movie-card"
     photo={art ? art.src : null}
     placeholder={art ? null : placeholderFor(collection, movie.status)}
-    eagerMedia={index < 3}
+    eagerMedia={false}
+    mediaPriority="low"
     place={null}
     href={"/movies/" + movie.id}
     actionItem={{ id: "movie:" + movie.id, type: "event", title: movie.title, image: art ? art.src : null, url: SITE_URL + "/movies/" + movie.id }}
