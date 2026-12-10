@@ -99,3 +99,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `app/badge/[id]/page.js` bypassed `placeIdForSegment()` and no lookup route existed to bridge venue owners from `/press` to their badge without manual hunting; E-E-A-T Organization policy properties (`publishingPrinciples`, `correctionsPolicy`, `ethicsPolicy`, `contactPoint`, `knowsAbout`) and report `data.json` endpoints had not been wired alongside `data.csv`.
 - Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · seo/bench-ctr-rank-lift (NYE & city/category/place SEO rank lift)
+- What happened: cloning `wayfind-akey/node_modules` into a fresh worktree lacked `devDependencies` (`typescript`, `jsdom`), causing `jsxLoad.mjs` guards to fail until `npm ci`; and importing `lib/evergreenCities.js` from new code or guards violates the hardcoded zero-spend importer allowlist (`check-evergreen-landing-zero-spend.mjs`).
+- Real cause: `wayfind-akey/node_modules` only caches production installs, and `lib/evergreenCities.js` enforces an explicit static importer list across `app/`, `lib/`, and `scripts/` while `test-jsonld-check.mjs` enforces an exact 2-script JSON-LD block count on NYE region pages.
+- Rule or check that prevents it: run `npm ci --prefer-offline --no-audit --no-fund` in fresh worktrees when `jsxLoad` devDependencies are missing, route published city checks through `lib/landing.js` (`landingPair`) instead of importing `lib/evergreenCities.js`, and lock all NYE/landing/category/culture/compare/place/sitemap SEO invariants with `scripts/test-seo-rank-lift.mjs` (red-proved, verified under `NODE_ENV=production`).
+- Status: NEW

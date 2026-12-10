@@ -3051,3 +3051,5 @@ node scripts/test-press-reports-hub.mjs
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
+# SEO rank & CTR lift (2026-12-10): NYE 2026 peak-season titles/descriptions/cross-links, 69 FL city/category landing budgets & 3-level breadcrumbs/ItemList, culture & compare SERP copy, place schema/hub links, and NYE sitemap lastModified.
+node scripts/test-seo-rank-lift.mjs
