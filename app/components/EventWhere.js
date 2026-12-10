@@ -100,7 +100,7 @@ export { eventNearbyPlaces };
  *   },
  * }} props
  */
-export default function EventWhere({ venue, address, drivingDestination, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "", stay = null }) {
+export default function EventWhere({ venue, address, drivingDestination, directionsHref, website, lat, lng, picks = [], sponsoredWebsite = false, approximate = false, ticketLink = false, location = { trust: "verified" }, nearbyQuery = {}, placeId = "", stay = null, skipPlaceCardCss = false }) {
   const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   if (!venue && !address) return null;
   const host = website ? websiteHost(website) : "";
@@ -112,7 +112,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
   const stayLink = stay ? stayNearbyLink({ ...stay, lat: hasPoint ? lat : null, lng: hasPoint ? lng : null, address: [venue, address].filter(Boolean).join(", "), approximate }) : null;
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
-      <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS + CSS)} />
+      <style dangerouslySetInnerHTML={styleHtml(CSS + (skipPlaceCardCss ? "" : `${WF_PLACE_CARD_CSS}`))} />
       <EventMapPlaces key={`${lat}:${lng}`}><div className="wfw-card">
         <div className="wfw-head">
           <div style={{ minWidth: 0, flex: "1 1 260px" }}>

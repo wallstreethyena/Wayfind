@@ -12,6 +12,11 @@ import {
 } from "../lib/comparePages.js";
 import { PROVIDERS } from "../lib/commerceProviders.js";
 import { partnerOfferById } from "../lib/partnerOfferRegistry.js";
+import { isDeniedViatorSku } from "../lib/viatorDenylist.js";
+import { isBlockedPartnerOffer } from "../lib/partnerOfferHolds.js";
+import { RETIRED_VIATOR_PINS } from "../lib/placePartnerPicks.js";
+import { isSeoRedirectedPath } from "../lib/seoRedirects.js";
+import { PRESS_PATH, REPORTS_PATH } from "../lib/pressResource.js";
 import { GUIDES } from "../lib/guides.js";
 
 let pass = 0; const fail = [];
@@ -25,8 +30,10 @@ const YEAR = /\b20\d\d\b/;
 ok(PRICE.test("from $109") && HOURS.test("opens 9am") && HOURS.test("7:30 PM") && YEAR.test("vs-2026"), "probes catch a price, an hour and a year (positive control)");
 ok(!PRICE.test("2.5 miles of white sand") && !HOURS.test("Pier 60") && !YEAR.test("disney-vs-universal"), "probes leave ordinary copy alone (negative control)");
 
-// 1. The set: eight matchups, unique, year-free slugs.
-ok(COMPARE_PAGES.length === 8, "eight comparison pages (" + COMPARE_PAGES.length + ")");
+// 1. The set: sixteen matchups, unique, year-free slugs.
+ok(COMPARE_PAGES.length === 16, "sixteen comparison pages (" + COMPARE_PAGES.length + ")");
+const RETIRED_VIATOR = new Set(RETIRED_VIATOR_PINS.map((r) => String(r.offerId).toUpperCase()));
+const DASH = /—|–| - /;
 ok(new Set(COMPARE_SLUGS).size === COMPARE_SLUGS.length, "slugs are unique");
 for (const slug of COMPARE_SLUGS) {
   ok(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && /-vs-/.test(slug), slug + ": clean -vs- slug");
@@ -38,8 +45,9 @@ for (const g of COMPARE_GUIDE_LINKS) ok(!!GUIDES[g.href.replace("/guides/", "")]
 // 2. Every page: two sides, each with a resolvable ticket through our redirect.
 const resolvable = (o) => {
   if (!o || !PROVIDERS[o.provider]) return false;
+  if (isBlockedPartnerOffer(o.offerId)) return false;
   if (o.provider === "tiqets" || o.provider === "klook") return !!partnerOfferById(o.offerId, o.provider);
-  if (o.provider === "viator") return /^[0-9A-Za-z_]+$/.test(o.offerId);
+  if (o.provider === "viator") return /^[0-9A-Za-z_]+$/.test(o.offerId) && !isDeniedViatorSku(o.offerId) && !RETIRED_VIATOR.has(String(o.offerId).toUpperCase());
   if (o.provider === "undercover_tourist") return /^\d+$/.test(o.offerId);
   return false;
 };
@@ -68,12 +76,12 @@ for (const p of COMPARE_PAGES) {
   ok(p.rows.length >= 4 && p.rows.every((r) => r.label && r.a && r.b), p.slug + ": side by side table has at least four complete rows");
   ok(p.faqs.length >= 4 && p.faqs.every((f) => /\?$/.test(f.q) && f.a.length > 40), p.slug + ": at least four real FAQs");
   ok(p.sources.length >= 2 && p.sources.every((s) => /^https:\/\//.test(s.url)), p.slug + ": cites at least two sources");
-  ok(p.title.length <= 70 && p.description.length <= 160, `${p.slug}: title ${p.title.length} and description ${p.description.length} fit search results`);
+  ok((p.title + " | Wayfind").length <= 60 && !DASH.test(p.title) && p.description.length <= 155 && !DASH.test(p.description), `${p.slug}: title ${(p.title + " | Wayfind").length} and description ${p.description.length} fit search results without dashes`);
   const ld = comparePageSchema(p);
   const faq = ld.find((x) => x["@type"] === "FAQPage");
   ok(faq && faq.mainEntity.length === p.faqs.length && faq.mainEntity.every((q, i) => q.name === p.faqs[i].q && q.acceptedAnswer.text === p.faqs[i].a), p.slug + ": FAQPage markup matches the visible FAQ word for word");
   ok(ld.some((x) => x["@type"] === "BreadcrumbList") && ld.some((x) => x["@type"] === "Article"), p.slug + ": Article and breadcrumb markup");
-  for (const r of p.related) ok(/^\/[a-z0-9/-]*$/.test(r.href), `${p.slug}: related link is internal (${r.href})`);
+  for (const r of p.related) ok(/^\/[a-z0-9/-]*$/.test(r.href) && !isSeoRedirectedPath(r.href), `${p.slug}: related link is internal and non-redirected (${r.href})`);
   if (p.seasonal) ok(p.sides.every((s) => (s.series || []).length > 0), p.slug + ": every holiday side names the event series it reads");
 }
 ok(compareHubSchema()[0].itemListElement.length === COMPARE_PAGES.length, "hub ItemList lists every page");
@@ -99,6 +107,7 @@ const sm = compareSitemapRows("https://www.gowayfind.com");
 ok(sm.length === COMPARE_PAGES.length + 1 && sm[0].url === "https://www.gowayfind.com/compare" && sm.every((r) => r.lastModified instanceof Date), "sitemap rows: hub plus every page, with lastmod");
 const smSrc = readFileSync(root + "app/sitemap.js", "utf8").replace(/\/\/[^\n]*/g, "");
 ok(/const compare = compareSitemapRows\(/.test(smSrc) && /\.\.\.compare,/.test(smSrc), "static: app/sitemap.js spreads the compare rows into the sitemap");
+ok(smSrc.includes("PRESS_PATH") && smSrc.includes("REPORTS_PATH"), "static: app/sitemap.js includes /press and /reports");
 const evSrc = readFileSync(root + "app/florida-events/[slug]/page.js", "utf8");
 ok(/compareLinksForEventSeries\(e\.event_series_id\)/.test(evSrc), "static: event pages render their compare links");
 
@@ -126,6 +135,10 @@ ok(/compareLinksForEventSeries\(e\.event_series_id\)/.test(evSrc), "static: even
     const hub = await loadComponent(root + "app/compare/page.js", root);
     const hubHtml = renderToStaticMarkup(hub.default());
     ok(COMPARE_PAGES.every((p) => hubHtml.includes('href="/compare/' + p.slug + '"')) && hubHtml.includes('"@type":"ItemList"'), "hub links every comparison with ItemList markup");
+    const llms = await loadComponent(root + "app/llms.txt/route.js", root);
+    const llmsText = await (await llms.GET()).text();
+    ok(llmsText.includes("https://www.gowayfind.com/compare") && COMPARE_PAGES.every((p) => llmsText.includes("https://www.gowayfind.com/compare/" + p.slug)), "llms.txt lists the compare hub and every comparison page");
+    ok(llmsText.includes("https://www.gowayfind.com" + PRESS_PATH) && llmsText.includes("https://www.gowayfind.com" + REPORTS_PATH), "llms.txt lists /press and /reports");
   } finally {
     delete process.env.NEXT_PHASE;
   }

@@ -3045,11 +3045,19 @@ node scripts/test-bot-affiliate-tap-filter.mjs
 node scripts/test-parade-ctr-seo.mjs
 # Mobile homepage LCP + CLS fixes (2026-12-10): /start SellTile LCP image optimization & priority, below-the-fold lazy TicketCards, #219 primer skip on [data-insider-preview], lazyOnload ad tags, BookTableNavEntry SSR parity, 85dvh composed rail fallback, and no geo-resolve ChristmasIntentRails collapse.
 node scripts/test-home-mobile-speed-cls.mjs
+# Homepage speed, image delivery, HTML weight & a11y wave 2 (2026-12-10): /start RSC/HTML slimming, CSS extraction, SVG sprite, Supabase/Next image sizing, a11y 100 (FooterVeil inert, .it-turgent AA contrast, TipCard label match), and /?app=1 ChristmasIntentRails + SeasonalMoviesRail /_next/image optimization.
+node scripts/test-home-speed-wave2.mjs
 # 2026-12-09 Florida backlink & press hub: /press (Press, Media & Local Organizers) and /reports (Florida Data Reports hub) with live verified counts, escaped citation snippets, JSON-LD, brand vault check, sitemap & llms.txt sync.
 node scripts/test-press-reports-hub.mjs
+# 2026-12-10 Event Rich Results schema validator: required/recommended Event JSON-LD fields, free/paid/partner-deal/sold-out/unknown offers parity, named organizer honesty, and full Christmas research corpus verification.
+node scripts/check-event-rich-results.mjs
 # 2026-12-10 Press/Reports footer discovery & non-guide affiliate rel hygiene: /press beside /partners in wf-footer-company, /reports in Explore footer, and rel=sponsored + nofollow across every non-guide affiliate anchor (SSR render/CALL + repo sweep).
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
 # 2026-12-10 First-party visitor telemetry + taps_per_100_visitors + partner attribution/date-prefill fixes: /api/metrics/visit bot/private/firewall gates, Command Center overview/places taps_per_100_visitors, event hotel date prefill & surface sync, Viator search token attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster Referer page fallback.
 node scripts/test-revenue-visitor-telemetry.mjs
+# Guide pages speed & CLS (2026-12-10): responsive /_next/image & Unsplash srcSet with raw onError fallback in GuidePhoto, EditorialHeroMedia preload + default dimensions, ChristmasTickets rank-1 LCP + ChristmasTicketCard lazy multi-slide mounting, deduplicated post-hero WF_PLACE_CARD_CSS, deferred below-fold CreatorAppleMap, and offscreen content-visibility containment.
+node scripts/test-guides-speed-cls.mjs
+# 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
+node scripts/test-perf-sdk-defer.mjs
