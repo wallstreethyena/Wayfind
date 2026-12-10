@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   NYE_DATE, NYE_MIN_REGION_EVENTS, NYE_REGIONS, NYE_RESEARCHED_2026, NYE_TICKETED_2026, isNyeCuratedRow,
-  nyeItemListSchema, nyeModel, nyeRegionForCity, nyeRegionLinkFor, nyeRegionPageIds,
+  nyeItemListSchema, nyeModel, nyeNextLinkFor, nyeRegionForCity, nyeRegionLinkFor, nyeRegionPageIds,
 } from "../lib/newYearsEve.js";
 import { nyeThemedRails } from "../lib/newYearsEveRails.js";
 import { isTicketmasterFamily } from "../lib/affiliates.js";
@@ -238,6 +238,20 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   const ep = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
   ok(/nyeRegionLinkFor\(e, await nyePageModel\(\)\)/.test(ep) && /data-wf-nye-region=\{nyeRegionLink\.id\}/.test(ep) && /href=\{NYE_HUB_PATH\}/.test(ep),
     "the event page renders the region link from the shared model plus the hub link");
+
+  // 8. Other event pages in the region point to its NYE page through Dec 31 (SEO engine 2026-12-10).
+  const xmas = { event_id: "x1", slug: "x1", event_name: "Holiday Boat Parade", subcategory: "parade", start_date: "2026-12-12", end_date: "2026-12-12", city: "Clearwater", event_status: "scheduled" };
+  const next = nyeNextLinkFor(xmas, lm, "2026-12-10");
+  ok(next && next.href === "/new-years-in-florida/tampa-bay" && next.id === "tampa-bay" && /^New Year's Eve 2026 in Tampa Bay/.test(next.label),
+    "a December Clearwater parade page points to the Tampa Bay NYE page with the searched words");
+  ok(nyeNextLinkFor(xmas, lm, "2027-01-01") === null, "no NYE pointer after Dec 31");
+  ok(nyeNextLinkFor({ ...xmas, city: "Kissimmee" }, lm, "2026-12-10") === null, "a region without its own page gets no pointer (no 404 link)");
+  ok(nyeNextLinkFor({ ...xmas, city: "Atlanta" }, lm, "2026-12-10") === null, "a city outside every region gets no pointer");
+  ok(nyeNextLinkFor(tb[1], lm, "2026-12-10") === null, "a Dec 31 NYE row keeps its own region link, not a second pointer");
+  ok(nyeNextLinkFor(xmas, { ...lm, degraded: true }, "2026-12-10") === null && nyeNextLinkFor(xmas, null, "2026-12-10") === null && nyeNextLinkFor(xmas, lm, "bad") === null,
+    "a degraded or missing model or a bad date gets no pointer");
+  ok(/nyeNextLinkFor\(e, await nyePageModel\(\), nyeToday\)/.test(ep) && /!nyeRegionLink && nyeToday\.slice\(5, 7\) === "12"/.test(ep)
+    && /data-wf-nye-next=\{nyeNextLink\.id\}/.test(ep), "the event page renders the December NYE pointer from the shared model, only when it has no Dec 31 link");
 }
 
 console.log(`test-new-years-eve: OK (${n} assertions, ${NYE_TICKETED_2026.length} ticketed listings, ${pages.length} region pages without the curated read)`);

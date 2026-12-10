@@ -33,7 +33,7 @@ import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fet
 import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
-import { NYE_HUB_PATH, isNyeCuratedRow, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
+import { NYE_HUB_PATH, isNyeCuratedRow, nyeNextLinkFor, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
 import { nyePageModel } from "../../../lib/newYearsEveData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
@@ -387,6 +387,15 @@ export default async function CuratedEventPage({ params }) {
   let nyeRegionLink = null;
   if (isNyeCuratedRow(e)) {
     try { nyeRegionLink = nyeRegionLinkFor(e, await nyePageModel()); } catch { nyeRegionLink = null; }
+  }
+  // Every other event page in a region with its own NYE page points to it
+  // through Dec 31 (SEO engine 2026-12-10, lib/newYearsEve.nyeNextLinkFor):
+  // December's Christmas pages carry the free search visits, the NYE region
+  // pages are the next plan in the same area. A failed read drops the link.
+  let nyeNextLink = null;
+  const nyeToday = String(siteTodayStr() || "");
+  if (!nyeRegionLink && nyeToday.slice(5, 7) === "12") {
+    try { nyeNextLink = nyeNextLinkFor(e, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
   }
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
@@ -882,6 +891,12 @@ export default async function CuratedEventPage({ params }) {
           <a style={S.link} href={nyeRegionLink.href}>{nyeRegionLink.label} &rsaquo;</a>
           {" · "}
           <a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida &rsaquo;</a>
+        </p>
+      ) : null}
+
+      {nyeNextLink ? (
+        <p style={S.p} data-wf-nye-next={nyeNextLink.id}>
+          <a style={S.link} href={nyeNextLink.href}>{nyeNextLink.label} &rsaquo;</a>
         </p>
       ) : null}
 
