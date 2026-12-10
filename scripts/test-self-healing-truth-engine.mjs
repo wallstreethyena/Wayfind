@@ -247,7 +247,7 @@ const eq = (a, b, msg) => {
 // ── 3. Owned Hours Persistence & Open-State Red Team ───────────────────────
 {
   const allowlistedIds = listPublishReadyAtlasIds();
-  eq(allowlistedIds.length, 481, "481 allowlisted Atlas place IDs");
+  eq(allowlistedIds.length, 485, "485 allowlisted Atlas place IDs (481 + 4 Gulf Coast restaurants 2026-12-10)");
 
   let withHours = 0;
   let withStructuredPeriods = 0;
@@ -269,7 +269,7 @@ const eq = (a, b, msg) => {
       }
     }
   }
-  eq(withHours, 420, "420 of 481 Atlas cards carry visitor-clean owned hours (4 internal audit notes rejected)");
+  eq(withHours, 424, "424 of 485 Atlas cards carry visitor-clean owned hours (4 internal audit notes rejected; +4 from the 2026-12-10 restaurant batch)");
   ok(withStructuredPeriods >= 280, `at least 280 Atlas cards parse into structured periods (got ${withStructuredPeriods})`);
   eq(withStructuredPeriods + withProseOnly, 420, "every clean owned hours string produces either structured periods or prose weekdayDescriptions");
   eq(skeletonSurvived, 420, "100% of clean owned hours (420/420) survive inventoryToSkeleton for /p/[id] pages");

@@ -1299,7 +1299,7 @@
     "name": "Marina Jack",
     "num": 229,
     "category": "food",
-    "hours": "Dining daily 11am–10pm (Deep Six Lounge from 11:15am); marina 8am–5pm",
+    "hours": "Daily 11am–10pm",
     "vibeCheck": "Sarasota's classic on-the-water dining spot — a downtown bayfront restaurant and marina where you eat with boats bobbing out front and the sunset over the water. Special-occasion feel, view-forward, priced to match.",
     "whyGo": "Marina Jack's second-floor Dining Room plates a center-cut filet with brandy and wild-mushroom demi, overlooking the Intracoastal. Sit that upstairs room, or the Blue Sunshine Patio at street level, where open-air seats run down to the dock.",
     "bestFor": "Sunset dinners, out-of-town guests, and anyone who wants a bay view with their meal. Budget diners and quiet-room seekers should look inland.",
@@ -1307,11 +1307,11 @@
     "powerhouseProof": "Official Dining Room HTML this pass still names Filet Mignon Center Cut with brandy and wild mushroom demi cream sauce and sit \"overlooking the inter-coastal waterway of Sarasota.\" Official home names the Blue Sunshine Patio and al fresco dining. SM 2017: open-air seating extends down to the dock and looks over Bayfront Park and the bay. Official dinner and patio PDFs did not resolve this pass. 2015 marina award unused.",
     "foodMove": "The house signature is the Marina Jack Bouillabaisse ($$$–$$$$) — lobster, shrimp, scallops, mussels, and grouper in a seafood broth finished with rouille; the potato-crusted grouper is the other go-to. (Live menu below.)",
     "drinkMove": "The upstairs Dining Room is known for an award-winning wine list; a glass at sunset over the marina is the move.",
-    "insiderMove": "This pin is 2 Marina Plaza on city pier land — lunch through 30 Sep 2026 is the Patio or Deep Six, not a booked upstairs table. Upstairs: no tank tops, flip-flops, or hats. Confirm the Dining Room clock on the door — the summer Thursday–Sunday dinner banner sits beside a still-printed daily 5–9 dinner line, and the homepage still says the Dining Room is open daily for lunch. Deep Six piano is Tuesday–Sunday at 5 p.m. Dining (941) 365-4232.",
-    "verifiedStory": "Official center-cut filet with brandy and wild-mushroom demi in the second-floor Dining Room overlooking the Intracoastal; Blue Sunshine Patio at street level runs down to the dock.",
+    "insiderMove": "For the view, take the second-floor Dining Room or the Blue Sunshine Patio at street level, which runs down to the dock. The marina's old snack bar is now O'Leary's Tiki Bar & Grill, the casual option on the same waterfront.",
+    "verifiedStory": "The site began as Marina Mar, planned in 1963 with a restaurant, shops, a snack bar and 143 boat slips and leased out in 1964. Marina Mar defaulted on its lease in 1967, and Jack Graham's company took over in October 1968 and built it into Marina Jack. It merged with Suntex Marinas in 2016.",
     "funFact": "Part of the complex is the Marina Jack II, a 96-foot boat built for narrated lunch and sunset-dinner cruises out onto Sarasota Bay.",
-    "currentUsefulDetail": "The Marina Jack II cruise boat is currently out for maintenance and not taking reservations — call the dining line (941-365-4232) before planning a sail. Verified 2026-07-18; refresh before display.",
-    "watchOut": "Two things: the Marina Jack II lunch/dinner cruise is out of service right now, so don't count on a sail; and this is premium waterfront dining ($$$–$$$$ per person), where part of the tab is the view.",
+    "currentUsefulDetail": "Restaurant hours: daily 11 AM to 10 PM. Dining line (941) 365-4232. Verified 2026-12-10 on marinajacks.com.",
+    "watchOut": "This is premium waterfront dining, and part of the tab is the view.",
     "phone": "(941) 365-4232",
     "officialWebsite": "https://www.marinajacks.com",
     "address": "2 Marina Plaza, Sarasota",
@@ -1324,8 +1324,31 @@
       "https://www.sarasotamagazine.com/eat-and-drink/best-waterfront-restaurants",
       "https://www.sarasotamagazine.com/news-and-profiles/2011/03/marina-jack",
       "https://www.yourobserver.com/news/2010/dec/16/my-view-marina-jacks-annual-financial-obligations-exceed-average/",
-      "https://www.yourobserver.com/news/2012/jan/05/delve-12-marina-jack/"
-    ]
+      "https://www.yourobserver.com/news/2012/jan/05/delve-12-marina-jack/",
+      "https://hsosc.com/the-story-of-sarasotas-municipal-pier-bayfront-park-and-marina-jack/",
+      "https://hsosc.com/2021/02/15/you-wouldnt-recognize-the-place/"
+    ],
+    "insiderTips": [
+      "For the view, take the second-floor Dining Room or the Blue Sunshine Patio at street level, which runs down to the dock.",
+      "The old marina snack bar is now O'Leary's Tiki Bar & Grill, the casual option on the same waterfront."
+    ],
+    "editorialSources": [
+      {
+        "name": "Historical Society of Sarasota County: Bayfront Park and Marina Jack",
+        "url": "https://hsosc.com/the-story-of-sarasotas-municipal-pier-bayfront-park-and-marina-jack/"
+      },
+      {
+        "name": "Historical Society of Sarasota County: You wouldn't recognize the place",
+        "url": "https://hsosc.com/2021/02/15/you-wouldnt-recognize-the-place/"
+      },
+      {
+        "name": "Marina Jack",
+        "url": "https://www.marinajacks.com/"
+      }
+    ],
+    "contentUpdated": "2026-12-10",
+    "lastVerified": "2026-12-10",
+    "history": "The site began as Marina Mar, planned in 1963 with a restaurant, shops, a snack bar and 143 boat slips and leased out in 1964. Marina Mar defaulted on its lease in 1967, and Jack Graham's company took over in October 1968 and built it into Marina Jack. It merged with Suntex Marinas in 2016."
   },
   {
     "placeId": "ChIJKSZuXtQVw4gRZRqrR4H9HyQ",
@@ -3379,7 +3402,28 @@
       "https://www.sarasotamagazine.com/restaurants/dry-dock-waterfront-grill",
       "https://www.sarasotamagazine.com/eat-and-drink/best-waterfront-restaurants",
       "https://www.visitsarasota.com/article/anchor-and-eat-best-boat-restaurants"
-    ]
+    ],
+    "history": "Eric and Cindy Hammersand opened it on May 1, 1989, with about 100 seats. Gecko's Hospitality Group bought it in September 2015 and kept the Dry Dock name, chefs and boat slips.",
+    "insiderTips": [
+      "Arrive by boat at marker 6 in Zwick's Channel.",
+      "By car, the entrance sits at the south end of Longboat Key behind the marina gas station, and it is easy to drive past."
+    ],
+    "editorialSources": [
+      {
+        "name": "Your Observer: Gecko's owners buy Longboat landmark",
+        "url": "https://www.yourobserver.com/news/2015/dec/29/top-story-september-gecko-s-owners-buy-longboat-landmark/"
+      },
+      {
+        "name": "Your Observer: Hammersands sell Dry Dock",
+        "url": "https://www.yourobserver.com/news/2015/sep/30/hammersands-sell-dry-dock/"
+      },
+      {
+        "name": "Dry Dock Waterfront Grill",
+        "url": "https://drydockwaterfrontgrill.com/"
+      }
+    ],
+    "lastVerified": "2026-12-10",
+    "contentUpdated": "2026-12-10"
   },
   {
     "placeId": "ChIJ14i7EM4Xw4gRhmjGq7zknhg",
@@ -13480,5 +13524,207 @@
       "https://www.jsterlings.com/",
       "https://jsterlings.com/best-massage-in-south-orlando/"
     ]
+  },
+  {
+    "placeId": "ChIJKQXHdmfDwogRJFCLuT7eJ6I",
+    "name": "Bern's Steak House",
+    "num": 648,
+    "category": "food",
+    "hours": "Sun 5pm–10pm; Tue–Thu 5pm–10pm; Fri–Sat 5pm–11pm; Mon closed",
+    "vibeCheck": "Tampa's big night out for generations: dark, formal dining rooms, a famous wine cellar, and a whole dessert floor upstairs that feels like its own restaurant.",
+    "whyGo": "Steaks are dry aged in house for five to eight weeks and cut to order, and the cellar holds over half a million bottles across about 6,500 labels. Then you go upstairs to the Harry Waugh Dessert Room and finish the night in a private booth built from an old redwood wine cask.",
+    "bestFor": "A milestone dinner, a guest you want to impress, or a dessert-only night out in Hyde Park.",
+    "knownFor": "Dry-aged steaks cut to order and one of the largest restaurant wine collections in the world",
+    "powerhouseProof": "The restaurant's own site lists over half a million bottles and about 6,500 labels, with prime steaks dry aged in house for five to eight weeks.",
+    "foodMove": "Order a prime steak cut to order, then save room for the dessert room upstairs.",
+    "drinkMove": "Lean on the sommelier. With thousands of labels on the list, the staff is the fastest way to a great bottle.",
+    "insiderMove": "You can book the Harry Waugh Dessert Room on its own: dessert-only reservations are taken for 6 to 6:45 PM. If you already have a dinner reservation, dessert upstairs is covered and you don't need a second booking.",
+    "verifiedStory": "Bern and Gert Laxer got their start in 1953 with a small luncheonette called the Gator Juice Bar. In 1956 they bought the Beer Haven bar, the space that is now Bern's Bordeaux Room. The dessert room idea came from an evening at the home of Harry Waugh, then director of Château Latour, where the hosts moved everyone into the drawing room after dinner for port, cheese and coffee. The Harry Waugh Dessert Room opened in 1985.",
+    "funFact": "The dessert room was built from California redwood wine casks, shaped into 48 private rooms.",
+    "currentUsefulDetail": "Dining room hours: Sunday and Tuesday to Thursday 5 to 10 PM, Friday and Saturday 5 to 11 PM, closed Monday. Dress code is business casual to semi-formal; guests dressed more casually may be seated in the lounge. Verified 2026-12-10 on bernssteakhouse.com.",
+    "watchOut": "It is a splurge and prime weekend tables go fast. Only complete parties are seated.",
+    "phone": "(813) 251-2421",
+    "officialWebsite": "https://bernssteakhouse.com/",
+    "address": "1208 S Howard Ave, Tampa, FL 33606",
+    "sourceUrls": [
+      "https://bernssteakhouse.com/",
+      "https://bernssteakhouse.com/our-story/",
+      "https://bernssteakhouse.com/Harry-Waugh-Dessert-Room/"
+    ],
+    "insiderTips": [
+      "Book the Harry Waugh Dessert Room on its own: dessert-only reservations are taken for 6 to 6:45 PM.",
+      "A dinner reservation already includes dessert upstairs, so you don't need a second booking.",
+      "Dress business casual or nicer. Guests dressed more casually may be seated in the lounge instead of the main dining rooms."
+    ],
+    "editorialSources": [
+      {
+        "name": "Bern's Steak House: Our Story",
+        "url": "https://bernssteakhouse.com/our-story/"
+      },
+      {
+        "name": "Bern's: Harry Waugh Dessert Room",
+        "url": "https://bernssteakhouse.com/Harry-Waugh-Dessert-Room/"
+      },
+      {
+        "name": "Bern's Steak House",
+        "url": "https://bernssteakhouse.com/"
+      }
+    ],
+    "contentUpdated": "2026-12-10",
+    "lastVerified": "2026-12-10",
+    "history": "Bern and Gert Laxer got their start in 1953 with a small luncheonette called the Gator Juice Bar. In 1956 they bought the Beer Haven bar, the space that is now Bern's Bordeaux Room. The dessert room idea came from an evening at the home of Harry Waugh, then director of Château Latour, where the hosts moved everyone into the drawing room after dinner for port, cheese and coffee. The Harry Waugh Dessert Room opened in 1985."
+  },
+  {
+    "placeId": "ChIJm_sXnTj5wogRdsFOovTLNSs",
+    "name": "Salt Rock Grill",
+    "num": 649,
+    "category": "food",
+    "hours": "Mon–Fri 4pm–10pm; Sat–Sun 12pm–10pm",
+    "vibeCheck": "A waterfront steak and seafood house overlooking the Intracoastal in Indian Shores, with a raw bar and a deep wine cellar.",
+    "whyGo": "Steaks are hand cut USDA Prime and Choice, aged four to six weeks in the restaurant's own temperature controlled aging room and grilled over a natural oak and citrus wood pit fire. The raw bar shucks oysters daily, and the dining room looks out over the Intracoastal.",
+    "bestFor": "A beach town dinner that still feels like a proper steakhouse, or oysters and wine at the raw bar.",
+    "knownFor": "Wood fired aged steaks with an Intracoastal view",
+    "powerhouseProof": "Its steaks age four to six weeks in an in-house aging room before going on an oak and citrus wood fire, and its wine list has earned a Wine Spectator Award of Excellence.",
+    "foodMove": "Start at the raw bar with freshly shucked oysters, then order a steak off the oak and citrus wood fire.",
+    "drinkMove": "Pick a bottle from the wine cellar; the list has earned a Wine Spectator Award of Excellence.",
+    "insiderMove": "There is no weekday lunch. Doors open at 4 PM Monday to Friday and at noon on weekends, so a weekend afternoon is the only daytime visit.",
+    "verifiedStory": "Salt Rock Grill is part of Baystar Restaurant Group, and Florida Trend credits restaurateur Frank Chivas with building it on the Indian Shores waterfront.",
+    "funFact": null,
+    "currentUsefulDetail": "Hours: Monday to Friday 4 to 10 PM, Saturday and Sunday noon to 10 PM. Reserve by phone at (727) 593-7625 or on OpenTable. Verified 2026-12-10 on saltrockgrill.com.",
+    "watchOut": "Weekday visits are dinner only; the kitchen opens at 4 PM Monday to Friday.",
+    "phone": "(727) 593-7625",
+    "officialWebsite": "https://saltrockgrill.com/",
+    "address": "19325 Gulf Blvd, Indian Shores, FL 33785",
+    "sourceUrls": [
+      "https://saltrockgrill.com/",
+      "https://saltrockgrill.com/about/",
+      "https://urbandiningguide.com/city/salt-rock-grill-indian-shores/",
+      "https://www.floridatrend.com/article/7444/its-a-group-restaurant-not-a-chain"
+    ],
+    "insiderTips": [
+      "Open weekdays from 4 PM and weekends from noon, so a weekend afternoon is the only daytime visit.",
+      "Start at the raw bar: oysters are shucked fresh every day."
+    ],
+    "editorialSources": [
+      {
+        "name": "Salt Rock Grill",
+        "url": "https://saltrockgrill.com/"
+      },
+      {
+        "name": "Urban Dining Guide: Salt Rock Grill",
+        "url": "https://urbandiningguide.com/city/salt-rock-grill-indian-shores/"
+      },
+      {
+        "name": "Florida Trend",
+        "url": "https://www.floridatrend.com/article/7444/its-a-group-restaurant-not-a-chain"
+      }
+    ],
+    "contentUpdated": "2026-12-10",
+    "lastVerified": "2026-12-10",
+    "history": "Salt Rock Grill is part of Baystar Restaurant Group, and Florida Trend credits restaurateur Frank Chivas with building it on the Indian Shores waterfront."
+  },
+  {
+    "placeId": "ChIJXcmR7Qk824gRBAZE-WEmS3o",
+    "name": "Doc Ford's Rum Bar & Grille - Ft. Myers Beach",
+    "num": 650,
+    "category": "food",
+    "hours": "Daily 11am–10pm",
+    "vibeCheck": "An island rum bar on Estero Bay at Matanzas Pass, where you can pull up by car or by boat and eat beside the water.",
+    "whyGo": "The Caribbean Rim menu is led by the signature Yucatan shrimp, and there is live music most evenings. From the waterfront tables you can watch the largest shrimp boat fleet in the U.S. run in and out of Matanzas Pass.",
+    "bestFor": "A waterfront lunch or sunset dinner on Fort Myers Beach, and boaters looking for a stop.",
+    "knownFor": "Yucatan shrimp beside the Matanzas Pass shrimp fleet",
+    "powerhouseProof": "In 2021 this Fort Myers Beach location took the number one spot nationwide in Tripadvisor's Top 10 Everyday Eats.",
+    "foodMove": "Order the Yucatan shrimp, the house signature. The macadamia nut crusted grouper is the other menu regular.",
+    "drinkMove": "It's a rum bar, so make it a rum drink on the water while the boats come in.",
+    "insiderMove": "Grab a seat facing Matanzas Pass and watch the shrimp boats come and go with the tide.",
+    "verifiedStory": "The name comes from Doc Ford, the marine biologist hero of Randy Wayne White's Florida mystery novels. The first Doc Ford's opened on Sanibel in 2003, and this Fort Myers Beach location followed in April 2009. Hurricane Ian pushed 18 feet of storm surge inside the restaurant in 2022, and it reopened in July 2023. HM Restaurant Group runs it.",
+    "funFact": null,
+    "currentUsefulDetail": "Open daily 11 AM to 10 PM; arrive by car or boat. Verified 2026-12-10 on docfords.com.",
+    "watchOut": null,
+    "phone": null,
+    "officialWebsite": "https://docfords.com/fort-myers-beach/",
+    "address": "708 Fishermans Wharf, Fort Myers Beach, FL 33931",
+    "sourceUrls": [
+      "https://docfords.com/fort-myers-beach/",
+      "https://docfords.com/",
+      "https://bestbeachbars.com/bars/doc-fords-fort-myers-beach/",
+      "https://santivachronicle.com/news/doc-fords-commemorates-15th-anniversary-on-fort-myers-beach/",
+      "https://santivachronicle.com/news/ft-myers-beach-doc-fords-earns-top-spot-in-nation-on-everyday-eats/",
+      "https://www.fortmyersbeachtalk.com/news/business/2023/11/doc-fords-celebrates-20-years/"
+    ],
+    "insiderTips": [
+      "Sit facing Matanzas Pass to watch the largest shrimp boat fleet in the U.S. come and go with the tide.",
+      "You can arrive by car or by boat.",
+      "Live music plays most evenings."
+    ],
+    "editorialSources": [
+      {
+        "name": "Doc Ford's Fort Myers Beach",
+        "url": "https://docfords.com/fort-myers-beach/"
+      },
+      {
+        "name": "Santiva Chronicle: 15th anniversary",
+        "url": "https://santivachronicle.com/news/doc-fords-commemorates-15th-anniversary-on-fort-myers-beach/"
+      },
+      {
+        "name": "Santiva Chronicle: Tripadvisor Everyday Eats",
+        "url": "https://santivachronicle.com/news/ft-myers-beach-doc-fords-earns-top-spot-in-nation-on-everyday-eats/"
+      },
+      {
+        "name": "Best Beach Bars",
+        "url": "https://bestbeachbars.com/bars/doc-fords-fort-myers-beach/"
+      }
+    ],
+    "contentUpdated": "2026-12-10",
+    "lastVerified": "2026-12-10",
+    "history": "The name comes from Doc Ford, the marine biologist hero of Randy Wayne White's Florida mystery novels. The first Doc Ford's opened on Sanibel in 2003, and this Fort Myers Beach location followed in April 2009. Hurricane Ian pushed 18 feet of storm surge inside the restaurant in 2022, and it reopened in July 2023. HM Restaurant Group runs it."
+  },
+  {
+    "placeId": "ChIJtRAj3gk824gRS2InArHtwMM",
+    "name": "Dixie Fish Co.",
+    "num": 651,
+    "category": "food",
+    "hours": "Daily 11am–10pm",
+    "vibeCheck": "A 1937 Fort Myers Beach fish house turned casual waterfront restaurant, with live music and views over Matanzas Pass.",
+    "whyGo": "The building went up in 1937 as mostly a fish market, and the menu still keeps it simple: whole fried fish, fish and chips with house made Dixie chips, a griddle seared shrimp burger and shrimp ceviche, eaten looking out at the Fort Myers Beach shrimp fleet.",
+    "bestFor": "A casual seafood lunch on the water, a few doors down from Doc Ford's.",
+    "knownFor": "Whole fried fish in a 1937 fish house",
+    "powerhouseProof": "The restaurant says its whole fried fish was seen on Food Network.",
+    "foodMove": "Get the whole fried fish, or the fish and chips with house made Dixie chips.",
+    "drinkMove": null,
+    "insiderMove": "Ask for a table with a view of Matanzas Pass and the shrimp boats.",
+    "verifiedStory": "The building dates to 1937, when it was mainly a fish market, and it grew into a restaurant over the years. Today it belongs to HM Restaurant Group, the same owners as Doc Ford's, which started in 1997 when Marty Harrity and Mark Marinello bought The Beached Whale on Fort Myers Beach.",
+    "funFact": null,
+    "currentUsefulDetail": "Open daily 11 AM to 10 PM. Verified 2026-12-10 on dixiefishfmb.com.",
+    "watchOut": null,
+    "phone": null,
+    "officialWebsite": "https://dixiefishfmb.com/",
+    "address": "714 Fishermans Wharf, Fort Myers Beach, FL 33931",
+    "sourceUrls": [
+      "https://dixiefishfmb.com/",
+      "https://hmrestaurantgroup.com/our-story/",
+      "https://www.mustdo.com/fl/fort-myers-beach-sanibel-captiva-islands/dining/dixie-fish-co/"
+    ],
+    "insiderTips": [
+      "Ask for a table with a view of Matanzas Pass and the Fort Myers Beach shrimp fleet.",
+      "Doc Ford's, from the same owners, is a few doors away if you want a second stop."
+    ],
+    "editorialSources": [
+      {
+        "name": "Dixie Fish Co.",
+        "url": "https://dixiefishfmb.com/"
+      },
+      {
+        "name": "HM Restaurant Group: Our Story",
+        "url": "https://hmrestaurantgroup.com/our-story/"
+      },
+      {
+        "name": "MustDo: Dixie Fish Co.",
+        "url": "https://www.mustdo.com/fl/fort-myers-beach-sanibel-captiva-islands/dining/dixie-fish-co/"
+      }
+    ],
+    "contentUpdated": "2026-12-10",
+    "lastVerified": "2026-12-10",
+    "history": "The building dates to 1937, when it was mainly a fish market, and it grew into a restaurant over the years. Today it belongs to HM Restaurant Group, the same owners as Doc Ford's, which started in 1997 when Marty Harrity and Mark Marinello bought The Beached Whale on Fort Myers Beach."
   }
 ]

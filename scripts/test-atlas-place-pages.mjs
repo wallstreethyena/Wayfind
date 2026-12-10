@@ -60,7 +60,8 @@ const index = indexAtlasCards(cards);
 // 2026-10-03: owner-requested Best Breakfast 2026 winners editorial (La Croisette, Bistro Café, Eggs Up Grill, two Keke's) → 459 + 5 = 464.
 // 2026-10-20: owner-requested Best Cafés 2026 winners editorial (Café Bastille, Tealicious, Dolce and Bake, Hashtag Café, Joy Coffee, ATRIA Cafe) → 464 + 6 = 470.
 // 2026-11-13: Best Experiences 2026 winners editorial (11 new cards; Gatorland already had one) → 470 + 11 = 481.
-const PUBLISH_READY = 481;
+// 2026-12-10: owner-requested Gulf Coast restaurant history batch (Bern's, Salt Rock Grill, Doc Ford's Fort Myers Beach, Dixie Fish Co.) → 481 + 4 = 485.
+const PUBLISH_READY = 485;
 
 // ── 1. allowlist size + the three live-404 examples open ──────────────────
 const allow = listPublishReadyAtlasIds();
