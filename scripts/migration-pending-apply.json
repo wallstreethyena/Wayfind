@@ -145,12 +145,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3389 (Bell Estates resident portal page, owner ask 2026-12-09)",
     "reason": "NOT APPLIED YET. Additive only: a table level UPDATE grant on be_requests for signed in accounts (the board only UPDATE policy from the first migration still decides who), plus a trigger that refuses any change to a request's sender, unit, kind, words or date. Needed so the board's request updates from /bell-estates are visible to the permission contract. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-09, and this entry is then replaced by a receipt. Reverse: the statements in the file header."
-  },
-  {
-    "file": "supabase/migrations/20261210150000_restaurant_history_and_tips.sql",
-    "sha256": "42de78c294be361771546f30e4a98240d8f6a87c28a460f13dce2a7ce46d6e0f",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3437 (restaurant history and insider tips, owner ask 2026-12-10)",
-    "reason": "NOT APPLIED YET. Data only: writes editorial for six existing OPERATIONAL places when the row is missing or still empty and unverified, and appends one history sentence and fact to Dry Dock when absent. No schema change, idempotent. Applied with the exact merged bytes right after merge, inside the audit mission the owner approved on 2026-12-10, and this entry is then replaced by a receipt. Reverse: set verified=false on the five rows and remove the Dry Dock sentence."
   }
 ]
