@@ -25,7 +25,7 @@ ok(report.title.startsWith("Yesterday") && /health checked now/.test(report.titl
 ok(report.cards.length === 3 && new Set(report.cards.map((card) => card.id)).size === 3, "exactly three distinct actions");
 ok(report.summary.status === "healthy" && report.cards.every((card) => card.status === "routine"), "positive repaired-era report stays healthy with evidence-specific cards");
 ok(report.cards.map((card) => card.id).join(",") === "traffic-denominator-recorded,partner-path-measured,intent-actions-measured", "healthy cards state the evidence and threshold outcome instead of generic reviews");
-ok(report.metrics.affiliate.confirmedBookings === 2 && report.metrics.affiliate.paidEarningsUsd === 14.5, "provider-confirmed bookings and paid earnings are reported");
+ok(report.metrics.affiliate.confirmedBookings === 2 && report.metrics.affiliate.paidEarningsUsd === 14.5 && report.summary.detail.includes("Travelpayouts only; other booking channels not included.") && !/report is complete/i.test(report.summary.headline), "booking totals are scoped and a healthy tracked report does not claim complete provider coverage");
 ok(report.workingWell.some((line) => /browsers and devices/.test(line)) && report.workingWell.some((line) => /paid earnings/.test(line)), "positive measured results appear in Working well");
 
 // The owner's observed 43/0/18 day is inside the proven historical incident.
@@ -175,7 +175,7 @@ const sent = await sendOwnerBriefingEmail({ briefing: report, apiKey: "test", fr
   sentBody = JSON.parse(init.body);
   return { ok: true, status: 200, json: async () => ({ id: "email_123" }) };
 } });
-ok(sent.ok && sent.id === "email_123" && sentBody.text.includes("$14.50") && sentBody.html.includes("$14.50"), "send requires and returns provider id; text and HTML carry the same earnings");
+ok(sent.ok && sent.id === "email_123" && sentBody.text.includes("$14.50") && sentBody.html.includes("$14.50") && [sentBody.text, sentBody.html].every((body) => body.includes("Affiliate (Travelpayouts only; other booking channels not included.)") && /partner clicks/.test(body)), "text and HTML scope affiliate earnings and keep first-party clicks separate");
 const noId = await sendOwnerBriefingEmail({ briefing: report, apiKey: "test", from: "a@example.com", to: "b@example.com", fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({}) }) });
 ok(!noId.ok && noId.status === 502 && noId.reason === "email_confirmation_missing", "HTTP 200 without provider id is a delivery failure");
 const conflict = await sendOwnerBriefingEmail({ briefing: report, apiKey: "test", from: "a@example.com", to: "b@example.com", fetchImpl: async () => ({ ok: false, status: 409, json: async () => ({ message: "payload differs" }) }) });
