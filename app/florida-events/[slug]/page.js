@@ -393,8 +393,9 @@ export default async function CuratedEventPage({ params }) {
   // December's Christmas pages carry the free search visits, the NYE region
   // pages are the next plan in the same area. A failed read drops the link.
   let nyeNextLink = null;
-  if (!nyeRegionLink && siteTodayStr().slice(5, 7) === "12") {
-    try { nyeNextLink = nyeNextLinkFor(e, await nyePageModel(), siteTodayStr()); } catch { nyeNextLink = null; }
+  const nyeToday = String(siteTodayStr() || "");
+  if (!nyeRegionLink && nyeToday.slice(5, 7) === "12") {
+    try { nyeNextLink = nyeNextLinkFor(e, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
   }
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same

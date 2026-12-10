@@ -250,7 +250,7 @@ ok(/nyeRegionPageIds\(/.test(sm) && /\.\.\.nyeRegions/.test(sm), "the sitemap li
   ok(nyeNextLinkFor(tb[1], lm, "2026-12-10") === null, "a Dec 31 NYE row keeps its own region link, not a second pointer");
   ok(nyeNextLinkFor(xmas, { ...lm, degraded: true }, "2026-12-10") === null && nyeNextLinkFor(xmas, null, "2026-12-10") === null && nyeNextLinkFor(xmas, lm, "bad") === null,
     "a degraded or missing model or a bad date gets no pointer");
-  ok(/nyeNextLinkFor\(e, await nyePageModel\(\), siteTodayStr\(\)\)/.test(ep) && /!nyeRegionLink && siteTodayStr\(\)\.slice\(5, 7\) === "12"/.test(ep)
+  ok(/nyeNextLinkFor\(e, await nyePageModel\(\), nyeToday\)/.test(ep) && /!nyeRegionLink && nyeToday\.slice\(5, 7\) === "12"/.test(ep)
     && /data-wf-nye-next=\{nyeNextLink\.id\}/.test(ep), "the event page renders the December NYE pointer from the shared model, only when it has no Dec 31 link");
 }
 
