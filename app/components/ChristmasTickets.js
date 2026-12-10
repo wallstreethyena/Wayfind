@@ -111,10 +111,11 @@ function PickCard({ row, rank, surface, fallbackText }) {
         {photo ? <GuidePhoto
           src={photo.src}
           alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || 640}
+          height={photo.height || 360}
           sizes="(min-width: 720px) 300px, 78vw"
           loading={rank === 1 ? "eager" : "lazy"}
+          decoding={rank === 1 ? "sync" : "async"}
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}
