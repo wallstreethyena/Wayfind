@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { OWNER_SET_SCORES, ownerSetScore, ownerSetScoreIds } from "../lib/ownerSetScores.js";
 import { stampOwnerPick } from "../lib/ownerBump.js";
 import { aggregateLikeSignals } from "../lib/memberSignals.js";
-import { readOwnerPickIds } from "../lib/curatorPicksServer.js";
+import { loadOwnerPickIds } from "../lib/curatorPicksServer.js";
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error("  FAIL: " + m); } };
@@ -41,9 +41,10 @@ ok(stampOwnerPick({ id: "other", wfScore: null }, true).wfScore == null, "a norm
 const agg = aggregateLikeSignals([], [], ["owner"], 50, [ID, "other"]);
 ok(agg.owner[ID] === true && agg.owner.other === undefined, "likes aggregate marks owner-set ids as owner picks and nothing else");
 process.env.SUPABASE_URL = "https://example.supabase.co"; process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
-const got = await readOwnerPickIds(["owner"], async () => ({ ok: true, json: async () => [{ place_id: "liked-1" }] }), {});
+process.env.WF_OWNER_USER_ID = "owner";
+const got = await loadOwnerPickIds({ fresh: true, fetchImpl: async () => ({ ok: true, json: async () => [{ place_id: "liked-1" }] }) });
 ok(Array.isArray(got) && got.includes(ID) && got.includes("liked-1"), "server pick set = owner likes + owner-set ids");
-const down = await readOwnerPickIds(["owner"], async () => ({ ok: false, json: async () => [] }), {});
+const down = await loadOwnerPickIds({ fresh: true, fetchImpl: async () => ({ ok: false, json: async () => [] }) });
 ok(down === null, "a failed likes read stays UNKNOWN (null), never a partial set");
 
 // Serve gate: an unrated owner-set row reaches a ranked list; any other unrated row never does.
