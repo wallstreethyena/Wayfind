@@ -80,7 +80,7 @@ export default function GoogleTags() {
     <>
       <Script
         id="google-gtag-src"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         src={`https://www.googletagmanager.com/gtag/js?id=${ads || ga4}`}
       />
       <Script id="google-gtag-init" strategy="afterInteractive">
