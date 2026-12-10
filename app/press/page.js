@@ -5,8 +5,9 @@ import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { holidayReportData } from "../../lib/holidayReportData";
 import { lightsIndexData } from "../../lib/lightsIndexData";
-import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_TITLE } from "../../lib/holidayReport";
-import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_TITLE } from "../../lib/lightsIndex";
+import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH, HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_TITLE } from "../../lib/holidayReport";
+import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_TITLE } from "../../lib/lightsIndex";
+import { BADGE_HUB_PATH } from "../../lib/topRatedBadge";
 import {
   PRESS_BRAND_ASSETS,
   PRESS_DESCRIPTION,
@@ -192,7 +193,7 @@ export default async function Page() {
 
         <div className={styles.grid2} style={{ marginTop: 18 }}>
           <div className={styles.card}>
-            <p className={styles.cardKicker}>Dataset &amp; CSV</p>
+            <p className={styles.cardKicker}>Dataset &middot; CSV &amp; JSON</p>
             <h3 className={styles.cardTitle}>{HOLIDAY_REPORT_TITLE}</h3>
             <p className={styles.cardBody}>
               Counts of verified Florida holiday events by region, city, category, price status, and day, computed daily from Wayfind&rsquo;s listings.
@@ -204,11 +205,14 @@ export default async function Page() {
               <a className={styles.tapLink} href={HOLIDAY_REPORT_CSV_PATH} download>
                 Download CSV
               </a>
+              <a className={styles.tapLink} href={HOLIDAY_REPORT_JSON_PATH} target="_blank" rel="noopener">
+                JSON API
+              </a>
             </div>
           </div>
 
           <div className={styles.card}>
-            <p className={styles.cardKicker}>Dataset &amp; CSV</p>
+            <p className={styles.cardKicker}>Dataset &middot; CSV &amp; JSON</p>
             <h3 className={styles.cardTitle}>{LIGHTS_INDEX_TITLE}</h3>
             <p className={styles.cardBody}>
               Florida holiday light displays ranked by season length, with verified counts by region, city, format, and admission status.
@@ -219,6 +223,9 @@ export default async function Page() {
               </a>
               <a className={styles.tapLink} href={LIGHTS_INDEX_CSV_PATH} download>
                 Download CSV
+              </a>
+              <a className={styles.tapLink} href={LIGHTS_INDEX_JSON_PATH} target="_blank" rel="noopener">
+                JSON API
               </a>
             </div>
           </div>
@@ -248,11 +255,14 @@ export default async function Page() {
             <p className={styles.cardKicker}>Local venues &amp; restaurants</p>
             <h3 className={styles.cardTitle}>Top Rated on Wayfind badge</h3>
             <p className={styles.cardBody}>
-              Florida restaurants, beaches, and attractions that clear the merit based Wayfind Score bar can claim a free embeddable badge from the &ldquo;Own this place?&rdquo; link at the bottom of their listing page.
+              Florida restaurants, museums, parks, and attractions that clear the merit based Wayfind Score bar can check eligibility and grab a free zero JavaScript website badge in seconds.
             </p>
             <div className={styles.cardActions}>
+              <a className={styles.tapLink} href={BADGE_HUB_PATH}>
+                Find your venue badge
+              </a>
               <a className={styles.tapLink} href="/places">
-                Find your Florida place page
+                Florida places directory
               </a>
               <a className={styles.tapLink} href="/how-wayfind-ranks">
                 How Wayfind ranks

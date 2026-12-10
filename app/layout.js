@@ -448,6 +448,8 @@ export default function RootLayout({ children }) {
               <a href="/about">About</a>
               <a href="/how-wayfind-ranks">How we rank</a>
               <a href="/editorial-policy">Editorial policy</a>
+              <a href="/reports">Data reports</a>
+              <a href="/badge">Venue badge</a>
               <a href="/partners">Partners</a>
               <a href="/press">Press</a>
               <a href="/privacy">Privacy</a>
