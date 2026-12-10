@@ -43,7 +43,7 @@ import { captureServerInBackground, distinctIdFromCookies } from "../../../../li
 import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { PROVIDERS, FALLBACK, resolveOffer } from "../../../../lib/commerceProviders.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
 import { viatorCampaign, viatorPageHint } from "../../../../lib/affiliates.js";
 import { attributedTravelpayoutsDestination } from "../../../../lib/travelpayoutsAttribution.js";
 import { attributedViatorDestination } from "../../../../lib/viatorAttribution.js";
@@ -127,10 +127,10 @@ export async function GET(req) {
   // so there is no path from an automated request to a CJ click.
   if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
 
-  // Prefetch / QA opt-in / burst (lib/redirectTrafficClass.js): decided BEFORE
+  // Prefetch / QA opt-in / single-offer hammer / burst (lib/redirectTrafficClass.js): decided BEFORE
   // any partner URL is resolved. Humans fall straight through, unchanged.
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: provider + ":" + offerId,
+    offerKey: canonicalRedirectOfferKey(provider || "commerce", offerId || "unknown"),
     siteLocation: new URL(FALLBACK, req.url).toString(),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });

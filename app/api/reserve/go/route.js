@@ -10,7 +10,8 @@ import { createReserveHandlers } from "../../../../lib/reserveApi.js";
 import { landingFromCookieHeader } from "../../../../lib/campaignAttribution.js";
 import { commercePayload, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
+import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 import { captureServerInBackground, distinctIdFromCookies } from "../../../../lib/serverEvents.js";
 
 export const runtime = "nodejs";
@@ -28,7 +29,9 @@ export async function GET(req) {
   const surface = "reserve";
   const placePage = new URL(placeId ? `/p/${encodeURIComponent(placeId)}` : "/", req.url).toString();
 
+  const synthTraffic = classifySyntheticTraffic(req);
   let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
+  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const base = { provider: "opentable", merchant: "OpenTable", category: "restaurants", offer_id: placeId || "unknown", surface, content_id: placeId || null, click_id: clickId };
   const emit = (event, extra) => {
     try {
@@ -44,7 +47,7 @@ export async function GET(req) {
     return redirect(placePage);
   }
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "opentable:" + (placeId || "unknown"),
+    offerKey: canonicalRedirectOfferKey("opentable", placeId || "unknown"),
     siteLocation: placePage,
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });

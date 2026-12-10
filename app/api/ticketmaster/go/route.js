@@ -24,7 +24,8 @@ import { captureServerInBackground, distinctIdFromCookies } from "../../../../li
 import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { isTicketmasterFamily, ticketOutUrl } from "../../../../lib/affiliates.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
+import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 import { ticketHandoffVerdict } from "../../../../lib/ticketHandoffVerdict.js";
 import { supabase, supabaseLive } from "../../../../lib/supabase.js";
 import { attributedNetworkDestination } from "../../../../lib/affiliateClickAttribution.js";
@@ -55,8 +56,11 @@ export async function GET(req) {
     rank_bucket: rankBucket(rank),
   };
 
-  // Our own verifier scripts (WayfindVerify UA, bare node fetch) still get the real redirect; only the class changes.
+  // Our own verifier scripts (WayfindVerify UA, bare node fetch) and synthetic
+  // monitors still get the real redirect; only the class changes.
+  const synthTraffic = classifySyntheticTraffic(req);
   let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
+  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const emit = (event, extra) => {
     try {
       const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
@@ -78,7 +82,7 @@ export async function GET(req) {
 
   if (isCrawler(req.headers.get("user-agent"))) { trafficClass = "crawler"; return fail("crawler-refused"); }
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "ticketmaster:" + (rawUrl || "unknown"),
+    offerKey: canonicalRedirectOfferKey("ticketmaster", rawUrl || offerId || "unknown"),
     siteLocation: new URL(FALLBACK, req.url).toString(),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });

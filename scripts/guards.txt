@@ -3039,3 +3039,5 @@ node scripts/check-site-structure-copy.mjs
 node scripts/check-guide-place-mentions.mjs
 node scripts/check-trip-cross-links.mjs
 node scripts/check-florida-events-directory.mjs
+# Bot affiliate tap filtering (2026-12-10): single-offer repeat hammer & distributed unattached flood gateway protection, Viator/TP writer deduplication, PGlite SQL click-quality views + JS parity, and Command Center/PostHog audit reporting.
+node scripts/test-bot-affiliate-tap-filter.mjs
