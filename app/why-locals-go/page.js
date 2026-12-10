@@ -14,6 +14,7 @@ import { SITE_URL } from "../../lib/site";
 import {
   CATEGORY_LABELS, EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, OCCASION_LABELS, WHY_TAG_LABELS,
   cardModel, guidePath, guideTitle, guideVenues, hubCards, itemListJsonLd, publishedGuides,
+  heroCard,
 } from "../../lib/editorialIndex.js";
 import styles from "./why.module.css";
 
@@ -41,7 +42,7 @@ export default function Page() {
   const venues = hubCards();
   const cards = venues.map(cardModel);
   const guides = publishedGuides();
-  const hero = cards.find((c) => c.photo);
+  const hero = heroCard(cards);
   const schema = {
     "@context": "https://schema.org",
     "@graph": [

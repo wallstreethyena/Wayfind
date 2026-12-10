@@ -102,6 +102,23 @@ for (const g of E.GUIDE_PAGES) {
   if (!g.titleOverride) ok(/^.+ in .+: Why Locals Go \(2026\)$/.test(E.guideTitle(g)), "SEO title format: " + E.guideTitle(g));
 }
 ok(E.seoTitle("Best Restaurants", "Tampa") === "Best Restaurants in Tampa: Why Locals Go (2026)", "owner title format");
+// The top photo never repeats the first card's photo straight underneath it.
+for (const g of E.publishedGuides()) {
+  const cards = E.guideVenues(g).map(E.cardModel);
+  const showsPhotos = g.kind !== "michelin";
+  const hero = E.heroCard(cards, { cardsShowPhotos: showsPhotos });
+  const first = cards.find((c) => c.photo);
+  if (showsPhotos && hero) ok(hero.photo.src !== first.photo.src, "top photo is not the first card's photo: " + g.slug);
+  if (!showsPhotos && first) ok(hero && hero.photo.src === first.photo.src, "listing page keeps its top photo: " + g.slug);
+}
+{
+  const hub = E.hubCards().map(E.cardModel);
+  const h = E.heroCard(hub);
+  ok(!h || h.photo.src !== hub.find((c) => c.photo).photo.src, "hub top photo is not the first card's photo");
+  const one = [{ photo: { src: "a" } }, { photo: null }];
+  ok(E.heroCard(one) === null, "one photographed card means no top photo");
+}
+ok(E.guideTitle(E.guidePage("old-florida-restaurants")) === "Old Florida Restaurants on the Gulf Coast: Why Locals Go (2026)", "Old Florida title reads on the Gulf Coast");
 
 // 7. pages publish only with enough checked places
 for (const g of E.GUIDE_PAGES) {
