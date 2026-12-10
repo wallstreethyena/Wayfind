@@ -18,6 +18,12 @@ import {
 } from "../../lib/grandOpenings.js";
 
 const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
+// The yellow COMING SOON banner across the bottom of the photo box.
+const RIBBON_STYLE = {
+  position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, padding: "5px 6px", textAlign: "center",
+  background: "#FACC15", color: "#111", fontSize: 10.5, fontWeight: 900, letterSpacing: ".09em", textTransform: "uppercase",
+  lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
+};
 
 function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack }) {
   if (!entries.length) return null;
@@ -39,7 +45,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
-              photoRibbon={soon ? "Coming soon" : null}
+              photoRibbon={soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
               when={openingWhen(entry, today)}

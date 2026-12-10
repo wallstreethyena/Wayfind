@@ -135,9 +135,9 @@ ok(/<GrandOpeningRails[\s/>]/.test(day), "DaypartRail mounts <GrandOpeningRails>
 ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dynamic import), so its data stays out of the home bundle");
 ok(/openings:\s*\(\)\s*=>\s*import\(["']\.\/GrandOpeningRails["']\)/.test(day), "the poster warms its own chunk on hover/focus");
 const card = read("app/components/RailCard.js");
-ok(/photoRibbon\s*=\s*null/.test(card) && /\{photoRibbon\s*\?\s*<span[^>]*data-photo-ribbon/.test(card), "RailCard takes photoRibbon and draws it over the photo box");
+ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon\}/.test(card), "RailCard takes photoRibbon and draws it inside the photo box");
 const drop = read("app/components/GrandOpeningRails.js");
-ok(/photoRibbon=\{soon\s*\?\s*"Coming soon"\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/photoRibbon=\{soon\s*\?\s*<span data-photo-ribbon=""[^>]*>Coming soon<\/span>\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
 ok(/href=\{href\}/.test(drop) && /openingPath\(entry\.slug\)/.test(drop), "every card opens its own Wayfind story page");
 ok(!/directions/i.test(drop), "no Directions button on a place card (owner rule 2026-09-16)");
 const story = read("app/grand-openings/[slug]/page.js");
