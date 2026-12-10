@@ -4,20 +4,33 @@ import { loadAppleMapKit } from "../../lib/appleMapsRuntime.js";
 import { createCreatorAppleMap } from "../../lib/creatorAppleMap.js";
 import { readGrantedDeviceLocation } from "../../lib/mapPinStandard.js";
 
-export default function CreatorAppleMap({ places, onSelect, selectedId = null, deviceLoc = null }) {
+export default function CreatorAppleMap({ places, onSelect, selectedId = null, deviceLoc = null, deferUntilVisible = false }) {
   const host = useRef(null);
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
+  const [visible, setVisible] = useState(!deferUntilVisible);
   const [status, setStatus] = useState("loading");
   const [attempt, setAttempt] = useState(0);
   const [grantedLoc, setGrantedLoc] = useState(null);
   const hasExplicitDeviceLoc = !!(deviceLoc && Number.isFinite(Number(deviceLoc.lat)) && Number.isFinite(Number(deviceLoc.lng)));
   useEffect(() => {
-    if (hasExplicitDeviceLoc) return undefined;
+    if (!deferUntilVisible || visible) return undefined;
+    if (!host.current || typeof IntersectionObserver === "undefined") { setVisible(true); return undefined; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "300px" });
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, [deferUntilVisible, visible]);
+  useEffect(() => {
+    if (!visible || hasExplicitDeviceLoc) return undefined;
     return readGrantedDeviceLocation(setGrantedLoc);
-  }, [hasExplicitDeviceLoc]);
+  }, [visible, hasExplicitDeviceLoc]);
   const effectiveDeviceLoc = hasExplicitDeviceLoc
     ? { lat: Number(deviceLoc.lat), lng: Number(deviceLoc.lng) }
     : grantedLoc;
@@ -25,6 +38,7 @@ export default function CreatorAppleMap({ places, onSelect, selectedId = null, d
   deviceLocRef.current = effectiveDeviceLoc;
   const controllerRef = useRef(null);
   useEffect(() => {
+    if (!visible) return undefined;
     let dead = false;
     let controller;
     setStatus("loading");
@@ -40,7 +54,7 @@ export default function CreatorAppleMap({ places, onSelect, selectedId = null, d
       setStatus("ready");
     }).catch(() => { if (!dead) setStatus("error"); });
     return () => { dead = true; if (controllerRef.current === controller) controllerRef.current = null; controller?.destroy(); };
-  }, [places, attempt]);
+  }, [places, attempt, visible]);
 
   useEffect(() => {
     if (status !== "ready") return;
