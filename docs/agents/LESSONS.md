@@ -93,3 +93,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: pre-hydration scripts and image preloads assumed one `/` page while `ChristmasIntentRails` cleared mounted rails on geo center changes; `lib/redirectTrafficClass.js` gated only on `BURST_DISTINCT_OFFERS`, and `wf_affiliate_clicks_counted` did not cover Viator or single-offer unattached spikes; GitHub CI runs guards without `NODE_ENV=production` while Vercel production sets `NODE_ENV=production`.
 - Rule or check that prevents it: locked by `scripts/test-home-mobile-speed-cls.mjs` (using `flushSync`, verified under `NODE_ENV=production`), `scripts/test-parade-ctr-seo.mjs`, `scripts/test-press-reports-hub.mjs`, and `scripts/test-bot-affiliate-tap-filter.mjs`. Always test new React-mounting guards with `NODE_ENV=production`.
 - Status: NEW
+
+### 2026-12-10 · claude.exe · trust authority, E-E-A-T & venue badges
+- What happened: `/badge/[id]` only accepted raw Google Place IDs (returning 404 on clean `/places/{slug}` slugs), `/badge` had no index/lookup door, and `/press` and `/reports` were missing from the global footer while report Dataset JSON-LD lacked `application/json` and `text/html` distributions.
+- Real cause: `app/badge/[id]/page.js` bypassed `placeIdForSegment()` and no lookup route existed to bridge venue owners from `/press` to their badge without manual hunting; E-E-A-T Organization policy properties (`publishingPrinciples`, `correctionsPolicy`, `ethicsPolicy`, `contactPoint`, `knowsAbout`) and report `data.json` endpoints had not been wired alongside `data.csv`.
+- Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
+- Status: NEW

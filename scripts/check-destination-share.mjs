@@ -84,6 +84,7 @@ const STANDARD = {
   "app/spring-break-in-florida/page.js": "app/spring-break-in-florida/page.js",
   "app/press/page.js": "app/press/page.js",
   "app/reports/page.js": "app/reports/page.js",
+  "app/badge/page.js": "app/badge/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",
   "app/reports/florida-holiday-lights-index-2026/page.js": "app/reports/florida-holiday-lights-index-2026/page.js",
   "app/spring-break-in-florida/[region]/page.js": "app/spring-break-in-florida/[region]/page.js",
