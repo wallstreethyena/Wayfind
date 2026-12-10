@@ -3049,3 +3049,5 @@ node scripts/test-home-mobile-speed-cls.mjs
 node scripts/test-press-reports-hub.mjs
 # 2026-12-10 Press/Reports footer discovery & non-guide affiliate rel hygiene: /press beside /partners in wf-footer-company, /reports in Explore footer, and rel=sponsored + nofollow across every non-guide affiliate anchor (SSR render/CALL + repo sweep).
 node scripts/test-press-footer-and-rel-hygiene.mjs
+# 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
+node scripts/test-trust-authority.mjs

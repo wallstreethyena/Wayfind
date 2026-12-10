@@ -19,6 +19,9 @@ import { WEEKEND_HUB_PATH } from "../../lib/weekendItineraries.js";
 import { CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../../lib/christmasTopicPages.js";
 import { isSeoRedirectedPath } from "../../lib/seoRedirects.js";
 import { PRESS_PATH, REPORTS_PATH } from "../../lib/pressResource.js";
+import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH } from "../../lib/holidayReport.js";
+import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH } from "../../lib/lightsIndex.js";
+import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
 
 export const revalidate = 3600;
 
@@ -39,12 +42,12 @@ export function GET() {
 
   const body = `# Wayfind
 
-> Wayfind is an AI Local Decision Engine for Sarasota and Tampa Bay.
-> It picks the right thing to do near you: restaurants, beaches, attractions
-> and events, using who you are with, when you are going, your budget, and
-> how far you will drive. Ratings and review counts shown on a place come
-> from Google and are attributed as such. The Wayfind Score is our own
-> ranking over them. Rankings are never for sale.
+> Wayfind is an AI Local Decision Engine for Florida, founded in Sarasota and
+> Tampa Bay. It picks the right thing to do near you: restaurants, beaches,
+> attractions and verified local events across Florida, using who you are with,
+> when you are going, your budget, and how far you will drive. Ratings and
+> review counts shown on a place come from Google and are attributed as such.
+> The Wayfind Score is our own ranking over them. Rankings are never for sale.
 
 ## How to read this site
 
@@ -59,12 +62,13 @@ export function GET() {
 - \`/guides/{slug}\` are written local guides.
 - \`/creators/{handle}\` lists the places a named local creator has featured.
 
-## Editorial policy
+## Editorial policy & press
 
 - [How Wayfind ranks](${SITE_URL}/how-wayfind-ranks)
 - [Editorial policy](${SITE_URL}/editorial-policy)
 - [About Wayfind](${SITE_URL}/about)
 - [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
+- [Top Rated on Wayfind venue badge](${SITE_URL}${BADGE_HUB_PATH})
 
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
@@ -84,14 +88,14 @@ ${christmasHubs.join("\n")}
 
 - [Florida Data Reports](${SITE_URL}${REPORTS_PATH}):
   index of Wayfind's daily computed Florida holiday event and light display
-  datasets, with CSV downloads and citation guidelines.
+  datasets, with CSV and JSON downloads plus citation guidelines.
 - [Florida Holiday Events Report 2026](${SITE_URL}/reports/florida-holiday-events-2026):
   counts of Florida holiday events by region, city, type, price status and
-  day, computed daily from Wayfind's own listings, with a CSV download.
+  day, computed daily from Wayfind's own listings ([CSV](${SITE_URL}${HOLIDAY_REPORT_CSV_PATH}), [JSON](${SITE_URL}${HOLIDAY_REPORT_JSON_PATH})).
 - [Florida Holiday Lights Index 2026](${SITE_URL}/reports/florida-holiday-lights-index-2026):
   every Florida holiday light display Wayfind tracks, ranked by season
   length, with counts by region, city, format, price status and night,
-  computed daily from Wayfind's own listings, with a CSV download.
+  computed daily from Wayfind's own listings ([CSV](${SITE_URL}${LIGHTS_INDEX_CSV_PATH}), [JSON](${SITE_URL}${LIGHTS_INDEX_JSON_PATH})).
 
 ## Comparisons
 
@@ -107,8 +111,10 @@ ${guides.join("\n")}
 
 - Sitemap: ${SITE_URL}/sitemap.xml
 - Crawl rules: ${SITE_URL}/robots.txt
-- Place, event, list and article pages carry schema.org JSON-LD
-  (LocalBusiness, Event, ItemList, Article, BreadcrumbList, FAQPage).
+- Holiday Events JSON: ${SITE_URL}${HOLIDAY_REPORT_JSON_PATH}
+- Holiday Lights Index JSON: ${SITE_URL}${LIGHTS_INDEX_JSON_PATH}
+- Place, event, list, report and editorial pages carry schema.org JSON-LD
+  (Organization, WebSite, LocalBusiness, Event, ItemList, Dataset, DataCatalog, Article, BreadcrumbList, FAQPage).
 
 ## Attribution
 
