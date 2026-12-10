@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 // scripts/gen-place-slugs.mjs — deterministically generates
 // lib/placeSlugs.generated.js from in-repo durable place sources (Atlas
-// editorial cards + GUIDES picks + owned-place-truth city enrichment).
+// editorial cards + GUIDES picks + owned-place-truth city enrichment +
+// hermetic DB-only verified editorial snapshot in data/seo/db-place-slugs-seed.json).
 //
 // Purely local (no network, no Supabase, no Google). Re-run whenever new
-// publish-ready Atlas cards or GUIDES picks are added.
+// publish-ready Atlas cards, GUIDES picks, or DB-only seed entries are added.
 //
 // Invariants enforced before writing:
-//   - Existing pinned slugs (starting with lummus-park-miami-beach) never move.
+//   - Existing pinned slugs (starting with lummus-park-miami-beach) and
+//     Stage 1 Atlas/GUIDES slugs never move.
 //   - Every slug is lowercase ASCII [a-z0-9-]+, <=72 chars, collision-free,
 //     and unique 1:1 with its Google place_id.
 //   - National chains excluded from durable indexability (unless guide-featured)
 //     and not-public places are skipped.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { atlasPlaceFor, listPublishReadyAtlasIds } from "../lib/atlasPlaceAllowlist.js";
@@ -32,6 +34,7 @@ const MAX_SLUG_LEN = 72;
 
 export function slugifyPart(raw) {
   return String(raw || "")
+    .replace(/[\u2122\u00ae]/g, "")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[\u2018\u2019'`]/g, "")
@@ -78,6 +81,58 @@ function loadTruthCityById() {
   }
 }
 
+function loadDbPlaceSlugsSeed() {
+  const seedPath = path.join(ROOT, "data/seo/db-place-slugs-seed.json");
+  if (!existsSync(seedPath)) return [];
+  const raw = JSON.parse(readFileSync(seedPath, "utf8"));
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.places) ? raw.places : []);
+  return list
+    .filter((p) => p && typeof p.id === "string" && p.id.trim() && typeof p.name === "string" && p.name.trim())
+    .map((p) => ({
+      id: p.id.trim(),
+      name: p.name.trim(),
+      city: typeof p.city === "string" && p.city.trim() ? p.city.trim() : null,
+      street: typeof p.street === "string" && p.street.trim() ? p.street.trim() : null,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function assignBatchSlugs(records, bySlug, byId) {
+  // Count base-slug occurrences so multi-location venues disambiguate cleanly.
+  const baseCounts = new Map();
+  for (const r of records) {
+    const base = buildBaseSlug(r.name, r.city);
+    if (!base) continue;
+    baseCounts.set(base, (baseCounts.get(base) || 0) + 1);
+  }
+
+  for (const r of records) {
+    const base = buildBaseSlug(r.name, r.city);
+    if (!base) continue;
+
+    let slug = base;
+    if (((baseCounts.get(base) || 0) > 1 || bySlug.has(base)) && r.street) {
+      const streetSlug = slugifyPart(r.street);
+      const citySlug = r.city && !nameCarriesCity(r.name, r.city) ? slugifyPart(r.city) : "";
+      const nameSlug = slugifyPart(r.name);
+      if (streetSlug && !nameSlug.includes(streetSlug)) {
+        const suffix = citySlug ? `-${streetSlug}-${citySlug}` : `-${streetSlug}`;
+        const budget = Math.max(12, MAX_SLUG_LEN - suffix.length);
+        slug = `${trimSlug(nameSlug, budget)}${suffix}`;
+      }
+    }
+
+    if (bySlug.has(slug)) {
+      let n = 2;
+      while (bySlug.has(`${trimSlug(slug, MAX_SLUG_LEN - 3)}-${n}`)) n++;
+      slug = `${trimSlug(slug, MAX_SLUG_LEN - 3)}-${n}`;
+    }
+
+    bySlug.set(slug, r.id);
+    byId.set(r.id, slug);
+  }
+}
+
 export function buildPlaceSlugEntries() {
   const truthCities = loadTruthCityById();
   const bySlug = new Map();
@@ -88,9 +143,9 @@ export function buildPlaceSlugEntries() {
     byId.set(id, slug);
   }
 
-  // Deterministic sorted union of all non-chain publish-ready Atlas cards +
-  // all substantive GUIDES picks (including guide picks whose coordinates
-  // resolve via wf_place_ids at runtime).
+  // Stage 1: Deterministic sorted union of all non-chain publish-ready Atlas
+  // cards + all substantive GUIDES picks (assigned first so existing slugs stay
+  // byte-for-byte stable across DB backfills).
   const candidateIds = [...new Set([...listPublishReadyAtlasIds(), ...listGuidePlaceIds()])]
     .filter((id) => id && !isNotPublicPlace(id) && !byId.has(id))
     .sort();
@@ -119,39 +174,23 @@ export function buildPlaceSlugEntries() {
     records.push({ id, name, city, street });
   }
 
-  // Count base-slug occurrences so multi-location venues disambiguate cleanly.
-  const baseCounts = new Map();
-  for (const r of records) {
-    const base = buildBaseSlug(r.name, r.city);
-    if (!base) continue;
-    baseCounts.set(base, (baseCounts.get(base) || 0) + 1);
+  assignBatchSlugs(records, bySlug, byId);
+
+  // Stage 2: Hermetic DB-only verified editorial backfill snapshot
+  // (data/seo/db-place-slugs-seed.json), preserving all Stage 1 slugs and
+  // filtering out national chains and not-public places.
+  const dbSeedRecords = [];
+  for (const row of loadDbPlaceSlugsSeed()) {
+    if (isNotPublicPlace(row.id) || byId.has(row.id)) continue;
+    if (isNationalChainPlace(row.name)) continue;
+    dbSeedRecords.push({
+      id: row.id,
+      name: row.name,
+      city: row.city || truthCities.get(row.id) || null,
+      street: row.street || null,
+    });
   }
-
-  for (const r of records) {
-    const base = buildBaseSlug(r.name, r.city);
-    if (!base) continue;
-
-    let slug = base;
-    if ((baseCounts.get(base) || 0) > 1 && r.street) {
-      const streetSlug = slugifyPart(r.street);
-      const citySlug = r.city && !nameCarriesCity(r.name, r.city) ? slugifyPart(r.city) : "";
-      const nameSlug = slugifyPart(r.name);
-      if (streetSlug && !nameSlug.includes(streetSlug)) {
-        const suffix = citySlug ? `-${streetSlug}-${citySlug}` : `-${streetSlug}`;
-        const budget = Math.max(12, MAX_SLUG_LEN - suffix.length);
-        slug = `${trimSlug(nameSlug, budget)}${suffix}`;
-      }
-    }
-
-    if (bySlug.has(slug)) {
-      let n = 2;
-      while (bySlug.has(`${trimSlug(slug, MAX_SLUG_LEN - 3)}-${n}`)) n++;
-      slug = `${trimSlug(slug, MAX_SLUG_LEN - 3)}-${n}`;
-    }
-
-    bySlug.set(slug, r.id);
-    byId.set(r.id, slug);
-  }
+  assignBatchSlugs(dbSeedRecords, bySlug, byId);
 
   return Array.from(bySlug.entries());
 }

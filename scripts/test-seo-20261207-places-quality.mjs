@@ -112,6 +112,29 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); };
     "La Quinta Inn & Suites",
     "Super 8 by Wyndham",
     "Motel 6",
+    // 2026-12-09 DB-only sitemap chain audit additions
+    "Metro Diner",
+    "Morton's The Steakhouse",
+    "MISSION BBQ",
+    "Bar Louie",
+    "Bar Louie - Orlando Gateway",
+    "Carvel",
+    "Fuddruckers",
+    "KPOT Korean BBQ & Hot Pot",
+    "MOCHINUT Tampa",
+    "Firebirds Wood Fired Grill",
+    "Novotel Miami Brickell",
+    "Landry's Seafood House",
+    "Glory Days Grill",
+    "Monkey Joe's",
+    "Parlor Doughnuts",
+    "The Oceanaire Seafood Room",
+    "Earls Kitchen + Bar",
+    "Moxies Fort Lauderdale Restaurant",
+    "Crab Du Jour Cajun Seafood & Sports Bar",
+    "Escapology Escape Rooms Doral",
+    "Tom's Watch Bar- Sky Bar",
+    "Game Show Battle Rooms - Jacksonville (St Johns Town Center)",
   ];
   for (const chain of auditChains) {
     ok(isNationalChainPlace(chain) === true, `chain detector flags "${chain}"`);
@@ -130,6 +153,12 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); };
     "The Don CeSar",
     "Owen's Fish Camp",
     "Yoder's Restaurant & Amish Village",
+    "Aji Ceviche Bar Sarasota – Peruvian Restaurant",
+    "Siesta Key Watersports",
+    "Hawkers Asian Street Food",
+    "Gideon's Bakehouse",
+    "The St. Regis Longboat Key Resort",
+    "MILA",
   ];
   for (const spot of localSpots) {
     ok(isNationalChainPlace(spot) === false, `chain detector does NOT false-positive on local spot "${spot}"`);
@@ -276,11 +305,31 @@ const indexedIds = await listIndexedIds();
   ok(placePath(lummusId) === "/places/lummus-park-miami-beach", "placePath returns /places/lummus-park-miami-beach");
 
   const slugTotal = placeSlugCount();
-  ok(slugTotal >= 500, `generated clean slug map has >= 500 entries (${slugTotal})`);
+  ok(slugTotal >= 1050, `generated clean slug map has >= 1,050 entries incl. DB-only backfill (${slugTotal})`);
+
+  // Hermetic DB-only seed snapshot integrity & generator parity
+  const dbSeedPath = path.join(ROOT, "data/seo/db-place-slugs-seed.json");
+  ok(existsSync(dbSeedPath), "hermetic DB-only seed snapshot data/seo/db-place-slugs-seed.json exists");
+  const dbSeed = JSON.parse(readFileSync(dbSeedPath, "utf8"));
+  const dbSeedPlaces = Array.isArray(dbSeed?.places) ? dbSeed.places : [];
+  ok(dbSeedPlaces.length >= 500, `DB-only seed snapshot holds >= 500 non-chain destinations (${dbSeedPlaces.length})`);
+  const seedChains = dbSeedPlaces.filter((p) => isNationalChainPlace(p.name));
+  ok(seedChains.length === 0, `DB-only seed snapshot contains ZERO national chains: ${seedChains.slice(0, 5).map((p) => p.name).join(", ")}`);
+  const unmappedSeed = dbSeedPlaces.filter((p) => !hasCleanPlaceSlug(p.id) || /^ChIJ/.test(placeSegment(p.id)));
+  ok(unmappedSeed.length === 0, `100% of DB-only seed entries resolve to clean slugs: ${unmappedSeed.slice(0, 5).map((p) => p.id).join(", ")}`);
+  ok(placeSegment("ChIJAR8q54BBw4gReIjAP3JR06A") === "aji-ceviche-bar-sarasota-peruvian-restaurant", "Sarasota hub DB-only place Aji Ceviche Bar resolves to clean slug");
+  ok(placeSegment("ChIJ6-BO3CdCw4gRQ0s2hmjlIuk") === "siesta-key-watersports-sarasota", "Sarasota hub DB-only place Siesta Key Watersports resolves to clean slug");
+  ok(!/tm(?:-|$)/.test(placeSegment("ChIJccxO6OB-54gRAJgvkHyOQDs")), "trademark symbol stripped before NFKD in slugifyPart (no kitchentm)");
+
+  const { buildPlaceSlugEntries, renderPlaceSlugsModule } = await import("./gen-place-slugs.mjs");
+  const expectedGenerated = renderPlaceSlugsModule(buildPlaceSlugEntries());
+  const actualGenerated = readFileSync(path.join(ROOT, "lib/placeSlugs.generated.js"), "utf8");
+  ok(actualGenerated === expectedGenerated, "lib/placeSlugs.generated.js matches deterministic hermetic scripts/gen-place-slugs.mjs output");
 
   const allRedirs = allPlaceRedirects();
   ok(allRedirs.length === slugTotal, `allPlaceRedirects() count (${allRedirs.length}) matches placeSlugCount() (${slugTotal})`);
   const seenDest = new Set();
+  const seenSource = new Set();
   const badSlugs = [];
   const roundTripFails = [];
   for (const r of allRedirs) {
@@ -289,6 +338,8 @@ const indexedIds = await listIndexedIds();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(seg) || /^chij/i.test(seg) || seg === rawId) {
       badSlugs.push(`${rawId}->${seg}`);
     }
+    if (seenSource.has(r.source)) badSlugs.push(`dup-src:${r.source}`);
+    seenSource.add(r.source);
     if (seenDest.has(r.destination)) badSlugs.push(`dup:${r.destination}`);
     seenDest.add(r.destination);
     if (placeIdForSegment(seg) !== rawId || placeSegment(placeIdForSegment(seg)) !== seg) {
@@ -300,7 +351,7 @@ const indexedIds = await listIndexedIds();
   ok(roundTripFails.length === 0, `all slugs round-trip cleanly in 1 hop (zero redirect chains): ${roundTripFails.slice(0, 5).join(", ")}`);
 
   const edgeRedirs = placeRedirects();
-  ok(edgeRedirs.length === slugTotal && edgeRedirs.length <= 1024, `next.config.js placeRedirects() emits all ${slugTotal} clean edge redirects well under Vercel's 2,048 cap (got ${edgeRedirs.length})`);
+  ok(edgeRedirs.length === slugTotal && edgeRedirs.length <= 1800, `next.config.js placeRedirects() emits all ${slugTotal} clean edge redirects well under Vercel's 2,048 cap (got ${edgeRedirs.length})`);
 
   const placeRouteSrc = readFileSync(path.join(ROOT, "app/places/[id]/page.js"), "utf8");
   ok(/import\s*\{[^}]*\bpermanentRedirect\b[^}]*\}\s*from\s*["']next\/navigation["']/.test(placeRouteSrc), "app/places/[id]/page.js imports permanentRedirect");
