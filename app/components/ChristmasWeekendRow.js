@@ -6,6 +6,7 @@
 // to this rail. A tile with no real photo is not shown.
 import { useEffect, useRef, useState } from "react";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../lib/partnerClick.js";
 import { track } from "../../lib/track.js";
@@ -76,10 +77,16 @@ function weekendTicketBadge(price, cta, button) {
 }
 
 // A photo that fails to load falls back to nothing visible rather than a broken icon.
-function TilePhoto({ src }) {
-  const [dead, setDead] = useState(false);
-  if (!src || dead) return null;
-  return <img className="xw-photo" src={src} alt="" loading="lazy" decoding="async" onError={() => setDead(true)} />;
+// Local photos load at tile size through Next's image optimizer (a 260px tile,
+// so 640 wide covers a 2x phone screen); if that fails the original file is
+// tried once before the tile gives up.
+export function TilePhoto({ src }) {
+  const [stage, setStage] = useState(0);
+  if (!src || stage > 1) return null;
+  const light = optimizeLocalPhotoSrc(src, { width: 640, quality: 72 });
+  const shown = stage === 0 ? light : src;
+  const next = () => setStage(stage === 0 && light !== src ? 1 : 2);
+  return <img className="xw-photo" src={shown} alt="" loading="lazy" decoding="async" onError={next} />;
 }
 
 function visibleGroups(data) {

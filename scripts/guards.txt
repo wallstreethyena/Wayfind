@@ -2767,6 +2767,8 @@ node scripts/test-reserve-schema.mjs
 node scripts/test-reserve-v2.mjs
 # 2026-11-13: Reserve concierge (lib/reserveConcierge.js, lib/reserveProviders/*, POST /api/reserve/concierge) with NO AI key and an injected fake repository: instant times card from real slots only, returning guest "book it again", OpenTable handoff card never says booked or available, no provider alternatives, request lane (request, accept, decline), the model request never carries name, phone, email or ids, nothing books from model output.
 node scripts/test-reserve-concierge.mjs
+# 2026-12-10: Book a table chat reads a city and a cuisine (lib/reserveArea.js): "Italian in Sarasota" browses Italian places near Sarasota, never every place named Italian statewide; a name with a city stays near it.
+node scripts/test-reserve-area.mjs
 # 2026-12-08: booking page finder (lib/bookingPageFinder.js, off unless BOOKING_PAGE_FINDER_ENABLED=1): the model only nominates and acceptBookingUrl decides (https, allowed host, name and city must match, lookalike hosts and instructions rejected); flag off, cache hit, cap reached, unreadable cache or ledger make ZERO paid calls; a miss makes exactly one and caches it; billing failure never retries; negative cache honored 30 days; the concierge answers with the live_browser card, and a found OpenTable page falls through (flag ON path exercised through runConcierge).
 node scripts/test-booking-page-finder.mjs
 # 2026-11-30: booking agent spends on OpenAI (openai_booking_agent). Claude only when OpenAI is off or capped and Claude has budget. Intent routes tickets, table, directions. Go routes stay model-free.
@@ -2791,6 +2793,8 @@ node scripts/test-refresh-dedup.mjs
 node scripts/test-game-plan.mjs
 # 2026-11-12: Christmas page weekend row: window math, top 3 per category, max 4, location rings.
 node scripts/test-christmas-weekend.mjs
+# 2026-12-10 audit: weekend tiles and plan thumbnails load card-sized photos, original as fallback
+node scripts/test-christmas-small-photos.mjs
 # 2026-11-12: Christmas map pins: never an approximate location; count equals verified listings.
 node scripts/test-christmas-map-pins.mjs
 # 2026-11-12: Christmas plan share links: id validation, vote storage fails closed, migration shape (never applied).
@@ -3049,6 +3053,8 @@ node scripts/test-home-mobile-speed-cls.mjs
 node scripts/test-home-speed-wave2.mjs
 # 2026-12-09 Florida backlink & press hub: /press (Press, Media & Local Organizers) and /reports (Florida Data Reports hub) with live verified counts, escaped citation snippets, JSON-LD, brand vault check, sitemap & llms.txt sync.
 node scripts/test-press-reports-hub.mjs
+# 2026-12-10 Event Rich Results schema validator: required/recommended Event JSON-LD fields, free/paid/partner-deal/sold-out/unknown offers parity, named organizer honesty, and full Christmas research corpus verification.
+node scripts/check-event-rich-results.mjs
 # 2026-12-10 Press/Reports footer discovery & non-guide affiliate rel hygiene: /press beside /partners in wf-footer-company, /reports in Explore footer, and rel=sponsored + nofollow across every non-guide affiliate anchor (SSR render/CALL + repo sweep).
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
@@ -3056,3 +3062,9 @@ node scripts/test-trust-authority.mjs
 # Florida Experiences Editorial Index (owner 2026-12-10): one record per venue,
 # publish gates, MICHELIN badge rule, held booking facts, polite re-check.
 node scripts/test-editorial-index.mjs
+# 2026-12-10: restaurant history and insider tips migration (supabase/migrations/20261210150000_restaurant_history_and_tips.sql): every number and name in the six rows is backed by a sourced fact (verifyAtlasEditorial), no dashes, banned words or prices, and the writes stay safe to re-run.
+node scripts/test-restaurant-editorial-dec10.mjs
+# Guide pages speed & CLS (2026-12-10): responsive /_next/image & Unsplash srcSet with raw onError fallback in GuidePhoto, EditorialHeroMedia preload + default dimensions, ChristmasTickets rank-1 LCP + ChristmasTicketCard lazy multi-slide mounting, deduplicated post-hero WF_PLACE_CARD_CSS, deferred below-fold CreatorAppleMap, and offscreen content-visibility containment.
+node scripts/test-guides-speed-cls.mjs
+# 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
+node scripts/test-perf-sdk-defer.mjs

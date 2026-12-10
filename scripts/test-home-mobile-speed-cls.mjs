@@ -166,25 +166,13 @@ const ok = (cond, msg) => {
   ok(/requestIdleCallback/.test(sentry) && /setTimeout/.test(sentry), "SentryClient defers SDK chunk load via requestIdleCallback/setTimeout while inline buffer captures early errors");
 }
 
-// ── 5. BookTableNavEntry SSR parity (EXECUTED) ───────────────────────────────
+// ── 5. No Book a table entry above the feed (owner 2026-12-10) ──────────────
+// The entry this section used to SSR-check was removed from the top of the home page at the owner's request, so
+// there is no 67px block to pop in at all. Booking is reached from Santa's chat and from a bookable place.
 {
-  const { BookTableNavEntry } = await loadComponent(
-    path.join(ROOT, "app/components/BookTableEntry.js"),
-    ROOT,
-  );
-  try {
-    delete process.env.NEXT_PUBLIC_BOOKING_VISIBILITY_OFF;
-    const homeHtml = renderToStaticMarkup(e(BookTableNavEntry, { surface: "home" }));
-    const navHtml = renderToStaticMarkup(e(BookTableNavEntry, { surface: "nav" }));
-    ok(homeHtml.includes('data-book-table="home"'), "BookTableNavEntry(home) renders in SSR HTML by default (eliminates 67px post-hydration pop-in CLS)");
-    ok(navHtml.includes('data-book-table="nav"'), "BookTableNavEntry(nav) renders in SSR HTML by default (eliminates nav row shift)");
-
-    process.env.NEXT_PUBLIC_BOOKING_VISIBILITY_OFF = "1";
-    const offHtml = renderToStaticMarkup(e(BookTableNavEntry, { surface: "home" }));
-    ok(offHtml === "", "BookTableNavEntry still renders nothing when NEXT_PUBLIC_BOOKING_VISIBILITY_OFF=1");
-  } finally {
-    delete process.env.NEXT_PUBLIC_BOOKING_VISIBILITY_OFF;
-  }
+  const homeSrc = strip(read("app/home.js"));
+  ok(/<nav className="wf-dests"/.test(homeSrc), "positive control: the destination nav is still in app/home.js");
+  ok(!/BookTableNavEntry|data-book-table/.test(homeSrc), "no Book a table entry in the home nav or above the feed (nothing to shift the layout)");
 }
 
 // ── 6. Composed rail mobile height reserve + no geo-resolve collapse CLS ─────
