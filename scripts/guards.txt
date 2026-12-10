@@ -3041,3 +3041,9 @@ node scripts/check-trip-cross-links.mjs
 node scripts/check-florida-events-directory.mjs
 # Bot affiliate tap filtering (2026-12-10): single-offer repeat hammer & distributed unattached flood gateway protection, Viator/TP writer deduplication, PGlite SQL click-quality views + JS parity, and Command Center/PostHog audit reporting.
 node scripts/test-bot-affiliate-tap-filter.mjs
+# SEO CTR audit (2026-12-10): parade/event mobile SERP titles, abbreviation-safe snippets, fresh hubs, free Event JSON-LD.
+node scripts/test-parade-ctr-seo.mjs
+# Mobile homepage LCP + CLS fixes (2026-12-10): /start SellTile LCP image optimization & priority, below-the-fold lazy TicketCards, #219 primer skip on [data-insider-preview], lazyOnload ad tags, BookTableNavEntry SSR parity, 85dvh composed rail fallback, and no geo-resolve ChristmasIntentRails collapse.
+node scripts/test-home-mobile-speed-cls.mjs
+# 2026-12-09 Florida backlink & press hub: /press (Press, Media & Local Organizers) and /reports (Florida Data Reports hub) with live verified counts, escaped citation snippets, JSON-LD, brand vault check, sitemap & llms.txt sync.
+node scripts/test-press-reports-hub.mjs

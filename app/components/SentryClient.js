@@ -13,8 +13,11 @@ export default function SentryClient() {
     const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
     if (!dsn || typeof window === "undefined") return;
     let cancelled = false;
+    let idleId = null;
+    let timerId = null;
 
-    (async () => {
+    const boot = async () => {
+      if (cancelled) return;
       try {
         const [Sentry, shared] = await Promise.all([
           import("@sentry/nextjs"),
@@ -62,10 +65,20 @@ export default function SentryClient() {
       } catch (e) {
         /* SDK failed to load — the app is unaffected; errors just aren't sent */
       }
-    })();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(() => { void boot(); }, { timeout: 4000 });
+    } else if (typeof setTimeout === "function") {
+      timerId = setTimeout(() => { void boot(); }, 1500);
+    } else {
+      void boot();
+    }
 
     return () => {
       cancelled = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      if (timerId !== null && typeof clearTimeout === "function") clearTimeout(timerId);
     };
   }, []);
 

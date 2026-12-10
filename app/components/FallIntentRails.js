@@ -235,7 +235,7 @@ export default function FallIntentRails({
 
   if (!active) return null;
   if (!key) return <p style={{ color: COLORS.muted, fontSize: 13 }}>Share your location to rank Florida&apos;s {collection === "halloween" ? "Halloween" : "fall"} options for you.</p>;
-  if ((!payload && !failure) || (payload && payload.requestKey !== key) || (payload?.today && payload.today !== today)) return <RailLoading label={`Ranking Florida ${collection === "halloween" ? "Halloween" : "fall"} experiences`} />;
+  if ((!payload && !failure) || (payload && payload.requestKey !== key) || (payload?.today && payload.today !== today)) return <div style={{ minHeight: "85dvh" }}><RailLoading label={`Ranking Florida ${collection === "halloween" ? "Halloween" : "fall"} experiences`} /></div>;
   if (failure) return failure.kind === "developer" ? <RailDevError /> : <RailMascotBusy rail="fall" failure={failure} onRetry={() => setRetry((value) => value + 1)} onVisible={() => { void emitRailDegraded(failure, { rail: "fall" }); }} />;
 
   return <>

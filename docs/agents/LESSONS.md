@@ -87,3 +87,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the score is formula only and an owner pick refuses to mint a number for an unrated place, so there was no door for an owner decision; and a plain `git rebase origin/main` in a depth limited clone has no merge base.
 - Rule or check that prevents it: owner-set scores live in `lib/ownerSetScores.js`, always with the Curator's pick mark, locked by `scripts/test-owner-set-score.mjs`. In a shallow clone rebuild the branch from fresh `origin/main` instead of rebasing.
 - Status: NEW
+
+### 2026-12-09 · claude.exe · #3417 #3418 #3419 #3420 scorecard improvements
+- What happened: `/` served two different pages (`middleware.js` `/start` rewrite vs `/?app=1` full app), splitting mobile LCP and CLS regressions across different routes; and the redirect burst detector only counted distinct offers, missing single-offer repeat hammers without visitor cookies.
+- Real cause: pre-hydration scripts and image preloads assumed one `/` page while `ChristmasIntentRails` cleared mounted rails on geo center changes; `lib/redirectTrafficClass.js` gated only on `BURST_DISTINCT_OFFERS`, and `wf_affiliate_clicks_counted` did not cover Viator or single-offer unattached spikes.
+- Rule or check that prevents it: locked by `scripts/test-home-mobile-speed-cls.mjs`, `scripts/test-parade-ctr-seo.mjs`, `scripts/test-press-reports-hub.mjs`, and `scripts/test-bot-affiliate-tap-filter.mjs`.
+- Status: NEW
