@@ -28,6 +28,7 @@ import {
   vitalsProps,
 } from "../lib/fieldVitals.js";
 import { computeAlerts } from "../lib/commandCenter/alerts.js";
+import { LANDING_RAIL_SSR_SEED_LIMIT, ssrPartnerInventory, ssrTourStripItems } from "../lib/landingRails.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fail = [];
@@ -93,6 +94,7 @@ for (const catSlug of ["restaurants", "things-to-do", "beaches", "nightlife"]) {
   ok(/<h1[^>]*>The best [^<]+ in Sarasota, FL<\/h1>/.test(html), `${catSlug}/sarasota emits its <h1> inside <main>`);
   ok(html.includes('id="wayfind-shortlist"'), `${catSlug}/sarasota renders #wayfind-shortlist synchronously`);
   ok(html.includes('class="wf-place-card-list"'), `${catSlug}/sarasota renders the ranked card list inside <main>`);
+  ok(!/<style\b/i.test(html), `${catSlug}/sarasota emits zero inline <style> tags (WF_PLACE_CARD_CSS is externalized)`);
   ok(inventoryRows.every((r) => html.includes(r.name)), `${catSlug}/sarasota includes all ${inventoryRows.length} ranked venues in initial HTML`);
   ok(!html.includes("Loading the ranked shortlist"), `${catSlug}/sarasota has no "Loading the ranked shortlist" fallback`);
   ok(!/<!--\$\?-->|<template id="B:/.test(html), `${catSlug}/sarasota emits no Suspense streaming boundary`);
@@ -244,6 +246,53 @@ for (const catSlug of ["restaurants", "things-to-do", "beaches", "nightlife"]) {
   ok(!/Loading the ranked shortlist/.test(landingPageCode), "lib/landingPage.js contains no Suspense loading placeholder copy");
   ok(/import FieldVitals from "\.\.\/app\/components\/FieldVitals\.js"/.test(landingPageCode) && /<FieldVitals\s*\/>/.test(landingPageCode),
     "lib/landingPage.js mounts <FieldVitals /> so all 77 city landing pages report real-user CWV");
+  ok(!/\bWF_PLACE_CARD_CSS\b/.test(landingPageCode) && !/<style\b/.test(landingPageCode),
+    "lib/landingPage.js no longer imports or inlines WF_PLACE_CARD_CSS into a <style> tag");
+  ok(/import\s+["']\.\.\/app\/components\/wfPlaceCard\.css["']/.test(landingPageCode)
+    && /import\s+["']\.\.\/app\/components\/cityLanding\.css["']/.test(landingPageCode),
+    "lib/landingPage.js imports external static stylesheets wfPlaceCard.css and cityLanding.css");
+
+  const { WF_PLACE_CARD_CSS } = await loadComponent(path.join(ROOT, "app/components/css.js"), ROOT);
+  const staticCardCss = readFileSync(path.join(ROOT, "app/components/wfPlaceCard.css"), "utf8");
+  ok(staticCardCss.trim() === String(WF_PLACE_CARD_CSS || "").trim() && staticCardCss.length > 50000,
+    "app/components/wfPlaceCard.css stays byte-for-byte identical to WF_PLACE_CARD_CSS in app/components/css.js");
+
+  const layoutCode = strip(readFileSync(path.join(ROOT, "app/layout.js"), "utf8"));
+  ok(!/wfPlaceCard\.css|cityLanding\.css/.test(layoutCode),
+    "app/layout.js does not import city landing CSS (keeps '/' lean)");
+
+  // SSR rail seeds stay compact: strip raw partner URLs/chips and cap partner seed at LANDING_RAIL_SSR_SEED_LIMIT.
+  const manyTours = Array.from({ length: 24 }, (_, i) => ({
+    code: `25738P${i + 1}`,
+    provider: "viator",
+    title: `Sarasota Kayak Adventure ${i + 1}`,
+    url: `https://www.viator.com/tours/Sarasota/Kayak-${i + 1}/d25738-25738P${i + 1}?mcid=42383&pid=P00320881`,
+    image: `https://media.example.test/${i + 1}.jpg`,
+    rating: 4.8,
+    reviews: 300 - i,
+    fromPrice: 55 + i,
+    duration: "2h",
+    categories: ["kayaking"],
+    chips: [{ key: "kayaking", icon: "🛶", label: "Kayaking" }],
+    sellingOut: false,
+    city: "Sarasota",
+  }));
+  const partnerSeed = await ssrPartnerInventory({
+    city: "Sarasota",
+    intent: "best-of",
+    serve: async () => ({ dark: false, items: manyTours }),
+  });
+  ok(Array.isArray(partnerSeed) && partnerSeed.length === LANDING_RAIL_SSR_SEED_LIMIT
+    && partnerSeed.every((row) => !("url" in row) && !("chips" in row) && !("sellingOut" in row)),
+    `ssrPartnerInventory caps SSR seed to ${LANDING_RAIL_SSR_SEED_LIMIT} rows and strips raw url/chips bloat`);
+  const tourSeed = await ssrTourStripItems({
+    lat: 27.3364,
+    lng: -82.5307,
+    serve: async () => ({ dark: false, items: manyTours }),
+  });
+  ok(Array.isArray(tourSeed) && tourSeed.length === 12
+    && tourSeed.every((row) => !("url" in row) && !("chips" in row) && row._pidVerified === true),
+    "ssrTourStripItems strips raw partner url/chips bloat and marks verified pid rows");
 
   for (const cat of ["restaurants", "things-to-do", "beaches", "nightlife"]) {
     const routeSrc = strip(readFileSync(path.join(ROOT, `app/${cat}/[city]/page.js`), "utf8"));
