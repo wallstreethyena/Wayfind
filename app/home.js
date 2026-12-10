@@ -102,7 +102,6 @@ import { cardAffiliateProvider } from "../lib/cardAffiliate";
 // Tracked Viator link wrapper: routes every bookable card through /api/commerce/go
 // so the server records the handoff and echoes the client click_id.
 import ViatorCommerceLink from "./components/ViatorCommerceLink";
-import HomeAffiliateActivityRail from "./components/HomeAffiliateActivityRail";
 import { commerceHref } from "../lib/commerce";
 import { partnerTicketLabel } from "../lib/partnerCopy";
 import { themeParkIntent } from "../lib/themeParks";
@@ -211,6 +210,12 @@ const TripConnections = nextDynamic(() => import("./components/TripConnections")
 // Memory layer strip: loads after the page opens, so a flag that is off costs
 // the homepage first load nothing (check-bundle headroom).
 const LovedNearby = nextDynamic(() => import("./components/LovedNearby.js"), { ssr: false });
+// Off-initial-paint rails & user-triggered sheets: never render on SSR or initial
+// paint (HomeAffiliateActivityRail waits for async homeAffiliateItems; action
+// sheets open only on user tap), so ssr:false preserves identical markup/CLS
+// while trimming "/" first-load JS.
+const HomeAffiliateActivityRail = nextDynamic(() => import("./components/HomeAffiliateActivityRail"), { ssr: false, loading: () => null });
+const HomeActionSheets = nextDynamic(() => import("./components/sheets/HomeActionSheets"), { ssr: false, loading: () => null });
 // 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle. Unlike
 // ThingsToDoList above, this rail renders on the first paint whenever no
 // category is picked (it holds the homepage's first place cards, ~860px down
@@ -302,7 +307,7 @@ import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
 // July 2026 decomposition (G0): design tokens and stateless helpers live in the
 // eager shared kit so extracted screens/sheets can import them without home.js.
-import { C, SHEET_EASE, sheetBg, sheet, EMOJIS, GlowPin, Grabber, KB_CLICK, useDialogFocus, offerLabel, scoreLabel, WayfindScoreBadge, PlaceScoreChip, priceGlyphs, stars, moonPhase, weatherFromCode, hourIcon, Icon, NavIcon, imageDisplayState, BrandedImageFallback, TYPE, RADII, MOTION, TARGET, SHADOW } from "./components/kit";
+import { C, SHEET_EASE, sheetBg, sheet, GlowPin, Grabber, KB_CLICK, useDialogFocus, offerLabel, scoreLabel, WayfindScoreBadge, PlaceScoreChip, priceGlyphs, stars, moonPhase, weatherFromCode, hourIcon, Icon, NavIcon, imageDisplayState, BrandedImageFallback, TYPE, RADII, MOTION, TARGET, SHADOW } from "./components/kit";
 import PlaceCardPhotoFallback from "./components/PlaceCardPhotoFallback.js";
 import { sponsorRailNear, partnerCollectionById, hydratePartnerCollection } from "../lib/partnerCollections";
 import { toDisplayScore, pickEligibleByScore, cardComplete, displayableAt, searchEditorialCard } from "../lib/score";
@@ -12359,77 +12364,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           <div style={{ fontSize: 12.5, color: C.light }}>Letting the dice decide</div>
         </div>
       )}
-      {radiusSheet && (
-        <div style={sheetBg} onClick={() => setRadiusSheet(false)}>
-          <div style={{ ...sheet, padding: "6px 16px calc(20px + env(safe-area-inset-bottom))", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setRadiusSheet(false))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
-            <Grabber />
-            <div style={{ textAlign: "center", marginTop: 4 }}>
-              <div style={{ fontSize: 30 }}>📍</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: C.text, marginTop: 4 }}>How far should we look?</div>
-              <div style={{ fontSize: 13, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>Search distance from {locName || center.name || "you"}.</div>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 18 }}>
-              {[{ mi: 3, v: 4828 }, { mi: 5, v: 8047 }, { mi: 10, v: 16093 }, { mi: 15, v: 24140 }, { mi: 25, v: 40234 }, { mi: 30, v: 48280 }].map((r) => {
-                const on = pendingRadius === r.v;
-                return (
-                  <button key={r.v} onClick={() => setPendingRadius(r.v)} style={{ padding: "16px 8px", borderRadius: 14, border: `1.5px solid ${on ? C.accent : C.border}`, background: on ? C.adim : C.card, color: on ? C.accent : C.light, fontSize: 18, fontWeight: 800, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                    <span>{r.mi}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: on ? C.accent : C.muted }}>miles</span>
-                  </button>
-                );
-              })}
-            </div>
-            <button onClick={() => { setSearchRadius(pendingRadius); setRadiusSheet(false); }} style={{ width: "100%", marginTop: 18, height: 52, borderRadius: 14, border: "none", background: "linear-gradient(180deg, #FB923C 0%, #F97316 52%, #EA580C 100%)", color: "#fff", fontSize: 15.5, fontWeight: 800, cursor: "pointer", boxShadow: "0 4px 14px rgba(249,115,22,.4)" }}>Search this area</button>
-            <div style={{ textAlign: "center", fontSize: 11.5, color: C.muted, marginTop: 10 }}>We only search again when you tap the button, to save data.</div>
-          </div>
-        </div>
-      )}
-      {diceChoose && !rolling && (
-        <div onClick={() => setDiceChoose(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(13,17,23,.85)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div onClick={(ev) => ev.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setDiceChoose(false))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd} style={{ width: "100%", maxWidth: 480, maxHeight: "82vh", overflowY: "auto", overscrollBehaviorY: "contain", transition: SHEET_EASE, background: C.panel, borderTopLeftRadius: 20, borderTopRightRadius: 20, border: `1px solid ${C.border}`, padding: "6px 16px calc(22px + env(safe-area-inset-bottom))" }}>
-            <Grabber />
-            <div style={{ fontSize: 18, fontWeight: 800, color: C.text, marginBottom: 3 }}>🎲 Pick for me</div>
-            <div style={{ fontSize: 13, color: C.light, marginBottom: 14, lineHeight: 1.5 }}>Pick what you are in the mood for and the dice lands you on a top rated spot near you that is open now.</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-              {[
-                { label: "🍽️ Food", cat: "food", kw: "" },
-                { label: "☕ Coffee", cat: "food", kw: "coffee" },
-                { label: "🍰 Dessert", cat: "food", kw: "dessert" },
-                { label: "🍸 Bars & drinks", cat: "nightlife", kw: "bar" },
-                { label: "🍺 Breweries", cat: "nightlife", kw: "brewery" },
-                { label: "🌃 Nightlife", cat: "nightlife", kw: "night club" },
-                { label: "🎵 Live music", cat: "nightlife", kw: "live music" },
-                { label: "🌊 Waterfront", cat: "food", kw: "waterfront" },
-                { label: "💕 Date night", cat: "food", kw: "romantic restaurant" },
-                { label: "🎯 Activities", cat: "attractions", kw: "things to do" },
-                // v6.44 (owner: "parks continue to show with a bug"). The keyword was
-                // the bare string "park", which Google's text search happily satisfies
-                // with theme parks, trampoline parks, arcades and any prominent
-                // tourist_attraction nearby — and rollFor applied NO filter, it just
-                // sorted the raw result by wfScore. The single highest-scoring
-                // "attraction" in Orlando is an escape room with 26k reviews, so
-                // "Parks & outdoors" reliably rolled an indoor escape room.
-                // Fixed on both halves: a keyword that describes actual green space,
-                // and a predicate that rollFor now enforces (see rollFor).
-                { label: "🌳 Parks & outdoors", cat: "attractions", kw: "park botanical garden nature preserve trail", filter: (p) => {
-                  const t = ((p.types || []).join(" ") + " " + (p.name || "")).toLowerCase();
-                  // Indoor/ticketed venues first — several of them literally contain
-                  // the substring "park" (amusement_park, water_park, trampoline park).
-                  if (/amusement|theme_?park|water_?park|trampoline|escape|bowling|arcade|movie|cinema|casino|shopping_mall|parking|night_club|\bgym\b|museum|aquarium|\bzoo\b|axe|karting|go.?kart|mini.?golf/.test(t)) return false;
-                  return /\bpark\b|botanical|garden|nature|preserve|\btrail|greenway|boardwalk|\bpier\b|campground|natural_feature|scenic|lake|springs?\b/.test(t);
-                } },
-                { label: "👨‍👩‍👧 Family", cat: "attractions", kw: "family friendly" },
-                { label: "🛍️ Shopping", cat: "shopping", kw: "" },
-                { label: "🎲 Anything", any: true },
-              ].map((d) => (
-                <button key={d.label} onClick={() => rollFor(d)} style={{ flex: d.any ? "1 1 100%" : "1 1 calc(50% - 5px)", padding: "13px 10px", borderRadius: 14, border: `1px solid ${d.any ? C.accent : C.border}`, background: d.any ? C.adim : C.card, color: d.any ? C.accent : C.text, fontSize: 14, fontWeight: d.any ? 800 : 700, cursor: "pointer" }}>{d.label}</button>
-              ))}
-            </div>
-            <button onClick={() => setDiceChoose(false)} style={{ width: "100%", marginTop: 12, padding: "11px 0", borderRadius: 12, border: "none", background: "transparent", color: C.muted, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
-          </div>
-        </div>
-      )}
-
       {/* v8.3 — EXACTLY ONE NAV PER SCREEN. NEVER TWO. NEVER ZERO.
           (owner, 2026-08-16, both halves of the same rule.)
 
@@ -12664,80 +12598,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       {authOpen && <AuthSheet ctx={ctx} />}
       {introOpen && <IntroSheet ctx={ctx} />}
       {recoveryOpen && <AuthSheet ctx={ctx} />}
-      {saveTarget && (
-        <div style={sheetBg} onClick={() => setSaveTarget(null)}>
-          <div style={{ ...sheet, padding: "6px 16px 32px", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setSaveTarget(null))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
-            <Grabber />
-            <div style={{ width: 36, height: 4, background: C.border, borderRadius: 2, margin: "0 auto 16px" }} />
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Add to favorites</div>
-              <button onClick={() => { setSaveTarget(null); setNewListOpen(true); }} style={{ background: "none", border: `1px solid ${C.accent}`, color: C.accent, fontSize: 12, fontWeight: 700, padding: "6px 12px", borderRadius: 18, cursor: "pointer" }}>+ New list</button>
-            </div>
-            {Object.values(lists).map((l) => (
-              <div key={l.id} onClick={() => saveToList(l.id)} role="button" tabIndex={0} onKeyDown={KB_CLICK} aria-label={`Save to ${l.name || "list"}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: 13, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, marginBottom: 8, cursor: "pointer" }}>
-                <span style={{ fontSize: 26 }}>{l.emoji}</span>
-                <div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{l.name}</div>
-                  <div style={{ fontSize: 13, color: C.muted }}>{l.places.length} places{l.places.some((p) => p.id === saveTarget.id) ? " · Added ✓" : ""}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Create-list sheet */}
-      {listMenu && lists[listMenu] && (
-        <div style={sheetBg} onClick={() => setListMenu(null)}>
-          <div style={{ ...sheet, padding: "6px 16px 28px", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setListMenu(null))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
-            <Grabber />
-            <div style={{ width: 36, height: 4, background: C.border, borderRadius: 2, margin: "0 auto 16px" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <span style={{ fontSize: 22 }}>{lists[listMenu].emoji}</span>
-              <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{lists[listMenu].name}</span>
-            </div>
-            {[{ label: "Open", run: () => { const id = listMenu; setListMenu(null); setActiveList(id); } }, { label: "Share", run: () => { const l = lists[listMenu]; setListMenu(null); shareList(l.places, l.name); } }, { label: "Rename", run: () => { if (!requireAuth("Sign up free to keep your lists tidy — on every device.")) return; openRename(listMenu); } }].map((a) => (
-              <button key={a.label} onClick={a.run} style={{ width: "100%", textAlign: "left", padding: "14px 14px", marginBottom: 8, background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>{a.label}</button>
-            ))}
-            {listMenu !== "favorites" && (
-              <button onClick={() => { const id = listMenu; setListMenu(null); deleteList(id); }} style={{ width: "100%", textAlign: "left", padding: "14px 14px", background: C.card, border: `1px solid ${C.red}55`, borderRadius: 12, color: C.red, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Delete list</button>
-            )}
-          </div>
-        </div>
-      )}
-      {renamingList && (
-        <div style={sheetBg} onClick={() => { setRenamingList(null); setNewName(""); }}>
-          <div style={{ ...sheet, padding: "6px 16px 32px", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => { setRenamingList(null); setNewName(""); })} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
-            <Grabber />
-            <div style={{ width: 36, height: 4, background: C.border, borderRadius: 2, margin: "0 auto 16px" }} />
-            <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 14, color: C.text }}>Rename list</div>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && renameList()} placeholder="List name" style={{ width: "100%", boxSizing: "border-box", padding: "12px 14px", background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 16, outline: "none", marginBottom: 16 }} />
-            <button onClick={renameList} disabled={!newName.trim()} style={{ width: "100%", padding: 14, background: newName.trim() ? C.accent : C.card, border: "none", borderRadius: 12, color: newName.trim() ? "#fff" : C.muted, fontSize: 15, fontWeight: 700, cursor: newName.trim() ? "pointer" : "default" }}>Save</button>
-          </div>
-        </div>
-      )}
-      {newListOpen && (
-        <div style={sheetBg} onClick={() => setNewListOpen(false)}>
-          <div style={{ ...sheet, padding: "6px 16px 32px", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setNewListOpen(false))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
-            <Grabber />
-            <div style={{ width: 36, height: 4, background: C.border, borderRadius: 2, margin: "0 auto 16px" }} />
-            <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 14, color: C.text }}>New list</div>
-            <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && createList()}
-              placeholder="List name (e.g. Date Night)"
-              style={{ width: "100%", boxSizing: "border-box", padding: "12px 14px", background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 12, color: C.text, fontSize: 16, outline: "none", marginBottom: 16 }}
-            />
-            <div style={{ fontSize: 13, color: C.muted, marginBottom: 10 }}>Pick an icon</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 8, marginBottom: 20 }}>
-              {EMOJIS.map((e) => (
-                <button key={e} onClick={() => setNewEmoji(e)} style={{ fontSize: 22, padding: "8px 0", borderRadius: 10, cursor: "pointer", background: newEmoji === e ? C.adim : C.card, border: `1.5px solid ${newEmoji === e ? C.accent : C.border}` }}>{e}</button>
-              ))}
-            </div>
-            <button onClick={createList} disabled={!newName.trim()} style={{ width: "100%", padding: 14, background: newName.trim() ? C.accent : C.card, border: "none", borderRadius: 12, color: newName.trim() ? "#fff" : C.muted, fontSize: 15, fontWeight: 700, cursor: newName.trim() ? "pointer" : "default" }}>Create list</button>
-          </div>
-        </div>
+      {(radiusSheet || (diceChoose && !rolling) || saveTarget || (listMenu && lists[listMenu]) || renamingList || newListOpen) && (
+        <HomeActionSheets
+          radiusSheet={radiusSheet} setRadiusSheet={setRadiusSheet} locName={locName} center={center} pendingRadius={pendingRadius} setPendingRadius={setPendingRadius} setSearchRadius={setSearchRadius}
+          diceChoose={diceChoose} rolling={rolling} setDiceChoose={setDiceChoose} rollFor={rollFor}
+          saveTarget={saveTarget} setSaveTarget={setSaveTarget} setNewListOpen={setNewListOpen} lists={lists} saveToList={saveToList}
+          listMenu={listMenu} setListMenu={setListMenu} setActiveList={setActiveList} shareList={shareList} requireAuth={requireAuth} openRename={openRename} deleteList={deleteList}
+          renamingList={renamingList} setRenamingList={setRenamingList} newName={newName} setNewName={setNewName} renameList={renameList}
+          newListOpen={newListOpen} createList={createList} newEmoji={newEmoji} setNewEmoji={setNewEmoji}
+          sheetDragStart={sheetDragStart} sheetDragMove={sheetDragMove} sheetDragEnd={sheetDragEnd}
+        />
       )}
     </div>
     </div>
