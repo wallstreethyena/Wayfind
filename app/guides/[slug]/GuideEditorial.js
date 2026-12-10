@@ -73,6 +73,7 @@ export const GUIDE_EDITORIAL_CSS = `
 .wf-guide-contents a:hover{color:#ffc394}
 .wf-guide-editorial a:focus-visible,.wf-guide-editorial button:focus-visible{outline:2px solid #ffc394;outline-offset:5px}
 .wf-guide-editorial .wf-guide-pick{scroll-margin-top:24px;grid-template-columns:48px minmax(0,1fr);gap:20px;padding:34px 0!important}
+.wf-guide-editorial .wf-guide-pick:nth-of-type(n+3){content-visibility:auto;contain-intrinsic-size:auto 560px}
 .wf-guide-editorial .wf-guide-number{font-size:36px;color:#b29d88}
 .wf-guide-editorial .wf-guide-pick h2{font:400 30px/1.2 var(--wf-display),Georgia,serif!important;letter-spacing:-.5px;margin:8px 0 16px!important;text-wrap:balance}
 .wf-guide-editorial .wf-guide-pick>div>p{font-size:17px!important;line-height:1.75!important}

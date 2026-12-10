@@ -112,8 +112,11 @@ const ICON = { fill: "none", stroke: "#E9C3B0", strokeWidth: 1.5, strokeLinecap:
 // photo's outcome so the credit line names only photos that really loaded.
 function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   const [active, setActive] = useState(0);
+  const [engaged, setEngaged] = useState(false);
+  const engage = () => { if (!engaged) setEngaged(true); };
   const photos = (row.photos || []).filter((p) => p && !failed.has(p.src));
   const onScroll = (event) => {
+    engage();
     const el = event.currentTarget;
     if (!el.clientWidth) return;
     setActive(Math.max(0, Math.min(photos.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
@@ -132,22 +135,35 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
   }
   return (
     <div className="xm-photo" data-photo-strip="" data-photo-count={photos.length}>
-      <div className="xm-strip" onScroll={onScroll} role="group" aria-label="Photos" tabIndex={photos.length > 1 ? 0 : undefined}>
+      <div
+        className="xm-strip"
+        onScroll={onScroll}
+        onTouchStart={photos.length > 1 ? engage : undefined}
+        onPointerDown={photos.length > 1 ? engage : undefined}
+        onMouseEnter={photos.length > 1 ? engage : undefined}
+        onFocus={photos.length > 1 ? engage : undefined}
+        role="group"
+        aria-label="Photos"
+        tabIndex={photos.length > 1 ? 0 : undefined}
+      >
         {photos.map((photo, i) => (
           <div className="xm-slide" key={photo.src}>
-            <GuidePhoto
-              src={photo.src}
-              alt={photo.alt}
-              width={photo.width}
-              height={photo.height}
-              sizes="(min-width: 720px) 470px, 100vw"
-              loading={i === 0 && priority ? "eager" : "lazy"}
-              style={photo.position ? { objectPosition: photo.position } : undefined}
-              fallbackClassName="xm-ph"
-              fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
-              onFailure={() => onPhotoState?.(photo.src, false)}
-              onLoaded={() => onPhotoState?.(photo.src, true)}
-            />
+            {i === 0 || engaged ? (
+              <GuidePhoto
+                src={photo.src}
+                alt={photo.alt}
+                width={photo.width || 640}
+                height={photo.height || 360}
+                sizes="(min-width: 720px) 470px, 100vw"
+                loading={i === 0 && priority ? "eager" : "lazy"}
+                fetchpriority={i === 0 && priority ? "high" : "low"}
+                style={photo.position ? { objectPosition: photo.position } : undefined}
+                fallbackClassName="xm-ph"
+                fallbackText={(row.placeholder && row.placeholder.label) || "Christmas event"}
+                onFailure={() => onPhotoState?.(photo.src, false)}
+                onLoaded={() => onPhotoState?.(photo.src, true)}
+              />
+            ) : null}
             {photo.context === "venue" ? <span className="xm-photo-context">Venue photo</span> : null}
             {photo.context === "illustration" ? <span className="xm-photo-context">Illustrative photo</span> : null}
             {photo.context === "archive" ? <span className="xm-photo-context">Past edition</span> : null}
