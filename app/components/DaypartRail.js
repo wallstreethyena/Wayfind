@@ -113,7 +113,6 @@ const POSTER_MODULES = {
   augtober: () => import("./FallIntentRails"),
   halloween: () => import("./FallIntentRails"),
   christmas: () => import("./ChristmasIntentRails"),
-  openings: () => import("./GrandOpeningRails"),
   season: () => import("./SummerIntentRails"),
   tonight: () => import("./NightOutRails"),
 };
@@ -2229,12 +2228,7 @@ export default function DaypartRail({
           ) : null}
 
           {selRail && selRail.id === "openings" ? (
-            <GrandOpeningRails
-              active
-              center={center || (Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null)}
-              city={resolvedCityLabel}
-              onTrack={(name, props) => logEvent(name, props)}
-            />
+            <GrandOpeningRails center={center || { lat, lng }} city={resolvedCityLabel} />
           ) : null}
 
           {selRail && selRail.id === "season" ? (

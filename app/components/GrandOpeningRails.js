@@ -8,6 +8,7 @@
 // A place that is not open yet carries the yellow COMING SOON banner across
 // its picture and an "Opens <date>" badge in the corner where a score sits.
 import { useMemo } from "react";
+import { captureOrQueue } from "../../lib/browserAnalytics";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { useSiteToday } from "../../lib/siteDayClock.js";
@@ -69,7 +70,8 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
   );
 }
 
-export default function GrandOpeningRails({ active = true, center = null, city = "", onTrack = null }) {
+export default function GrandOpeningRails({ center = null, city = "" }) {
+  const onTrack = (name, props) => { try { captureOrQueue(window, name, props || {}); } catch (e) {} };
   const siteDay = useSiteToday();
   const today = siteDay || siteTodayStr();
   const lat = center && Number.isFinite(Number(center.lat)) ? Number(center.lat) : null;
@@ -78,7 +80,6 @@ export default function GrandOpeningRails({ active = true, center = null, city =
     () => grandOpeningShelves(today, { center: lat != null && lng != null ? { lat, lng } : null }),
     [today, lat, lng],
   );
-  if (!active) return null;
   const near = city ? " Closest to " + city + " first." : "";
   if (!shelves.open.length && !shelves.soon.length) {
     return <p style={{ margin: "14px 0", fontSize: 14, color: COLORS.muted }} data-openings-empty="">No verified openings to show right now. We only list a place once its opening is confirmed by a source.</p>;

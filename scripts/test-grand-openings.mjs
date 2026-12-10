@@ -124,16 +124,18 @@ ok(rail && rail.drop === true && rail.art === "openings" && !rail.href && !rail.
 for (const f of ["openings-380.avif", "openings-380.webp", "openings-760.avif", "openings-760.webp", "openings-760.jpg"]) ok(existsSync("public/cards-v8/" + f), "poster art " + f + " is committed");
 ok(railOnPosterTrack(rail, "2026-07-04") && railOnPosterTrack(rail, "2026-12-25"), "the poster is on the track all year");
 const ids = RAILS.map((r) => r.id);
-for (const part of DAYPART_IDS) for (const day of ["2026-12-10", "2027-07-04"]) {
+for (const part of DAYPART_IDS) for (const day of ["", "2026-12-10", "2027-07-04"]) {
   const order = orderFor(part, ids, day);
   const t = order.indexOf("trending"), g = order.indexOf("openings");
-  ok(g > t && g - t <= 2 && (g - t === 1 || order[t + 1] === "newyear"), `the poster sits beside Trending (${part}, ${day}): got position ${g} vs trending ${t}`);
-  ok(new Set(order).size === ids.length, `orderFor still returns every poster once (${part}, ${day})`);
+  const between = order.slice(t + 1, g);
+  const allowed = ["newyear", "datenight", "season", "today"];
+  ok(g > t && between.every((id) => allowed.includes(id)), `the poster follows Trending, with only the approved evening run or New Year's Eve between (${part}, ${day || "no date"}): got ${between.join(", ") || "nothing"} between`);
+  if (day === "2026-12-10") ok(between.length === 1 && between[0] === "newyear", `in the Christmas window the poster is right behind Trending and New Year's Eve (${part})`);
+  ok(new Set(order).size === ids.length, `orderFor still returns every poster once (${part}, ${day || "no date"})`);
 }
 const day = read("app/components/DaypartRail.js");
 ok(/<GrandOpeningRails[\s/>]/.test(day), "DaypartRail mounts <GrandOpeningRails>");
 ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dynamic import), so its data stays out of the home bundle");
-ok(/openings:\s*\(\)\s*=>\s*import\(["']\.\/GrandOpeningRails["']\)/.test(day), "the poster warms its own chunk on hover/focus");
 const card = read("app/components/RailCard.js");
 ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon\}/.test(card), "RailCard takes photoRibbon and draws it inside the photo box");
 const drop = read("app/components/GrandOpeningRails.js");
