@@ -100,6 +100,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
 - Status: NEW
 
+### 2026-12-10 · claude.exe · home speed wave 2 (/start HTML/images/a11y + /?app=1 rail images)
+- What happened: `/` (`/start` rewrite) shipped 247 KB HTML (20 multi-slide raw 1280px photos in `sell.christmas`, 16 KB inline CSS, 87 duplicated SVGs) and 3 mobile accessibility failures (`FooterVeil` `aria-hidden="true"` without `inert`, `.it-turgent` 4.20:1 contrast, `TipCard` conflicting `aria-label`), while `/?app=1` downloaded ~3.9 MB of raw unoptimized 150–371 KB `.jpg` photos via `ChristmasIntentRails` and eager below-fold `SeasonalMoviesRail` cards.
+- Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
+- Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
+- Status: NEW
+
 ### 2026-12-10 · claude.exe · perf-core SDK defer & Sentry treeshake
 - What happened: `@sentry/nextjs` loaded a 584.5 KB raw (182.2 KB gz) Replay+Tracing+Feedback async chunk via an early `requestIdleCallback(..., { timeout: 4000 })` during initial mobile paint, while `GoogleTags` (`gtag/js`) and `MetaPixel` (`fbevents.js`) fired via `strategy="lazyOnload"` inside Lighthouse's measurement window, causing ~860ms TBT, 9.2–13.3s TTI, and Best Practices 73–77 (Meta `fr` third-party cookie + Meta CAPI AWS ECS CSP report-only console error).
 - Real cause: dynamic `import("@sentry/nextjs")` inside `Promise.all` preserved barrel re-exports (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`) even with `replaysSessionSampleRate: 0`, and `lazyOnload` fires right after `window.load` inside Lighthouse's post-load quiet window rather than waiting for user interaction or a post-TTI fallback.
