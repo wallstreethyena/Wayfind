@@ -95,6 +95,8 @@ const LunchBreakRails = dynamic(() => import("./LunchBreakRails"), { ssr: false 
 const TodayDiscoveryRails = dynamic(() => import("./TodayDiscoveryRails"), { ssr: false, loading: ComposedRailFallback });
 const FallIntentRails = dynamic(() => import("./FallIntentRails"), { ssr: false, loading: ComposedRailFallback });
 const ChristmasIntentRails = dynamic(() => import("./ChristmasIntentRails"), { ssr: false, loading: ComposedRailFallback });
+// Grand Openings (owner 2026-12-10): the same lazy in-place drop as Christmas.
+const GrandOpeningRails = dynamic(() => import("./GrandOpeningRails"), { ssr: false, loading: ComposedRailFallback });
 const SummerIntentRails = dynamic(() => import("./SummerIntentRails"), { ssr: false, loading: ComposedRailFallback });
 const NightOutRails = dynamic(() => import("./NightOutRails"), { ssr: false, loading: ComposedRailFallback });
 const CreatorPicksRails = dynamic(() => import("./CreatorPicksRails"), { ssr: false });
@@ -111,6 +113,7 @@ const POSTER_MODULES = {
   augtober: () => import("./FallIntentRails"),
   halloween: () => import("./FallIntentRails"),
   christmas: () => import("./ChristmasIntentRails"),
+  openings: () => import("./GrandOpeningRails"),
   season: () => import("./SummerIntentRails"),
   tonight: () => import("./NightOutRails"),
 };
@@ -1415,7 +1418,7 @@ export default function DaypartRail({
   // Neither may fall through to the generic place pool: doing so made the
   // Events drop begin with real happenings and end with buildings where an
   // event might happen on some other date.
-  const railOwnsItsOwnAnswer = !!(selRail && (selRail.id === "season" || selRail.id === "datenight" || selRail.id === "birthday" || selRail.id === "family" || selRail.id === "breakfast" || selRail.id === "break" || selRail.id === "eat" || selRail.id === "today" || selRail.id === "augtober" || selRail.id === "halloween" || selRail.id === "tonight" || selRail.id === "locals" || selRail.id === "christmas" || selRail.id === "trending"));
+  const railOwnsItsOwnAnswer = !!(selRail && (selRail.id === "season" || selRail.id === "datenight" || selRail.id === "birthday" || selRail.id === "family" || selRail.id === "breakfast" || selRail.id === "break" || selRail.id === "eat" || selRail.id === "today" || selRail.id === "augtober" || selRail.id === "halloween" || selRail.id === "tonight" || selRail.id === "locals" || selRail.id === "christmas" || selRail.id === "openings" || selRail.id === "trending"));
   // A COMPOSER FED BY /api/rails HAS NO ANSWER UNTIL /api/rails DOES (v9.0).
   // Breakfast and Actually Worth Eating do not fetch anything of their own:
   // they split `shown.places` into identity rails. So while the rails request
@@ -1527,7 +1530,7 @@ export default function DaypartRail({
   })), []);
   const dropList = useMemo(() => {
     const base = selected === "chef" ? chefPlaces
-      : selected === "christmas" ? []
+      : selected === "christmas" || selected === "openings" ? []
       : selected === "augtober" || selected === "halloween" || selected === "season" ? []
       : selPlaces;
     // v8.69 (owner, 2026-08-26: "create a place card for them in our rail lists
@@ -1975,7 +1978,7 @@ export default function DaypartRail({
               {selArtBase && <source type="image/avif" srcSet={railArtSrcSet(selArtBase, "avif")} sizes={RAIL_ART_SIZES} />}
               {selArtBase && <source type="image/webp" srcSet={railArtSrcSet(selArtBase, "webp")} sizes={RAIL_ART_SIZES} />}
               <img className="wf8-mthumb" src={selThumb} alt="" width="24" height="24" loading="lazy" decoding="async" />
-            </picture> : null}<span>Showing <b>{selRail ? selRail.title : ""}</b>{selRail && !selRail.guides && selRail.id !== "chef" && selRail.id !== "augtober" && selRail.id !== "halloween" && selRail.id !== "christmas" ? near : ""}{selRail && !railOwnsItsOwnAnswer && selectedTotal ? ` · ${selectedTotal} options` : ""}</span></p>
+            </picture> : null}<span>Showing <b>{selRail ? selRail.title : ""}</b>{selRail && !selRail.guides && selRail.id !== "chef" && selRail.id !== "augtober" && selRail.id !== "halloween" && selRail.id !== "christmas" && selRail.id !== "openings" ? near : ""}{selRail && !railOwnsItsOwnAnswer && selectedTotal ? ` · ${selectedTotal} options` : ""}</span></p>
             <button type="button" className="wf8-mclose" onClick={close}>✕ Close</button>
           </div>
 
@@ -2222,6 +2225,15 @@ export default function DaypartRail({
               onLike={onLike || undefined}
               onDislike={onDislike || undefined}
               onShare={onShare || undefined}
+            />
+          ) : null}
+
+          {selRail && selRail.id === "openings" ? (
+            <GrandOpeningRails
+              active
+              center={center || (Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null)}
+              city={resolvedCityLabel}
+              onTrack={(name, props) => logEvent(name, props)}
             />
           ) : null}
 

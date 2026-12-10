@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// test-grand-openings: locks the Grand Openings collection (owner 2026-12-10).
+//
+// Owner: "focus exclusively ... on places that are just opened ... or places
+// that are going to be opening soon", "research thoroughly every single one",
+// "a place card for every single one", and for the ones not open yet "a little
+// banner on the picture saying coming soon".
+//
+// What this proves, by CALLING the module (not by reading its text):
+//   1. every entry is sourced, dated and complete enough to publish;
+//   2. the status rules flip on their own (soon -> open on the day, open ->
+//      gone after JUST_OPENED_DAYS, a rough window that has clearly passed
+//      stops showing);
+//   3. the poster, the drop, the banner, the pages and the sitemap are wired.
+// False positive surface: the wiring checks at the bottom read source with
+// comments stripped and assert the syntactic role (a JSX mount, a prop in the
+// destructuring), never a bare substring.
+import { readFileSync, existsSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const lib = await import("../lib/grandOpenings.js");
+const { GRAND_OPENINGS_DATA: DATA, GRAND_OPENINGS_VERIFIED } = await import("../lib/grandOpeningsData.js");
+const { RAILS } = await import("../lib/rails.js");
+const { orderFor, DAYPART_IDS } = await import("../lib/dayparts.js");
+const { railOnPosterTrack } = await import("../lib/posterSeasons.js");
+
+const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const TEXT_FIELDS = ["name", "what", "history", "ceremony", "openingTarget", "openedText"];
+let checks = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); checks += 1; };
+
+// The copy probes must be able to fire (positive controls) before their absence means anything.
+const DASH_RX = /[\u2013\u2014]|\s-\s/;
+const PRICE_RX = /\$\s?\d/;
+ok(DASH_RX.test("open \u2014 soon") && DASH_RX.test("a - b") && !DASH_RX.test("U-Yee Sushi"), "the dash probe finds a dash and leaves a hyphenated name alone");
+ok(PRICE_RX.test("from $12") && !PRICE_RX.test("no prices here"), "the price probe finds a price");
+ok(/directions/i.test("Directions"), "the directions probe finds the word");
+
+// ── 1. the data ───────────────────────────────────────────────────────────
+ok(isDay(GRAND_OPENINGS_VERIFIED), "GRAND_OPENINGS_VERIFIED must be a YYYY-MM-DD day");
+ok(DATA.length >= 20, `the collection ships with a real list (found ${DATA.length}, need 20 or more)`);
+const slugs = new Set();
+for (const e of DATA) {
+  const at = `[${e.slug || e.name}] `;
+  ok(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(e.slug || ""), at + "slug must be lowercase words joined by hyphens");
+  ok(!slugs.has(e.slug), at + "duplicate slug");
+  slugs.add(e.slug);
+  ok(typeof e.name === "string" && e.name.trim().length > 1, at + "name is required");
+  ok(Object.prototype.hasOwnProperty.call(lib.OPENING_CATEGORIES, e.category), at + "unknown category " + e.category);
+  ok(Object.prototype.hasOwnProperty.call(lib.OPENING_AREAS, e.area), at + "unknown area " + e.area);
+  ok(typeof e.city === "string" && e.city.length > 1, at + "city is required");
+  ok(e.status === "open" || e.status === "coming_soon", at + "status must be open or coming_soon");
+  ok(isDay(e.verifiedOn) && e.verifiedOn <= GRAND_OPENINGS_VERIFIED, at + "verifiedOn must be a day on or before the list's own date");
+  ok(typeof e.what === "string" && e.what.length >= 30, at + "what (the card line) is required");
+  // Town centre for "near you" ordering only: must be inside Florida.
+  ok(Number.isFinite(e.lat) && Number.isFinite(e.lng) && e.lat > 24.3 && e.lat < 31.1 && e.lng > -87.7 && e.lng < -79.8, at + "lat/lng must be a Florida point");
+  // Law 1: sourced.
+  ok(Array.isArray(e.sources) && e.sources.length >= 1, at + "at least one source link is required");
+  for (const s of e.sources || []) ok(/^https:\/\/[^\s]+$/.test(s.url || "") && typeof s.title === "string" && s.title.length > 2, at + "each source needs an https url and a title");
+  if (e.website != null) ok(/^https:\/\/[^\s]+$/.test(e.website), at + "website must be https or null");
+  if (e.status === "open") {
+    ok(isDay(e.openedOn), at + "an open place needs its opening day");
+    ok(e.openedOn <= e.verifiedOn, at + "an open place cannot have opened after the day we checked it");
+    if (e.openedText != null) ok(/^(Early|Mid|Late) [A-Z][a-z]+ \d{4}$/.test(e.openedText) && lib.openSinceLine(e, GRAND_OPENINGS_VERIFIED) === "" && lib.openingWhen(e, GRAND_OPENINGS_VERIFIED).value === lib.openedShort(e),
+      at + "a rough opening time is shown in its own words and never turned into a day count");
+    ok(typeof e.announced === "boolean", at + "announced must say whether the opening day is an advance announcement");
+  } else {
+    ok(e.openedOn == null, at + "a coming soon place has no openedOn");
+    ok(isDay(e.opensOn) || (isDay(e.soonUntil) && typeof e.openingTarget === "string" && e.openingTarget.length > 2),
+      at + "a coming soon place needs an exact opensOn, or an openingTarget in words with soonUntil (the last day of that window)");
+    if (isDay(e.opensOn)) ok(e.opensOn > e.verifiedOn, at + "opensOn must be after the day we checked it (otherwise it is open)");
+  }
+  // Copy rules: no dashes and no prices in anything a reader sees.
+  for (const f of TEXT_FIELDS) {
+    const v = e[f];
+    if (v == null) continue;
+    ok(typeof v === "string" && v.trim() === v && v.length > 0, at + f + " must be a trimmed string or null");
+    ok(!DASH_RX.test(v), at + f + " must not contain a dash");
+    ok(!PRICE_RX.test(v), at + f + " must not state a price");
+  }
+  if (e.placeId != null) ok(/^ChIJ[A-Za-z0-9_-]{10,}$/.test(e.placeId), at + "placeId must be a Google place id from Wayfind's inventory, or null");
+  // Law 3: a photo only with a credit we can show.
+  if (e.photo != null) ok(typeof e.photo.src === "string" && e.photo.src.startsWith("/") && typeof e.photo.credit === "string" && e.photo.credit.length > 2 && typeof e.photo.license === "string",
+    at + "a photo must be a file we host, with a credit and a license");
+}
+
+// ── 2. the rules, on synthetic entries (controls on both sides) ────────────
+const base = { slug: "x", name: "X", category: "cafe", area: "manatee", city: "Parrish", lat: 27.58, lng: -82.42, what: "x", sources: [], verifiedOn: "2026-12-10" };
+const opened = { ...base, status: "open", openedOn: "2026-11-01" };
+ok(lib.openingState(opened, "2026-11-01") === "open", "open on its opening day");
+ok(lib.openingState(opened, "2027-02-28") === "open", "still open inside the window");
+ok(lib.openingState(opened, "2027-03-02") === null, "leaves the collection after JUST_OPENED_DAYS");
+const dated = { ...base, status: "coming_soon", openedOn: null, opensOn: "2027-01-15" };
+ok(lib.openingState(dated, "2027-01-14") === "soon", "coming soon the day before");
+ok(lib.openingState(dated, "2027-01-15") === "open", "flips to open on its published day, no deploy");
+ok(lib.openingWhen(dated, "2027-01-14").label === "Opens" && lib.openingWhen(dated, "2027-01-15").label === "Opened", "the corner badge follows the flip");
+const rough = { ...base, status: "coming_soon", openedOn: null, opensOn: null, openingTarget: "Early 2027", soonUntil: "2027-03-31" };
+ok(lib.openingState(rough, "2027-04-30") === "soon", "a rough window is trusted through its grace period");
+ok(lib.openingState(rough, "2027-06-01") === null, "a rough window that clearly passed stops showing until rechecked");
+ok(lib.openingWhen(rough, "2026-12-10").value === "Early 2027", "a rough window shows its own words, never an invented date");
+ok(lib.openSinceLine(opened, "2026-11-01") === "Opened today" && lib.openSinceLine(opened, "2026-11-22") === "Open 3 weeks", "how long it has been open is computed from the opening day");
+ok(lib.openingTile(dated, "soon").label === "Coming soon" && lib.openingTile(opened, "open").label === "Now open", "the designed tile says which kind it is");
+// Shelves: order and near-you lead.
+const far = { ...opened, slug: "far", name: "Far", openedOn: "2026-11-20", lat: 28.54, lng: -81.38 };
+const nearE = { ...opened, slug: "near", name: "Near", openedOn: "2026-10-05" };
+const sh = lib.grandOpeningShelves("2026-12-10", { entries: [far, nearE, dated, rough] });
+ok(sh.open[0].slug === "far" && sh.soon[0] === dated && sh.soon[1] === rough, "no location: newest opening first, exact dates before rough windows");
+const shNear = lib.grandOpeningShelves("2026-12-10", { entries: [far, nearE], center: { lat: 27.58, lng: -82.42 } });
+ok(shNear.open[0].slug === "near" && shNear.open.length === 2, "with a location: what is near the reader leads, nothing is dropped");
+// The live list, today: both shelves have cards, and every showing entry has a page in the sitemap.
+const today = GRAND_OPENINGS_VERIFIED;
+const live = lib.grandOpeningShelves(today);
+ok(live.open.length >= 8 && live.soon.length >= 8, `both shelves are full on the day the list was checked (open ${live.open.length}, soon ${live.soon.length})`);
+const rows = lib.grandOpeningsSitemapRows("https://x.test", today);
+ok(rows.length === live.open.length + live.soon.length + 1 && rows[0].url === "https://x.test/grand-openings", "sitemap: the hub plus one row per showing entry");
+ok(lib.grandOpeningsHubSchema("https://x.test", today).itemListElement.length === rows.length - 1, "hub markup lists exactly the visible cards");
+for (const e of DATA) ok(lib.grandOpeningSchema(e, "https://x.test").citation.length === e.sources.length, `[${e.slug}] story markup cites its sources`);
+
+// ── 3. the wiring ─────────────────────────────────────────────────────────
+const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+const read = (p) => { ok(existsSync(p), p + " must exist"); return strip(readFileSync(p, "utf8")); };
+const rail = RAILS.find((r) => r.id === "openings");
+ok(rail && rail.drop === true && rail.art === "openings" && !rail.href && !rail.opensPage, "the poster is registered and opens in place (a drop, never a navigation)");
+for (const f of ["openings-380.avif", "openings-380.webp", "openings-760.avif", "openings-760.webp", "openings-760.jpg"]) ok(existsSync("public/cards-v8/" + f), "poster art " + f + " is committed");
+ok(railOnPosterTrack(rail, "2026-07-04") && railOnPosterTrack(rail, "2026-12-25"), "the poster is on the track all year");
+const ids = RAILS.map((r) => r.id);
+for (const part of DAYPART_IDS) for (const day of ["2026-12-10", "2027-07-04"]) {
+  const order = orderFor(part, ids, day);
+  const t = order.indexOf("trending"), g = order.indexOf("openings");
+  ok(g > t && g - t <= 2 && (g - t === 1 || order[t + 1] === "newyear"), `the poster sits beside Trending (${part}, ${day}): got position ${g} vs trending ${t}`);
+  ok(new Set(order).size === ids.length, `orderFor still returns every poster once (${part}, ${day})`);
+}
+const day = read("app/components/DaypartRail.js");
+ok(/<GrandOpeningRails[\s/>]/.test(day), "DaypartRail mounts <GrandOpeningRails>");
+ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dynamic import), so its data stays out of the home bundle");
+ok(/openings:\s*\(\)\s*=>\s*import\(["']\.\/GrandOpeningRails["']\)/.test(day), "the poster warms its own chunk on hover/focus");
+const card = read("app/components/RailCard.js");
+ok(/photoRibbon\s*=\s*null/.test(card) && /\{photoRibbon\s*\?\s*<span[^>]*data-photo-ribbon/.test(card), "RailCard takes photoRibbon and draws it over the photo box");
+const drop = read("app/components/GrandOpeningRails.js");
+ok(/photoRibbon=\{soon\s*\?\s*"Coming soon"\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/href=\{href\}/.test(drop) && /openingPath\(entry\.slug\)/.test(drop), "every card opens its own Wayfind story page");
+ok(!/directions/i.test(drop), "no Directions button on a place card (owner rule 2026-09-16)");
+const story = read("app/grand-openings/[slug]/page.js");
+ok(/data-opening-sources/.test(story) && /entry\.ceremony\s*\?/.test(story) && /entry\.history\s*\?/.test(story), "the story page shows sources always, ceremony and history only when confirmed");
+ok(/entry\.announced\s*\?/.test(story), "an announced (not yet reported) opening day is labelled as such on the story page");
+ok(/generateStaticParams/.test(story) && /notFound\(\)/.test(story), "an unknown slug is a 404, never an empty page");
+ok(/grandOpeningsHubSchema/.test(read("app/grand-openings/page.js")), "the hub ships with list markup");
+ok(/\.\.\.grandOpenings,/.test(read("app/sitemap.js")), "the pages are in the sitemap");
+
+console.log(`✓ test-grand-openings: ${DATA.length} openings (${live.open.length} just opened, ${live.soon.length} coming soon on ${today}), ${checks} checks: sourced, dated, self-expiring, poster + drop + banner + pages + sitemap wired`);

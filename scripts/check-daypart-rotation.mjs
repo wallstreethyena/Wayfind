@@ -131,7 +131,10 @@ for (const b of DAYPART_IDS) {
   // christmas left this list 2026-10-08: owner rule puts it 3rd in the afternoon, 2nd elsewhere.
   // halloween (owner, 2026-10-14): the Halloween poster sits immediately right of Fall in every band (slot 2), which moves trending from 3 to 4
   // while it is in the static order. The track filter hides it outside Oct 10-31 (lib/posterSeasons.js), so trending reads 3rd again then.
-  const ALLOWED_PINS = { augtober: 0, halloween: 1, trending: 4, blog: ids.length - 1 };  // 0-indexed
+  // Grand Openings (owner 2026-12-10) closes every band's static list just before
+  // Local Guides. Its real seat is set by date in orderFor(): right beside
+  // Trending all year (locked in test-grand-openings), so the static slot is a pin.
+  const ALLOWED_PINS = { augtober: 0, halloween: 1, trending: 4, openings: ids.length - 2, blog: ids.length - 1 };  // 0-indexed
   const pinned = [];
   for (const id of ids) {
     const pos = DAYPART_IDS.map((b) => order[b].indexOf(id));

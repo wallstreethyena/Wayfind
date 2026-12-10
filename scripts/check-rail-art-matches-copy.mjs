@@ -86,6 +86,11 @@ const PAIRS = {
   // Re-pinned 2026-10-09 (Christmas v3, lead decision): the copy now reads "Lights, parades,
   // parties & pop up bars"; the art is unchanged and names no rail, so it still matches.
   christmas: { copy: "6767f881b1a24730", art: "89e374eef72e7a0f" },
+  // Owner-supplied poster (2026-12-10), viewed at 760px: a shopkeeper leaning
+  // on a chalkboard that reads "Grand Opening" over a "Welcome" banner. No
+  // count and no claim the drop cannot back: the rail is named Grand Openings
+  // and holds places that just opened or are announced to open soon.
+  openings: { copy: "bd7a57c25fa69bd6", art: "a5a6a5a2e4eb35d1" },
   // The reusable poster reads "New Year’s Eve in Florida" over waterfront fireworks.
   newyear: { copy: "609527e679e69ab8", art: "7abf0ebd77872701" },
   beach: { copy: "bc2e671d898c25b0", art: "10af9b34c86feb0b" },

@@ -105,3 +105,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
 - Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · Grand Openings poster
+- What happened: a new home poster plus two new page routes tripped eleven separate registries (font scope, share classification, photo surfaces, monitored poster ids, band order pins, guard registry) one at a time, because the runner stops at the first red.
+- Real cause: there is no single "I added a poster / a page" checklist; each registry is discovered only by its own guard failing.
+- Rule or check that prevents it: when adding a poster or a public page, run the remaining guards with a keep-going loop (collect every failure in one pass) before the first push, instead of fix one, rerun all. Also: `next dev` on the home page needs more than 5 GB here and is killed, so verify the home drop on the Vercel preview, not locally.
+- Status: NEW

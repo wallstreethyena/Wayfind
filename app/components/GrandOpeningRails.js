@@ -1,0 +1,91 @@
+"use client";
+// The Grand Openings poster's drop (owner 2026-12-10). Two shelves in the
+// standard rail card: "Just opened" and "Coming soon". Loaded only when the
+// poster is opened, so none of this (or its data) rides the home bundle.
+//
+// Every card opens its own story page on Wayfind (/grand-openings/<slug>):
+// what it is, the opening day and ceremony, the background, and the sources.
+// A place that is not open yet carries the yellow COMING SOON banner across
+// its picture and an "Opens <date>" badge in the corner where a score sits.
+import { useMemo } from "react";
+import RailCard, { RailDots, RailNav } from "./RailCard";
+import RailHeading from "./RailHeading";
+import { useSiteToday } from "../../lib/siteDayClock.js";
+import { siteTodayStr } from "../../lib/siteTime.js";
+import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import {
+  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingTake, openingTile, openingWhen,
+} from "../../lib/grandOpenings.js";
+
+const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
+
+function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack }) {
+  if (!entries.length) return null;
+  const railId = "openings-" + id;
+  return (
+    <section aria-label={title} style={{ marginTop: 22 }} data-openings-shelf={id}>
+      <RailHeading title={title} description={deck}>
+        <RailNav railId={railId} count={entries.length} total={entries.length} loaded={entries.length} unit={entries.length === 1 ? "place" : "places"} />
+      </RailHeading>
+      <div className="wf-rail wf-rail-exploding" data-rail={railId} tabIndex={0} role="region" aria-label={title}>
+        {entries.map((entry, index) => {
+          const href = openingPath(entry.slug);
+          const soon = state === "soon";
+          return (
+            <RailCard
+              key={entry.slug}
+              className="wf-exploding-primary"
+              photo={entry.photo ? entry.photo.src : entry.placeId ? ownedPlacePhotoSrc(entry.placeId, 640, true) : null}
+              photoAttr={entry.photo ? entry.photo.credit : null}
+              photoAttrHref={entry.photo ? entry.photo.creditHref : null}
+              placeholder={openingTile(entry, state)}
+              photoRibbon={soon ? "Coming soon" : null}
+              title={entry.name}
+              eyebrow={openingCategory(entry).label}
+              when={openingWhen(entry, today)}
+              facts={openingFacts(entry, today)}
+              take={openingTake(entry)}
+              cta={null}
+              href={href}
+              ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
+              actionItem={{ id: "opening:" + entry.slug, type: "experience", title: entry.name, url: href, omitPhoto: !entry.photo }}
+              eagerMedia={index < 3}
+              onOpen={() => {
+                if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
+                if (typeof window !== "undefined") window.location.assign(href);
+              }}
+            />
+          );
+        })}
+      </div>
+      {entries.length > 1 ? <RailDots railId={railId} count={entries.length} /> : null}
+    </section>
+  );
+}
+
+export default function GrandOpeningRails({ active = true, center = null, city = "", onTrack = null }) {
+  const siteDay = useSiteToday();
+  const today = siteDay || siteTodayStr();
+  const lat = center && Number.isFinite(Number(center.lat)) ? Number(center.lat) : null;
+  const lng = center && Number.isFinite(Number(center.lng)) ? Number(center.lng) : null;
+  const shelves = useMemo(
+    () => grandOpeningShelves(today, { center: lat != null && lng != null ? { lat, lng } : null }),
+    [today, lat, lng],
+  );
+  if (!active) return null;
+  const near = city ? " Closest to " + city + " first." : "";
+  if (!shelves.open.length && !shelves.soon.length) {
+    return <p style={{ margin: "14px 0", fontSize: 14, color: COLORS.muted }} data-openings-empty="">No verified openings to show right now. We only list a place once its opening is confirmed by a source.</p>;
+  }
+  return (
+    <div data-grand-openings="" style={{ color: COLORS.text }}>
+      <OpeningShelf id="open" title="Just opened" deck={"New doors you can walk through today." + near}
+        entries={shelves.open} state="open" today={today} city={city} onTrack={onTrack} />
+      <OpeningShelf id="soon" title="Coming soon" deck={"Announced and on the way. Tap a card for the opening date and the story." + near}
+        entries={shelves.soon} state="soon" today={today} city={city} onTrack={onTrack} />
+      <p style={{ margin: "16px 0 4px", fontSize: 13.5 }}>
+        <a href={GRAND_OPENINGS_PATH} style={{ color: "#FDBA74", fontWeight: 800, textDecoration: "none" }}>See every new opening in Florida →</a>
+      </p>
+    </div>
+  );
+}
