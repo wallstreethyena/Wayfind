@@ -58,10 +58,14 @@ export default function FooterVeil({ children }) {
     // into it (app/components/GoScreen.js).
     if (pathname === "/" || (pathname && pathname.startsWith("/p/"))) {
       el.setAttribute("aria-hidden", "true");
+      el.setAttribute("inert", "");
+      el.inert = true;
       for (const k of Object.keys(VEIL)) el.style[k] = VEIL[k];
     } else {
       // Client-side navigation OFF the app route must give the footer back.
       el.removeAttribute("aria-hidden");
+      el.removeAttribute("inert");
+      el.inert = false;
       for (const k of Object.keys(VEIL)) el.style[k] = "";
     }
   }, [pathname]);

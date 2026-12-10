@@ -18,7 +18,7 @@
 // is the thing this whole change exists to stop being the only signal. Page
 // views belong in GA4, not in the Ads conversion column.
 import Script from "next/script";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ga4Id, adsId, trackPageView } from "../../lib/analytics";
 import { captureAttribution } from "../../lib/attribution";
@@ -26,12 +26,17 @@ import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie";
 import { isNative } from "../../lib/native";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
 
+const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
+const PAID_CLICK_RE = /[?&](?:gclid|gbraid|wbraid|fbclid)=|[?&]utm_medium=(?:cpc|ppc|paid)(?:&|$)/i;
+const POST_LOAD_FALLBACK_MS = 8500;
+
 export default function GoogleTags() {
   const pathname = usePathname();
   // React Strict Mode double-invokes effects in development. Without this the
   // first page would report two page_views and any conversion fired on mount
   // would double. (lib/analytics also dedupes, belt and braces.)
   const firstRun = useRef(true);
+  const [loadRemote, setLoadRemote] = useState(false);
   const ads = adsId();
   const ga4 = ga4Id();
 
@@ -43,11 +48,50 @@ export default function GoogleTags() {
     } catch (e) {}
   }, []);
 
+  // Defer injecting the heavy remote gtag/js script past initial paint/TTI while
+  // keeping the inline dataLayer queue stub immediate and lossless. Load at once
+  // for paid-ad clicks (gclid/gbraid/wbraid/fbclid/cpc), on first user interaction,
+  // or after a quiet post-load fallback timer.
+  useEffect(() => {
+    if (loadRemote || isNative() || isGroupPlanPath(pathname) || (!ads && !ga4) || typeof window === "undefined") return;
+    if (PAID_CLICK_RE.test(window.location && window.location.search ? window.location.search : "")) {
+      setLoadRemote(true);
+      return;
+    }
+    let fired = false;
+    let timerId = null;
+    const cleanup = () => {
+      if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+      window.removeEventListener("load", armTimer);
+      for (const ev of INTERACTION_EVENTS) window.removeEventListener(ev, trigger, true);
+    };
+    const trigger = () => {
+      if (fired) return;
+      fired = true;
+      cleanup();
+      setLoadRemote(true);
+    };
+    const armTimer = () => {
+      if (fired || timerId !== null) return;
+      timerId = setTimeout(trigger, POST_LOAD_FALLBACK_MS);
+    };
+    for (const ev of INTERACTION_EVENTS) {
+      window.addEventListener(ev, trigger, { once: true, passive: true, capture: true });
+    }
+    if (typeof document !== "undefined" && document.readyState === "complete") {
+      armTimer();
+    } else {
+      window.addEventListener("load", armTimer, { once: true });
+    }
+    return cleanup;
+  }, [loadRemote, pathname, ads, ga4]);
+
   // GA4 page_view on client-side route changes only — the initial page_view
   // comes from gtag's own config call, so firing here too would double it.
   useEffect(() => {
     if (isGroupPlanPath(pathname)) return;
     if (firstRun.current) { firstRun.current = false; return; }
+    setLoadRemote(true);
     try { trackPageView(pathname); } catch (e) {}
   }, [pathname]);
 
@@ -78,11 +122,13 @@ export default function GoogleTags() {
 
   return (
     <>
-      <Script
-        id="google-gtag-src"
-        strategy="lazyOnload"
-        src={`https://www.googletagmanager.com/gtag/js?id=${ads || ga4}`}
-      />
+      {loadRemote ? (
+        <Script
+          id="google-gtag-src"
+          strategy="lazyOnload"
+          src={`https://www.googletagmanager.com/gtag/js?id=${ads || ga4}`}
+        />
+      ) : null}
       <Script id="google-gtag-init" strategy="afterInteractive">
         {`
           window.dataLayer = window.dataLayer || [];
