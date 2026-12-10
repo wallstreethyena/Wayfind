@@ -6,21 +6,57 @@
 // chunk loads are captured by the tiny inline shim in app/layout.js (which
 // pushes to window.__wfSentryQueue); once the SDK is live we replay that queue
 // and hand future errors to Sentry's own global handlers.
+//
+// Deferral policy (TBT/TTI): NEVER load Sentry during initial page paint or
+// early idle when no error has occurred. Boot IMMEDIATELY if an error is
+// already buffered in __wfSentryQueue or fires live (error/unhandledrejection),
+// so error capture stays 100% lossless; otherwise wait for first user
+// interaction (yielding into requestIdleCallback so INP stays clean) or a
+// quiet post-TTI fallback timer.
 import { useEffect } from "react";
+
+const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
+const QUIET_FALLBACK_MS = 15000;
 
 export default function SentryClient() {
   useEffect(() => {
     const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
     if (!dsn || typeof window === "undefined") return;
     let cancelled = false;
+    let started = false;
     let idleId = null;
     let timerId = null;
 
+    const detach = () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+      if (timerId !== null && typeof clearTimeout === "function") {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      if (typeof window.removeEventListener === "function") {
+        window.removeEventListener("error", onUrgent);
+        window.removeEventListener("unhandledrejection", onUrgent);
+        for (const ev of INTERACTION_EVENTS) {
+          window.removeEventListener(ev, onInteract, true);
+        }
+      }
+    };
+
     const boot = async () => {
-      if (cancelled) return;
+      if (cancelled || started) return;
+      started = true;
+      detach();
       try {
+        // Picking only init + captureException lets webpack tree-shake unused
+        // Sentry integrations (Replay, Feedback, Tracing) out of the async chunk.
         const [Sentry, shared] = await Promise.all([
-          import("@sentry/nextjs"),
+          import("@sentry/nextjs").then((m) => ({
+            init: m.init,
+            captureException: m.captureException,
+          })),
           import("../../lib/sentryShared.js"),
         ]);
         if (cancelled) return;
@@ -67,18 +103,41 @@ export default function SentryClient() {
       }
     };
 
-    if (typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(() => { void boot(); }, { timeout: 4000 });
-    } else if (typeof setTimeout === "function") {
-      timerId = setTimeout(() => { void boot(); }, 1500);
-    } else {
+    const scheduleIdleBoot = () => {
+      if (cancelled || started) return;
+      detach();
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(() => { void boot(); }, { timeout: 2000 });
+      } else if (typeof setTimeout === "function") {
+        timerId = setTimeout(() => { void boot(); }, 100);
+      } else {
+        void boot();
+      }
+    };
+
+    const onUrgent = () => { void boot(); };
+    const onInteract = () => { scheduleIdleBoot(); };
+
+    // Pre-hydration error already buffered -> boot immediately (zero loss).
+    if (Array.isArray(window.__wfSentryQueue) && window.__wfSentryQueue.length > 0) {
       void boot();
+      return () => { cancelled = true; };
+    }
+
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("error", onUrgent);
+      window.addEventListener("unhandledrejection", onUrgent);
+      for (const ev of INTERACTION_EVENTS) {
+        window.addEventListener(ev, onInteract, { once: true, passive: true, capture: true });
+      }
+    }
+    if (typeof setTimeout === "function") {
+      timerId = setTimeout(() => { scheduleIdleBoot(); }, QUIET_FALLBACK_MS);
     }
 
     return () => {
       cancelled = true;
-      if (idleId !== null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
-      if (timerId !== null && typeof clearTimeout === "function") clearTimeout(timerId);
+      detach();
     };
   }, []);
 

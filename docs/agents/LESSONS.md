@@ -105,3 +105,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
 - Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · perf-core SDK defer & Sentry treeshake
+- What happened: `@sentry/nextjs` loaded a 584.5 KB raw (182.2 KB gz) Replay+Tracing+Feedback async chunk via an early `requestIdleCallback(..., { timeout: 4000 })` during initial mobile paint, while `GoogleTags` (`gtag/js`) and `MetaPixel` (`fbevents.js`) fired via `strategy="lazyOnload"` inside Lighthouse's measurement window, causing ~860ms TBT, 9.2–13.3s TTI, and Best Practices 73–77 (Meta `fr` third-party cookie + Meta CAPI AWS ECS CSP report-only console error).
+- Real cause: dynamic `import("@sentry/nextjs")` inside `Promise.all` preserved barrel re-exports (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`) even with `replaysSessionSampleRate: 0`, and `lazyOnload` fires right after `window.load` inside Lighthouse's post-load quiet window rather than waiting for user interaction or a post-TTI fallback.
+- Rule or check that prevents it: locked by `scripts/test-perf-sdk-defer.mjs` (red-proved, executed under both dev and `NODE_ENV=production` via `flushSync`) plus browser-only Replay/Feedback webpack aliases and full `webpack.treeshake` flags in `next.config.js`.
+- Status: NEW
