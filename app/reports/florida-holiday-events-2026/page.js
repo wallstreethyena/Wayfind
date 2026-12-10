@@ -171,7 +171,7 @@ export default async function Page() {
       <section className={styles.section} id="cite" aria-labelledby="cite-h">
         <h2 id="cite-h">How to cite this report</h2>
         <p className={styles.cite}>{citeText}</p>
-        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce events, so include the date. Questions about the data: <a href="mailto:hello@gowayfind.com" style={{ color: "#fde68a" }}>hello@gowayfind.com</a>.</p>
+        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce events, so include the date. Ready to copy HTML citations, event updates, and brand logos live on our <a href="/press" style={{ color: "#fde68a" }}>press and local organizer page</a>, or browse all datasets in the <a href="/reports" style={{ color: "#fde68a" }}>Florida Data Reports hub</a>. Questions about the data: <a href="mailto:hello@gowayfind.com" style={{ color: "#fde68a" }}>hello@gowayfind.com</a>.</p>
       </section>
 
       <section className={`${styles.section} ${styles.prose}`} id="method" aria-labelledby="method-h">
