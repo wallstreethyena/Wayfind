@@ -3061,3 +3061,5 @@ node scripts/test-trust-authority.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
+node scripts/test-grand-openings.mjs

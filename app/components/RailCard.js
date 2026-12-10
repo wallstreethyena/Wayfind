@@ -421,6 +421,11 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  * @param {string}   p.photoFallbackCategory the PhotoFallbackTile glyph key for a
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
+const PHOTO_RIBBON_STYLE = Object.freeze({
+  position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, padding: "5px 6px", textAlign: "center",
+  background: "#FACC15", color: "#111", fontSize: 10.5, fontWeight: 900, letterSpacing: ".09em", textTransform: "uppercase",
+  lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
+});
 export default function RailCard({
   photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
@@ -466,6 +471,11 @@ export default function RailCard({
   // commission sentence any more (the site footer and /privacy disclose), so
   // this flag no longer draws anything on the card.
   disclose = false,
+  // Grand Openings (owner 2026-12-10: "do a little banner on the picture saying
+  // coming soon"). A short banner laid across the bottom of the photo box.
+  // It draws on a real photo and on the designed tile alike. Omitted (every
+  // other card) adds nothing.
+  photoRibbon = null,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
   // Reservation entry (lib/reserveCapability.js): fills the money-action slot ONLY when the caller left it empty
@@ -686,6 +696,7 @@ export default function RailCard({
               : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}
           {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={shownAward} />
+          {photoRibbon ? <span data-photo-ribbon="" style={PHOTO_RIBBON_STYLE}>{photoRibbon}</span> : null}
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}

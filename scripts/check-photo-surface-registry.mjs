@@ -75,6 +75,8 @@ function walk(dir, out) {
 // argues for itself in one line — the same discipline
 // scripts/check-guard-hermeticity.mjs's EXEMPT list documents. ──────────────
 const EXEMPT = {
+  "app/components/GrandOpeningRails.js":
+    "Grand Openings poster drop (2026-12-10): a static, curated list (lib/grandOpeningsData.js), not an endpoint that can be probed per city. Most cards carry NO photo by design and draw the coded chalkboard tile (RailCard placeholder); the few matched to an inventory place pass that place's own /api/photo?place= src with noSpend, and RailCard's onError falls back to the same tile, so a blank box cannot render. scripts/test-grand-openings.mjs locks the photo rule (a hosted, credited file or null).",
   "app/api/live-poster/route.js":
     "live event poster image engine: it fetches an EVENT's own artwork server-side so lib/posterImageFit.js can inspect the pixels and crop them to the 9:16 tile. It names /api/photo only because a Wayfind CURATED event stores a relative image URL of that shape, which this route must resolve against its own origin before fetching. It renders no card and paints no place photo; the tile it feeds is a synthetic rail tile whose art is the event's image, not a place-photo surface.",
   "app/api/image-score/route.js":
