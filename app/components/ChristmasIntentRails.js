@@ -24,6 +24,7 @@ import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js"
 import useEventClock from "./useEventClock.js";
 import { eventVisitStatus, eventRestrictionChips } from "../../lib/eventVisitFacts.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import SeasonalMoviesRail from "./SeasonalMoviesRail.js";
 import { withMoviesRail } from "../../lib/moviesRailSlot.js";
@@ -125,12 +126,16 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
     : null;
   const eventBodyHref = isEvent ? (card.detailHref || (!openEventVenue ? card.url || null : null)) : null;
   const eventBodyExternal = isEvent && !card.detailHref;
+  const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
+  const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
+  const venuePhotoFallback = isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null;
   return <RailCard className="wf-exploding-primary" domRef={isSentinel ? sentinelRef : undefined}
-    photo={card.image || null}
+    photo={optImage || null}
     placeholder={isEvent && !card.image ? card.placeholder || null : null}
     photoFallbackCategory="christmas"
-    photoFallback={isEvent && card.place_id ? ownedPlacePhotoSrc(card.place_id, 640) : null}
+    photoFallback={rawImageFallback || venuePhotoFallback}
     eagerMedia={eagerMedia}
+    mediaPriority={eagerMedia && index === 0 ? "high" : "low"}
     visitFacts={isEvent ? card : null}
     photoPosition={card.photoPosition || "50% 50%"}
     photoAttr={card.photoAttr || null} photoAttrHref={card.photoAttrHref || null} place={place}
@@ -229,8 +234,10 @@ const TOUR_SURFACE = "christmas_tile_tours";
 
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
 const TourRailCard = memo(function TourRailCard({ card, index, track }) {
+  const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
+  const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   return <RailCard key={card.id} className="wf-exploding-primary"
-    photo={card.image || null} photoFallbackCategory="christmas" eagerMedia={false}
+    photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" eagerMedia={false} mediaPriority="low"
     photoAttr={card.credit || null}
     title={card.title} eyebrow="Light tour" rank={index + 1} score={null}
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}
