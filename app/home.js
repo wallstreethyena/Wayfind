@@ -131,7 +131,6 @@ import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
 import { usePlaceProduct } from "../lib/placeProduct";
 import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
-import { BookTableNavEntry } from "./components/BookTableEntry.js";
 import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
 import { useCardTapIntent } from "./components/useCardTapIntent.js";
 // v8: heroRefFromPlaces went with the date-night and hidden-gem hero photo
@@ -11551,7 +11550,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   </a>
                 );
               })}
-              <BookTableNavEntry surface="nav" />
               <CommunityFooter key={screen} compact navigation path={screen === "suggested" ? "/" : "/" + screen} loc={locName || ""} build={BUILD_ID} userId={user?.id || null} />
             </nav>
             <button type="button" className={"wf-dest wf-dest-opener" + (navShortcuts ? " is-on" : "")}
@@ -11575,7 +11573,6 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             the one moment a visitor is deciding where to go. The whole surface
             now sits at the BOTTOM of Favorites, behind sign-in, where someone
             has already opted into having a profile at all. See Saved.js. */}
-        {screen === "suggested" && <BookTableNavEntry surface="home" />}
         {screen === "suggested" && FEATURED_AREAS.length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 9, overflowX: "auto", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, flexShrink: 0 }}>Explore other areas:</span>
