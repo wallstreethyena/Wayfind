@@ -530,8 +530,11 @@ ok(/const pairingResult = e\.christmas_park_admission_note[\s\S]{0,120}: await c
   const other = { event_id: "some-live-event-2026", slug: "some-live-event-2026", event_name: "Some live event", start_date: "2026-12-05", end_date: "2026-12-05" };
   ok(isDbClaimedResearchId(lantern) && !mergeLiveChristmasResearch([other]).some((row) => row.event_id === lantern),
     "a live read without the suspended lantern festival row drops its research twin");
-  ok([mergeChristmasResearch([]), mergeLiveChristmasResearch([])].every((rows) => !rows.some((row) => row.event_id === lantern)),
-    "an empty read must not revive the officially suspended lantern festival from research");
+  const sanfordParade = "sanford-parade-of-lights-2026";
+  const sanfordDb = "sanford-holiday-parade-of-lights-2026";
+  ok([mergeChristmasResearch([]), mergeLiveChristmasResearch([]), mergeLiveChristmasResearch([other])].every((rows) =>
+    !rows.some((row) => [lantern, sanfordParade, sanfordDb].includes(row.event_id))),
+    "research fallback never revives the suspended zoo festival or the cancelled Sanford street parade");
   ok(mergeLiveChristmasResearch([other]).some((row) => row.event_id === other.event_id),
     "the live row itself always stays");
 }
@@ -803,8 +806,8 @@ function CITIES() {
   //    research twin is not published.
   const canon = new Map(CHRISTMAS_RESEARCH_CANONICAL.map((r) => [r.id, r]));
   const twinIds = Object.entries(CHRISTMAS_DB_RESEARCH_IDS).filter(([, rid]) => { const r = canon.get(CHRISTMAS_RESEARCH_ALIASES[rid] || rid); return r && !CHRISTMAS_PUBLISHED_STATES.includes(r.state); }).map(([dbId]) => dbId);
-  // The Sanford festival is a watchlist twin while the zoo has it suspended.
-  ok(twinIds.length === 6 && twinIds.includes("asian-lantern-festival-central-florida-zoo-2026") && twinIds.includes("fort-myers-beach-christmas-boat-parade-2026") && !twinIds.includes("lights-4-hope-drive-thru-light-show-2026") && !twinIds.includes("zootampa-christmas-wild-2026"), `the twin probe finds the known twins (${twinIds.length}: Fort Myers Beach remains; Lights 4 Hope and ZooTampa are published)`);
+  // The zoo festival and Sanford street parade are distinct non-published twins.
+  ok(twinIds.length === 7 && twinIds.includes("sanford-holiday-parade-of-lights-2026") && twinIds.includes("asian-lantern-festival-central-florida-zoo-2026") && twinIds.includes("fort-myers-beach-christmas-boat-parade-2026") && !twinIds.includes("lights-4-hope-drive-thru-light-show-2026") && !twinIds.includes("zootampa-christmas-wild-2026"), `the twin probe finds the known twins (${twinIds.length}: Fort Myers Beach remains; Lights 4 Hope and ZooTampa are published)`);
   const twinRow = (id) => ({ ...fmbDb, event_id: id, slug: id === "zootampa-christmas-wild-2026" ? "zootampa-christmas-in-the-wild-2026" : id, event_name: "Twin " + id + " 2026", year: 2026, start_date: "2026-12-05", end_date: "2026-12-06", last_verified_at: "2026-10-06T00:00:00Z" });
   const twins = twinIds.map(twinRow);
   for (const db of twins) {
