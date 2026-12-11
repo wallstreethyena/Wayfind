@@ -19,7 +19,7 @@ import { isTicketmasterFamily, ticketmasterGoUrl } from "../../../../lib/affilia
 import { emitCommerce, mintClickId } from "../../../../lib/commerce";
 import { withClickId } from "../../../../lib/hubConversion";
 
-export default function TicketButton({ url, label, eventId, provider = "event_official", lead = null }) {
+export default function TicketButton({ url, label, eventId, provider = "event_official", lead = null, page = null }) {
   const A = "#F97316";
   const safe = safeUrl(url);
   const clickId = useRef(null);
@@ -29,8 +29,9 @@ export default function TicketButton({ url, label, eventId, provider = "event_of
   if (!safe) return null; // no valid ticket URL -> no button (graceful degradation)
 
   const earning = isTicketmasterFamily(safe);
+  const pageHint = page || (eventId ? `/events/${eventId}` : undefined);
   const baseHref = earning
-    ? ticketmasterGoUrl(safe, { surface: "event_detail", contentId: eventId, offerId: eventId })
+    ? ticketmasterGoUrl(safe, { surface: "event_detail", contentId: eventId, offerId: eventId, ...(pageHint ? { page: pageHint } : {}) })
     : safe;
   if (!baseHref) return null;
   const href = (earning && hydrated) ? withClickId(baseHref, clickId.current) : baseHref;
