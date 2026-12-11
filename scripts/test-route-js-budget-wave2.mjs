@@ -408,3 +408,6 @@ if (failures.length) {
 
 assert.ok(passed >= 65, `expected at least 65 assertions, got ${passed}`);
 console.log(`test-route-js-budget-wave2: OK — ${passed} assertions passed (static import-graph walls across /layout, /christmas-in-florida, /guides/[slug], /florida-events/[slug]; SSR + JSDOM production-safe execution verified)`);
+// EventSignIn/EventLogVisit lazy-load lib/supabase; when NEXT_PUBLIC_SUPABASE_URL is set
+// (Vercel production builds), GoTrueClient's auto-refresh timer keeps Node alive unless we exit.
+process.exit(0);
