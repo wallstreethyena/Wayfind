@@ -82,7 +82,7 @@ const CSP_REPORT_ONLY = [
   // v5.94: the /trending/[city] pages load click-to-load creator-video embeds by
   // id (TikTok player, YouTube-nocookie, Instagram). CSP is Report-Only today, so a
   // missing origin here fails SILENTLY — the future enforce-flip DEPENDS on this list.
-  "frame-src 'self' https://www.google.com https://www.tiktok.com https://www.youtube-nocookie.com https://www.instagram.com https://*.apple-mapkit.com https://www.browserbase.com",
+  "frame-src 'self' https://www.google.com https://www.tiktok.com https://www.youtube-nocookie.com https://www.instagram.com https://*.apple-mapkit.com https://www.browserbase.com https://www.opentable.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -371,6 +371,35 @@ const nextConfig = {
           delete plugin.definitions.Buffer;
         }
       }
+      // Errors-only Sentry client (replaysSessionSampleRate: 0, no feedback widget):
+      // dynamic import("@sentry/nextjs") preserves barrel re-exports in webpack,
+      // pulling unused Replay (rrweb) and Feedback bundles into the async Sentry
+      // chunk. Stub them out on browser builds only; error capture is untouched.
+      try {
+        const fs = require("fs");
+        const path = require("path");
+        const sentryBrowserDir = path.dirname(require.resolve("@sentry/browser/package.json"));
+        const sentryAliases = {
+          "@sentry/replay": false,
+          "@sentry/replay-canvas": false,
+        };
+        const fbProdAsync = path.join(sentryBrowserDir, "build/npm/esm/prod/feedbackAsync.js");
+        const fbProdSync = path.join(sentryBrowserDir, "build/npm/esm/prod/feedbackSync.js");
+        const fbDevAsync = path.join(sentryBrowserDir, "build/npm/esm/dev/feedbackAsync.js");
+        const fbDevSync = path.join(sentryBrowserDir, "build/npm/esm/dev/feedbackSync.js");
+        if (fs.existsSync(fbProdAsync) && fs.existsSync(fbProdSync)) {
+          sentryAliases["@sentry/feedback"] = false;
+          sentryAliases[fbProdAsync] = false;
+          sentryAliases[fbProdSync] = false;
+          if (fs.existsSync(fbDevAsync)) sentryAliases[fbDevAsync] = false;
+          if (fs.existsSync(fbDevSync)) sentryAliases[fbDevSync] = false;
+        }
+        config.resolve = config.resolve || {};
+        config.resolve.alias = {
+          ...config.resolve.alias,
+          ...sentryAliases,
+        };
+      } catch {}
     }
     return config;
   },
@@ -383,7 +412,13 @@ module.exports = withSentryConfig(nextConfig, {
   silent: true,
   telemetry: false,               // no build metadata leaves the verification environment
   webpack: {
-    treeshake: { removeDebugLogging: true }, // remove Sentry debug logging from the bundle
+    treeshake: {
+      removeDebugLogging: true,             // remove Sentry debug logging from the bundle
+      removeTracing: true,                  // errors-only (tracesSampleRate: 0) — drop browserTracingIntegration & tracing code
+      excludeReplayIframe: true,            // replaysSessionSampleRate: 0 — strip replay iframe recording
+      excludeReplayShadowDOM: true,         // replaysSessionSampleRate: 0 — strip replay Shadow DOM recording
+      excludeReplayCompressionWorker: true, // replaysSessionSampleRate: 0 — strip replay compression worker
+    },
   },
   widenClientFileUpload: false,
   sourcemaps: { disable: true },  // source-map upload deferred (needs SENTRY_AUTH_TOKEN) — follow-up

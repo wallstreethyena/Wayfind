@@ -11,6 +11,7 @@ import ChristmasElves from "./ChristmasElves.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
+import { sameOriginPhotoPath } from "../../lib/startImageUrl.js";
 import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "./StatewideHolidayHeader.js";
 import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -109,12 +110,13 @@ function PickCard({ row, rank, surface, fallbackText }) {
       <div className="xm-pick-photo">
         {row.feature ? <p className="xm-pick-from">From the video</p> : null}
         {photo ? <GuidePhoto
-          src={photo.src}
+          src={sameOriginPhotoPath(photo.src)}
           alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || 640}
+          height={photo.height || 360}
           sizes="(min-width: 720px) 300px, 78vw"
           loading={rank === 1 ? "eager" : "lazy"}
+          decoding={rank === 1 ? "sync" : "async"}
           fallbackClassName="xm-pick-ph"
           fallbackText={(row.placeholder && row.placeholder.label) || fallbackText}
         /> : <div className="xm-pick-ph" role="img" aria-label={row.name}><span aria-hidden="true">{(row.placeholder && row.placeholder.icon) || "✨"}</span> {(row.placeholder && row.placeholder.label) || fallbackText}</div>}

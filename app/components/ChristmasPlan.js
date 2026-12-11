@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { removeSavedContent, useSavedContentIds } from "../../lib/contentCardActions.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
 
 const CSS = `
@@ -53,10 +54,15 @@ function photoOf(card) {
   return card.image && !/\/cards-v8\//.test(card.image) ? card.image : "";
 }
 
-function Thumb({ src }) {
-  const [dead, setDead] = useState(false);
-  if (!src || dead) return null;
-  return <img className="xp-thumb" src={src} alt="" loading="lazy" decoding="async" onError={() => setDead(true)} />;
+// A 64px thumbnail: local photos load 256 wide through Next's image optimizer,
+// with the original file tried once if that fails.
+export function Thumb({ src }) {
+  const [stage, setStage] = useState(0);
+  if (!src || stage > 1) return null;
+  const light = optimizeLocalPhotoSrc(src, { width: 256, quality: 72 });
+  const shown = stage === 0 ? light : src;
+  const next = () => setStage(stage === 0 && light !== src ? 1 : 2);
+  return <img className="xp-thumb" src={shown} alt="" loading="lazy" decoding="async" onError={next} />;
 }
 
 export default function ChristmasPlan() {

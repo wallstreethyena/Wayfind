@@ -164,7 +164,7 @@ export default function GuideFigure({
           height={height}
           sizes={sizes || DEFAULT_SIZES[role] || DEFAULT_SIZES.pick}
           loading={priority ? "eager" : "lazy"}
-          fetchpriority={priority ? "high" : undefined}
+          fetchpriority={priority ? "high" : "low"}
           decoding="async"
           className={[styles.img, imgClassName].filter(Boolean).join(" ")}
           fallbackClassName={[styles.fallback, fallbackClassName].filter(Boolean).join(" ")}

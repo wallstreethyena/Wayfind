@@ -1022,7 +1022,6 @@ export default async function GuidePage({ params }) {
           .wf-guide-card-slot{margin-left:-46px!important}
         }
         ${GUIDE_STANDARD_CSS}
-        ${WF_PLACE_CARD_CSS}
         ${GUIDE_EDITORIAL_CSS}
       `)} />
       {faqLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} /> : null}
@@ -1093,7 +1092,7 @@ export default async function GuidePage({ params }) {
           ) : null}
 
         </>}
-        where={<EventWhere {...standardWhere} />}
+        where={<><style dangerouslySetInnerHTML={styleHtml(`${WF_PLACE_CARD_CSS}`)} /><EventWhere {...standardWhere} skipPlaceCardCss /></>}
         afterWhere={<section data-editorial-nearby="" aria-label="Before and after">
           <h2>Before and after</h2>
           <p>{eventMap && eventMap.picks && eventMap.picks.length ? NEARBY_ON_MAP : NEARBY_EMPTY}</p>

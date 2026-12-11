@@ -36,7 +36,7 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
     reserveFind(body).then((r) => {
       if (stop) return;
       const picks = r && r.ok && Array.isArray(r.picks) ? r.picks.filter((p) => p && p.placeId && p.name && p.placeId !== exclude).slice(0, 3) : null;
-      setState(picks ? { s: "ready", picks, needsArea: Boolean(r.needsArea), online: r.online !== false } : { s: "error", picks: [] });
+      setState(picks ? { s: "ready", picks, needsArea: Boolean(r.needsArea), online: r.online !== false, lookup: r.lookup === true } : { s: "error", picks: [] });
     });
     return () => { stop = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -63,13 +63,13 @@ export default function ReservePicks({ placeId, intent, point, area, title, excl
       {santa && state.s === "ready" && state.picks.length && state.online === false ? (
         <div data-reserve-picks-offline="1" style={{ fontSize: 13, lineHeight: 1.4, color: C.light, marginBottom: 8 }}>
           {intent?.date && intent?.time ? "None of these take online bookings through Wayfind yet. " : "These don't take online bookings through Wayfind yet. "}
-          Tap one for its phone number and website.
+          {state.lookup ? "Tap one and I'll look for its online booking page." : "Tap one for its phone number and website."}
         </div>
       ) : null}
       <div style={{ display: "grid", gap: 8 }}>
         {state.picks.map((p, index) => {
           const firstPick = santa && index === 0;
-          const path = santa ? (p.requestOnly ? "Request a table on Wayfind" : SANTA_PATH_NOTE[p.path]) : PATH_NOTE[p.path];
+          const path = santa ? (p.requestOnly ? "Request a table on Wayfind" : (p.path === "none" && state.lookup ? "Check for online booking" : SANTA_PATH_NOTE[p.path])) : PATH_NOTE[p.path];
           const reasons = santa && Array.isArray(p.reasons) ? p.reasons.join(" · ") : "";
           return (
             <button key={p.placeId} type="button" data-reserve-pick={p.placeId} disabled={disabled} onClick={() => { if (onOpen) onOpen(p); if (onPick) onPick(p); else openPick(p, prefill); }}

@@ -39,6 +39,14 @@ export async function GET(req) {
   const contentId = String(sp.get("content") || "").trim().slice(0, 120) || null;
   const offerId = String(sp.get("offer") || "").trim().slice(0, 120) || null;
   const rank = sp.get("rank");
+  const refererPath = (() => {
+    try {
+      const ref = new URL(req.headers.get("referer") || "");
+      const self = new URL(req.url);
+      const ours = (h) => h === self.hostname || h === "gowayfind.com" || h === "www.gowayfind.com";
+      return ours(ref.hostname) ? ref.pathname : "";
+    } catch { return ""; }
+  })();
   const clickId = sanitizeClientClickId(sp.get("click_id")) || randomUUID();
   // The visitor's PostHog id when the cookie is present; otherwise the click id,
   // sent personless so a cookie-less click never becomes a new "visitor".
@@ -120,7 +128,7 @@ export async function GET(req) {
     try {
       attributed = await attributedNetworkDestination({
         network: "impact", provider: "ticketmaster", offerId: offerId || contentId || "unknown",
-        trackedUrl: dest, surface, contentId, page: sp.get("page"), clientClickId: clickId, trafficClass,
+        trackedUrl: dest, surface, contentId, page: sp.get("page") || refererPath, clientClickId: clickId, trafficClass,
       }, { headers: req.headers });
     } catch {
       attributed = { error: "attribution-exception" };
