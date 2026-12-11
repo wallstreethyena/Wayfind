@@ -19,7 +19,7 @@ import {
 import styles from "./why.module.css";
 
 const TITLE = "Why Locals Go: Florida's Local Favorites, Checked (2026)";
-const DESCRIPTION = "Florida restaurants, bars and local spots that more than one guide recommends, with why locals go, an insider tip and how to book. Every place is checked against its own website.";
+const DESCRIPTION = "Florida restaurants, bars and local spots recommended by multiple independent guides, with what to order and how to book. Every venue is checked.";
 const PAGE_URL = SITE_URL + EDITORIAL_INDEX_PATH;
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent("Why Locals Go: Florida");
 
@@ -90,6 +90,17 @@ export default function Page() {
       <section className={styles.section} aria-labelledby="ei-browse">
         <h2 id="ei-browse" className={styles.h2}>Browse every place</h2>
         <EditorialIndexBrowse cards={cards} categoryLabels={CATEGORY_LABELS} occasionLabels={OCCASION_LABELS} whyLabels={WHY_TAG_LABELS} />
+      </section>
+      <section className={styles.section} aria-labelledby="ei-explore" data-why-hub-links="">
+        <h2 id="ei-explore" className={styles.h2}>Explore more Florida hubs</h2>
+        <ul className={styles.guideLinks}>
+          <li><Link href="/restaurants">Florida restaurants by city<small>Merit ranked dining</small></Link></li>
+          <li><Link href="/things-to-do">Things to do in Florida<small>City shortlists</small></Link></li>
+          <li><Link href="/compare">Florida showdowns<small>Parks, beaches &amp; cities</small></Link></li>
+          <li><Link href="/florida/this-weekend">This weekend in Florida<small>Verified events</small></Link></li>
+          <li><Link href="/florida/weekend">Florida weekend itineraries<small>Friday to Sunday plans</small></Link></li>
+          <li><Link href="/places">Florida places directory<small>Browse by city</small></Link></li>
+        </ul>
       </section>
       <section className={styles.method} aria-labelledby="ei-method">
         <h2 id="ei-method" className={styles.h2}>How we pick</h2>

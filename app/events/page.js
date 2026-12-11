@@ -4,6 +4,7 @@ import CardPhoto from "../components/CardPhoto.js";
 import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { SITE_URL } from "../../lib/site";
+import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import { siteTodayStr } from "../../lib/siteTime";
 import { EVENT_WINDOWS } from "../../lib/eventsList";
 import { LANDING_CITIES } from "../../lib/landingCities";
@@ -183,10 +184,21 @@ export default async function Page() {
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(e);
   }
+  const showNewYear = nyeSeasonActive(today);
+  const pageUrl = `${SITE_URL}/events`;
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Florida Events This Week", item: pageUrl },
+    ],
+  };
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Florida events in the next 14 days",
+    url: pageUrl,
     numberOfItems: list.length,
     itemListElement: list.slice(0, 30).map(({ e }, i) => ({
       "@type": "ListItem", position: i + 1, name: e.event_name, url: `${SITE_URL}/florida-events/${e.slug}`,
@@ -195,7 +207,8 @@ export default async function Page() {
   return (
     <div style={S.page} className="wf-page-canvas">
       <GoScreen screen="events" />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div style={S.kicker}>Wayfind Events</div>
       <h1 style={S.h1}>Florida Events This Week and This Weekend</h1>
       <p style={S.sub}>
@@ -240,8 +253,11 @@ export default async function Page() {
         );
       })}
 
-      <p style={S.foot}>
-        Planning the whole state? See <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>, top picks city by city.{" "}
+      <p style={S.foot} data-events-hub-links="">
+        Planning the whole state? See <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>,{" "}
+        <a style={S.link} href="/florida/weekend">weekend itineraries</a>,{" "}
+        {showNewYear ? <><a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve 2026</a>, </> : null}
+        <a style={S.link} href="/why-locals-go">Why locals go</a>, or <a style={S.link} href="/plan-my-day">build a day plan</a>.{" "}
         {EVENT_WINDOWS["this-weekend"].label} by city:{" "}
         {WEEKEND_CITIES.map((c, i) => (
           <span key={c}>

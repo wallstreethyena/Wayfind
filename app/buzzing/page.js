@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 const on = grokBuzzEnabled();
 export const metadata = {
   title: "Buzzing now in Florida | Wayfind",
-  description: "Explore Florida places verified from public posts on X and Wayfind’s guides to planning a visit.",
+  description: "Explore Florida restaurants, beaches and local spots verified from public posts on X, with Wayfind guides, hours and directions to plan a visit.",
   alternates: { canonical: "https://www.gowayfind.com/buzzing" },
   robots: { index: on, follow: on },
 };
@@ -74,6 +74,8 @@ export default async function BuzzingPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Buzzing now in Florida",
+    url: "https://www.gowayfind.com/buzzing",
+    numberOfItems: rail.items.length,
     itemListElement: rail.items.map((item, i) => ({
       "@type": "ListItem",
       position: i + 1,
@@ -81,11 +83,20 @@ export default async function BuzzingPage() {
       url: item.citations[0],
     })),
   } : null;
+  const breadcrumbLd = rail.visible ? {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: "https://www.gowayfind.com" },
+      { "@type": "ListItem", position: 2, name: "Buzzing now in Florida", item: "https://www.gowayfind.com/buzzing" },
+    ],
+  } : null;
 
   return (
     <article className={styles.page}>
       <style dangerouslySetInnerHTML={styleHtml(editorialHeroCss("wf-buzz") + (rail.visible ? WF_PLACE_CARD_CSS : ""))} />
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
+      {breadcrumbLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} /> : null}
       <EditorialLandingHero prefix="wf-buzz" headlineId="buzz-title" backHref="/?rail=trending" backLabel="Trending Now"
         headline="Buzzing now in Florida"
         dekBody={rail.visible
@@ -97,8 +108,11 @@ export default async function BuzzingPage() {
       />
       <div className={styles.content}>
         {rail.visible ? <BuzzingNowRail items={rail.items} /> : <FloridaFieldGuides />}
-        <nav aria-label="More Florida discoveries" className={styles.more}>
+        <nav aria-label="More Florida discoveries" className={styles.more} data-buzzing-hub-links="">
           <a href="/florida-events">Florida events calendar <span aria-hidden="true">→</span></a>
+          <a href="/florida/this-weekend">This weekend in Florida <span aria-hidden="true">→</span></a>
+          <a href="/why-locals-go">Why locals go in Florida <span aria-hidden="true">→</span></a>
+          <a href="/trending">Trending places by city <span aria-hidden="true">→</span></a>
           <a href="/guides">All Florida guides <span aria-hidden="true">→</span></a>
         </nav>
       </div>

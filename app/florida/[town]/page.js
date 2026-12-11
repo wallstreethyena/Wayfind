@@ -22,6 +22,8 @@ import { styleHtml } from "../../../lib/styleHtml.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import { regionForCity } from "../../../lib/newsletter.js";
 import { townTopListLd } from "../../../lib/townHubSchema.js";
+import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
+import { siteTodayStr } from "../../../lib/siteTime";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -88,6 +90,7 @@ export default async function Page({ params }) {
   const eligiblePlaceIds = topTen.length ? new Set(await listIndexedIds()) : new Set();
   const { ids: placeNavIds, names: placeNavNames } = selectEligiblePlaceLinks(topTen, eligiblePlaceIds);
   const nearby = Object.entries(TOWN_HUBS).filter(([k]) => k !== key);
+  const nyeLink = nyeRegionCrossLinkFor(params.town, siteTodayStr());
   return (
     <main style={S.page} className="wf-page-canvas">
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
@@ -170,6 +173,10 @@ export default async function Page({ params }) {
       <p style={S.links}><b style={{ color: "#FFFFFF" }}>Nearby:</b>{" "}
         {nearby.map(([k, slug], i) => (<span key={slug}><a style={S.a} href={`/florida/${slug}`}>{TOWN_PROFILES[k].title}</a>{i < nearby.length - 1 ? " · " : ""}</span>))}
         {" "}· <a style={S.a} href="/culture/sarasota">Sarasota &amp; the Cultural Coast</a>
+      </p>
+      <p style={S.links} data-town-hub-links=""><b style={{ color: "#FFFFFF" }}>More Florida guides:</b>{" "}
+        <a style={S.a} href="/why-locals-go">Why locals go</a> · <a style={S.a} href="/florida/this-weekend">This weekend in Florida</a> · <a style={S.a} href="/compare">Florida showdowns</a>
+        {nyeLink ? <> · <a style={S.a} href={nyeLink.href} data-town-nye-region={nyeLink.id}>{nyeLink.label}</a></> : null}
       </p>
       <NewsletterSignup source="town" region={regionForCity(params.town)} back={`/florida/${params.town}`} style={{ padding: 0 }} />
       <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>.</div>
