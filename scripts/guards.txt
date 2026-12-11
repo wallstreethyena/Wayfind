@@ -3061,6 +3061,8 @@ node scripts/check-event-rich-results.mjs
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
+# SEO rank & CTR lift (2026-12-10): NYE 2026 peak-season titles/descriptions/cross-links, 69 FL city/category landing budgets & 3-level breadcrumbs/ItemList, culture & compare SERP copy, place schema/hub links, and NYE sitemap lastModified.
+node scripts/test-seo-rank-lift.mjs
 # 2026-12-10 First-party visitor telemetry + taps_per_100_visitors + partner attribution/date-prefill fixes: /api/metrics/visit bot/private/firewall gates, Command Center overview/places taps_per_100_visitors, event hotel date prefill & surface sync, Viator search token attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster Referer page fallback.
 node scripts/test-revenue-visitor-telemetry.mjs
 # Florida Experiences Editorial Index (owner 2026-12-10): one record per venue,

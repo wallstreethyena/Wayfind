@@ -8,7 +8,7 @@ import { NyeCardGrid, NyeListingNote } from "../../components/NewYearsEveListing
 import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
 import { seasonalSearchHub } from "../../../lib/seasonalSearch";
 import { nyePageModel } from "../../../lib/newYearsEveData";
-import { NYE_HUB_PATH, nyeItemListSchema, nyeRegion, nyeRegionPath } from "../../../lib/newYearsEve";
+import { NYE_HUB_PATH, nyeItemListSchema, nyeRegion, nyeRegionCityHub, nyeRegionPath } from "../../../lib/newYearsEve";
 import { nyeSarasotaPhoto } from "../../../lib/newYearsSarasotaPhotos.js";
 import { siteTodayParts } from "../../../lib/siteTime.js";
 import { eventClockLabel } from "../../../lib/eventVisitFacts.js";
@@ -83,6 +83,7 @@ export default async function Page({ params }) {
     { "@type": "ListItem", position: 3, name: "New Year's Eve in " + region.label, item: url },
   ] };
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
+  const cityHub = nyeRegionCityHub(region.id);
   return <>
     <CommerceClickBeacon surface="nye_hub" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
@@ -101,8 +102,10 @@ export default async function Page({ params }) {
           <div className={styles.sectionHead}><h2 id="nye-more">Plan the rest of the night</h2></div>
           <ul className={styles.relatedLinks}>
             {view.blog ? <li><a href={view.blog.href}>{view.blog.label}</a></li> : null}
-            {model.year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026">Florida New Year&rsquo;s Eve 2026 guide: early countdowns and fireworks</a></li> : null}
+            {cityHub ? <li><a href={cityHub.href}>{cityHub.label}</a></li> : null}
             <li><a href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida</a></li>
+            <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
+            <li><a href="/florida/this-weekend">This weekend in Florida</a></li>
             {others.map((r) => <li key={r.id}><a href={r.path}>New Year&rsquo;s Eve in {r.label}</a></li>)}
           </ul>
         </section>
