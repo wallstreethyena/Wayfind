@@ -3038,6 +3038,7 @@ node scripts/test-bell-estates-portal.mjs
 # 2026-11-28 re-engagement PR 2 (sender): dispatcher, conversion suppression seam, signal route, Resend webhook; sealed push kernel; UTM and no go links on every message.
 node scripts/test-reengage-dispatch.mjs
 node scripts/test-reengage-edges.mjs
+node scripts/test-planner-picks-map.mjs
 # Site structure audit (2026-12-09): report layout, impact order, real entities, copy rules on anchors/titles.
 node scripts/check-site-structure-copy.mjs
 node scripts/check-guide-place-mentions.mjs

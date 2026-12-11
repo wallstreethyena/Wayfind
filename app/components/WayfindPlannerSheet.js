@@ -56,6 +56,11 @@ import { weekdayIsAmbiguous } from "../../lib/reserveDates.js";
 import { formatReserveTime } from "../../lib/reserveFormat.js";
 import { readAsk } from "../../lib/plannerAsk.js";
 import PlannerRecs from "./PlannerRecs.js";
+import PlannerVibeChips from "./PlannerVibeChips.js";
+import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plannerPicksMap.js";
+
+// The map pulls in the map library, so it loads only when an answer has two or more pins.
+const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
 import { resolveSearchArea } from "../../lib/santaArea.js";
 import { parsePlannerCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
@@ -1386,8 +1391,14 @@ export default function WayfindPlannerSheet() {
       return it && rsnap.renderCard ? <div data-wf-thread-reserve="1">{rsnap.renderCard(it, i)}</div> : null;
     }
     if (m.role === "recs") {
-      return <PlannerRecs picks={m.picks} planPrompt={m.planPrompt} disabled={busyNow}
-        onBook={(pick) => pickRestaurant({ ...pick, fromRecommendation: true })} onPlan={(prompt) => submitPlannerPrompt(prompt)} />;
+      const pins = pinsWithDistance(m.picks, visitorPoint(readStoredCenter(), Date.now()));
+      return (
+        <>
+          {pins.length ? <Suspense fallback={null}><PlannerPicksMap pins={pins} /></Suspense> : null}
+          <PlannerRecs picks={m.picks} planPrompt={m.planPrompt} disabled={busyNow}
+            onBook={(pick) => pickRestaurant({ ...pick, fromRecommendation: true })} onPlan={(prompt) => submitPlannerPrompt(prompt)} />
+        </>
+      );
     }
     if (m.role === "picks") {
       return (
@@ -1516,6 +1527,10 @@ export default function WayfindPlannerSheet() {
                 const card = renderToolEntry(m, idx);
                 return card ? [bubble, <div key={idx + "c"} className="wfp-tool">{card}</div>] : bubble;
               })}
+
+              {shouldShowVibes({ hasVisitorMessage: messages.some((m) => threadRole(m) === "user"), busy: busyNow }) && (
+                <div className="wfp-tool"><PlannerVibeChips disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} /></div>
+              )}
 
               {lastUserIdx === messages.length - 1 && lastUserIdx >= 0 && !busyNow && (
                 <div className="wfp-read">Delivered</div>
