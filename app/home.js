@@ -48,7 +48,7 @@ import { whenFeedbackOn } from "../lib/feedbackFlag.js";
 import { FeedbackSlot } from "./components/FeedbackSlot.js";
 import { analyticsSuppressionReason, captureOrQueue, safePagePath } from "../lib/browserAnalytics";
 import { markIntroSeen } from "../lib/introGate";
-import { isNative, nativeAppleCredential, nativeOAuthSignIn } from "../lib/native";
+import { isNative } from "../lib/nativeDetect.js";
 import { noteHighPointAndMaybeAsk } from "../lib/appRating";
 import { wcRotation } from "../lib/wcRotations.js";
 // v6.31: THE single source of truth for open/closed. Every surface reads status
@@ -215,13 +215,8 @@ const LovedNearby = nextDynamic(() => import("./components/LovedNearby.js"), { s
 // while trimming "/" first-load JS.
 const HomeAffiliateActivityRail = nextDynamic(() => import("./components/HomeAffiliateActivityRail"), { ssr: false, loading: () => null });
 const HomeActionSheets = nextDynamic(() => import("./components/sheets/HomeActionSheets"), { ssr: false, loading: () => null });
-// 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle. Unlike
-// ThingsToDoList above, this rail renders on the first paint whenever no
-// category is picked (it holds the homepage's first place cards, ~860px down
-// at 390px). It used to reach the initial chunk only by accident (lib/landing.js
-// dragged it in; see check-landing-data-client-free). As next/dynamic it waited
-// on a lazy chunk + then its own /api/theme-parks fetch: first card 4.2s vs
-// 2.7s (median of 5, same Vercel preview infra, 390px).
+// 2026-10-01 — EAGER ON PURPOSE, and counted by check-bundle (locked by
+// scripts/test-theme-park-surfaces.mjs).
 import ThemeParkRail from "./components/ThemeParkRail";
 import { nextCenter } from "../lib/centerIdentity";
 import { warmChunksInSequence } from "../lib/chunkWarmup";
@@ -371,7 +366,6 @@ import { attachTrendSignals } from "../lib/trendSignal";
 // check-geo-gated-boosts.mjs pins them to this file — but the addition itself
 // now happens in exactly one place. check-ranking-integrity.mjs guard 8.
 import { placeScore, byPlaceScore, UNRATED_MIDPACK, UNRATED_LAST } from "../lib/rankPlaces";
-import CreatorAvatar from "./components/CreatorAvatar";
 // THE TASTE MODEL (owner, 2026-07-22): per-user preference vector, consented
 // re-rank (Phase 2), and the transparency panel (Phase 3). See lib/taste.js.
 // v6.45 (owner, with screenshots: a taste chip that just read "2", and chips
@@ -3025,11 +3019,6 @@ function generateHooks(places, locName) {
   return hooks.slice(0, 8);
 }
 
-// ─── HooksBanner component ────────────────────────────────────────────────────
-// Horizontal snap-scroll strip of AI-generated provocative hook cards.
-// Each card has a like button. Tapping the card opens a themed detail sheet.
-// Renders the hook text with one key word highlighted in the tile's accent color.
-// This is what makes "What's the most overrated spot?" pop — "overrated" glows.
 function renderHookText(text, highlightWord, color) {
   if (!highlightWord || !text) return <span>{text}</span>;
   const lw = highlightWord.toLowerCase();
@@ -3285,93 +3274,20 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
 function DiscoveryMenu({ locName, onBest, onGems, onFamily, onMood, onTonight, onDrive, onBudget, onSurprise, eatMetro, onEat }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      {/* v7.17 (owner, 2026-08-12): "give it a more appropriate name for the
-          list — make it like a one-word hook that is engaging, explains what it
-          is, and sells the reason why the user should go into it."
-
-          The rail shipped NAMELESS. Eight unlabelled pills sitting directly
-          under the six-category icon row read as a second, redundant taxonomy
-          strip — the same shape, one row down — rather than as eight
-          hand-built lists that each answer a different question. A name is the
-          cheapest thing that tells them apart.
-
-          "Shortcuts" is the mechanism, stated plainly: a fast path PAST the
-          feed, not another way to filter it. The subline carries the payoff
-          ("ready-made") because a one-word title cannot sell on its own.
-
-          COPY AND A HEADING ONLY. The eight tiles, all nine handlers, the
-          eatMetro fallback branch, the wf-discovery-grid/wf-discovery-link
-          class hooks and the v6.65 mood-pill styling are byte-identical, and
-          the render site in the feed ({!browseCat && discoveryMenu}) is
-          untouched — that literal, and its single-call-site count, is what
-          check-home-answer-first pins. */}
       <div style={{ padding: "0 4px 8px" }}>
         <div style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-.2px", lineHeight: 1.15, color: C.text }}>Shortcuts</div>
         <div style={{ marginTop: 3, fontSize: 12, fontWeight: 600, lineHeight: 1.4, color: "#8C97A8" }}>Tap one and skip straight to a ready-made list near you.</div>
       </div>
       <div className="wf-discovery-grid" style={{ display: "flex", gap: 9, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", paddingBottom: 4 }}>
-      {/* v7.18 (owner, 2026-08-12): "on the name of these buttons we have not
-          updated them — I need a witty, clever ONE WORD to describe what the
-          user will get."
-
-          Every old label named the MECHANISM ("Pick your mood", "What are you
-          feeling?", "Big fun, small budget"). Eight of those, all sentence
-          length, in a horizontal scroller is a wall of text you skim past — and
-          two of them ("Pick your mood" / "What are you feeling?") were close
-          enough to read as the same chip twice. One word each names the PAYOFF,
-          fits ~6 chips on screen at 390px instead of 3, and makes the rail
-          scannable in one pass. Owner picked this set from three.
-
-          THE FOURTH ELEMENT IS THE ARIA LABEL, not decoration. A one-word
-          visible label is thin for a screen reader ("Top" — top what?), so each
-          chip carries the full descriptive phrase as aria-label, including the
-          resolved city on the first one. That is also why `locName` is still a
-          prop: the personalisation moved from the visible label to the
-          accessible name, it was not dropped.
-
-          TELEMETRY IS DELIBERATELY UNCHANGED. logEvent still sends the ORIGINAL
-          `tile` strings so the existing discovery_tile funnels keep their
-          history across this rename; the new visible word rides along as
-          `chip`. Renaming the event key to match the UI would have silently
-          split every dashboard at this commit. */}
       {[
         ["sparkles", "Top", onBest, "Best of " + (locName ? locName.split(",")[0] : "your area")],
         ["gem", "Hidden", onGems, "Hidden gems near you"],
-        // v6.70 — the cuisine chooser replaces "Family favorites" here, per spec.
-        // It falls back to Family favorites when no cuisine sheet serves this
-        // location: the sheet exists only for the three metros with real food
-        // inventory (Tampa 296, Manatee-Sarasota 261, Orlando 243; every other
-        // metro is at exactly 40, which is a seed). Routing a Miami user to
-        // Orlando's chip list would show them counts for restaurants 200 miles
-        // away — the same category of lie as widening a radius to pad a list.
         eatMetro ? ["utensils", "Cravings", onEat, "Pick your mood — food by craving"] : ["users", "Family", onFamily, "Family favorites near you"],
-        // "What are you feeling?" lives here now instead of auto-opening over the
-        // page. Date night is not lost: it is already a hero card on this very
-        // screen (datenight_hero_open), so the menu slot was doubling up while
-        // the mood sheet had no home but an interruption.
         ["sparkles", "Mood", onMood, "What are you feeling? Pick a mood"],
         ["ticket", "Tonight", onTonight, "Perfect for tonight"],
         ["car", "Drive", onDrive, "Worth the drive"],
         ["wallet", "Bargains", onBudget, "Big fun, small budget"],
         ["dice", "Lunch in My City", onSurprise, "Reveal one standout lunch near you"],
-  // v6.65 (owner, 2026-08-08: "i asked for image one menu to be
-  // combined with image 2 — i want it to be the same style as image 2").
-  // Image 2 is BestNearby's mood row ("Right now / Date night / Family /
-  // Hidden gems"), so these tiles now use that row's EXACT pill
-  // treatment: same #121A23 fill, same hairline border, same radius,
-  // same 700 weight, sized to their own label instead of a fixed 176px
-  // card.
-  //
-  // THE ICON CHIP IS GONE, deliberately. v6.62 read "incorporate this
-  // rail with the mood rail" as "borrow its colour", and put a warm
-  // gradient chip behind each glyph. That was the wrong read — the mood
-  // pills carry no icon at all, and a chip is exactly the "button feel"
-  // the owner rejected on the category row the same day. Matching the
-  // style means matching it, not quoting it.
-  //
-  // The gradient stays reserved for SELECTED state on the mood row,
-  // which is the one thing that must not become ambient: eight tiles
-  // wearing the active treatment would read as eight things switched on.
       ].map(([ic, lbl, go, full]) => (
         <button className="wf-discovery-link" key={lbl} onClick={go} aria-label={full || lbl} title={full || lbl} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: CHIP.h, padding: "0 16px", borderRadius: CHIP.radius, background: CHIP.bg, border: CHIP.border, color: CHIP.text, fontSize: CHIP.size, fontWeight: CHIP.weight, whiteSpace: "nowrap", cursor: "pointer", scrollSnapAlign: "start" }}>
           {lbl}
@@ -3381,12 +3297,10 @@ function DiscoveryMenu({ locName, onBest, onGems, onFamily, onMood, onTonight, o
     </div>
   );
 }
-
 function HooksBanner({ hooks, likedIds, totalLiked, onOpen, onLike, allPlaces, isDesktop }) {
   if (!hooks || hooks.length === 0) return null;
-  const shown = hooks.slice(0, 5); // show the spread of hooks, stacked full-width on mobile
+  const shown = hooks.slice(0, 5);
   const liked = likedIds || new Set();
-  // Build a place lookup so each tile can show its place's real photo
   const placeMap = {};
   (allPlaces || []).forEach((p) => { if (p && p.id) placeMap[p.id] = p; });
 
@@ -3416,17 +3330,12 @@ function HooksBanner({ hooks, likedIds, totalLiked, onOpen, onLike, allPlaces, i
                 boxShadow: isLiked ? `0 0 0 2.5px ${acc}, 0 8px 28px rgba(0,0,0,.5)` : "0 4px 20px rgba(0,0,0,.4)",
               }}
             >
-              {/* Background: place photo or rich gradient fallback */}
               {photo
                 ? <CardPhoto src={photo} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
                 : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${acc}50 0%, #0D1117 100%)` }} />
               }
-              {/* Cinematic dark overlay — lighter at top, very dark at bottom */}
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.18) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.88) 100%)" }} />
-              {/* Subtle accent glow in the corner */}
               <div style={{ position: "absolute", bottom: 0, right: 0, width: 120, height: 120, background: `radial-gradient(circle at bottom right, ${acc}30 0%, transparent 65%)`, pointerEvents: "none" }} />
-
-              {/* ── Top row: badge label + like button ── */}
               <div style={{ position: "absolute", top: 12, left: 12, right: 12, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,.6)", border: `1px solid ${acc}70`, borderRadius: 999, padding: "4px 10px", backdropFilter: "blur(4px)" }}>
                   <span style={{ fontSize: 11 }}>{h.emoji}</span>
@@ -3439,8 +3348,6 @@ function HooksBanner({ hooks, likedIds, totalLiked, onOpen, onLike, allPlaces, i
                   <svg width="15" height="15" viewBox="0 0 24 24" fill={isLiked ? "#fff" : "none"} stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20 C12 20 4 14.6 4 9.2 C4 6.4 6.1 4.3 8.6 4.3 C10.3 4.3 11.5 5.4 12 6.5 C12.5 5.4 13.7 4.3 15.4 4.3 C17.9 4.3 20 6.4 20 9.2 C20 14.6 12 20 12 20 Z" /></svg>
                 </button>
               </div>
-
-              {/* ── Bottom: hook text + detail + CTA ── */}
               <div onClick={() => onOpen && onOpen(h)} role="button" tabIndex={0} onKeyDown={KB_CLICK} aria-label={`Open ${h.name || h.title || "place"}`} style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "10px 12px 13px" }}>
                 <div style={{ fontSize: 19, fontWeight: 800, color: "#fff", lineHeight: 1.25, marginBottom: 7, textShadow: "0 1px 6px rgba(0,0,0,.7)", letterSpacing: "-0.2px", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                   {renderHookText(h.hook, h.highlightWord, acc)}
@@ -3930,6 +3837,8 @@ function HookSolo({ h, place, liked, onOpen, onLike, onShare, collage, hideLike,
     </div>
   );
 }
+
+
 
 // ─── Worth the Drive? widget ─────────────────────────────────────────────────
 // Interactive voting widget — shows on detail sheets for far-away places or
@@ -5605,6 +5514,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     try { (await loadAuthJourney()).markAuthAttempt(window.sessionStorage, provider); } catch (e) {}
     try {
       if (provider === "apple" && isNative()) {
+        const { nativeAppleCredential } = await import("../lib/native");
         const credential = await nativeAppleCredential();
         if (!credential) throw new Error("Native Apple sign-in is unavailable");
         const { data, error } = await supabase.auth.signInWithIdToken({
@@ -5630,6 +5540,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         return;
       }
       if (provider === "google" && isNative()) {
+        const { nativeOAuthSignIn } = await import("../lib/native");
         const session = await nativeOAuthSignIn(supabase, "google");
         if (session) {
           showToast("Signed in with Google");

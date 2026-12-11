@@ -940,6 +940,7 @@ scripts/test-holiday-parade-programs.mjs	0	RENDER	blocks-ci-and-deploy	1	-	82	0	
 scripts/test-holiday-promos.mjs	0	RENDER	blocks-ci-and-deploy	1	-	47	0	0	4774a0a184042e9f01483bea98325b971b027baace907c2a2c9499f44bd8dc42
 scripts/test-holiday-report.mjs	0	CALL	blocks-ci-and-deploy	1	-	73	0	0	ef3361c97a3861bf54ba763280565eb472fba276918cb74a6fa74d002e4d4531
 scripts/test-home-app-tbt-images.mjs	0	RENDER	blocks-ci-and-deploy	1	-	28	0	0	6e41469b6cd82d23ed776fb77b5507d03f5e5de12d68afb6564adcbb412375b2
+scripts/test-home-app-wave2.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	c952bc29cd352185f0ed035e771231ad9021402468727953f631e7bd994007fc
 scripts/test-home-bookable.mjs	1	RENDER	blocks-ci-and-deploy	1	Qwen (Engineering)	31	0	0	55ce115234c190d0fb5307d5a7a46c81449b5cb95f3cc645aef6f0d105caf422
 scripts/test-home-feed-rerender.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	98c135c00f6a65d16449b644708f96d0a32896ad79c2cbc3a0c506e6f2283423
 scripts/test-home-first-paint.mjs	0	RENDER	blocks-ci-and-deploy	1	-	61	0	0	ac729079e425d0f65bf2f08eb554df083015873d2d42a167c2f69b30d79f429a

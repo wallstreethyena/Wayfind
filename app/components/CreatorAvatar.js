@@ -46,6 +46,7 @@
 // entries were added, the moment a real Facebook creator handle exists.
 import { useState, useRef, useEffect } from "react";
 import { mayHostPhoto } from "../../lib/creatorRights";
+import { optimizeLocalPhotoSrc, snapNextImageWidth } from "../../lib/startImageUrl.js";
 
 // Real Instagram avatars, captured live (2026-08-02) from each creator's own
 // public profile — not a fallback, not a stock photo standing in for them.
@@ -124,7 +125,14 @@ function avatarSrc(handle, platform) {
 export default function CreatorAvatar({ handle, platform, size, color }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [useRawFallback, setUseRawFallback] = useState(false);
   const imgRef = useRef(null);
+  const rawSrc = mayHostPhoto(handle) ? avatarSrc(handle, platform) : null;
+  const targetWidth = snapNextImageWidth(Math.max(32, (Number(size) || 26) * 2));
+  const optSrc = rawSrc && rawSrc.startsWith("/") && !rawSrc.startsWith("/api/")
+    ? optimizeLocalPhotoSrc(rawSrc, { width: targetWidth, quality: 70 })
+    : rawSrc;
+  const src = rawSrc && !useRawFallback ? optSrc : rawSrc;
   // v8.33 — THE ONLOAD RACE, and it was hiding every real photo on any surface
   // that server-renders. Measured on the deployed /creators index: thirteen
   // avatars, thirteen sets of initials, and every image request a 200
@@ -148,8 +156,9 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
     const el = imgRef.current;
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) setLoaded(true);
+    else if (rawSrc && optSrc !== rawSrc && !useRawFallback) setUseRawFallback(true);
     else setFailed(true);
-  }, [handle, platform]);
+  }, [handle, platform, src, rawSrc, optSrc, useRawFallback]);
   // v6.98 — CONSENT GATE, and it lives HERE rather than at each call site so a
   // new surface cannot forget it. Without a written consent record in
   // lib/creatorRights.js this renders initials and never requests the photo.
@@ -162,7 +171,6 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
   // for a commercial purpose, without express consent, remedy includes "a
   // reasonable royalty") and an un-consented avatar is the single most
   // expensive pixel on the site.
-  const src = mayHostPhoto(handle) ? avatarSrc(handle, platform) : null;
   return (
     <div aria-hidden="true" style={{ position: "relative", flexShrink: 0, width: size, height: size, borderRadius: "50%", overflow: "hidden", background: `linear-gradient(135deg, ${color} 0%, #0D1117 130%)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: Math.round(size * 0.33), fontWeight: 900, color: "#fff" }}>
       {initials(handle)}
@@ -177,7 +185,10 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
           decoding="async"
           fetchPriority="low"
           onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
+          onError={() => {
+            if (rawSrc && optSrc !== rawSrc && !useRawFallback) setUseRawFallback(true);
+            else setFailed(true);
+          }}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: loaded ? 1 : 0, transition: "opacity 180ms ease" }}
         />
       )}
