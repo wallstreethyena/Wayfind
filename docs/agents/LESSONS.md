@@ -217,3 +217,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the file's header comment says `/api/*/go`. The guard strips `/* ... */` blocks with a regex before reading imports, so that `/*` opened a "comment" that ran to the next `*/`. Before this change there was none, so the guard silently stripped the whole rest of the file and checked nothing there; the new JSX comment closed it after the imports and exposed the blind spot.
 - Rule or check that prevents it: the new button is locked by `scripts/test-plan-with-friends.mjs` (switch off gives no link, venue id vs name vs plain picker, label, Wayfind-only links, every top page mounts it; red-proved by `--mutant-ignore-switch`). The comment parsing in `check-lib-call-imports` itself is not fixed yet.
 - Status: NEW (future: make `check-lib-call-imports` strip comments with a tokenizer, not a regex, so a path like `/api/*/go` in a line comment cannot hide a file)
+
+### 2026-12-11 · claude.exe · weekend picks sign-up placement
+- What happened: asked for "sharper titles and a weekend picks sign-up"; both already existed (dated, Free titles from the SEO routine since Nov 20; the weekly sign-up at the very foot of event pages, none on finished event pages).
+- Real cause: placement, not absence; and the site-wide click rate is diluted by chain-store place pages (about a quarter of impressions, about 0 clicks), which made titles look worse than they are.
+- Rule or check that prevents it: grep for the existing feature and read Search Console by page type before building; judge title work on event and hub pages only. Placement locked in `scripts/test-newsletter.mjs`.
+- Status: NEW
