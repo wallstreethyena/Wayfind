@@ -52,6 +52,7 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
+import { optimizeLocalPhotoSrc } from "../../../../lib/startImageUrl.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -299,15 +300,19 @@ async function EventListPage({ params }) {
           <div>
             <RailNav railId={`event-window-${params.city}-${params.slug}`} count={events.length} total={events.length} unit="events" />
             <div className="wf-rail" data-rail={`event-window-${params.city}-${params.slug}`} role="region" tabIndex={0} aria-label={`Events ${win.label.toLowerCase()} in ${city.name}`}>
-            {events.map((e) => {
+            {events.map((e, idx) => {
               const internal = e.destKind === "internal";
               const actionLabel = e.windowAvailability === "sold_out" ? "Sold out" : e.windowAvailability === "off_sale" ? "Off sale" :
                 e.windowSeries && e.ticketed ? "See showtimes" : e.ticketed ? "Get tickets ↗" : "Explore event";
               // 2026-10-08 (owner): no stock photo stands in for an event.
               const image = e.image || "";
+              const cardPhoto = image ? optimizeLocalPhotoSrc(image, { width: 640, quality: 65 }) : "";
               return <RailCard
                 key={e.id}
-                photo={image}
+                photo={cardPhoto}
+                photoFallback={cardPhoto && cardPhoto !== image ? image : undefined}
+                eagerMedia={idx === 0}
+                mediaPriority={idx === 0 ? "high" : "low"}
                 placeholder={eventPlaceholder(e.segment || e.genre || "events", e)}
                 title={e.name}
                 eyebrow="Event"
@@ -437,7 +442,7 @@ export default async function EventPage({ params }) {
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
       <div className="wf-event-wrap">
         <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 18 }}>
-          <a href="/" aria-label="Wayfind home" style={{ display: "inline-flex", alignItems: "center" }}><img src="/brand/wayfind-official-white.png" alt="Wayfind" width="132" height="38" style={{ width: 132, height: "auto", display: "block" }} /></a>
+          <a href="/" aria-label="Wayfind home" style={{ display: "inline-flex", alignItems: "center" }}><img src="/brand/wayfind-official-white.svg" alt="Wayfind" width="132" height="38" decoding="async" fetchPriority="low" style={{ width: 132, height: "auto", display: "block" }} /></a>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap", justifyContent: "flex-end" }}>
             <a href="/events" style={{ color: "#FDBA74", fontWeight: 850, textDecoration: "none", fontSize: 13.5 }}>‹ All events</a>
             <EventSignIn returnPath={`/events/${encodeURIComponent(params.city)}/${encodeURIComponent(params.slug)}`} />

@@ -57,7 +57,7 @@ function BrandMark({ mark }) {
   const src = mark.webp || mark.png;
   const displayW = 145;
   const displayH = mark.width > 0 ? Math.max(1, Math.round(displayW * mark.height / mark.width)) : (mark.height || 42);
-  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchpriority="low" />;
+  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchPriority="low" />;
 }
 
 function heroRecord(image) {
@@ -141,7 +141,7 @@ export default function EditorialStandard({
 }) {
   if (!where) throw new Error("EditorialStandard requires the Where it is block");
   const wordmark = overview
-    ? { png: "/brand/wayfind-official-white.png", width: 145, height: 42 }
+    ? { png: "/brand/wayfind-official-white.svg", width: 145, height: 42 }
     : activeSeasonalMark() || NORMAL_MARK;
   const overviewNode = overview || (
     <EventDetailShell

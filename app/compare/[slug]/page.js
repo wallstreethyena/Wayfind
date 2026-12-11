@@ -8,6 +8,7 @@ import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import PhotoCreditLink from "../../components/PhotoCreditLink.js";
 import ShareButton from "../../components/ShareButton";
 import { COMPARE_CSS } from "../compareCss.js";
+import { guidePhotoSrcSet } from "../../../lib/guideImageUrl.js";
 import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import {
   COMPARE_PAGES, COMPARE_SLUGS, COMPARE_HUB_PATH, COMPARE_UPDATED, comparePage, comparePath, compareTicketHref,
@@ -96,7 +97,20 @@ export default async function ComparePage({ params }) {
   // Dedupe by href against everything the "More Florida comparisons" list already links.
   const shownHrefs = new Set([...others.map((o) => comparePath(o.slug)), ...page.related.map((r) => r.href)]);
   const tripLinks = tripCrossLinksFor("/compare/" + page.slug).filter((l) => !shownHrefs.has(l.to));
+  const heroSizes = "(max-width: 680px) 50vw, 480px";
+  const sideSizes = "(max-width: 680px) calc(100vw - 32px), 470px";
+  const heroSrcSets = [a, b].map((s) => guidePhotoSrcSet(s.photo.src, { maxWidth: s.photo.width || 1200 }));
+  const hasUnsplashHero = [a, b].some((s) => /^https:\/\/images\.unsplash\.com\//i.test(String(s.photo.src || "")));
   return <main className="cmp" data-compare-page={page.slug}>
+    {hasUnsplashHero ? <link rel="preconnect" href="https://images.unsplash.com" /> : null}
+    <link
+      rel="preload"
+      as="image"
+      href={heroSrcSets[0] ? undefined : a.photo.src}
+      imageSrcSet={heroSrcSets[0]}
+      imageSizes={heroSrcSets[0] ? heroSizes : undefined}
+      fetchPriority="high"
+    />
     <style dangerouslySetInnerHTML={styleHtml(COMPARE_CSS)} />
     <CommerceClickBeacon surface="compare" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
@@ -108,7 +122,17 @@ export default async function ComparePage({ params }) {
 
     <div className="cmp-hero">
       {[a, b].map((s, i) => <figure key={s.key}>
-        <img src={s.photo.src} alt={s.photo.alt} width={s.photo.width} height={s.photo.height} fetchpriority={i === 0 ? "high" : undefined} decoding="async" />
+        <img
+          src={s.photo.src}
+          srcSet={heroSrcSets[i]}
+          sizes={heroSrcSets[i] ? heroSizes : undefined}
+          alt={s.photo.alt}
+          width={s.photo.width}
+          height={s.photo.height}
+          loading="eager"
+          fetchPriority={i === 0 ? "high" : "low"}
+          decoding={i === 0 ? "sync" : "async"}
+        />
         <span className="cmp-hero-label" aria-hidden="true">{s.short}</span>
       </figure>)}
       <div className="cmp-vs" aria-hidden="true">VS</div>
@@ -121,8 +145,18 @@ export default async function ComparePage({ params }) {
     </section>
 
     <div className="cmp-sides">
-      {[a, b].map((s) => <section key={s.key} className="cmp-side" data-compare-side={s.key} aria-label={s.name}>
-        <img src={s.photo.src} alt={s.photo.alt} width={s.photo.width} height={s.photo.height} loading="lazy" decoding="async" />
+      {[a, b].map((s, i) => <section key={s.key} className="cmp-side" data-compare-side={s.key} aria-label={s.name}>
+        <img
+          src={s.photo.src}
+          srcSet={heroSrcSets[i]}
+          sizes={heroSrcSets[i] ? sideSizes : undefined}
+          alt={s.photo.alt}
+          width={s.photo.width}
+          height={s.photo.height}
+          loading="lazy"
+          fetchPriority="low"
+          decoding="async"
+        />
         <div className="cmp-side-credit">Photo: <PhotoCreditLink href={s.photo.creditHref} rel="nofollow">{s.photo.credit}</PhotoCreditLink>, {s.photo.license}</div>
         <div className="cmp-side-body">
           <h2>{s.name}</h2>

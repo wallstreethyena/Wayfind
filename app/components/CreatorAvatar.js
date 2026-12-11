@@ -171,6 +171,11 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
           ref={imgRef}
           src={src}
           alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: loaded ? 1 : 0, transition: "opacity 180ms ease" }}

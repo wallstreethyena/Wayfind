@@ -2,6 +2,7 @@ import { SITE_URL } from "../../lib/site";
 import { styleHtml } from "../../lib/styleHtml.js";
 import ShareButton from "../components/ShareButton";
 import { COMPARE_CSS } from "./compareCss.js";
+import { guidePhotoSrcSet } from "../../lib/guideImageUrl.js";
 import { COMPARE_PAGES, COMPARE_GUIDE_LINKS, COMPARE_HUB_PATH, comparePath, compareHubSchema } from "../../lib/comparePages.js";
 
 // The /compare hub (owner 2026-12-04): every Florida head-to-head in one place.
@@ -32,9 +33,26 @@ export default function CompareHub() {
     <p className="cmp-dek">The Florida matchups people search most, answered honestly: what each side is best for, who should pick which, and tickets for both.</p>
     <p className="cmp-meta">Facts from cited sources and Wayfind's verified event listings. No paid placements. · <ShareButton url={shareUrl} title={TITLE} text={DESCRIPTION} tone="dark" label="Share" event="page_share" meta={{ surface: "compare", slug: "hub" }} /></p>
     <div className="cmp-cards">
-      {COMPARE_PAGES.map((p) => <a key={p.slug} className="cmp-card" href={comparePath(p.slug)} data-compare-card={p.slug}>
+      {COMPARE_PAGES.map((p, idx) => <a key={p.slug} className="cmp-card" href={comparePath(p.slug)} data-compare-card={p.slug}>
         <div className="cmp-card-pics">
-          {p.sides.map((s) => <img key={s.key} src={s.photo.src} alt={s.photo.alt} width={s.photo.width} height={s.photo.height} loading="lazy" decoding="async" />)}
+          {p.sides.map((s, sIdx) => {
+            const cardSrcSet = guidePhotoSrcSet(s.photo.src, { maxWidth: 750 });
+            const isHero = idx === 0 && sIdx === 0;
+            return (
+              <img
+                key={s.key}
+                src={s.photo.src}
+                srcSet={cardSrcSet}
+                sizes={cardSrcSet ? "(max-width: 720px) 50vw, 240px" : undefined}
+                alt={s.photo.alt}
+                width={s.photo.width}
+                height={s.photo.height}
+                loading={idx === 0 ? "eager" : "lazy"}
+                fetchPriority={isHero ? "high" : "low"}
+                decoding={isHero ? "sync" : "async"}
+              />
+            );
+          })}
           <div className="cmp-vs" aria-hidden="true">VS</div>
         </div>
         <div className="cmp-card-body">
