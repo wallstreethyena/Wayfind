@@ -205,3 +205,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the daily job read only booking actions, so "0 bookings" could not tell "no sales" apart from "clicks never credited to Wayfind".
 - Rule or check that prevents it: `travelpayouts-attribution` now compares Wayfind's own clicks per campaign (last 30 days) with Travelpayouts' own `redirects_count` and leads its pulse note with `clicks wf/tp ...`, flagging a campaign `UNTRACKED` when Wayfind sent 20+ clicks the provider never counted. Locked by `scripts/test-travelpayouts-attribution.mjs`.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · claude/event-nearby-ticket-picks (event pages had nothing to book)
+- What happened: free Google visits land mostly on single event and parade pages, but in the seven days to Dec 9 only 2 of 78 counted partner taps came from event pages while the Christmas ticket rows drew 42. A free parade page had no partner pick at all, except a light tour box that only four cities could ever show.
+- Real cause: the partner ticket rows lived only on `/christmas-in-florida`; the event page template never read them, so every event page outside St. Augustine, St. Petersburg, Tampa and Key West showed nothing to book.
+- Rule or check that prevents it: every event template loads "Things to book nearby" from the SAME rows (`lib/eventNearbyPicks.js`: approved partner `/go` routes only, by distance, dated within the event's nights plus a week, real photo, a free event says it is free and the picks are separate), drawn with the Christmas page's one `TicketCard`. Locked and red-proved by `scripts/test-event-nearby-picks.mjs`.
+- Status: NEW

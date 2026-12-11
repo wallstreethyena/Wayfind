@@ -7,7 +7,8 @@ import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/e
 import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { christmasTourListings, nearbyChristmasTourCards } from "../../../lib/christmasTours.js";
+import { loadEventNearbyPicks } from "../../../lib/eventNearbyPicks.js";
+import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
 import { isUnservablePhotoSrc } from "../../../lib/cardPhotoRequest.js";
@@ -501,12 +502,22 @@ export default async function CuratedEventPage({ params }) {
       outing: { ...pick.outing, slotKey: "nearby", slotLabel, timing: null },
     };
   }));
-  const isChristmasEvent = Boolean(e.christmas_research_id || (Array.isArray(e.tags) && e.tags.some((t) => /christmas|holiday/i.test(String(t)))));
-  const nearbyChristmasTours = (!ticket && !soldOut && !concourseGateAdmission && isChristmasEvent && mapPoint && typeof christmasTourListings === "function" && typeof nearbyChristmasTourCards === "function")
-    ? nearbyChristmasTourCards(await Promise.resolve().then(() => christmasTourListings()).catch(() => []), {
-      lat: mapPoint.lat, lng: mapPoint.lng, maxMi: 40, max: 3, surface: "florida_event_page", page: "florida-event",
-    })
+  // Things to book nearby (owner 2026-12-11): up to three picks from the
+  // approved ticket partners, from the same rows as the Christmas page's
+  // ticket cards (lib/eventNearbyPicks.js). An event without its own buy
+  // button shows them near the top; an event with one keeps its own button
+  // first and shows them after Where. A failed read shows nothing.
+  const nearbyPicks = mapPoint
+    ? await loadEventNearbyPicks({
+      id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
+      start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
+      occurrence_dates: e.occurrence_dates,
+    }, mapPoint, siteTodayStr())
     : [];
+  const nearbyPicksTop = !ticket && !tampaRnb;
+  const nearbyPicksSection = (placement) => (
+    <EventNearbyPicks picks={nearbyPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement} />
+  );
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
@@ -630,30 +641,7 @@ export default async function CuratedEventPage({ params }) {
           </div>
         ) : null}
         actions={<>
-      {Array.isArray(nearbyChristmasTours) && nearbyChristmasTours.length ? (
-        <div style={S.box} data-nearby-holiday-tours="">
-          <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase", color: "#FF8A3D" }}>
-            Book a holiday lights tour nearby
-          </p>
-          <div style={{ display: "grid", gap: 10 }}>
-            {nearbyChristmasTours.map((tour) => (
-              <div key={tour.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingTop: 8, borderTop: "1px solid #21262D" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.3 }}>{tour.title}</div>
-                  <div style={{ fontSize: 12.5, color: "#8B949E", marginTop: 2 }}>{tour.city} · From {tour.price} · {tour.via}</div>
-                </div>
-                <a
-                  href={tour.href}
-                  target="_blank"
-                  rel="sponsored nofollow noopener"
-                  style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 14px", borderRadius: 10, background: "linear-gradient(180deg,#FFE9B8,#F5C451)", color: "#4A0610", fontSize: 13.5, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap" }}
-                >{tour.label}</a>
-              </div>
-            ))}
-          </div>
-          <p style={S.disclosure}>We may earn a commission when you book through partner links. It never changes our rankings.</p>
-        </div>
-      ) : null}
+      {nearbyPicksTop ? nearbyPicksSection("top") : null}
       {availability ? (
         <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
           <p style={S.availabilityNote}>{availability.note}</p>
@@ -830,11 +818,14 @@ export default async function CuratedEventPage({ params }) {
         stay={soldOut ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
       />
       )}
-      afterWhere={pairingResult.unavailable ? (
-        <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
-          Nearby picks are temporarily unavailable.
-        </p>
-      ) : null}
+      afterWhere={pairingResult.unavailable || (!nearbyPicksTop && nearbyPicks.length) ? (<>
+        {pairingResult.unavailable ? (
+          <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
+            Nearby picks are temporarily unavailable.
+          </p>
+        ) : null}
+        {!nearbyPicksTop ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
+      </>) : null}
       contentId="event-planning"
       contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
       >
