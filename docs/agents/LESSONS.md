@@ -212,6 +212,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: every event template loads "Things to book nearby" from the SAME rows (`lib/eventNearbyPicks.js`: approved partner `/go` routes only, by distance, dated within the event's nights plus a week, real photo, a free event says it is free and the picks are separate), drawn with the Christmas page's one `TicketCard`. Locked and red-proved by `scripts/test-event-nearby-picks.mjs`.
 - Status: NEW
 
+### 2026-12-11 · claude.exe · weekend picks sign-up placement
+- What happened: asked for "sharper titles and a weekend picks sign-up"; both already existed (dated, Free titles from the SEO routine since Nov 20; the weekly sign-up at the very foot of event pages, none on finished event pages).
+- Real cause: placement, not absence; and the site-wide click rate is diluted by chain-store place pages (about a quarter of impressions, about 0 clicks), which made titles look worse than they are.
+- Rule or check that prevents it: grep for the existing feature and read Search Console by page type before building; judge title work on event and hub pages only. Placement locked in `scripts/test-newsletter.mjs`.
+
 ### 2026-12-11 · claude.exe · claude/group-vote-from-tapped-place (Group Vote forgot the card you tapped)
 - What happened: Gabe shared a card as a Group Vote and it opened "Where should your group go?", asking him to search again for the place he had just tapped. The Nov 27 fix only covered place cards that passed `kind` or `groupSearch`.
 - Real cause: event cards and several content cards never put their place, venue, day or spot into the share payload (`actionItem` had only id/type/title), and the picker only auto-started on an exact, unique name. A new card surface silently fell back to the blank picker.
