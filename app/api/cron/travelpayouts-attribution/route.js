@@ -9,7 +9,10 @@ import { sbAdmin } from "../../../../lib/commandCenter/supabaseAdmin.js";
 import { jobCannotRun, jobFailed } from "../../../../lib/jobFail.js";
 import { recordPulseDetailed as recordPulse } from "../../../../lib/jobPulse.js";
 import { provisionTpLinks } from "../../../../lib/travelpayoutsProvisioning.js";
-import { earliestTravelpayoutsClick, fetchTravelpayoutsBookings, reconcileTravelpayouts } from "../../../../lib/travelpayoutsStats.js";
+import {
+  earliestTravelpayoutsClick, fetchTravelpayoutsBookings, fetchTravelpayoutsClickCounts, reconcileTravelpayouts,
+  travelpayoutsTrackingProof, travelpayoutsUtcDate, TP_PROOF_WINDOW_DAYS, wayfindTravelpayoutsClickCounts,
+} from "../../../../lib/travelpayoutsStats.js";
 
 const JOB = "travelpayouts-attribution";
 
@@ -27,6 +30,7 @@ export async function GET(req) {
   let provisioningError = null;
   let counts = null;
   let received = 0;
+  let proof = null;
   try {
     // One deadline covers every statistics page, body and reconciliation batch.
     // Provisioning has three separate 8s requests; pulse has its own 15s bound.
@@ -51,6 +55,16 @@ export async function GET(req) {
       const rows = await fetchTravelpayoutsBookings({ from, token, signal });
       received = rows.length;
       counts = await reconcileTravelpayouts(db, rows, { signal });
+      // Tracking proof: did Travelpayouts itself count Wayfind's clicks? A
+      // proof failure never blocks booking reconciliation; it is reported.
+      try {
+        const windowStart = new Date(Math.max(Date.parse(from), Date.now() - TP_PROOF_WINDOW_DAYS * 86400000));
+        const ours = await wayfindTravelpayoutsClickCounts(db, { from: windowStart.toISOString(), signal });
+        const theirs = await fetchTravelpayoutsClickCounts({ from: windowStart, token, signal });
+        proof = { from: travelpayoutsUtcDate(windowStart), ...travelpayoutsTrackingProof(ours, theirs) };
+      } catch (error) {
+        proof = { unavailable: String(error?.message || error).slice(0, 120) };
+      }
     }
     if (provisioningError) throw new Error(provisioningError);
     const linkNote = provisioning && provisioning.attempted > 0
@@ -58,14 +72,16 @@ export async function GET(req) {
       : "links=0";
     const pulseNote = idle
       ? `idle: no durable Travelpayouts clicks; statistics not requested; ${linkNote}`
-      : `Travelpayouts bookings reconciled: received=${received}, inserted=${counts.inserted}, updated=${counts.updated}, stale=${counts.stale}, ${linkNote}, from=${String(from).slice(0, 10)}`;
+      // Proof first: the pulse note is capped at 200 characters.
+      : (proof?.note ? `${proof.note} since ${proof.from}; ` : `proof unavailable: ${String(proof?.unavailable || "not run").slice(0, 70)}; `)
+        + `bookings received=${received}, inserted=${counts.inserted}, updated=${counts.updated}, stale=${counts.stale}, ${linkNote}, from=${String(from).slice(0, 10)}`;
     const pulse = await recordPulse(JOB, {
       attempted: received + provisioning.attempted,
       succeeded: (counts ? counts.inserted + counts.updated + counts.stale : 0) + provisioning.succeeded,
       failed: 0,
       note: pulseNote,
     });
-    return Response.json({ ok: true, job: JOB, idle, from, provisioning, counts, pulse }, {
+    return Response.json({ ok: true, job: JOB, idle, from, provisioning, counts, proof, pulse }, {
       headers: { "cache-control": "no-store" },
     });
   } catch (error) {

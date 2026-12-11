@@ -212,6 +212,7 @@ try {
   function cronFixture({ idle = false, pulse = "confirmed", provisionFailure = false, provisionReadFailure = false, rpcCounts = counts(1), statsRows = [booking()] } = {}) {
     const calls = [];
     const pulses = [];
+    const proofRequests = [];
     let sharedSignal = null;
     const fetchImpl = async (url, init = {}) => {
       const parsed = new URL(url);
@@ -220,11 +221,25 @@ try {
       if (parsed.hostname === "api.travelpayouts.com") {
         if (parsed.pathname === "/links/v1/create") return new Response("fixture outage", { status: 503 });
         assert.equal(init.signal, sharedSignal, "statistics shares earliest-click deadline");
+        const requested = JSON.parse(init.body);
+        if (requested.fields.includes("redirects_count")) {
+          // Tracking proof: aggregate redirect count per campaign, no type filter.
+          assert.deepEqual(requested.group, ["campaign_id"]);
+          assert.ok(!requested.filters.some((f) => f.field === "type"));
+          const campaign = requested.filters.find((f) => f.field === "campaign_id").value;
+          proofRequests.push(campaign);
+          return Response.json({ fields: ["campaign_id", "redirect_count"], results: [{ campaign_id: campaign, redirect_count: campaign === 89 ? 0 : 7 }], offset: 0, limit: 10 });
+        }
         return statsFixture({ rows: statsRows }).fetchImpl(url, init);
       }
       assert.equal(parsed.origin, sbOrigin, "cron never opens a partner link");
       assert.equal(new Headers(init.headers).get("apikey"), "fixture-service-key");
       if (parsed.pathname === "/rest/v1/wf_tp_links") return provisionReadFailure ? new Response("fixture mapping read error", { status: 503 }) : Response.json(provisionFailure ? [] : allMappings());
+      if (parsed.pathname === "/rest/v1/wf_tp_clicks" && !parsed.searchParams.get("order")) {
+        assert.ok(String(parsed.searchParams.get("clicked_at") || "").startsWith("gte."), "proof counts a bounded window");
+        assert.equal(init.signal, sharedSignal, "proof shares the run deadline");
+        return Response.json([...Array(25).fill({ campaign_id: 89 }), { campaign_id: 137 }, { campaign_id: 999 }]);
+      }
       if (parsed.pathname === "/rest/v1/wf_tp_clicks") {
         assert.equal(parsed.searchParams.get("order"), "clicked_at.asc");
         assert.equal(parsed.searchParams.get("limit"), "1");
@@ -242,7 +257,7 @@ try {
       if (pulse === "refused") return new Response("fixture denied", { status: 403 });
       return new Response(null, { status: 201 });
     };
-    return { fetchImpl, calls, pulses };
+    return { fetchImpl, calls, pulses, proofRequests };
   }
   let fixture = cronFixture();
   globalThis.fetch = fixture.fetchImpl;
@@ -279,7 +294,16 @@ try {
       check(response.status === 200 && body.ok, "real cron completes fixture work");
       check(body.idle === Boolean(scenario.idle), "explicit idle is truthful");
       if (scenario.idle) check(!fixture.calls.includes("/statistics/v1/execute_query") && body.counts === null, "no durable clicks means no statistics request");
-      else check(body.counts.inserted === 1, "cron reconciles fetched provider row");
+      else {
+        check(body.counts.inserted === 1, "cron reconciles fetched provider row");
+        if (!scenario.pulse) {
+          check(fixture.proofRequests.length === 3, "tracking proof asks the provider once per campaign");
+          check(body.proof && body.proof.untracked.length === 1 && body.proof.untracked[0] === "tiqets", "25 Wayfind clicks the provider never counted are flagged UNTRACKED");
+          check(body.proof.campaigns.find((c) => c.program === "klook").untracked === false, "a campaign under the click threshold is not flagged");
+          const note = fixture.pulses[0].note;
+          check(note.length <= 200 && note.startsWith("clicks wf/tp tiqets=25/0 UNTRACKED klook=1/7 gocity=0/7") && /, from=2020-01-01$/.test(note), "proof leads the capped pulse note and the booking window survives");
+        }
+      }
       check(body.pulse.ok === (!scenario.pulse) && body.pulse.indeterminate === (scenario.pulse === "indeterminate"), "confirmed, refused and indeterminate pulse outcomes remain distinct");
     }
   }
