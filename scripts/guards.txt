@@ -3049,6 +3049,8 @@ node scripts/test-bot-affiliate-tap-filter.mjs
 node scripts/test-parade-ctr-seo.mjs
 # Mobile homepage LCP + CLS fixes (2026-12-10): /start SellTile LCP image optimization & priority, below-the-fold lazy TicketCards, #219 primer skip on [data-insider-preview], lazyOnload ad tags, BookTableNavEntry SSR parity, 85dvh composed rail fallback, and no geo-resolve ChristmasIntentRails collapse.
 node scripts/test-home-mobile-speed-cls.mjs
+# Wave 2 Variant B (/?app=1) TBT, rail image optimization, API fan-out gating, and home.js affiliate rel hygiene (2026-12-10).
+node scripts/test-home-app-tbt-images.mjs
 # Homepage speed, image delivery, HTML weight & a11y wave 2 (2026-12-10): /start RSC/HTML slimming, CSS extraction, SVG sprite, Supabase/Next image sizing, a11y 100 (FooterVeil inert, .it-turgent AA contrast, TipCard label match), and /?app=1 ChristmasIntentRails + SeasonalMoviesRail /_next/image optimization.
 node scripts/test-home-speed-wave2.mjs
 # 2026-12-09 Florida backlink & press hub: /press (Press, Media & Local Organizers) and /reports (Florida Data Reports hub) with live verified counts, escaped citation snippets, JSON-LD, brand vault check, sitemap & llms.txt sync.
