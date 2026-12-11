@@ -3075,6 +3075,8 @@ node scripts/test-restaurant-editorial-dec10.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
+node scripts/test-grand-openings.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
 # 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.

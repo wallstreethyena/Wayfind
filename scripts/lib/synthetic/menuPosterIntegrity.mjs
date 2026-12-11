@@ -37,6 +37,8 @@ export const EXPECTED_VISIBLE_POSTER_IDS = Object.freeze([
   "season", "today", "halloween", "trending", "eat", "beach", "family",
   "locals", "cindy", "tonight", "datenight", "break",
   "breakfast", "birthday", "blog", "augtober", "christmas", "newyear",
+  // Grand Openings (owner 2026-12-10): on the track all year.
+  "openings",
 ]);
 
 // Optional synthetic tiles are product-owned too, but their presence depends

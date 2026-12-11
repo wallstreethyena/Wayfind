@@ -466,6 +466,11 @@ export default function RailCard({
   // commission sentence any more (the site footer and /privacy disclose), so
   // this flag no longer draws anything on the card.
   disclose = false,
+  // Grand Openings (owner 2026-12-10: "do a little banner on the picture saying
+  // coming soon"). A caller-owned node drawn inside the photo box, over a real
+  // photo and the designed tile alike (the caller styles it, so the banner's
+  // styles stay out of the home bundle). Omitted (every other card) adds nothing.
+  photoRibbon = null,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
   // Reservation entry (lib/reserveCapability.js): fills the money-action slot ONLY when the caller left it empty
@@ -686,6 +691,7 @@ export default function RailCard({
               : placeFallback || <div className="wf-place-card-monogram" aria-hidden="true">{placeInitials(title)}</div>}
           {rank ? <span className="wf-place-card-rank" aria-label={"Rank " + rank}>{rank}</span> : null}
           <AwardSticker award={shownAward} />
+          {photoRibbon}
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}
