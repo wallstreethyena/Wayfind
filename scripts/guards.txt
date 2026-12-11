@@ -3072,3 +3072,5 @@ node scripts/test-restaurant-editorial-dec10.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 Guide pages Wave 2D LCP & ISR: BrandMark <picture> 256w/384w (stops React 19 logo preload ahead of hero), mobile 640w GUIDE_HERO_SIZES + q=55, own-origin absolute raster normalization, early Unsplash preconnect, ISR + unstable_cache boundaries on fall-festivals & [slug] map spots, and offscreen content-visibility.
+node scripts/test-guides-lcp-wave2.mjs

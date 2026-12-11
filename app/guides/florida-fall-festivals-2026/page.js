@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache.js";
 import GuideStandardShell, { GuideSection } from "../../components/GuideStandardShell";
 import SeasonalSearchNav from "../../components/SeasonalSearchNav";
 import { seasonalHubsForGuide } from "../../../lib/seasonalSearch";
@@ -934,14 +935,32 @@ function BrowseByRegion({ index }) {
   );
 }
 
+export const revalidate = 3600;
+
 // 2026-09-30 (owner): the map cards cannot show Google's required photo
-// credit, so each spot gets its licensed photo (with credit) or none. The
-// lookup is revalidated hourly like this page's other reads, so it never
-// turns the page into a per-request render.
+// credit, so each spot gets its licensed photo (with credit) or none. Both
+// lookups are wrapped in unstable_cache so lib/googlePhotoStore.js's internal
+// cache:"no-store" never opts this route out of ISR (was 1.24s per-request SSR).
 const revalidatingFetch = (url, init = {}) => {
   const { cache, ...rest } = init;
   return fetch(url, { ...rest, next: { revalidate: 3600 } });
 };
+
+const cachedFallVenueFigureImage = unstable_cache(
+  async (place) => guidePlaceFigureImage(place, {
+    findFreePhoto: (args) => findFreePhoto(args, { fetchImpl: revalidatingFetch }),
+  }),
+  ["fall-guide-place-figure-v1"],
+  { revalidate: 3600 },
+);
+
+const cachedFallMapSpotPhotos = unstable_cache(
+  async (spots) => withAttributableSpotPhotos(spots, {
+    findFreePhoto: (args) => findFreePhoto(args, { fetchImpl: revalidatingFetch }),
+  }),
+  ["fall-guide-map-spots-v1"],
+  { revalidate: 3600 },
+);
 
 async function resolveFallGuideVenuePhotos() {
   const cardIds = [...new Set([
@@ -964,9 +983,7 @@ async function resolveFallGuideVenuePhotos() {
   }
   const byPlaceId = new Map();
   await Promise.all([...placeMap.values()].map(async (place) => {
-    const img = await guidePlaceFigureImage(place, {
-      findFreePhoto: (args) => findFreePhoto(args, { fetchImpl: revalidatingFetch }),
-    });
+    const img = await cachedFallVenueFigureImage(place);
     if (img) byPlaceId.set(place.id, img);
   }));
   const venuePhotos = new Map();
@@ -980,9 +997,7 @@ async function resolveFallGuideVenuePhotos() {
 }
 
 async function FallMapExplorer(props) {
-  const spots = await withAttributableSpotPhotos(fallGuideSpots(mapSpots), {
-    findFreePhoto: (args) => findFreePhoto(args, { fetchImpl: revalidatingFetch }),
-  });
+  const spots = await cachedFallMapSpotPhotos(fallGuideSpots(mapSpots));
   return <GuideMapExplorer spots={spots} {...props} />;
 }
 
