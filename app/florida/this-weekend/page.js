@@ -31,6 +31,7 @@ import {
   FLORIDA_WEEKEND_PATH, FLORIDA_WEEKEND_SURFACE, floridaWeekendDescription, floridaWeekendFaq,
   floridaWeekendJsonLd, floridaWeekendTitle, longDay, shortDay,
 } from "../../../lib/floridaWeekend.js";
+import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -211,6 +212,14 @@ export default async function FloridaThisWeekendPage() {
                 {c.eventsHref
                   ? <Link className="fw-link" href={c.eventsHref}>Every {c.name} event this weekend ›</Link>
                   : c.guide ? <Link className="fw-link" href={c.guide}>More things to do in {c.name} ›</Link> : null}
+                {(() => {
+                  const nyeLink = showNewYear ? nyeRegionCrossLinkFor(c.key, today) : null;
+                  return nyeLink ? (
+                    <div>
+                      <Link className="fw-link" href={nyeLink.href} data-fw-nye-region={nyeLink.id}>{nyeLink.label}: fireworks &amp; countdowns ›</Link>
+                    </div>
+                  ) : null;
+                })()}
                 {c.stays && c.stays.length ? (
                   <div className="fw-stays" data-fw-stays={c.key}>
                     <EventStayCards places={c.stays} surface={`${FLORIDA_WEEKEND_SURFACE}_stays`} title={`Stay nearby in ${c.name}`} description={`Top rated hotels near ${c.name} for the weekend.`} label={`Hotels in ${c.name}`} />

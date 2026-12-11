@@ -15,6 +15,7 @@ import {
 import { GUIDES } from "../../../lib/guides";
 import { currentGuides } from "../../../lib/guideLifecycle";
 import { isSeoRedirectedPath } from "../../../lib/seoRedirects.js";
+import { NYE_HUB_PATH, nyeRegionCrossLinkFor, nyeSeasonActive } from "../../../lib/newYearsEve.js";
 import { FLORIDA_MAP_PATH, FLORIDA_MAP_W, FLORIDA_MAP_H } from "../../../lib/floridaMap.js";
 
 // Christmas overview pages (owner, 2026-11-25): one page per search people
@@ -127,6 +128,8 @@ export default async function ChristmasTopicPage({ params }) {
   const path = christmasTopicPath(topic.slug);
   const others = christmasTopicLinks().filter((l) => l.href !== path);
   const regions = christmasRegionLinks().filter((l) => l.href !== path);
+  const nyeRegionLink = isRegion ? nyeRegionCrossLinkFor(topic.slug, today) : null;
+  const showNyeHub = !nyeRegionLink && nyeSeasonActive(today);
   const guideSlug = CHRISTMAS_TOPIC_GUIDES[topic.slug];
   const guide = guideSlug && !isSeoRedirectedPath("/guides/" + guideSlug) ? currentGuides(GUIDES)[guideSlug] : null;
   const topPicks = christmasTopPicks(tickets);
@@ -164,6 +167,11 @@ export default async function ChristmasTopicPage({ params }) {
         <li><a href="/christmas-in-florida" data-hub-link="">Everything on for Christmas</a></li>
         {others.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
         <li><a href="/reports/florida-holiday-lights-index-2026">Lights Index 2026</a></li>
+        {nyeRegionLink ? (
+          <li><a href={nyeRegionLink.href} data-christmas-nye-link={nyeRegionLink.id}>{nyeRegionLink.label}</a></li>
+        ) : showNyeHub ? (
+          <li><a href={NYE_HUB_PATH} data-christmas-nye-link="hub">New Year&rsquo;s Eve in Florida 2026</a></li>
+        ) : null}
       </ul>
       {regions.length ? <>
         <h2>Christmas events by region</h2>

@@ -4,7 +4,7 @@ import { SITE_URL } from "../../lib/site";
 export const revalidate = 86400;
 
 const TITLE = "Florida Restaurants by City";
-const DESC = "Pick a Florida city and see its restaurants, ranked on merit by the Wayfind Score. Rankings are never for sale.";
+const DESC = "Pick a Florida city like Sarasota, Tampa, Orlando, Miami or Naples to see restaurants ranked on merit by the Wayfind Score. Rankings are never for sale.";
 const _og = SITE_URL + "/api/og?t=" + encodeURIComponent(TITLE);
 
 export const metadata = {
@@ -23,10 +23,12 @@ export default function Page() {
       cat="restaurants"
       h1={TITLE}
       intro="Pick a city to see where locals actually eat. Every list is ranked on merit by the Wayfind Score. Rankings are never for sale."
-      extras={[{ title: "Eat by cuisine", links: [
-        { href: "/eat/orlando", label: "Orlando" },
-        { href: "/eat/tampa", label: "Tampa Bay" },
-        { href: "/eat/manatee-sarasota", label: "Sarasota and Bradenton" },
+      extras={[{ title: "Local restaurant guides", links: [
+        { href: "/guides/sarasota-restaurants", label: "Sarasota dining guide" },
+        { href: "/guides/tampa-restaurants", label: "Tampa dining guide" },
+        { href: "/guides/st-pete-restaurants", label: "St. Pete dining guide" },
+        { href: "/guides/orlando-restaurants", label: "Orlando dining guide" },
+        { href: "/guides/miami-restaurants", label: "Miami dining guide" },
       ] }]}
     />
   );

@@ -1423,5 +1423,13 @@
    "detail": "Unfiltered single-offer bot hammers inflate partner tap counts, distort conversion baselines, and risk affiliate network click-fraud flags without producing sales."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-revenue-visitor-telemetry.mjs": {
+  "protects": "Site-wide first-party page_view telemetry (/api/metrics/visit + PostHogProvider deferred beacon) filters bots/synthetic/private routes and fails loudly when unconfigured; Command Center overview and places panels compute honest taps_per_100_visitors with PostHog/first-party fallback and null on zero visitors; verified hotel event stays prefill dates and surface tags; Viator search, CJ CityPASS/Vrbo, and Ticketmaster handoffs preserve durable attribution tokens and page context.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Dropping first-party visit telemetry leaves taps_per_100_visitors blank whenever PostHog is unavailable, and dropping partner click tokens, surfaces, or event check-in dates silently leaks affiliate attribution and hotel/ticket conversion."
+  },
+  "owner": "Revenue QA"
  }
 }

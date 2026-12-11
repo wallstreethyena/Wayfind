@@ -5,7 +5,7 @@ import { SITE_URL } from "../../lib/site";
 export const revalidate = 86400;
 
 const TITLE = "Florida Beaches by City";
-const DESC = "Pick a Florida city and see its beaches, ranked on merit by the Wayfind Score. Rankings are never for sale.";
+const DESC = "Pick a Florida coast like Sarasota, Siesta Key, St. Petersburg or Miami to see beaches ranked on merit by the Wayfind Score. Rankings are never for sale.";
 const _og = SITE_URL + "/api/og?t=" + encodeURIComponent(TITLE);
 
 export const metadata = {
