@@ -3,7 +3,8 @@
 //   flag off => zero paid calls, answer unchanged     flag ON + cache hit => zero paid calls
 //   flag ON + miss => exactly one paid call, cached    cap / ledger / cache unreadable / gate / breaker => no call
 //   billing failure => no retry, breaker tripped       acceptBookingUrl accept + reject cases (fails closed)
-//   negative cache honored 30 days                     concierge: live_browser card, OpenTable falls through
+//   negative cache honored 30 days                     concierge: live_browser card; an OpenTable page is a link card
+//   /api/reserve/go: saved OpenTable page only (cacheOnly), never a paid lookup from a redirect
 import { readFileSync } from "node:fs";
 import {
   acceptBookingUrl, findBookingPage, bookingPageFinderCap, bookingPageFinderEnabled, prefillBookingUrl, parseNominatedUrl,
@@ -12,6 +13,8 @@ import {
 import { LOCAL_TRENDS_SEARCH_MODEL, LOCAL_TRENDS_FALLBACK_MODEL } from "../lib/localTrends.js";
 import { runConcierge } from "../lib/reserveConcierge.js";
 import { createReserveRepository } from "../lib/reserveRepository.js";
+import { createReserveHandlers } from "../lib/reserveApi.js";
+import { openTableProfileUrl } from "../lib/reservePath.js";
 
 let failed = 0, count = 0;
 const ok = (cond, msg) => { count++; if (!cond) { failed++; console.error("test-booking-page-finder: FAIL - " + msg); } };
@@ -168,7 +171,37 @@ const turn = (env, repo, deps) => runConcierge({
   ok(out.card && out.card.type === "live_browser" && out.card.targetUrl === "https://resy.com/cities/tampa-fl/venues/ulele?date=2026-11-12&seats=4" && out.card.provider === "Resy", "concierge flag ON: live_browser card with Resy date and seats prefilled");
   ok(/^I found Ulele's booking page on Resy\. I can open it right here inside Wayfind\. Check it is the right place, then pick your time\.$/.test(out.say) && !/booked|available|[–—]/i.test(out.say), "concierge wording is honest, no dashes, never booked"); }
 { const d = mkDeps({ response: () => answer("https://www.opentable.com/r/ulele-tampa") }); const out = await turn({ ...ON, ...BB }, conciergeRepo(), d);
-  ok(out.card && out.card.type === "alternatives" && /can't book Ulele/.test(out.say) && d.calls.length === 1, "concierge OpenTable page found: falls through to the existing can't-book answer (no raw outbound link)"); }
+  ok(out.card && out.card.type === "handoff" && out.card.embed === false && d.calls.length === 1, "concierge OpenTable page found: a handoff card, marked link only (embed false)");
+  ok(out.card.url === "/api/reserve/go?placeId=" + PID + "&date=2026-11-12&time=19%3A00&party=4" && !/opentable\.com/.test(JSON.stringify(out.card.url)), "the card link is our own /api/reserve/go route, never a raw OpenTable link (revenue rule 4): " + out.card.url);
+  ok(out.card.label === "Open Ulele on OpenTable" && out.card.sentTime === "19:00", "card label and the half hour sent");
+  ok(/^I found Ulele on OpenTable\. Tap below to see its open times and book\. Check it is the right place first\.$/.test(out.say) && !/booked|available|[–—]/i.test(out.say), "OpenTable wording is honest, no dashes, never booked"); }
+// ---- openTableProfileUrl (pure)
+ok(openTableProfileUrl({ pageUrl: "https://www.opentable.com/r/ulele-tampa", date: "2026-11-14", time: "19:15", party: 4 }).url === "https://www.opentable.com/r/ulele-tampa?covers=4&dateTime=2026-11-14T19%3A30", "profile url: party, day and nearest half hour filled in");
+ok(openTableProfileUrl({ pageUrl: "https://www.opentable.com/r/ulele-tampa?utm=1#x", date: "nope", time: "zz", party: 99 }).url === "https://www.opentable.com/r/ulele-tampa", "profile url: bad day, time and party are left out, query dropped");
+ok(["https://www.opentable.com/restaurant/profile/1", "https://evil.example/r/ulele-tampa", "http://www.opentable.com/r/ulele-tampa", "https://www.opentable.com.evil.example/r/ulele-tampa", "https://www.opentable.com/r/ulele-tampa/../x", "", null].every((u) => openTableProfileUrl({ pageUrl: u, party: 2 }) === null), "profile url: anything but https www.opentable.com /r/slug is refused");
+// ---- cacheOnly: reads a saved page, never spends
+{ const hit = fakeRepo({ cache: { place_id: PID, found: true, url: "https://www.opentable.com/r/ulele-tampa", platform: "opentable", checked_at: new Date().toISOString() } }), d = mkDeps();
+  const r = await findBookingPage({ placeId: PID, repository: hit, env: ON, deps: d, cacheOnly: true });
+  ok(r.page && r.page.platform === "opentable" && d.calls.length === 0, "cacheOnly + saved page: returned, zero paid calls");
+  const d2 = mkDeps(); const miss = await findBookingPage({ placeId: PID, repository: fakeRepo(), env: ON, deps: d2, cacheOnly: true });
+  ok(!miss.page && miss.reason === "cache_only_miss" && d2.calls.length === 0, "cacheOnly + nothing saved: no page, zero paid calls (a redirect never buys a lookup)"); }
+// ---- /api/reserve/go: the saved OpenTable page is the rung between a verified id and our place page
+{ const goRepo = (cache) => { const r = fakeRepo({ cache }); r.getPlatformLink = async () => null; return r; };
+  const events = []; const emit = (event, extra) => events.push({ event, ...extra });
+  const go = async (repo, env) => { events.length = 0; const h = createReserveHandlers({ env, repository: repo, fetchImpl: () => { throw new Error("network is not allowed in this guard"); } });
+    const res = await h.go(new Request("https://gowayfind.com/api/reserve/go?placeId=" + PID + "&date=2026-11-14&time=19:15&party=4", { headers: { "user-agent": "Mozilla/5.0 (iPhone)" } }), emit); return { loc: res.headers.get("location"), status: res.status, ev: events.slice() }; };
+  const saved = { place_id: PID, found: true, url: "https://www.opentable.com/r/ulele-tampa", platform: "opentable", checked_at: new Date().toISOString() };
+  const SB = { VERCEL_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "svc" };
+  const a = await go(goRepo(saved), { ...SB, ...ON });
+  ok(a.status === 302 && a.loc === "https://www.opentable.com/r/ulele-tampa?covers=4&dateTime=2026-11-14T19%3A30" && a.ev.length === 1 && a.ev[0].event === "provider_redirect_started" && a.ev[0].resolver_path === "opentable_profile", "go + saved OpenTable page: 302 there, one started event, resolver_path opentable_profile: " + a.loc);
+  const b = await go(goRepo(saved), { ...SB });
+  ok(b.loc === "https://gowayfind.com/p/" + PID && b.ev[0].resolver_path === "place_page_fallback", "go + finder off: our place page, unchanged");
+  const c = await go(goRepo(null), { ...SB, ...ON });
+  ok(c.loc === "https://gowayfind.com/p/" + PID && c.ev[0].resolver_path === "place_page_fallback", "go + nothing saved: our place page, no lookup");
+  const wrongCity = await go(goRepo({ ...saved, url: "https://www.opentable.com/r/ulele-orlando" }), { ...SB, ...ON });
+  ok(wrongCity.loc === "https://gowayfind.com/p/" + PID, "go + a saved page that no longer passes the identity check: our place page");
+  const tock = await go(goRepo({ ...saved, url: "https://www.exploretock.com/ulele", platform: "tock" }), { ...SB, ...ON });
+  ok(tock.loc === "https://gowayfind.com/p/" + PID, "go never redirects to a non OpenTable saved page"); }
 { const d = mkDeps(); const on = await turn({ ...BB }, conciergeRepo(), d); const off = await turn({ ...BB, BOOKING_PAGE_FINDER_ENABLED: "0" }, conciergeRepo(), d);
   ok(d.calls.length === 0 && on.card.type === "alternatives" && JSON.stringify(on) === JSON.stringify(off) && /can't book Ulele through Wayfind yet/.test(on.say), "concierge flag off: unchanged answer, zero paid calls"); }
 { const d = mkDeps({ response: () => answer(null) }); const out = await turn({ ...ON, ...BB }, conciergeRepo(), d);

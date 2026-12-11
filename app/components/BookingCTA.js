@@ -177,7 +177,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
         return (
           <a
             href={primaryHref}
-            rel="noreferrer sponsored"
+            rel="noreferrer sponsored nofollow"
             data-commerce-owner="BookingCTA"
             onClick={() => {
               const clickId = primaryClickId.current;
@@ -218,7 +218,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
       <a
         ref={hotelImpression ? listRootRef : undefined}
         href={primaryHref}
-        rel="noreferrer sponsored"
+        rel="noreferrer sponsored nofollow"
         data-commerce-owner="BookingCTA"
         onClick={() => {
           // Founder P0: native same-tab leave through the go routes. Do not
@@ -334,7 +334,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
               data-offer={rowOffer}
               data-rank={i + 1}
               href={href}
-              rel="noreferrer sponsored"
+              rel="noreferrer sponsored nofollow"
               data-commerce-owner="BookingCTA"
               onClick={() => {
                 try {
@@ -401,7 +401,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
           try { logEvent("tour", detail, { click_id: clickId }); } catch (er) {}
         }}
         href={fallbackHref}
-        rel="noreferrer sponsored"
+        rel="noreferrer sponsored nofollow"
         style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px", marginBottom: 14 }}
       >
         <span style={{ fontSize: 18 }}>🔎</span>

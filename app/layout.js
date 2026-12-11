@@ -223,26 +223,6 @@ export default function RootLayout({ children }) {
             (lib/homeLanding.js). */}
         <script dangerouslySetInnerHTML={{ __html: homeShelfScript() }} />
         <style dangerouslySetInnerHTML={styleHtml(HOME_SHELF_CSS)} />
-        {/* v8.46.1 — THE PAIRING LAW REACHES THE PRIMER. This was the last
-            reader of wf_center that could not import lib/locationHonesty.js,
-            because it runs before React exists. It matters more than it looks:
-            `city` here is part of the server's events cache key AND the literal
-            text query two providers run ("events in " + city), so the owner's
-            corrupt pair (a North Carolina pin labelled "Parrish, FL") asked
-            Google for Florida events while the geo providers searched North
-            Carolina, then cached the blend for that cell. The pins are
-            INTERPOLATED via cityOriginsWire(), never retyped — the same rule as
-            the rail-collapse script above, so the inline copy cannot drift from
-            the law. An incoherent record is ignored whole; the seed answers.
-            The fetch itself is home-only. It runs in the document of every
-            route, and on /things-to-do/orlando a cold load (no wf_center) was
-            downloading the Parrish events feed (~1MB JSON) and then assigning
-            the first image — an uncredited place-photo URL the photo route refuses —
-            to a high-priority Image, ahead of that page's own hero. Home still
-            primes; the image warm still skips any URL the inlined predicate
-            rejects (EVENT_IMAGE_PRIME_SOURCE, the same function the lock
-            test calls). */}
-        <script dangerouslySetInnerHTML={{ __html: "(function(){try{var primeable=" + EVENT_IMAGE_PRIME_SOURCE + ";var O=" + JSON.stringify(cityOriginsWire()) + ";var M=" + PAIRING_MAX_MI + ";function agrees(o){try{var h=String(o.loc||'').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!h)return true;var p=O[h];if(!p)return true;var a=(p[0]-o.lat)*69,b=(p[1]-o.lng)*69*Math.cos(o.lat*Math.PI/180);return Math.sqrt(a*a+b*b)<=M}catch(e){return true}}var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);if(o&&isFinite(o.lat)&&isFinite(o.lng)&&agrees(o))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};if(location.pathname==='/')window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(primeable(im)){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
         {/* THE PRE-HYDRATION TAP BRIDGE (2026-08-21). A prerendered guide page
             paints its place-card Like / Not-for-me / Save controls ~6s before
             React can hear them on a 1.5 Mbps phone (measured, production).
@@ -393,6 +373,12 @@ export default function RootLayout({ children }) {
             takes that opt-in. */}
         <div id="wf-scroll">
         <main id="wf-main" style={{ minHeight: "100dvh" }}>{children}</main>
+        {/* v8.46.1 — THE PAIRING LAW REACHES THE PRIMER. Placed right after
+            #wf-main (still synchronous inline HTML before hydration) so /start
+            rewritten to "/" is detected via [data-insider-preview] and skips
+            the full-app /api/events + high-priority hero-image prewarm that
+            /start never renders. Full-app "/" still primes before hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{if(document.querySelector('[data-insider-preview]'))return;var primeable=" + EVENT_IMAGE_PRIME_SOURCE + ";var O=" + JSON.stringify(cityOriginsWire()) + ";var M=" + PAIRING_MAX_MI + ";function agrees(o){try{var h=String(o.loc||'').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!h)return true;var p=O[h];if(!p)return true;var a=(p[0]-o.lat)*69,b=(p[1]-o.lng)*69*Math.cos(o.lat*Math.PI/180);return Math.sqrt(a*a+b*b)<=M}catch(e){return true}}var c=null;try{var r=localStorage.getItem('wf_center');if(r){var o=JSON.parse(r);if(o&&isFinite(o.lat)&&isFinite(o.lng)&&agrees(o))c={lat:o.lat,lng:o.lng,loc:o.loc||''}}}catch(e){}if(!c)c={lat:27.5689,lng:-82.4393,loc:'Parrish, FL'};if(location.pathname==='/')window.__wfEvPrime={lat:c.lat,lng:c.lng,p:fetch('/api/events?lat='+c.lat.toFixed(2)+'&lng='+c.lng.toFixed(2)+'&radius=25&city='+encodeURIComponent(c.loc||'')).then(function(r){return r.ok?r.json():null}).then(function(d){try{if(d&&d.events){for(var i=0;i<d.events.length;i++){var im=d.events[i]&&d.events[i].image;if(primeable(im)){var pi=new Image();pi.fetchPriority='high';pi.src=im;break}}}}catch(e){}return d}).catch(function(){return null})}}catch(e){}})();" }} />
         <BooCompanionLoader />
         <WayfindPlannerLoader />
         {/* v4.55 PROTECTED (check-seo.mjs): server-rendered SEO layer. A real
@@ -449,6 +435,7 @@ export default function RootLayout({ children }) {
                 <a href="/beaches">Beaches</a>
                 <a href="/nightlife">Nightlife</a>
                 <a href="/places">Florida places directory</a>
+                <a href="/reports">Florida data reports</a>
                 <a href="/reports/florida-holiday-lights-index-2026">Florida Holiday Lights Index 2026</a>
                 <a href="/reports/florida-holiday-events-2026">Florida Holiday Events Report 2026</a>
                 <a href="/map">Map view</a>
@@ -461,7 +448,10 @@ export default function RootLayout({ children }) {
               <a href="/about">About</a>
               <a href="/how-wayfind-ranks">How we rank</a>
               <a href="/editorial-policy">Editorial policy</a>
+              <a href="/reports">Data reports</a>
+              <a href="/badge">Venue badge</a>
               <a href="/partners">Partners</a>
+              <a href="/press">Press</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
               <a href="https://www.instagram.com/gowayfind.app/" target="_blank" rel="noopener">Instagram</a>

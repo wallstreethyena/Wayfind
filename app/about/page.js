@@ -1,4 +1,5 @@
 import ReturnToWayfind from "../components/ReturnToWayfind";
+import EditorialTrustBlock from "../components/EditorialTrustBlock";
 import { aboutPageLd } from "../../lib/brandEntity.js";
 // v5.29 — E-E-A-T foundation (SEO audit July 2026): a real, named "who is
 // behind this" page. Every claim here must stay true; nothing aspirational.
@@ -85,6 +86,8 @@ export default function Page() {
 
       <h2 style={S.h2}>Corrections and contact</h2>
       <p style={S.p}>Found something wrong — hours, a closed venue, a bad pick? Email <a style={S.a} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a> and we&apos;ll fix it promptly. We&apos;d rather lose a listing than mislead a reader.</p>
+      <p style={S.p}>Reporters, tourism boards, chambers of commerce, and local event organizers can find verified Florida counts, free event submission instructions, ready to copy citation links, and official logos on our <a style={S.a} href="/press">press and local organizer page</a> and in our <a style={S.a} href="/reports">Florida data reports hub</a>.</p>
+      <EditorialTrustBlock current="/about" />
     </article>
   );
 }

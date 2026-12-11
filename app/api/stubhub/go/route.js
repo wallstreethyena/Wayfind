@@ -22,7 +22,8 @@ import { captureServerInBackground, distinctIdFromCookies } from "../../../../li
 import { commercePayload, rankBucket, sanitizeClientClickId } from "../../../../lib/commerce.js";
 import { isStubhubUrl, stubhubPartnerizeUrl } from "../../../../lib/stubhub.js";
 import { isCrawler, isInternalVerifier } from "../../../../lib/crawler.js";
-import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel } from "../../../../lib/redirectTrafficClass.js";
+import { gateRedirectTraffic, headResponse, noStoreHeaders, clickProof, fetchSiteLabel, canonicalRedirectOfferKey } from "../../../../lib/redirectTrafficClass.js";
+import { classifySyntheticTraffic } from "../../../../lib/productionWriteFirewall.js";
 
 const FALLBACK = "/events";
 
@@ -48,7 +49,9 @@ export async function GET(req) {
     rank_bucket: rankBucket(rank),
   };
 
+  const synthTraffic = classifySyntheticTraffic(req);
   let trafficClass = isInternalVerifier(req.headers.get("user-agent")) ? "automation" : "human";
+  if (trafficClass === "human" && synthTraffic.synthetic) trafficClass = "synthetic";
   const emit = (event, extra) => {
     try {
       const props = commercePayload(event, { ...base, ...landingFromCookieHeader(req.headers.get("cookie")), traffic_class: trafficClass, click_proof: clickProof(req, surface), fetch_site: fetchSiteLabel(req.headers), ...(extra || {}) });
@@ -82,7 +85,7 @@ export async function GET(req) {
   if (!dest) return refuse(404, "program-not-live", "stubhub links are not available");
 
   const traffic = await gateRedirectTraffic(req, {
-    offerKey: "stubhub:" + rawUrl,
+    offerKey: canonicalRedirectOfferKey("stubhub", rawUrl || offerId || "unknown"),
     siteLocation: new URL(FALLBACK, req.url).toString(),
     emitRefused: (extra) => emit("provider_redirect_refused", extra),
   });

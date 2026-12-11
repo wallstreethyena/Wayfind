@@ -58,7 +58,7 @@ export function groupConvergeBanner(plan, onTrack) {
     {result.settled ? <>
       <p className="gc-kicker">{result.headline || GROUP_CONVERGE_COPY.picked}</p>
       <h2 className="gc-pick">{name}</h2>
-      {offer ? <a className="gc-book" href={offer.href} rel="noreferrer sponsored" data-partner={offer.partner} onClick={() => emit(onTrack, "group_book_cta_click", { partner: offer.partner })}>{GROUP_CONVERGE_COPY.book}</a> : null}
+      {offer ? <a className="gc-book" href={offer.href} rel="noreferrer sponsored nofollow" data-partner={offer.partner} onClick={() => emit(onTrack, "group_book_cta_click", { partner: offer.partner })}>{GROUP_CONVERGE_COPY.book}</a> : null}
     </> : <p className="gc-status" role="status" aria-live="polite" data-converge-status="waiting">{result.statusText}</p>}
   </section>;
 }

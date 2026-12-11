@@ -32,7 +32,7 @@
 import { RAILS } from "../../lib/rails";
 import { railHref } from "../../lib/dayparts";
 
-export default function DiscoveryPaths({ region = "fl", citySlug = null, cityLabel = "", exclude = [] }) {
+export default function DiscoveryPaths({ region = "fl", citySlug = null, cityLabel = "", exclude = [], compactStyles = false }) {
   const skip = new Set([...(exclude || []), "blog"]);
   const rows = RAILS
     .filter((r) => r && r.href && !skip.has(r.id))
@@ -43,19 +43,19 @@ export default function DiscoveryPaths({ region = "fl", citySlug = null, cityLab
 
   const where = cityLabel ? ` near ${cityLabel}` : "";
   return (
-    <section className="wf-discovery-paths" aria-labelledby="wf-discovery-paths-h">
-      <h2 id="wf-discovery-paths-h" style={{ fontSize: 20, fontWeight: 800, color: "#F1F5F9", margin: "0 0 4px" }}>
+    <section className={compactStyles ? "wf-discovery-paths wf-cl-dp" : "wf-discovery-paths"} aria-labelledby="wf-discovery-paths-h">
+      <h2 id="wf-discovery-paths-h" style={compactStyles ? undefined : { fontSize: 20, fontWeight: 800, color: "#F1F5F9", margin: "0 0 4px" }}>
         Keep exploring{where}
       </h2>
-      <p style={{ fontSize: 14, color: "#94A3B8", margin: "0 0 14px" }}>
+      <p style={compactStyles ? undefined : { fontSize: 14, color: "#94A3B8", margin: "0 0 14px" }}>
         Every one of these is a ranked list, not a directory page.
       </p>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <ul style={compactStyles ? undefined : { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 8 }}>
         {rows.map((r) => (
           <li key={r.id}>
             <a
               href={r.href}
-              style={{
+              style={compactStyles ? undefined : {
                 display: "inline-flex", alignItems: "center", padding: "9px 14px", borderRadius: 999,
                 background: "#1C2230", border: "1px solid #2D3748", color: "#CBD5E1",
                 fontSize: 13.5, fontWeight: 650, textDecoration: "none", whiteSpace: "nowrap",

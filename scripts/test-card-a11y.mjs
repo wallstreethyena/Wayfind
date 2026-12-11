@@ -11,6 +11,7 @@ const fail = (m) => { console.error("test-card-a11y: FAIL — " + m); process.ex
 const ok = (c, m) => { if (!c) fail(m); pass++; };
 
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
+const actionSheets = readFileSync(new URL("../app/components/sheets/HomeActionSheets.js", import.meta.url), "utf8");
 const kit = readFileSync(new URL("../app/components/kit.js", import.meta.url), "utf8");
 const map = readFileSync(new URL("../app/components/screens/Map.js", import.meta.url), "utf8");
 
@@ -51,7 +52,7 @@ const bn = readFileSync(new URL("../app/components/BestNearby.js", import.meta.u
 ok(/<a href=\{href\}[^>]*>/.test(bn.replace(/\n/g, " ")) && /<button onClick=\{onClick\}/.test(bn.replace(/\n/g, " ")), "BestNearby rows are native button/anchor elements");
 ok(!/onClick=\{\(\) => openDetail\(p\)\}(?![^\n]*role="button")/.test(home), "no clickable place div-row without the keyboard triple");
 ok(home.includes("setCuisineSheet(null); openDetail(p); }} " + AFF), "cuisine-sheet rows are keyboard-operable");
-ok(has("onClick={() => saveToList(l.id)}"), "save-to-list rows are keyboard-operable");
+ok(actionSheets.includes("onClick={() => saveToList(l.id)} " + AFF), "save-to-list rows are keyboard-operable");
 const tileHits = (home.match(/onClick=\{\(\) => onOpen && onOpen\(h\)\} role="button" tabIndex=\{0\} onKeyDown=\{KB_CLICK\}/g) || []).length;
 ok(tileHits >= 2, `both hook/mood tile variants are keyboard-operable (found ${tileHits}/2)`);
 

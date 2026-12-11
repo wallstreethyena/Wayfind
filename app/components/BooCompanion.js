@@ -1669,7 +1669,6 @@ export default function BooCompanion() {
         surface: "santa_" + String(src || "tap").replace(/[^a-z0-9_-]/gi, "").slice(0, 24),
         voice: "santa",
         pathname: pathRef.current,
-        ...(src === "dock-hear" ? { focus: "santa-audio" } : {}),
         ...(prompt ? { prompt: String(prompt).slice(0, 300) } : {}),
       });
       return;

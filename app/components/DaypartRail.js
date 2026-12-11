@@ -75,21 +75,28 @@ const TrendingRails = dynamic(() => import("./TrendingRails"), { ssr: false });
 // rails render only inside their own open drop, so none of this reaches the
 // homepage's critical path (scripts/check-bundle.mjs, and the reason
 // IconicPlaceCard is lazy here at all).
+const ComposedRailFallback = () => (
+  <div className="wf8-composed-loading" style={{ minHeight: "85dvh" }} role="status" aria-busy="true" aria-label="Loading picks">
+    <div className="wf-rail wf-rail-exploding" aria-hidden="true">
+      <PlaceCardSkeleton count={3} as="div" />
+    </div>
+  </div>
+);
 const DateNightRails = dynamic(() => import("./DateNightRails"), { ssr: false });
 // Birthday uses the same lazy multi-rail contract: the seven evidence-gated
 // rails are absent from the homepage bundle until its postcard is opened.
-const BirthdayRails = dynamic(() => import("./BirthdayRails"), { ssr: false });
+const BirthdayRails = dynamic(() => import("./BirthdayRails"), { ssr: false, loading: ComposedRailFallback });
 // Family Day uses the same in-place poster drop as Date Night and Birthday.
 // Its ten rails stay out of the first-load bundle and mount only after a tap.
-const FamilyDayPage = dynamic(() => import("./FamilyDayPage"), { ssr: false });
+const FamilyDayPage = dynamic(() => import("./FamilyDayPage"), { ssr: false, loading: ComposedRailFallback });
 const BreakfastRails = dynamic(() => import("./BreakfastRails"), { ssr: false });
 const WorthEatingRails = dynamic(() => import("./WorthEatingRails"), { ssr: false });
 const LunchBreakRails = dynamic(() => import("./LunchBreakRails"), { ssr: false });
-const TodayDiscoveryRails = dynamic(() => import("./TodayDiscoveryRails"), { ssr: false });
-const FallIntentRails = dynamic(() => import("./FallIntentRails"), { ssr: false });
-const ChristmasIntentRails = dynamic(() => import("./ChristmasIntentRails"), { ssr: false });
-const SummerIntentRails = dynamic(() => import("./SummerIntentRails"), { ssr: false });
-const NightOutRails = dynamic(() => import("./NightOutRails"), { ssr: false });
+const TodayDiscoveryRails = dynamic(() => import("./TodayDiscoveryRails"), { ssr: false, loading: ComposedRailFallback });
+const FallIntentRails = dynamic(() => import("./FallIntentRails"), { ssr: false, loading: ComposedRailFallback });
+const ChristmasIntentRails = dynamic(() => import("./ChristmasIntentRails"), { ssr: false, loading: ComposedRailFallback });
+const SummerIntentRails = dynamic(() => import("./SummerIntentRails"), { ssr: false, loading: ComposedRailFallback });
+const NightOutRails = dynamic(() => import("./NightOutRails"), { ssr: false, loading: ComposedRailFallback });
 const CreatorPicksRails = dynamic(() => import("./CreatorPicksRails"), { ssr: false });
 // Warm only the poster the reader points to or focuses. Keep all other lazy
 // chunks off the critical path and leave public inventory reads to the opener.
@@ -911,6 +918,9 @@ export default function DaypartRail({
         return undefined;
       }
     }
+    if (typeof window !== "undefined" && daypart !== partForHour(siteHourFloat(new Date(), tzForPoint(lat, lng)))) {
+      return undefined;
+    }
     let cancelled = false;
     // ── WIPE ON A MOVE, NOT ON A RETRY ────────────────────────────────────
     // This used to blank every rail before EVERY fetch. Combined with a cold
@@ -1041,13 +1051,18 @@ export default function DaypartRail({
         try { sessionStorage.removeItem(storageKey); } catch (_) {}
       });
     };
-    const idle = typeof window !== "undefined" && window.requestIdleCallback
-      ? window.requestIdleCallback(run, { timeout: 3500 })
-      : setTimeout(run, 1800);
+    let timer = null;
+    const arm = () => {
+      if (cancelled) return;
+      timer = setTimeout(run, 3000);
+    };
+    if (typeof document !== "undefined" && document.readyState === "complete") arm();
+    else if (typeof window !== "undefined") window.addEventListener("load", arm, { once: true });
+    else arm();
     return () => {
       cancelled = true;
-      if (typeof window !== "undefined" && window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else clearTimeout(idle);
+      if (timer !== null) clearTimeout(timer);
+      if (typeof window !== "undefined") window.removeEventListener("load", arm);
     };
   }, [center && center.lat, center && center.lng]);
 

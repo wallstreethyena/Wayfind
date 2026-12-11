@@ -1,3 +1,22 @@
+## v8.65.2: place card trip links are full size tap targets
+
+Measured live at a real 390 by 844 viewport after v8.65.0 shipped: the "Plan the rest of the trip" links on place cards (Busch Gardens, Adventure Island, SeaWorld) were 15px tall. They are now at least 44px, matching the guide, compare and events sections, which measured 44px or more.
+
+## v8.65.1: unblock production builds (inventory cache test no longer reads the real service key)
+
+Every production build since #3394 failed at `test-inventory-area-cache`: the reader falls back to `SUPABASE_SERVICE_ROLE_KEY`, production builds have that key set, and six cases expected the fake caller key. The test now clears that variable first, so it gives the same answer on a laptop, in CI and on the production build machine. Test only, no behavior change. Proved red with the variable set, green after.
+
+## v8.65.0: guides link the places they name, and every upcoming event has a door
+
+A crawl of all 2,251 sitemap URLs (`scripts/audit-site-structure.mjs`, report in `docs/site-structure-audit.md`) found guides that named venues without linking their place cards, compare pages that linked neither park they compared, 8 dead event links in the fall guide, and 173 event pages linked from nowhere but the sitemap.
+
+- **Venue links in guide copy.** The first mention of a verified venue in a guide's intro, pick blurbs, tips and FAQ answers links to that venue's place card: 71 links on 25 guides, measured on the production build, from 131 linkable pairs in `lib/guidePlaceMentions.js`. The other 60 sit in headings, ticket offer titles and visit plan blocks, listed in the report as a follow up. Wrong-city cards, chains and generic names are excluded. Locked by `check-guide-place-mentions`.
+- **Trip cross links.** A "Plan the rest of the trip" list on the Busch Gardens, Adventure Island and SeaWorld cards, both Busch Gardens vs SeaWorld comparisons, and the SeaWorld Christmas, Plant City Christmas, theme park Christmas and rainy day guides (`lib/tripCrossLinks.js`, 22 links). These are editorial only and never affect rankings. Locked by `check-trip-cross-links`.
+- **Every upcoming event.** `/florida-events` now lists every eligible event by month below the rails, so no upcoming event page depends on the sitemap alone. Locked by `check-florida-events-directory`.
+- **Fall guide.** 7 links to event pages that never existed now fall back to the official event URL, or to plain text when there is none (never a self link); Gatorland links its place card.
+- **Tap targets.** The new trip links and directory links are at least 44px tall on phones.
+- **Report lock.** `check-site-structure-copy` holds the report to its layout, impact order, real pages only, and the copy rules (no "best", no dashes, no real time claims) on every anchor and title.
+
 ## v8.64.1: keep city tour results out of the place offer ledger
 
 City searches can show local tours without attaching them to a specific Wayfind place. Only offers tied to a verified place belong in the ledger. The offer verification job now distinguishes database write failures from successful rechecks.

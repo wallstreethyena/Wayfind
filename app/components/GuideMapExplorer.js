@@ -322,7 +322,7 @@ export default function GuideMapExplorer({
         <div className={styles.mapWrap} data-map-kind={renderMap ? "illustrated" : "apple"}>
           {renderMap
             ? renderMap({ active, visible, selectedId: selected?.id ?? null, onSelect: selectFromPin })
-            : <CreatorAppleMap places={visible} selectedId={selected?.id || null} onSelect={selectFromPin} />}
+            : <CreatorAppleMap places={visible} selectedId={selected?.id || null} onSelect={selectFromPin} deferUntilVisible />}
         </div>
 
         <div ref={railZone} className={styles.activeRail}>
@@ -396,7 +396,7 @@ export default function GuideMapExplorer({
                     omitPhoto: spot.editorialPhoto,
                     url: String(spot.href || "").startsWith("#") ? pagePath + spot.href : (spot.href || pagePath),
                   } : null}
-                  eagerMedia={index < 2}
+                  eagerMedia={false}
                 />
               );
             })}

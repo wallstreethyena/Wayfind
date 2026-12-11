@@ -276,12 +276,13 @@ export const config = {
     // Florida Trending & Holiday Intelligence read endpoint (Gemini-monitored
     // cache + deterministic fallback). Same-origin + per-IP rate limit.
     "/api/intelligence/florida",
-    // Commerce redirect (#469's missing half): /api/commerce/go is the GET-302
-    // every schema-approved money link resolves through. It is matched to get the
-    // per-IP rate limit — it mints a click_id and reads wf_experiences via the
-    // service role, so an unmetered script should not be able to spin it. It is a
-    // NAVIGATION, so it is rateLimitOnly below, never same-origin blocked.
+    // Commerce & partner redirect routes: GET-302 navigations that every schema-approved
+    // money link resolves through. Matched to get the per-IP rate limit without the
+    // same-origin block (NAV_302_ROUTES below).
     "/api/commerce/go",
+    "/api/hotels/go",
+    "/api/ticketmaster/go",
+    "/api/stubhub/go",
     // Event reminder (.ics download): a free GET that reads one owned event row.
     // No paid upstream, so this is the per-IP rate limit only (it is a
     // navigation the browser follows to download the invite, so it joins
@@ -315,6 +316,8 @@ export const config = {
     // authority; this adds the same-origin block + per-IP rate limit in front so
     // an off-site script is refused before any owner check or database read.
     "/api/command-center/ai-board",
+    // Editorial Index fact-check queue (2026-12-10): owner-only, same lock.
+    "/api/command-center/editorial-index",
     // Trending page hours: a same-origin POST of place ids already on the page.
     // One anon read of stored inventory hours. No Google call.
     "/api/trending-now/hours",
@@ -336,7 +339,7 @@ export const config = {
 // link resolves through this route, so the comment described the intent and the
 // code did the opposite. check-clipp-deals.mjs asserts membership in this Set, not
 // merely that the path appears somewhere in this file.
-const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/events/reminder", "/api/events/calendar", "/api/partner/outbound"]);
+const NAV_302_ROUTES = new Set(["/api/viator/go", "/api/commerce/go", "/api/hotels/go", "/api/ticketmaster/go", "/api/stubhub/go", "/api/events/reminder", "/api/events/calendar", "/api/partner/outbound"]);
 // Image proxies loaded via <img> — including cross-origin OG/share-preview
 // crawlers (Facebook, Twitter, iMessage). A same-origin 403 would break every
 // shared-link image, so keep the per-IP rate limit (the real cost guard) but

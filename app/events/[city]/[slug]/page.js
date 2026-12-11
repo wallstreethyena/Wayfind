@@ -17,6 +17,7 @@ import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
 import { isTicketmasterFamily } from "../../../../lib/affiliates.js";
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
+import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
 import TicketButton from "./TicketButton.js";
 import { ticketDecisionLine } from "../../../../lib/ticketDecisionLine.js";
@@ -120,10 +121,11 @@ export async function generateMetadata({ params }) {
     const win = EVENT_WINDOWS[params.slug];
     const region = weekendRegion(params.city, params.slug);
     const heading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name}, ${city.state} This Weekend` : `Events ${win.title} in ${city.name}, ${city.state}`;
-    const title = `${heading} | Wayfind`;
+    const shortHeading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name} This Weekend` : `Events ${win.title} in ${city.name}`;
+    const title = fitSeoTitle([heading, shortHeading], { budget: 50 });
     const description = region
-      ? `Plan this weekend in ${region.name}. Find local event picks, free options, family outings and dates, with times, admission and parking details where available.`
-      : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state} — real, bookable events ranked by Wayfind.`;
+      ? `Plan this weekend in ${region.name}: verified local event picks, free options and family outings with start times, admission and parking.`
+      : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state}: verified local events with dates, times and tickets.`;
     const ogImg = `${CANON}/api/og?t=${encodeURIComponent(heading)}&loc=${encodeURIComponent((region?.name || city.name) + ", " + city.state)}`;
     return {
       title, description,

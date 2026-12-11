@@ -320,7 +320,7 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
       <a
         ref={ctaRef}
         href={exactHref}
-        rel="sponsored noreferrer"
+        rel="sponsored nofollow noreferrer"
         data-commerce-owner="PrimaryActionButton"
         aria-label={`${primaryCta.product === "tour" ? "Tours" : primaryCta.product === "storage" ? "Luggage storage" : primaryCta.product === "transfer" ? "Transfers" : "Tickets"} for ${detail.name} via ${primaryCta.merchant}`}
         title="Partner link. Wayfind may earn a commission; rankings never change."
@@ -383,7 +383,7 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
       <a
         ref={ctaRef}
         href={href}
-        rel="sponsored noreferrer"
+        rel="sponsored nofollow noreferrer"
         data-commerce-owner="PrimaryActionButton"
         onClick={() => {
           try {
@@ -423,7 +423,7 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
   }
 
   return (
-    <a ref={ctaRef} href={primaryCta.href || primaryCta.mapsUrl || "#"} target="_blank" rel={primaryCta.monetized ? "sponsored noopener" : "noreferrer"} data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || primaryCta.href || primaryCta.mapsUrl; onClick(); open(live); }} style={style}>
+    <a ref={ctaRef} href={primaryCta.href || primaryCta.mapsUrl || "#"} target="_blank" rel={primaryCta.monetized ? "sponsored nofollow noopener" : "noreferrer"} data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || primaryCta.href || primaryCta.mapsUrl; onClick(); open(live); }} style={style}>
       <span>{primaryCta.label}</span><span aria-hidden="true">↗</span>
     </a>
   );
@@ -435,7 +435,7 @@ function VacationRentalLink({ href, contentId, city }) {
   const context = { surface: "detail_vacation_rentals", provider: "vrbo", merchant: "Vrbo", offer_id: offerId, content_id: contentId, city_id: city || null };
   const impressionRef = useCommerceImpression(context);
   return <div>
-    <a ref={impressionRef} href={href} rel="noreferrer sponsored" data-commerce-owner="VacationRentalLink" title="Partner link. Wayfind may earn a commission." onClick={(e) => {
+    <a ref={impressionRef} href={href} rel="noreferrer sponsored nofollow" data-commerce-owner="VacationRentalLink" title="Partner link. Wayfind may earn a commission." onClick={(e) => {
       const clickId = mintClickId();
       e.currentTarget.href = withClickId(href, clickId);
       try { emitCommerce("commerce_cta_clicked", { ...context, click_id: clickId }); } catch (err) {}
@@ -651,7 +651,7 @@ function WhereToGoNextRow({ p, partner, reason, pairDistMi, openDetail, liveOpen
         <a
           href={baseHref}
           target="_blank"
-          rel="sponsored noopener"
+          rel="sponsored nofollow noopener"
           data-commerce-owner="WhereToGoNextRow"
           aria-label={`${partner.product === "tour" ? "Tours" : partner.product === "storage" ? "Luggage storage" : partner.product === "transfer" ? "Transfers" : "Tickets"} for ${p.name} via ${partner.merchant}`}
           title="Partner link. Wayfind may earn a commission; rankings never change."
@@ -1269,8 +1269,11 @@ export default function DetailSheet({ ctx }) {
     return acquireDetailPhoto(liveId, (live) => {
       setDetail((d) => (d && d.id === id && (d.placeId || d.id) === liveId ? (live ? { ...d, _live: live, _liveDone: true } : { ...d, _liveDone: true }) : d));
     });
+    // The settled flag is a dependency: a second open of the same place swaps in a
+    // fresh object without it, and the lookup must run again or the hero says
+    // "Loading photo…" forever (owner report 2026-12-09, Casa Origen).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail && detail.id, liveId]);
+  }, [detail && detail.id, liveId, !!(detail && (detail._live || detail._liveDone))]);
   // detailGalleryPhotos normalizes storage object and render/image URLs so the
   // vault file and the /api/photo resize of that same file count once.
   const galleryPhotos = detailGalleryPhotos(detail);
@@ -2082,8 +2085,9 @@ export default function DetailSheet({ ctx }) {
                         {venueEvents.filter((e) => e && e.dest).map((e) => {
                           const f = formatEventDate(e.date, e.time);
                           const _internal = e.destKind === "internal";
+                          const _href = _internal ? e.dest : ticketUrl(e.dest);
                           return (
-                            <a key={e.id} href={_internal ? e.dest : ticketUrl(e.dest)} {...(_internal ? {} : { target: "_blank", rel: "noreferrer" })} style={{ display: "flex", gap: 10, alignItems: "center", textDecoration: "none", background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 11px", marginBottom: 7 }}>
+                            <a key={e.id} href={_href} {...(_internal ? {} : { target: "_blank", rel: isEarningGoHref(_href) ? "noreferrer sponsored nofollow" : "noreferrer" })} style={{ display: "flex", gap: 10, alignItems: "center", textDecoration: "none", background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 11px", marginBottom: 7 }}>
                               <div style={{ flexShrink: 0, textAlign: "center", minWidth: 34 }}>
                                 <div style={{ fontSize: 9, fontWeight: 800, color: C.light, textTransform: "uppercase" }}>{f.mo}</div>
                                 <div style={{ fontSize: 15, fontWeight: 800, color: C.text, lineHeight: 1 }}>{f.day}</div>

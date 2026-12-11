@@ -224,6 +224,8 @@ try {
   await shareMenuOpen(doc);
   const justShare = descendants(doc.body).find((n) => n.tagName === "BUTTON" && n.textContent.startsWith("Just share it"));
   justShare?.click();
+  // In the deck layout (Group Vote on, as production builds) the share card starts tucked behind: the first tap brings it forward, the second shares.
+  if (justShare?.getAttribute?.("data-deck-card") && doc.getElementById("wf-share-intent")) justShare.click();
   const flowSms = descendants(doc.body).find((n) => n.tagName === "A" && n.textContent === "Text message");
   ok(!!flowSms && decodeURIComponent(flowSms.href).includes(PROD + "/p/fixture?loc=Tampa#invite=fixture-capability"), "shareFlow must actually delegate a canonical URL through its selected plain-share callback");
   const beforeShell = fails.length;
@@ -242,6 +244,7 @@ try {
     await shareMenuOpen(doc);
     const shellPlain = descendants(doc.body).find((n) => n.tagName === "BUTTON" && n.textContent.startsWith("Just share it"));
     shellPlain?.click();
+    if (shellPlain?.getAttribute?.("data-deck-card") && doc.getElementById("wf-share-intent")) shellPlain.click();
     const plainSms = descendants(doc.body).find((n) => n.tagName === "A" && n.textContent === "Text message");
     ok(outsideChoice === true && !!plainSms && decodeURIComponent(plainSms.href).includes(PROD + relative), "the actual ctx shareLink top-level menu branch must also retain the canonical URL");
   }

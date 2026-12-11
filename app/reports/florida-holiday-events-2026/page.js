@@ -1,11 +1,13 @@
 import { SITE_URL } from "../../../lib/site";
 import ShareButton from "../../components/ShareButton";
+import PressCopySnippet from "../../components/PressCopySnippet";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import { holidayReportData } from "../../../lib/holidayReportData";
 import {
-  HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_PUBLISHED, HOLIDAY_REPORT_TITLE,
+  HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH, HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_PUBLISHED, HOLIDAY_REPORT_TITLE,
   holidayReportSchema, reportDayLabel, reportLongDate, reportShortDay,
 } from "../../../lib/holidayReport";
+import { buildReportCitationCard } from "../../../lib/pressResource";
 import styles from "./report.module.css";
 
 // 2026-11-27 (owner: "Yes, all four"): a citable data report built only from
@@ -100,6 +102,7 @@ export default async function Page() {
   const m = data.model;
   const schema = holidayReportSchema(m, { siteUrl: SITE_URL, description });
   const citeText = `Wayfind, "${title}," gowayfind.com${HOLIDAY_REPORT_PATH}, data as of ${asOf}.`;
+  const citeCard = buildReportCitationCard("holiday", m, { siteUrl: SITE_URL, today: data.today });
   const pctOf = (n) => (m.total ? Math.round((n / m.total) * 100) : 0);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
@@ -107,7 +110,9 @@ export default async function Page() {
       {header}
       <div className={styles.actions}>
         <ShareButton url={pageShareUrl("/reports/florida-holiday-events-2026")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: "holiday_report" }} />
-        <a className={styles.button} href={HOLIDAY_REPORT_CSV_PATH} download>Download the data (CSV)</a>
+        <a className={styles.button} href={HOLIDAY_REPORT_CSV_PATH} download>Download CSV</a>
+        <a className={styles.button} href={HOLIDAY_REPORT_JSON_PATH} target="_blank" rel="noopener">JSON data</a>
+        <a className={styles.button} href="#cite">Cite this dataset</a>
       </div>
 
       <ul className={styles.stats} aria-label="Report at a glance">
@@ -169,9 +174,19 @@ export default async function Page() {
       </section> : null}
 
       <section className={styles.section} id="cite" aria-labelledby="cite-h">
-        <h2 id="cite-h">How to cite this report</h2>
-        <p className={styles.cite}>{citeText}</p>
-        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce events, so include the date. Questions about the data: <a href="mailto:hello@gowayfind.com" style={{ color: "#fde68a" }}>hello@gowayfind.com</a>.</p>
+        <h2 id="cite-h">Cite this Florida dataset</h2>
+        <PressCopySnippet
+          id={citeCard.id}
+          audience={citeCard.audience}
+          title={citeCard.title}
+          description={citeCard.description}
+          html={citeCard.html}
+          plainText={citeCard.plainText}
+          csvHref={citeCard.csvPath}
+          jsonHref={citeCard.jsonPath}
+        />
+        <p className={styles.cite} style={{ marginTop: 14 }}>{citeText}</p>
+        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce events, so include the date. Ready to copy HTML citations, event updates, and brand logos live on our <a href="/press" style={{ color: "#fde68a" }}>press and local organizer page</a>, or browse all datasets in the <a href="/reports" style={{ color: "#fde68a" }}>Florida Data Reports hub</a>. Questions about the data: <a href="mailto:hello@gowayfind.com" style={{ color: "#fde68a" }}>hello@gowayfind.com</a>.</p>
       </section>
 
       <section className={`${styles.section} ${styles.prose}`} id="method" aria-labelledby="method-h">

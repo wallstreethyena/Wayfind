@@ -1,13 +1,15 @@
 import { SITE_URL } from "../../../lib/site";
 import ShareButton from "../../components/ShareButton";
+import PressCopySnippet from "../../components/PressCopySnippet";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import { lightsIndexData } from "../../../lib/lightsIndexData";
 import {
-  LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_PUBLISHED, LIGHTS_INDEX_TITLE,
+  LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_PUBLISHED, LIGHTS_INDEX_TITLE,
   formatLabel, lightsIndexSchema, reportDayLabel, reportLongDate, reportShortDay,
 } from "../../../lib/lightsIndex";
 import { HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_TITLE } from "../../../lib/holidayReport";
+import { buildReportCitationCard } from "../../../lib/pressResource";
 import styles from "./lights.module.css";
 
 // 2026-12-04 (owner: "So why don't we do that?"): the Florida Holiday Lights
@@ -140,6 +142,7 @@ export default async function Page() {
   const tickets = data.tickets;
   const schema = lightsIndexSchema(m, { siteUrl: SITE_URL, description });
   const citeText = `Wayfind, "${title}," gowayfind.com${LIGHTS_INDEX_PATH}, data as of ${asOf}.`;
+  const citeCard = buildReportCitationCard("lights", m, { siteUrl: SITE_URL, today: data.today });
   const pctOf = (n) => (m.total ? Math.round((n / m.total) * 100) : 0);
   const leader = m.top[0] || null;
   const topTen = m.ranking.filter((r) => r.rank != null && r.rank <= 10);
@@ -150,7 +153,9 @@ export default async function Page() {
       {header}
       <div className={styles.actions}>
         <ShareButton url={pageShareUrl("/reports/florida-holiday-lights-index-2026")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: "lights_index" }} />
-        <a className={styles.button} href={LIGHTS_INDEX_CSV_PATH} download>Download the data (CSV)</a>
+        <a className={styles.button} href={LIGHTS_INDEX_CSV_PATH} download>Download CSV</a>
+        <a className={styles.button} href={LIGHTS_INDEX_JSON_PATH} target="_blank" rel="noopener">JSON data</a>
+        <a className={styles.button} href="#cite">Cite this dataset</a>
         <a className={styles.button} href="#index">See the ranking</a>
       </div>
 
@@ -276,9 +281,20 @@ export default async function Page() {
       </section> : null}
 
       <section className={styles.section} id="cite" aria-labelledby="cite-h">
-        <h2 id="cite-h">How to cite the Lights Index</h2>
-        <p className={styles.cite}>{citeText}</p>
-        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce dates, so include the date. Questions about the data: <a className={styles.inline} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a>.</p>
+        <h2 id="cite-h">Cite this Florida dataset</h2>
+        <PressCopySnippet
+          id={citeCard.id}
+          audience={citeCard.audience}
+          title={citeCard.title}
+          description={citeCard.description}
+          html={citeCard.html}
+          plainText={citeCard.plainText}
+          csvHref={citeCard.csvPath}
+          jsonHref={citeCard.jsonPath}
+          tone="festive"
+        />
+        <p className={styles.cite} style={{ marginTop: 14 }}>{citeText}</p>
+        <p className={styles.barNote}>Please link to this page. Numbers change as organizers announce dates, so include the date. Ready to copy HTML citations, event updates, and brand logos live on our <a className={styles.inline} href="/press">press and local organizer page</a>, or browse all datasets in the <a className={styles.inline} href="/reports">Florida Data Reports hub</a>. Questions about the data: <a className={styles.inline} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a>.</p>
       </section>
 
       <section className={`${styles.section} ${styles.prose}`} id="method" aria-labelledby="method-h">

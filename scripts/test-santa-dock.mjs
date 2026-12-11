@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
-import { localSantaVoice } from "../app/components/santaSpeech.js";
+import { existsSync } from "node:fs";
 import { launchRequiredChromium } from "./lib/synthetic/chromium.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,13 +74,11 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   const still = renderToStaticMarkup(createElement(DockView, { action, msg: "", reduced: true }));
   ok(!/class="wf-sd-fig wf-sd-live"/.test(still) && /class="wf-sd-fig wf-sd-live"/.test(html) && /class="wf-sd-fig"/.test(still), "reduced motion: the figure renders without the living animations");
   ok((html.match(/<svg/g) || []).length === 2, "one Santa artwork plus the feedback icon, nothing else drawn");
+  // Owner 2026-12-09: "remove hear santa that is stupid". No audio button in the bar, even if a caller asks for one.
   const christmasDock = renderToStaticMarkup(createElement(DockView, { action, msg: "", showContext: false, showAudio: true }));
-  ok(/class="wf-sd has-audio is-solo"/.test(christmasDock) && /<button type="button" class="wf-sd-hear" aria-haspopup="dialog">Hear Santa<\/button>/.test(christmasDock) && !christmasDock.includes("Get 3 Christmas picks"), "on the Christmas hub the chat control is the one button, with Hear Santa beside it and no second pitch");
-  ok(!html.includes('class="wf-sd-hear"') && html.includes("Chat with Santa"), "text stays available when audio is unsupported");
-
-  const remote = { lang: "en-US", localService: false, default: true };
-  const local = { lang: "en-GB", localService: true };
-  ok(localSantaVoice({ getVoices: () => [remote, local] }) === local && localSantaVoice({ getVoices: () => [remote] }) === null, "speech requires a device-provided English voice even when a remote voice is the default");
+  ok(/class="wf-sd is-solo"/.test(christmasDock) && christmasDock.includes("Chat with Santa") && !christmasDock.includes("Get 3 Christmas picks"), "on the Christmas hub the chat control is the one button, with no second pitch");
+  const hearRx = /Hear (?:Santa|Wayfind)|wf-sd-hear|has-audio/;
+  ok(hearRx.test('<button class="wf-sd-hear">Hear Santa</button>') && !hearRx.test(christmasDock) && !hearRx.test(html), "control: the probe finds a Hear Santa button, and the bar renders none");
 }
 
 // 4. The page makes room: reserved space, never an overlay on words.
@@ -98,7 +96,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/\.wf-sd-av\{[^}]*overflow:hidden/.test(CSS) && /\.wf-sd\{[^}]*contain:layout paint/.test(CSS), "his moving parts are clipped to his own spot; the dock contains its own layout");
   ok(DOCK_H >= 56 && DOCK_H <= 72, "the dock stays slim (" + DOCK_H + "px)");
   ok(/\.wf-sd-msg\{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect\(0,0,0,0\);white-space:nowrap;border:0;pointer-events:none\}/.test(CSS), "the status line is clipped out of the row, so it cannot wrap the bar or cover the page");
-  ok(/\.wf-sd-in\{[^}]*flex-wrap:nowrap/.test(CSS) && /\.wf-sd-chat,\.wf-sd-hear\{[^}]*white-space:nowrap/.test(CSS) && /\.wf-sd-cta\{[^}]*white-space:nowrap/.test(CSS), "the label and the button stay on one line");
+  ok(/\.wf-sd-in\{[^}]*flex-wrap:nowrap/.test(CSS) && /\.wf-sd-chat\{[^}]*white-space:nowrap/.test(CSS) && /\.wf-sd-cta\{[^}]*white-space:nowrap/.test(CSS), "the label and the button stay on one line");
   ok(/\.wf-sd-l\{display:none\}/.test(CSS) && /\.wf-sd-s\{display:inline\}/.test(CSS) && !/\.wf-sd-chat::after\{content:"›"/.test(CSS) && !/\.wf-sd-cta::after\{content:"→"/.test(CSS), "one short button label, and neither control carries an arrow");
 }
 
@@ -152,7 +150,12 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   // 2026-11-14: the shared chat is the one iMessage Santa thread (planning + tables); the dock's button carries its prompt into it.
   ok(/\{\(santa \|\| pinEra\) \? \(\s*<SantaDock/.test(boo) && /brand=\{pinEra \? chatbotBrandFor\(siteTodayStr\(\)\) : null\}/.test(boo) && /onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo) && /if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "for Santa BooCompanion renders the dock, which opens the shared chat; the pin brand is passed only in the pin era");
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
-  ok(boo.includes('src === "dock-hear" ? { focus: "santa-audio" }') && sheet.includes('openFocusRef.current === "santa-audio"') && sheet.includes('className="wfp-santa-hear" ref={audioButtonRef} onClick='), "the audio entry opens the same conversation and focuses explicit playback");
+  {
+    const audioRx = /Hear Santa|Stop audio|wfp-santa-hear|santa-audio|dock-hear|speechSynthesis|SpeechSynthesisUtterance|santaSpeech/;
+    ok(audioRx.test('{playingSanta ? "Stop audio" : "Hear Santa"}') && audioRx.test("window.speechSynthesis.speak(u)"), "control: the audio probe finds the old Hear Santa code");
+    ok(!audioRx.test(sheet) && !audioRx.test(boo) && !audioRx.test(strip(read("app/components/SantaDock.js"))) && !existsSync(path.join(root, "app/components/santaSpeech.js")),
+      "Hear Santa is gone from the chat, the bar and the hand-off, and the speech helper file is deleted (owner 2026-12-09)");
+  }
   ok(sheet.includes('placeholder={santaHost ? "Message Santa"') && sheet.includes("Find Christmas tickets") && sheet.includes("Find a table") && sheet.includes("Plan a trip"), "the Santa conversation exposes typing, holiday tickets, restaurant help and Christmas trip planning");
   const loader = strip(read("app/components/WayfindPlannerLoader.js"));
   ok(loader.includes("sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr()))") && sheet.includes("christmasPlanPrompt(extractCityFromPath(pathname)?.name)"), "an in-season Christmas offer lives behind the persistent chat entry without losing its scoped planning action");
@@ -188,8 +191,8 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   const fixtures = [
     { name: "home", width: 390, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
     { name: "home", width: 1280, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
-    { name: "christmas", width: 390, props: { action: santaAction("/christmas-in-florida"), msg: HOST_LINE, showContext: false, showAudio: true }, expect: { hear: "Hear Santa", solo: true } },
-    { name: "christmas", width: 1280, props: { action: santaAction("/christmas-in-florida"), msg: "", showContext: false, showAudio: true }, expect: { hear: "Hear Santa", solo: true } },
+    { name: "christmas", width: 390, props: { action: santaAction("/christmas-in-florida"), msg: HOST_LINE, showContext: false }, expect: { solo: true } },
+    { name: "christmas", width: 1280, props: { action: santaAction("/christmas-in-florida"), msg: "", showContext: false }, expect: { solo: true } },
     { name: "guide", width: 390, props: { action: santaAction("/guides/tampa-christmas-lights", "Tampa Christmas lights guide"), msg: "", quip: "Good guide. I'm taking notes.", showContext: true }, expect: { cta: "Similar picks", feedback: true } },
   ];
   try {
@@ -231,9 +234,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
       } else {
         ok(!box.cta, label + ": no second destination button");
       }
-      if (fixture.expect.hear) {
-        ok(box.hear && box.hear.text === fixture.expect.hear && fits(box.hear) && sameLine(box.chat, box.hear), label + ": Hear Santa shares the line (" + JSON.stringify(box.hear) + ")");
-      }
+      ok(!box.hear, label + ": no Hear Santa button");
       if (fixture.expect.solo) ok(box.chat.h >= 36 && box.chat.h <= 48, label + ": the chat control is the compact button (" + box.chat.h + "px)");
       if (fixture.expect.feedback) ok(box.fb && box.fb.display === "grid" && fits(box.fb) && sameLine(box.chat, box.fb), label + ": feedback stays on the same line (" + JSON.stringify(box.fb) + ")");
     }

@@ -1,0 +1,148 @@
+# Lessons log — every agent adds one entry at the end of a job
+
+Newest at the bottom. Append, never rewrite another agent's entry. The weekly review
+(`WEEKLY_REVIEW.md`) reads this, turns anything that happened twice into a rule or a check,
+and marks the entry `PROMOTED → <where>`. Longer incident stories stay in
+`docs/claude-lessons.md`; this log is the short intake.
+
+Public repo: no secrets, keys, personal details, money figures or partner terms here.
+
+Format (keep it to these lines):
+
+```
+### YYYY-MM-DD · <lane> · <pull request or task>
+- What happened: <one line>
+- Real cause: <one line, the root, not the symptom>
+- Rule or check that prevents it: <one line; "none needed" is fine>
+- Status: NEW | PROMOTED → <file or guard> | WATCH
+```
+
+A job with nothing to learn still gets one line: `### date · lane · PR — nothing new`.
+
+---
+
+### 2026-12-08 · claude.exe · #3375 share menu
+- What happened: #3375 merged with `guards` green, and the production build failed; #3377, #3379 and #3380 failed on top of it until #3378 repaired it.
+- Real cause: `guards` had run on a head that did not contain current main. main has no branch protection, so nothing required a re-test after main moved. A green check only proves the code it ran on.
+- Rule or check that prevents it: merge only through `scripts/agent-merge.mjs` (contains current main + `guards` green on that exact head). Locked by `scripts/test-agent-merge.mjs`, which replays this case.
+- Status: PROMOTED → PLAYBOOK.md §3, scripts/agent-merge.mjs
+
+### 2026-12-09 · claude.exe · agent coordination
+- What happened: production deploys sat QUEUED behind ten or more preview builds; live fixes waited an hour or more.
+- Real cause: Vercel builds one deployment at a time for the team, and each preview took about 25 minutes: about 6 to clone the repo and about 11 to rerun the whole guard suite that GitHub had already run for the same pull request.
+- Rule or check that prevents it: preview builds skip the guard suite (production and GitHub never do); `scripts/lib/previewGuardSkip.mjs`, locked by `scripts/test-preview-guard-skip.mjs`. The 6 minute clone is still open: the repo carries tens of thousands of photo files.
+- Status: PROMOTED → run-guards.mjs; WATCH clone time and wayfind-lab
+- Also seen: a second Vercel project, wayfind-lab, builds a preview of every pull request too (its bot comment on #3402), so each push takes two turns of the same build slot. Its settings are not visible to the agents' Vercel connector; the preview skip applies to it only if it runs `npm run build`.
+
+### 2026-12-08 · claude.exe · Group Vote
+- What happened: a Claude thread and a Cursor agent both changed Group Vote (#3349 conflicted in the Group Vote screen while the share menu was being rebuilt).
+- Real cause: nothing showed either agent that the other had open work on the same files.
+- Rule or check that prevents it: `scripts/agent-preflight.mjs` before starting; draft pull request as the claim; `docs/agents/areas.json` names the area and says one open pull request at a time.
+- Status: PROMOTED → PLAYBOOK.md §1
+
+### 2026-12-09 · claude.exe · agent coordination (history audit)
+- What happened: the last two weeks of main carry more than 20 spellings of the `Lane:` line, and the event editorial agent's commits carry none, so "who changed this" could not be answered from git.
+- Real cause: the lane list lived only in CLAUDE.md for Claude; other agents invented their own.
+- Rule or check that prevents it: one exact `Lane:` line per family in `OWNERSHIP.md`. A guard that rejects unknown Lane lines is the next step if this repeats.
+- Status: WATCH
+
+### 2026-12-08 · claude.exe · live bug sweep
+- What happened: helpers stopped mid-task waiting on CI or a queued preview instead of finishing or handing back.
+- Real cause: waiting was done by polling inside the turn; when the session ended the wait ended with it.
+- Rule or check that prevents it: subscribe to the pull request's activity and end the turn; `agent-merge.mjs` exits WAIT (2) or UPDATED (3) to make the moment explicit.
+- Status: PROMOTED → PLAYBOOK.md §3
+
+### 2026-12-08 · claude.exe · analytics checks
+- What happened: the PostHog connector started answering "invalid token", and several threads raised the same manual action again.
+- Real cause: no shared list of known tool outages, so each thread rediscovered it.
+- Rule or check that prevents it: PLAYBOOK.md §7 "Known tool problems" lists it with the fallback (Supabase `wf_` tables) and says not to raise it again.
+- Status: PROMOTED → PLAYBOOK.md §7
+
+### 2026-12-03 · claude.exe · several merges
+- What happened: cancelling stale Vercel builds and some merge calls were denied by the platform's own checks; a few threads retried or looked for another way.
+- Real cause: a platform denial was treated as an obstacle instead of a stop.
+- Rule or check that prevents it: a denial is reported once as MANUAL ACTION REQUIRED and never routed around (CLAUDE.md); with previews faster, cancelling builds is rarely needed.
+- Status: PROMOTED → PLAYBOOK.md §3 and §7
+
+### 2026-12-09 · claude.exe · agent coordination (build log read)
+- What happened: the homepage first-load bundle has 2.3 KB left under its 545 KB budget (Dec 9 preview build log).
+- Real cause: features keep landing on first paint.
+- Rule or check that prevents it: `check-bundle` already fails the build at the budget. Any agent adding homepage code loads it after the page opens (next/dynamic) from now on; the next feature on first paint will turn the build red.
+- Status: WATCH
+
+### 2026-11-27 · claude.exe · backlinks and guides
+- What happened: a thread edited posts that another agent was bringing up to standard.
+- Real cause: no ownership map.
+- Rule or check that prevents it: guides and blog area in `areas.json`, closed to other agents.
+- Status: PROMOTED → areas.json
+
+### 2026-12-09 · claude.exe · #3402 agent coordination
+- What happened: all four guard shards passed, then the final "guards" job failed: it checks out only a handful of files, and the runner now imported a module that was not among them.
+- Real cause: the verify job's sparse checkout list in guards.yml is a second copy of the runner's imports, and nothing kept the two in step.
+- Rule or check that prevents it: `scripts/test-preview-guard-skip.mjs` now fails when any module `run-guards.mjs` imports is missing from that checkout list (red-proved).
+- Status: PROMOTED → scripts/test-preview-guard-skip.mjs
+
+### 2026-12-09 · claude.exe · owner-set score (The Breakfast Company, Parrish)
+- What happened: the owner asked for a new place to list with a 9.7; the first pass fixed the listing but could not show any score, and a rebase in a shallow clone replayed other lanes' commits onto a receipt branch.
+- Real cause: the score is formula only and an owner pick refuses to mint a number for an unrated place, so there was no door for an owner decision; and a plain `git rebase origin/main` in a depth limited clone has no merge base.
+- Rule or check that prevents it: owner-set scores live in `lib/ownerSetScores.js`, always with the Curator's pick mark, locked by `scripts/test-owner-set-score.mjs`. In a shallow clone rebuild the branch from fresh `origin/main` instead of rebasing.
+- Status: NEW
+
+### 2026-12-09 · claude.exe · #3417 #3418 #3419 #3420 scorecard improvements
+- What happened: `/` served two different pages (`middleware.js` `/start` rewrite vs `/?app=1` full app), splitting mobile LCP and CLS regressions across different routes; the redirect burst detector only counted distinct offers, missing single-offer repeat hammers without visitor cookies; and `test-home-mobile-speed-cls.mjs` passed GitHub CI but failed Vercel production build because `React.act()` throws under `NODE_ENV=production`.
+- Real cause: pre-hydration scripts and image preloads assumed one `/` page while `ChristmasIntentRails` cleared mounted rails on geo center changes; `lib/redirectTrafficClass.js` gated only on `BURST_DISTINCT_OFFERS`, and `wf_affiliate_clicks_counted` did not cover Viator or single-offer unattached spikes; GitHub CI runs guards without `NODE_ENV=production` while Vercel production sets `NODE_ENV=production`.
+- Rule or check that prevents it: locked by `scripts/test-home-mobile-speed-cls.mjs` (using `flushSync`, verified under `NODE_ENV=production`), `scripts/test-parade-ctr-seo.mjs`, `scripts/test-press-reports-hub.mjs`, and `scripts/test-bot-affiliate-tap-filter.mjs`. Always test new React-mounting guards with `NODE_ENV=production`.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · trust authority, E-E-A-T & venue badges
+- What happened: `/badge/[id]` only accepted raw Google Place IDs (returning 404 on clean `/places/{slug}` slugs), `/badge` had no index/lookup door, and `/press` and `/reports` were missing from the global footer while report Dataset JSON-LD lacked `application/json` and `text/html` distributions.
+- Real cause: `app/badge/[id]/page.js` bypassed `placeIdForSegment()` and no lookup route existed to bridge venue owners from `/press` to their badge without manual hunting; E-E-A-T Organization policy properties (`publishingPrinciples`, `correctionsPolicy`, `ethicsPolicy`, `contactPoint`, `knowsAbout`) and report `data.json` endpoints had not been wired alongside `data.csv`.
+- Rule or check that prevents it: locked by `scripts/test-trust-authority.mjs` (tested in both default and `NODE_ENV=production`, red-proved across E-E-A-T schema, degraded 503 JSON responses, and rendered `EditorialTrustBlock`).
+- Status: NEW
+
+### 2026-12-10 · claude.exe · home speed wave 2 (/start HTML/images/a11y + /?app=1 rail images)
+- What happened: `/` (`/start` rewrite) shipped 247 KB HTML (20 multi-slide raw 1280px photos in `sell.christmas`, 16 KB inline CSS, 87 duplicated SVGs) and 3 mobile accessibility failures (`FooterVeil` `aria-hidden="true"` without `inert`, `.it-turgent` 4.20:1 contrast, `TipCard` conflicting `aria-label`), while `/?app=1` downloaded ~3.9 MB of raw unoptimized 150–371 KB `.jpg` photos via `ChristmasIntentRails` and eager below-fold `SeasonalMoviesRail` cards.
+- Real cause: `InsiderTipsClient` inlined its CSS and raw icon paths while `sellModel` forwarded full multi-photo Christmas browse objects across RSC; `FooterVeil` visually veiled links with `aria-hidden` without `inert`; `ChristmasIntentRails` passed raw static `/place-photos/*.jpg` URLs directly to `RailCard` instead of `/_next/image` with raw fallback; and `SeasonalMoviesRail` eagerly loaded 3 below-fold movie posters.
+- Rule or check that prevents it: locked by `scripts/test-home-speed-wave2.mjs` (executed with `flushSync` under both default node and `NODE_ENV=production`).
+- Status: NEW
+
+### 2026-12-10 · claude.exe · perf-core SDK defer & Sentry treeshake
+- What happened: `@sentry/nextjs` loaded a 584.5 KB raw (182.2 KB gz) Replay+Tracing+Feedback async chunk via an early `requestIdleCallback(..., { timeout: 4000 })` during initial mobile paint, while `GoogleTags` (`gtag/js`) and `MetaPixel` (`fbevents.js`) fired via `strategy="lazyOnload"` inside Lighthouse's measurement window, causing ~860ms TBT, 9.2–13.3s TTI, and Best Practices 73–77 (Meta `fr` third-party cookie + Meta CAPI AWS ECS CSP report-only console error).
+- Real cause: dynamic `import("@sentry/nextjs")` inside `Promise.all` preserved barrel re-exports (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`) even with `replaysSessionSampleRate: 0`, and `lazyOnload` fires right after `window.load` inside Lighthouse's post-load quiet window rather than waiting for user interaction or a post-TTI fallback.
+- Rule or check that prevents it: locked by `scripts/test-perf-sdk-defer.mjs` (red-proved, executed under both dev and `NODE_ENV=production` via `flushSync`) plus browser-only Replay/Feedback webpack aliases and full `webpack.treeshake` flags in `next.config.js`.
+
+### 2026-12-10 · claude.exe (Wayfind lane) · #3424 book a table in the chat
+- What happened: the booking page finder accepted OpenTable pages and then dropped every one, so the biggest booking site could never produce a booking route; and #3424 went UPDATED four times in a row because main moved faster than one `guards` run.
+- Real cause: the finder had no route for an OpenTable page without a numeric id (now a link only card through `/api/reserve/go`, read with `cacheOnly`). The merge race: auto-merge cannot be turned on (no branch protection, "unstable status"), so the merge train never queues a pull request and each agent races main by hand.
+- Rule or check that prevents it: `test-booking-page-finder` now locks the OpenTable route and that a redirect never buys a lookup. The merge race needs the train to accept a queue signal that does not depend on GitHub auto-merge (a label, say).
+- Status: NEW
+
+### 2026-12-10 · claude.exe · guide pages speed, responsive images, CLS & map deferral
+- What happened: live mobile Lighthouse on guide pages showed 1,288 KiB wasted raw `.jpg` images and 0.09 CLS on `/guides/florida-christmas-boat-parades-2026` (-> `/christmas-in-florida/boat-parades`), 48/100 (TBT 2,510 ms) on `/guides/florida-fall-festivals-2026`, and 858 KB HTML on `/guides/anna-maria-island-day-trip` with ~454 KB from 3x duplicated inline `WF_PLACE_CARD_CSS` (HTML + RSC).
+- Real cause: `GuidePhoto` rendered raw `src` with no `/_next/image` `srcSet` (while 4 guards compile it in `vm.runInNewContext` with `scripts/`-relative `require` and assert raw `src`), `ChristmasTicketCard` mounted all horizontal slides at once, `StatewideHolidayHeader`'s mobile `minmax(0,1fr) auto` hero grid shifted horizontally and vertically by 0.09 CLS when `SantaDock` added `html.wf-santa-docked` (`display:none` on `[data-santa-ask]`), `GuideMapExplorer` loaded Apple MapKit eagerly below the fold, and `GuideStays` + `EventWhere` duplicated the ~70 KB `WF_PLACE_CARD_CSS` already rendered by the guide shell.
+- Rule or check that prevents it: locked by `scripts/test-guides-speed-cls.mjs` (responsive `/_next/image` & Unsplash `srcSet` with raw `onError` recovery, hero `<link rel="preload">` + Unsplash `preconnect`, lazy multi-slide mounting, zero-CLS mobile `auto minmax(0,1fr)` holiday hero row, single post-hero `WF_PLACE_CARD_CSS`, `IntersectionObserver`-deferred `CreatorAppleMap`, and offscreen `content-visibility: auto`).
+- Status: NEW
+
+### 2026-12-10 · claude.exe · site audit (speed, bugs, SEO) + restaurant editorial
+- What happened: three lanes worked on photo weight the same morning. My #3434 wrapped `GuidePhoto` in a new `LightPhoto` for Christmas card photos; while it waited to merge, #3430 changed `GuidePhoto` itself to emit a `/_next/image` srcSet, which covered the same photos and conflicted on `ChristmasTicketCard.js`. #3434 was closed unmerged. Separately, Book a table read "Italian in Sarasota tonight around 7 for two" as a restaurant NAME with no place, so it listed every "Italian" name statewide (fixed in #3428).
+- Real cause: preflight checks overlap by file, and the two PRs touched different files for the same goal (card photo bytes). On Book a table, `lib/reserveConcierge.js` sent a cuisine plus a city straight to the name search with no location.
+- Rule or check that prevents it: before a speed or photo change, also search open PRs and the last day of main for the GOAL (`git log origin/main --since=1.day -i --grep=image`, open PR titles), not only the files. Book a table is locked by `scripts/test-reserve-area.mjs` (cuisine plus covered city goes to a nearby cuisine search; cuisine alone asks for a city). Hand checked editorial goes in as a data migration with a `verifyAtlasEditorial` test (`scripts/test-restaurant-editorial-dec10.mjs`); note that the atlas refresh can rewrite verified rows older than 21 days.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · Book a table out of the top, booking lists only offer what can be booked
+- What happened: a "Book a table" button was put in the top nav, above the home feed and in the menu without the owner approving that placement, and its helper answered "I can't book X, here are similar places" with three places it could not book either, each giving the same answer when tapped.
+- Real cause: `findTables` only kept bookable places first in recommendation mode; every other caller ("similar places" under an unbookable restaurant, the table list in chat) was filled up with path "none" rows. And a new entry point shipped on "turn it on for visitors" without the owner seeing where it would sit.
+- Rule or check that prevents it: outside recommendation mode `findTables` returns bookable paths only (`scripts/test-reserve-v2.mjs`, red-proved); `scripts/test-booking-visibility.mjs` fails if a standalone Book a table entry returns to the home page or menu. Booking is reached from Santa's chat and from the Reserve button on a place with a real route. A new button on the home page needs the owner to see its placement first.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · Christmas hub photos: our own photos given as full addresses skipped the resizer
+- What happened: after #3442 shipped (weekend tiles and plan thumbnails through `/_next/image`), Lighthouse mobile on the live deploy still listed the same 276 KB, 1280px place photo on `/christmas-in-florida`.
+- Real cause: vault photos reach the hub as absolute `https://www.gowayfind.com/place-photos/...` URLs (`christmasVaultPhoto` in `lib/christmasTickets.js`). Every local-photo optimizer (`lib/startImageUrl.js`, `lib/guideImageUrl.js`, `GuidePhoto`) only matches paths that start with `/`, so our own files went out raw. A unit test fed a relative path and passed.
+- Rule or check that prevents it: `sameOriginPhotoPath` in `lib/startImageUrl.js` turns our own https origin back into the local path (raster only, look-alike hosts and `//` refused); `optimizeLocalPhotoSrc`, the hub's top picks and the ticket cards use it; `scripts/test-christmas-small-photos.mjs` feeds the absolute form to all four surfaces (red-proved on each). Measure the live page again after an image fix: a test with the wrong input shape proves nothing.
+- Still open: `GuidePhoto` and `lib/guideImageUrl.js` (guides agent's area) have the same gap for any other caller that passes an absolute own-origin URL.
+
+### 2026-12-10 · claude.exe · Florida Experiences Editorial Index (/why-locals-go)
+- What happened: the owner's editorial index arrived in eight phases with researcher claims that disagreed with venue sites (closures, moved addresses, wrong founding years, a beef roulade that is beet), and a shared client card component first imported the lib that carries the 646 KB venue JSON, which would have shipped it to every phone.
+- Real cause: third party guide text is a claim, not a fact; and a component used by both a server page and a client filter grid is bundled for the browser, so anything it imports goes to the browser too.
+- Rule or check that prevents it: `scripts/test-editorial-index.mjs` locks the publish gates (open status, address and hours confirmed on the venue's own site; photo cards need a credited rights-cleared photo), the MICHELIN badge rule (tier read on the venue's own MICHELIN page), held booking facts, sponsored listings never counting, no dashes in public copy, robots.txt manners of the nightly re-check, and that client components never import `lib/editorialIndex.js`.
+- Status: NEW

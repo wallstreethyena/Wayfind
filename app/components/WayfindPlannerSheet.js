@@ -24,7 +24,6 @@ import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { SantaFace } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
-import { useLocalSantaVoice } from "./santaSpeech.js";
 import { useDialogFocus } from "./kit.js";
 import { plannerPersona, plannerVoiceForCharacter, pickLine, stopEmoji, sortStopsByTime } from "../../lib/plannerPersona.js";
 import { outingReservationPrefill, sanitizePlannerOuting, withOutingReservationPrefill } from "../../lib/plannerOuting.js";
@@ -317,13 +316,12 @@ const PLANNER_CSS = `
 .wfp-modal.is-santa .wfp-tool{margin-left:35px;max-width:calc(100% - 35px)}
 .wfp-modal.is-santa .wfp-msg{font-size:17px;line-height:22px;letter-spacing:-.2px}
 .wfp-modal.is-santa .wfp-msg.user{background:#0A84FF}
-.wfp-santa-hear{all:unset;box-sizing:border-box;position:absolute;right:4px;top:22px;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF;cursor:pointer}
 .wfp-santa-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;flex:none;padding:6px 12px 8px;background:#000}
 .wfp-santa-action{box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #3A3A3C;border-radius:22px;background:#1C1C1E;color:#0A84FF;font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",var(--wf-sans),system-ui,sans-serif;cursor:pointer}
 .wfp-santa-action:hover{background:#2C2C2E}
 .wfp-santa-action:disabled{opacity:.55;cursor:default}
-.wfp-santa-hear:focus-visible,.wfp-santa-action:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
-.wfp-santa-audio-status{margin:3px 12px;color:#8E8E93;font-size:12px;text-align:center}
+.wfp-santa-action:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+
 @media (prefers-reduced-motion:reduce){.wfp-back,.wfp-modal,.wfp-row,.wfp-plan,.wfp-typing i{animation:none!important}}
 `;
 
@@ -392,9 +390,6 @@ export default function WayfindPlannerSheet() {
   const [voice, setVoice] = useState("wayfind");
   const santaHost = voice === "santa";
   const christmasThread = santaHost && isChristmasPath(pathname);
-  const localVoice = useLocalSantaVoice(open && santaHost);
-  const [playingSanta, setPlayingSanta] = useState(false);
-  const [santaAudioError, setSantaAudioError] = useState(false);
   const [surface, setSurface] = useState("direct");
   const [contextCity, setContextCity] = useState(null);
   const [seedPlace, setSeedPlace] = useState(null);
@@ -434,10 +429,7 @@ export default function WayfindPlannerSheet() {
   const bodyRef = useRef(null);
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
-  const audioButtonRef = useRef(null);
-  const openFocusRef = useRef(null);
   const firstAnswerClock = useRef(null);
-  const santaUtteranceRef = useRef(null);
   const proposedRef = useRef(null);
   proposedRef.current = proposedPlan;
   const planStateRef = useRef("draft");
@@ -470,43 +462,6 @@ export default function WayfindPlannerSheet() {
   // The phone keyboard shrinks the visual viewport, not the layout one: size the
   // sheet to what is actually visible so the composer and newest reply stay up.
   const [vv, setVv] = useState(null);
-
-  const stopSantaPlayback = useCallback(() => {
-    if (!santaUtteranceRef.current) return;
-    santaUtteranceRef.current = null;
-    window.speechSynthesis.cancel();
-    setPlayingSanta(false);
-  }, []);
-
-  useEffect(() => {
-    if (!open || !santaHost) return undefined;
-    return stopSantaPlayback;
-  }, [open, santaHost, stopSantaPlayback]);
-
-  const playSantaReply = (text) => {
-    if (santaUtteranceRef.current) {
-      stopSantaPlayback();
-      return;
-    }
-    if (!localVoice || !text) return;
-    setSantaAudioError(false);
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.voice = localVoice;
-    utterance.lang = localVoice.lang;
-    utterance.rate = 0.93;
-    utterance.pitch = 0.85;
-    const finish = (failed) => {
-      if (santaUtteranceRef.current !== utterance) return;
-      santaUtteranceRef.current = null;
-      setPlayingSanta(false);
-      setSantaAudioError(failed);
-    };
-    utterance.onend = () => finish(false);
-    utterance.onerror = () => finish(true);
-    santaUtteranceRef.current = utterance;
-    setPlayingSanta(true);
-    try { window.speechSynthesis.speak(utterance); } catch { finish(true); }
-  };
 
   const resetSession = useCallback(() => {
     sessionGenerationRef.current += 1;
@@ -1130,8 +1085,6 @@ export default function WayfindPlannerSheet() {
       const detail = (e && e.detail) || {};
       const nextVoice = detail.voice || defaultVoiceForPath(detail.pathname || pathname);
       const nextSurface = detail.surface || "button";
-      openFocusRef.current = detail.focus;
-      if (nextVoice === "santa") setSantaAudioError(false);
       const pathCity = extractCityFromPath(detail.pathname || pathname);
       const currentAuthId = readCurrentAuthUserId();
       const openedAtMs = Date.now();
@@ -1272,8 +1225,7 @@ export default function WayfindPlannerSheet() {
       });
     }
     setOpen(false);
-    if (voice === "santa") stopSantaPlayback();
-  }, [surface, voice, stopSantaPlayback]);
+  }, [surface, voice]);
 
   useDialogFocus(open && santaHost, dialogRef, handleClose);
 
@@ -1288,7 +1240,7 @@ export default function WayfindPlannerSheet() {
     if (!santaHost) document.addEventListener("keydown", onKey, true);
     const t = window.setTimeout(() => {
       try {
-        const target = openFocusRef.current === "santa-audio" && audioButtonRef.current ? audioButtonRef.current : inputRef.current;
+        const target = inputRef.current;
         target?.focus({ preventScroll: true });
       } catch { /* ignore */ }
     }, 60);
@@ -1431,7 +1383,7 @@ export default function WayfindPlannerSheet() {
     if (m.role === "reserve") { const it = reserveItem(m.rid); return it ? it.text : ""; }
     return m.text;
   };
-  const lastSantaReply = localVoice && [...messages].reverse().find((m) => threadRole(m) === "assistant" && entryText(m));
+
   const renderToolEntry = (m, idx) => {
     if (m.role === "reserve") {
       const it = reserveItem(m.rid);
@@ -1533,19 +1485,9 @@ export default function WayfindPlannerSheet() {
               <span className="wfp-name">
                 {persona.name}<small aria-hidden="true">›</small>
               </span>
-              {lastSantaReply && (
-                <button type="button" className="wfp-santa-hear" ref={audioButtonRef} onClick={() => playSantaReply(entryText(lastSantaReply))}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {playingSanta
-                      ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />
-                      : <><path d="M4 10v4h3.500l4.500 3.800V6.200L7.500 10H4z" fill="currentColor" stroke="none" /><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.400 7.400 0 0 1 0 10.400" /></>}
-                  </svg>
-                  <span className="wfp-sr">{playingSanta ? "Stop audio" : "Hear Santa"}</span>
-                </button>
-              )}
             </div>
 
-            {santaAudioError && <p className="wfp-santa-audio-status" role="status">Audio is unavailable. You can still read Santa&apos;s reply.</p>}
+
 
             <div className="wfp-body" ref={bodyRef} aria-live="polite">
               <div className="wfp-stamp">

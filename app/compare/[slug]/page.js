@@ -8,6 +8,7 @@ import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import PhotoCreditLink from "../../components/PhotoCreditLink.js";
 import ShareButton from "../../components/ShareButton";
 import { COMPARE_CSS } from "../compareCss.js";
+import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import {
   COMPARE_PAGES, COMPARE_SLUGS, COMPARE_HUB_PATH, COMPARE_UPDATED, comparePage, comparePath, compareTicketHref,
   compareStayHref, comparePageSchema, currentSeriesEvent, isSoldOutEvent, eventDateRange, eventPagePath,
@@ -91,6 +92,10 @@ export default async function ComparePage({ params }) {
   const schema = comparePageSchema(page);
   const shareUrl = SITE_URL + comparePath(page.slug);
   const others = COMPARE_PAGES.filter((p) => p.slug !== page.slug);
+  // Curated trip cross links (lib/tripCrossLinks.js). Merit only, no ranking input.
+  // Dedupe by href against everything the "More Florida comparisons" list already links.
+  const shownHrefs = new Set([...others.map((o) => comparePath(o.slug)), ...page.related.map((r) => r.href)]);
+  const tripLinks = tripCrossLinksFor("/compare/" + page.slug).filter((l) => !shownHrefs.has(l.to));
   return <main className="cmp" data-compare-page={page.slug}>
     <style dangerouslySetInnerHTML={styleHtml(COMPARE_CSS)} />
     <CommerceClickBeacon surface="compare" />
@@ -186,6 +191,13 @@ export default async function ComparePage({ params }) {
       {others.map((p) => <li key={p.slug}><a href={comparePath(p.slug)}>{p.navTitle}</a></li>)}
       {page.related.map((r) => <li key={r.href}><a href={r.href}>{r.label}</a></li>)}
     </ul>
+
+    {tripLinks.length > 0 ? <section aria-label="Plan the rest of the trip" data-trip-cross-links="">
+      <h2 className="cmp-h2">Plan the rest of the trip</h2>
+      <ul className="cmp-more">
+        {tripLinks.map((l) => <li key={l.to}><a href={l.to}>{l.anchor}<small style={{ display: "block", marginTop: 4, fontSize: 12.5, fontWeight: 500, color: "#8B949E", lineHeight: 1.45 }}>{l.reason}</small></a></li>)}
+      </ul>
+    </section> : null}
 
     <p className="cmp-sources" data-compare-sources="">Sources: {page.sources.map((src, i) => <span key={src.url}>{i ? " · " : ""}<a href={src.url} rel="nofollow noopener" target="_blank">{src.label}</a></span>)}. Facts checked {new Date(COMPARE_UPDATED + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. Prices and hours change, so the ticket partner shows the live figures.</p>
   </main>;

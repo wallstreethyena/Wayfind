@@ -1035,6 +1035,15 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     return body;
   };
   const btn = (body, txt) => body.walk((x) => x.tag === "button" && x.textContent.indexOf(txt) >= 0);
+  // Pick a choice the way a person does. In the deck layout a card tucked behind
+  // comes to the front on the first tap and the big button then does it; in the
+  // classic menu (and for the front card) one tap is enough.
+  const tap = (body, txt) => {
+    const b = btn(body, txt);
+    const tucked = b.attrs["data-deck-card"] && b.attrs["data-slot"] !== "front";
+    b.fire("click");
+    if (tucked) body.walk((x) => x.tag === "button" && x.attrs["data-share-deck-go"]).fire("click");
+  };
   const SHEET_ID = "wf-share-intent";
 
   const originalNavigator = globalThis.navigator;
@@ -1069,10 +1078,17 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
       ok(Boolean(btn(body, "Start a group vote")) === Boolean(flag), `Group Vote ${flag ? "ON shows" : "OFF hides"} the Start a group vote button`);
       ok(!!btn(body, "Just share it") && !!btn(body, "asking someone out") && !!btn(body, "Cancel"), `Group Vote ${flag ? "ON" : "OFF"}: share, date invite and Cancel are all present`);
       if (flag) {
-        btn(body, "Start a group vote").fire("click");
-        ok(/^\/group-plans\/new\?/.test(body.nav[body.nav.length - 1] || "") && /place=ChIJfixturePlace0000001/.test(body.nav[body.nav.length - 1]), `Start a group vote opens the vote on the shared place (${body.nav[body.nav.length - 1]})`);
+        const shareCard = btn(body, "Just share it");
+        shareCard.fire("click");
+        ok(plain === 0 && shareCard.attrs["data-slot"] === "front", "a tucked card comes to the front on a tap and does nothing else");
+        shareCard.fire("click");
+        ok(plain === 1, "the front card then does its job");
+        const body2 = mount();
+        askShareIntent({ name: "Ulele", city: "Tampa", id: "ChIJfixturePlace0000001", kind: "dinner", onPlain() { plain++; }, onInvite() { return true; } });
+        btn(body2, "Start a group vote").fire("click");
+        ok(/^\/group-plans\/new\?/.test(body2.nav[body2.nav.length - 1] || "") && /place=ChIJfixturePlace0000001/.test(body2.nav[body2.nav.length - 1]), `Start a group vote opens the vote on the shared place (${body2.nav[body2.nav.length - 1]})`);
       } else {
-        btn(body, "Just share it").fire("click");
+        tap(body, "Just share it");
         ok(plain === 1, "the plain share runs from the classic menu");
       }
     } finally {
@@ -1089,7 +1105,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
       onPlain() { handed = "plain"; },
       onInvite(u, t, m) { handed = { u, t, m }; return false; }, // a copy, not a sheet
     });
-    btn(body, "asking someone out").fire("click");
+    tap(body, "asking someone out");
     const input = body.walk((x) => x.tag === "input");
     ok(!!input, "the who-are-you-asking step never rendered its field");
     input.value = "Cindy";
@@ -1133,7 +1149,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
       name: "Ulele", city: "Tampa", id: "x1", kind: "dinner",
       onPlain() {}, onInvite() { return true; }, // the native sheet is up
     });
-    btn(body, "asking someone out").fire("click");
+    tap(body, "asking someone out");
     body.walk((x) => x.tag === "input").value = "Cindy";
     btn(body, "Send the invite").fire("click");
     ok(!document.getElementById(SHEET_ID),
@@ -1148,7 +1164,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     let handed = null;
     askShareIntent({ name: "Ulele", city: "Tampa", id: "x1", kind: "dinner",
       onPlain() {}, onInvite(u, t, m) { handed = { u, m }; return false; } });
-    btn(body, "asking someone out").fire("click");
+    tap(body, "asking someone out");
     btn(body, "Skip").fire("click");
     ok(handed && /\/ask\?d=/.test(handed.u), "skipping the name abandoned the share instead of sending a mystery invite");
     ok(!!document.getElementById("wf-share-out-chooser"), "an unnamed invite must still open visible text choices");
@@ -1162,7 +1178,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     const body = mount();
     askShareIntent({ name: "Ulele", city: "Tampa", id: "x1", kind: "dinner",
       onPlain() {}, onInvite() { /* forgets to return */ } });
-    btn(body, "asking someone out").fire("click");
+    tap(body, "asking someone out");
     btn(body, "Skip").fire("click");
     ok(!!document.getElementById("wf-share-out-chooser"),
        "a caller that returns nothing must still leave visible text-first choices");
@@ -1175,7 +1191,7 @@ ok(noScale(50) >= SCALE.noMin && SCALE.noMin > 0.4,
     let plain = 0;
     askShareIntent({ name: "", city: "", id: "", kind: "",
       onPlain() { plain++; }, onInvite() { return false; } });
-    btn(body, "asking someone out").fire("click");
+    tap(body, "asking someone out");
     btn(body, "Skip").fire("click");
     ok(plain === 1, "an invite that cannot be encoded swallowed the share instead of falling back to it");
     ok(body.nav.length === 0, "a text was composed for an invite that does not exist");

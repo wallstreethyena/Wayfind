@@ -46,7 +46,17 @@ for (const slug of Object.keys(LANDING_CITIES)) ok(COVERED_CITIES[slug] === LAND
 // Held because their real feed was (near) empty — see the table's header
 // comment. Re-adding one must come with a fresh feed measurement. Key West
 // was promoted 2026-11-18 on a fresh measurement (71 distinct, 13 breakfast).
-for (const slug of ["port-st-lucie", "vero-beach", "stuart", "sebring"]) ok(!COVERED_CITIES[slug], `${slug} stays held until its feed fills (measured thin 2026-11-18)`);
+for (const slug of ["port-st-lucie", "vero-beach", "stuart", "sebring"]) {
+  ok(!!MARKET_CITIES[slug], `${slug} is a covered market (owner 2026-12-09, after the 2026-11-20 rating fetch; production rails measured full that day)`);
+  ok(knownCityGeocode(MARKET_CITIES[slug].name)?.lat === MARKET_CITIES[slug].lat, `the Location box resolves ${MARKET_CITIES[slug].name} locally, no provider call`);
+}
+{
+  const { parsePlannerCity } = await import("../lib/plannerParse.js");
+  for (const [text, name] of [["a day in Port St. Lucie", "Port St. Lucie"], ["weekend in PSL", "Port St. Lucie"], ["date night in Vero Beach", "Vero Beach"], ["brunch in Stuart, FL", "Stuart"], ["things to do in Sebring", "Sebring"]]) {
+    const hit = parsePlannerCity(text);
+    ok(hit && ((hit.city && hit.city.name === name) || MARKET_CITIES[hit.slug]?.name === name), `planner reads "${text}" as ${name} (got ${JSON.stringify(hit && (hit.slug || hit.city && hit.city.name))})`);
+  }
+}
 ok(!!MARKET_CITIES.gainesville, "gainesville is a covered market (160 rated places within 17 mi, measured 2026-11-28 after the held-town rating fetch)");
 {
   const { parsePlannerCity } = await import("../lib/plannerParse.js");

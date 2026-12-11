@@ -33,7 +33,7 @@ import { fetchCuratedEvents, fetchCuratedEventBySlug, fetchEndedEventBySlug, fet
 import EndedEvent, { endedEventDescription, endedStatusWord } from "./EndedEvent.js";
 import { christmasTopicForEvent, christmasTopicPath, christmasRegionPageFor } from "../../../lib/christmasTopicPages.js";
 import { christmasRegionFor } from "../../../lib/christmasBrowse.js";
-import { NYE_HUB_PATH, isNyeCuratedRow, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
+import { NYE_HUB_PATH, isNyeCuratedRow, nyeNextLinkFor, nyeRegionLinkFor } from "../../../lib/newYearsEve.js";
 import { nyePageModel } from "../../../lib/newYearsEveData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
@@ -42,7 +42,7 @@ import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, fitSnippet } from "../../../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventDocumentTitle, eventIsFree, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../../../lib/eventSeoTitle.js";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
@@ -156,9 +156,9 @@ export async function generateMetadata({ params }) {
   const datedFacts = `${eventOneDaySentence(e) || `${e.event_name} runs ${runsLabel(eventDatesLabel(e, dateRangeLabel(e)))} in ${e.city}.`}${eventIsFree(e) ? " Free entry." : ""}`;
   // A watchlist twin (2026 not confirmed) never "runs" on any date.
   const desc = article?.description || (e.christmas_watchlist
-    ? `${e.event_name} in ${e.city}: ${e.when_label}. ${e.card_hook || ""} Wayfind checks the official page and updates this listing.`
+    ? `${e.event_name} in ${e.city}: ${e.when_label}. ${asSentence(e.card_hook)} Wayfind checks the official page and updates this listing.`
     : usesVerifiedEventFactsOnly(e) ? datedFacts
-      : `${datedFacts} ${asSentence(e.card_hook || aiWhyGo)} Wayfind's verdict, timing, parking and what to pair it with.`).trim();
+      : eventSeoDescription(e, { datedFacts, hook: e.card_hook || aiWhyGo })).trim();
   // THE SHARE CARD (v9, owner 2026-09-23: "everything on wayfind that is
   // sharable looks premium"). An event that has owned, consent-cleared
   // photography (lib/eventPhotos.js) now previews through the HERO ROUTE
@@ -387,6 +387,15 @@ export default async function CuratedEventPage({ params }) {
   let nyeRegionLink = null;
   if (isNyeCuratedRow(e)) {
     try { nyeRegionLink = nyeRegionLinkFor(e, await nyePageModel()); } catch { nyeRegionLink = null; }
+  }
+  // Every other event page in a region with its own NYE page points to it
+  // through Dec 31 (SEO engine 2026-12-10, lib/newYearsEve.nyeNextLinkFor):
+  // December's Christmas pages carry the free search visits, the NYE region
+  // pages are the next plan in the same area. A failed read drops the link.
+  let nyeNextLink = null;
+  const nyeToday = String(siteTodayStr() || "");
+  if (!nyeRegionLink && nyeToday.slice(5, 7) === "12") {
+    try { nyeNextLink = nyeNextLinkFor(e, await nyePageModel(), nyeToday); } catch { nyeNextLink = null; }
   }
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
@@ -882,6 +891,12 @@ export default async function CuratedEventPage({ params }) {
           <a style={S.link} href={nyeRegionLink.href}>{nyeRegionLink.label} &rsaquo;</a>
           {" · "}
           <a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve across Florida &rsaquo;</a>
+        </p>
+      ) : null}
+
+      {nyeNextLink ? (
+        <p style={S.p} data-wf-nye-next={nyeNextLink.id}>
+          <a style={S.link} href={nyeNextLink.href}>{nyeNextLink.label} &rsaquo;</a>
         </p>
       ) : null}
 

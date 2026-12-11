@@ -32,6 +32,9 @@ import GuideDayAction from "../../components/GuideDayAction";
 import { guideDayAction, guideEventOfferEnded, scopedGuideBodyCta, visibleQuickChoices } from "../../../lib/guideActionPlan.js";
 import { noSaleEvents, unavailableDestination } from "../../../lib/ticketAvailability.js";
 import GuideStays from "../../components/GuideStays";
+import GuideMentionText from "../../components/GuideMentionText";
+import { GUIDE_PLACE_MENTIONS } from "../../../lib/guidePlaceMentions.js";
+import { tripCrossLinksFor } from "../../../lib/tripCrossLinks.js";
 import { GuideFacts, GuideReadingNav, guidePickImage, guidePickFigureImage, GUIDE_EDITORIAL_CSS } from "./GuideEditorial";
 import { GuidePickWhere, guidePickWhere } from "./GuidePickWhere";
 // Verified, credited pick photos (data/guide-pick-photos/<slug>.json via
@@ -545,6 +548,13 @@ export default async function GuidePage({ params }) {
   // 200-status "not found" body — otherwise Google indexes infinite junk URLs.
   if (!g) notFound();
   if (g.fieldArticle) return <FieldGuideArticle slug={params.slug} guide={g} />;
+  // Verified venue mentions (lib/guidePlaceMentions.js): the first mention of each
+  // venue in guide prose links to its place card. ONE `used` set per render, shared
+  // by every prose string below, so a venue links once per page.
+  const mentions = GUIDE_PLACE_MENTIONS[params.slug] || [];
+  const mentionUsed = new Set();
+  const mentioned = (text) => <GuideMentionText text={text} mentions={mentions} used={mentionUsed} />;
+  const tripLinks = tripCrossLinksFor("/guides/" + params.slug);
   const visitPlan = guideVisitPlan(params.slug);
   // Picks with no registered photo stay in the record and off the page
   // (owner, 2026-11-23). They must not render "Photo unavailable".
@@ -1012,7 +1022,6 @@ export default async function GuidePage({ params }) {
           .wf-guide-card-slot{margin-left:-46px!important}
         }
         ${GUIDE_STANDARD_CSS}
-        ${WF_PLACE_CARD_CSS}
         ${GUIDE_EDITORIAL_CSS}
       `)} />
       {faqLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} /> : null}
@@ -1063,9 +1072,12 @@ export default async function GuidePage({ params }) {
             </p>
           ) : null}
           {visitPlan ? (
-            <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{visitPlan.intro}</p>
+            <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={visitPlan.intro} mentions={mentions} used={mentionUsed} /></p>
           ) : (
-            <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
+            // scripts/guide-seo-audit-lib.mjs pins the plain `<p className="wf-guide-intro" ...>{g.intro}</p>`, so a guide with no verified mentions keeps that exact element.
+            mentions.length
+              ? <p className="wf-guide-intro" style={S.p} data-editorial-summary=""><GuideMentionText text={g.intro} mentions={mentions} used={mentionUsed} /></p>
+              : <p className="wf-guide-intro" style={S.p} data-editorial-summary="">{g.intro}</p>
           )}
           <GuideVisitPlan plan={visitPlan} />
           {g.companionGuide ? (
@@ -1080,7 +1092,7 @@ export default async function GuidePage({ params }) {
           ) : null}
 
         </>}
-        where={<EventWhere {...standardWhere} />}
+        where={<><style dangerouslySetInnerHTML={styleHtml(`${WF_PLACE_CARD_CSS}`)} /><EventWhere {...standardWhere} skipPlaceCardCss /></>}
         afterWhere={<section data-editorial-nearby="" aria-label="Before and after">
           <h2>Before and after</h2>
           <p>{eventMap && eventMap.picks && eventMap.picks.length ? NEARBY_ON_MAP : NEARBY_EMPTY}</p>
@@ -1239,7 +1251,8 @@ export default async function GuidePage({ params }) {
               {pickImage ? (
                 <GuideFigure role="pick" image={pickImage} fallbackImage={fallbackPickImages[i]} className="wf-guide-pick-figure" />
               ) : null}
-              <p style={S.p}>{pick.blurb}</p>
+              {/* scripts/test-guide-editorial-photos.mjs pins the plain `<p style={S.p}>{pick.blurb}</p>` that follows the photo, so a guide with no verified mentions keeps that exact element. */}
+              {mentions.length ? <p style={S.p}>{mentioned(pick.blurb)}</p> : <p style={S.p}>{pick.blurb}</p>}
               {relatedGuide?.label && liveGuides[relatedGuide.slug] ? (
                 <p style={S.p}><a href={"/guides/" + encodeURIComponent(relatedGuide.slug)} style={S.footerLink}>{relatedGuide.label}</a></p>
               ) : null}
@@ -1258,7 +1271,7 @@ export default async function GuidePage({ params }) {
               })()}
               {pick.tip ? (
                 <p className="wf-guide-tip" style={S.tip}>
-                  Insider note — {pick.tip}
+                  Insider note — {mentioned(pick.tip)}
                   {pick.tipLink ? <>{" "}<a href={pick.tipLink.href} style={S.footerLink}>{pick.tipLink.label}</a></> : null}
                 </p>
               ) : null}
@@ -1326,7 +1339,7 @@ export default async function GuidePage({ params }) {
           {g.faq.map((f) => (
             <div key={f.q}>
               <p style={S.faqQ}>{f.q}</p>
-              <p style={S.faqA}>{f.a}</p>
+              <p style={S.faqA}>{mentioned(f.a)}</p>
               {f.link ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
             </div>
           ))}
@@ -1340,6 +1353,19 @@ export default async function GuidePage({ params }) {
           {eventLinks.length ? <div>{eventLinks.map((ev) => <a key={ev.slug} href={ev.href}><span>{[ev.when, ev.city].filter(Boolean).join(" · ")}{ev.soldOut ? " · Sold out" : ""}</span><strong>{ev.name}</strong></a>)}</div> : null}
           {eventLinkCfg.seeAll ? <p className="wf-guide-events-all"><a href={eventLinkCfg.seeAll.href} data-wf-guide-topic-link>{eventLinkCfg.seeAll.label}</a></p> : null}
         </section>
+      ) : null}
+      {tripLinks.length ? (
+        <aside className="wf-guide-related wf-guide-trip" aria-labelledby="guide-trip-title">
+          <h2 id="guide-trip-title">Plan the rest of the trip</h2>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
+            {tripLinks.map((l) => (
+              <li key={l.to} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <a href={l.to} style={{ display: "flex", alignItems: "center", minHeight: 44, padding: 0, border: 0, background: "none", color: "#fbbf24", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>{l.anchor}</a>
+                <span style={{ fontSize: 13, lineHeight: 1.4, color: "#94a3b8" }}>{l.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       ) : null}
       {contextLinks.length ? (
         <aside className="wf-guide-related" aria-labelledby="guide-related-title">
