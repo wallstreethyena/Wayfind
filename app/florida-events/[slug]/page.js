@@ -294,7 +294,11 @@ async function endedEventPage(slug) {
     upcoming = city ? (await fetchCuratedEvents()).filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
   } catch { upcoming = []; }
-  return <EndedEvent e={ended} upcoming={upcoming} />;
+  // 2026-12-11 (owner, free traffic plan): a finished event's page keeps
+  // drawing searches for days after the night itself. Its reader missed it,
+  // so the page offers next weekend's picks, preset to the event's area.
+  const signup = <NewsletterSignup source="event_ended" region={regionForEvent(ended)} back={`/florida-events/${ended.slug}`} heading={endedStatusWord(ended) === "Ended" ? "Missed it? Get next weekend's picks" : "Get next weekend's picks instead"} style={{ padding: 0, margin: "0 0 26px", maxWidth: "none" }} />;
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
@@ -818,14 +822,24 @@ export default async function CuratedEventPage({ params }) {
         stay={soldOut ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
       />
       )}
-      afterWhere={pairingResult.unavailable || (!nearbyPicksTop && nearbyPicks.length) ? (<>
-        {pairingResult.unavailable ? (
-          <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
-            Nearby picks are temporarily unavailable.
-          </p>
-        ) : null}
-        {!nearbyPicksTop ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
-      </>) : null}
+      afterWhere={<>
+      {pairingResult.unavailable ? (
+        <p role="status" style={{ ...S.p, maxWidth: 820, margin: "12px auto 24px", color: "#aab4c2" }}>
+          Nearby picks are temporarily unavailable.
+        </p>
+      ) : null}
+      {!nearbyPicksTop && nearbyPicks.length ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
+      {/* Weekly email signup (owner 2026-11-27), preset to this event's area.
+          2026-12-11 (owner, free traffic plan): moved up from the foot of the
+          page, under the FAQ and share row, to right after the map, nearby
+          picks and hotel box. Every ticket and partner block stays above it;
+          the reader who came for the date meets the offer before they leave.
+          Source "event_mid" so sign-ups from this spot are counted apart from
+          the old "event" spot. */}
+      <div style={{ maxWidth: 820, margin: "30px auto 0" }} data-weekend-picks-slot="event">
+        <NewsletterSignup source="event_mid" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
+      </div>
+      </>}
       contentId="event-planning"
       contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
       >
@@ -920,8 +934,6 @@ export default async function CuratedEventPage({ params }) {
         />
       </section>
 
-      {/* Weekly email signup (owner 2026-11-27), preset to this event's area. */}
-      <NewsletterSignup source="event" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
 
       <aside
         aria-label="Event organizer updates"

@@ -276,7 +276,7 @@ ok(!/^\s*["']use client["']/m.test(form), "NewsletterSignup became a client comp
 ok(/<form[^>]*method="post"[^>]*action="\/api\/newsletter\/subscribe"/.test(form), "form no longer posts to the subscribe route");
 ok(/name="website"/.test(form) && /tabIndex=\{-1\}/.test(form), "honeypot missing");
 ok(/\{CONSENT_TEXT\}/.test(form), "consent words not shown next to the form");
-for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js", 1], ["app/florida-events/[slug]/page.js", 1], ["app/events/[city]/[slug]/page.js", 2], ["lib/landingPage.js", 1], ["app/florida/[town]/page.js", 1], ["app/guides/[slug]/page.js", 1], ["app/new-years-in-florida/page.js", 1]]) {
+for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js", 1], ["app/florida-events/[slug]/page.js", 2], ["app/events/[city]/[slug]/page.js", 2], ["lib/landingPage.js", 1], ["app/florida/[town]/page.js", 1], ["app/guides/[slug]/page.js", 1], ["app/new-years-in-florida/page.js", 1]]) {
   const count = (strip(read(file)).match(/<NewsletterSignup[\s/>]/g) || []).length;
   ok(count === n, `${file}: expected ${n} <NewsletterSignup>, found ${count}`);
 }
@@ -314,6 +314,25 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   const nb = strip(read("app/components/NewYearsHolidayBrowse.js"));
   ok(/const SIGNUP_AFTER = 4;/.test(nb) && /signup && index === Math\.min\(SIGNUP_AFTER, visible\.length\) - 1 \? <li className=\{styles\.signupSlot\}/.test(nb), "New Year's listings lost the signup slot after the 4th card");
   ok(/querySelectorAll\("\[data-nye-item\]"\)\[firstNewIndex\.current\]/.test(nb) && !/children\[firstNewIndex/.test(nb), "Show more focus counts the email card as a listing");
+  // Event pages (owner 2026-12-11, free traffic plan): the signup sits right
+  // after the map, nearby picks and hotel box (afterWhere), never at the foot
+  // under the FAQ, and never above the ticket or partner blocks. A finished
+  // event's page carries its own signup, above "On next in".
+  const ev = strip(read("app/florida-events/[slug]/page.js"));
+  const aw = ev.indexOf("afterWhere={<>");
+  const mid = ev.indexOf('<NewsletterSignup source="event_mid" region={regionForEvent(e)}');
+  const contentAt = ev.indexOf('contentId="event-planning"');
+  ok(aw > 0 && mid > aw && contentAt > mid, "event page signup must sit inside afterWhere, before the planning content");
+  ok(ev.indexOf("<EventFaq ") > mid && !/source="event"\s/.test(ev), "event page signup moved back under the FAQ or kept the old foot copy");
+  const where = ev.indexOf("<EventWhere");
+  ok(where > 0 && where < mid, "event page signup must come after the map, nearby picks and hotel box");
+  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\} \/>/.test(ev), "finished event pages lost their weekly picks signup");
+  const endedSrc = strip(read("app/florida-events/[slug]/EndedEvent.js"));
+  const sAt = endedSrc.indexOf("{signup}"), nextAt = endedSrc.indexOf("On next in");
+  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null \}\)/.test(endedSrc) && sAt > 0 && nextAt > sAt, "EndedEvent must render the signup above On next in");
+  // Positive control: the probe finds a known foot placement as wrong.
+  const footProbe = 'afterWhere={<>x</>} contentId="event-planning" <EventFaq /> <NewsletterSignup source="event_mid" region={regionForEvent(e)} />';
+  ok(!(footProbe.indexOf('<NewsletterSignup source="event_mid"') > footProbe.indexOf("afterWhere={<>") && footProbe.indexOf('contentId="event-planning"') > footProbe.indexOf('<NewsletterSignup source="event_mid"')), "control: a signup under the planning content does not pass the placement probe");
   // Guides join the same weekly list (the guide-only capture fed a table no
   // weekly email reads).
   const guide = strip(read("app/guides/[slug]/page.js"));
