@@ -16,7 +16,6 @@ import { CATEGORIES } from "../../../lib/google";
 import { useContentCardActions } from "../../../lib/contentCardActions";
 import { useEffect, useState } from "react";
 import { styleHtml } from "../../../lib/styleHtml.js";
-import { BookTableNavEntry } from "../BookTableEntry.js";
 
 function playLunchCoin() {
   // Synthesized in the click gesture: no plug-in, downloaded audio, or
@@ -80,7 +79,6 @@ export default function MenuSheet({ ctx }) {
           <div style={{ ...sheet, padding: "6px 16px 28px", overscrollBehaviorY: "contain", transition: SHEET_EASE }} onClick={(e) => e.stopPropagation()} onTouchStart={(e) => sheetDragStart(e, () => setMenuSheet(null))} onTouchMove={sheetDragMove} onTouchEnd={sheetDragEnd}>
             <Grabber />
             <div style={{ width: 36, height: 4, background: C.border, borderRadius: 2, margin: "0 auto 16px" }} />
-            <BookTableNavEntry surface="menu" />
             {menuSheet === "pick" && (
               <>
                 <style dangerouslySetInnerHTML={styleHtml(`

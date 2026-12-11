@@ -298,14 +298,20 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const wideFar = await findTables({ repository: fakeRepo({ inventory, partners, links }), env: PROD, request: cleanFindRequest({ cuisine: "cuban", lat: 28.54, lng: -81.38, wide: true }, "2026-11-11") });
   ok(wideFar.picks.length === 0, "the wider choice is 60 miles around the point, not statewide (Orlando to Tampa is ~78 mi)");
   const wideNear = await findTables({ repository: fakeRepo({ inventory, partners, links }), env: PROD, request: cleanFindRequest({ cuisine: "cuban", lat: 28.34, lng: -82.46, wide: true }, "2026-11-11") });
-  ok(wideNear.picks.length === 3, "the wider choice reaches 27 miles out: " + wideNear.picks.length);
+  ok(wideNear.picks.length === 2 && wideNear.picks.every((p) => p.path !== "none"), "the wider choice reaches 27 miles out (the two bookable places): " + wideNear.picks.length);
   const all = await run({ cuisine: "cuban" });
-  ok(all.ok && all.picks.length === 3, "at most 3 picks");
-  ok(JSON.stringify(all.picks.map((p) => [p.placeId, p.path])) === JSON.stringify([["ChIJopentablelink001", "opentable"], ["ChIJwayfindpartner01", "wayfind"], ["ChIJnolinkhighest001", "none"]].map(([i, p]) => [i, p])), "bookable paths first (by score), then the best unbookable: " + JSON.stringify(all.picks.map((p) => [p.placeId, p.path])));
+  ok(all.ok && all.picks.length >= 1 && all.picks.length <= 3, "at most 3 picks");
+  // Owner 2026-12-10: a booking list never offers a place it can not book. The unbookable row is in the inventory
+  // (the recommendation fallback below still returns it), so its absence here is the filter, not missing data.
+  ok(JSON.stringify(all.picks.map((p) => [p.placeId, p.path])) === JSON.stringify([["ChIJopentablelink001", "opentable"], ["ChIJwayfindpartner01", "wayfind"]]), "only bookable paths, by score, and never the unbookable row: " + JSON.stringify(all.picks.map((p) => [p.placeId, p.path])));
+  const onlyUnbookable = await run({ cuisine: "cuban", metro: "tampa" }, { inventory: inventory.filter((row) => row.place_id === "ChIJnolinkhighest001"), partners: [], links: [] });
+  ok(onlyUnbookable.ok && onlyUnbookable.picks.length === 0, "nothing bookable nearby: no picks at all, never a list of places that can not be booked");
+  const similarToUnbookable = await findTables({ repository: fakeRepo({ inventory, partners: [], links: [] }), env: PROD, request: cleanFindRequest({ placeId: "ChIJnolinkhighest001" }, "2026-11-11") });
+  ok(similarToUnbookable.ok && similarToUnbookable.picks.length === 0, "similar places under a restaurant we can not book are never more places we can not book");
   ok(all.picks.every((p) => p.placeId !== X.place_id) && !all.picks.some((p) => p.placeId === "ChIJclosedplace00001"), "a restaurant that is not OPERATIONAL is never offered");
   const first = all.picks[0];
   ok(Object.keys(first).sort().join() === "cuisines,locality,name,path,placeId,score" && first.score === score(B) && first.locality === "Tampa" && first.cuisines[0] === "cuban", "pick shape and display score (/10) from the shared formula: " + Object.keys(first).join());
-  const unrated = await run({ cuisine: "cuban", metro: "tampa" }, { inventory: [D] });
+  const unrated = await run({ cuisine: "cuban", metro: "tampa" }, { inventory: [D], links: [...links, { place_id: D.place_id, platform: "opentable", external_id: "424242", active: true }] });
   ok(unrated.picks[0].score === null, "an unrated place has a null score, never 0");
   ok(all.picks.every((p) => p.path !== "opentable" || !("times" in p)) && all.picks.find((p) => p.path === "wayfind").times === undefined, "no day asked: no times are attached to any pick");
 
@@ -369,7 +375,7 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const repo = fakeRepo({ inventory, partners, links });
   const sim = await findTables({ repository: repo, env: PROD, request: cleanFindRequest({ placeId: SEED.place_id }, "2026-11-11") });
   const search = repo.calls.find((x) => x.n === "searchRestaurants").a;
-  ok(search.cuisine === "cuban" && search.metro === "tampa" && sim.picks.every((p) => p.placeId !== SEED.place_id) && sim.picks.length === 3, "placeId mode: same cuisine and metro as that place, and that place is excluded");
+  ok(search.cuisine === "cuban" && search.metro === "tampa" && sim.picks.every((p) => p.placeId !== SEED.place_id && p.path !== "none") && sim.picks.length === 2, "placeId mode: same cuisine and metro as that place, that place is excluded, and only bookable places are suggested");
   ok((await findTables({ repository: fakeRepo({ inventory }), env: PROD, request: cleanFindRequest({ placeId: "ChIJmissingplace0001" }, "2026-11-11") })).picks.length === 0, "similar picks for an unknown place: none");
   ok((await findTables({ repository: fakeRepo({ inventory: [row("ChIJnocuisine0000001", "No Cuisine", 4, 100, { cuisines: [] })] }), env: PROD, request: cleanFindRequest({ placeId: "ChIJnocuisine0000001" }, "2026-11-11") })).picks.length === 0, "similar picks for a place with no cuisine on file: none, not a guess");
   const q = fakeRepo({ inventory });
@@ -382,8 +388,14 @@ function harness({ env = PROD, ...repoOpts } = {}, extra = {}) {
   const rf = await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa" })));
   const rn = await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban" })));
   ok(rn.status === 200 && rn.body.needsArea === true && rn.body.picks.length === 0, "find route with no area: needsArea, no picks");
-  ok(rf.status === 200 && rf.body.ok && Array.isArray(rf.body.picks) && rf.body.picks.length === 3 && rf.headers.get("cache-control") === "no-store", "find route: {ok,picks}, uncached");
+  ok(rf.status === 200 && rf.body.ok && Array.isArray(rf.body.picks) && rf.body.picks.length === 2 && rf.body.picks.every((p) => p.path !== "none") && rf.headers.get("cache-control") === "no-store", "find route: {ok,picks}, uncached");
   ok((await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban" }, { origin: "https://evil.example" })))).status === 403, "find route needs the exact origin");
+  // lookup: only when the booking page finder and the live browser are both on does the list promise to check a pick.
+  { const hon = harness({ env: { ...PROD, BOOKING_PAGE_FINDER_ENABLED: "1", BROWSERBASE_API_KEY: "k", BROWSERBASE_PROJECT_ID: "p" }, inventory, partners, links });
+    const on = await json(await hon.handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    const off = await json(await hf.handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    const half = await json(await harness({ env: { ...PROD, BOOKING_PAGE_FINDER_ENABLED: "1" }, inventory, partners, links }).handlers.find(post("/api/reserve/find", { cuisine: "cuban", metro: "tampa", recommend: true })));
+    ok(on.body.lookup === true && off.body.lookup === false && half.body.lookup === false && !("lookup" in rf.body), "find route: lookup is true only with the finder AND the live browser on, and only in recommend mode"); }
 }
 
 // ---- 8. go route ---------------------------------------------------------------------------------------

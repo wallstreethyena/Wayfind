@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "crons": [
     {
+      "path": "/api/cron/editorial-index-recheck",
+      "schedule": "20 7 * * *"
+    },
+    {
       "path": "/api/cron",
       "schedule": "0 11 * * *"
     },

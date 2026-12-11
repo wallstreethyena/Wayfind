@@ -2793,6 +2793,8 @@ node scripts/test-refresh-dedup.mjs
 node scripts/test-game-plan.mjs
 # 2026-11-12: Christmas page weekend row: window math, top 3 per category, max 4, location rings.
 node scripts/test-christmas-weekend.mjs
+# 2026-12-10 audit: weekend tiles and plan thumbnails load card-sized photos, original as fallback
+node scripts/test-christmas-small-photos.mjs
 # 2026-11-12: Christmas map pins: never an approximate location; count equals verified listings.
 node scripts/test-christmas-map-pins.mjs
 # 2026-11-12: Christmas plan share links: id validation, vote storage fails closed, migration shape (never applied).
@@ -3059,6 +3061,9 @@ node scripts/test-press-footer-and-rel-hygiene.mjs
 node scripts/test-trust-authority.mjs
 # 2026-12-10 First-party visitor telemetry + taps_per_100_visitors + partner attribution/date-prefill fixes: /api/metrics/visit bot/private/firewall gates, Command Center overview/places taps_per_100_visitors, event hotel date prefill & surface sync, Viator search token attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster Referer page fallback.
 node scripts/test-revenue-visitor-telemetry.mjs
+# Florida Experiences Editorial Index (owner 2026-12-10): one record per venue,
+# publish gates, MICHELIN badge rule, held booking facts, polite re-check.
+node scripts/test-editorial-index.mjs
 # 2026-12-10: restaurant history and insider tips migration (supabase/migrations/20261210150000_restaurant_history_and_tips.sql): every number and name in the six rows is backed by a sourced fact (verifyAtlasEditorial), no dashes, banned words or prices, and the writes stay safe to re-run.
 node scripts/test-restaurant-editorial-dec10.mjs
 # Guide pages speed & CLS (2026-12-10): responsive /_next/image & Unsplash srcSet with raw onError fallback in GuidePhoto, EditorialHeroMedia preload + default dimensions, ChristmasTickets rank-1 LCP + ChristmasTicketCard lazy multi-slide mounting, deduplicated post-hero WF_PLACE_CARD_CSS, deferred below-fold CreatorAppleMap, and offscreen content-visibility containment.
