@@ -30,7 +30,7 @@ import { cachedCuratedEventList } from "../lib/curatedEventsCache";
 import { unstable_cache } from "next/cache";
 import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
-import { nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
+import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
 import { SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
 import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
@@ -156,12 +156,17 @@ export default async function sitemap() {
   const christmasDay = siteTodayStr();
   const christmasLive = christmasDay <= CHRISTMAS_SEASON_END;
   const christmasLastModified = christmasLive ? { lastModified: new Date(`${christmasDay}T12:00:00Z`) } : {};
-  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}`, ...(slug === "christmas-in-florida" ? christmasLastModified : {}) }));
+  const nyeLive = christmasDay <= NYE_ENDS_ON;
+  const nyeLastModified = nyeLive ? { lastModified: new Date(`${NYE_CONTENT_UPDATED}T12:00:00Z`) } : {};
+  const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({
+    url: `${SITE_URL}/${slug}`,
+    ...(slug === "christmas-in-florida" ? christmasLastModified : slug === "new-years-in-florida" ? nyeLastModified : {}),
+  }));
   // New Year's Eve area pages (lib/newYearsEve.js): only areas with enough real
   // listings for a page, the same rule the route applies. A failed events read
   // above leaves eventRows empty, which only drops the curated half.
   let nyeRegions = [];
-  try { nyeRegions = nyeRegionPageIds(nyeModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + nyeRegionPath(id) })); } catch { nyeRegions = []; }
+  try { nyeRegions = nyeRegionPageIds(nyeModel(eventRows, christmasDay)).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })); } catch { nyeRegions = []; }
   // Spring break 2027 (lib/springBreak.js): the hub, plus areas with enough listings.
   let springBreak = [];
   try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id) }))]; } catch { springBreak = []; }

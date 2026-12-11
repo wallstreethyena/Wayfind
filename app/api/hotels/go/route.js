@@ -34,6 +34,8 @@ export async function GET(req) {
     address: params.get("address"),
     lat: params.has("lat") ? params.get("lat") : null,
     lng: params.has("lng") ? params.get("lng") : null,
+    checkin: params.get("checkin"),
+    checkout: params.get("checkout"),
   });
 
   const base = {
@@ -108,10 +110,24 @@ export async function GET(req) {
   // refusal. See lib/hotelBookingVerification.js for what earns a pass.
   if (!isHotelBookingVerified({ id: contentId })) return fail("unverified-property");
 
-  const destination = stay22HotelRedirectUrl(hotel, clickId);
+  const destination = stay22HotelRedirectUrl(
+    {
+      name: hotel.name,
+      address: hotel.address,
+      lat: hotel.lat,
+      lng: hotel.lng,
+      checkin: hotel.dates?.checkin,
+      checkout: hotel.dates?.checkout,
+    },
+    clickId,
+    surface ? { surface } : undefined,
+  );
   if (!destination) return fail("tracking-url-failed");
 
-  emit("provider_redirect_started", { resolver_path: "stay22-allez-booking-search" });
+  emit("provider_redirect_started", {
+    resolver_path: "stay22-allez-booking-search",
+    stay_dates: hotel.dates ? "prefilled" : "none",
+  });
   return redirect(destination);
 }
 
