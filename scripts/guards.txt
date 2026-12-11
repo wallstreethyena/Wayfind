@@ -3017,6 +3017,7 @@ node scripts/test-seo-event-page-fixes.mjs
 node scripts/test-weekend-itineraries.mjs
 # Owner 2026-12-04: FAQ and Save to calendar on every event page (both templates locked).
 node scripts/test-event-page-standards.mjs
+node scripts/test-plan-with-friends.mjs
 # Owner 2026-12-05: no commission sentence on any place or event card (footer disclosure stays).
 node scripts/test-no-card-commission-line.mjs
 # SEO audit 2026-12-07: layout CSS/canonical hygiene, homepage/start SEO links & /start redirect, metadata length budgets, and /events/:city permanent edge redirect.

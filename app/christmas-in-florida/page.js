@@ -9,6 +9,7 @@ import ChristmasTickets from "../components/ChristmasTickets";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import FieldVitals from "../components/FieldVitals";
 import ShareButton from "../components/ShareButton";
+import PlanWithFriends from "../components/PlanWithFriends";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { christmasFeaturePickServable, christmasTicketsSchema, christmasTopPicks } from "../../lib/christmasTickets";
 import { christmasPageData } from "../../lib/christmasPageData";
@@ -181,6 +182,9 @@ export default async function Page() {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ticketsSchema).replace(/</g, "\\u003c") }} />
     <ChristmasTickets model={tickets} topPicks={topPicks} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
+      {/* Plan this with friends (owner 2026-12-11): opens Group Vote. It sits
+          above the listing cards and changes none of the standard pieces. */}
+      <PlanWithFriends surface="christmas_in_florida" title="Going with friends? Let the group pick." sub="Pick a few Christmas spots, send one link to your group text, and everyone votes on the place and the night. Friends vote without an account." style={{ margin: "0 0 22px" }} />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
       <HolidayPromoSlot surface="christmas-in-florida" today={today} />
       <ChristmasCreatorPosts posts={creatorPosts} covers={creatorCovers} />

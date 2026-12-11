@@ -41,6 +41,8 @@ import { readFloridaIntelligence } from "../lib/floridaIntelligenceServer";
 import { railMenuData } from "../lib/railsData";
 import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1 } from "../lib/homeSeo";
 import styles from "./homeHeading.module.css";
+import PlanWithFriends from "./components/PlanWithFriends";
+import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 
 // Homepage-only search title and description (lib/homeSeo.js). The share
 // cards (openGraph, twitter) and the default title for other routes stay on
@@ -206,6 +208,7 @@ export default async function Page() {
         heading={<h1 className={`wf-fullbleed ${styles.heading}`}>{HOME_H1}</h1>}
         cityLinks={<HomeCityLinks />}
         groupVoteEnabled={process.env.NEXT_PUBLIC_GROUP_PLANS_ENABLED === "1" && process.env.WF_GROUP_PLANS_ENABLED === "1"}
+        planFriendsSlot={<PlanWithFriends surface="home" title="Going out with friends? Let the group decide." style={{ margin: "4px 0 18px" }} alt={{ href: FLORIDA_WEEKEND_PATH, label: "See this weekend in Florida ›" }} />}
         newsletterSlot={<NewsletterSignup source="home" back="/" style={{ padding: 0, margin: "4px 0 16px" }} />} />
       {/* Keep the optional proof independent of shell rendering. HomeProof
           resolves its data before emitting ProofVeil and its children together,

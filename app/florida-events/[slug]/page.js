@@ -87,6 +87,7 @@ import SaveToCalendar from "../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../lib/eventFaq.js";
 import { readEventFaq } from "../../../lib/eventFaqRead.js";
 import EventAlertSignup from "../../components/EventAlertSignup.js";
+import PlanWithFriends from "../../components/PlanWithFriends.js";
 import { curatedSnapshot } from "../../../lib/eventAlerts.js";
 import { isTampaRnbTour, tampaRnbTicketNights, tampaRnbPageRow, TAMPA_RNB_TIMING } from "../../../lib/tampaRnbTourTickets.js";
 import { verifiedCheckDate } from "../../../lib/eventFreshness.js";
@@ -707,6 +708,10 @@ export default async function CuratedEventPage({ params }) {
           />
         </div>
       </div>
+
+      {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue
+          when Wayfind owns it, else the picker already searching the venue. */}
+      <PlanWithFriends surface="florida_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || "")) ? e.place_id : ""} name={e.venue || ""} searchName={e.venue || ""} />
 
       {/* Get alerts (owner 2026-12-04, the event page standard): an email only
           when tickets, dates or availability really change. */}
