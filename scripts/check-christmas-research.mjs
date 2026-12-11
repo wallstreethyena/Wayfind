@@ -239,7 +239,14 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     const r = researchPrice(p);
     ok(r.kind === "unannounced" && r.is_free === null && r.label === CHRISTMAS_PRICE_UNKNOWN_TEXT, `"${p}" is "Price not announced", never free`);
   }
-  ok(researchPrice("free").is_free === true && researchPrice("free to watch; VIP grandstand sold").label === "Free to watch" && researchPrice("$25 adults").kind === "paid", "positive controls: the organizer's free is free, a quoted price is paid");
+  const strollSlug = "dade-city-christmas-stroll-2026";
+  const stroll = christmasEventPageRow(null, strollSlug);
+  const strollInHub = mergeChristmasResearch([]).find((row) => row.event_id === strollSlug);
+  ok(researchPrice("free").is_free === true && researchPrice("free to watch; VIP grandstand sold").label === "Free to watch" && researchPrice("$25 adults").kind === "paid"
+    && stroll?.is_free === true && strollInHub?.is_free === true && stroll?.official_ticket_url == null
+    && stroll.official_event_url === "https://flsportscoast.com/event/dade-city-christmas-stroll/"
+    && /Meridian Street and 7th Street/.test(stroll.address),
+    "positive controls: the organizer's free is free, a quoted price is paid");
   for (const c of cards) {
     const chips = christmasHonestyChips(c, TODAY).map((x) => x.label);
     if (c.price_kind === "unannounced" || c.is_free !== true) ok(!chips.some((l) => /^free/i.test(l)) && c.is_free !== true && c.price_band !== "free", `${c.id}: not free unless the organizer said so`);
