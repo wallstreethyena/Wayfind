@@ -763,8 +763,9 @@ export default function DetailSheet({ ctx }) {
   const effectiveEditorialForTruth = effectiveEditorial
     ? (ownedTruthMeta ? { ...ownedTruthMeta, ...effectiveEditorial } : effectiveEditorial)
     : (ownedTruthMeta && (ownedTruthMeta.ownedHours || ownedTruthMeta.admissionTruth) ? ownedTruthMeta : null);
-  const websiteCandidate = safeUrl(
-    (detailExtra && (detailExtra.website || detailExtra.websiteUri))
+  const websiteCandidate = detailExtra ? safeUrl(detailExtra.website) : null;
+  const fallbackWebsiteCandidate = websiteCandidate || safeUrl(
+    (detailExtra && detailExtra.websiteUri)
     || (detail && (detail.website || detail.websiteUri))
   );
   const fpaSiteCandidate = firstPartyActions && firstPartyActions.officialWebsite ? safeUrl(firstPartyActions.officialWebsite.url) : null;
@@ -775,7 +776,7 @@ export default function DetailSheet({ ctx }) {
     || (firstPartyActions.menu_url && firstPartyActions.menu_url.url)
     || fpaSiteCandidate
   ) : null;
-  const verdictTargetUrl = websiteCandidate || fpaPrimaryCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null);
+  const verdictTargetUrl = fallbackWebsiteCandidate || fpaPrimaryCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null);
   const [websiteOk, setWebsiteOk] = useState(null); // null = pending / none
   useEffect(() => {
     setWebsiteOk(null);
@@ -794,7 +795,7 @@ export default function DetailSheet({ ctx }) {
   }, [verdictTargetUrl, detail && detail.id]);
   const websiteHref = websiteOk === true ? websiteCandidate : null;
   const verifiedOfficialUrl = websiteOk === true
-    ? (websiteCandidate || fpaSiteCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null))
+    ? (fallbackWebsiteCandidate || fpaSiteCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null))
     : (websiteOk !== false ? fpaSiteCandidate : null);
   const verifiedFirstPartyActions = websiteOk !== false ? firstPartyActions : null;
 

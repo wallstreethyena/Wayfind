@@ -57,7 +57,7 @@ function BrandMark({ mark }) {
   const src = mark.webp || mark.png;
   const displayW = 145;
   const displayH = mark.width > 0 ? Math.max(1, Math.round(displayW * mark.height / mark.width)) : (mark.height || 42);
-  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchPriority="low" />;
+  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchpriority="low" />;
 }
 
 function heroRecord(image) {

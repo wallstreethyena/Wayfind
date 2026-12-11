@@ -76,9 +76,9 @@ const ok = (cond, msg) => {
   ok(
     imgs[1].includes('loading="lazy"') &&
     imgs[1].includes('decoding="async"') &&
-    /fetchpriority="low"/i.test(imgs[1]) &&
+    !/fetchpriority=/i.test(imgs[1]) &&
     !/srcset=/i.test(imgs[1]),
-    "PlaceDetailPhotoHeader slide 1+ uses lazy/async/low and does not rewrite /api/photo/stored into /_next/image",
+    "PlaceDetailPhotoHeader slide 1+ uses lazy/async with no fetchpriority and does not rewrite /api/photo/stored into /_next/image",
   );
 
   // Single owned local photo branch
@@ -164,8 +164,8 @@ const ok = (cond, msg) => {
     "EventStays skips duplicate ~68KB WF_PLACE_CARD_CSS when hosted inside EventWhere");
 
   const edStdSrc = read("app/components/EditorialStandard.js");
-  ok(edStdSrc.includes("/brand/wayfind-official-white.svg") && edStdSrc.includes('fetchPriority="low"'),
-    "EditorialStandard uses lightweight SVG wordmark with fetchPriority=low");
+  ok(edStdSrc.includes("/brand/wayfind-official-white.svg") && /fetchpriority="low"/i.test(edStdSrc),
+    "EditorialStandard uses lightweight SVG wordmark with fetchpriority=low");
 
   const evRouteSrc = read("app/events/[city]/[slug]/page.js");
   ok(evRouteSrc.includes("/brand/wayfind-official-white.svg") && evRouteSrc.includes("optimizeLocalPhotoSrc") && evRouteSrc.includes("eagerMedia={idx === 0}"),

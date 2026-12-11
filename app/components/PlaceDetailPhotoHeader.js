@@ -199,7 +199,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
                   height={800}
                   loading={i === 0 ? "eager" : "lazy"}
                   decoding={i === 0 ? "sync" : "async"}
-                  fetchPriority={i === 0 ? "high" : "low"}
+                  fetchPriority={i === 0 ? "high" : undefined}
                   onError={(event) => { recoverHeroRawSrc(event, photo.src); }}
                   style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }}
                 />
