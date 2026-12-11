@@ -10,7 +10,7 @@ export const revalidate = 86400;
 
 const HERO = COMPARE_PAGES[0].sides[0].photo;
 const TITLE = "Florida Showdowns: Parks, Beaches & Events";
-const DESCRIPTION = "Honest side by side comparisons of Florida's theme parks, beaches and holiday events, with tickets for both sides.";
+const DESCRIPTION = "Honest side by side comparisons of Florida's biggest theme parks, Gulf beaches and Christmas events: who should pick which, plus park tickets.";
 
 export const metadata = {
   title: TITLE + " | Wayfind",

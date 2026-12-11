@@ -26,6 +26,7 @@ import {
   REPORTS_PATH,
   buildCitationSnippets,
   buildOrganizerMailto,
+  buildTransparencyBadges,
   pressFactSheet,
   pressPageSchema,
 } from "../../lib/pressResource";
@@ -85,6 +86,7 @@ export default async function Page() {
   const lightsModel = lightsRes?.ok ? lightsRes.model : null;
 
   const facts = pressFactSheet(holidayModel, lightsModel, { today });
+  const transparencyBadges = buildTransparencyBadges({ surface: "press", asOf: facts.asOf });
   const freeIndex = freeThingsIndexModel();
   const freeCite = freeThingsCitationCard(freeIndex, { siteUrl: SITE_URL });
   const snippets = [freeCite, ...buildCitationSnippets({ siteUrl: SITE_URL, today, holidayModel, lightsModel })];
@@ -152,6 +154,39 @@ export default async function Page() {
           meta={{ surface: "press_resource" }}
         />
       </div>
+
+      <ul className={styles.trustStrip} aria-label="Editorial methodology and update transparency" data-methodology-transparency="">
+        {transparencyBadges.map((badge) => (
+          <li key={badge.id} className={styles.trustPill}>
+            <span className={styles.trustLabel}>{badge.label}</span>
+            <span className={styles.trustValue}>{badge.value}</span>
+          </li>
+        ))}
+      </ul>
+
+      <section className={styles.mediaCard} id="media-desk" aria-labelledby="media-desk-h" data-media-contact-card="">
+        <p className={styles.cardKicker}>Verified Journalist &amp; Media Desk</p>
+        <h2 id="media-desk-h" className={styles.cardTitle}>Direct contact for Florida reporters, editors, and producers</h2>
+        <p className={styles.cardBody}>
+          Every dataset below is computed daily from Wayfind&rsquo;s verified Florida organizer listings and reviewed by the Wayfind team under founder <strong>Gabriel Pereira</strong>. Email{" "}
+          <a className={styles.link} href={`mailto:${PRESS_EMAIL}`}>{PRESS_EMAIL}</a>{" "}
+          for city level cuts, organizer confirmation notes, or on the record background.
+        </p>
+        <div className={styles.cardActions}>
+          <a className={styles.tapLink} href={pressHref}>
+            Email press desk ({PRESS_EMAIL})
+          </a>
+          <a className={styles.tapLink} href={HOLIDAY_REPORT_JSON_PATH} target="_blank" rel="noopener">
+            Holiday events JSON
+          </a>
+          <a className={styles.tapLink} href={LIGHTS_INDEX_JSON_PATH} target="_blank" rel="noopener">
+            Lights index JSON
+          </a>
+          <a className={styles.tapLink} href="/editorial-policy#corrections">
+            Corrections policy
+          </a>
+        </div>
+      </section>
 
       <section className={styles.section} id="fact-sheet" aria-labelledby="fact-sheet-h">
         <h2 id="fact-sheet-h">Florida Holiday Data Fact Sheet</h2>
@@ -276,7 +311,7 @@ export default async function Page() {
           Listing a Florida community event, holiday parade, boat parade, or seasonal festival on Wayfind is free. Rankings and calendar placement are never sold.
         </p>
         <div className={styles.grid2}>
-          <div className={styles.card}>
+          <div className={styles.card} id="submit-event">
             <p className={styles.cardKicker}>Free listing &amp; corrections</p>
             <h3 className={styles.cardTitle}>Verify dates, times, routes, and parking</h3>
             <p className={styles.cardBody}>

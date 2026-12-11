@@ -30,13 +30,18 @@ import {
 } from "../../lib/freeThingsIndex2027";
 import {
   PRESS_EMAIL,
+  PRESS_MEDIA_DESK_PATH,
   PRESS_PATH,
+  PRESS_SUBMIT_PATH,
   REPORTS_DESCRIPTION,
   REPORTS_PATH,
   REPORTS_TITLE,
+  buildOrganizerMailto,
+  buildTransparencyBadges,
   pressFactSheet,
   reportsIndexSchema,
 } from "../../lib/pressResource";
+import { BADGE_HUB_PATH } from "../../lib/topRatedBadge";
 import styles from "../press/press.module.css";
 
 // Live report summaries are computed from Wayfind's verified cached datasets.
@@ -91,6 +96,8 @@ export default async function Page() {
   const lightsModel = lightsRes?.ok ? lightsRes.model : null;
 
   const facts = pressFactSheet(holidayModel, lightsModel, { today });
+  const transparencyBadges = buildTransparencyBadges({ surface: "reports", asOf: facts.asOf });
+  const pressHref = buildOrganizerMailto("press");
   const freeIndex = freeThingsIndexModel();
   const baseSchema = reportsIndexSchema({ siteUrl: SITE_URL, today, description: REPORTS_DESCRIPTION });
   const schema = {
@@ -156,6 +163,15 @@ export default async function Page() {
         </a>
       </div>
 
+      <ul className={styles.trustStrip} aria-label="Editorial methodology and update transparency" data-methodology-transparency="">
+        {transparencyBadges.map((badge) => (
+          <li key={badge.id} className={styles.trustPill}>
+            <span className={styles.trustLabel}>{badge.label}</span>
+            <span className={styles.trustValue}>{badge.value}</span>
+          </li>
+        ))}
+      </ul>
+
       <section className={styles.section} aria-labelledby="published-2027-h">
         <h2 id="published-2027-h">Flagship 2027 Florida Research</h2>
         <p className={styles.sub}>
@@ -186,7 +202,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="published-h">
+      <section className={styles.section} id="published-reports" aria-labelledby="published-h">
         <h2 id="published-h">Published 2026 Florida Reports</h2>
         <p className={styles.sub}>
           Each report excludes third party tour resellers and counts only listings verified against official organizer sources.
@@ -254,7 +270,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className={`${styles.section} ${styles.prose}`} aria-labelledby="methodology-h">
+      <section className={`${styles.section} ${styles.prose}`} id="report-methodology" aria-labelledby="methodology-h">
         <h2 id="methodology-h">How to cite or request custom Florida counts</h2>
         <p>
           You are welcome to quote figures or embed tables from any report above with a link back to the report URL and the &ldquo;data as of&rdquo; date. Ready to copy citation snippets and official brand logos are available on our{" "}
@@ -278,6 +294,28 @@ export default async function Page() {
           </a>
           .
         </p>
+
+        <div className={styles.mediaCard} data-media-contact-card="">
+          <p className={styles.cardKicker}>Verified Media &amp; Organizer Desk</p>
+          <h3 className={styles.cardTitle}>Request a city breakdown or verify a Florida listing</h3>
+          <p className={styles.cardBody}>
+            Reporters can request custom city or weekend cuts directly from our editorial desk, and Florida event organizers or venue owners can submit updates or check Top Rated badge eligibility for free.
+          </p>
+          <div className={styles.cardActions}>
+            <a className={styles.tapLink} href={pressHref}>
+              Email media desk ({PRESS_EMAIL})
+            </a>
+            <a className={styles.tapLink} href={PRESS_MEDIA_DESK_PATH}>
+              Press &amp; media desk
+            </a>
+            <a className={styles.tapLink} href={PRESS_SUBMIT_PATH}>
+              Submit an event update
+            </a>
+            <a className={styles.tapLink} href={BADGE_HUB_PATH}>
+              Top Rated venue badge
+            </a>
+          </div>
+        </div>
       </section>
     </article>
   );

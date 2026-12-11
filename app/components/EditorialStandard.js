@@ -7,7 +7,7 @@
 // title, facts, story, media, and credit, and this frame builds the same shell.
 import GuidePhoto from "./GuidePhoto.js";
 import { guideHeroDisplaySrc } from "../../lib/guideHeroLcp.js";
-import { guidePhotoSrcSet } from "../../lib/guideImageUrl.js";
+import { GUIDE_HERO_SIZES, brandMarkSrcSet, guidePhotoSrcSet } from "../../lib/guideImageUrl.js";
 import { guideFigureMedia, googleCreditMissing, GuideFigureCredit } from "./GuideFigure.js";
 import EventDetailShell from "./EventDetailShell.js";
 import EventExperienceStyles from "./EventExperienceStyles.js";
@@ -57,7 +57,16 @@ function BrandMark({ mark }) {
   const src = mark.webp || mark.png;
   const displayW = 145;
   const displayH = mark.width > 0 ? Math.max(1, Math.round(displayW * mark.height / mark.width)) : (mark.height || 42);
-  return <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchpriority="low" />;
+  const srcSet = brandMarkSrcSet(src);
+  // <picture> keeps the logo out of React 19's automatic <head> image preload
+  // queue (so it never competes ahead of the hero LCP photo) while delivering
+  // 256w (~5KB) on mobile instead of the 400w (10.5KB) file for a 145px slot.
+  return (
+    <picture>
+      {srcSet ? <source srcSet={srcSet} sizes="145px" /> : null}
+      <img src={src} alt="Wayfind" width={displayW} height={displayH} decoding="async" fetchpriority="low" />
+    </picture>
+  );
 }
 
 function heroRecord(image) {
@@ -69,7 +78,7 @@ export function EditorialHeroMedia({ image }) {
   const media = heroRecord(image);
   if (!media) return null;
   const displaySrc = guideHeroDisplaySrc(media.src);
-  const heroSizes = "(max-width: 800px) calc(100vw - 40px), 980px";
+  const heroSizes = GUIDE_HERO_SIZES;
   const heroSrcSet = guidePhotoSrcSet(displaySrc, { maxWidth: media.width || 1200 });
   const isUnsplash = /^https:\/\/images\.unsplash\.com\//i.test(displaySrc);
   // data-editorial-hero-src stays the reviewed original. The <img> names the

@@ -50,6 +50,7 @@ export default function BookItLink({ detail, city, logEvent, addReservation }) {
     surface: "detail_book_it",
     contentId: detailId,
     clickId: hydrated ? clickId.current : undefined,
+    page: detailId ? `place-${detailId}` : undefined,
   }) : null;
   const earning = baseHref && isEarningGoHref(baseHref) ? baseHref : null;
   const provider = offer ? offer.provider : null;

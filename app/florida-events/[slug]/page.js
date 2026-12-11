@@ -932,6 +932,25 @@ export default async function CuratedEventPage({ params }) {
       {/* Weekly email signup (owner 2026-11-27), preset to this event's area. */}
       <NewsletterSignup source="event" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
 
+      <aside
+        aria-label="Event organizer updates"
+        data-event-organizer-door=""
+        style={{ margin: "22px 0 0", padding: "14px 16px", borderRadius: 12, background: "#111821", border: "1px solid #21262D" }}
+      >
+        <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 750, color: "#F1F5F9" }}>
+          Organizing this event?
+        </p>
+        <p style={{ margin: "0 0 6px", fontSize: 13, color: "#94A3B8", lineHeight: 1.55 }}>
+          Listing and updating Florida community events on Wayfind is free. Send confirmed dates, times, routes, or ticket changes for verification.
+        </p>
+        <a
+          href="/press#submit-event"
+          style={{ ...S.link, display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 13.5 }}
+        >
+          Submit updates or request verification →
+        </a>
+      </aside>
+
       {(() => {
         const verifiedDay = verifiedCheckDate(e.last_verified_at, siteTodayStr());
         return (

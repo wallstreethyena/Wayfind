@@ -22,6 +22,7 @@ import { isEmbeddable } from "../../lib/videoEmbed";
 import { seasonalCreatorVideos } from "../../lib/creatorVideos";
 import { christmasBrowsePage, christmasBrowseFacets, christmasBrowsePills, parseChristmasBrowseQuery } from "../../lib/christmasBrowse";
 import { christmasTopicLinks, christmasRegionLinks } from "../../lib/christmasTopicPages.js";
+import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import styles from "../guides/guides.module.css";
 
 // Christmas v4 (lead packet, 2026-10-13): #1714's seasonal hub (metadata,
@@ -135,6 +136,9 @@ function ChristmasTopicNav({ today }) {
       {links.map((l) => <li key={l.href} style={{ flex: "0 0 auto" }}><a href={l.href} style={TOPIC_LINK}>{l.label}</a></li>)}
       {/* 2026-12-04 (owner): the Florida Holiday Lights Index, Wayfind's own citable light display data. */}
       <li style={{ flex: "0 0 auto" }}><a href="/reports/florida-holiday-lights-index-2026" data-lights-index-link="" style={TOPIC_LINK}>Lights Index 2026</a></li>
+      {nyeSeasonActive(today) ? (
+        <li style={{ flex: "0 0 auto" }}><a href={NYE_HUB_PATH} data-nye-hub-link="" style={TOPIC_LINK}>New Year&rsquo;s Eve 2026</a></li>
+      ) : null}
     </ul>
     {regions.length ? <>
       {/* Region pages (SEO audit 2026-12-04): the hub links every region page, each links back. */}

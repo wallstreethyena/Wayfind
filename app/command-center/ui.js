@@ -510,6 +510,8 @@ function OverviewSection({ auth, range }) {
   const compDeltas = (key) => fpComps.map((c) => ({ delta: deltaOf(fpK[key], dget(c, `kpis.${key}`)), label: COMP_SHORT[c.key] || c.label }));
   const phDeltas = (key) => phComps.map((c) => ({ delta: deltaOf(phC && phC[key], dget(c, `counts.${key}`)), label: COMP_SHORT[c.key] || c.label }));
   const tp = dget(d, "affiliate.travelpayouts", null);
+  const taps100 = dget(d, "taps_per_100_visitors", null);
+  const cq = dget(d, "affiliate.clickQuality.data", null);
   const err = dget(d, "errors.posthog24h", null);
   const sentry = dget(d, "errors.sentry", null);
   const errTotal = err && err.data ? (Number(err.data.exceptions) || 0) + (Number(err.data.app_errors) || 0) : null;
@@ -546,7 +548,15 @@ function OverviewSection({ auth, range }) {
         <StatTile label="Screen views" def={defs.screen_views} value={fmtNum(fpK.screen_views)} deltas={compDeltas("screen_views")} source={dget(d, "firstParty.source")} />
         <StatTile label="Signups" def={defs.signups} value={fmtNum(dget(d, "signups.current"))} deltas={signupComps}
           sub={`total ${fmtNum(dget(d, "signups.totals.data.total_users"))}`} source={dget(d, "signups.source")} />
-        <StatTile label="Partner clicks" def={defs.affiliate_clicks} value={fmtNum(fpK.out_clicks)} deltas={compDeltas("out_clicks")} source={dget(d, "firstParty.source")} />
+        <StatTile label="Partner clicks" def={defs.affiliate_clicks} value={fmtNum(fpK.out_clicks)}
+          sub={cq ? `${fmtNum(cq.counted)} counted · ${fmtNum(cq.filtered)} bots filtered` : undefined}
+          deltas={compDeltas("out_clicks")} source={dget(d, "firstParty.source")} />
+        <StatTile label="Taps / 100 visitors" def={defs.taps_per_100_visitors}
+          value={taps100 && taps100.value != null ? String(taps100.value) : "not yet"}
+          sub={taps100 && taps100.value != null
+            ? `${fmtNum(taps100.numerator)} counted ÷ ${fmtNum(taps100.denominator)} ${taps100.denominator_source === "posthog" ? "visitors (PostHog)" : "devices (first-party)"}`
+            : (taps100 && taps100.note) || "waiting for visitor counts"}
+          source={taps100 && taps100.source} />
         <StatTile label="Confirmed revenue" def={defs.revenue} goodWhenUp
           value={tp && tp.data ? fmtUsd(tp.data.revenue_paid_usd) : "–"}
           sub={tp && tp.data ? `${fmtNum(tp.data.confirmed_bookings)} bookings · ${fmtUsd(tp.data.revenue_pending_usd)} pending` : "not connected"}
@@ -840,6 +850,8 @@ function PlacesSection({ auth, range }) {
   const top = dget(d, "top", {}) || {};
   const tp = dget(d, "affiliate.travelpayouts", null);
   const conv = dget(d, "conversion.data", {}) || {};
+  const taps100 = dget(d, "taps_per_100_visitors", null);
+  const cq = dget(d, "affiliate.clickQuality.data", null);
   const list = (block, color, fmt = fmtNum) => (
     <Frame title={block.title} def={block.def} source={dget(top, `${block.key}.source`)}
       columns={["Place", "Events", "Devices"]}
@@ -886,6 +898,17 @@ function PlacesSection({ auth, range }) {
         <StatTile label="Engaged devices" value={fmtNum(conv.engaged_devices)} def="Devices with a meaningful action (save/like/share/directions/comment/partner click)." />
         <StatTile label="Open → engage" value={conv.view_to_engage != null ? fmtPct(conv.view_to_engage, 1) : "–"} def="Engaged devices ÷ place opens. Denominators shown on the tiles to the left." />
         <StatTile label="Partner clicks" value={fmtNum(conv.out_clicks)} def="All outbound partner clicks in window." />
+        <StatTile label="Real partner taps" value={cq ? fmtNum(cq.counted) : "–"}
+          sub={cq ? `${fmtNum(cq.filtered)} bots/noise filtered of ${fmtNum(cq.raw)} raw` : "audit unavailable"}
+          def="Server-witnessed human partner redirect taps after bot/burst filtering (wf_partner_clicks_audit)."
+          source={dget(d, "affiliate.clickQuality.source")} />
+        <StatTile label="Taps / 100 visitors"
+          value={taps100 && taps100.value != null ? String(taps100.value) : "not yet"}
+          sub={taps100 && taps100.value != null
+            ? `${fmtNum(taps100.numerator)} counted ÷ ${fmtNum(taps100.denominator)} ${taps100.denominator_source === "posthog" ? "visitors (PostHog)" : "devices (first-party)"}`
+            : (taps100 && taps100.note) || "waiting for visitor counts"}
+          def="Counted human partner taps per 100 unique visitors (PostHog visitors, or first-party active devices when PostHog is unavailable)."
+          source={taps100 && taps100.source} />
       </Grid>
     </Section>
   );

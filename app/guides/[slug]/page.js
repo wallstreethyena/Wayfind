@@ -419,10 +419,15 @@ import { unstable_cache } from "next/cache.js";
 const cachedGuideFigureImage = unstable_cache(
   async (place) => guidePlaceFigureImage(place, { findFreePhoto, findSamePlaceCachedPhoto }),
   ["guide-place-figure-image-v1"],
-  { revalidate: 900 },
+  { revalidate: 3600 },
 );
 import { guidePickFacts } from "../../../lib/guidePickFacts.js";
 import { withAttributableSpotPhotos } from "../../../lib/guideSpotPhotos.js";
+const cachedGuideMapSpotPhotos = unstable_cache(
+  async (spots) => withAttributableSpotPhotos(spots, { findFreePhoto }),
+  ["guide-map-spot-photos-v1"],
+  { revalidate: 3600 },
+);
 import GuideMapExplorer from "../../components/GuideMapExplorer";
 import { guidePickMayResolvePlaceCard, resolveGuidePickPlaceId } from "../../../lib/guidePlaceIdentity.js";
 // Separate interactive map discovery still uses the shared place-card CSS.
@@ -460,7 +465,7 @@ import { guideEditorialFacts, guideEditorialWhere, NEARBY_EMPTY, NEARBY_ON_MAP }
 // 15 minutes. Long enough that the weather fetch is nearly free, short enough
 // that "97° right now" is never a lie. A guide whose live block is stale is
 // worse than one with no live block.
-export const revalidate = 900;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   // Dedicated guide folders own their URL; prerendering them here would
@@ -764,7 +769,7 @@ export default async function GuidePage({ params }) {
   // Map-explorer cards cannot show Google's required photo credit, so each
   // spot gets its licensed photo (with its credit) or none (2026-09-30).
   const mapExplorerSpots = g.mapExplorer && Array.isArray(g.mapExplorer.spots) && g.mapExplorer.spots.length >= 3
-    ? await withAttributableSpotPhotos(g.mapExplorer.spots, { findFreePhoto })
+    ? await cachedGuideMapSpotPhotos(g.mapExplorer.spots)
     : null;
   // The named business's own verified deal (Clipp certificate or venue offer)
   // under the pick that names it — owner ask 2026-11-19. Keyed by the pick's
