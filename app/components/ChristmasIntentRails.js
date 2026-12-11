@@ -262,6 +262,7 @@ export function ChristmasTourRail({ tours, onTrack, order = 0 }) {
   const track = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
   const staged = useStagedMount(order);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
+  const shown = useStagedCards(cards.length, staged);
   if (!cards.length) return null;
   return <section aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
     <RailHeading title={CHRISTMAS_TOUR_RAIL_TITLE} description={CHRISTMAS_TOUR_RAIL_DECK}>
@@ -271,9 +272,9 @@ export function ChristmasTourRail({ tours, onTrack, order = 0 }) {
     {!staged ? <RailLoading label={`Loading ${CHRISTMAS_TOUR_RAIL_TITLE}`} /> : null}
     {!staged ? null : <>
     <div className="wf-rail wf-rail-exploding wf-christmas" data-rail={CHRISTMAS_TOUR_RAIL_ID} tabIndex={0} role="region" aria-label={CHRISTMAS_TOUR_RAIL_TITLE}>
-      {cards.map((card, index) => <TourRailCard key={card.id} card={card} index={index} track={track} />)}
+      {cards.slice(0, shown).map((card, index) => <TourRailCard key={card.id} card={card} index={index} track={track} />)}
     </div>
-    {cards.length > 1 ? <RailDots railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} /> : null}
+    {cards.length > 1 ? <RailDots railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} layoutKey={shown >= cards.length ? 1 : 0} /> : null}
     </>}
   </section>;
 }
