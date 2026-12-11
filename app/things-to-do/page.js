@@ -4,7 +4,7 @@ import { SITE_URL } from "../../lib/site";
 export const revalidate = 86400;
 
 const TITLE = "Things to Do in Florida by City";
-const DESC = "Pick a Florida city and see what is worth doing there, ranked on merit by the Wayfind Score. Rankings are never for sale.";
+const DESC = "Pick a Florida city like Sarasota, Tampa, Orlando or Miami to see what is worth doing, ranked on merit by the Wayfind Score. Rankings are never for sale.";
 const _og = SITE_URL + "/api/og?t=" + encodeURIComponent(TITLE);
 
 export const metadata = {

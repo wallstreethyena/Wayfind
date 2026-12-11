@@ -70,7 +70,7 @@ async function phWithComps(range, comps) {
 }
 
 async function overview(now, range, comps) {
-  const [liveFp, livePh, fpk, phk, signupsCur, signupsComps, totals, tpToday, s22Today, err24, sentry, syn] = await Promise.all([
+  const [liveFp, livePh, fpk, phk, signupsCur, signupsComps, totals, tpToday, s22Today, err24, sentry, syn, clickQuality] = await Promise.all([
     fp.liveNow(),
     ph.posthogConfigured() ? ph.liveNow() : Promise.resolve(ph.posthogMissing()),
     fpWithComps(range, comps),
@@ -83,11 +83,20 @@ async function overview(now, range, comps) {
     ph.posthogConfigured() ? ph.errorCount24h() : Promise.resolve(ph.posthogMissing()),
     sentryIssues(),
     selfCheck(),
+    fp.partnerClickQuality(range.from, range.to),
   ]);
 
   const sumSignups = (r) => (r && r.data ? r.data.reduce((a, x) => a + Number(x.signups || 0), 0) : null);
   const checks = syn.data && syn.data.checks ? syn.data.checks : [];
   const healthOk = checks.length ? checks.every((c) => c.ok) : null;
+  const phCounts = phk.cur.data && phk.cur.data[0];
+  const tapsPer100Visitors = fp.computeTapsPer100Visitors({
+    clickQuality,
+    posthogVisitors: phCounts ? phCounts.visitors : null,
+    firstPartyDevices: fpk.cur.data ? fpk.cur.data.active_devices : null,
+    posthogSource: phk.cur.source,
+    firstPartySource: fpk.cur.source,
+  });
 
   return {
     live: {
@@ -95,14 +104,15 @@ async function overview(now, range, comps) {
       posthog: { source: livePh.source, visitors: livePh.data && livePh.data[0] ? livePh.data[0].visitors : null },
     },
     firstParty: { source: fpk.cur.source, kpis: fpk.cur.data, comparisons: fpk.prev },
-    posthog: { source: phk.cur.source, counts: phk.cur.data && phk.cur.data[0], comparisons: phk.prev },
+    posthog: { source: phk.cur.source, counts: phCounts, comparisons: phk.prev },
     signups: {
       source: signupsCur.source,
       current: sumSignups(signupsCur),
       comparisons: comps.map((c, i) => ({ key: c.key, label: c.label, value: sumSignups(signupsComps[i]) })),
       totals: { source: totals.source, data: totals.data },
     },
-    affiliate: { travelpayouts: tpToday, stay22: s22Today },
+    affiliate: { travelpayouts: tpToday, stay22: s22Today, clickQuality },
+    taps_per_100_visitors: tapsPer100Visitors,
     errors: {
       posthog24h: { source: err24.source, data: err24.data && err24.data[0] },
       sentry: sentry,
@@ -186,7 +196,7 @@ async function journey(range) {
 }
 
 async function places(range) {
-  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp, s22, clickQuality] = await Promise.all([
+  const [views, saves, shares, likes, directions, outs, outProviders, outSrc, kpis, tp, s22, clickQuality, phCountsRes] = await Promise.all([
     fp.topPlaces(range.from, range.to, "view", 5),
     fp.topPlaces(range.from, range.to, "save", 5),
     fp.topPlaces(range.from, range.to, "share", 5),
@@ -199,8 +209,17 @@ async function places(range) {
     tpStats(range.from, range.to),
     stay22Stats(range.from, range.to),
     fp.partnerClickQuality(range.from, range.to),
+    ph.posthogConfigured() ? ph.overviewCounts(range.from, range.to) : Promise.resolve(ph.posthogMissing()),
   ]);
   const k = kpis.data || {};
+  const phRow = phCountsRes && phCountsRes.data && phCountsRes.data[0];
+  const tapsPer100Visitors = fp.computeTapsPer100Visitors({
+    clickQuality,
+    posthogVisitors: phRow ? phRow.visitors : null,
+    firstPartyDevices: kpis.data ? kpis.data.active_devices : null,
+    posthogSource: phCountsRes && phCountsRes.source,
+    firstPartySource: kpis.source,
+  });
   return {
     top: { views, saves, shares, likes, directions, outs },
     affiliate: {
@@ -211,6 +230,7 @@ async function places(range) {
       clickQuality,
       integrityNote: "Affiliate availability and payout NEVER feed Wayfind Scores or editorial ranking — reporting here is read-only and fully separate from lib/score.js / lib/ranking.js.",
     },
+    taps_per_100_visitors: tapsPer100Visitors,
     conversion: {
       source: kpis.source,
       data: {
@@ -218,7 +238,9 @@ async function places(range) {
         engaged_devices: k.engaged_devices || 0,
         out_clicks: k.out_clicks || 0,
         view_to_engage: k.detail_opens > 0 ? (k.engaged_devices || 0) / k.detail_opens : null,
+        taps_per_100_visitors: tapsPer100Visitors.value,
       },
+      taps_per_100_visitors: tapsPer100Visitors,
     },
   };
 }

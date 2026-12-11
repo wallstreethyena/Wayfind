@@ -1423,5 +1423,21 @@
    "detail": "Unfiltered single-offer bot hammers inflate partner tap counts, distort conversion baselines, and risk affiliate network click-fraud flags without producing sales."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-revenue-visitor-telemetry.mjs": {
+  "protects": "Site-wide first-party page_view telemetry (/api/metrics/visit + PostHogProvider deferred beacon) filters bots/synthetic/private routes and fails loudly when unconfigured; Command Center overview and places panels compute honest taps_per_100_visitors with PostHog/first-party fallback and null on zero visitors; verified hotel event stays prefill dates and surface tags; Viator search, CJ CityPASS/Vrbo, and Ticketmaster handoffs preserve durable attribution tokens and page context.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Dropping first-party visit telemetry leaves taps_per_100_visitors blank whenever PostHog is unavailable, and dropping partner click tokens, surfaces, or event check-in dates silently leaks affiliate attribution and hotel/ticket conversion."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-partner-conversion-wave2.mjs": {
+  "protects": "Destination Florida guides outside the 17 Manatee-Sarasota verified-hotel rail render honest Stay22 area boxes (GuideStays + StayNearbyBox) routed through /api/hotels/go without duplicating verified rails or claiming prefilled dates when undated; noreferrer partner links (PlacePageBookLink, TicketButton, BookItLink) stamp explicit page attribution; Command Center Overview/Places UI and Owner Briefing visibly expose taps_per_100_visitors (honest 'not yet' on 0 visitors) and bot-filtered partner taps.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Silently dropping destination guide Stay22 boxes removes hotel conversion surfaces across 67 Florida SEO guides, dropping explicit page params on noreferrer partner anchors breaks page-level attribution, and hiding taps_per_100_visitors in Command Center UI leaves the benchmark invisible to the owner."
+  },
+  "owner": "Revenue QA"
  }
 }

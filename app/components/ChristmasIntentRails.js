@@ -256,12 +256,13 @@ const TourRailCard = memo(function TourRailCard({ card, index, track }) {
     actionItem={{ id: card.id, type: "experience", title: card.title, image: card.image || null, url: card.href, provider: "viator" }} />;
 });
 
-export function ChristmasTourRail({ tours, onTrack, order = 0 }) {
+export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = false }) {
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
   const track = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
   const staged = useStagedMount(order);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
+  const shown = useStagedCards(cards.length, staged, { enabled: stagedCards });
   if (!cards.length) return null;
   return <section aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
     <RailHeading title={CHRISTMAS_TOUR_RAIL_TITLE} description={CHRISTMAS_TOUR_RAIL_DECK}>
@@ -271,9 +272,9 @@ export function ChristmasTourRail({ tours, onTrack, order = 0 }) {
     {!staged ? <RailLoading label={`Loading ${CHRISTMAS_TOUR_RAIL_TITLE}`} /> : null}
     {!staged ? null : <>
     <div className="wf-rail wf-rail-exploding wf-christmas" data-rail={CHRISTMAS_TOUR_RAIL_ID} tabIndex={0} role="region" aria-label={CHRISTMAS_TOUR_RAIL_TITLE}>
-      {cards.map((card, index) => <TourRailCard key={card.id} card={card} index={index} track={track} />)}
+      {cards.slice(0, shown).map((card, index) => <TourRailCard key={card.id} card={card} index={index} track={track} />)}
     </div>
-    {cards.length > 1 ? <RailDots railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} /> : null}
+    {cards.length > 1 ? <RailDots railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} layoutKey={shown >= cards.length ? 1 : 0} /> : null}
     </>}
   </section>;
 }
@@ -347,6 +348,6 @@ export default function ChristmasIntentRails({
   return <>{withChristmasTourRail(withMoviesRail(payload.rails.map((rail, order) => <ChristmasRailSection key={`${today}:${rail.id}`} rail={rail} order={order} lat={railLat} lng={railLng} onOpenPlace={onOpenPlace} onTrack={onTrack} city={city}
     isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
     onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />), <SeasonalMoviesRail key="seasonal-movies" collection="christmas" active={active} onTrack={onTrack} />),
-    payload.rails, Array.isArray(payload.tours) && payload.tours.length ? <ChristmasTourRail key="christmas-tours" tours={payload.tours} onTrack={onTrack} order={STAGE_FIRST} /> : null)}
+    payload.rails, Array.isArray(payload.tours) && payload.tours.length ? <ChristmasTourRail key="christmas-tours" tours={payload.tours} onTrack={onTrack} order={STAGE_FIRST} stagedCards /> : null)}
   </>;
 }

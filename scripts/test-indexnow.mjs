@@ -23,6 +23,13 @@ ok(p.key === INDEXNOW_KEY && p.host === INDEXNOW_HOST, "payload carries the key 
 const mw = readFileSync(new URL("../middleware.js", import.meta.url), "utf8");
 ok(!mw.includes(`${INDEXNOW_KEY}`) && !/matcher:[^\]]*"\/:path\*"/.test(mw), "middleware does not intercept the key file (static)");
 
+// OpenSEO's own IndexNow key (2026-12-10): OpenSEO submits with a second key, so
+// its file must stay at the site root too. IndexNow allows several key files per host.
+const OPENSEO_KEY = "99879de0c12b4d899254ec2483fe321d";
+const openSeoFile = new URL(`../public/${OPENSEO_KEY}.txt`, import.meta.url);
+ok(existsSync(openSeoFile) && readFileSync(openSeoFile, "utf8").trim() === OPENSEO_KEY, "OpenSEO key file exists and holds exactly its key");
+ok(!mw.includes(OPENSEO_KEY), "middleware does not intercept the OpenSEO key file");
+
 // DAILY PING (2026-12-04): only pages that really changed, plus the daily hubs.
 const NOW = new Date("2026-12-04T13:20:00Z");
 const h = (n) => new Date(NOW.getTime() - n * 3600 * 1000);

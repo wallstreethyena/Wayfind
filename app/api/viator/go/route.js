@@ -75,12 +75,12 @@ async function remember(ck, url) {
   try { await cset(SHARED_PREFIX + ck, { url: url || null }, ttl); } catch { /* best effort */ }
 }
 
-function searchFallback(q) {
+function searchFallback(q, opts = {}) {
   const u = new URL("https://www.viator.com/searchResults/all");
   u.searchParams.set("text", String(q || ""));
   // Shared builder, not a hand-built query string. pid, mcid, and medium
   // live in withViatorTracking (lib/affiliates.js / lib/viatorPid.js).
-  return withViatorTracking(u.toString());
+  return withViatorTracking(u.toString(), undefined, opts);
 }
 
 // Every viator.com Location this route returns — exact product, honest
@@ -409,16 +409,42 @@ export async function GET(req) {
     const term = q
       ? (city && !q.toLowerCase().includes(city.toLowerCase()) ? `${q} ${city}` : q)
       : (city ? "things to do in " + city : "");
+    const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
+    const searchOfferId = placeId || (q ? "q:" + q.toLowerCase().slice(0, 48) : (city ? "city:" + city.toLowerCase().slice(0, 48) : "search"));
+    const searchCampaign = viatorCampaign({
+      page: pageHintVal,
+      surface,
+      offerId: searchOfferId,
+    });
     const chosen = chooseViatorGoLocation({
       intent: "search",
-      searchUrl: () => (term ? searchFallback(term) : null),
+      searchUrl: () => (term ? searchFallback(term, { campaign: searchCampaign }) : null),
       siteFallback: FALLBACK,
     });
+    let finalSearchLocation = chosen.location;
+    if (chosen.ok && trafficClass === "human") {
+      try {
+        const attributed = await attributedViatorDestination({
+          offerId: searchOfferId,
+          destinationUrl: chosen.location,
+          pageHint: pageHintVal,
+          surface,
+          contentId: contentId || placeId || q || null,
+          clientClickId: clickId,
+          cookieHeader: req.headers.get("cookie") || "",
+          visitorCountry: countryFromHeaders(req.headers),
+          gpc: gpcFromHeaders(req.headers),
+          distinctId: cookieDistinctId || null,
+          trafficClass,
+        }, { headers: req.headers });
+        if (attributed && attributed.url) finalSearchLocation = attributed.url;
+      } catch {}
+    }
     emit(chosen.ok ? "provider_redirect_started" : "provider_redirect_failed", {
       failure_reason: chosen.ok ? undefined : chosen.reason,
       resolver_path: chosen.resolver_path,
     });
-    return noStoreRedirect(chosen.ok ? partnerLocation(chosen.location) : siteLocation(req, chosen.location), 302);
+    return noStoreRedirect(chosen.ok ? partnerLocation(finalSearchLocation) : siteLocation(req, chosen.location), 302, { "Referrer-Policy": "no-referrer" });
   }
 
   // BOOK. Missing query or a failed resolve used to 302 to searchResults /
@@ -467,13 +493,19 @@ export async function GET(req) {
     siteFallback: FALLBACK,
   });
 
-  let finalResolvedLocation = chosen.location;
+  const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
+  const resolvedOfferId = chosen.ok ? (viatorProductCode(chosen.location) || placeId || "resolved") : null;
+  let finalResolvedLocation = chosen.ok
+    ? (withViatorTracking(chosen.location, undefined, {
+        campaign: viatorCampaign({ page: pageHintVal, surface, offerId: resolvedOfferId }),
+      }) || chosen.location)
+    : chosen.location;
   if (chosen.ok && trafficClass === "human") {
     try {
       const attributed = await attributedViatorDestination({
-        offerId: viatorProductCode(chosen.location) || placeId || "resolved",
-        destinationUrl: chosen.location,
-        pageHint: viatorPageHint({ page: searchParams.get("page"), surface }),
+        offerId: resolvedOfferId,
+        destinationUrl: finalResolvedLocation,
+        pageHint: pageHintVal,
         surface,
         contentId: contentId || placeId,
         clientClickId: clickId,

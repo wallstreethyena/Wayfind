@@ -31,6 +31,7 @@ import {
   FLORIDA_WEEKEND_PATH, FLORIDA_WEEKEND_SURFACE, floridaWeekendDescription, floridaWeekendFaq,
   floridaWeekendJsonLd, floridaWeekendTitle, longDay, shortDay,
 } from "../../../lib/floridaWeekend.js";
+import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -211,6 +212,14 @@ export default async function FloridaThisWeekendPage() {
                 {c.eventsHref
                   ? <Link className="fw-link" href={c.eventsHref}>Every {c.name} event this weekend ›</Link>
                   : c.guide ? <Link className="fw-link" href={c.guide}>More things to do in {c.name} ›</Link> : null}
+                {(() => {
+                  const nyeLink = showNewYear ? nyeRegionCrossLinkFor(c.key, today) : null;
+                  return nyeLink ? (
+                    <div>
+                      <Link className="fw-link" href={nyeLink.href} data-fw-nye-region={nyeLink.id}>{nyeLink.label}: fireworks &amp; countdowns ›</Link>
+                    </div>
+                  ) : null;
+                })()}
                 {c.stays && c.stays.length ? (
                   <div className="fw-stays" data-fw-stays={c.key}>
                     <EventStayCards places={c.stays} surface={`${FLORIDA_WEEKEND_SURFACE}_stays`} title={`Stay nearby in ${c.name}`} description={`Top rated hotels near ${c.name} for the weekend.`} label={`Hotels in ${c.name}`} />
@@ -252,12 +261,17 @@ export default async function FloridaThisWeekendPage() {
           <NewsletterSignup source={FLORIDA_WEEKEND_SURFACE} back={FLORIDA_WEEKEND_PATH} heading="Get these picks every Thursday" style={{ padding: 0 }} />
         </section>
 
-        <nav className="fw-section fw-keep" aria-label="Keep planning">
+        <nav className="fw-section fw-keep" aria-label="Keep planning" data-fw-keep-links="">
           <h2 style={{ fontSize: 18 }}>Keep planning</h2>
           {showChristmas ? <Link className="fw-more" href="/christmas-in-florida">Christmas in Florida</Link> : null}
           {showNewYear ? <Link className="fw-more" href="/new-years-in-florida">New Year&rsquo;s Eve in Florida</Link> : null}
+          <Link className="fw-more" href="/florida/weekend">Florida weekend itineraries</Link>
+          <Link className="fw-more" href="/why-locals-go">Why locals go in Florida</Link>
+          <Link className="fw-more" href="/plan-my-day">Plan my day itinerary builder</Link>
+          <Link className="fw-more" href="/compare">Florida theme park &amp; beach showdowns</Link>
           <Link className="fw-more" href="/florida-events">Every upcoming Florida event</Link>
           <Link className="fw-more" href="/things-to-do">Things to do by city</Link>
+          <Link className="fw-more" href="/places">Florida places directory</Link>
         </nav>
       </div>
     </main>

@@ -50,13 +50,14 @@ import { readCrownCampaign } from "../../lib/crownCampaign.js";
 import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
 import { wfOptedOut } from "../../lib/deviceId.js";
-import { isNative } from "../../lib/native";
+import { isNative } from "../../lib/isNativeQuick";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/shareAttribution.js";
 
 export default function PostHogProvider({ children }) {
   const pathname = usePathname();
   const startAuth = useRef(null);
+  const fpVisit = useRef(null);
 
   useEffect(() => {
     if (!startAuth.current) return;
@@ -133,6 +134,7 @@ export default function PostHogProvider({ children }) {
     const suppress = (reason) => {
       window.__wfTakeChunkIncident?.();
       window.__WF_ANALYTICS_SUPPRESSED = reason;
+      fpVisit.current?.cancelFirstPartyVisit();
       try { if (window.posthog) window.posthog.opt_out_capturing(); } catch (e) {}
       phClient = null;
       pendingEvents.length = 0;
@@ -304,6 +306,7 @@ export default function PostHogProvider({ children }) {
       try { window.removeEventListener("pagehide", onEarlyLeave); } catch (e) {}
       if (idleHandle != null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleHandle);
       if (timerHandle != null) clearTimeout(timerHandle);
+      fpVisit.current?.cancelFirstPartyVisit();
       if (tracker) tracker.stop();
       try { if (authSubscription) authSubscription.unsubscribe(); } catch (e) {}
       try {
@@ -327,8 +330,13 @@ export default function PostHogProvider({ children }) {
     try { if (window.__WF_PAGE_TRACKER) window.__WF_PAGE_TRACKER.navigate(pathname); } catch (e) {}
     // The document that just loaded is the head beacon (or the one capture
     // in boot). Only a later pathname is another pageview.
-    if (!landingPageview.current) { landingPageview.current = true; return; }
+    const t = setTimeout(() => {
+      if (window.__WF_ANALYTICS_SUPPRESSED) return;
+      import("../../lib/firstPartyVisitClient.js").then((m) => { fpVisit.current = m; m.scheduleFirstPartyVisit(pathname); }).catch(() => {});
+    }, 2500);
+    if (!landingPageview.current) { landingPageview.current = true; return () => clearTimeout(t); }
     try { captureSpaPageview(window); } catch (e) {}
+    return () => clearTimeout(t);
   }, [pathname]);
 
   return children;

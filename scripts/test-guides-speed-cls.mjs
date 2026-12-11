@@ -33,6 +33,7 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   NEXT_IMAGE_ALLOWED_WIDTHS,
   DEFAULT_GUIDE_PHOTO_SIZES,
+  GUIDE_HERO_SIZES,
   DEFAULT_GUIDE_IMAGE_QUALITY,
   isOptimizableLocalRaster,
   snapAllowedWidth,
@@ -177,7 +178,7 @@ const ok = (cond, msg) => {
   const img = doc.querySelector("img");
   ok(!!link && link.getAttribute("imagesrcset") === guidePhotoSrcSet(displaySrc, { maxWidth: 1200 }),
     "EditorialHeroMedia emits <link rel=preload as=image> with exact hero imageSrcSet");
-  ok(!!link && link.getAttribute("imagesizes") === "(max-width: 800px) calc(100vw - 40px), 980px" && (link.getAttribute("fetchpriority") || "").toLowerCase() === "high",
+  ok(!!link && link.getAttribute("imagesizes") === GUIDE_HERO_SIZES && (link.getAttribute("fetchpriority") || "").toLowerCase() === "high",
     "EditorialHeroMedia preload link carries matching imageSizes and fetchPriority=high");
   ok(!!img && img.getAttribute("src") === displaySrc && img.getAttribute("srcset") === link.getAttribute("imagesrcset"),
     "EditorialHeroMedia <img> uses guideHeroDisplaySrc and identical responsive srcSet");

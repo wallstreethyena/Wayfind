@@ -20,7 +20,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { isNative } from "../../lib/native";
+import { isNative } from "../../lib/isNativeQuick";
 
 const OfflineOverlay = dynamic(() => import("./native/OfflineOverlay"), { ssr: false });
 

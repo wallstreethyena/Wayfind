@@ -3062,6 +3062,10 @@ node scripts/check-event-rich-results.mjs
 node scripts/test-press-footer-and-rel-hygiene.mjs
 # 2026-12-10 Wayfind Trust Score & E-E-A-T authority: Organization/Founder E-E-A-T entity graph, footer links (/press, /reports, /badge), /badge lookup hub & slug resolution, report data.json endpoints & Dataset JSON-LD, one-click citation cards, rendered EditorialTrustBlock, and llms.txt.
 node scripts/test-trust-authority.mjs
+# SEO rank & CTR lift (2026-12-10): NYE 2026 peak-season titles/descriptions/cross-links, 69 FL city/category landing budgets & 3-level breadcrumbs/ItemList, culture & compare SERP copy, place schema/hub links, and NYE sitemap lastModified.
+node scripts/test-seo-rank-lift.mjs
+# 2026-12-10 First-party visitor telemetry + taps_per_100_visitors + partner attribution/date-prefill fixes: /api/metrics/visit bot/private/firewall gates, Command Center overview/places taps_per_100_visitors, event hotel date prefill & surface sync, Viator search token attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster Referer page fallback.
+node scripts/test-revenue-visitor-telemetry.mjs
 # Florida Experiences Editorial Index (owner 2026-12-10): one record per venue,
 # publish gates, MICHELIN badge rule, held booking facts, polite re-check.
 node scripts/test-editorial-index.mjs
@@ -3071,3 +3075,15 @@ node scripts/test-restaurant-editorial-dec10.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 Wave 2C trust & organic backlink flywheel: merit-gated Top Rated venue badge door on /places/[id], organizer update/verification flywheel on active & ended /florida-events/[slug] -> /press#submit-event, and rendered /press & /reports transparency badges, media-contact cards, degraded safety, and SpeakableSpecification DOM parity.
+node scripts/test-trust-flywheel-wave2.mjs
+# 2026-12-10 Guide pages Wave 2D LCP & ISR: BrandMark <picture> 256w/384w (stops React 19 logo preload ahead of hero), mobile 640w GUIDE_HERO_SIZES + q=55, own-origin absolute raster normalization, early Unsplash preconnect, ISR + unstable_cache boundaries on fall-festivals & [slug] map spots, and offscreen content-visibility.
+node scripts/test-guides-lcp-wave2.mjs
+# 2026-12-10 Wave 2B route JS bundle budgets: zero-JS SeasonalWhereCard in SeasonalEditorialPage, lazy Supabase in EventSignIn/EventLogVisit, zero-dep isNativeQuick across root-layout shims & lazy @capacitor/core in lib/native.js, dynamic plannerProactive/organizeTrips in WayfindPlannerLoader, decoupled GuidePickOffer/GuidePickDecision/CreatorAppleMap/IntentPartnerPick/RemindMe/RailControls, and SSR-preserving dynamic boundaries in GuideMapExplorer.
+node scripts/test-route-js-budget-wave2.mjs
+# 2026-12-10 Home /?app=1 Wave 2A: SiteFeedbackEntry Vercel ISR /index -> / hydration parity (eliminates live React Error #418), trips/native initial JS splits, and HomeAffiliateActivityRail/ThemeParkRail/ThisWeekEvents/CreatorAvatar/PoweredByStrip/ChristmasTourRail image optimization & lazy loading.
+node scripts/test-home-app-wave2.mjs
+# 2026-12-10 Wave 2E partner tap/conversion lift & Command Center UI visibility: 67 destination Florida guide Stay22 area boxes (GuideStays + StayNearbyBox), noreferrer page-level attribution on PlacePageBookLink/TicketButton/BookItLink, and live taps_per_100_visitors + bot-filtered taps in Command Center UI & Owner Briefing.
+node scripts/test-partner-conversion-wave2.mjs
+# SEO Wave 2F internal link graph & CTR lift (2026-12-10): de-orphans /why-locals-go across 14 hubs, fits why-locals-go/trending/creators/itineraries/buzzing SERP titles & descriptions (<=60c/125-155c, zero em dashes), adds BreadcrumbList/CollectionPage/ItemList schema to /places, /plan-my-day, /itineraries, /florida/weekend, /florida-events, /events, /trending, /creators, /best-beaches, and /buzzing.
+node scripts/test-seo-wave2-graph.mjs
