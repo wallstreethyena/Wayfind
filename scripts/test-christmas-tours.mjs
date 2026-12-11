@@ -178,6 +178,10 @@ ok(nearRoberts.every((c) => c.distMi != null && c.distMi <= 40 && /^\/api\/comme
 ok(nearbyChristmasTourCards(failed, { lat: 30.4383, lng: -84.2807, maxMi: 40, max: 3 }).length === 0, "Tallahassee returns 0 nearby tours when none exist within 40mi");
 ok(nearbyChristmasTourCards(failed, { lat: null, lng: null }).length === 0, "missing coordinates returns 0 nearby tours");
 const eventPageSrc = readFileSync(path.join(root, "app/florida-events/[slug]/page.js"), "utf8");
-ok(/nearbyChristmasTourCards\(/.test(eventPageSrc) && /Book a holiday lights tour nearby/.test(eventPageSrc), "florida-events/[slug] wires nearbyChristmasTourCards for unticketed Christmas pages");
+// 2026-12-11: the event page's tour box became "Things to book nearby"
+// (lib/eventNearbyPicks.js), which offers these same tours, by distance,
+// beside the partner tickets (locked in scripts/test-event-nearby-picks.mjs).
+const nearbyPicksSrc = readFileSync(path.join(root, "lib/eventNearbyPicks.js"), "utf8");
+ok(/await loadEventNearbyPicks\(/.test(eventPageSrc) && /c\.kind !== "tour" \|\| !c\.tourRow/.test(nearbyPicksSrc), "florida-events/[slug] offers the nearby holiday light tours through Things to book nearby");
 
 console.log("test-christmas-tours: OK, " + checks + " assertions (" + codes.length + " Viator Christmas light tours in the one list, go route only)");
