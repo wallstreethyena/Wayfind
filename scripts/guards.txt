@@ -3068,3 +3068,5 @@ node scripts/test-restaurant-editorial-dec10.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 SEO loop non-caching mobile LCP optimizations & weekly striking-distance/conversion health report: hero srcSet/preload/fetchPriority/lazy-offscreen contracts across PlaceDetailPhotoHeader, EventPlacePhoto, compare, landingPage, IntentPartnerPick, CreatorAvatar, EventStays CSS dedupe, plus hermetic lib/seoWeeklyReport.js tests.
+node scripts/test-seo-loop-lcp-report.mjs

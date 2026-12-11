@@ -58,7 +58,7 @@ const evidenceScore = (pick, hour) => {
   return base + discountDepthBonus(pick?.discount || pick?.badge || pick?.eyebrow || "") + timeOfDayBonus(text, hour);
 };
 
-export default function IntentPartnerPick({ city, intent, inventory, initialInventory, accent = "#F97316", lat, lng, couponIntent, onOpenCoupons, onLog, photoNoSpend, curatedOnly = false, curatedOfferIds, compactStyles = false }) {
+export default function IntentPartnerPick({ city, intent, inventory, initialInventory, accent = "#F97316", lat, lng, couponIntent, onOpenCoupons, onLog, photoNoSpend, curatedOnly = false, curatedOfferIds, compactStyles = false, priorityFirst = false }) {
   const [networkDeals, setNetworkDeals] = useState([]);
   // HYDRATION-SAFE TIME-OF-DAY (2026-09-29). The order below folds in
   // siteHourFloat() — the hour it is RIGHT NOW. Once this rail is server-rendered
@@ -286,7 +286,19 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
               style={compactStyles ? { flex: "0 0 200px" } : { flex: "0 0 200px", scrollSnapAlign: "start", borderRadius: 12, overflow: "hidden", border: `1px solid ${C.border}`, background: C.card, color: "inherit", textDecoration: "none" }}
             >
               <div data-bookable-card-media aria-hidden="true" className={compactStyles ? "wf-ipp-media" : undefined} style={compactStyles ? { height: 86 } : { position: "relative", height: 86, overflow: "hidden", borderBottom: `1px solid ${C.border}` }}>
-                <CardPhoto inLink src={pick.image} alt="" loading="lazy" decoding="async" onError={(event) => { const card = event.currentTarget.closest("a"); if (card) card.style.display = "none"; }} className={compactStyles ? "wf-ipp-img" : undefined} style={compactStyles ? undefined : { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", objectFit: "cover" }} />
+                <CardPhoto
+                  inLink
+                  src={pick.image}
+                  alt=""
+                  width={200}
+                  height={86}
+                  loading={priorityFirst && index < 2 ? "eager" : "lazy"}
+                  fetchPriority={priorityFirst && index === 0 ? "high" : index >= 2 ? "low" : undefined}
+                  decoding={priorityFirst && index === 0 ? "sync" : "async"}
+                  onError={(event) => { const card = event.currentTarget.closest("a"); if (card) card.style.display = "none"; }}
+                  className={compactStyles ? "wf-ipp-img" : undefined}
+                  style={compactStyles ? undefined : { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", objectFit: "cover" }}
+                />
                 <span data-partner-badge className={compactStyles ? "wf-ipp-badge" : undefined} style={compactStyles ? undefined : { position: "absolute", top: 7, right: 7, zIndex: 1, padding: "3px 6px", borderRadius: 999, border: "1px solid rgba(255,255,255,.24)", background: "rgba(7,12,20,.82)", backdropFilter: "blur(8px)", color: "#fff", fontSize: 8.5, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap" }}>via {pick.merchant}</span>
               </div>
               <div className={compactStyles ? "wf-ipp-body" : undefined} style={compactStyles ? undefined : { padding: "8px 10px" }}>
