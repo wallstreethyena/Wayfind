@@ -42,6 +42,7 @@ import { listPublishedGuides } from "../lib/communityGuides";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
 import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
+import { FREE_INDEX_DATA_VERIFIED, FREE_INDEX_PATH } from "../lib/freeThingsIndex2027.js";
 import { PRESS_PATH, REPORTS_PATH } from "../lib/pressResource.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
@@ -184,6 +185,7 @@ export default async function sitemap() {
   // is today's; that also puts it in the daily IndexNow run for Bing.
   const reports = [
     { url: SITE_URL + REPORTS_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) },
+    { url: SITE_URL + FREE_INDEX_PATH, lastModified: new Date(`${FREE_INDEX_DATA_VERIFIED}T12:00:00Z`) },
     { url: SITE_URL + HOLIDAY_REPORT_PATH },
     { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) },
   ];

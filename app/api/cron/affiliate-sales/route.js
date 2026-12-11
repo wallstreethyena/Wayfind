@@ -17,7 +17,7 @@ export const maxDuration = 120;
 
 import { sbAdmin } from "../../../../lib/commandCenter/supabaseAdmin.js";
 import { jobCannotRun, jobFailed } from "../../../../lib/jobFail.js";
-import { recordPulse } from "../../../../lib/jobPulse.js";
+import { recordPulseDetailed as recordPulse } from "../../../../lib/jobPulse.js";
 import { salesPulseNote, syncAffiliateSales } from "../../../../lib/affiliateSales.js";
 
 const JOB = "affiliate-sales";
@@ -48,12 +48,14 @@ export async function GET(req) {
   if (failed > 0) {
     return jobFailed(JOB, note, { attempted: received, succeeded: stored, result });
   }
+  let pulse = null;
   if (!dryRun) {
-    try { await recordPulse(JOB, { attempted: received, succeeded: stored, failed: 0, note }); } catch {}
+    try { pulse = await recordPulse(JOB, { attempted: received, succeeded: stored, failed: 0, note }); } catch {}
   }
   const configured = nets.some((r) => r?.status === "ok");
+  const missingEnv = [...new Set(nets.flatMap((r) => (r?.status === "not_configured" && Array.isArray(r.missing) ? r.missing : [])))];
   return Response.json(
-    { ok: true, job: JOB, dry_run: dryRun, configured, result },
+    { ok: true, job: JOB, dry_run: dryRun, configured, missing_env: missingEnv, result, pulse },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

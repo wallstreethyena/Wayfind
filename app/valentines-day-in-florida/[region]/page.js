@@ -4,9 +4,13 @@ import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
 import { ValentinesRegionBlock, ValentinesListingNote } from "../../components/ValentinesListings";
+import RegionFaqBlock from "../RegionFaqBlock";
 import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
 import { valentinesPageModel } from "../../../lib/valentinesData";
-import { VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesRegion, valentinesRegionPath } from "../../../lib/valentines";
+import {
+  VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesRegion, valentinesRegionPath,
+  valentinesRegionQuickSummary, valentinesRegionFaq, valentinesRegionCrossLinks,
+} from "../../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../../lib/newYearsEve";
 import styles from "../../guides/guides.module.css";
 
@@ -59,25 +63,67 @@ export default async function Page({ params }) {
     { "@type": "ListItem", position: 2, name: "Valentine's Day in Florida", item: SITE_URL + VALENTINES_HUB_PATH },
     { "@type": "ListItem", position: 3, name: "Valentine's Day in " + region.label, item: url },
   ] };
+  const quickSummary = valentinesRegionQuickSummary(region, view);
+  const faq = valentinesRegionFaq(region, view);
+  const crossLinks = valentinesRegionCrossLinks(region.id);
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   return <>
     <CommerceClickBeacon surface={VALENTINES_SURFACE} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
-    <SeasonalEditorialPage title={region.title} summary={summary(region, view)} region={region.label} image={hero}
+    <SeasonalEditorialPage title={region.title} summary={<>
+      <section className={styles.q1Answer} data-q1-answer-box="" aria-label="Quick answer">
+        <strong>Quick answer</strong>
+        <p>{quickSummary}</p>
+      </section>
+      <p>{summary(region, view)}</p>
+    </>} region={region.label} image={hero}
       facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a date" }}
       backHref={VALENTINES_HUB_PATH} backLabel="All of Florida" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />}>
       <div data-valentines-region={region.id}>
+        <section className={styles.section} aria-labelledby="vday-region-table">
+          <div className={styles.sectionHead}><h2 id="vday-region-table">Valentine&rsquo;s 2027 in {region.label}: quick facts</h2><span>Feb 12 to 15</span></div>
+          <div style={{ overflowX: "auto", overscrollBehaviorX: "contain" }} data-q1-table-wrap="">
+            <table className={styles.q1Table} data-q1-table="">
+              <caption className={styles.q1SrOnly}>Quick facts for Valentine&rsquo;s Day 2027 in {region.place}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Plan Option</th>
+                  <th scope="col">Area / Timing</th>
+                  <th scope="col">Cost / Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.experiences.slice(0, 4).map((x) => (
+                  <tr key={x.key}>
+                    <th scope="row">{x.name}</th>
+                    <td>{x.place}{x.duration ? ` · ${x.duration}` : ""}</td>
+                    <td>{x.price} ({x.rating.toFixed(1)}★ on Viator)</td>
+                  </tr>
+                ))}
+                {view.events.slice(0, 4).map((e) => (
+                  <tr key={e.key}>
+                    <th scope="row">{e.detailHref ? <a href={e.detailHref}>{e.name}</a> : e.name}</th>
+                    <td>{e.city} · {e.when}</td>
+                    <td>{e.price || "Check event listing"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
         <section id="vday-listings" className={styles.section} aria-labelledby="vday-h">
           <div className={styles.sectionHead}><h2 id="vday-h">Valentine&rsquo;s plans in {region.place}</h2><span>{view.count} picks</span></div>
           <ValentinesRegionBlock region={view} surface={VALENTINES_SURFACE} />
           <ValentinesListingNote />
         </section>
+        <RegionFaqBlock regionLabel={region.label} faq={faq} />
         <section className={styles.section} aria-labelledby="vday-more">
           <div className={styles.sectionHead}><h2 id="vday-more">More Valentine&rsquo;s ideas</h2></div>
           <ul className={styles.relatedLinks}>
             <li><a href={VALENTINES_HUB_PATH}>Valentine&rsquo;s Day across Florida</a></li>
+            {crossLinks.map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}
             {others.map((r) => <li key={r.id}><a href={r.path}>Valentine&rsquo;s Day in {r.label}</a></li>)}
             <li><a href="/florida-events">Every upcoming Florida event</a></li>
           </ul>

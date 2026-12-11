@@ -291,7 +291,7 @@ function FTCDisclosure() {
 // Tickets and rates still route through BookingCTA (preserving the booking-
 // integrity contract and keeping <BookingCTA variant="primary"> in Detail.js),
 // with a label override so the verb matches the ladder spec.
-function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logEvent, addReservation, openExternal, ctaRef, onClick }) {
+function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logEvent, addReservation, openExternal, ctaRef, onClick, onFallbackPlan }) {
   const style = {
     minWidth: 0, height: 48, padding: "0 15px", background: C.accent, borderRadius: 12, color: "#0D1117",
     fontSize: 14.5, fontWeight: 800, textDecoration: "none", display: "inline-flex", alignItems: "center",
@@ -422,8 +422,17 @@ function PrimaryActionButton({ primaryCta, detail, kind, viaTours, locName, logE
     );
   }
 
+  const resolvedHref = primaryCta.href || primaryCta.mapsUrl || directionsUrl(detail) || (detail && detail.mapsUrl) || null;
+  if (!resolvedHref) {
+    return (
+      <button ref={ctaRef} type="button" data-primary-plan-fallback="1" onClick={onFallbackPlan || onClick} style={style}>
+        <span>{detailCtaLabel(DETAIL_CTA_TYPES.plan)}</span><span aria-hidden="true">+</span>
+      </button>
+    );
+  }
+
   return (
-    <a ref={ctaRef} href={primaryCta.href || primaryCta.mapsUrl || "#"} target="_blank" rel={primaryCta.monetized ? "sponsored nofollow noopener" : "noreferrer"} data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || primaryCta.href || primaryCta.mapsUrl; onClick(); open(live); }} style={style}>
+    <a ref={ctaRef} href={resolvedHref} target="_blank" rel={primaryCta.monetized ? "sponsored nofollow noopener" : "noreferrer"} data-commerce-owner="PrimaryActionButton" onClick={(e) => { e.preventDefault(); const live = (e.currentTarget && e.currentTarget.href) || resolvedHref; onClick(); open(live); }} style={style}>
       <span>{primaryCta.label}</span><span aria-hidden="true">↗</span>
     </a>
   );
@@ -755,6 +764,10 @@ export default function DetailSheet({ ctx }) {
     ? (ownedTruthMeta ? { ...ownedTruthMeta, ...effectiveEditorial } : effectiveEditorial)
     : (ownedTruthMeta && (ownedTruthMeta.ownedHours || ownedTruthMeta.admissionTruth) ? ownedTruthMeta : null);
   const websiteCandidate = detailExtra ? safeUrl(detailExtra.website) : null;
+  const fallbackWebsiteCandidate = websiteCandidate || safeUrl(
+    (detailExtra && detailExtra.websiteUri)
+    || (detail && (detail.website || detail.websiteUri))
+  );
   const fpaSiteCandidate = firstPartyActions && firstPartyActions.officialWebsite ? safeUrl(firstPartyActions.officialWebsite.url) : null;
   const fpaPrimaryCandidate = firstPartyActions ? safeUrl(
     (firstPartyActions.ticket_url && firstPartyActions.ticket_url.url)
@@ -763,7 +776,7 @@ export default function DetailSheet({ ctx }) {
     || (firstPartyActions.menu_url && firstPartyActions.menu_url.url)
     || fpaSiteCandidate
   ) : null;
-  const verdictTargetUrl = websiteCandidate || fpaPrimaryCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null);
+  const verdictTargetUrl = fallbackWebsiteCandidate || fpaPrimaryCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null);
   const [websiteOk, setWebsiteOk] = useState(null); // null = pending / none
   useEffect(() => {
     setWebsiteOk(null);
@@ -782,7 +795,7 @@ export default function DetailSheet({ ctx }) {
   }, [verdictTargetUrl, detail && detail.id]);
   const websiteHref = websiteOk === true ? websiteCandidate : null;
   const verifiedOfficialUrl = websiteOk === true
-    ? (websiteCandidate || fpaSiteCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null))
+    ? (fallbackWebsiteCandidate || fpaSiteCandidate || (effectiveEditorial ? safeUrl(effectiveEditorial.officialWebsite) : null))
     : (websiteOk !== false ? fpaSiteCandidate : null);
   const verifiedFirstPartyActions = websiteOk !== false ? firstPartyActions : null;
 
@@ -829,11 +842,26 @@ export default function DetailSheet({ ctx }) {
   const pinQ = usePinQuarantine();
   // "Reserve a table" parity with the place card: the same partner list decides both.
   const reserveEntry = useReserveEntry(hydratedDetail);
+  // The place's own city first. The Viator search term, the list lookup, hotel
+  // address hydration and the commerce city are about THIS place, not about
+  // where the visitor is: a Parrish visitor opening an Orlando museum sent
+  // Viator "The Charles Hosmer Morse Museum of American Art Parrish" (live,
+  // 2026-11-11), and a verified hotel opened via /?place= before locName
+  // resolved fell to lodging_no_link when detail.address was empty.
+  const ctaCity = placeCity(detail) || (locName ? locName.split(",")[0] : "");
+  const ctaLocName = ctaCity || locName;
+  const ctaDetail = hydratedDetail && ((!hydratedDetail.address && recordStreet) || (!hydratedDetail.city && ctaCity))
+    ? {
+        ...hydratedDetail,
+        ...(hydratedDetail.address || !recordStreet ? {} : { address: recordStreet }),
+        ...(hydratedDetail.city || !ctaCity ? {} : { city: ctaCity }),
+      }
+    : hydratedDetail;
   const primaryCta = resolveDetailCta({
-    detail: hydratedDetail,
+    detail: ctaDetail,
     kind: placeKind(detail),
     viaTours,
-    locName,
+    locName: ctaLocName,
     offers,
     openState: rawOpenState,
     catalog: pinQ,
@@ -876,12 +904,6 @@ export default function DetailSheet({ ctx }) {
     hasIndoorBackup: Boolean(gamePlan && gamePlan.indoorBackup),
   });
   const ctaCategory = Dining.cuisineLabel(detail) || primaryCategory(detail) || placeKind(detail) || "";
-  // The place's own city first. The Viator search term, the list lookup and
-  // the commerce city are about THIS place, not about where the visitor is: a
-  // Parrish visitor opening an Orlando museum sent Viator "The Charles Hosmer
-  // Morse Museum of American Art Parrish" (live, 2026-11-11). The visitor's
-  // city stays the fallback for a place with no trustworthy city.
-  const ctaCity = placeCity(detail) || (locName ? locName.split(",")[0] : "");
   const commerceCtx = primaryCta.monetized ? {
     ...funnelProps("commerce_impression", { metro: ctaCity, cuisine: ctaCategory, placeId: detail.id }),
     surface: "detail",
@@ -1414,8 +1436,106 @@ export default function DetailSheet({ ctx }) {
               {!detail._event && Tags.requiresParkAdmission(detail.types) && !isVerifiedFreePlace(hydratedDetail, effectiveEditorialForTruth) && !isMunicipalSplashOrPublicPark(hydratedDetail, effectiveEditorialForTruth) && (
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, marginTop: -4, marginBottom: 12 }}>May require park admission.</div>
               )}
+
+              <div data-detail-feedback style={{ margin: "0 2px 10px" }}>
+                <CommunityFooter key={detailFeedbackPath(detail)} compact path={detailFeedbackPath(detail)} loc={locName || ""} build={BUILD_ID || ""} userId={user?.id || null} />
+              </div>
+
+              {/* Premium action dock (v6.72): verdict pill + Add to plan + primary CTA ladder. */}
+              <div style={{ marginBottom: 16, padding: 10, background: "linear-gradient(145deg, rgba(25,34,47,.98), rgba(12,18,27,.98))", border: `1px solid ${C.border}`, borderRadius: 16, boxShadow: "0 16px 34px rgba(0,0,0,.24)" }}>
+
+                {!detail._event && verdict && <VerdictPill verdict={verdict} />}
+                {/* v6.44: the second column exists only if BookingCTA will actually
+                    render into it. Previously this was always 2 columns, so a place
+                    with no booking target left "Directions" at half width beside an
+                    empty cell (owner-reported, with a photo). */}
+                {/* v6.77: ONE primary, resolved by primaryCta above. The orange
+                    slot now belongs to whatever EARNS — it used to belong to
+                    Directions, which earns nothing, while the booking CTA sat in
+                    a second cell. Directions moved to the secondary row unless it
+                    IS the resolved primary (the honest terminal). Single column
+                    always, so the v6.44 "half-width Directions beside a hole"
+                    bug cannot return by way of an empty second cell. */}
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 }}>
+                  <PrimaryActionButton
+                    primaryCta={primaryCta}
+                    detail={ctaDetail || detail}
+                    kind={placeKind(detail)}
+                    viaTours={viaTours}
+                    locName={ctaLocName}
+                    logEvent={logEvent}
+                    addReservation={addReservation}
+                    openExternal={openExternal}
+                    ctaRef={ctaRef}
+                    onClick={handlePrimaryCtaClick}
+                    onFallbackPlan={addToPlan}
+                  />
+                </div>
+                {ftcNearPrimary && !(expandedHero && creditCommission) && <FTCDisclosure />}
+                {/* One balanced secondary bar. Directions used to occupy a row
+                    by itself above reactions, which made the dock look like two
+                    unrelated button systems. Keep every secondary action on the
+                    same baseline; the earning/decision CTA remains the sole
+                    full-width primary above.
+
+                    IT WRAPS, AND IT HAS TO. Five children with hard minimum
+                    widths on one non-wrapping line came to 92+44+44+104+88 plus
+                    four 8px gaps = 404px of irreducible width, inside about
+                    338px of content on a 390px phone. Flex cannot shrink past a
+                    min-width, so the row simply hung 66px out of the sheet and
+                    took the sheet's scroll position with it — the owner's photo
+                    of a title reading "y's Jamaican Grill".
+
+                    The three labelled buttons are now 46% each, which is the
+                    number that makes the wrap point independent of the viewport:
+                    two of them plus the pair of 44px icons can never share a
+                    line at any width this sheet reaches, so it always lands as
+                    [Directions][+][-] / [Add][Share] instead of overflowing at
+                    some widths and not others. */}
+                <div data-detail-secondary-actions style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 8, marginTop: 8 }}>
+                  {primaryCta.type !== "directions" && (
+                    <a data-detail-directions href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail); } catch (e) {} }} style={{ flex: "1 1 46%", minWidth: 92, height: 44, padding: "0 10px", background: "rgba(255,255,255,.06)", border: `1px solid ${C.border}`, borderRadius: 12, color: C.accent, fontSize: 12.5, fontWeight: 800, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap" }} aria-label="Directions">
+                      <span>Directions</span><span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {!detail._event && (<>
+                    <button onClick={(e) => toggleLike(e, detail)} aria-label={liked[detail.id] ? "Remove like" : "Like"} aria-pressed={!!liked[detail.id]} style={{ flexShrink: 0, width: 44, height: 44, background: liked[detail.id] ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${liked[detail.id] ? C.light : C.border}`, borderRadius: 12, color: liked[detail.id] ? C.light : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill={liked[detail.id] ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
+                    <button onClick={(e) => toggleDislike(e, detail)} aria-label="Not for me" style={{ flexShrink: 0, width: 44, height: 44, background: "rgba(255,255,255,.035)", border: `1px solid ${disliked[detail.id] ? C.red : C.border}`, borderRadius: 12, color: disliked[detail.id] ? C.red : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: "rotate(180deg)" }}><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
+                  </>)}
+                  <button data-add-to-trip onClick={addToPlan} aria-label={isSaved(detail.id) ? "In your trip" : "Add to my trip"} style={{ flex: "1 1 46%", minWidth: 104, height: 44, padding: "0 10px", background: isSaved(detail.id) ? C.adim : "rgba(255,255,255,.06)", border: `1px solid ${isSaved(detail.id) ? C.light : C.border}`, borderRadius: 12, color: isSaved(detail.id) ? C.light : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}>{isSaved(detail.id) ? "\u2713 In my trip" : "\u2661 Add to my trip"}</button>
+                  <button onClick={() => openDetailShare(false)} aria-label={lunchChallengeView ? "Challenge someone for Lunch in My City" : "Share"} style={{ flex: "1 1 46%", minWidth: 88, height: 44, padding: "0 10px", background: lunchChallengeView ? "linear-gradient(135deg,#F97316,#FBBF24)" : "rgba(255,255,255,.035)", border: `1px solid ${lunchChallengeView ? "#F8D447" : C.border}`, borderRadius: 12, color: lunchChallengeView ? "#10151B" : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: lunchChallengeView ? 900 : 750, whiteSpace: "nowrap" }}><span aria-hidden="true">{lunchChallengeView ? "⚡" : "↗"}</span><span>{lunchChallengeView ? "Challenge" : "Share"}</span></button>
+                  {!lunchChallengeView && (
+                    <button data-detail-ask-someone onClick={() => openDetailShare(true)} aria-label={`Ask someone to ${detail.name}`} style={{ flex: "1 1 100%", minWidth: 120, height: 44, padding: "0 12px", background: "rgba(249,115,22,.1)", border: `1px solid rgba(249,115,22,.38)`, borderRadius: 12, color: C.light, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}><span aria-hidden="true">♡</span><span>{detail._event ? "Ask someone to go" : "Ask someone"}</span></button>
+                  )}
+                </div>
+              </div>
+              {(() => { /* Verified Florida vacation-rental browsing, through the tracked commerce route only. */
+                const _ty = ((detail.types || []).join(" ")).toLowerCase();
+                if (!/lodging|hotel|resort|motel|bed_and_breakfast|guest_house/.test(_ty)) return null;
+                const _vu = Aff.vrboUrl(locName);
+                if (!_vu || !isEarningGoHref(_vu)) return null;
+                return <VacationRentalLink href={_vu} contentId={detail.id} city={locName} />;
+              })()}
+
+              {/* 2026-09-23 (owner): ONE disclosure line per detail sheet. When the
+                  line already rendered under the primary action, this one stays off. */}
+              {!ftcNearPrimary && <BookingCTA variant="disclosure" detail={detail} kind={placeKind(detail)} viaTours={viaTours} />}
+
+              <YourGamePlan
+                plan={gamePlan}
+                expanded={gamePlanExpanded}
+                onToggleExpand={handleGamePlanToggle}
+                onOpenPlace={openDetail}
+                openExternal={openExternal}
+                isEvent={!!detail._event}
+                onTrip={typeof isOnTrip === "function" ? isOnTrip(detail) : isSaved(detail.id)}
+                onAddToItinerary={handleGamePlanItinerary}
+                onAskSomeone={() => openDetailShare(true)}
+                suppressVerdict={!detail._event && Boolean(verdict)}
+              />
+
               {hourLines && (
-                <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
+                <div data-detail-hours="1" style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 12px", marginBottom: 14 }}>
                   {(() => {
                     // v6.31: hours come from whichever source we already have — the
                     // detail fetch (detailExtra.hours), the weekday text captured
@@ -1474,102 +1594,6 @@ export default function DetailSheet({ ctx }) {
                   })()}
                 </div>
               )}
-
-              <div data-detail-feedback style={{ margin: "0 2px 10px" }}>
-                <CommunityFooter key={detailFeedbackPath(detail)} compact path={detailFeedbackPath(detail)} loc={locName || ""} build={BUILD_ID || ""} userId={user?.id || null} />
-              </div>
-
-              {/* Premium action dock (v6.72): verdict pill + Add to plan + primary CTA ladder. */}
-              <div style={{ marginBottom: 16, padding: 10, background: "linear-gradient(145deg, rgba(25,34,47,.98), rgba(12,18,27,.98))", border: `1px solid ${C.border}`, borderRadius: 16, boxShadow: "0 16px 34px rgba(0,0,0,.24)" }}>
-
-                {!detail._event && verdict && <VerdictPill verdict={verdict} />}
-                {/* v6.44: the second column exists only if BookingCTA will actually
-                    render into it. Previously this was always 2 columns, so a place
-                    with no booking target left "Directions" at half width beside an
-                    empty cell (owner-reported, with a photo). */}
-                {/* v6.77: ONE primary, resolved by primaryCta above. The orange
-                    slot now belongs to whatever EARNS — it used to belong to
-                    Directions, which earns nothing, while the booking CTA sat in
-                    a second cell. Directions moved to the secondary row unless it
-                    IS the resolved primary (the honest terminal). Single column
-                    always, so the v6.44 "half-width Directions beside a hole"
-                    bug cannot return by way of an empty second cell. */}
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 }}>
-                  <PrimaryActionButton
-                    primaryCta={primaryCta}
-                    detail={detail}
-                    kind={placeKind(detail)}
-                    viaTours={viaTours}
-                    locName={locName}
-                    logEvent={logEvent}
-                    addReservation={addReservation}
-                    openExternal={openExternal}
-                    ctaRef={ctaRef}
-                    onClick={handlePrimaryCtaClick}
-                  />
-                </div>
-                {ftcNearPrimary && !(expandedHero && creditCommission) && <FTCDisclosure />}
-                {/* One balanced secondary bar. Directions used to occupy a row
-                    by itself above reactions, which made the dock look like two
-                    unrelated button systems. Keep every secondary action on the
-                    same baseline; the earning/decision CTA remains the sole
-                    full-width primary above.
-
-                    IT WRAPS, AND IT HAS TO. Five children with hard minimum
-                    widths on one non-wrapping line came to 92+44+44+104+88 plus
-                    four 8px gaps = 404px of irreducible width, inside about
-                    338px of content on a 390px phone. Flex cannot shrink past a
-                    min-width, so the row simply hung 66px out of the sheet and
-                    took the sheet's scroll position with it — the owner's photo
-                    of a title reading "y's Jamaican Grill".
-
-                    The three labelled buttons are now 46% each, which is the
-                    number that makes the wrap point independent of the viewport:
-                    two of them plus the pair of 44px icons can never share a
-                    line at any width this sheet reaches, so it always lands as
-                    [Directions][+][-] / [Add][Share] instead of overflowing at
-                    some widths and not others. */}
-                <div data-detail-secondary-actions style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 8, marginTop: 8 }}>
-                  {primaryCta.type !== "directions" && (
-                    <a data-detail-directions href={directionsUrl(detail) || detail.mapsUrl} target="_blank" rel="noreferrer" onClick={() => { try { logEvent("directions", detail); } catch (e) {} }} style={{ flex: "1 1 46%", minWidth: 92, height: 44, padding: "0 10px", background: "rgba(255,255,255,.035)", border: `1px solid ${C.border}`, borderRadius: 12, color: C.accent, fontSize: 12.5, fontWeight: 800, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap" }} aria-label="Directions">
-                      <span>Directions</span><span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                  {!detail._event && (<>
-                    <button onClick={(e) => toggleLike(e, detail)} aria-label={liked[detail.id] ? "Remove like" : "Like"} aria-pressed={!!liked[detail.id]} style={{ flexShrink: 0, width: 44, height: 44, background: liked[detail.id] ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${liked[detail.id] ? C.light : C.border}`, borderRadius: 12, color: liked[detail.id] ? C.light : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill={liked[detail.id] ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
-                    <button onClick={(e) => toggleDislike(e, detail)} aria-label="Not for me" style={{ flexShrink: 0, width: 44, height: 44, background: "rgba(255,255,255,.035)", border: `1px solid ${disliked[detail.id] ? C.red : C.border}`, borderRadius: 12, color: disliked[detail.id] ? C.red : C.text, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: "rotate(180deg)" }}><path d="M7 10v11" /><path d="M7 10l4-7c1.5 0 2.5 1 2.5 2.5V10h4.6a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 20H7" /></svg></button>
-                  </>)}
-                  <button data-add-to-trip onClick={addToPlan} aria-label={isSaved(detail.id) ? "In your trip" : "Add to my trip"} style={{ flex: "1 1 46%", minWidth: 104, height: 44, padding: "0 10px", background: isSaved(detail.id) ? C.adim : "rgba(255,255,255,.035)", border: `1px solid ${isSaved(detail.id) ? C.light : C.border}`, borderRadius: 12, color: isSaved(detail.id) ? C.light : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}>{isSaved(detail.id) ? "\u2713 In my trip" : "\u2661 Add to my trip"}</button>
-                  <button onClick={() => openDetailShare(false)} aria-label={lunchChallengeView ? "Challenge someone for Lunch in My City" : "Share"} style={{ flex: "1 1 46%", minWidth: 88, height: 44, padding: "0 10px", background: lunchChallengeView ? "linear-gradient(135deg,#F97316,#FBBF24)" : "rgba(255,255,255,.035)", border: `1px solid ${lunchChallengeView ? "#F8D447" : C.border}`, borderRadius: 12, color: lunchChallengeView ? "#10151B" : C.text, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: lunchChallengeView ? 900 : 750, whiteSpace: "nowrap" }}><span aria-hidden="true">{lunchChallengeView ? "⚡" : "↗"}</span><span>{lunchChallengeView ? "Challenge" : "Share"}</span></button>
-                  {!lunchChallengeView && (
-                    <button data-detail-ask-someone onClick={() => openDetailShare(true)} aria-label={`Ask someone to ${detail.name}`} style={{ flex: "1 1 100%", minWidth: 120, height: 44, padding: "0 12px", background: "rgba(249,115,22,.1)", border: `1px solid rgba(249,115,22,.38)`, borderRadius: 12, color: C.light, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap" }}><span aria-hidden="true">♡</span><span>{detail._event ? "Ask someone to go" : "Ask someone"}</span></button>
-                  )}
-                </div>
-              </div>
-              {(() => { /* Verified Florida vacation-rental browsing, through the tracked commerce route only. */
-                const _ty = ((detail.types || []).join(" ")).toLowerCase();
-                if (!/lodging|hotel|resort|motel|bed_and_breakfast|guest_house/.test(_ty)) return null;
-                const _vu = Aff.vrboUrl(locName);
-                if (!_vu || !isEarningGoHref(_vu)) return null;
-                return <VacationRentalLink href={_vu} contentId={detail.id} city={locName} />;
-              })()}
-
-              {/* 2026-09-23 (owner): ONE disclosure line per detail sheet. When the
-                  line already rendered under the primary action, this one stays off. */}
-              {!ftcNearPrimary && <BookingCTA variant="disclosure" detail={detail} kind={placeKind(detail)} viaTours={viaTours} />}
-
-              <YourGamePlan
-                plan={gamePlan}
-                expanded={gamePlanExpanded}
-                onToggleExpand={handleGamePlanToggle}
-                onOpenPlace={openDetail}
-                openExternal={openExternal}
-                isEvent={!!detail._event}
-                onTrip={typeof isOnTrip === "function" ? isOnTrip(detail) : isSaved(detail.id)}
-                onAddToItinerary={handleGamePlanItinerary}
-                onAskSomeone={() => openDetailShare(true)}
-                suppressVerdict={!detail._event && Boolean(verdict)}
-              />
 
               {Array.isArray(detail._children) && detail._children.length ? (
                 <section data-contained-venues style={{ margin: "10px 0 16px", padding: "13px 14px", background: "rgba(255,255,255,.025)", border: `1px solid ${C.border}`, borderRadius: 14 }}>

@@ -7,6 +7,14 @@ import { holidayReportData } from "../../lib/holidayReportData";
 import { lightsIndexData } from "../../lib/lightsIndexData";
 import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH, HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_TITLE } from "../../lib/holidayReport";
 import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_TITLE } from "../../lib/lightsIndex";
+import {
+  FREE_INDEX_CSV_PATH,
+  FREE_INDEX_PATH,
+  FREE_INDEX_TITLE,
+  freeThingsCitationCard,
+  freeThingsDatasetNode,
+  freeThingsIndexModel,
+} from "../../lib/freeThingsIndex2027";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge";
 import {
   PRESS_BRAND_ASSETS,
@@ -79,8 +87,22 @@ export default async function Page() {
 
   const facts = pressFactSheet(holidayModel, lightsModel, { today });
   const transparencyBadges = buildTransparencyBadges({ surface: "press", asOf: facts.asOf });
-  const snippets = buildCitationSnippets({ siteUrl: SITE_URL, today, holidayModel, lightsModel });
-  const schema = pressPageSchema({ siteUrl: SITE_URL, today, description: PRESS_DESCRIPTION });
+  const freeIndex = freeThingsIndexModel();
+  const freeCite = freeThingsCitationCard(freeIndex, { siteUrl: SITE_URL, includeDate: Boolean(today) });
+  const snippets = [freeCite, ...buildCitationSnippets({ siteUrl: SITE_URL, today, holidayModel, lightsModel })];
+  const baseSchema = pressPageSchema({ siteUrl: SITE_URL, today, description: PRESS_DESCRIPTION });
+  const schema = {
+    ...baseSchema,
+    "@graph": baseSchema["@graph"].map((node) => {
+      if (node["@type"] === "DataCatalog" && Array.isArray(node.dataset)) {
+        return {
+          ...node,
+          dataset: [freeThingsDatasetNode(SITE_URL, today ? freeIndex.asOf : null), ...node.dataset],
+        };
+      }
+      return node;
+    }),
+  };
 
   const submitHref = buildOrganizerMailto("submit");
   const pressHref = buildOrganizerMailto("press");
@@ -226,7 +248,23 @@ export default async function Page() {
           </p>
         )}
 
-        <div className={styles.grid2} style={{ marginTop: 18 }}>
+        <div className={styles.card} style={{ marginTop: 18 }}>
+          <p className={styles.cardKicker}>Featured 2027 Dataset &middot; Open CSV</p>
+          <h3 className={styles.cardTitle}>{FREE_INDEX_TITLE}</h3>
+          <p className={styles.cardBody}>
+            Verified city by city rankings of Florida&rsquo;s best cities for free things to do: {freeIndex.totalFree} free experiences across {freeIndex.cityCount} cities ({freeIndex.statewideFreeSharePct}% of priced listings free; {freeIndex.totalFreePlaces} permanent places and {freeIndex.totalFreeEvents} community events).
+          </p>
+          <div className={styles.cardActions}>
+            <a className={styles.tapLink} href={FREE_INDEX_PATH}>
+              Read 2027 index
+            </a>
+            <a className={styles.tapLink} href={FREE_INDEX_CSV_PATH} download>
+              Download CSV
+            </a>
+          </div>
+        </div>
+
+        <div className={styles.grid2} style={{ marginTop: 14 }}>
           <div className={styles.card}>
             <p className={styles.cardKicker}>Dataset &middot; CSV &amp; JSON</p>
             <h3 className={styles.cardTitle}>{HOLIDAY_REPORT_TITLE}</h3>
@@ -322,6 +360,7 @@ export default async function Page() {
               description={item.description}
               html={item.html}
               plainText={item.plainText}
+              csvHref={item.csvPath}
             />
           ))}
         </div>
