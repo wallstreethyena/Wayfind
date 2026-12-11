@@ -164,3 +164,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `wayfind-akey/node_modules` only caches production installs, and `lib/evergreenCities.js` enforces an explicit static importer list across `app/`, `lib/`, and `scripts/` while `test-jsonld-check.mjs` enforces an exact 2-script JSON-LD block count on NYE region pages.
 - Rule or check that prevents it: run `npm ci --prefer-offline --no-audit --no-fund` in fresh worktrees when `jsxLoad` devDependencies are missing, route published city checks through `lib/landing.js` (`landingPair`) instead of importing `lib/evergreenCities.js`, and lock all NYE/landing/category/culture/compare/place/sitemap SEO invariants with `scripts/test-seo-rank-lift.mjs` (red-proved, verified under `NODE_ENV=production`).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · Wave 2C venue badge & event organizer trust flywheel
+- What happened: indexed Florida event pages lacked an organizer submission/verification door pointing to `/press#submit-event`, eligible place pages carried only a single understated `<p>` badge link below the fold, and `/press` + `/reports` lacked `#submit-event` anchor, verified methodology/last-updated transparency strip, and `SpeakableSpecification` structured data.
+- Real cause: `/press` organizer submission existed without inbound links from the 600+ event detail pages that local organizers actually find in Google search, and `SpeakableSpecification` selectors need live DOM parity verification so CSS selectors never drift from rendered IDs.
+- Rule or check that prevents it: locked by `scripts/test-trust-flywheel-wave2.mjs` (67 assertions in dev + `NODE_ENV=production`, red-proved across 3 mutations, asserting real SSR DOM parity for `#submit-event`, `#media-desk`, transparency badges, degraded safety, and every `SpeakableSpecification` selector).
+- Status: NEW
