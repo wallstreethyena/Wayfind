@@ -29,6 +29,36 @@ const usePhotoLayoutEffect = typeof window === "undefined" ? useEffect : useLayo
 // `hero` publishes the outcome so EventHeroCredit shows the credit only when a photo is visible.
 const STORED_RX = /^\/api\/photo\/stored\/[A-Za-z0-9_-]+\?v=[a-f0-9]{64}$/;
 
+// Self-contained responsive /_next/image srcSet helper (kept inline with zero
+// extra imports so scripts/test-event-hero-credited-photo.mjs's VM harness stays
+// hermetic). Rewrites only local / own-origin static raster photos; /api/photo*
+// and external hosts pass through untouched without a srcSet.
+const EVENT_HERO_WIDTHS = [384, 640, 750, 828, 1080];
+const EVENT_HERO_SIZES = "(max-width: 800px) calc(100vw - 40px), 640px";
+const EVENT_HERO_QUALITY = 65;
+const OWN_ORIGIN_RX = /^https:\/\/(?:www\.)?gowayfind\.com(?=\/(?!\/))/i;
+const LOCAL_RASTER_RX = /^\/(?!\/|_next\/|api\/)[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
+
+function eventHeroSrcSet(src) {
+  const raw = typeof src === "string" ? src.trim() : "";
+  if (!raw) return undefined;
+  const localPath = raw.replace(OWN_ORIGIN_RX, "");
+  if (!LOCAL_RASTER_RX.test(localPath)) return undefined;
+  const enc = encodeURIComponent(localPath);
+  return EVENT_HERO_WIDTHS.map((w) => `/_next/image?url=${enc}&w=${w}&q=${EVENT_HERO_QUALITY} ${w}w`).join(", ");
+}
+
+function recoverEventRawSrc(event, rawSrc) {
+  const image = event?.currentTarget;
+  if (!image || typeof image.getAttribute !== "function" || typeof image.removeAttribute !== "function") return false;
+  const ss = image.getAttribute("srcset");
+  if (!ss || ss === rawSrc || !ss.includes("/_next/image")) return false;
+  image.removeAttribute("srcset");
+  image.removeAttribute("sizes");
+  image.src = rawSrc;
+  return true;
+}
+
 export default function EventPlacePhoto({ src, name = "Place", priority = false, hero = false }) {
   // A stored photo is already one specific image. Do not ask the place lane
   // again or every slide in the rail collapses to the same answer.
@@ -67,7 +97,9 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
   // A server-rendered <img> can fail before hydration installs onError.
   useEffect(() => {
     const el = ref.current;
-    if (el && imgSrc && el.complete && el.naturalWidth === 0) setFailed(imgSrc);
+    if (el && imgSrc && el.complete && el.naturalWidth === 0) {
+      if (!recoverEventRawSrc({ currentTarget: el }, imgSrc)) setFailed(imgSrc);
+    }
   }, [imgSrc]);
 
   const status = visible ? "ready" : pending ? "pending" : "failed";
@@ -75,8 +107,27 @@ export default function EventPlacePhoto({ src, name = "Place", priority = false,
     if (report) report({ status, photo: visible ? photo : null });
   }, [report, status, visible, photo]);
 
+  const photoSrcSet = visible ? eventHeroSrcSet(imgSrc) : undefined;
+
   return visible ? (
-    <PortraitAwareImg imgRef={ref} src={imgSrc} alt={name} width="640" height="640" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" onError={() => setFailed(imgSrc)} />
+    <>
+      {priority && photoSrcSet ? (
+        <link rel="preload" as="image" imageSrcSet={photoSrcSet} imageSizes={EVENT_HERO_SIZES} fetchPriority="high" />
+      ) : null}
+      <PortraitAwareImg
+        imgRef={ref}
+        src={imgSrc}
+        srcSet={photoSrcSet}
+        sizes={photoSrcSet ? EVENT_HERO_SIZES : undefined}
+        alt={name}
+        width="640"
+        height="640"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "low"}
+        decoding={priority ? "sync" : "async"}
+        onError={(event) => { if (!recoverEventRawSrc(event, imgSrc)) setFailed(imgSrc); }}
+      />
+    </>
   ) : (
     <PhotoFallbackTile name={name} pending={pending} />
   );

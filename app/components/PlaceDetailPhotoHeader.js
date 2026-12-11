@@ -37,6 +37,36 @@ function usableInitial(photo, placeId, name) {
 
 const STORED_PHOTO_RX = /^\/api\/photo\/stored\/([A-Za-z0-9_-]+)\?v=[a-f0-9]{64}$/;
 
+// Self-contained responsive /_next/image srcSet helper (kept inline without new
+// module imports so scripts/test-place-detail-photo-surfaces.mjs can compile
+// this file in its isolated Function harness). Preserves raw `src` for guards
+// and fallback recovery, and never touches /api/* or external third-party hosts.
+const PLACE_HERO_WIDTHS = [384, 640, 750, 828, 1080, 1200];
+const PLACE_HERO_SIZES = "(max-width: 720px) 100vw, 720px";
+const PLACE_HERO_QUALITY = 65;
+const OWN_ORIGIN_RX = /^https:\/\/(?:www\.)?gowayfind\.com(?=\/(?!\/))/i;
+const LOCAL_RASTER_RX = /^\/(?!\/|_next\/|api\/)[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
+
+function placeHeroSrcSet(src) {
+  const raw = typeof src === "string" ? src.trim() : "";
+  if (!raw) return undefined;
+  const localPath = raw.replace(OWN_ORIGIN_RX, "");
+  if (!LOCAL_RASTER_RX.test(localPath)) return undefined;
+  const enc = encodeURIComponent(localPath);
+  return PLACE_HERO_WIDTHS.map((w) => `/_next/image?url=${enc}&w=${w}&q=${PLACE_HERO_QUALITY} ${w}w`).join(", ");
+}
+
+function recoverHeroRawSrc(event, rawSrc) {
+  const image = event?.currentTarget;
+  if (!image || typeof image.getAttribute !== "function" || typeof image.removeAttribute !== "function") return false;
+  const ss = image.getAttribute("srcset");
+  if (!ss || ss === rawSrc || !ss.includes("/_next/image")) return false;
+  image.removeAttribute("srcset");
+  image.removeAttribute("sizes");
+  image.src = rawSrc;
+  return true;
+}
+
 function validPhotos(photos, placeId) {
   if (!Array.isArray(photos) || photos.length === 0) return [];
   const out = [];
@@ -147,17 +177,51 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
       ? { requestKey, placeId, photo: null, pending: false, loaded: false } : previous);
   };
   const Title = titleAs === "h2" ? "h2" : "h1";
+  const primaryHeroSrc = multi ? gallery[0]?.src : photo?.src;
+  const primaryHeroSrcSet = primaryHeroSrc ? placeHeroSrcSet(primaryHeroSrc) : undefined;
   return (
     <header className={className} data-place-detail-photo-header style={{ minWidth: 0 }}>
+      {primaryHeroSrcSet ? (
+        <link rel="preload" as="image" imageSrcSet={primaryHeroSrcSet} imageSizes={PLACE_HERO_SIZES} fetchPriority="high" />
+      ) : null}
       {(multi || pending || photo) ? <div data-place-detail-photo-media style={{ ...PLACE_DETAIL_PHOTO_STANDARD.frame, position: "relative", overflow: "hidden", background: "#101820" }}>
         {multi ? <div ref={setRail} data-place-detail-photo-rail style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
-          {gallery.map((photo, i) => (
-            <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
-              <PortraitAwareImg src={photo.src} alt={name} fetchPriority={i === 0 ? "high" : undefined} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
-            </button>
-          ))}
+          {gallery.map((photo, i) => {
+            const slideSrcSet = placeHeroSrcSet(photo.src);
+            return (
+              <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
+                <PortraitAwareImg
+                  src={photo.src}
+                  srcSet={slideSrcSet}
+                  sizes={slideSrcSet ? PLACE_HERO_SIZES : undefined}
+                  alt={name}
+                  width={1200}
+                  height={800}
+                  loading={i === 0 ? "eager" : "lazy"}
+                  decoding={i === 0 ? "sync" : "async"}
+                  fetchPriority={i === 0 ? "high" : undefined}
+                  onError={(event) => { recoverHeroRawSrc(event, photo.src); }}
+                  style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }}
+                />
+              </button>
+            );
+          })}
         </div> : photo ? <button type="button" onClick={() => visible && setViewer(photo)} aria-label={"View full photo of " + name} disabled={!visible} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: 0, background: "transparent", cursor: visible ? "zoom-in" : "default" }}>
-          <PortraitAwareImg imgRef={photoRef} src={photo.src} alt={name} fetchPriority="high" onLoad={() => setAnswer(previous => previous?.requestKey === requestKey && previous.photo === photo ? { ...previous, loaded: true } : previous)} onError={fail} style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }} />
+          <PortraitAwareImg
+            imgRef={photoRef}
+            src={photo.src}
+            srcSet={primaryHeroSrcSet}
+            sizes={primaryHeroSrcSet ? PLACE_HERO_SIZES : undefined}
+            alt={name}
+            width={1200}
+            height={800}
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            onLoad={() => setAnswer(previous => previous?.requestKey === requestKey && previous.photo === photo ? { ...previous, loaded: true } : previous)}
+            onError={(event) => { if (!recoverHeroRawSrc(event, photo.src)) fail(); }}
+            style={{ ...PLACE_DETAIL_PHOTO_STANDARD.image, width: "100%", height: "100%", display: "block" }}
+          />
         </button> : <div data-place-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 12, color: "#94A3B8" }}>Loading photo…</div>}
         {multi && rail ? <>
           <RailCount index={railAt} count={railCount} onOpen={() => setViewer({ start: railAt })} style={{ position: "absolute", zIndex: 2, top: 10, right: 10 }} />

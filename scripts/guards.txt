@@ -3038,6 +3038,7 @@ node scripts/test-bell-estates-portal.mjs
 # 2026-11-28 re-engagement PR 2 (sender): dispatcher, conversion suppression seam, signal route, Resend webhook; sealed push kernel; UTM and no go links on every message.
 node scripts/test-reengage-dispatch.mjs
 node scripts/test-reengage-edges.mjs
+node scripts/test-planner-picks-map.mjs
 # Site structure audit (2026-12-09): report layout, impact order, real entities, copy rules on anchors/titles.
 node scripts/check-site-structure-copy.mjs
 node scripts/check-guide-place-mentions.mjs
@@ -3076,6 +3077,14 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Grand Openings poster (owner): every opening sourced and dated, coming soon flips to open on its day, just opened rolls off on its own, the poster opens in place, COMING SOON banner only on places not open yet, story pages + sitemap wired (module CALLS + wiring).
 node scripts/test-grand-openings.mjs
+# 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
+node scripts/test-seo-loop-q1-2027.mjs
+# 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
+node scripts/test-seo-loop-q1-report.mjs
+# 2026-12-10 Conversion leak elimination & attribution health: Detail.js verified-hotel placeCity hydration (lodging_no_link fix), non-dead PrimaryActionButton fallback, mobile 390x844 above-fold action dock above 7-day hours, home.js places_none error-widen/double-fire prevention + recovery UX, PlacePage 44px flex action bar (Directions + Save to trip + Official site), and affiliate-sales / travelpayouts-attribution cron observability.
+node scripts/test-seo-loop-funnel.mjs
+# 2026-12-10 SEO loop non-caching mobile LCP optimizations & weekly striking-distance/conversion health report: hero srcSet/preload/fetchPriority/lazy-offscreen contracts across PlaceDetailPhotoHeader, EventPlacePhoto, compare, landingPage, IntentPartnerPick, CreatorAvatar, EventStays CSS dedupe, plus hermetic lib/seoWeeklyReport.js tests.
+node scripts/test-seo-loop-lcp-report.mjs
 # 2026-12-10 Wave 2C trust & organic backlink flywheel: merit-gated Top Rated venue badge door on /places/[id], organizer update/verification flywheel on active & ended /florida-events/[slug] -> /press#submit-event, and rendered /press & /reports transparency badges, media-contact cards, degraded safety, and SpeakableSpecification DOM parity.
 node scripts/test-trust-flywheel-wave2.mjs
 # 2026-12-10 Guide pages Wave 2D LCP & ISR: BrandMark <picture> 256w/384w (stops React 19 logo preload ahead of hero), mobile 640w GUIDE_HERO_SIZES + q=55, own-origin absolute raster normalization, early Unsplash preconnect, ISR + unstable_cache boundaries on fall-festivals & [slug] map spots, and offscreen content-visibility.

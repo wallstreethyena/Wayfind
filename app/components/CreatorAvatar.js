@@ -179,8 +179,11 @@ export default function CreatorAvatar({ handle, platform, size, color }) {
           ref={imgRef}
           src={src}
           alt=""
+          width={size}
+          height={size}
           loading="lazy"
           decoding="async"
+          fetchPriority="low"
           onLoad={() => setLoaded(true)}
           onError={() => {
             if (rawSrc && optSrc !== rawSrc && !useRawFallback) setUseRawFallback(true);
