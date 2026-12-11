@@ -146,3 +146,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: third party guide text is a claim, not a fact; and a component used by both a server page and a client filter grid is bundled for the browser, so anything it imports goes to the browser too.
 - Rule or check that prevents it: `scripts/test-editorial-index.mjs` locks the publish gates (open status, address and hours confirmed on the venue's own site; photo cards need a credited rights-cleared photo), the MICHELIN badge rule (tier read on the venue's own MICHELIN page), held booking facts, sponsored listings never counting, no dashes in public copy, robots.txt manners of the nightly re-check, and that client components never import `lib/editorialIndex.js`.
 - Status: NEW
+
+### 2026-12-10 · claude.exe · revenue-telemetry-visitors
+- What happened: `taps per 100 visitors` went blank when the PostHog connector token broke, and verified hotel/Viator-search/CityPASS/Vrbo/Ticketmaster partner handoffs dropped event dates, surfaces, page context, or per-click attribution tokens.
+- Real cause: standalone SSR routes never emitted a first-party `page_view` row into `public.events`, Command Center did not compute `taps_per_100_visitors` from `wf_partner_clicks_audit` + first-party `active_devices`, and several `/api/*/go` branches skipped click-token persistence or date/surface forwarding.
+- Rule or check that prevents it: locked by `scripts/test-revenue-visitor-telemetry.mjs` (first-party visit beacon bot/private/firewall/rate-limit gates, Command Center `taps_per_100_visitors` math & zero-denominator handling, hotel date prefill + surface sync, Viator search attribution, CJ CityPASS/Vrbo click tokens, and Ticketmaster same-host Referer page attribution).
+- Status: NEW
