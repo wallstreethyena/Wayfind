@@ -1372,7 +1372,7 @@ scripts/test-ticketmaster-gating.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	9	
 scripts/test-today-discovery-rails.mjs	0	CALL	blocks-ci-and-deploy	1	-	64	0	0	78b79ce56715460967accc3c933a576aa2a90de9a2372f0001c12656267af6dc
 scripts/test-todays-best.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	73942dbfccbb268cb1fc9a1fc59e6e6d7cf58e7cfff8c557377935902ed414c3
 scripts/test-top-rated.mjs	0	CALL	blocks-ci-and-deploy	1	-	23	0	0	db48447f08bf3cb527b4f4dd9a87396d55dda47f4284accb98c786ce5cdfd8f2
-scripts/test-travelpayouts-attribution.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	51	0	0	d54cac617b34575aad3298e7384907a1058ea3ac79f30af61adfa477a10158f4
+scripts/test-travelpayouts-attribution.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	55	0	0	0bb3baab2b3431404ad1d67ac66b596f18d33c7cb3f9589c7b0a00de95cd8292
 scripts/test-travelpayouts-provisioning.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	42	0	0	09ca301a00f0c30643b97c49b5725427bf0a0e2202b60a9fb946117521b5683f
 scripts/test-travelpayouts.mjs	0	CALL	blocks-ci-and-deploy	1	-	43	1	3	08ccecd9c4471cb2f69a94dabe19eb8eb8c5ddc0e8bc20ff1677ae6a01b4f562
 scripts/test-treeumph-empty-slot.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	75d241b455bbec5763a65eafbad4c44ec92facafddbc85c287d67c8d39389a38
