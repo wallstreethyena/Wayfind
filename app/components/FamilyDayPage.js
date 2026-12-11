@@ -1,4 +1,5 @@
 "use client";
+import { eventActionFields } from "../../lib/shareContext.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { shareOut } from "../../lib/shareOut.js";
 
@@ -135,7 +136,7 @@ export function FamilyEventCard({ event }) {
     href={href}
     ariaLabel={`Open ${event.name}`}
     cta={href ? { label: "Event details", href } : null}
-    actionItem={{ id: event.id, type: "event", title: event.name, image: event.image || null, url: href }}
+    actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name, image: event.image || null, url: href }}
     surface="family_day_event"
   />;
 }

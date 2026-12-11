@@ -130,8 +130,16 @@ export function askShareIntent(o) {
   // A card that is one place (it has place kinds, or says so) but sent no id
   // still opens the vote searching that name, never a blank picker. Events
   // without a venue id keep the plain picker: their title is not a place.
-  const singleSubject = Boolean(opt.kind || opt.groupSearch);
-  const groupHref = groupPlanHref(concreteSharePlaceId(opt.groupId) || opt.id, name, undefined, singleSubject ? name : "");
+  // An event card (it has a date) is one subject too: its venue is the place
+  // the group would go, so the picker searches the venue first, near the card,
+  // and the event's day becomes the vote's first day (owner bug 2026-12-11).
+  const eventDay = String(opt.eventDate || "").slice(0, 10);
+  const singleSubject = Boolean(opt.kind || opt.groupSearch || eventDay);
+  const venue = typeof opt.venue === "string" ? opt.venue.trim() : "";
+  const geoText = Array.isArray(opt.geo) ? opt.geo.join(",") : String(opt.geo || "");
+  const groupHref = groupPlanHref(concreteSharePlaceId(opt.groupId) || opt.id, name, undefined,
+    singleSubject ? (eventDay && venue ? venue : name) : "",
+    { when: eventDay, event: eventDay ? name : "", near: geoText, city: opt.city || "" });
 
   const preview = placeSharePreview(opt.id, name, opt.city);
   // /api/og/hero owns licensed real-photo resolution and honest typography.

@@ -2,6 +2,7 @@
 // Extracted from app/home.js (G1, July 2026 decomposition). EventArt and
 // EventCard move too (this screen is their only consumer); the event helpers
 // they use stay in home.js — other surfaces share them — and arrive via ctx.
+import { eventActionFields } from "../../../lib/shareContext.js";
 import { useEffect, useRef, useState } from "react";
 import { C } from "../kit";
 import { resolveMetro } from "../../../lib/culture";
@@ -72,7 +73,7 @@ function EventCard({ e, onVenue, ctx }) {
     chips={spooky ? withSpookyChip(venueChips) : venueChips}
     href={href}
     external={!internal}
-    actionItem={{ id: e.id, type: "event", title: e.name, image, url: href, provider: e.source || null }}
+    actionItem={{ ...eventActionFields(e), id: e.id, type: "event", title: e.name, image, url: href, provider: e.source || null }}
     cta={hasCta ? { label: `${actionLabel} ↗`, href: actionHref, external: actionExternal, sponsored: !!e.ticketVia || !!ticketClick, disclose: !!ticketClick, commerce: ticketClick, onClick: () => { try { logEvent(e.ticketed ? "ticket" : "event_open", null, { id: e.id, kind: e.destKind, src: "events_grid_cta" }); } catch {} } } : undefined}
     ariaLabel={`Open ${e.name}`}
     onOpen={() => {

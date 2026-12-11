@@ -525,6 +525,13 @@ export default function RailCard({
     image: actionItem?.omitPhoto ? null : (actionItem && (actionItem.image || actionItem.photo)) || photo || null,
     url: (actionItem && actionItem.url) || cardHref || "",
     provider: actionItem && actionItem.provider,
+    // What an event card already knows rides into Group Vote (its day, venue
+    // and spot), so the vote never asks for them again (owner bug 2026-12-11).
+    date: (actionItem && actionItem.date) || "",
+    venue: (actionItem && actionItem.venue) || "",
+    city: (actionItem && actionItem.city) || "",
+    lat: actionItem && actionItem.lat != null ? actionItem.lat : null,
+    lng: actionItem && actionItem.lng != null ? actionItem.lng : null,
   } : null;
   // v8.33 — the creator face. Guarded the same way IconicPlaceCard guards it:
   // a rail is the one surface where a single throw takes out a whole row.

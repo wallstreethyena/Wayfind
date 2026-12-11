@@ -16,6 +16,7 @@ import { toDisplayScore } from "../../lib/score.js";
 import { partnerTicketLabel } from "../../lib/partnerCopy.js";
 import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import { eventDiscoveryChips } from "../../lib/experienceDiscoveryHref.js";
+import * as shareContextModule from "../../lib/shareContext.js";
 
 const componentFile = new URL("../../app/components/FallIntentRails.js", import.meta.url);
 const hookFile = new URL("../../app/components/usePagedRail.js", import.meta.url);
@@ -128,6 +129,7 @@ export async function checkFallPaging({ componentSource = readFileSync(component
     if (spec.endsWith("siteTime.js")) return { siteTodayStr };
     if (spec.endsWith("siteDayClock.js")) return { useSiteToday: () => siteTodayStr() }; // the midnight-aware date hook; the fixture clock is fixed
     if (spec.endsWith("fallSkin.js")) return { fallSkinLive: () => true };
+    if (spec.endsWith("shareContext.js")) return { eventActionFields: shareContextModule.eventActionFields }; // pure helper, the real one
     if (spec.endsWith("posterJson.js")) return { fetchClassifiedPosterJson: async (url) => {
       bulkRequests.push(url);
       return { today: siteTodayStr(now), rails: bulkRails };

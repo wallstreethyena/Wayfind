@@ -142,7 +142,7 @@ try {
   check(() => assert.match(bigButton().textContent, /^Start a group vote/));
   await settle();
   find("Start a group vote").click();
-  check(() => assert.match(nav[0], /^\/group-plans\/new\?place=ChIJfixture&name=Ulele$/));
+  check(() => assert.match(nav[0], /^\/group-plans\/new\?place=ChIJfixture&name=Ulele(&(when|ev|near|city)=[^&]*)*$/));
   check(() => assert.equal(copied + nativeCalls, 0, "group navigation does not send or copy anything"));
 
   // Start at an actual share menu on a place path that uses a public slug.

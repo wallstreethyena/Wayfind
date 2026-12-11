@@ -1,5 +1,6 @@
 "use client";
 
+import { eventActionFields } from "../../lib/shareContext.js";
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
 import { sameOriginPhotoPath } from "../../lib/startImageUrl.js";
@@ -219,7 +220,7 @@ function InviteIcon() {
 function saveItemFor(row) {
   if (!row || row.isPlace || !row.id) return null;
   const photo = Array.isArray(row.photos) && row.photos[0] ? row.photos[0].src : null;
-  return { id: row.id, type: "event", title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "",
+  return { id: row.id, type: "event", ...eventActionFields(row), title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "",
     ...(row.id === MADEIRA_PARADE_EVENT ? { legacySaveId: MADEIRA_PARADE_RESEARCH } : {}) };
 }
 

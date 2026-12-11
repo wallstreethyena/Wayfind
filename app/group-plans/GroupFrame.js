@@ -3,6 +3,7 @@ import { WF_PLACE_CARD_CSS } from "../components/css.js";
 import { C } from "../components/kit.js";
 import { activeSeasonalMark, NORMAL_MARK } from "../../lib/seasonalBrand.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { GROUP_DECK_CSS } from "./GroupVoteDeck.js";
 
 // The group-vote treatment is scoped to this frame and matches Wayfind's native
 // dark slate + orange theme (C in kit.js). Canonical place cards continue to use
@@ -83,5 +84,5 @@ export function GroupVoteIntro({title="Who’s in & when?",children}) {
 
 export function GroupFrame({children}) {
   const mark=activeSeasonalMark()||NORMAL_MARK;
-  return <div className="gp-shell"><style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS+GROUP_PLAN_CSS)}/><div className="gp-main"><nav className="gp-nav" aria-label="Group planning"><a className="gp-mark" href="/" aria-label="Wayfind home"><picture>{mark.avif?<source srcSet={mark.avif} type="image/avif"/>:null}{mark.webp?<source srcSet={mark.webp} type="image/webp"/>:null}<img src={mark.png} alt="Wayfind" width="118" height="47"/></picture></a><a href="/group-plans">My group votes</a></nav>{children}</div></div>;
+  return <div className="gp-shell"><style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS+GROUP_PLAN_CSS+GROUP_DECK_CSS)}/><div className="gp-main"><nav className="gp-nav" aria-label="Group planning"><a className="gp-mark" href="/" aria-label="Wayfind home"><picture>{mark.avif?<source srcSet={mark.avif} type="image/avif"/>:null}{mark.webp?<source srcSet={mark.webp} type="image/webp"/>:null}<img src={mark.png} alt="Wayfind" width="118" height="47"/></picture></a><a href="/group-plans">My group votes</a></nav>{children}</div></div>;
 }
