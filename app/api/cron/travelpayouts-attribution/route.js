@@ -11,7 +11,7 @@ import { recordPulseDetailed as recordPulse } from "../../../../lib/jobPulse.js"
 import { provisionTpLinks } from "../../../../lib/travelpayoutsProvisioning.js";
 import {
   earliestTravelpayoutsClick, fetchTravelpayoutsBookings, fetchTravelpayoutsClickCounts, reconcileTravelpayouts,
-  travelpayoutsTrackingProof, TP_PROOF_WINDOW_DAYS, wayfindTravelpayoutsClickCounts,
+  travelpayoutsTrackingProof, travelpayoutsUtcDate, TP_PROOF_WINDOW_DAYS, wayfindTravelpayoutsClickCounts,
 } from "../../../../lib/travelpayoutsStats.js";
 
 const JOB = "travelpayouts-attribution";
@@ -61,7 +61,7 @@ export async function GET(req) {
         const windowStart = new Date(Math.max(Date.parse(from), Date.now() - TP_PROOF_WINDOW_DAYS * 86400000));
         const ours = await wayfindTravelpayoutsClickCounts(db, { from: windowStart.toISOString(), signal });
         const theirs = await fetchTravelpayoutsClickCounts({ from: windowStart, token, signal });
-        proof = { from: windowStart.toISOString().slice(0, 10), ...travelpayoutsTrackingProof(ours, theirs) };
+        proof = { from: travelpayoutsUtcDate(windowStart), ...travelpayoutsTrackingProof(ours, theirs) };
       } catch (error) {
         proof = { unavailable: String(error?.message || error).slice(0, 120) };
       }
