@@ -8,7 +8,10 @@ import { TOWN_PROFILES } from "../../../lib/cultureNotes";
 import { CULTURE } from "../../../lib/cultureCorpus";
 import { TOWN_HUBS } from "../../../lib/cultureHubs";
 import ExploreBridge from "../../components/ExploreBridgeGate";
-import { LANDING_CITIES, rankedFor, whyLine } from "../../../lib/landing";
+import { LANDING_CATS, LANDING_CITIES, landingPair, rankedFor, whyLine } from "../../../lib/landing";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
+import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
+import { siteTodayStr } from "../../../lib/siteTime.js";
 import { SITE_URL } from "../../../lib/site";
 import { pageShareUrl } from "../../../lib/pageShareUrl";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
@@ -36,12 +39,23 @@ export function generateMetadata({ params }) {
   const c = CULTURE[params.metro];
   if (!c) return { title: "Not found" };
   const url = `${SITE_URL}/culture/${params.metro}`;
-  const longTitle = `What Is ${c.title} Known For? Food, Sayings, Must Dos`;
-  const title = longTitle.length <= 50 ? longTitle : `What Is ${c.title} Known For?`;
-  const description = `What ${c.title} is actually known for: what to eat, how locals talk, and the one etiquette rule worth knowing before you visit.`;
+  const docTitle = fitSeoTitle([
+    `What Is ${c.title} Known For? Food, Sayings & Sights`,
+    `What Is ${c.title} Known For? Food & Local Guide`,
+    `What Is ${c.title} Known For? Local Guide`,
+    `What Is ${c.title} Known For?`,
+  ], { budget: 50 });
+  const title = docTitle.replace(/ \| Wayfind$/, "");
+  const eat0 = c.eat && c.eat[0] && c.eat[0].name;
+  const see0 = c.see && c.see[0] && c.see[0].name;
+  const richDesc = eat0 && see0
+    ? `What ${c.title} is known for: ${eat0}, ${see0}, how locals talk, and the one etiquette rule worth knowing before you visit.`
+    : null;
+  const fallbackDesc = `What ${c.title} is actually known for: what to eat, local sights, how locals talk, and the etiquette worth knowing before you visit.`;
+  const description = richDesc && richDesc.length <= 155 ? richDesc : fallbackDesc;
   // THE SHARE-CARD RULE: a card unique to this page, never the homepage art.
   const ogImg = `${SITE_URL}/api/og?t=${encodeURIComponent("What " + c.title + " is known for")}&loc=${encodeURIComponent(c.title)}`;
-  return { title: `${title} | Wayfind`, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: ogImg, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [ogImg] } };
+  return { title: docTitle, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: ogImg, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", title, description, images: [ogImg] } };
 }
 
 const S = {
@@ -70,6 +84,10 @@ export default async function CulturePage({ params }) {
   // orlando, ...). rankedFor reuses the SAME 30-day cached rows as /go/[city],
   // so the bridge adds no new metered Places spend beyond first render.
   const bridgeCity = LANDING_CITIES[params.metro] || null;
+  const cityHubs = Object.keys(LANDING_CATS)
+    .filter((cat) => landingPair(cat, params.metro))
+    .map((cat) => ({ href: `/${cat}/${params.metro}`, label: `${LANDING_CATS[cat].label} in ${c.title}` }));
+  const nyeRegionLink = nyeRegionCrossLinkFor(params.metro, siteTodayStr());
   let bridgePicks = [];
   if (bridgeCity) {
     try {
@@ -198,6 +216,18 @@ export default async function CulturePage({ params }) {
           ? { label: `Browse every ${c.title} pick in Wayfind`, href: "/things-to-do/" + params.metro }
           : { label: "Open Wayfind for live picks nearby", href: "/" }}
       />
+      {(cityHubs.length > 0 || nyeRegionLink) ? (
+        <p style={{ fontSize: 14, color: "#C9D1D9", marginTop: 22 }} data-culture-hub-links="">
+          Explore {c.title}:{" "}
+          {cityHubs.map((l, i) => (
+            <span key={l.href}>
+              <a href={l.href} style={S.footerLink}>{l.label}</a>
+              {i < cityHubs.length - 1 || nyeRegionLink ? " · " : ""}
+            </span>
+          ))}
+          {nyeRegionLink ? <a href={nyeRegionLink.href} style={S.footerLink} data-culture-nye-region={nyeRegionLink.id}>{nyeRegionLink.label}</a> : null}
+        </p>
+      ) : null}
       <p style={{ fontSize: 14, color: "#C9D1D9", marginTop: 22 }}>
         More cities: {Object.keys(CULTURE).filter((k) => k !== params.metro).map((k, i, arr) => (<span key={k}><a href={"/culture/" + k} style={S.footerLink}>{CULTURE[k].title}</a>{i < arr.length - 1 ? " · " : ""}</span>))}
       </p>

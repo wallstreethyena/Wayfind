@@ -1,6 +1,8 @@
 import ShareButton from "../components/ShareButton";
 import { SITE_URL } from "../../lib/site";
 import { LANDING_CATS, landingCityParams, landingPair } from "../../lib/landing";
+import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve";
+import { siteTodayStr } from "../../lib/siteTime";
 
 // One shared server component behind the category hub pages (/restaurants,
 // /things-to-do, /nightlife, /beaches). A bare category URL used to 404; the
@@ -42,16 +44,34 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
   const fl = rows.filter((r) => r.state === "FL");
   const other = rows.filter((r) => r.state !== "FL");
   const label = LANDING_CATS[cat].label;
+  const siblingHubs = Object.entries(LANDING_CATS)
+    .filter(([k]) => k !== cat)
+    .map(([k, v]) => ({ href: `/${k}`, label: `Florida ${v.label}` }));
+  const seasonalLinks = [
+    { href: "/florida/this-weekend", label: "This weekend in Florida" },
+    ...(nyeSeasonActive(siteTodayStr()) ? [{ href: NYE_HUB_PATH, label: "New Year's Eve in Florida 2026" }] : []),
+    { href: "/compare", label: "Florida theme park & beach showdowns" },
+  ];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: h1,
+    url: shareUrl,
     numberOfItems: rows.length,
     itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: `${label} in ${r.name}`, url: `${SITE_URL}${path}/${r.slug}` })),
+  };
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: label, item: shareUrl },
+    ],
   };
   return (
     <div style={S.page} className="wf-page-canvas">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <div style={S.kicker}>Wayfind {label}</div>
       <h1 style={S.h1}>{h1}</h1>
       <p style={S.sub}>{intro}</p>
@@ -78,6 +98,14 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
           </ul>
         </section>
       ))}
+
+      <nav aria-label="More Florida hubs">
+        <h2 style={S.h2}>Explore more Florida hubs</h2>
+        <ul style={S.grid}>
+          {siblingHubs.map((l) => <li key={l.href}><a style={S.link} href={l.href}>{l.label}</a></li>)}
+          {seasonalLinks.map((l) => <li key={l.href}><a style={S.link} href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </nav>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
 import { styleHtml } from "../../lib/styleHtml";
 import { nyePageModel } from "../../lib/newYearsEveData";
-import { NYE_HUB_PATH, NYE_SURFACE, nyeItemListSchema } from "../../lib/newYearsEve";
+import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
 import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
@@ -36,10 +36,10 @@ import StatewideHolidayQuickLinks from "../components/StatewideHolidayQuickLinks
 export const dynamic = "force-dynamic";
 
 const URL_ = SITE_URL + NYE_HUB_PATH;
-const description = "Plan New Year's Eve in Florida. Find free fireworks, early family countdowns and ticketed parties by area, with local start times and booking options.";
-const titleFor = (year) => `New Year's Eve in Florida ${year}: Fireworks, Countdowns and Parties`;
+const description = NYE_HUB_DESCRIPTION;
+const titleFor = nyeHubTitleFor;
 // The <title> twin that fits a phone (<=60 chars including brand, lib/seoTitleFit.js).
-const searchTitleFor = (year) => fitSeoTitle([titleFor(year), `New Year's Eve in Florida ${year}: Events & Parties`, `New Year's Eve in Florida ${year}: Fireworks`, `New Year's Eve in Florida ${year}`], { budget: 50 });
+const searchTitleFor = (year) => fitSeoTitle(nyeHubSearchTitleCandidates(year), { budget: 50 });
 const INITIAL_LIMIT = 18;
 const TICKET_CHROME = { eventPage: "Full event page" };
 
@@ -204,7 +204,7 @@ export default async function Page() {
           <section className={styles.more} aria-labelledby="nye-more">
             <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
             <ul>
-              {year === 2026 ? <li><a href="/guides/florida-new-years-eve-2026">Florida New Year&rsquo;s Eve guide to fireworks and early countdowns</a></li> : null}
+              <li><a href="/florida/this-weekend">This weekend in Florida: upcoming holiday events</a></li>
               {relatedArticles.map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
               <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day in Florida</a></li>

@@ -25,13 +25,14 @@ export default function PlacePageBookLink({ provider, offerId, contentId, mercha
   // also mean a Supabase read inside every static place page build.
   const pinQ = usePinQuarantine();
 
-  const base = commerceHref({ provider, offerId, surface: "place_page", contentId });
+  const pageKey = contentId ? `places-${contentId}` : undefined;
+  const base = commerceHref({ provider, offerId, surface: "place_page", contentId, page: pageKey });
   if (!base) return null;
   // Named dead by the live feed -> no CTA at all. Never a disabled-looking link:
   // a Book button that cannot book is the defect, not the fix.
   if (provider === "viator" && pinQ.quarantined(offerId)) return null;
   const href = hydrated
-    ? (placePageBookHref({ provider, offerId, contentId, clickId: clickId.current }) || withClickId(base, clickId.current))
+    ? (placePageBookHref({ provider, offerId, contentId, clickId: clickId.current, page: pageKey }) || withClickId(base, clickId.current))
     : base;
 
   return (
