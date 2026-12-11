@@ -8,7 +8,7 @@
  *      safe under NODE_ENV=production) covering SeasonalEditorialPage, isNativeQuick,
  *      EventSignIn, EventLogVisit, GuidePickOffer, GuidePickDecision, CreatorAppleMap,
  *      EventPlaceRail / RailControls, RemindMe / eventReminderCore, WayfindPlannerLoader,
- *      and SSR-preserving next/dynamic boundaries in GuideMapExplorer & GuideStays.
+ *      and SSR-preserving next/dynamic CreatorAppleMap + synchronous RailCard in GuideMapExplorer.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -156,20 +156,30 @@ assertWall(
   "IntentPartnerPick.js (/guides/[slug] & landings)",
 );
 
-for (const railComp of ["app/components/EventPlaceRail.js", "app/components/GuideMapExplorer.js"]) {
-  assertWall(
-    railComp,
-    [
-      "app/components/RailCard.js",
-      "app/components/RemindMe.js",
-      "lib/eventReminder.js",
-      "lib/coupons.js",
-      "lib/creatorSignals.js",
-    ],
-    [],
-    `${railComp} (rail controls & dynamic card boundary)`,
-  );
-}
+assertWall(
+  "app/components/EventPlaceRail.js",
+  [
+    "app/components/RailCard.js",
+    "app/components/RemindMe.js",
+    "lib/eventReminder.js",
+    "lib/coupons.js",
+    "lib/creatorSignals.js",
+  ],
+  [],
+  "EventPlaceRail.js (RailControls split)",
+);
+
+assertWall(
+  "app/components/GuideMapExplorer.js",
+  [
+    "app/components/CreatorAppleMap.js",
+    "lib/creatorAppleMap.js",
+    "lib/appleMapsRuntime.js",
+    "lib/appleParking.js",
+  ],
+  [],
+  "GuideMapExplorer.js (dynamic CreatorAppleMap wall)",
+);
 
 assertWall(
   "app/components/RemindMe.js",
@@ -178,13 +188,26 @@ assertWall(
   "RemindMe.js (/florida-events/[slug] & /)",
 );
 
-// ── 2. SSR-preserving next/dynamic boundaries ────────────────────────────────
+// ── 2. SSR-preserving next/dynamic boundary & synchronous RailCard ───────────
 {
   const explorerSrc = stripComments(read("app/components/GuideMapExplorer.js"));
   ok(
-    /const RailCard = dynamic\(\s*\(\)\s*=>\s*import\(\s*["']\.\/RailCard["']\s*\)\s*\)/.test(explorerSrc)
-      && /const CreatorAppleMap = dynamic\(\s*\(\)\s*=>\s*import\(\s*["']\.\/CreatorAppleMap["']\s*\)\s*\)/.test(explorerSrc),
-    "GuideMapExplorer uses default ssr:true next/dynamic for RailCard and CreatorAppleMap",
+    /const CreatorAppleMap = dynamic\(\s*\(\)\s*=>\s*import\(\s*["']\.\/CreatorAppleMap["']\s*\)\s*\)/.test(explorerSrc)
+      && /import RailCard from ["']\.\/RailCard["']/.test(explorerSrc),
+    "GuideMapExplorer uses default ssr:true next/dynamic for CreatorAppleMap and keeps RailCard synchronous for SSR/JSDOM guide cards",
+  );
+  const { default: GuideMapExplorer } = await loadComponent(path.join(ROOT, "app/components/GuideMapExplorer.js"), ROOT);
+  const gmeHtml = renderToStaticMarkup(React.createElement(GuideMapExplorer, {
+    spots: [
+      { id: "spot-1", name: "Spot One", href: "#spot-1", groups: ["a"] },
+      { id: "spot-2", name: "Spot Two", href: "#spot-2", groups: ["a"] },
+      { id: "spot-3", name: "Spot Three", href: "#spot-3", groups: ["a"] },
+    ],
+    renderMap: () => React.createElement("div", { "data-test-map": "1" }),
+  }));
+  ok(
+    gmeHtml.includes('href="#spot-1"') && gmeHtml.includes("Spot One"),
+    "GuideMapExplorer synchronously emits RailCard entry links in SSR markup",
   );
 }
 

@@ -17,16 +17,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import MapCategoryPin from "./MapCategoryPin";
+import RailCard from "./RailCard";
 import { RailDots, RailNav } from "./RailControls";
 import styles from "./GuideMapExplorer.module.css";
 import { clampRailTarget, isAtRailTarget, followShouldRelease, revealScrollTop } from "../../lib/mapRailFollow.js";
 import { measureStickyInsets, scrollParentOf } from "../../lib/stickyInsets.js";
 
-// Below-the-fold map & house-card rail: dynamic with default ssr:true preserves
-// full server-rendered HTML while removing RailCard + CreatorAppleMap from the
-// guide route's initial JS chunk list.
+// Below-the-fold Apple map: dynamic with default ssr:true preserves server
+// markup while keeping CreatorAppleMap out of the guide route's initial JS
+// chunk list. RailCard stays synchronous so SSR and JSDOM guards that render
+// GuideMapExplorer (e.g. UniversalHolidayMap) always receive real card DOM.
 const CreatorAppleMap = dynamic(() => import("./CreatorAppleMap"));
-const RailCard = dynamic(() => import("./RailCard"));
 
 function prefersReducedMotion() {
   try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
