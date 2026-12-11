@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
-import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent } from "../lib/christmasResearch.js";
+import { CHRISTMAS_RESEARCH_ALIASES, CHRISTMAS_DB_RESEARCH_IDS, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch, isDbClaimedResearchId, christmasResearchEventBySlug, christmasResearchMatchForNewEvent, unclaimedSameIdResearchSlugs, christmasResearchSitemapRows } from "../lib/christmasResearch.js";
 import { christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_CLAIMED_RESEARCH_TARGETS } from "../lib/christmasEventPage.js";
 import { findChristmasTwinCandidates, pairKey, REVIEWED_DISTINCT, christmasTwinFailureNote } from "../lib/christmasTwins.js";
 
@@ -189,6 +189,46 @@ for (const id of SAME_ID_2026_12_04) {
   const hits = mergeChristmasResearch([db]).filter((row) => row.event_id === id || String(row.slug || "").startsWith(id));
   ok(hits.length === 1 && hits[0].slug === id, `${id} merges into one card under its own slug`);
 }
+
+// 2026-12-11 same-id sweep (SEO engine). Ten more wf_events rows took the
+// research id as their slug (Dec 5 to 8); each had a live "-christmas" twin
+// page in the sitemap. Same assertions as the Dec 4 sweep, plus the detector
+// the live canary now runs: it flags an unclaimed same-id slug and stays
+// silent once claimed (positive and negative control on the real helper).
+const SAME_ID_2026_12_11 = [
+  "monticello-christmas-2026",
+  "cape-coral-holiday-festival-of-lights-2026",
+  "charlotte-county-chamber-christmas-parade-2026",
+  "sarasota-ballet-nutcracker-venice-2026",
+  "dunedin-holiday-parade-old-fashioned-christmas-2026",
+  "christmas-near-the-beach-hollywood-2026",
+  "stock-island-holiday-lighted-boat-parade-2026",
+  "brandon-parade-of-lights-2026",
+  "christmas-lane-plant-city-2026",
+  "pinellas-park-holiday-christmas-parade-2026",
+];
+for (const id of SAME_ID_2026_12_11) {
+  ok(CHRISTMAS_DB_RESEARCH_IDS[id] === id, `${id} claims its own research row`);
+  ok(isDbClaimedResearchId(id), `${id} is claimed`);
+  ok(christmasResearchEventBySlug(id + "-christmas") === null, `/florida-events/${id}-christmas is not a second page`);
+  ok(retiredChristmasEventTarget(id + "-christmas") === id, `/florida-events/${id}-christmas redirects to ${id}`);
+  ok(retiredChristmasEventTarget(id) === null, `${id} never redirects to itself`);
+  ok(published.get(id), `${id} is a published research listing`);
+}
+ok(unclaimedSameIdResearchSlugs(SAME_ID_2026_12_11).length === 0, "claimed same-id slugs are not reported");
+{
+  // Positive control: an unclaimed published research slug used as a wf_events slug is reported.
+  const claimedIds = new Set(Object.values(CHRISTMAS_DB_RESEARCH_IDS));
+  const unclaimed = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && !claimedIds.has(r.event_id));
+  ok(unclaimed, "an unclaimed published research row exists for the control");
+  ok(JSON.stringify(unclaimedSameIdResearchSlugs([unclaimed.slug, "not-a-research-slug-2026"])) === JSON.stringify([unclaimed.slug]), `the detector reports ${unclaimed.slug} and nothing else`);
+  ok(unclaimedSameIdResearchSlugs([]).length === 0 && unclaimedSameIdResearchSlugs(null).length === 0, "empty input reports nothing");
+}
+const sitemapSuffixed = new Set(christmasResearchSitemapRows("https://x", "2026-12-11", new Set(SAME_ID_2026_12_11)).map((r) => r.url));
+for (const id of SAME_ID_2026_12_11) ok(!sitemapSuffixed.has("https://x/florida-events/" + id + "-christmas"), `sitemap drops ${id}-christmas`);
+// Dec 11 canary: the Van Wezel research page folds into the Dec 10 wf_events row.
+ok(retiredChristmasEventTarget("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === "leslie-odom-jr-christmas-tour-sarasota-2026", "Leslie Odom Jr research URL redirects to the wf_events page");
+ok(christmasResearchEventBySlug("van-wezel-leslie-odom-jr-the-christmas-tour-2026") === null, "Leslie Odom Jr research row no longer renders its own page");
 
 // December 7, 2026 canary. Eight wf_events rows created December 3 to 6 beside
 // the research listings. The database page stays. Both old URLs redirect to it.

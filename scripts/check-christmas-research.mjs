@@ -726,7 +726,15 @@ function CITIES() {
     const slug = c.detailHref.replace("/florida-events/", "");
     return !christmasEventPageRow(bySlug.get(slug) || null, slug);
   });
-  ok(cards.filter((c) => c.detailHref).length >= 400 && unresolved.length === 0, `every card's detailHref resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")})`);
+  // A research row claimed by a wf_events row (CHRISTMAS_DB_RESEARCH_IDS) moves
+  // its card onto the database page: in production pageSlugs links it, here it
+  // must resolve through that row. Both kinds count toward the floor, so a
+  // legit duplicate claim (SEO engine 2026-12-11, 11 claims) never reads as a
+  // lost page. Stricter than the old 400 research floor: EVERY card must now
+  // resolve one way or the other, and there must be at least 600 of them.
+  const researchLinked = cards.filter((c) => c.detailHref).length;
+  const dbLinked = cards.filter((c) => !c.detailHref && bySlug.has(c.id) && christmasEventPageRow(bySlug.get(c.id), c.id)).length;
+  ok(researchLinked >= 350 && researchLinked + dbLinked === cards.length && cards.length >= 600 && unresolved.length === 0, `every card resolves to a page (${unresolved.map((c) => c.detailHref).slice(0, 3).join(", ")}; ${researchLinked} research + ${dbLinked} wf_events of ${cards.length})`);
   const victim = CHRISTMAS_PUBLISHED_RESEARCH.find((r) => !isDbClaimedResearchId(r.event_id) && !r.season_undated);
   const squatter = { event_id: "other-event-2026", slug: victim.slug, event_name: "A different event", city: "Elsewhere", start_date: "2026-11-01", end_date: "2026-11-01", event_status: "scheduled", source_tier: 1, verification_confidence: "high", card_hook: "x", tags: [] };
   const collided = mergeChristmasResearch([squatter]).find((r) => r.event_id === victim.event_id);
