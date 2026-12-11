@@ -179,20 +179,23 @@ export default async function BeachesPage({ params }) {
     : [];
 
   // Structured data (v6.55 SEO sweep) — same house pattern as lib/landing.js:
-  // Breadcrumb + ItemList(Beach) + FAQ, every number the real metric or omitted.
+  // 3-level Breadcrumb + ItemList(Beach with canonical place URLs) + FAQ, every
+  // number the real metric or omitted.
   const pageUrl = SITE_URL + "/best-beaches/" + params.metro;
   const ld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: "Best beaches — " + meta.label, item: pageUrl },
+      { "@type": "ListItem", position: 2, name: "Florida beaches", item: SITE_URL + "/beaches" },
+      { "@type": "ListItem", position: 3, name: "Best beaches near " + meta.label, item: pageUrl },
     ] },
   ];
   if (beaches.length) {
-    ld.push({ "@context": "https://schema.org", "@type": "ItemList", name: "The best beaches — " + meta.label, numberOfItems: beaches.length, itemListElement: beaches.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Beach", name: b.name, geo: b.lat != null ? { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } : undefined } })) });
+    ld.push({ "@context": "https://schema.org", "@type": "ItemList", name: "Best beaches near " + meta.label, url: pageUrl, numberOfItems: beaches.length, itemListElement: beaches.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Beach", name: b.name, ...(eligiblePlaceIds.has(b.id) ? { url: SITE_URL + placePath(b.id) } : {}), geo: b.lat != null ? { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } : undefined } })) });
     ld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
       { "@type": "Question", name: "What is the best beach near " + meta.short + "?", acceptedAnswer: { "@type": "Answer", text: beaches[0].name + " currently ranks #1" + (beaches[0].rating != null ? " with a " + beaches[0].rating + "★ rating across " + (beaches[0].reviews || 0).toLocaleString() + " reviews" : "") + ", on the Wayfind Score. Rankings are never for sale." } },
     ] });
   }
+  const otherMetros = Object.entries(BEACH_METROS).filter(([k]) => k !== params.metro);
 
   return (
     <main style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "var(--wf-sans)" }}>
@@ -268,6 +271,18 @@ export default async function BeachesPage({ params }) {
           <p data-stay-commission style={{ margin: "8px 2px 0", fontSize: 12.5, lineHeight: 1.45, color: "#E6EDF3" }}>{GUIDE_OFFER_COMMISSION_LINE}</p>
           </>
         ) : null}
+
+        <nav aria-label="More Florida beach and trip guides" data-best-beaches-links="" style={{ marginTop: 22, paddingTop: 16, borderTop: "1px solid " + C.border, fontSize: 13.5, lineHeight: 1.8 }}>
+          <b style={{ color: C.text }}>More Florida guides:</b>{" "}
+          <a href="/beaches" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>All Florida beaches</a>
+          {otherMetros.map(([k, m]) => (
+            <span key={k}> · <a href={`/best-beaches/${k}`} style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>Beaches near {m.short}</a></span>
+          ))}
+          {" "}· <a href="/compare/clearwater-beach-vs-st-pete-beach" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>Clearwater vs St. Pete Beach</a>
+          {" "}· <a href="/compare/siesta-key-vs-anna-maria-island" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>Siesta Key vs Anna Maria</a>
+          {" "}· <a href="/why-locals-go" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>Why locals go</a>
+          {" "}· <a href="/florida/this-weekend" style={{ color: C.gold, fontWeight: 700, textDecoration: "none" }}>This weekend in Florida</a>
+        </nav>
 
         <p style={{ fontSize: 11, color: C.muted, marginTop: 26, lineHeight: 1.5 }}>
           The Wayfind Score weighs each rating by how many people stand behind it — a 4.8 from thousands outranks a 5.0 from a handful. Live water data from NOAA and Open-Meteo. Rankings recompute as reviews grow.

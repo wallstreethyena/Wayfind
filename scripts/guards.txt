@@ -3080,3 +3080,5 @@ node scripts/test-trust-flywheel-wave2.mjs
 node scripts/test-guides-lcp-wave2.mjs
 # 2026-12-10 Wave 2E partner tap/conversion lift & Command Center UI visibility: 67 destination Florida guide Stay22 area boxes (GuideStays + StayNearbyBox), noreferrer page-level attribution on PlacePageBookLink/TicketButton/BookItLink, and live taps_per_100_visitors + bot-filtered taps in Command Center UI & Owner Briefing.
 node scripts/test-partner-conversion-wave2.mjs
+# SEO Wave 2F internal link graph & CTR lift (2026-12-10): de-orphans /why-locals-go across 14 hubs, fits why-locals-go/trending/creators/itineraries/buzzing SERP titles & descriptions (<=60c/125-155c, zero em dashes), adds BreadcrumbList/CollectionPage/ItemList schema to /places, /plan-my-day, /itineraries, /florida/weekend, /florida-events, /events, /trending, /creators, /best-beaches, and /buzzing.
+node scripts/test-seo-wave2-graph.mjs

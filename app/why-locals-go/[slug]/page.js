@@ -14,6 +14,7 @@ import EditorialBookingGuide from "../../components/EditorialBookingGuide";
 import LicensedPhoto from "../../components/LicensedPhoto";
 import cardStyles from "../../components/EditorialIndex.module.css";
 import { SITE_URL } from "../../../lib/site";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import {
   AS_OF_LABEL, BOOKING_TABS, EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, MICHELIN_LABELS, PLATFORM_LABELS, POLICY_NOTE,
   bookingGuide, cardModel, guidePage, guidePath, guideTitle, guideVenues, isGuidePublished, itemListJsonLd, michelinBadge, publishedGuides,
@@ -32,24 +33,50 @@ function liveGuide(slug) {
   return g && isGuidePublished(g) ? g : null;
 }
 
+const GUIDE_META_TITLE_OVERRIDES = Object.freeze({
+  "old-florida-restaurants": "Old Florida Gulf Coast Restaurants (2026) | Wayfind",
+  "michelin-florida-2026-gulf-coast": "MICHELIN Guide Florida 2026: Gulf Coast Booking | Wayfind",
+});
+
+function metaTitleFor(g) {
+  const title = guideTitle(g);
+  if (title.length <= 60) return title;
+  if (GUIDE_META_TITLE_OVERRIDES[g.slug]) return GUIDE_META_TITLE_OVERRIDES[g.slug];
+  return fitSeoTitle([
+    title.replace(/: Why Locals Go/, ""),
+    title.replace(/ \(2026\)$/, ""),
+    title,
+  ], { budget: 50 });
+}
+
 function describe(g, count) {
-  return `${g.intro} ${count} places, each checked against its own website.`;
+  const full = `${g.intro} ${count} places, each checked against its own website.`;
+  if (full.length <= 155) return full;
+  const medium = `${g.intro} ${count} checked places.`;
+  if (medium.length <= 155) return medium;
+  const tight = `${g.intro} ${count} checked spots.`;
+  if (tight.length <= 155) return tight;
+  const firstSentence = (String(g.intro || "").match(/^.*?[.!?](?:\s|$)/) || [String(g.intro || "")])[0].trim();
+  const short = `${firstSentence} ${count} places, each checked against its own website.`;
+  if (short.length <= 155) return short;
+  return `${firstSentence} ${count} verified Florida places.`.slice(0, 155).replace(/\s+\S*$/, "");
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const g = liveGuide(slug);
   if (!g) return { title: "Not found", robots: { index: false, follow: false } };
-  const title = guideTitle(g);
+  const title = metaTitleFor(g);
+  const heading = guideTitle(g);
   const description = describe(g, guideVenues(g).length);
   const url = SITE_URL + guidePath(g);
-  const og = SITE_URL + "/api/og?t=" + encodeURIComponent(title.replace(/ \(2026\)$/, ""));
+  const og = SITE_URL + "/api/og?t=" + encodeURIComponent(heading.replace(/ \(2026\)$/, ""));
   return {
     title,
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-    openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: og, width: 1200, height: 630, alt: title }] },
+    openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: og, width: 1200, height: 630, alt: heading }] },
     twitter: { card: "summary_large_image", title, description, images: [og] },
   };
 }
@@ -183,6 +210,26 @@ export default async function Page({ params }) {
           </ul>
         </section>
       ) : null}
+      <section className={styles.section} aria-labelledby="ei-city-hubs" data-why-guide-links="">
+        <h2 id="ei-city-hubs" className={styles.h2}>Keep exploring Florida</h2>
+        <ul className={styles.guideLinks}>
+          {g.slug.includes("tampa") ? (
+            <>
+              <li><Link href="/restaurants/tampa">Best restaurants in Tampa<small>Merit ranked shortlist</small></Link></li>
+              <li><Link href="/things-to-do/tampa">Things to do in Tampa<small>Local picks</small></Link></li>
+            </>
+          ) : (
+            <>
+              <li><Link href="/restaurants/tampa">Tampa restaurants<small>Merit ranked shortlist</small></Link></li>
+              <li><Link href="/restaurants/sarasota">Sarasota restaurants<small>Merit ranked shortlist</small></Link></li>
+              <li><Link href="/restaurants/st-petersburg">St. Petersburg restaurants<small>Merit ranked shortlist</small></Link></li>
+            </>
+          )}
+          <li><Link href="/restaurants">All Florida restaurants<small>By city</small></Link></li>
+          <li><Link href="/compare">Florida showdowns<small>Parks, beaches &amp; cities</small></Link></li>
+          <li><Link href="/florida/this-weekend">This weekend in Florida<small>Verified events</small></Link></li>
+        </ul>
+      </section>
       <section className={styles.method}>
         <p>Sources are named under each place. Sponsored listings never move a place up. Ratings are snapshots as of Dec 2026. Read our <Link href="/editorial-policy">editorial policy</Link>.</p>
       </section>
