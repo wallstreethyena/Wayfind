@@ -88,7 +88,7 @@ export default async function Page() {
   const facts = pressFactSheet(holidayModel, lightsModel, { today });
   const transparencyBadges = buildTransparencyBadges({ surface: "press", asOf: facts.asOf });
   const freeIndex = freeThingsIndexModel();
-  const freeCite = freeThingsCitationCard(freeIndex, { siteUrl: SITE_URL });
+  const freeCite = freeThingsCitationCard(freeIndex, { siteUrl: SITE_URL, includeDate: Boolean(today) });
   const snippets = [freeCite, ...buildCitationSnippets({ siteUrl: SITE_URL, today, holidayModel, lightsModel })];
   const baseSchema = pressPageSchema({ siteUrl: SITE_URL, today, description: PRESS_DESCRIPTION });
   const schema = {
@@ -97,7 +97,7 @@ export default async function Page() {
       if (node["@type"] === "DataCatalog" && Array.isArray(node.dataset)) {
         return {
           ...node,
-          dataset: [freeThingsDatasetNode(SITE_URL, freeIndex.asOf), ...node.dataset],
+          dataset: [freeThingsDatasetNode(SITE_URL, today ? freeIndex.asOf : null), ...node.dataset],
         };
       }
       return node;

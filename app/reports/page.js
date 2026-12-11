@@ -121,7 +121,7 @@ export default async function Page() {
       if (node["@type"] === "DataCatalog" && Array.isArray(node.dataset)) {
         return {
           ...node,
-          dataset: [freeThingsDatasetNode(SITE_URL, freeIndex.asOf), ...node.dataset],
+          dataset: [freeThingsDatasetNode(SITE_URL, today ? freeIndex.asOf : null), ...node.dataset],
         };
       }
       return node;
@@ -180,7 +180,7 @@ export default async function Page() {
 
         <div className={styles.card}>
           <p className={styles.cardKicker}>
-            Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; Q1 2027 Open Dataset &middot; CSV
+            {today ? <>Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; </> : null}Q1 2027 Open Dataset &middot; CSV
           </p>
           <h3 className={styles.cardTitle}>{FREE_INDEX_TITLE}</h3>
           <p className={styles.cardBody}>
