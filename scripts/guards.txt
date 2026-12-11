@@ -3068,3 +3068,5 @@ node scripts/test-restaurant-editorial-dec10.mjs
 node scripts/test-guides-speed-cls.mjs
 # 2026-12-10 Site-wide SDK deferral & Sentry treeshake: defer Sentry/gtag/fbevents past initial paint/TTI while preserving lossless error/attribution/queue capture, paid-click fast path, and browser Replay/Feedback stripping.
 node scripts/test-perf-sdk-defer.mjs
+# 2026-12-10 Conversion leak elimination & attribution health: Detail.js verified-hotel placeCity hydration (lodging_no_link fix), non-dead PrimaryActionButton fallback, mobile 390x844 above-fold action dock above 7-day hours, home.js places_none error-widen/double-fire prevention + recovery UX, PlacePage 44px flex action bar (Directions + Save to trip + Official site), and affiliate-sales / travelpayouts-attribution cron observability.
+node scripts/test-seo-loop-funnel.mjs

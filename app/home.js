@@ -8016,11 +8016,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             // Parrish fetched 32, displayed 1, never widened. displayableAt
             // (lib/score.js) is the view's own admission rule.
             if (displayableAt(results, _usedM) >= ADAPT_MIN) break;
+            if (_fetchErrs > 0 && (!results || results.length === 0)) break;
             if (_m <= _usedM) continue;
             results = await _fetchAt(_m); _usedM = _m;
           }
         }
-        if (!cancelled && _usedM > _startM) { autoRadiusRef.current = true; setSliderMi(Math.round(_usedM / 1609.34)); setSearchRadius(_usedM); }
+        if (!cancelled && _usedM > _startM && results && results.length > 0) { autoRadiusRef.current = true; setSliderMi(Math.round(_usedM / 1609.34)); setSearchRadius(_usedM); }
         if (!cancelled) { setFeedGap(_gap); setPlaces(results); loadBlurbs(results); try { logEvent("result_count_shown", null, { count: (results || []).length, cat, sub }); } catch (e) {}
           // An empty feed OUTSIDE coverage is a coverage gap, not a broken
           // search: the reader now gets the Florida city options (render
@@ -8046,7 +8047,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             // geocode had not resolved. 46% of no-result events carry an empty
             // loc, so whether that correlates with fetch failures matters.
             locState: locName ? "resolved" : "pending",
-          }); fetchMemberSignals(supabase, results).then((sig) => { if (!cancelled && sig) setPlaces((cur) => withMemberSignal(cur, sig)); }); }
+          });
+          if ((!results || results.length === 0) && _fetchErrs > 0 && !_gap) {
+            setErr("We couldn't load spots right now. Try again in a moment.");
+          }
+          fetchMemberSignals(supabase, results).then((sig) => { if (!cancelled && sig) setPlaces((cur) => withMemberSignal(cur, sig)); }); }
       } catch (e) {
         if (!cancelled) { setErr("We couldn't load spots right now. Try again in a moment."); setPlaces([]); }
       } finally {
@@ -10654,11 +10659,17 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       {!loading && !err && view.length === 0 && (() => {
         // Outside coverage: the shared Florida city options (renderCoverageGap).
         if (feedGap) return renderCoverageGap();
+        const hasFilters = (sub && sub !== "all") || (vibe && vibe !== "all") || dealsOnly;
         return (
-          <div style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
+          <div data-feed-recovery="empty" style={{ textAlign: "center", padding: "48px 24px", color: C.muted }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><NavIcon name={cat} color={C.muted} size={38} /></div>
             <strong style={{ display: "block", color: C.light }}>Nothing here yet</strong>
             <span style={{ fontSize: 13 }}>We're adding great spots near you. Try another category, or search a bigger city nearby for the full list.</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 14 }}>
+              {hasFilters && <button type="button" onClick={() => { setSub("all"); setVibe("all"); setDealsOnly(false); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: C.accent, color: "#0D1117", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>Reset filters</button>}
+              {sliderMi < 60 && <button type="button" onClick={() => { autoRadiusRef.current = false; setSliderMi(60); setSearchRadius(Math.round(60 * 1609.34)); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>Widen to 60 mi</button>}
+              <button type="button" onClick={() => setFeedRetry((t) => t + 1)} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>Try again</button>
+            </div>
           </div>
         );
       })()}
@@ -12075,10 +12086,21 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   ) : view.length === 0 && feedGap ? (
                     renderCoverageGap()
                   ) : view.length === 0 ? (
-                    <div style={{ textAlign: "center", padding: "40px 24px", color: C.muted }}>
+                    <div data-feed-recovery={err ? "retry" : "empty"} style={{ textAlign: "center", padding: "40px 24px", color: C.muted }}>
                       <div style={{ display: "inline-flex", animation: "wfbob 1.4s ease-in-out infinite", marginBottom: 10 }}><Critter size={46} /></div>
-                      <strong style={{ display: "block", color: C.light }}>{hasSearchCenter(center) ? "Nothing here right now" : "Choose a location"}</strong>
-                      <span style={{ fontSize: 13 }}>{hasSearchCenter(center) ? "Try another category — or widen your search; the best spots are often a few miles out." : "Search a city above or use the Location button."}</span>
+                      <strong style={{ display: "block", color: C.light }}>{err ? "Couldn't load nearby spots" : hasSearchCenter(center) ? "Nothing here right now" : "Choose a location"}</strong>
+                      <span style={{ fontSize: 13 }}>{err ? err : hasSearchCenter(center) ? "Try another category — or widen your search; the best spots are often a few miles out." : "Search a city above or use the Location button."}</span>
+                      {(err || hasSearchCenter(center)) && (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 14 }}>
+                          {!err && ((sub && sub !== "all") || (vibe && vibe !== "all") || dealsOnly) && (
+                            <button type="button" onClick={() => { setSub("all"); setVibe("all"); setDealsOnly(false); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: C.accent, color: "#0D1117", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>Reset filters</button>
+                          )}
+                          {!err && sliderMi < 60 && (
+                            <button type="button" onClick={() => { autoRadiusRef.current = false; setSliderMi(60); setSearchRadius(Math.round(60 * 1609.34)); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>Widen to 60 mi</button>
+                          )}
+                          <button type="button" onClick={() => setFeedRetry((t) => t + 1)} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: err ? "none" : `1px solid ${C.border}`, background: err ? C.accent : C.card, color: err ? "#0D1117" : C.text, fontSize: 13.5, fontWeight: err ? 800 : 700, cursor: "pointer" }}>Try again</button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <>
