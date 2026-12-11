@@ -23,7 +23,7 @@ import { usePathname } from "next/navigation";
 import { ga4Id, adsId, trackPageView } from "../../lib/analytics";
 import { captureAttribution } from "../../lib/attribution";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie";
-import { isNative } from "../../lib/native";
+import { isNative } from "../../lib/isNativeQuick";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
 
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
