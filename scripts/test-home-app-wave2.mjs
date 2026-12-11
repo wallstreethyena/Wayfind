@@ -338,7 +338,7 @@ const ok = (cond, msg) => {
       "PoweredByStrip routes every partner logo through /_next/image (w=48|128 q=75) with lazy + async + low priority",
     );
 
-    // 3e. ChristmasTourRail uses staged card mounting
+    // 3e. ChristmasTourRail uses staged card mounting when stagedCards=true (live homepage) while preserving full SSR markup when stagedCards=false
     const { ChristmasTourRail } = await loadComponent(path.join(ROOT, "app/components/ChristmasIntentRails.js"), ROOT);
     const tours = Array.from({ length: 12 }, (_, i) => ({
       id: `tour-${i + 1}`,
@@ -351,15 +351,18 @@ const ok = (cond, msg) => {
       href: `/api/commerce/go?offer=C${i + 1}`,
       via: "Viator",
     }));
+    const ssrToursHtml = renderToStaticMarkup(e(ChristmasTourRail, { tours, order: 0 }));
+    const ssrTourMatches = (ssrToursHtml.match(/Holiday Boat Tour /g) || []).length;
+    ok(ssrTourMatches >= 12, `ChristmasTourRail default SSR renders all 12 tour cards immediately (got ${ssrTourMatches})`);
     const hostD = dom.window.document.createElement("div");
     dom.window.document.body.appendChild(hostD);
     const rootD = createRoot(hostD);
-    flushSync(() => rootD.render(e(ChristmasTourRail, { tours, order: 0 })));
+    flushSync(() => rootD.render(e(ChristmasTourRail, { tours, order: 0, stagedCards: true })));
     const initialTourCards = hostD.querySelectorAll("article.wf-place-card").length;
-    ok(initialTourCards > 0 && initialTourCards < 12, `ChristmasTourRail stages initial tour slice instead of dumping all 12 cards (initial=${initialTourCards})`);
+    ok(initialTourCards > 0 && initialTourCards < 12, `ChristmasTourRail(stagedCards=true) stages initial tour slice instead of dumping all 12 cards (initial=${initialTourCards})`);
     for (let i = 0; i < 20; i++) await delay(25);
     const finalTourCards = hostD.querySelectorAll("article.wf-place-card").length;
-    ok(finalTourCards === 12, `ChristmasTourRail finishes staging all 12 tour cards (final=${finalTourCards})`);
+    ok(finalTourCards === 12, `ChristmasTourRail(stagedCards=true) finishes staging all 12 tour cards (final=${finalTourCards})`);
     flushSync(() => rootD.unmount());
     hostD.remove();
   } finally {

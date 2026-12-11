@@ -5,6 +5,7 @@
 import { notFound } from "next/navigation";
 import CommunityTripPage from "../../components/CommunityTripPage";
 import { SITE_URL } from "../../../lib/site";
+import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { socialMeta } from "../../../lib/socialMeta";
 import { siteTodayStr } from "../../../lib/siteTime";
 import { tripLogEnv } from "../../../lib/tripLogServer";
@@ -18,16 +19,32 @@ async function load(slug) {
   try { return await readTemplate(tripLogEnv(), slug); } catch { return null; }
 }
 
+function itineraryTemplateDescription(t) {
+  const intro = String(t?.intro || "").trim();
+  if (intro.length >= 115 && intro.length <= 155) return intro;
+  const span = t?.days > 1 ? `${t.days} day` : "one day";
+  const city = t?.city || "Florida";
+  const tail = `Real stops, local dining and verified events in ${city} on Wayfind.`;
+  if (intro) {
+    const combined = `${intro.replace(/[.!?]*$/, ".")} ${tail}`;
+    if (combined.length <= 155) return combined;
+    return intro.slice(0, 155).replace(/\s+\S*$/, "");
+  }
+  return `Ready made ${span} itinerary for ${city}: verified local stops, top rated dining and upcoming events, customizable stop by stop on Wayfind.`;
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const t = await load(slug);
   if (!t) return { title: "Itinerary not found | Wayfind", robots: { index: false } };
+  const title = fitSeoTitle([`${t.title} Itinerary`, t.title], { budget: 50 });
+  const description = itineraryTemplateDescription(t);
   return {
     metadataBase: new URL(SITE_URL),
-    title: `${t.title} | Wayfind itinerary`,
-    description: t.intro || `A ${t.days > 1 ? t.days + " day" : "one day"} plan for ${t.city} from Wayfind.`,
+    title,
+    description,
     alternates: { canonical: `/itineraries/${t.slug}` },
-    ...socialMeta({ title: t.title, description: t.intro || "A Florida trip on Wayfind.", url: `${SITE_URL}/itineraries/${t.slug}` }),
+    ...socialMeta({ title: t.title, description, url: `${SITE_URL}/itineraries/${t.slug}` }),
   };
 }
 

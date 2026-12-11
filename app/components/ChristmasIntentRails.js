@@ -256,13 +256,13 @@ const TourRailCard = memo(function TourRailCard({ card, index, track }) {
     actionItem={{ id: card.id, type: "experience", title: card.title, image: card.image || null, url: card.href, provider: "viator" }} />;
 });
 
-export function ChristmasTourRail({ tours, onTrack, order = 0 }) {
+export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = false }) {
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
   const track = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
   const staged = useStagedMount(order);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
-  const shown = useStagedCards(cards.length, staged);
+  const shown = useStagedCards(cards.length, staged, { enabled: stagedCards });
   if (!cards.length) return null;
   return <section aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
     <RailHeading title={CHRISTMAS_TOUR_RAIL_TITLE} description={CHRISTMAS_TOUR_RAIL_DECK}>
@@ -348,6 +348,6 @@ export default function ChristmasIntentRails({
   return <>{withChristmasTourRail(withMoviesRail(payload.rails.map((rail, order) => <ChristmasRailSection key={`${today}:${rail.id}`} rail={rail} order={order} lat={railLat} lng={railLng} onOpenPlace={onOpenPlace} onTrack={onTrack} city={city}
     isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
     onSave={onSave} onLike={onLike} onDislike={onDislike} onShare={onShare} />), <SeasonalMoviesRail key="seasonal-movies" collection="christmas" active={active} onTrack={onTrack} />),
-    payload.rails, Array.isArray(payload.tours) && payload.tours.length ? <ChristmasTourRail key="christmas-tours" tours={payload.tours} onTrack={onTrack} order={STAGE_FIRST} /> : null)}
+    payload.rails, Array.isArray(payload.tours) && payload.tours.length ? <ChristmasTourRail key="christmas-tours" tours={payload.tours} onTrack={onTrack} order={STAGE_FIRST} stagedCards /> : null)}
   </>;
 }

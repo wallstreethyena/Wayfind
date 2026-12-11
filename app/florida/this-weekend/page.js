@@ -261,12 +261,17 @@ export default async function FloridaThisWeekendPage() {
           <NewsletterSignup source={FLORIDA_WEEKEND_SURFACE} back={FLORIDA_WEEKEND_PATH} heading="Get these picks every Thursday" style={{ padding: 0 }} />
         </section>
 
-        <nav className="fw-section fw-keep" aria-label="Keep planning">
+        <nav className="fw-section fw-keep" aria-label="Keep planning" data-fw-keep-links="">
           <h2 style={{ fontSize: 18 }}>Keep planning</h2>
           {showChristmas ? <Link className="fw-more" href="/christmas-in-florida">Christmas in Florida</Link> : null}
           {showNewYear ? <Link className="fw-more" href="/new-years-in-florida">New Year&rsquo;s Eve in Florida</Link> : null}
+          <Link className="fw-more" href="/florida/weekend">Florida weekend itineraries</Link>
+          <Link className="fw-more" href="/why-locals-go">Why locals go in Florida</Link>
+          <Link className="fw-more" href="/plan-my-day">Plan my day itinerary builder</Link>
+          <Link className="fw-more" href="/compare">Florida theme park &amp; beach showdowns</Link>
           <Link className="fw-more" href="/florida-events">Every upcoming Florida event</Link>
           <Link className="fw-more" href="/things-to-do">Things to do by city</Link>
+          <Link className="fw-more" href="/places">Florida places directory</Link>
         </nav>
       </div>
     </main>
