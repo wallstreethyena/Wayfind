@@ -21,6 +21,7 @@ import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "../../components/SoldOutStamp"
 import EventStayCards from "../../components/EventStayCards";
 import NewsletterSignup from "../../components/NewsletterSignup";
 import ShareButton from "../../components/ShareButton";
+import PlanWithFriends from "../../components/PlanWithFriends";
 import { WF_PLACE_CARD_CSS } from "../../components/css";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import { SITE_URL } from "../../../lib/site";
@@ -202,6 +203,7 @@ export default async function FloridaThisWeekendPage() {
               {model.cities.map((c) => <a key={c.key} href={`#${c.key}`}>{c.name}</a>)}
               {model.free.length ? <a href="#free">Free this weekend</a> : null}
             </nav>
+            <PlanWithFriends surface={FLORIDA_WEEKEND_SURFACE} title="Plan this weekend with friends" sub="Pick a few spots from this weekend, send one link to your group text, and everyone votes on the place and the day. Friends vote without an account." />
             {model.cities.map((c) => (
               <section key={c.key} id={c.key} className="fw-city" aria-labelledby={`fw-h-${c.key}`} data-fw-city={c.key}>
                 <h2 id={`fw-h-${c.key}`}>{c.name} this weekend</h2>

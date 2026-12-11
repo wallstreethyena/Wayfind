@@ -77,6 +77,9 @@ const deps = {
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
   // Weekly email signup: a static server form passed into <Home> as markup; no data read.
   "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
+  // Plan this with friends (2026-12-11): a static server link into Group Vote passed into <Home> as markup; no data read.
+  "./components/PlanWithFriends": { default: function PlanWithFriends() { return null; } },
+  "../lib/floridaWeekend.js": { FLORIDA_WEEKEND_PATH: "/florida/this-weekend" },
   "../lib/siteTime": siteTime,
   "../lib/posterSeasons.js": await import("../lib/posterSeasons.js"),
   "./components/ProofVeil": veil,

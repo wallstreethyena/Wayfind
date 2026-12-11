@@ -52,6 +52,7 @@ import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
 import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
 import { loadEventNearbyPicks } from "../../../../lib/eventNearbyPicks.js";
+import PlanWithFriends from "../../../components/PlanWithFriends.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 import { optimizeLocalPhotoSrc } from "../../../../lib/startImageUrl.js";
@@ -490,6 +491,8 @@ export default async function EventPage({ params }) {
           actions={<>
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
             {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
+            {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue. */}
+            {!cancelled ? <PlanWithFriends surface="provider_event_page" placeId={/^(ChIJ|wfadd_)/.test(String(e.place_id || e.placeId || "")) ? (e.place_id || e.placeId) : ""} name={e.venue || ""} searchName={e.venue && !/^(tba|tbd|to be announced|to be determined)\b/i.test(String(e.venue).trim()) ? e.venue : ""} /> : null}
             {/* Get alerts (owner 2026-12-04, the event page standard). */}
             <EventAlertSignup providerId={e.id} path={`/events/${params.city}/${params.slug}`} snapshot={ticketmasterSnapshot(e)} region={regionForCity(params.city)} name={e.name} />
           </>}
