@@ -150,7 +150,7 @@ export default function EditorialStandard({
 }) {
   if (!where) throw new Error("EditorialStandard requires the Where it is block");
   const wordmark = overview
-    ? { png: "/brand/wayfind-official-white.png", width: 145, height: 42 }
+    ? { png: "/brand/wayfind-official-white.svg", width: 145, height: 42 }
     : activeSeasonalMark() || NORMAL_MARK;
   const overviewNode = overview || (
     <EventDetailShell

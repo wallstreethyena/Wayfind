@@ -11,6 +11,7 @@ import { styleHtml } from "../../../../lib/styleHtml.js";
 import {
   WEEKEND_DEMAND_SOURCE, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, WEEKEND_SURFACE, MONTH_LABELS,
   demandSummary, fillTokens, formatCount, tokenParts, weekendItinerary, weekendLabel, weekendPath, weekendHero,
+  weekendQuickSummary, weekendQuickTableRows,
 } from "../../../../lib/weekendItineraries.js";
 import { readDinnerPicks, readWeekendEvents, readWeekendTours } from "../../../../lib/weekendItineraryRead.js";
 import CommerceClickBeacon from "../../../components/CommerceClickBeacon";
@@ -147,6 +148,8 @@ export default async function WeekendItineraryPage({ params }) {
   const faq = it.faq.filter((f) => !f.needs || f.needs.every((k) => events[k]))
     .map((f) => ({ q: f.q, a: fillTokens(f.a, ctx) })).filter((f) => f.a);
   const weekendText = weekendLabel(weekend);
+  const quickSummary = weekendQuickSummary(it, { events, weekend });
+  const quickRows = weekendQuickTableRows(it, { events, weekend });
   const others = WEEKEND_ITINERARIES.filter((x) => x.slug !== it.slug);
 
   const ld = [
@@ -183,11 +186,41 @@ export default async function WeekendItineraryPage({ params }) {
         <nav className="wk-crumb" aria-label="Breadcrumb"><a href={WEEKEND_HUB_PATH}>‹ Florida weekend itineraries</a></nav>
         <p className="wk-kicker">Weekend itinerary · {it.area}</p>
         <h1>{it.h1}</h1>
+        {quickSummary ? (
+          <section className="wk-answer" data-q1-answer-box="" aria-label="Quick answer">
+            <strong>Quick answer</strong>
+            <p>{quickSummary}</p>
+          </section>
+        ) : null}
         <p className="wk-lede">{it.lede}</p>
         <div className="wk-facts">
           {weekendText ? <div className="wk-fact"><small>Next great weekend</small><b>{weekendText}</b></div> : <div className="wk-fact"><small>Next weekend</small><b>Dates for the next edition are not announced yet</b></div>}
           <div className="wk-fact"><small>Where</small><b>{it.area}</b></div>
         </div>
+        {quickRows.length ? (
+          <section className="wk-table-sec" aria-labelledby="wk-quick-table-h">
+            <h2 id="wk-quick-table-h" className="wk-table-h">{it.title}: quick facts</h2>
+            <div style={{ overflowX: "auto", overscrollBehaviorX: "contain" }} data-q1-table-wrap="">
+              <table className="wk-table" data-q1-table="">
+                <caption className="wk-sr">{it.title} quick facts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Detail</th>
+                    <th scope="col">What to Know</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quickRows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      <td>{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
         <div className="wk-actions">
           <a className="wk-jump" href="#tickets">Tickets</a>
           <a className="wk-jump" href="#plan">The plan</a>

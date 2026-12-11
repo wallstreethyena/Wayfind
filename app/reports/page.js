@@ -21,6 +21,14 @@ import {
   LIGHTS_INDEX_TITLE,
 } from "../../lib/lightsIndex";
 import {
+  FREE_INDEX_CSV_PATH,
+  FREE_INDEX_PATH,
+  FREE_INDEX_PUBLISHED,
+  FREE_INDEX_TITLE,
+  freeThingsDatasetNode,
+  freeThingsIndexModel,
+} from "../../lib/freeThingsIndex2027";
+import {
   PRESS_EMAIL,
   PRESS_MEDIA_DESK_PATH,
   PRESS_PATH,
@@ -90,7 +98,35 @@ export default async function Page() {
   const facts = pressFactSheet(holidayModel, lightsModel, { today });
   const transparencyBadges = buildTransparencyBadges({ surface: "reports", asOf: facts.asOf });
   const pressHref = buildOrganizerMailto("press");
-  const schema = reportsIndexSchema({ siteUrl: SITE_URL, today, description: REPORTS_DESCRIPTION });
+  const freeIndex = freeThingsIndexModel();
+  const baseSchema = reportsIndexSchema({ siteUrl: SITE_URL, today, description: REPORTS_DESCRIPTION });
+  const schema = {
+    ...baseSchema,
+    "@graph": baseSchema["@graph"].map((node) => {
+      if (node["@type"] === "CollectionPage" && node.mainEntity && Array.isArray(node.mainEntity.itemListElement)) {
+        const items = [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: FREE_INDEX_TITLE,
+            url: `${SITE_URL}${FREE_INDEX_PATH}`,
+          },
+          ...node.mainEntity.itemListElement.map((it, idx) => ({ ...it, position: idx + 2 })),
+        ];
+        return {
+          ...node,
+          mainEntity: { ...node.mainEntity, numberOfItems: items.length, itemListElement: items },
+        };
+      }
+      if (node["@type"] === "DataCatalog" && Array.isArray(node.dataset)) {
+        return {
+          ...node,
+          dataset: [freeThingsDatasetNode(SITE_URL, today ? freeIndex.asOf : null), ...node.dataset],
+        };
+      }
+      return node;
+    }),
+  };
 
   return (
     <article className={`${styles.page} wf-page-canvas`}>
@@ -135,6 +171,36 @@ export default async function Page() {
           </li>
         ))}
       </ul>
+
+      <section className={styles.section} aria-labelledby="published-2027-h">
+        <h2 id="published-2027-h">Flagship 2027 Florida Research</h2>
+        <p className={styles.sub}>
+          Original statewide study built exclusively from Wayfind&rsquo;s verified Florida places, guides, editorial index, and organizer confirmed community event feeds.
+        </p>
+
+        <div className={styles.card}>
+          <p className={styles.cardKicker}>
+            {today ? <>Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; </> : null}Q1 2027 Open Dataset &middot; CSV
+          </p>
+          <h3 className={styles.cardTitle}>{FREE_INDEX_TITLE}</h3>
+          <p className={styles.cardBody}>
+            City by city ranking of Florida&rsquo;s best destinations for free things to do across beaches, public parks, free museums and culture, walkable waterfronts, and free community events.
+          </p>
+          <p className={styles.cardMeta}>
+            Verified snapshot: <strong>{freeIndex.totalFree}</strong> free things to do across{" "}
+            <strong>{freeIndex.cityCount}</strong> Florida cities ({freeIndex.statewideFreeSharePct}% of priced listings free;{" "}
+            {freeIndex.totalFreePlaces} permanent places and {freeIndex.totalFreeEvents} community events).
+          </p>
+          <div className={styles.cardActions}>
+            <a className={styles.btnPrimary} href={FREE_INDEX_PATH}>
+              Open 2027 index
+            </a>
+            <a className={styles.btnOutline} href={FREE_INDEX_CSV_PATH} download>
+              Download CSV
+            </a>
+          </div>
+        </div>
+      </section>
 
       <section className={styles.section} id="published-reports" aria-labelledby="published-h">
         <h2 id="published-h">Published 2026 Florida Reports</h2>

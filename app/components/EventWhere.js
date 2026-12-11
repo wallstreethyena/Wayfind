@@ -167,7 +167,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
             (curated rows, staples, place pages) never mount it. */}
         {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
         {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} /> : null}
-        {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} /></Suspense> : null}
+        {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} skipPlaceCardCss /></Suspense> : null}
       </div></EventMapPlaces>
     </section>
   );
