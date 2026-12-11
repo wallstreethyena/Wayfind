@@ -13,6 +13,7 @@ import FestivalBooths from "./FestivalBooths";
 import { COUPONS, couponIsLive, couponEndsLabel } from "../../../lib/coupons";
 import { guideDealCommerce } from "../../../lib/guideDeals";
 import { siteTodayStr } from "../../../lib/siteTime";
+import holiday from "../holidayGuide.module.css";
 import styles from "./page.module.css";
 
 const guide = DISNEY_HOLIDAY_FOOD_GUIDES[DISNEY_FOOD_SLUG];
@@ -86,7 +87,7 @@ function TicketCards() {
 function QuickAnswer() {
   return <div className={styles.quickAnswer}>
     <p className={styles.answerLead}><strong>The short answer:</strong> find 2026 Disney World Christmas food in all four parks and at Disney Springs. The EPCOT International Festival of the Holidays runs {EPCOT_FESTIVAL.dates}. Check each pick for its location, price and admission.</p>
-    <div className={styles.answerTable}><table>
+    <div className={holiday.answerTable}><table>
       <thead><tr><th scope="col">Treat</th><th scope="col">Where</th><th scope="col">Posted price</th><th scope="col">Ticket</th></tr></thead>
       <tbody>
         {DISNEY_FOOD_STOPS.map((stop) => <tr key={stop.id}><th scope="row"><a href={"#" + stop.id}>{stop.title}</a></th><td data-label="Where">{stop.venue}, {PARK_NAME[stop.parkId]}</td><td data-label="Posted price">{stop.postedPrice || "Not listed"}</td><td data-label="Ticket">{stop.admission}</td></tr>)}
@@ -148,7 +149,7 @@ export default function DisneyHolidayFoodGuidePage() {
     lead={<><DisneyFoodMap parks={DISNEY_FOOD_PARKS} stops={DISNEY_FOOD_STOPS} festival={EPCOT_FESTIVAL} stopPhotos={stopPhotos} />{past ? null : <TicketCards />}</>}
     extraLd={[itemListLd, festivalLd, ...(faqLd ? [faqLd] : [])]}
   >
-    <div className={styles.body}>
+    <div className={holiday.body}>
       {PARK_SECTIONS.map((section, i) => <GuideSection key={section.id} index={i + 1} id={section.id} eyebrow={section.eyebrow} title={section.title}>
         {DISNEY_FOOD_STOPS.filter((stop) => stop.parkId === section.parkId).map((stop) => <FoodStop key={stop.id} stop={stop} />)}
         {section.parkId === EPCOT_FESTIVAL.parkId ? <FestivalBooths festival={EPCOT_FESTIVAL} firstNumber={EPCOT_STOP_COUNT + 1} /> : null}
@@ -159,7 +160,7 @@ export default function DisneyHolidayFoodGuidePage() {
       </GuideSection>
 
       <GuideSection index={PARK_SECTIONS.length + 2} {...SECTIONS[PARK_SECTIONS.length + 1]}>
-        <div className={styles.plans}>
+        <div className={holiday.plans}>
           <div><span>A park day</span><h3>Animal Kingdom, with three food stops.</h3><p>Try the reindeer sundae at Terra Treats or the gingerbread cheesecake pop at Flame Tree Barbecue on Discovery Island, then work Santa’s Holiday Grove into the part of your day near Theater in the Wild. Choose the peppermint sandwich or a croissant at the Grove rather than ordering every cold dessert at once.</p><a href="#terra-treats-sundae">Start with Animal Kingdom →</a></div>
           <div><span>An evening out</span><h3>Disney Springs, without park admission.</h3><p>Confirm the sundae at the Cookie Bar, split it if that suits your group, and leave the rest of the outing flexible. This is the simplest option in the guide when no one has a theme park ticket.</p><a href="#cookie-bar-sundae">Find the Cookie Bar →</a></div>
           <div><span>A ticketed holiday night</span><h3>Jollywood, with a beignet stop.</h3><p>If you are already going to Jollywood Nights, add Epic Eats to the evening. Fit the food around the entertainment you care about. These beignets are an event-only choice, so a daytime Hollywood Studios plan is not a substitute.</p><a href="#epic-eats-beignets">Check the beignet details →</a></div>
