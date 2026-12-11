@@ -918,6 +918,9 @@ export default function DaypartRail({
         return undefined;
       }
     }
+    if (typeof window !== "undefined" && daypart !== partForHour(siteHourFloat(new Date(), tzForPoint(lat, lng)))) {
+      return undefined;
+    }
     let cancelled = false;
     // ── WIPE ON A MOVE, NOT ON A RETRY ────────────────────────────────────
     // This used to blank every rail before EVERY fetch. Combined with a cold
@@ -1048,13 +1051,18 @@ export default function DaypartRail({
         try { sessionStorage.removeItem(storageKey); } catch (_) {}
       });
     };
-    const idle = typeof window !== "undefined" && window.requestIdleCallback
-      ? window.requestIdleCallback(run, { timeout: 3500 })
-      : setTimeout(run, 1800);
+    let timer = null;
+    const arm = () => {
+      if (cancelled) return;
+      timer = setTimeout(run, 3000);
+    };
+    if (typeof document !== "undefined" && document.readyState === "complete") arm();
+    else if (typeof window !== "undefined") window.addEventListener("load", arm, { once: true });
+    else arm();
     return () => {
       cancelled = true;
-      if (typeof window !== "undefined" && window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else clearTimeout(idle);
+      if (timer !== null) clearTimeout(timer);
+      if (typeof window !== "undefined") window.removeEventListener("load", arm);
     };
   }, [center && center.lat, center && center.lng]);
 
