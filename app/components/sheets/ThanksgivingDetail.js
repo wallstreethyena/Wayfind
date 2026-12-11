@@ -1,4 +1,5 @@
 "use client";
+import { eventActionFields } from "../../../lib/shareContext.js";
 import { useEffect, useRef, useState } from "react";
 import { C } from "../kit";
 import RailCard from "../RailCard.js";
@@ -35,7 +36,7 @@ export function HolidayEventCard({ event, today }) {
     eyebrow="Thanksgiving weekend event" when={{ label: "EVENT", value: label, tone: "later" }}
     visitFacts={event.visitFacts || null} facts={[event.venueName || event.venue, event.city || event.locationLabel, event.priceLabel || eventPriceFact(event)].filter((x) => typeof x === "string" && x)}
     take={event.hook || event.reason || event.scheduleNote || event.description || null} href={href} external={!href.startsWith("/")}
-    actionItem={{ id: event.id, type: "event", title: event.name || event.title, image: event.image, url: href, provider: event.source || null }}
+    actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name || event.title, image: event.image, url: href, provider: event.source || null }}
     cta={{ label: ticket ? event.ticketLabel || "Check tickets ↗" : "Event details →", href: ticket || href, external: !(ticket || href).startsWith("/"), sponsored: !!event.ticketVia }} />;
 }
 

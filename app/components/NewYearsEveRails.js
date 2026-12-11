@@ -1,3 +1,4 @@
+import { eventActionFields } from "../../lib/shareContext.js";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { railClickContext } from "../../lib/posterTickets.js";
@@ -43,7 +44,7 @@ function NYECard({ card, railId, index, reviewedPhoto }) {
       commerce,
     } : href ? { href, label: "Event details", external: href.startsWith("https://") } : null}
     disclose={sponsored}
-    actionItem={{ id: card.id, type: "event", title: card.name, image: image || null, url: href || "", provider: card.source }}
+    actionItem={{ ...eventActionFields(card), id: card.id, type: "event", title: card.name, image: image || null, url: href || "", provider: card.source }}
     surface="nye_hub"
   />;
 }

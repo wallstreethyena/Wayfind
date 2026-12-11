@@ -4,6 +4,7 @@
 // The homepage may supply its richer, stateful EventRailCard nodes through
 // eventsSlot; standalone pages receive the same selected raw events from the
 // bounded /api/events feed and render this truthful read-only form.
+import { eventActionFields } from "../../lib/shareContext.js";
 import RailCard from "./RailCard";
 import { eventWhenLabel } from "../../lib/eventTime.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
@@ -82,7 +83,7 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
       disclose: !!ticketClick,
       commerce: ticketClick,
     } : null}
-    actionItem={{ id: event.id, type: "event", title: event.name, image, url: event.dest, provider: event.source || null }}
+    actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name, image, url: event.dest, provider: event.source || null }}
     surface={surface}
   />;
 }

@@ -380,7 +380,7 @@ import { signalWeights as tasteSignals, applyLocalTaste, blendTaste as tasteBlen
 import { canonicalShareUrl } from "../lib/site";
 import { shareOut } from "../lib/shareOut.js";
 import { openShareFlow, loadShareIntentSheet } from "../lib/shareFlow.js";
-import { inShareChoice, experienceGroupId } from "../lib/shareContext.js";
+import { eventActionFields, inShareChoice, experienceGroupId } from "../lib/shareContext.js";
 // Keep the existing shell adapter callable from its legacy place callbacks.
 // The common entry helper also uses this same menu. Its subsequent native
 // choice has a fresh tap, so this adapter never spends native activation.
@@ -3233,7 +3233,7 @@ function EventRailCard({ event, rank, relativeLabel, saved, liked, disliked, onS
       onLike={onLike}
       onDislike={onDislike}
       onShare={shareEvent}
-      actionItem={{ id: event.id, type: "event", title: event.name, image: railImage || null, url: href, provider: event.source || null }}
+      actionItem={{ ...eventActionFields(event), id: event.id, type: "event", title: event.name, image: railImage || null, url: href, provider: event.source || null }}
     />
   );
 }

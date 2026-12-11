@@ -6,7 +6,7 @@ import { LANDING_CITIES } from "../../lib/landingCities.js";
 import { C } from "../components/kit.js";
 import { GroupPlaceOptions } from "./GroupPlaceOptions.js";
 import { GroupFinal } from "./GroupOrganizer.js";
-import { GroupVoteIntro } from "./GroupFrame.js";
+import { GroupDeckHero, LineupDeck } from "./GroupVoteDeck.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { track } from "../../lib/track.js";
 import { GROUP_CONVERGE_COPY, orderedReactions } from "../../lib/groupConverge.js";
@@ -26,7 +26,7 @@ export const GROUP_BALLOT_CSS=`
 .gb-name-box{margin:0 0 16px;padding:14px;border:1px solid rgba(249,115,22,.4);border-radius:16px;background:${C.panel}}.gb-name-box .gp-field{margin:0}
 .gb-options{display:flex;flex-direction:column;gap:14px}.gb-or{margin:4px 0 -2px;font-size:14px;font-weight:700;color:${C.light}}
 .gb-card{display:flex;flex-direction:column;gap:10px;padding:10px;border:2px solid ${C.border};border-radius:18px;background:${C.card};transition:border-color .2s ease,box-shadow .2s ease}
-.gb-card.is-selected{border-color:${C.accent};box-shadow:0 0 0 3px rgba(249,115,22,.2)}
+.gb-card{background:#151515;border-color:#2C2C2C}.gb-card.is-selected{border-color:#FF7A1A;box-shadow:0 0 0 1px #FF7A1A,0 14px 30px rgba(0,0,0,.5)}
 .gb-label{margin:0 2px;font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:${C.accent}}
 .gb-card .gp-research{padding:2px 4px}
 .gb-vote,.gb-send{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:12px 18px;border-radius:999px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;box-sizing:border-box;transition:background-color .2s ease,color .2s ease,transform .15s ease}
@@ -173,7 +173,10 @@ export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
     return groupConvergeForm({plan,busy,error,guestName,setGuestName,reactions,setReaction,available,toggle,smsOn,setSmsOn:(value)=>{setSmsOn(value);setError("");},voterPhone,setVoterPhone:(value)=>{setVoterPhone(value);setError("");},onSend:sendReactions,onDecline:decline,onWithdraw:()=>onCommand({type:"withdraw",slotId:plan.invitee.id}),isGroupJoin,saved:reactionSaved,response,onTrack});
   }
   return <div className="gb"><style dangerouslySetInnerHTML={styleHtml(GROUP_BALLOT_CSS)}/>
-    <GroupVoteIntro title={`${firstName(plan.organizerName)} started a group vote`}><p className="gp-lede">{plan.invitee?.name?`An invitation for ${plan.invitee.name}`:"Pick your spot and the days you can make it."}</p></GroupVoteIntro>
+    {/* The share menu's deck look, carried to the card friends vote on (owner, 2026-12-11). */}
+    <GroupDeckHero pill={plan.invitee?.name?`For ${plan.invitee.name}`:"Group Vote"} line1={plan.title?`${plan.title}`:`${firstName(plan.organizerName)} wants`} line2={plan.title?"Cast your vote.":"your vote."}
+      sub={`${firstName(plan.organizerName)} started a group vote. Pick your spot and the days you can make it.`}/>
+    {plan.status==="open"&&Array.isArray(plan.places)&&plan.places.filter((p)=>p&&p.id&&p.name&&!p.unavailable).length>1&&<LineupDeck items={plan.places.filter((p)=>p&&p.id&&p.name&&!p.unavailable).slice(0,5)} placeId={plan.originalPlaceId} label="The choices"/>}
     {plan.status!=="open"?<>
       <section className="gp-panel"><h2>{plan.status==="finalized"?"The plan is ready":"Voting has closed"}</h2>{plan.status==="finalized"?<GroupFinal plan={plan}/>:<p>The organizer is choosing the final plan. Return to this link to see it.</p>}</section>
       <ExploreMore place={chosen}/>

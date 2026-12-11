@@ -7,6 +7,7 @@ export async function POST(req) {
     const user=await verifiedGroupOrganizer(req,config);
     if(body.action==="list") return groupReply({ok:true,...await service.notices(user),emailAvailable:config.emailAvailable,hasVerifiedEmail:user.hasVerifiedEmail});
     if(body.action==="suggest") return groupReply({ok:true,...await service.suggest(body.placeId,user)});
+    if(body.action==="ai_setup") return groupReply({ok:true,...await service.aiSetup(body.placeId,{eventDay:body.eventDay,eventName:body.eventName},user)});
     if(body.action==="santa_suggest") return groupReply({ok:true,...await service.santaSuggest(body.placeId,user)});
     if(body.action==="search_experiences") return groupReply({ok:true,...await service.searchExperiences(body.query,body.near||null,user)});
     if(body.action==="smart_search") return groupReply({ok:true,...await service.smartSearch(body.query,body.near||null,user)});

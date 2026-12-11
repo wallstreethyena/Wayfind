@@ -298,7 +298,7 @@ try {
    const ready=h.render();
    const original=nodes(ready).find((n)=>n.props?.item?.id===placeId&&n.props?.on===true);
    eq([original?.props?.item?.name,original?.props?.original],[placeName,true]);
-   eq(calls.map(([,body])=>[body.action,body.placeId]),[["suggest",placeId],["suggest",placeId]]);
+   eq(calls.map(([,body])=>[body.action,body.placeId]),[["ai_setup",placeId],["ai_setup",placeId]]);
    h.dispose();
  });
  await test("mutation command is synchronously gated and bounded",async()=>{
