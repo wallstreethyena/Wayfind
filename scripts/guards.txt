@@ -3074,3 +3074,5 @@ node scripts/test-guides-speed-cls.mjs
 node scripts/test-perf-sdk-defer.mjs
 # 2026-12-10 Q1 2027 seasonal beachhead SEO upgrades: title/description caps, 40-60 word answer-first summaries, overscroll-contained semantic quick-facts tables, visible-parity JSON-LD (Article/BreadcrumbList/FAQPage/TouristTrip), zero stale 2026-as-upcoming drift, and bidirectional Q1 cross-links across guides, weekend itineraries, Valentine's Day, and Spring Break hubs.
 node scripts/test-seo-loop-q1-2027.mjs
+# 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
+node scripts/test-seo-loop-q1-report.mjs
