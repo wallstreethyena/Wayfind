@@ -995,6 +995,17 @@ export default async function GuidePage({ params }) {
         .wf-guide-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
         .wf-guide-actions a{border-radius:4px!important}
         .wf-guide-quick,.wf-guide-related{margin:18px 0 22px;padding:16px;border:1px solid #263548;border-radius:14px;background:#0b121d}
+        .wf-guide-answer{margin:0 0 16px;padding:14px 16px;border-radius:12px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.35);color:#f1f5f9}
+        .wf-guide-answer strong{display:block;margin-bottom:6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fdba74}
+        .wf-guide-answer p{margin:0;font-size:15px;line-height:1.55;color:#f1f5f9}
+        .wf-guide-qtable-section{margin:18px 0 24px}
+        .wf-guide-qtable-section h2{margin:0 0 10px;font:700 20px/1.3 var(--wf-display),Georgia,serif;color:#fff}
+        .wf-guide-qtable{width:100%;min-width:520px;border-collapse:collapse;background:#0e1520;border:1px solid #29313c;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.45}
+        .wf-guide-qtable th,.wf-guide-qtable td{padding:10px 12px;text-align:left;border-bottom:1px solid #202c39;vertical-align:top}
+        .wf-guide-qtable thead th{background:#131d2c;color:#fdba74;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+        .wf-guide-qtable tbody th{color:#fff;font-weight:700}
+        .wf-guide-qtable tbody td{color:#d2dae4}
+        .wf-guide-qtable tbody tr:last-child th,.wf-guide-qtable tbody tr:last-child td{border-bottom:none}
         .wf-guide-quick h2,.wf-guide-related h2{margin:0 0 10px;font-size:15px;color:#f1f5f9}
         .wf-guide-quick>div,.wf-guide-related>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
         .wf-guide-quick a,.wf-guide-related a{display:flex;flex-direction:column;gap:2px;min-height:44px;padding:10px 11px;border:1px solid #2d4058;border-radius:10px;color:#e7edf5;text-decoration:none;background:#101a28}
@@ -1066,6 +1077,12 @@ export default async function GuidePage({ params }) {
           meta={{ slug: params.slug, region: g.region || null, placement: "hero" }}
         />}
         story={<>
+          {g.quickSummary ? (
+            <section className="wf-guide-answer" data-q1-answer-box="" aria-label="Quick answer">
+              <strong>Quick answer</strong>
+              <p>{g.quickSummary}</p>
+            </section>
+          ) : null}
           {g.teaser && !visitPlan ? (
             <p className="wf-guide-teaser" style={{ margin: "0 0 14px", fontSize: 16.5, lineHeight: 1.5, color: "#FBBF24", fontWeight: 650 }}>
               {g.teaser}
@@ -1103,6 +1120,26 @@ export default async function GuidePage({ params }) {
       <SeasonalSearchNav hubs={seasonalHubsForGuide(params.slug)} />
       <div style={S.meta}>By <a href="/about" style={{ color: "#CBD5E1", textDecoration: "none", fontWeight: 700 }}>Gabriel Pereira</a> · {g.published ? <>Published {g.published} · </> : null}Updated {g.updated}</div>
       <GuideFacts facts={g.facts} />
+      {g.quickTable && Array.isArray(g.quickTable.columns) && Array.isArray(g.quickTable.rows) && g.quickTable.rows.length ? (
+        <section className="wf-guide-qtable-section" aria-labelledby="q1-quick-facts-table">
+          <h2 id="q1-quick-facts-table">{g.quickTable.caption}</h2>
+          <div style={{ overflowX: "auto", overscrollBehaviorX: "contain" }} data-q1-table-wrap="">
+            <table className="wf-guide-qtable" data-q1-table="">
+              <caption style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)" }}>{g.quickTable.caption}</caption>
+              <thead>
+                <tr>{g.quickTable.columns.map((col) => <th key={col} scope="col">{col}</th>)}</tr>
+              </thead>
+              <tbody>
+                {g.quickTable.rows.map((row, idx) => (
+                  <tr key={row[0] || idx}>
+                    {row.map((cell, cIdx) => cIdx === 0 ? <th key={cIdx} scope="row">{cell}</th> : <td key={cIdx}>{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
       <GuideReadingNav guide={{ ...g, picks: shippingPicks.map(({ pick }) => pick) }} />
       {chrome.exploreBridge ? <ExploreBridge city={bridgeCity} picks={bridgePicks} entryPage={"/guides/" + params.slug} pageType="guide" /> : null}
       {/* AUDIT F2 (2026-08-02) — guides took ~276 of the 685 visitors across
@@ -1365,6 +1402,12 @@ export default async function GuidePage({ params }) {
               </li>
             ))}
           </ul>
+        </aside>
+      ) : null}
+      {Array.isArray(g.q1CrossLinks) && g.q1CrossLinks.length ? (
+        <aside className="wf-guide-related" data-q1-cross-links="" aria-labelledby="q1-cross-links-title">
+          <h2 id="q1-cross-links-title">Plan more Florida winter and spring trips</h2>
+          <div>{g.q1CrossLinks.map((link) => <a key={link.href} href={link.href}><strong>{link.label}</strong></a>)}</div>
         </aside>
       ) : null}
       {contextLinks.length ? (

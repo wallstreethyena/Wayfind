@@ -68,4 +68,16 @@ export const WEEKEND_CSS = `
 .wk-links a{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:12px;background:rgba(17,24,39,.85);border:1px solid #2D3748;color:#F1F5F9;font-weight:700;text-decoration:none}
 .wk-note{margin:28px 0 0;font-size:12.5px;line-height:1.5;color:#94A3B8}
 .wk-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+.wk-answer{margin:10px 0 14px;padding:13px 15px;border-radius:14px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35)}
+.wk-answer strong{display:block;margin-bottom:5px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#FBBF24}
+.wk-answer p{margin:0;font-size:15px;line-height:1.55;color:#F8FAFC}
+.wk-table-sec{margin:18px 0 18px}
+.wk-table-h{margin:0 0 8px;font-size:16px;font-weight:800;color:#F8FAFC}
+.wk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.wk-table{width:100%;min-width:440px;border-collapse:collapse;background:rgba(17,24,39,.9);border:1px solid #2D3748;border-radius:14px;overflow:hidden;font-size:14px;line-height:1.45}
+.wk-table th,.wk-table td{padding:10px 12px;text-align:left;border-bottom:1px solid #1E293B;vertical-align:top}
+.wk-table thead th{background:#111827;color:#FBBF24;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.wk-table tbody th{color:#F8FAFC;font-weight:750;width:30%}
+.wk-table tbody td{color:#E2E8F0}
+.wk-table tbody tr:last-child th,.wk-table tbody tr:last-child td{border-bottom:none}
 `;

@@ -39,11 +39,21 @@ export default async function WeekendHub() {
   const items = await readHub(siteTodayStr());
   const shareUrl = SITE_URL + WEEKEND_HUB_PATH;
   const url = shareUrl;
-  const ld = {
-    "@context": "https://schema.org", "@type": "ItemList", name: "Florida weekend itineraries", url,
-    numberOfItems: items.length,
-    itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.title, url: SITE_URL + weekendPath(x.slug) })),
-  };
+  const ld = [
+    {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Florida itineraries", item: SITE_URL + "/itineraries" },
+        { "@type": "ListItem", position: 3, name: "Florida weekend itineraries", item: url },
+      ],
+    },
+    {
+      "@context": "https://schema.org", "@type": "ItemList", name: "Florida weekend itineraries", url,
+      numberOfItems: items.length,
+      itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.title, url: SITE_URL + weekendPath(x.slug) })),
+    },
+  ];
   return (
     <main className="wf-page-canvas wk-page" data-weekend-hub="">
       <style dangerouslySetInnerHTML={styleHtml(WEEKEND_CSS)} />
