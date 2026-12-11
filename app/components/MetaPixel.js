@@ -22,7 +22,7 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { metaPixelId, trackMetaPageView, isMetaAllowedHost } from "../../lib/metaPixel";
-import { isNative } from "../../lib/native";
+import { isNative } from "../../lib/isNativeQuick";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
 
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];

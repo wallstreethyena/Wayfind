@@ -5,10 +5,6 @@ import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
 import { safeLocalStorage } from "../../lib/safeStorage.js";
 import { resolvedIntentPartnerPicks, fetchPartnerInventory, qualifyPartnerInventory, PARTNER_INVENTORY_CANDIDATE_COUNT, PARTNER_RAIL_RENDER_LIMIT } from "../../lib/intentPartnerPicks";
 import { rankExperiences, experienceWayfindScore } from "../../lib/experiencesData";
-import { couponsForIntent } from "../../lib/coupons";
-import { dealScope } from "../../lib/dealSheet";
-import { nearestMetro } from "../../lib/orderInFeatured";
-import { clipCouponToWallet } from "../../lib/couponWallet";
 import { C, PlaceScoreChip } from "./kit";
 import { discountDepthBonus, timeOfDayBonus } from "../../lib/experienceNowRank";
 import { siteHourFloat } from "../../lib/nowContext";
@@ -147,19 +143,30 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
     return () => { dead = true; };
   }, [intent, lat, lng, curatedOnly]);
 
-  const localCoupons = useMemo(() => {
-    if (curatedOnly || !couponIntent) return [];
+  const [localCoupons, setLocalCoupons] = useState([]);
+  useEffect(() => {
+    if (curatedOnly || !couponIntent) { setLocalCoupons([]); return; }
+    let dead = false;
     const known = Number.isFinite(lat) && Number.isFinite(lng);
-    const metro = known ? nearestMetro(lat, lng) : null;
-    return couponsForIntent(couponIntent).filter((coupon) => {
-      if (!known) return true;
-      const scope = dealScope(coupon);
-      return scope.kind !== "metro" || scope.metro === metro;
-    }).map((coupon) => ({
-      offerId: coupon.id, provider: coupon.commerce?.provider || "clipp", merchant: coupon.business,
-      eyebrow: coupon.badge || "Verified deal", title: coupon.title, image: coupon.image || "",
-      discount: coupon.badge || "", coupon, kind: "coupon",
-    })).filter((pick) => pick.image);
+    Promise.all([
+      import("../../lib/coupons"),
+      known ? import("../../lib/dealSheet") : Promise.resolve(null),
+      known ? import("../../lib/orderInFeatured") : Promise.resolve(null),
+    ]).then(([couponsMod, dealSheetMod, orderMod]) => {
+      if (dead) return;
+      const metro = known && orderMod ? orderMod.nearestMetro(lat, lng) : null;
+      const items = couponsMod.couponsForIntent(couponIntent).filter((coupon) => {
+        if (!known || !dealSheetMod) return true;
+        const scope = dealSheetMod.dealScope(coupon);
+        return scope.kind !== "metro" || scope.metro === metro;
+      }).map((coupon) => ({
+        offerId: coupon.id, provider: coupon.commerce?.provider || "clipp", merchant: coupon.business,
+        eyebrow: coupon.badge || "Verified deal", title: coupon.title, image: coupon.image || "",
+        discount: coupon.badge || "", coupon, kind: "coupon",
+      })).filter((pick) => pick.image);
+      setLocalCoupons(items);
+    }).catch(() => { if (!dead) setLocalCoupons([]); });
+    return () => { dead = true; };
   }, [couponIntent, lat, lng, curatedOnly]);
 
   const picks = useMemo(
@@ -260,9 +267,14 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
               onClick={(event) => {
                 if (pick.kind === "coupon") {
                   event.preventDefault();
-                  const saved = typeof window !== "undefined" ? clipCouponToWallet(pick.coupon, safeLocalStorage()) : { clipped: false };
-                  try { onLog && onLog("coupon_strip_tap", null, { id: pick.offerId, theme: couponIntent, clipped: saved.clipped }); } catch {}
-                  if (onOpenCoupons) onOpenCoupons(pick.coupon, { wallet: true, clipped: saved.clipped });
+                  const finish = (saved) => {
+                    try { onLog && onLog("coupon_strip_tap", null, { id: pick.offerId, theme: couponIntent, clipped: saved.clipped }); } catch {}
+                    if (onOpenCoupons) onOpenCoupons(pick.coupon, { wallet: true, clipped: saved.clipped });
+                  };
+                  if (typeof window === "undefined") { finish({ clipped: false }); return; }
+                  import("../../lib/couponWallet").then((walletMod) => {
+                    finish(walletMod.clipCouponToWallet(pick.coupon, safeLocalStorage()));
+                  }).catch(() => finish({ clipped: false }));
                   return;
                 }
                 const clickId = mintClickId();

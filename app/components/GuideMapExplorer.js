@@ -15,12 +15,19 @@
 // Directions button) — never a bespoke card. scripts/check-guide-standard.mjs
 // enforces that no guide route renders place cards any other way.
 import { useEffect, useMemo, useRef, useState } from "react";
-import CreatorAppleMap from "./CreatorAppleMap";
+import dynamic from "next/dynamic";
 import MapCategoryPin from "./MapCategoryPin";
-import RailCard, { RailDots, RailNav } from "./RailCard";
+import RailCard from "./RailCard";
+import { RailDots, RailNav } from "./RailControls";
 import styles from "./GuideMapExplorer.module.css";
 import { clampRailTarget, isAtRailTarget, followShouldRelease, revealScrollTop } from "../../lib/mapRailFollow.js";
 import { measureStickyInsets, scrollParentOf } from "../../lib/stickyInsets.js";
+
+// Below-the-fold Apple map: dynamic with default ssr:true preserves server
+// markup while keeping CreatorAppleMap out of the guide route's initial JS
+// chunk list. RailCard stays synchronous so SSR and JSDOM guards that render
+// GuideMapExplorer (e.g. UniversalHolidayMap) always receive real card DOM.
+const CreatorAppleMap = dynamic(() => import("./CreatorAppleMap"));
 
 function prefersReducedMotion() {
   try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
