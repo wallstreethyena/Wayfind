@@ -4878,7 +4878,7 @@
       "url": "https://www.gowayfind.com/guides/florida-winter-beaches-2026",
       "primary_query": "best florida beaches in winter 2026",
       "geography": "Florida",
-      "decision": "Seven Florida beaches for a winter beach day, from Siesta Beach to Bahia Honda, with hours, lifeguard and capacity notes taken from the park and county pages.",
+      "decision": "Seven Florida beaches for winter and early spring 2027, from Siesta Beach to Bahia Honda, with daily hours, lifeguard status and capacity alerts.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -5121,7 +5121,7 @@
       "url": "https://www.gowayfind.com/guides/florida-manatee-season-2026",
       "primary_query": "where to see manatees in florida winter 2026",
       "geography": "Florida",
-      "decision": "Where to see manatees in Florida this winter, from Three Sisters Springs and Blue Spring to the TECO Manatee Viewing Center, with what each place offers and how to watch respectfully.",
+      "decision": "Where to see wild manatees in Florida through March 2027: Three Sisters Springs, Blue Spring, Apollo Beach and more, with hours and viewing rules.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7227,7 +7227,7 @@
       "url": "https://www.gowayfind.com/guides/apollo-beach-manatee-viewing-center",
       "primary_query": "Manatee Viewing Center Apollo Beach",
       "geography": "Tampa Bay",
-      "decision": "Tampa Electric’s Manatee Viewing Center in Apollo Beach is free and open daily 10 a.m. to 5 p.m. through April 15. Check the live manatee cams before you go.",
+      "decision": "Tampa Electric's Manatee Viewing Center in Apollo Beach is free daily 10 a.m. to 5 p.m. through April 15. Check live bay cams, parking and trails.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7279,7 +7279,7 @@
         },
         "contextual_guide_links": {
           "status": "pass",
-          "evidence": "2 hand-reviewed related guide link(s): florida-manatee-season-2026, things-to-do-in-tampa-florida."
+          "evidence": "3 hand-reviewed related guide link(s): florida-manatee-season-2026, things-to-do-in-tampa-florida, tampa-gasparilla-parades-2027."
         },
         "comparison_shortcut": {
           "status": "pass",
@@ -7308,7 +7308,7 @@
       "url": "https://www.gowayfind.com/guides/tampa-gasparilla-parades-2027",
       "primary_query": "Gasparilla Tampa 2027 parade guide",
       "geography": "Tampa",
-      "decision": "Pick January 23 for the children’s parade or January 30 for the pirate invasion. Find a viewing spot, plan your return and decide whether a reserved seat is worth it.",
+      "decision": "Gasparilla 2027 in Tampa: Children's Parade Jan 23 and Pirate Fest Jan 30. Free Bayshore viewing, invasion times, parking, trolley and seat options.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7389,7 +7389,7 @@
       "url": "https://www.gowayfind.com/guides/sarasota-bradenton-spring-training",
       "primary_query": "Sarasota Bradenton spring training 2027",
       "geography": "Sarasota and Bradenton",
-      "decision": "Choose Ed Smith Stadium or LECOM Park for a 2027 Gulf Coast game. Find shaded rows, parking, confirmed matchups and a nearby stop to pair with each ballpark.",
+      "decision": "Compare Ed Smith Stadium in Sarasota (Orioles) and LECOM Park in Bradenton (Pirates) for 2027 spring training: Feb 19 openers, shaded seats and parking.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7470,7 +7470,7 @@
       "url": "https://www.gowayfind.com/guides/jupiter-west-palm-beach-spring-training",
       "primary_query": "Jupiter West Palm Beach spring training 2027",
       "geography": "Palm Beach County",
-      "decision": "Compare Roger Dean Chevrolet Stadium and CACTI Park for 2027 spring training. Find opening-weekend games, parking entrances, Jupiter pizza and a wetland walk.",
+      "decision": "Compare Roger Dean Chevrolet Stadium in Jupiter and CACTI Park in West Palm Beach for 2027 spring training: Feb 19 openers, parking entrances and stops.",
       "checks": {
         "source_route": {
           "status": "pass",

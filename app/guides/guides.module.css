@@ -67,3 +67,18 @@
 .localStops { padding-inline-start: 24px; }
 .localStops li { margin-block: 0 24px; padding-inline-start: 6px; scroll-margin-top: 24px; }
 .localStops h3, .localStops p { margin: 0 0 6px; }
+.q1Answer { margin: 0 0 14px; padding: 13px 15px; border-radius: 12px; background: rgba(249, 115, 22, 0.09); border: 1px solid rgba(249, 115, 22, 0.35); color: #f1f5f9; }
+.q1Answer strong { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #fdba74; }
+.q1Answer p { margin: 0; font-size: 15px; line-height: 1.55; color: #f1f5f9; }
+.q1Table { width: 100%; min-width: 500px; border-collapse: collapse; background: #0e1520; border: 1px solid #29313c; border-radius: 12px; overflow: hidden; font-size: 14px; line-height: 1.45; }
+.q1Table th, .q1Table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #202c39; vertical-align: top; }
+.q1Table thead th { background: #131d2c; color: #fdba74; font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.q1Table tbody th { color: #ffffff; font-weight: 700; }
+.q1Table tbody th a { color: #fde68a; text-decoration: underline; text-underline-offset: 3px; }
+.q1Table tbody td { color: #d2dae4; }
+.q1Table tbody tr:last-child th, .q1Table tbody tr:last-child td { border-bottom: none; }
+.q1SrOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.q1FaqList { display: grid; gap: 12px; }
+.q1FaqItem { padding: 14px 16px; border-radius: 12px; background: #0e1520; border: 1px solid #26313b; }
+.q1FaqItem h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: #ffffff; }
+.q1FaqItem p { margin: 0; font-size: 15px; line-height: 1.6; color: #cbd5e1; }
