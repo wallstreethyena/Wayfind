@@ -205,3 +205,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the daily job read only booking actions, so "0 bookings" could not tell "no sales" apart from "clicks never credited to Wayfind".
 - Rule or check that prevents it: `travelpayouts-attribution` now compares Wayfind's own clicks per campaign (last 30 days) with Travelpayouts' own `redirects_count` and leads its pulse note with `clicks wf/tp ...`, flagging a campaign `UNTRACKED` when Wayfind sent 20+ clicks the provider never counted. Locked by `scripts/test-travelpayouts-attribution.mjs`.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · weekend picks sign-up placement
+- What happened: asked for "sharper titles and a weekend picks sign-up"; both already existed (dated, Free titles from the SEO routine since Nov 20; the weekly sign-up at the very foot of event pages, none on finished event pages).
+- Real cause: placement, not absence; and the site-wide click rate is diluted by chain-store place pages (about a quarter of impressions, about 0 clicks), which made titles look worse than they are.
+- Rule or check that prevents it: grep for the existing feature and read Search Console by page type before building; judge title work on event and hub pages only. Placement locked in `scripts/test-newsletter.mjs`.
+- Status: NEW
