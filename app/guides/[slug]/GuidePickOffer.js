@@ -14,7 +14,7 @@
 import { useEffect, useRef } from "react";
 import { commerceHref, emitCommerce, mintClickId } from "../../../lib/commerce";
 import { track } from "../../../lib/track";
-import { PICK_OFFER_CTA } from "../../../lib/guidePickOffers";
+import { PICK_OFFER_CTA } from "../../../lib/guidePickOfferCta";
 import { GuideCommissionLine } from "../../components/GuideCommissionLine";
 
 export const SURFACE = "guide_pick";

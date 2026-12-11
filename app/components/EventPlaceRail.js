@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import RailHeading from "./RailHeading";
-import { RailNav, RailDots } from "./RailCard";
+import { RailNav, RailDots } from "./RailControls";
 import { styleHtml } from "../../lib/styleHtml.js";
 
 // Event pages use the same heading, paging controls and dots as home posters.

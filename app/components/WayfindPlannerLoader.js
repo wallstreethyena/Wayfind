@@ -7,7 +7,7 @@
 // `plannerGeo` + `plannerParse`) completely out of first-paint and idle JS
 // until the user explicitly opens the planner or taps a proactive offer.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { safeSessionStorage } from "../../lib/safeStorage.js";
@@ -17,15 +17,8 @@ import {
   openWayfindPlanner,
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
-import {
-  selectProactivePlannerOffer,
-  recordProactiveShown,
-  dismissProactiveOffers,
-  proactiveWaitsForAdPicks,
-} from "../../lib/plannerProactive.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { isChristmasPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
-import { resolveOrganizeTrip } from "../../lib/organizeTrips.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
 // pointing at the button (owner 2026-11-13). Lazy, so his artwork stays out of
@@ -106,6 +99,7 @@ export default function WayfindPlannerLoader() {
   // An offer already on screen steps aside while the Ask Santa button or the
   // picks row is visible again (owner 2026-11-26: never two Santa CTAs at once).
   const [offerHeld, setOfferHeld] = useState(false);
+  const proactiveModRef = useRef(null);
 
   useEffect(() => {
     const onOpen = (e) => {
@@ -140,45 +134,53 @@ export default function WayfindPlannerLoader() {
       setProactiveOffer(null);
       return undefined;
     }
+    let cancelled = false;
     let onScroll = null;
     const timer = window.setTimeout(() => {
-      try {
-        // An ad visitor's picks row is still on screen: wait for a scroll
-        // instead of covering the buttons they came for.
-        if (proactiveWaitsForAdPicks(document, window.innerHeight)) {
-          onScroll = () => {
-            if (proactiveWaitsForAdPicks(document, window.innerHeight)) return;
-            document.removeEventListener("scroll", onScroll, true);
-            onScroll = null;
-            setCtxTick((n) => n + 1);
-          };
-          // Capture phase: the page may scroll inside #wf-scroll, not the window.
-          document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-          return;
-        }
-        const sess = safeSessionStorage();
-        const trips = readStoredTripsSnapshot();
-        const unassignedSaveCount = countUnassignedStops(trips);
-        const appCtx = (typeof window !== "undefined" && window.__wfPlannerContext) || {};
-        const offer = selectProactivePlannerOffer({
-          pathname,
-          screen: appCtx.screen || "",
-          activePlace: appCtx.activePlace || null,
-          activeTrip: appCtx.activeTrip || null,
-          unassignedSaveCount,
-          storage: sess,
-        });
-        if (offer) {
-          recordProactiveShown(sess, offer.kind);
-          setProactiveOffer({ path: pathname, offer });
-        } else {
+      import("../../lib/plannerProactive.js").then((mod) => {
+        if (cancelled) return;
+        proactiveModRef.current = mod;
+        try {
+          // An ad visitor's picks row is still on screen: wait for a scroll
+          // instead of covering the buttons they came for.
+          if (mod.proactiveWaitsForAdPicks(document, window.innerHeight)) {
+            onScroll = () => {
+              if (mod.proactiveWaitsForAdPicks(document, window.innerHeight)) return;
+              document.removeEventListener("scroll", onScroll, true);
+              onScroll = null;
+              setCtxTick((n) => n + 1);
+            };
+            // Capture phase: the page may scroll inside #wf-scroll, not the window.
+            document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+            return;
+          }
+          const sess = safeSessionStorage();
+          const trips = readStoredTripsSnapshot();
+          const unassignedSaveCount = countUnassignedStops(trips);
+          const appCtx = (typeof window !== "undefined" && window.__wfPlannerContext) || {};
+          const offer = mod.selectProactivePlannerOffer({
+            pathname,
+            screen: appCtx.screen || "",
+            activePlace: appCtx.activePlace || null,
+            activeTrip: appCtx.activeTrip || null,
+            unassignedSaveCount,
+            storage: sess,
+          });
+          if (offer) {
+            mod.recordProactiveShown(sess, offer.kind);
+            setProactiveOffer({ path: pathname, offer });
+          } else {
+            setProactiveOffer(null);
+          }
+        } catch {
           setProactiveOffer(null);
         }
-      } catch {
-        setProactiveOffer(null);
-      }
+      }).catch(() => {
+        if (!cancelled) setProactiveOffer(null);
+      });
     }, 3200);
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       if (onScroll) document.removeEventListener("scroll", onScroll, true);
     };
@@ -189,7 +191,10 @@ export default function WayfindPlannerLoader() {
     let frame = 0;
     const check = () => {
       frame = 0;
-      try { setOfferHeld(proactiveWaitsForAdPicks(document, window.innerHeight)); } catch { setOfferHeld(false); }
+      try {
+        const waits = proactiveModRef.current && proactiveModRef.current.proactiveWaitsForAdPicks;
+        setOfferHeld(waits ? waits(document, window.innerHeight) : false);
+      } catch { setOfferHeld(false); }
     };
     const onMove = () => { if (!frame) frame = window.requestAnimationFrame(check); };
     check();
@@ -204,10 +209,15 @@ export default function WayfindPlannerLoader() {
 
   const dismissOffer = () => {
     if (!proactiveOffer) return;
-    dismissProactiveOffers(safeSessionStorage(), proactiveOffer.kind);
+    const kind = proactiveOffer.kind;
+    if (proactiveModRef.current && proactiveModRef.current.dismissProactiveOffers) {
+      proactiveModRef.current.dismissProactiveOffers(safeSessionStorage(), kind);
+    } else {
+      import("../../lib/plannerProactive.js").then((m) => m.dismissProactiveOffers(safeSessionStorage(), kind)).catch(() => {});
+    }
     setProactiveOffer(null);
   };
-  const acceptOffer = () => {
+  const acceptOffer = async () => {
     const offer = proactiveOffer;
     if (!offer) return;
     setProactiveOffer(null);
@@ -216,8 +226,11 @@ export default function WayfindPlannerLoader() {
     // qualifies, else the only one). Several trips: the chat asks which, it never merges them silently.
     let tripKey = offer.activeTripKey || "";
     if (offer.kind === "unassigned_saves") {
-      const pick = resolveOrganizeTrip(readStoredTripsSnapshot(), appCtx.activeTrip && appCtx.activeTrip.key);
-      tripKey = pick.kind === "one" ? pick.key : "";
+      try {
+        const organizeMod = await import("../../lib/organizeTrips.js");
+        const pick = organizeMod.resolveOrganizeTrip(readStoredTripsSnapshot(), appCtx.activeTrip && appCtx.activeTrip.key);
+        tripKey = pick.kind === "one" ? pick.key : "";
+      } catch { tripKey = ""; }
     }
     openWayfindPlanner({
       surface: `proactive_${offer.kind}`,

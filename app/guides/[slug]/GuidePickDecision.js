@@ -19,8 +19,8 @@ import { commerceHref, emitCommerce, mintClickId } from "../../../lib/commerce";
 import { experimentId, looksAutomated } from "../../../lib/experiment";
 import {
   GUIDE_INLINE_BOOK_FEATURE_PROP, GUIDE_INLINE_BOOK_KEY,
-  chooseInlineOffer, inlineBookConfig, inlineBookVariant,
-} from "../../../lib/guideInlineBook";
+  inlineBookConfig, inlineBookVariant,
+} from "../../../lib/guideInlineBookConfig";
 
 const SURFACE = "guide_pick_inline";
 const DISCLOSURE_VERSION = "guide-pick-inline-v1";
@@ -133,15 +133,17 @@ export default function GuidePickDecision({ slug, pickIndex }) {
   useEffect(() => {
     if (variant !== "treatment" || !config || !config.book) return;
     let cancelled = false;
-    fetch(`/api/experiences?city=${encodeURIComponent(config.city)}&limit=48`)
-      .then((r) => (r && r.ok ? r.json() : null))
-      .then((j) => {
-        if (cancelled || !j) return;
+    Promise.all([
+      fetch(`/api/experiences?city=${encodeURIComponent(config.city)}&limit=48`).then((r) => (r && r.ok ? r.json() : null)),
+      import("../../../lib/guideInlineBook"),
+    ])
+      .then(([j, mod]) => {
+        if (cancelled || !j || !mod || typeof mod.chooseInlineOffer !== "function") return;
         // NO LAYOUT SHIFT UNDER THE READER: an offer that arrives after pick 1
         // was already on screen is dropped, not inserted. The exposure event
         // records offer_ready, so analysis can see how often that happens.
         if (exposed.current) return;
-        const chosen = chooseInlineOffer(j.items || [], config.book.match);
+        const chosen = mod.chooseInlineOffer(j.items || [], config.book.match);
         offerReady.current = !!chosen;
         setOffer(chosen);
       })

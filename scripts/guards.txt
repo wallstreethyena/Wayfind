@@ -3078,3 +3078,5 @@ node scripts/test-perf-sdk-defer.mjs
 node scripts/test-trust-flywheel-wave2.mjs
 # 2026-12-10 Guide pages Wave 2D LCP & ISR: BrandMark <picture> 256w/384w (stops React 19 logo preload ahead of hero), mobile 640w GUIDE_HERO_SIZES + q=55, own-origin absolute raster normalization, early Unsplash preconnect, ISR + unstable_cache boundaries on fall-festivals & [slug] map spots, and offscreen content-visibility.
 node scripts/test-guides-lcp-wave2.mjs
+# 2026-12-10 Wave 2B route JS bundle budgets: zero-JS SeasonalWhereCard in SeasonalEditorialPage, lazy Supabase in EventSignIn/EventLogVisit, zero-dep isNativeQuick across root-layout shims & lazy @capacitor/core in lib/native.js, dynamic plannerProactive/organizeTrips in WayfindPlannerLoader, decoupled GuidePickOffer/GuidePickDecision/CreatorAppleMap/IntentPartnerPick/RemindMe/RailControls, and SSR-preserving dynamic boundaries in GuideMapExplorer.
+node scripts/test-route-js-budget-wave2.mjs
