@@ -307,6 +307,14 @@ const base = (over = {}) => ({
   ok(jsonLdProblems(dickensLd, "appleton").length === 0 && eventSchemaParityProblems(dickensRow, dickensLd).length === 0, "Appleton Museum Dickens Christmas passes validator + parity");
 
   // Additional Dec 10 flagship lifts: Universal, LEGOLAND, EPCOT, Christmas Lane, Wekiva Island, Ballet Pensacola
+  const DB_PAGE_ROWS = {
+    "christmas-lane-plant-city-2026": {
+      event_id: "christmas-lane-plant-city-2026", slug: "christmas-lane-plant-city-2026", event_name: "Christmas Lane", city: "Plant City", state: "FL",
+      venue: "Florida Strawberry Festival Grounds (Charlie Grimes Family Ag Center)", start_date: "2026-11-27", end_date: "2026-12-24", start_time: "18:00:00",
+      event_status: "scheduled", is_free: null, price_min: null, price_max: null, price_band: null, ticket_status: null, official_ticket_url: null,
+      official_event_url: "https://christmaslane.com/", source_tier: 1, verification_confidence: "high", tags: [],
+    },
+  };
   for (const [slug, expectPrice] of [
     ["christmas-lane-plant-city-2026", "10"],
     ["wekiva-island-winter-wonderland-2026", "5"],
@@ -315,7 +323,12 @@ const base = (over = {}) => ({
     ["the-ben-winter-wonderland-2026", "15"],
     ["ballet-pensacola-nutcracker-2026", null],
   ]) {
-    const row = christmasEventPageRow(null, slug);
+    // A research row claimed by its own wf_events id (Christmas Lane, SEO engine
+    // 2026-12-11) renders through that database row merged with the research,
+    // exactly as the live page does; the stub is the live row read that day
+    // (price columns null, so the $10 can only come from the verified research).
+    const dbRow = DB_PAGE_ROWS[slug] || null;
+    const row = christmasEventPageRow(dbRow, slug);
     const ld = row && eventJsonLd(row, { siteUrl: SITE, today: TODAY });
     ok(ld?.offers?.["@type"] === "Offer" && ld.offers.priceCurrency === "USD" && (expectPrice == null ? !("price" in ld.offers) : ld.offers.price === expectPrice), `${slug}: emits verified Offer (${expectPrice ? "$" + expectPrice : "no fabricated price"})`);
     ok(ld && jsonLdProblems(ld, slug).length === 0 && eventSchemaParityProblems(row, ld).length === 0, `${slug}: passes validator + parity`);

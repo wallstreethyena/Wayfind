@@ -42,6 +42,23 @@ if (!cards.length || cards.length !== total) {
 const ids = cards.map((c) => c.id);
 const repeated = ids.filter((id, i) => ids.indexOf(id) !== i);
 const twins = findChristmasTwinCandidates(cards.filter((c) => c.kind === "event"));
+// Same-id twins (SEO engine, 2026-12-11): a wf_events row whose slug IS an
+// unclaimed research id merges into one card, so the card check above passes,
+// yet the research row still publishes a second "-christmas" page. Read the
+// rows themselves; a failed read throws (fail closed), never "no twins".
+const { unclaimedSameIdResearchSlugs } = await import("../lib/christmasResearch.js");
+const liveRows = await fetchCuratedEvents({ signal: AbortSignal.timeout(20000) });
+if (!Array.isArray(liveRows) || !liveRows.length) {
+  console.error("check-christmas-twins-live: FAIL — wf_events read returned no rows");
+  console.error("TWIN_NOTE: wf_events read was empty, so same-id Christmas pages could not be checked");
+  process.exit(1);
+}
+const sameId = unclaimedSameIdResearchSlugs(liveRows.map((r) => r && r.slug));
+if (sameId.length) {
+  for (const s of sameId) console.error(`check-christmas-twins-live: FAIL — /florida-events/${s} and /florida-events/${s}-christmas are two pages for one id. Same event: add "${s}": "${s}" to CHRISTMAS_DB_RESEARCH_IDS and "${s}-christmas": "${s}" to CHRISTMAS_RESEARCH_ALIASES (lib/christmasResearch.js).`);
+  console.error("TWIN_NOTE: " + sameId.length + " Christmas id" + (sameId.length === 1 ? " has" : "s have") + " a second -christmas page: " + sameId.slice(0, 3).join(", "));
+  process.exit(1);
+}
 if (repeated.length || twins.length) {
   if (repeated.length) console.error("check-christmas-twins-live: FAIL — card id repeated: " + [...new Set(repeated)].join(", "));
   for (const t of twins) console.error(`check-christmas-twins-live: FAIL — suspected twin ${t.key} (similarity ${t.similarity}${t.samePage ? ", same official page" : ""}). Same event: add the wf_events id to CHRISTMAS_DB_RESEARCH_IDS (lib/christmasResearch.js). Different events: add the pair to REVIEWED_DISTINCT (lib/christmasTwins.js).`);
