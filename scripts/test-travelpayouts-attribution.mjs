@@ -301,7 +301,7 @@ try {
           check(body.proof && body.proof.untracked.length === 1 && body.proof.untracked[0] === "tiqets", "25 Wayfind clicks the provider never counted are flagged UNTRACKED");
           check(body.proof.campaigns.find((c) => c.program === "klook").untracked === false, "a campaign under the click threshold is not flagged");
           const note = fixture.pulses[0].note;
-          check(note.length <= 200 && note.startsWith("clicks wf/tp tiqets=25/0 UNTRACKED klook=1/7 gocity=0/7"), "proof leads the capped pulse note");
+          check(note.length <= 200 && note.startsWith("clicks wf/tp tiqets=25/0 UNTRACKED klook=1/7 gocity=0/7") && /, from=2020-01-01$/.test(note), "proof leads the capped pulse note and the booking window survives");
         }
       }
       check(body.pulse.ok === (!scenario.pulse) && body.pulse.indeterminate === (scenario.pulse === "indeterminate"), "confirmed, refused and indeterminate pulse outcomes remain distinct");

@@ -74,7 +74,7 @@ export async function GET(req) {
       ? `idle: no durable Travelpayouts clicks; statistics not requested; ${linkNote}`
       // Proof first: the pulse note is capped at 200 characters.
       : (proof?.note ? `${proof.note} since ${proof.from}; ` : `proof unavailable: ${String(proof?.unavailable || "not run").slice(0, 70)}; `)
-        + `bookings received=${received}, inserted=${counts.inserted}, updated=${counts.updated}, stale=${counts.stale}, ${linkNote}`;
+        + `bookings received=${received}, inserted=${counts.inserted}, updated=${counts.updated}, stale=${counts.stale}, ${linkNote}, from=${String(from).slice(0, 10)}`;
     const pulse = await recordPulse(JOB, {
       attempted: received + provisioning.attempted,
       succeeded: (counts ? counts.inserted + counts.updated + counts.stale : 0) + provisioning.succeeded,
