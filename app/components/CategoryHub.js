@@ -48,9 +48,13 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
     .filter(([k]) => k !== cat)
     .map(([k, v]) => ({ href: `/${k}`, label: `Florida ${v.label}` }));
   const seasonalLinks = [
+    { href: "/why-locals-go", label: "Why locals go in Florida" },
     { href: "/florida/this-weekend", label: "This weekend in Florida" },
+    { href: "/florida/weekend", label: "Florida weekend itineraries" },
     ...(nyeSeasonActive(siteTodayStr()) ? [{ href: NYE_HUB_PATH, label: "New Year's Eve in Florida 2026" }] : []),
     { href: "/compare", label: "Florida theme park & beach showdowns" },
+    { href: "/plan-my-day", label: "Plan my day itinerary builder" },
+    { href: "/places", label: "Florida places directory" },
   ];
   const jsonLd = {
     "@context": "https://schema.org",

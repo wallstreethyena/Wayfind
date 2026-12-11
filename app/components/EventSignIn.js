@@ -15,7 +15,7 @@
 // Signed in, it becomes "Your saves" and opens the saved screen. Server HTML
 // always carries the signed-out pill; the session is read in the browser.
 import { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { getSupabase } from "../../lib/lazySupabase";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 // The homepage pill's colors (kit.js C.border / C.card / C.light), copied as
 // literals so this small client island does not pull kit.js (score, Google,
@@ -39,12 +39,15 @@ function PersonIcon() {
 export default function EventSignIn({ returnPath }) {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    if (!supabase) return undefined;
     let dead = false;
-    supabase.auth.getSession()
-      .then(({ data }) => { if (!dead) setSignedIn(!!(data && data.session && data.session.user)); })
-      .catch(() => {});
-    const sub = supabase.auth.onAuthStateChange((_e, session) => { if (!dead) setSignedIn(!!(session && session.user)); });
+    let sub = null;
+    getSupabase().then((supabase) => {
+      if (dead || !supabase) return;
+      supabase.auth.getSession()
+        .then(({ data }) => { if (!dead) setSignedIn(!!(data && data.session && data.session.user)); })
+        .catch(() => {});
+      sub = supabase.auth.onAuthStateChange((_e, session) => { if (!dead) setSignedIn(!!(session && session.user)); });
+    }).catch(() => {});
     return () => { dead = true; try { sub && sub.data && sub.data.subscription && sub.data.subscription.unsubscribe(); } catch {} };
   }, []);
   if (signedIn) {

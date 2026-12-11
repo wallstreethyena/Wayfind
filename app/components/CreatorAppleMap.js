@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { loadAppleMapKit } from "../../lib/appleMapsRuntime.js";
-import { createCreatorAppleMap } from "../../lib/creatorAppleMap.js";
-import { readGrantedDeviceLocation } from "../../lib/mapPinStandard.js";
+import { loadAppleMapKit } from "../../lib/appleMapsLoader.js";
 
 export default function CreatorAppleMap({ places, onSelect, selectedId = null, deviceLoc = null, deferUntilVisible = false }) {
   const host = useRef(null);
@@ -29,7 +27,14 @@ export default function CreatorAppleMap({ places, onSelect, selectedId = null, d
   }, [deferUntilVisible, visible]);
   useEffect(() => {
     if (!visible || hasExplicitDeviceLoc) return undefined;
-    return readGrantedDeviceLocation(setGrantedLoc);
+    let dead = false;
+    let stop = null;
+    import("../../lib/mapPinStandard.js").then((mod) => {
+      if (!dead && mod && typeof mod.readGrantedDeviceLocation === "function") {
+        stop = mod.readGrantedDeviceLocation(setGrantedLoc);
+      }
+    }).catch(() => {});
+    return () => { dead = true; if (typeof stop === "function") stop(); };
   }, [visible, hasExplicitDeviceLoc]);
   const effectiveDeviceLoc = hasExplicitDeviceLoc
     ? { lat: Number(deviceLoc.lat), lng: Number(deviceLoc.lng) }
@@ -42,9 +47,12 @@ export default function CreatorAppleMap({ places, onSelect, selectedId = null, d
     let dead = false;
     let controller;
     setStatus("loading");
-    loadAppleMapKit(process.env.NEXT_PUBLIC_APPLE_MAPS_TOKEN).then(mapkit => {
+    Promise.all([
+      loadAppleMapKit(process.env.NEXT_PUBLIC_APPLE_MAPS_TOKEN),
+      import("../../lib/creatorAppleMap.js"),
+    ]).then(([mapkit, creatorMapMod]) => {
       if (dead || !host.current) return;
-      controller = createCreatorAppleMap({
+      controller = creatorMapMod.createCreatorAppleMap({
         mapkit, container: host.current, places,
         onSelect: id => selectRef.current?.(id),
         deviceLoc: deviceLocRef.current,

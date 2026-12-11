@@ -91,7 +91,7 @@ export default function ThemeParkRail({ stagedCards = false, mode = "flagship", 
         href={`/p/${encodeURIComponent(place.id)}`} onOpen={onOpenPlace ? () => onOpenPlace(place) : undefined}
         editorial={verifiedLine(place)} editorialTier="wayfind"
         photoAttr={place.photoAttr || null} photoAttrHref={place.photoAttrHref || null}
-        surface="theme_park_rail" eagerMedia={index < 2}
+        surface="theme_park_rail" eagerMedia={!stagedCards && index < 2}
         saved={isSaved ? !!isSaved(place.id) : undefined} inTrip={isOnTrip ? !!isOnTrip(place) : undefined}
         liked={isLiked ? !!isLiked(place.id) : liked ? !!liked[place.id] : undefined}
         disliked={isDisliked ? !!isDisliked(place.id) : disliked ? !!disliked[place.id] : undefined}

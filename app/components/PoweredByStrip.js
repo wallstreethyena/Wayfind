@@ -1,5 +1,6 @@
 // app/components/PoweredByStrip.js — companies, platforms, and AI models that
 // power and represent Wayfind, rendered in a single horizontal line in the site footer.
+import { optimizeLocalPhotoSrc, snapNextImageWidth } from "../../lib/startImageUrl.js";
 
 export const POWERED_BY_PARTNERS = [
   { id: "google-antigravity", name: "Google Antigravity", src: "/brand/powered-by/google-antigravity.png", w: 52, h: 16, prefix: "Google" },
@@ -87,12 +88,13 @@ export default function PoweredByStrip({ compact = false } = {}) {
             >
               {p.prefix ? <span style={{ color: "#CBD5E1", fontWeight: 700 }}>{p.prefix}</span> : null}
               <img
-                src={p.src}
+                src={optimizeLocalPhotoSrc(p.src, { width: Math.min(128, snapNextImageWidth(Math.max(48, p.w * 2))), quality: 75 })}
                 alt={p.name}
                 width={p.w}
                 height={p.h}
                 loading="lazy"
                 decoding="async"
+                fetchpriority="low"
                 style={{
                   height: p.h,
                   width: "auto",

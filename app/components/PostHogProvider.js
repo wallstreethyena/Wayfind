@@ -50,7 +50,7 @@ import { readCrownCampaign } from "../../lib/crownCampaign.js";
 import { attributionProps, captureLanding, installBridge, readState, sessionCampaignProps, visitorProps, writeLandingCookie } from "../../lib/campaignAttribution.js";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie.js";
 import { wfOptedOut } from "../../lib/deviceId.js";
-import { isNative } from "../../lib/native";
+import { isNative } from "../../lib/isNativeQuick";
 import { safeLocalStorage, safeSessionStorage } from "../../lib/safeStorage.js";
 import { captureSharedLinkVisit, installSharedConversionHook } from "../../lib/shareAttribution.js";
 

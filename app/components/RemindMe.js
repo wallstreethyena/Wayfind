@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { track } from "../../lib/track";
 import { siteTodayStr } from "../../lib/siteTime";
-import { reminderNights, reminderOptions } from "../../lib/eventReminder.js";
+import { reminderNights, reminderOptions } from "../../lib/eventReminderCore.js";
 
 /** True when no reminder time is left: nothing upcoming, or a single night whose presets have all passed. */
 export function reminderSpent(facts, nowMs) {

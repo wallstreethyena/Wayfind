@@ -25,7 +25,10 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { isNative, initNativeShell, registerPushNotifications, getPushPermission } from "../../lib/native";
+// Zero-dependency native check keeps @capacitor/core + lib/native.js out of the
+// root layout chunk for regular web visitors; native devices dynamically import
+// lib/native.js immediately after mount.
+import { isNative } from "../../lib/isNativeQuick";
 // Supabase loads behind a dynamic import (lib/lazySupabase.js) so the root
 // layout never ships it in first-load JS; this component is a no-op on the web.
 import { getSupabase } from "../../lib/lazySupabase";
@@ -60,80 +63,84 @@ export default function NativeShellInit() {
   useEffect(() => {
     if (!isNative()) return;
 
-    initNativeShell({
-      onDeepLink: (path) => { try { router.push(path); } catch (e) {} },
-    });
-
-    // Push storage is server-side only. Signed-out devices are allowed because
-    // pre-signup re-engagement is a product requirement; signed-in sessions are
-    // passed only as bearer tokens and verified by the server. The client never
-    // supplies a user id and never receives a service-role credential.
-    registerPushNotifications(
-      async (token) => {
-        tokenRef.current = token;
-        try {
-          localStorage.setItem(TOKEN_KEY, token);
-          window.__wfPushToken = token;
-        } catch (e) {}
-        let bearer = null;
-        let supabase = null;
-        try { supabase = await getSupabase(); } catch (e) {}
-        if (supabase) {
-          try {
-            const { data } = await supabase.auth.getSession();
-            bearer = data?.session?.access_token || null;
-          } catch (e) {}
-        }
-        await postPushRegister(token, bearer);
-      },
-      {
-        onTap: (path) => { try { router.push(path); } catch (e) {} },
-      }
-    );
-
-    // Count native launches (once per mount of this root component, which is
-    // once per cold start of the WebView) so the contextual prompt can wait
-    // for the SECOND one rather than interrupting the very first run.
-    let launches = 0;
-    try {
-      launches = (parseInt(localStorage.getItem(LAUNCHES_KEY) || "0", 10) || 0) + 1;
-      localStorage.setItem(LAUNCHES_KEY, String(launches));
-    } catch (e) {}
-
-    maybeShowPushPrompt(launches >= 2);
-
     let authSub = null;
     let unmounted = false;
-    getSupabase().then((supabase) => {
-      if (!supabase || unmounted) return;
+
+    import("../../lib/native").then((nativeMod) => {
+      if (unmounted) return;
+      nativeMod.initNativeShell({
+        onDeepLink: (path) => { try { router.push(path); } catch (e) {} },
+      });
+
+      // Push storage is server-side only. Signed-out devices are allowed because
+      // pre-signup re-engagement is a product requirement; signed-in sessions are
+      // passed only as bearer tokens and verified by the server. The client never
+      // supplies a user id and never receives a service-role credential.
+      nativeMod.registerPushNotifications(
+        async (token) => {
+          tokenRef.current = token;
+          try {
+            localStorage.setItem(TOKEN_KEY, token);
+            window.__wfPushToken = token;
+          } catch (e) {}
+          let bearer = null;
+          let supabase = null;
+          try { supabase = await getSupabase(); } catch (e) {}
+          if (supabase) {
+            try {
+              const { data } = await supabase.auth.getSession();
+              bearer = data?.session?.access_token || null;
+            } catch (e) {}
+          }
+          await postPushRegister(token, bearer);
+        },
+        {
+          onTap: (path) => { try { router.push(path); } catch (e) {} },
+        }
+      );
+
+      // Count native launches (once per mount of this root component, which is
+      // once per cold start of the WebView) so the contextual prompt can wait
+      // for the SECOND one rather than interrupting the very first run.
+      let launches = 0;
       try {
-        const { data } = supabase.auth.onAuthStateChange((event, session) => {
-          if (event !== "SIGNED_IN") return;
-          // Re-link: a token saved while signed out (or under a different
-          // account) now gets attached to the account that just signed in.
-          let known = tokenRef.current;
-          if (!known) { try { known = localStorage.getItem(TOKEN_KEY); } catch (e) {} }
-          const bearer = session?.access_token || null;
-          if (known && bearer) postPushRegister(known, bearer);
-          // "after the first sign in" — evaluate again here in case the
-          // launch-count trigger above did not already fire.
-          maybeShowPushPrompt(true);
-        });
-        authSub = data?.subscription || null;
+        launches = (parseInt(localStorage.getItem(LAUNCHES_KEY) || "0", 10) || 0) + 1;
+        localStorage.setItem(LAUNCHES_KEY, String(launches));
       } catch (e) {}
+
+      maybeShowPushPrompt(launches >= 2, nativeMod);
+
+      getSupabase().then((supabase) => {
+        if (!supabase || unmounted) return;
+        try {
+          const { data } = supabase.auth.onAuthStateChange((event, session) => {
+            if (event !== "SIGNED_IN") return;
+            // Re-link: a token saved while signed out (or under a different
+            // account) now gets attached to the account that just signed in.
+            let known = tokenRef.current;
+            if (!known) { try { known = localStorage.getItem(TOKEN_KEY); } catch (e) {} }
+            const bearer = session?.access_token || null;
+            if (known && bearer) postPushRegister(known, bearer);
+            // "after the first sign in" — evaluate again here in case the
+            // launch-count trigger above did not already fire.
+            maybeShowPushPrompt(true, nativeMod);
+          });
+          authSub = data?.subscription || null;
+        } catch (e) {}
+      }, () => {});
     }, () => {});
 
     return () => { unmounted = true; try { authSub && authSub.unsubscribe(); } catch (e) {} };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function maybeShowPushPrompt(eligible) {
-    if (!eligible) return;
+  async function maybeShowPushPrompt(eligible, nativeMod) {
+    if (!eligible || !nativeMod || typeof nativeMod.getPushPermission !== "function") return;
     try {
       if (localStorage.getItem(PROMPTED_KEY)) return;
     } catch (e) { return; }
     let state = "unsupported";
-    try { state = await getPushPermission(); } catch (e) {}
+    try { state = await nativeMod.getPushPermission(); } catch (e) {}
     if (state !== "prompt") return;
     try { localStorage.setItem(PROMPTED_KEY, "1"); } catch (e) {}
     setShowPrompt(true);
