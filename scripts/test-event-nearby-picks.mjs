@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+/**
+ * test-event-nearby-picks — "Things to book nearby" on every event page
+ * (owner, 2026-12-11: three picks from the approved ticket partners on every
+ * event and parade page, before the Dec 12 and 13 parades).
+ *
+ * Locks, by CALLING lib/eventNearbyPicks.js on the repo's own Christmas
+ * listings (the same source as the /christmas-in-florida ticket rows) and the
+ * Viator light tour snapshot, with every partner deal marked live:
+ *   1. a Tampa Bay parade gets 1 to 3 picks; every pick books through one of
+ *      our own /api/<provider>/go routes (an approved partner, never an
+ *      organizer page), carries this section's surface, has a real photo, is
+ *      within the mile limit, and the list is ordered by distance only
+ *      (shuffling the input changes nothing);
+ *   2. positive control for the partner filter: the same nearby rows DO hold
+ *      organizer-only tickets, and none of them become a pick;
+ *   3. the event itself is never one of its own picks;
+ *   4. negative controls: no point, an event that is over, a February event
+ *      (no Christmas listing runs, the tours are out of season) and a town far
+ *      from every partner listing all give no picks;
+ *   5. withNearbySurface refuses anything but our /go routes;
+ *   6. a free event's intro says it is free and the picks are separate;
+ *   7. a failed source read gives [] (no section), never a throw;
+ *   8. both event templates on disk load the picks and render the section,
+ *      and the section draws the Christmas page's one TicketCard.
+ */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+let pass = 0;
+const fail = [];
+const ok = (c, m) => { if (c) pass++; else fail.push(m); };
+
+// Hermetic: no network, no Supabase, no PostHog.
+globalThis.fetch = async () => { throw new Error("network disabled in test"); };
+for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_KEY"]) delete process.env[k];
+
+const {
+  eventNearbyPicks, eventNearbyIntro, withNearbySurface, nearbyWindow, loadEventNearbyPicks,
+  EVENT_NEARBY_SURFACE, EVENT_NEARBY_MAX, EVENT_NEARBY_MAX_MI, EVENT_NEARBY_HEADING,
+} = await import(REPO + "lib/eventNearbyPicks.js");
+const { christmasBrowseListings, withChristmasTourListings } = await import(REPO + "lib/christmasBrowse.js");
+const { christmasTourListings } = await import(REPO + "lib/christmasTours.js");
+const { christmasTicketsModel } = await import(REPO + "lib/christmasTickets.js");
+const { CHRISTMAS_TICKET_DEAL_IDS } = await import(REPO + "lib/christmasPool.js");
+
+const TODAY = "2026-12-11";
+const tours = await christmasTourListings({ env: {} });
+const listings = withChristmasTourListings(christmasBrowseListings([], TODAY), tours);
+const dealsById = new Map(CHRISTMAS_TICKET_DEAL_IDS.map((id) => [id, { id, active: true, link_ok: true }]));
+ok(listings.length > 100 && tours.length >= 4, "fixture: the repo's Christmas listings (" + listings.length + ") and the tour snapshot (" + tours.length + ")");
+
+const GO = /^\/api\/[a-z0-9/_-]+\/go\?/i;
+const surfaceOf = (href) => new URLSearchParams(String(href).split("?")[1] || "").get("surface");
+const milesBetween = (a, b) => {
+  const R = 3958.8, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
+// 1. A Tampa Bay parade on Saturday, Dec 12 (downtown Tampa point).
+const TAMPA = { lat: 27.9476, lng: -82.4616 };
+const parade = { id: "test-tampa-parade-2026", slug: "test-tampa-parade-2026", start_date: "2026-12-12", end_date: "2026-12-12" };
+const picks = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById });
+ok(picks.length >= 1 && picks.length <= EVENT_NEARBY_MAX, "a Tampa Bay parade gets 1 to 3 picks (" + picks.length + ")");
+ok(picks.every((p) => p.cta && p.cta.kind === "affiliate" && GO.test(p.cta.href)), "every pick books through one of our own /go routes (an approved partner)");
+ok(picks.every((p) => surfaceOf(p.cta.href) === EVENT_NEARBY_SURFACE), "every pick carries the event page surface, so its taps count apart from the Christmas page");
+ok(picks.every((p) => !/https?:\/\//.test(p.cta.href)), "no partner URL reaches the page");
+ok(picks.every((p) => Array.isArray(p.photos) && p.photos[0] && p.photos[0].src), "every pick has a real photo, never an empty photo slot");
+ok(picks.every((p) => p.distMi <= EVENT_NEARBY_MAX_MI && / mi away$/.test(p.city)), "every pick is within " + EVENT_NEARBY_MAX_MI + " mi and says how far");
+ok(picks.every((p, i) => i === 0 || picks[i - 1].distMi <= p.distMi), "picks are ordered by distance");
+ok(picks.every((p) => !(p.price && p.price.soldOut)), "no sold out pick");
+const shuffled = listings.slice().reverse();
+const again = eventNearbyPicks(shuffled, { event: parade, at: TAMPA, today: TODAY, dealsById });
+ok(JSON.stringify(again.map((p) => p.id)) === JSON.stringify(picks.map((p) => p.id)), "input order (and so any partner order) never changes the picks");
+ok(picks.some((p) => p.id.startsWith("viator-tour-")), "the Tampa light tours compete for the picks in season");
+ok(picks.filter((p) => p.id.startsWith("viator-tour-")).length <= 2 && picks.some((p) => !p.id.startsWith("viator-tour-")), "at most two tours while a dated ticket is nearby (variety)");
+
+// A far ticket never jumps ahead of tours that start in town (St. Augustine:
+// the only dated partner ticket is about 37 mi away).
+const STAUG = { lat: 29.8921, lng: -81.3110 };
+const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById });
+ok(staug.length === EVENT_NEARBY_MAX && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
+
+// 2. Positive control for the partner filter: nearby organizer-only tickets exist and never become picks.
+const nearbyEvents = listings.filter((c) => c.kind !== "tour" && Number.isFinite(c.lat) && milesBetween(TAMPA, c) <= EVENT_NEARBY_MAX_MI);
+const nearbyRows = christmasTicketsModel(nearbyEvents, TODAY, { dealsById, max: nearbyEvents.length + 1 }).rows;
+const organizerIds = new Set(nearbyRows.filter((r) => r.cta && r.cta.kind === "organizer").map((r) => r.id));
+ok(organizerIds.size >= 1, "control: Tampa Bay has organizer only ticket rows nearby (" + organizerIds.size + ")");
+const wide = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById, max: 99 });
+ok(wide.length >= picks.length && wide.every((p) => !organizerIds.has(p.id)), "no organizer only ticket becomes a pick");
+
+// 3. The event itself is never its own pick.
+const busch = listings.find((c) => c.id === "christmastown-buschgardens-2026");
+ok(!!busch, "fixture: Christmas Town at Busch Gardens is a listing");
+if (busch) {
+  const at = { lat: busch.lat, lng: busch.lng };
+  const withSelf = eventNearbyPicks(listings, { event: { id: "someone-else" }, at, today: TODAY, dealsById, max: 99 });
+  ok(withSelf.some((p) => p.id === busch.id), "control: Christmas Town is a pick for a neighbour");
+  const own = eventNearbyPicks(listings, { event: { id: busch.id, slug: busch.slug, start_date: busch.start_date, end_date: busch.end_date }, at, today: TODAY, dealsById, max: 99 });
+  ok(!own.some((p) => p.id === busch.id), "Christmas Town is never a pick on its own page");
+}
+
+// 4. Negative controls.
+ok(eventNearbyPicks(listings, { event: parade, at: null, today: TODAY, dealsById }).length === 0, "no map point, no picks");
+ok(eventNearbyPicks(listings, { event: { start_date: "2026-12-01", end_date: "2026-12-05" }, at: TAMPA, today: TODAY, dealsById }).length === 0, "an event that is over gets no picks");
+ok(nearbyWindow({ start_date: "2026-12-01", end_date: "2026-12-05" }, TODAY) === null, "an event that is over has no window");
+const feb = eventNearbyPicks(listings, { event: { start_date: "2027-02-06", end_date: "2027-02-06" }, at: TAMPA, today: TODAY, dealsById });
+ok(feb.length === 0, "a February event gets no Christmas picks and no out of season tours (" + feb.length + ")");
+const TALLAHASSEE = { lat: 30.4383, lng: -84.2807 }; // far from every partner listing
+ok(eventNearbyPicks(listings, { event: parade, at: TALLAHASSEE, today: TODAY, dealsById }).length === 0, "a point far from every partner listing gets no picks (no section)");
+ok(eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById: new Map() }).every((p) => !String(p.cta.provider || "").includes("undercover")), "a retired Undercover Tourist deal never becomes a pick");
+
+// 5. Only our own /go routes.
+ok(withNearbySurface("https://www.viator.com/tours/x") === null, "a partner URL is refused");
+ok(withNearbySurface("https://example.com/api/commerce/go?x=1") === null, "an absolute URL is refused");
+const rewritten = withNearbySurface("/api/commerce/go?provider=viator&offer=64386P4&surface=christmas_tours&page=christmas-in-florida");
+ok(rewritten && surfaceOf(rewritten) === EVENT_NEARBY_SURFACE && /page=event-nearby/.test(rewritten) && /offer=64386P4/.test(rewritten), "our /go route keeps its offer and gets the event page surface and page tag");
+
+// 6. Free events.
+const freeIntro = eventNearbyIntro({ name: "Tampa Boat Parade", isFree: true });
+ok(/Tampa Boat Parade is free to attend/.test(freeIntro) && /separate ticketed things/.test(freeIntro) && /ticket partners/.test(freeIntro), "a free event says it is free and the picks are separate partner picks");
+ok(!/free/i.test(eventNearbyIntro({ name: "A show", isFree: false })), "a paid event's intro never says free");
+ok(EVENT_NEARBY_HEADING === "Things to book nearby", "the section heading");
+
+// 7. A failed read never fails the page.
+const thrown = await loadEventNearbyPicks(parade, TAMPA, TODAY, { now: 1, browse: async () => { throw new Error("down"); }, readDeals: async () => ({ ok: true, deals: dealsById }) });
+ok(Array.isArray(thrown) && thrown.length === 0, "a failed listings read gives no picks");
+const badDeals = await loadEventNearbyPicks(parade, TAMPA, TODAY, { now: 1 + 61_000, browse: async () => ({ listings }), readDeals: async () => ({ ok: false, deals: new Map() }) });
+ok(badDeals.length === 0, "a failed deals read gives no picks");
+const good = await loadEventNearbyPicks(parade, TAMPA, TODAY, { now: 1 + 122_000, browse: async () => ({ listings }), readDeals: async () => ({ ok: true, deals: dealsById }) });
+ok(good.length === picks.length, "a good read after a failure is used once the short retry wait passes (" + good.length + ")");
+
+// 8. Wiring on disk.
+const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+for (const file of ["app/florida-events/[slug]/page.js", "app/events/[city]/[slug]/page.js"]) {
+  const src = strip(readFileSync(REPO + file, "utf8"));
+  ok(/await loadEventNearbyPicks\(/.test(src), file + " loads the nearby picks");
+  ok(/<EventNearbyPicks[\s/>]/.test(src) || /nearbyPicksSection\(/.test(src), file + " renders the section");
+}
+const fl = strip(readFileSync(REPO + "app/florida-events/[slug]/page.js", "utf8"));
+ok((fl.match(/<EventNearbyPicks[\s/>]/g) || []).length === 1 && (fl.match(/nearbyPicksSection\("/g) || []).length === 2, "the florida event page draws the section once, top or after Where");
+const comp = strip(readFileSync(REPO + "app/components/EventNearbyPicks.js", "utf8"));
+ok(/<TicketCard[\s/>]/.test(comp) && /from "\.\/ChristmasTicketCard\.js"/.test(comp), "the section draws the Christmas page's one TicketCard");
+
+// Render the section server side with the picks (smoke: no throw, one card per pick, the free line).
+try {
+  const { loadComponent } = await import(REPO + "scripts/lib/jsxLoad.mjs");
+  const { default: EventNearbyPicks } = await loadComponent(REPO + "app/components/EventNearbyPicks.js", REPO);
+  const html = renderToStaticMarkup(createElement(EventNearbyPicks, { picks, eventName: "Tampa Boat Parade", isFree: true }));
+  ok((html.match(/class="xm-card"/g) || []).length === picks.length, "one card per pick in the rendered section");
+  ok(/Things to book nearby/.test(html) && /is free to attend/.test(html), "rendered heading and free line");
+  ok(!/data-event-tile/.test(html) && (html.match(/data-photo-strip/g) || []).length === picks.length, "every rendered card has a photo strip, no placeholder tile");
+  ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
+} catch (err) {
+  ok(false, "the section renders: " + (err && err.message));
+}
+
+if (fail.length) {
+  console.error("test-event-nearby-picks: FAIL\n  - " + fail.join("\n  - "));
+  process.exit(1);
+}
+console.log("test-event-nearby-picks: OK (" + pass + " checks; Tampa parade picks: " + picks.map((p) => p.name + " " + Math.round(p.distMi) + "mi").join(", ") + ")");

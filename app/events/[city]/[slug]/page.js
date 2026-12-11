@@ -50,6 +50,8 @@ import SaveToCalendar from "../../../components/SaveToCalendar.js";
 import { buildEventFaq, eventFaqKind } from "../../../../lib/eventFaq.js";
 import { reminderFactsFor } from "../../../../lib/eventReminderFacts.js";
 import EventAlertSignup from "../../../components/EventAlertSignup.js";
+import EventNearbyPicks from "../../../components/EventNearbyPicks.js";
+import { loadEventNearbyPicks } from "../../../../lib/eventNearbyPicks.js";
 import { forrestFrankShow } from "../../../../lib/forrestFrank2027.js";
 import { ticketmasterSnapshot } from "../../../../lib/eventAlerts.js";
 import { optimizeLocalPhotoSrc } from "../../../../lib/startImageUrl.js";
@@ -408,6 +410,13 @@ export default async function EventPage({ params }) {
   const picks = Number.isFinite(lat) && Number.isFinite(lng)
     ? (await eventPairings({ lat, lng, city: e.city, place_id: e.place_id || e.placeId, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre }, {}).catch(() => [])).map((p) => ({ ...p, href: pairingHref(p) }))
     : [];
+  // Things to book nearby (owner 2026-12-11, every event page): up to three
+  // picks from the approved ticket partners (lib/eventNearbyPicks.js). [] on
+  // a failed read, a cancelled event or no point, and then no section.
+  const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
+  const nearbyPicks = !cancelled && Number.isFinite(lat) && Number.isFinite(lng)
+    ? await loadEventNearbyPicks({ id: e.id, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
+    : [];
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
     whyGo: "Forrest Frank headlines The Jesus Generation World Tour with Phil Wickham and Chris Tomlin.",
@@ -505,6 +514,7 @@ export default async function EventPage({ params }) {
             stay={cancelled ? null : { surface: "event_page_stay", start: e.date, end: e.end_date || e.endDate || null, content: e.id }}
           />
         )}
+        <EventNearbyPicks picks={nearbyPicks} eventName={e.name} isFree={e.is_free === true} placement="after_where" />
         {organizerNotes && (
           <details id="event-notes" data-event-section="Organizer notes" tabIndex={-1} style={{ marginTop: 14, borderTop: "1px solid #263041", paddingTop: 12 }}>
             <summary style={{ color: "#CBD5E1", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Organizer notes</summary>

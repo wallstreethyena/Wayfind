@@ -1,0 +1,50 @@
+// "Things to book nearby" (owner 2026-12-11): up to three picks from the
+// approved ticket partners on every event page, built by
+// lib/eventNearbyPicks.js from the SAME rows as the Christmas page's ticket
+// cards, and drawn with that page's one TicketCard so the look is the one the
+// owner approved (photo on top, uniform size, one buy button). No picks means
+// no section, never a thin or empty one.
+//
+// Phones get a swipe row (one card and the edge of the next, so it is clear
+// there are more); wider screens show the three side by side. The section's
+// own line says a free event is free and the picks are separate things to book.
+import { TicketCard, TicketCardStyles } from "./ChristmasTicketCard.js";
+import { styleHtml } from "../../lib/styleHtml.js";
+import { EVENT_NEARBY_HEADING, EVENT_NEARBY_SURFACE, eventNearbyIntro } from "../../lib/eventNearbyPicks.js";
+
+const CSS = `
+.wf-nearby-picks{margin:4px 0 24px;min-width:0}
+.wf-nearby-picks h2{margin:0 0 4px;font-size:19px;line-height:1.3;font-weight:800;color:#FFFFFF}
+.wf-nearby-picks .wf-np-intro{margin:0 0 12px;font-size:14px;line-height:1.5;color:#C9D1D9}
+.wf-np-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.wf-np-row>div{scroll-snap-align:start;min-width:0;display:flex}
+.wf-np-row>div>.xm-card{width:100%}
+@media(max-width:719px){.wf-np-row{grid-auto-columns:min(80vw,300px)}}
+`;
+
+export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top" }) {
+  const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];
+  if (!rows.length) return null;
+  return (
+    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})}>
+      <TicketCardStyles />
+      <style dangerouslySetInnerHTML={styleHtml(CSS)} />
+      <h2 id="wf-nearby-picks-h">{EVENT_NEARBY_HEADING}</h2>
+      <p className="wf-np-intro">{eventNearbyIntro({ name: eventName, isFree })}</p>
+      <div className="wf-np-row" role="list">
+        {rows.map((row) => (
+          <div key={row.id} role="listitem">
+            <TicketCard
+              row={row}
+              chrome={{ eventPage: "Event page" }}
+              idPrefix="np-"
+              headingLevel={3}
+              surface={EVENT_NEARBY_SURFACE}
+              sharePath="https://www.gowayfind.com/christmas-in-florida"
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
