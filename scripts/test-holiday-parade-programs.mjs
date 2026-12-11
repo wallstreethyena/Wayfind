@@ -211,7 +211,7 @@ function renderDirections(detail) {
     && /5 to 8 PM at City Hall Plaza/.test(detail.schedule_note), "the full route, kids’ dance party and separate evening lights are identified");
   ok(retiredChristmasEventTarget(oldId) === id && christmasEventPageRow(null, oldId) === null, "the old Gainesville research URL redirects to the noon parade");
   const buildParades = christmasTopicCards(listings, "parades", today);
-  for (const [research, canonical, clock] of [[oldId, id, "12:00:00"], ["kissimmee-festival-of-lights-parade-2026", "kissimmee-festival-of-lights-parade-2026", "16:00:00"]]) {
+  for (const [research, canonical, clock] of [[oldId, id, "12:00:00"], ["kissimmee-festival-of-lights-parade-2026", "kissimmee-festival-of-lights-parade-2026", "19:30:00"]]) {
     const initial = buildParades.find((card) => card.id === research);
     ok(initial?.detailHref === "/florida-events/" + canonical && initial.start_time === clock, canonical + ": research-only build links to the verified public parade and shows the correct clock");
   }
@@ -242,7 +242,7 @@ function renderDirections(detail) {
   ok(detail.address === "101 Church Street, Kissimmee, FL 34741" && detail.place_id === null, "Kissimmee's meeting point is City Hall and does not inherit Lakefront Park");
   ok(["Broadway", "Sproule Street", "Church Street", "Stewart Avenue", "November 28"].every((word) => detail.insider_tip?.includes(word))
     && ["2 PM", "free", "SunRail", "Toho Square", "County Courthouse"].every((word) => detail.parking_tip?.includes(word)), "Kissimmee detail has the city route, free garages and closure time");
-  ok(markup?.url.endsWith("/" + paradeId) && markup.startDate === "2026-12-12T16:00:00-05:00" && markup.endDate === "2026-12-12T20:30:00-05:00" && markup.offers?.price === "0", "Kissimmee's December structured data agrees on hours and free admission");
+  ok(markup?.url.endsWith("/" + paradeId) && markup.startDate === "2026-12-12T19:30:00-05:00" && markup.endDate === "2026-12-12T20:30:00-05:00" && markup.offers?.price === "0", "Kissimmee's December structured data starts at the 7:30 PM parade (owner, 2026-12-11), ends with the program and is free");
   const lighting = christmasEventPageRow(lights, lightsId);
   const lightingMarkup = eventJsonLd(lighting);
   ok(/November 28.*6:30 to 9:30 PM ET.*7:45 PM/.test(lighting.insider_tip) && lighting.source_url.endsWith("/Tree-Lighting-Ceremony") && lightingMarkup?.url.endsWith("/" + lightsId) && lightingMarkup.startDate === "2026-11-28" && lightingMarkup.endDate === "2027-01-06", "Kissimmee's lights page keeps its November ceremony details and date-only season interval");
