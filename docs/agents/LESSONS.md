@@ -211,3 +211,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the partner ticket rows lived only on `/christmas-in-florida`; the event page template never read them, so every event page outside St. Augustine, St. Petersburg, Tampa and Key West showed nothing to book.
 - Rule or check that prevents it: every event template loads "Things to book nearby" from the SAME rows (`lib/eventNearbyPicks.js`: approved partner `/go` routes only, by distance, dated within the event's nights plus a week, real photo, a free event says it is free and the picks are separate), drawn with the Christmas page's one `TicketCard`. Locked and red-proved by `scripts/test-event-nearby-picks.mjs`.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · claude/group-vote-from-tapped-place (Group Vote forgot the card you tapped)
+- What happened: Gabe shared a card as a Group Vote and it opened "Where should your group go?", asking him to search again for the place he had just tapped. The Nov 27 fix only covered place cards that passed `kind` or `groupSearch`.
+- Real cause: event cards and several content cards never put their place, venue, day or spot into the share payload (`actionItem` had only id/type/title), and the picker only auto-started on an exact, unique name. A new card surface silently fell back to the blank picker.
+- Rule or check that prevents it: event cards spread `eventActionFields(event)` into their `actionItem`; `groupSubjectId` accepts a card's own inventory id; every content share is one subject; the link carries when/ev/near/city through sign-in. `scripts/test-group-vote-from-card.mjs` locks every known event card surface and the picker's matching, red-proved. Also found: Santa's Group Vote shortlist passed `{ fetchImpl }` as the paid-AI lane, so `paidAnthropicRequest` refused every call (`invalid_lane`); a second argument to that function is a ledger lane, never a test hook.
+- Status: NEW
