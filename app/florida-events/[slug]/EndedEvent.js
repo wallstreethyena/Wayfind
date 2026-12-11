@@ -104,5 +104,23 @@ export default function EndedEvent({ e, upcoming = [] }) {
         </li>)}
       </ul>
     </section> : null}
+    <aside
+      aria-label="Event organizer updates"
+      data-event-organizer-door=""
+      style={{ marginTop: 26, padding: "14px 16px", borderRadius: 12, background: "#151c25", border: "1px solid #2d3743" }}
+    >
+      <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 750, color: "#fff" }}>
+        Organizing this event?
+      </p>
+      <p style={{ margin: "0 0 6px", fontSize: 13, color: "#94A3B8", lineHeight: 1.55 }}>
+        Have next season&apos;s dates or an official schedule update? Send your official event page for free verification on Wayfind.
+      </p>
+      <a
+        href="/press#submit-event"
+        style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "#FF8A3D", fontSize: 13.5, fontWeight: 750, textDecoration: "none" }}
+      >
+        Submit updates or request verification →
+      </a>
+    </aside>
   </main>;
 }

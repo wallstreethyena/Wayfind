@@ -146,3 +146,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: third party guide text is a claim, not a fact; and a component used by both a server page and a client filter grid is bundled for the browser, so anything it imports goes to the browser too.
 - Rule or check that prevents it: `scripts/test-editorial-index.mjs` locks the publish gates (open status, address and hours confirmed on the venue's own site; photo cards need a credited rights-cleared photo), the MICHELIN badge rule (tier read on the venue's own MICHELIN page), held booking facts, sponsored listings never counting, no dashes in public copy, robots.txt manners of the nightly re-check, and that client components never import `lib/editorialIndex.js`.
 - Status: NEW
+
+### 2026-12-10 · claude.exe · Wave 2C venue badge & event organizer trust flywheel
+- What happened: indexed Florida event pages lacked an organizer submission/verification door pointing to `/press#submit-event`, eligible place pages carried only a single understated `<p>` badge link below the fold, and `/press` + `/reports` lacked `#submit-event` anchor, verified methodology/last-updated transparency strip, and `SpeakableSpecification` structured data.
+- Real cause: `/press` organizer submission existed without inbound links from the 600+ event detail pages that local organizers actually find in Google search, and `SpeakableSpecification` selectors need live DOM parity verification so CSS selectors never drift from rendered IDs.
+- Rule or check that prevents it: locked by `scripts/test-trust-flywheel-wave2.mjs` (67 assertions in dev + `NODE_ENV=production`, red-proved across 3 mutations, asserting real SSR DOM parity for `#submit-event`, `#media-desk`, transparency badges, degraded safety, and every `SpeakableSpecification` selector).
+- Status: NEW
