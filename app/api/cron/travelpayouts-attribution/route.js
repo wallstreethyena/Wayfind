@@ -53,13 +53,19 @@ export async function GET(req) {
       counts = await reconcileTravelpayouts(db, rows, { signal });
     }
     if (provisioningError) throw new Error(provisioningError);
+    const linkNote = provisioning && provisioning.attempted > 0
+      ? `links=${provisioning.succeeded}/${provisioning.attempted}`
+      : "links=0";
+    const pulseNote = idle
+      ? `idle: no durable Travelpayouts clicks; statistics not requested; ${linkNote}`
+      : `Travelpayouts bookings reconciled: received=${received}, inserted=${counts.inserted}, updated=${counts.updated}, stale=${counts.stale}, ${linkNote}, from=${String(from).slice(0, 10)}`;
     const pulse = await recordPulse(JOB, {
       attempted: received + provisioning.attempted,
       succeeded: (counts ? counts.inserted + counts.updated + counts.stale : 0) + provisioning.succeeded,
       failed: 0,
-      note: idle ? "idle: no durable Travelpayouts clicks; statistics not requested" : "Travelpayouts bookings reconciled",
+      note: pulseNote,
     });
-    return Response.json({ ok: true, job: JOB, idle, provisioning, counts, pulse }, {
+    return Response.json({ ok: true, job: JOB, idle, from, provisioning, counts, pulse }, {
       headers: { "cache-control": "no-store" },
     });
   } catch (error) {

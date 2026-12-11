@@ -3076,3 +3076,5 @@ node scripts/test-perf-sdk-defer.mjs
 node scripts/test-seo-loop-q1-2027.mjs
 # 2026-12-10 Q1 2027 Flagship Data PR Report: Florida Free Things to Do Index 2027 computed real-data integrity, CSV route parity, Article+Dataset+ItemList+BreadcrumbList JSON-LD, metadata budgets, and /reports + /press + sitemap + llms.txt registration.
 node scripts/test-seo-loop-q1-report.mjs
+# 2026-12-10 Conversion leak elimination & attribution health: Detail.js verified-hotel placeCity hydration (lodging_no_link fix), non-dead PrimaryActionButton fallback, mobile 390x844 above-fold action dock above 7-day hours, home.js places_none error-widen/double-fire prevention + recovery UX, PlacePage 44px flex action bar (Directions + Save to trip + Official site), and affiliate-sales / travelpayouts-attribution cron observability.
+node scripts/test-seo-loop-funnel.mjs
