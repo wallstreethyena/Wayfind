@@ -1313,6 +1313,7 @@ scripts/test-seo-loop-q1-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	59	0	0	154
 scripts/test-seo-money-headlines.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	609ba56d7b53c24cbffd638dc5c85bb9dbb0b99fbd3cd8141a3171294464f033
 scripts/test-seo-rank-lift.mjs	0	RENDER	blocks-ci-and-deploy	1	-	57	0	0	543cda2c15415af60b45b3444dd62d00553721dd8f8bd09f275760002f8a66b0
 scripts/test-seo-title-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	34f4a0083320851341ebcd28302f7f8eb98d4302a16d375378027e6a43560394
+scripts/test-seo-wave2-graph.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b0f583f8bbf311b84fd764b7aac7e464fe43821d3e245e1e88398d82462b90da
 scripts/test-session-map-parity.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	1	1	a36511cafb73ba6a31abf5983ddac2df07a17ef57d391695c6b292814fabca4e
 scripts/test-share-attribution.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	c8ba60521365bff4e898f9d40178eec5c805ecda9ec0dd98ab323777b43a9bcf
 scripts/test-share-intent-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0ed4aa912c1f61b826d142616ae4db9e3ff9cdedd95feeb4374524b17e0f1daf

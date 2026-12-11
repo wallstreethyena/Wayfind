@@ -67,6 +67,19 @@ export default function CompareHub() {
     <ul className="cmp-more">
       {COMPARE_GUIDE_LINKS.map((g) => <li key={g.href}><a href={g.href}>{g.label}</a></li>)}
     </ul>
+    <nav aria-label="More Florida planning hubs" data-compare-hub-links="">
+      <h2 className="cmp-h2">Explore more Florida hubs</h2>
+      <ul className="cmp-more">
+        <li><a href="/why-locals-go">Why locals go in Florida</a></li>
+        <li><a href="/florida/this-weekend">This weekend in Florida</a></li>
+        <li><a href="/florida/weekend">Florida weekend itineraries</a></li>
+        <li><a href="/plan-my-day">Plan my day itinerary builder</a></li>
+        <li><a href="/things-to-do">Things to do in Florida by city</a></li>
+        <li><a href="/restaurants">Florida restaurants by city</a></li>
+        <li><a href="/beaches">Florida beaches by city</a></li>
+        <li><a href="/places">Florida places directory</a></li>
+      </ul>
+    </nav>
     <p className="cmp-sources">Photo sources and licences are linked on each comparison page.</p>
   </main>;
 }

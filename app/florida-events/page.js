@@ -5,6 +5,7 @@ import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import CardPhoto from "../components/CardPhoto.js";
 import FloridaEventsDirectory from "../components/FloridaEventsDirectory";
+import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve.js";
 import { siteTodayStr } from "../../lib/siteTime";
 // v7.45 — The Florida Events hub. Server-rendered so crawlers read every card
 // and every date without executing JavaScript.
@@ -108,10 +109,24 @@ export default async function FloridaEventsHub() {
   // ItemList on the hub; the individual Event schema lives on each event page,
   // which is what Google asks for. Omitted on an SSG skip so next build cannot
   // bake numberOfItems:0 as the ISR artifact of a read that never happened.
+  const today = String(siteTodayStr(now) || "");
+  const showNewYear = today ? nyeSeasonActive(today) : false;
+  const md = today.slice(5);
+  const showChristmas = md >= "11-01" && md <= "12-25";
+  const pageUrl = `${SITE_URL}/florida-events`;
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Florida Events", item: pageUrl },
+    ],
+  };
   const jsonLd = model.skipped ? null : {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: TITLE,
+    url: pageUrl,
     // What this list holds (the first 30), not every eligible event.
     numberOfItems: Math.min(model.eligible.length, 30),
     itemListElement: model.eligible.slice(0, 30).map((e, i) => ({
@@ -123,7 +138,8 @@ export default async function FloridaEventsHub() {
   return (
     <main style={S.page} className="wf-page-canvas">
       <CommerceClickBeacon surface="florida_events_hub" />
-      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /> : null}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
+      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>Wayfind Events</div>
       <h1 style={S.h1}>Florida Events</h1>
@@ -190,8 +206,14 @@ export default async function FloridaEventsHub() {
           without this the rest were linked from the sitemap alone. */}
       {model.skipped ? null : <FloridaEventsDirectory events={model.eligible} today={siteTodayStr(now)} />}
 
-      <p style={S.foot}>
-        Planning around one of these? Our city guides cover what else to do while you are there —{" "}
+      <p style={S.foot} data-florida-events-links="">
+        Planning around one of these? Explore{" "}
+        {showNewYear ? <><a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve in Florida 2026</a>, </> : null}
+        {showChristmas ? <><a style={S.link} href="/christmas-in-florida">Christmas in Florida</a>, </> : null}
+        <a style={S.link} href="/florida/weekend">Florida weekend itineraries</a>,{" "}
+        <a style={S.link} href="/why-locals-go">Why locals go</a>,{" "}
+        <a style={S.link} href="/compare">Florida showdowns</a>,{" "}
+        <a style={S.link} href="/plan-my-day">Plan my day</a>, or city guides for{" "}
         <a style={S.link} href="/guides/things-to-do-in-tampa-florida">Tampa</a>,{" "}
         <a style={S.link} href="/guides/things-to-do-in-sarasota-florida">Sarasota</a> and{" "}
         <a style={S.link} href="/guides/things-to-do-in-parrish-florida">Parrish</a>.
