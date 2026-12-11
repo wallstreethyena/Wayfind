@@ -1431,5 +1431,13 @@
    "detail": "Dropping first-party visit telemetry leaves taps_per_100_visitors blank whenever PostHog is unavailable, and dropping partner click tokens, surfaces, or event check-in dates silently leaks affiliate attribution and hotel/ticket conversion."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-partner-conversion-wave2.mjs": {
+  "protects": "Destination Florida guides outside the 17 Manatee-Sarasota verified-hotel rail render honest Stay22 area boxes (GuideStays + StayNearbyBox) routed through /api/hotels/go without duplicating verified rails or claiming prefilled dates when undated; noreferrer partner links (PlacePageBookLink, TicketButton, BookItLink) stamp explicit page attribution; Command Center Overview/Places UI and Owner Briefing visibly expose taps_per_100_visitors (honest 'not yet' on 0 visitors) and bot-filtered partner taps.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Silently dropping destination guide Stay22 boxes removes hotel conversion surfaces across 67 Florida SEO guides, dropping explicit page params on noreferrer partner anchors breaks page-level attribution, and hiding taps_per_100_visitors in Command Center UI leaves the benchmark invisible to the owner."
+  },
+  "owner": "Revenue QA"
  }
 }

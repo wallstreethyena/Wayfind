@@ -170,3 +170,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `/press` organizer submission existed without inbound links from the 600+ event detail pages that local organizers actually find in Google search, and `SpeakableSpecification` selectors need live DOM parity verification so CSS selectors never drift from rendered IDs.
 - Rule or check that prevents it: locked by `scripts/test-trust-flywheel-wave2.mjs` (67 assertions in dev + `NODE_ENV=production`, red-proved across 3 mutations, asserting real SSR DOM parity for `#submit-event`, `#media-desk`, transparency badges, degraded safety, and every `SpeakableSpecification` selector).
 - Status: NEW
+
+### 2026-12-10 · claude.exe · wave2 partner tap conversion & Command Center visibility
+- What happened: 90 of 107 guides outside Manatee-Sarasota rendered zero Stay22 hotel stay boxes (72 with zero monetized CTA at all), `rel="noreferrer"` partner anchors on `PlacePageBookLink`, `TicketButton`, and `BookItLink` stripped `Referer` without passing `page`, and Command Center UI did not yet display `taps_per_100_visitors` or bot-filtered `affiliate.clickQuality`.
+- Real cause: `GuideStays` returned `null` for every guide outside the 17 Manatee-Sarasota `GUIDE_STAYS` verified-property list instead of falling back to a server-routed Stay22 area box (`StayNearbyBox`), `placePageBookHref`/`TicketButton`/`BookItLink` omitted explicit `page` params, and `OverviewSection`/`PlacesSection` had not yet wired tiles for `taps_per_100_visitors` and `affiliate.clickQuality`.
+- Rule or check that prevents it: locked by `scripts/test-partner-conversion-wave2.mjs` (67 destination Florida guide Stay22 boxes + live `/api/hotels/go` Roam check + undated `StayNearbyBox` copy honesty, explicit `page` param across noreferrer partner anchors, and Command Center UI + Owner Briefing `taps_per_100_visitors` wiring, red-proved across 3 mutations).
+- Status: NEW

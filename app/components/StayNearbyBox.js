@@ -44,7 +44,7 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
       <div className="wf-staybox-copy">
         <p className="wf-staybox-k">Stay nearby</p>
         <p className="wf-staybox-t">Hotels near {place}</p>
-        <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals close to the venue.</>}</p>
+        <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}.</>}</p>
       </div>
       <a
         className="wf-staybox-btn"
@@ -66,7 +66,7 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
         <span>See hotels nearby</span>
         <span aria-hidden="true">↗</span>
       </a>
-      <p className="wf-staybox-note">Opens Booking.com, Expedia or another trusted partner with your dates filled in. We may earn a commission; it never changes our rankings.</p>
+      <p className="wf-staybox-note">{nights ? "Opens Booking.com, Expedia or another trusted partner with your dates filled in." : "Opens Booking.com, Expedia or another trusted partner."} We may earn a commission; it never changes our rankings.</p>
     </aside>
   );
 }
