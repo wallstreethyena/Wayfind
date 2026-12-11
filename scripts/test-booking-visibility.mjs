@@ -1,7 +1,7 @@
 // Booking visibility: flag off is the current product, the wider table reader
 // only runs when asked, the agent offer still needs the allowlist, and the
 // nav entry is gated. Counts reservation places from committed repo files.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readBookingVisibilityEnabled, BOOKING_VISIBILITY_FLAG, bookingVisibilityOn } from "../lib/bookingVisibilityFlags.js";
@@ -112,11 +112,17 @@ ok(blocked.card && blocked.card.type === "handoff" && !blocked.card.handoff, "a 
 // Nav entry is in the real destination row and the menu sheet, and the component renders nothing until the flag is on.
 const home = read("app/home.js");
 const menu = read("app/components/sheets/Menu.js");
-const entry = read("app/components/BookTableEntry.js");
-ok(/<nav className="wf-dests"[\s\S]*<BookTableNavEntry surface="nav" \/>[\s\S]*<\/nav>/.test(home), "Book a table sits in the destination nav");
-ok(menu.includes("<BookTableNavEntry surface=\"menu\" />"), "the menu sheet has the same entry");
-ok(/if \(!on\) return null/.test(entry) && /bookingVisibilityOn\(\)/.test(entry), "the nav entry returns nothing until the flag is on");
-ok(home.includes("<BookTableNavEntry surface=\"home\" />"), "the home feed has a small entry, also gated by the same component");
+// Owner 2026-12-10: no "Book a table" button at the top of Wayfind, in the home feed or in the menu ("I did not
+// approve that... it should be inside of the Santa function"). Booking is reached from Santa's chat and from the
+// Reserve button on a place that has a real booking route.
+const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+ok(/<nav className="wf-dests"/.test(home) && /setMenuSheet/.test(menu), "positive control: the destination nav and the menu sheet are still where this test looks");
+for (const [label, src] of [["home", home], ["menu sheet", menu]]) {
+  ok(!/BookTableNavEntry|BookTableEntry|data-book-table|openBookTable|showBookTableSheet/.test(stripComments(src)), "no standalone Book a table entry in the " + label);
+}
+ok(!existsSync(join(ROOT, "app/components/BookTableEntry.js")), "the standalone Book a table button component is gone");
+ok(!/export function openBookTable/.test(read("lib/reserveOpen.js")) && !/showBookTableSheet/.test(read("app/components/ReserveSheet.js")), "no standalone Book a table sheet to open");
+ok(/\["Reserve a table"\]/.test(read("app/components/BooCompanion.js")) && /<ReserveConcierge[\s\S]{0,80}embedded/.test(read("app/components/BooCompanion.js")), "booking lives inside Santa's chat: the Reserve a table reply and the embedded concierge");
 ok(!/[-–—]/.test("Book a table How our booking helper works Search restaurants"), "the new visitor copy has no dashes");
 
 function walk(dir, acc = []) {

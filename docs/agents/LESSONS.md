@@ -110,6 +110,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: `@sentry/nextjs` loaded a 584.5 KB raw (182.2 KB gz) Replay+Tracing+Feedback async chunk via an early `requestIdleCallback(..., { timeout: 4000 })` during initial mobile paint, while `GoogleTags` (`gtag/js`) and `MetaPixel` (`fbevents.js`) fired via `strategy="lazyOnload"` inside Lighthouse's measurement window, causing ~860ms TBT, 9.2–13.3s TTI, and Best Practices 73–77 (Meta `fr` third-party cookie + Meta CAPI AWS ECS CSP report-only console error).
 - Real cause: dynamic `import("@sentry/nextjs")` inside `Promise.all` preserved barrel re-exports (`@sentry/replay`, `@sentry/replay-canvas`, `@sentry/feedback`) even with `replaysSessionSampleRate: 0`, and `lazyOnload` fires right after `window.load` inside Lighthouse's post-load quiet window rather than waiting for user interaction or a post-TTI fallback.
 - Rule or check that prevents it: locked by `scripts/test-perf-sdk-defer.mjs` (red-proved, executed under both dev and `NODE_ENV=production` via `flushSync`) plus browser-only Replay/Feedback webpack aliases and full `webpack.treeshake` flags in `next.config.js`.
+
+### 2026-12-10 · claude.exe (Wayfind lane) · #3424 book a table in the chat
+- What happened: the booking page finder accepted OpenTable pages and then dropped every one, so the biggest booking site could never produce a booking route; and #3424 went UPDATED four times in a row because main moved faster than one `guards` run.
+- Real cause: the finder had no route for an OpenTable page without a numeric id (now a link only card through `/api/reserve/go`, read with `cacheOnly`). The merge race: auto-merge cannot be turned on (no branch protection, "unstable status"), so the merge train never queues a pull request and each agent races main by hand.
+- Rule or check that prevents it: `test-booking-page-finder` now locks the OpenTable route and that a redirect never buys a lookup. The merge race needs the train to accept a queue signal that does not depend on GitHub auto-merge (a label, say).
 - Status: NEW
 
 ### 2026-12-10 · claude.exe · guide pages speed, responsive images, CLS & map deferral
@@ -121,4 +126,28 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: a new home poster plus two new page routes tripped eleven separate registries (font scope, share classification, photo surfaces, monitored poster ids, band order pins, guard registry) one at a time, because the runner stops at the first red.
 - Real cause: there is no single "I added a poster / a page" checklist; each registry is discovered only by its own guard failing.
 - Rule or check that prevents it: when adding a poster or a public page, run the remaining guards with a keep-going loop (collect every failure in one pass) before the first push, instead of fix one, rerun all. Also: `next dev` on the home page needs more than 5 GB here and is killed, so verify the home drop on the Vercel preview, not locally.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · site audit (speed, bugs, SEO) + restaurant editorial
+- What happened: three lanes worked on photo weight the same morning. My #3434 wrapped `GuidePhoto` in a new `LightPhoto` for Christmas card photos; while it waited to merge, #3430 changed `GuidePhoto` itself to emit a `/_next/image` srcSet, which covered the same photos and conflicted on `ChristmasTicketCard.js`. #3434 was closed unmerged. Separately, Book a table read "Italian in Sarasota tonight around 7 for two" as a restaurant NAME with no place, so it listed every "Italian" name statewide (fixed in #3428).
+- Real cause: preflight checks overlap by file, and the two PRs touched different files for the same goal (card photo bytes). On Book a table, `lib/reserveConcierge.js` sent a cuisine plus a city straight to the name search with no location.
+- Rule or check that prevents it: before a speed or photo change, also search open PRs and the last day of main for the GOAL (`git log origin/main --since=1.day -i --grep=image`, open PR titles), not only the files. Book a table is locked by `scripts/test-reserve-area.mjs` (cuisine plus covered city goes to a nearby cuisine search; cuisine alone asks for a city). Hand checked editorial goes in as a data migration with a `verifyAtlasEditorial` test (`scripts/test-restaurant-editorial-dec10.mjs`); note that the atlas refresh can rewrite verified rows older than 21 days.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · Book a table out of the top, booking lists only offer what can be booked
+- What happened: a "Book a table" button was put in the top nav, above the home feed and in the menu without the owner approving that placement, and its helper answered "I can't book X, here are similar places" with three places it could not book either, each giving the same answer when tapped.
+- Real cause: `findTables` only kept bookable places first in recommendation mode; every other caller ("similar places" under an unbookable restaurant, the table list in chat) was filled up with path "none" rows. And a new entry point shipped on "turn it on for visitors" without the owner seeing where it would sit.
+- Rule or check that prevents it: outside recommendation mode `findTables` returns bookable paths only (`scripts/test-reserve-v2.mjs`, red-proved); `scripts/test-booking-visibility.mjs` fails if a standalone Book a table entry returns to the home page or menu. Booking is reached from Santa's chat and from the Reserve button on a place with a real route. A new button on the home page needs the owner to see its placement first.
+- Status: NEW
+
+### 2026-12-10 · claude.exe · Christmas hub photos: our own photos given as full addresses skipped the resizer
+- What happened: after #3442 shipped (weekend tiles and plan thumbnails through `/_next/image`), Lighthouse mobile on the live deploy still listed the same 276 KB, 1280px place photo on `/christmas-in-florida`.
+- Real cause: vault photos reach the hub as absolute `https://www.gowayfind.com/place-photos/...` URLs (`christmasVaultPhoto` in `lib/christmasTickets.js`). Every local-photo optimizer (`lib/startImageUrl.js`, `lib/guideImageUrl.js`, `GuidePhoto`) only matches paths that start with `/`, so our own files went out raw. A unit test fed a relative path and passed.
+- Rule or check that prevents it: `sameOriginPhotoPath` in `lib/startImageUrl.js` turns our own https origin back into the local path (raster only, look-alike hosts and `//` refused); `optimizeLocalPhotoSrc`, the hub's top picks and the ticket cards use it; `scripts/test-christmas-small-photos.mjs` feeds the absolute form to all four surfaces (red-proved on each). Measure the live page again after an image fix: a test with the wrong input shape proves nothing.
+- Still open: `GuidePhoto` and `lib/guideImageUrl.js` (guides agent's area) have the same gap for any other caller that passes an absolute own-origin URL.
+
+### 2026-12-10 · claude.exe · Florida Experiences Editorial Index (/why-locals-go)
+- What happened: the owner's editorial index arrived in eight phases with researcher claims that disagreed with venue sites (closures, moved addresses, wrong founding years, a beef roulade that is beet), and a shared client card component first imported the lib that carries the 646 KB venue JSON, which would have shipped it to every phone.
+- Real cause: third party guide text is a claim, not a fact; and a component used by both a server page and a client filter grid is bundled for the browser, so anything it imports goes to the browser too.
+- Rule or check that prevents it: `scripts/test-editorial-index.mjs` locks the publish gates (open status, address and hours confirmed on the venue's own site; photo cards need a credited rights-cleared photo), the MICHELIN badge rule (tier read on the venue's own MICHELIN page), held booking facts, sponsored listings never counting, no dashes in public copy, robots.txt manners of the nightly re-check, and that client components never import `lib/editorialIndex.js`.
 - Status: NEW

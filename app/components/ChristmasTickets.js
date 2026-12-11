@@ -11,6 +11,7 @@ import ChristmasElves from "./ChristmasElves.js";
 import { FestivalLights } from "./ChristmasDecor.js";
 import { ChristmasSnow } from "./ChristmasSnow.js";
 import GuidePhoto from "./GuidePhoto.js";
+import { sameOriginPhotoPath } from "../../lib/startImageUrl.js";
 import StatewideHolidayHeader, { StatewideHolidayIntro, STATEWIDE_HOLIDAY_HEADER_CSS } from "./StatewideHolidayHeader.js";
 import StatewideHolidayQuickLinks from "./StatewideHolidayQuickLinks.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -109,7 +110,7 @@ function PickCard({ row, rank, surface, fallbackText }) {
       <div className="xm-pick-photo">
         {row.feature ? <p className="xm-pick-from">From the video</p> : null}
         {photo ? <GuidePhoto
-          src={photo.src}
+          src={sameOriginPhotoPath(photo.src)}
           alt={photo.alt}
           width={photo.width || 640}
           height={photo.height || 360}

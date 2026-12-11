@@ -487,8 +487,18 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   m = await mountC({ initialMessage: "x" });
   const go = m.host.querySelector("[data-reserve-go]");
   ok(!!go && go.tagName === "A" && go.getAttribute("href") === goUrl && go.getAttribute("target") === "_blank" && /noopener/.test(go.getAttribute("rel")) && go.textContent === "Open Mario's on OpenTable", "handoff card: link to card.url, target _blank, rel noopener, labelled card.label");
-  ok(/You'll finish on OpenTable\. Wayfind hasn't booked this yet\./.test(m.host.textContent) && !/Booked/.test(m.host.textContent) && !/booked at|You're booked/i.test(m.host.textContent), "handoff card never says Booked and carries the finish-on-OpenTable note");
+  ok(/finish in the form above\. It is OpenTable's own form[^.]*\. Wayfind hasn't booked this yet\./.test(m.host.textContent) && !/Booked/.test(m.host.textContent) && !/booked at|You're booked/i.test(m.host.textContent), "handoff card never says Booked and carries the finish-on-OpenTable note");
   ok(!/opentable\.com/i.test(m.host.innerHTML), "the client never builds an OpenTable address");
+  // 2026-12-09 (owner: "Wayfind needs to find a way to book it", no API, no partner sign up): the restaurant's real
+  // booking form opens inside the chat, through our own link, so the guest books without leaving Wayfind.
+  { const frame = m.host.querySelector("iframe[data-reserve-embed]");
+    const box = frame ? String(frame.getAttribute("sandbox") || "").split(/\s+/) : [];
+    ok(!!frame && frame.getAttribute("src") === goUrl && /Mario's|this restaurant/.test(frame.getAttribute("title") || ""), "handoff card: the booking form is embedded in the chat through the same Wayfind link");
+    ok(["allow-scripts", "allow-forms", "allow-same-origin"].every((t) => box.includes(t)), "the embedded form may run and submit its own form");
+    ok(box.length > 0 && !box.some((t) => /^allow-top-navigation/.test(t)) && ["allow-top-navigation"].every((t) => "allow-top-navigation allow-scripts".split(" ").includes(t)),
+      "the embedded form is sandboxed and can never move the Wayfind page (control: the probe knows the token)");
+    ok(frame.getAttribute("referrerpolicy") === "no-referrer", "the embedded form is not told which Wayfind page opened it");
+    ok(frame.compareDocumentPosition(go) & 4, "the form comes first; the open in a new tab link is the fallback under it"); }
   { const sum = m.host.querySelector("[data-reserve-handoff-summary]"); ok(!!sum && /7:00 PM/.test(sum.textContent) && /4 people/.test(sum.textContent) && !m.host.querySelector("[data-reserve-handoff-rounded]"), "handoff card shows the day, time and party before the tap; no rounding note when the time is already a half hour"); }
   ok(!m.host.querySelector("[data-reserve-handoff-opened]") && !/Opened on OpenTable/.test(m.host.textContent), "no 'opened' feedback before the tap");
   go.addEventListener("click", (e) => e.preventDefault());
@@ -496,6 +506,16 @@ const wide = (host) => [...host.querySelectorAll(".wf-place-card-cta > *")];
   const hand = JSON.parse(localStorage.getItem("wf_reserve_handoffs") || "[]");
   ok(hand.length === 1 && hand[0].placeId === "partner-1" && hand[0].time === "19:00" && hand[0].party === 4, "tapping the handoff link logs it to wf_reserve_handoffs");
   { const st = m.host.querySelector("[data-reserve-handoff-opened]"); ok(!!st && st.getAttribute("role") === "status" && st.textContent === "Opened on OpenTable. Saved to My reservations." && !/Booked/.test(m.host.textContent), "after the tap: a status line says it opened on OpenTable and was saved, never Booked"); }
+  await m.unmount();
+
+  // (d1) handoff marked link only (embed false): the restaurant's own OpenTable page, found by the booking page finder.
+  // OpenTable refuses to show that page inside another site, so the card has NO form, only the button.
+  reset();
+  routes["POST /api/reserve/concierge"] = turn({ type: "handoff", embed: false, url: goUrl, label: "Open Mario's on OpenTable", sentTime: "19:00" }, "I found Mario's on OpenTable.");
+  m = await mountC({ initialMessage: "x" });
+  { const link = m.host.querySelector("[data-reserve-go]");
+    ok(!m.host.querySelector("iframe") && !!link && link.getAttribute("href") === goUrl && link.textContent === "Open Mario's on OpenTable", "link only handoff: no embedded form, the button still goes through the Wayfind link");
+    ok(/Pick a time and finish on OpenTable\. Your confirmation comes from OpenTable by email\. Wayfind hasn't booked this yet\./.test(m.host.textContent) && !/form above/.test(m.host.textContent) && !/Booked/.test(m.host.textContent), "link only handoff: the note never points at a form that is not there, never says Booked"); }
   await m.unmount();
 
   // (d2) handoff with a rounded time: the card shows the half hour OpenTable receives and says why

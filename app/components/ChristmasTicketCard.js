@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import GuidePhoto from "./GuidePhoto.js";
+import { sameOriginPhotoPath } from "../../lib/startImageUrl.js";
 import PhotoCreditLink from "./PhotoCreditLink.js";
 import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
@@ -150,7 +151,7 @@ function PhotoStrip({ row, priority, failed = new Set(), onPhotoState }) {
           <div className="xm-slide" key={photo.src}>
             {i === 0 || engaged ? (
               <GuidePhoto
-                src={photo.src}
+                src={sameOriginPhotoPath(photo.src)}
                 alt={photo.alt}
                 width={photo.width || 640}
                 height={photo.height || 360}

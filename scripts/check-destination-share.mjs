@@ -86,6 +86,9 @@ const STANDARD = {
   // 2026-11-25: spring break 2027 hub and area pages, own ShareButton.
   "app/spring-break-in-florida/page.js": "app/spring-break-in-florida/page.js",
   "app/press/page.js": "app/press/page.js",
+  // 2026-12-10: Florida Experiences Editorial Index hub and guide pages, own ShareButton.
+  "app/why-locals-go/page.js": "app/why-locals-go/page.js",
+  "app/why-locals-go/[slug]/page.js": "app/why-locals-go/[slug]/page.js",
   "app/reports/page.js": "app/reports/page.js",
   "app/badge/page.js": "app/badge/page.js",
   "app/reports/florida-holiday-events-2026/page.js": "app/reports/florida-holiday-events-2026/page.js",

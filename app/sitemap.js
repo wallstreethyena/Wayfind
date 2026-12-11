@@ -46,6 +46,7 @@ import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
 import { PRESS_PATH, REPORTS_PATH } from "../lib/pressResource.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
+import { EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, guidePath, publishedGuides } from "../lib/editorialIndex.js";
 
 export const revalidate = 3600;
 // Never prerendered at build: the build-phase events read is a deliberate
@@ -184,6 +185,10 @@ export default async function sitemap() {
     { url: SITE_URL + HOLIDAY_REPORT_PATH },
     { url: SITE_URL + LIGHTS_INDEX_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) },
   ];
+  // Florida Experiences Editorial Index (2026-12-10): the hub plus only the
+  // guide pages with enough checked places to publish (lib/editorialIndex.js).
+  const editorialUpdated = new Date(`${EDITORIAL_INDEX_UPDATED}T12:00:00Z`);
+  const editorialIndex = [{ url: SITE_URL + EDITORIAL_INDEX_PATH, lastModified: editorialUpdated }, ...publishedGuides().map((g) => ({ url: SITE_URL + guidePath(g), lastModified: editorialUpdated }))];
   // Tour hubs (lib/eventSeriesHubs.js): one page compares every Florida date of a tour.
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];
@@ -201,5 +206,5 @@ export default async function sitemap() {
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
   // Never offer 301-redirected consolidation sources in the sitemap.
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...christmasTopics, ...compare, ...grandOpenings, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }
