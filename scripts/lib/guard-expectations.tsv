@@ -606,7 +606,7 @@ scripts/test-bookable-near-50.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	17	
 scripts/test-booking-agent-browser.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	5	0	0	ce95abda76187ba90b0d2807b7b0ecd6e818bc7633685ef8a57cf62e430aa246
 scripts/test-booking-agent-model-upgrade.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	36	0	0	de5c12685663132c79407c9178e02c75c9151786abc48a0b9cc4bbc9f21fab70
 scripts/test-booking-agent-openai.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	61	0	0	e9280a2c1666d0b4c20c834420f428be170c79838d0f447d2ad7a7648e0c1115
-scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	151	0	0	8f8efafa5313bbd6f862ac5bb36521a01f7a3150bd32aa275b6ed351fdb5bdd6
+scripts/test-booking-agent.mjs	1	CALL	blocks-ci-and-deploy	1	owner (Gabriel)	155	0	0	afbdb7b9aa74217ff5ba600394cebdb58219880da5456bc0b41d7a7680928197
 scripts/test-booking-audit.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	7	0	0	04a622ff97a114637cbee61b26e0fb0ea44de830dd9a08cb96022f512bc2acdf
 scripts/test-booking-group-vote.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	11	0	0	de44f005a650a7a953aebc153a7b600e4ea176bfa1c0a1279896edae550f2ae1
 scripts/test-booking-integrity.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	1	1	ba05309c1803b65dfbc4a860f723e10d335e263194eab137de525df06a8226ff
