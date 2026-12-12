@@ -49,6 +49,7 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
     .map(([k, v]) => ({ href: `/${k}`, label: `Florida ${v.label}` }));
   const seasonalLinks = [
     { href: "/why-locals-go", label: "Why locals go in Florida" },
+    { href: "/grand-openings", label: "Florida grand openings" },
     { href: "/florida/this-weekend", label: "This weekend in Florida" },
     { href: "/florida/weekend", label: "Florida weekend itineraries" },
     ...(nyeSeasonActive(siteTodayStr()) ? [{ href: NYE_HUB_PATH, label: "New Year's Eve in Florida 2026" }] : []),

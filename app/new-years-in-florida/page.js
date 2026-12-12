@@ -4,7 +4,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
 import { styleHtml } from "../../lib/styleHtml";
 import { nyePageModel } from "../../lib/newYearsEveData";
-import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
+import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeFaqSchema, nyeHubFaq, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
 import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
@@ -149,6 +149,8 @@ export default async function Page() {
     region === sarasotaArea ? sarasotaArticle && !region.hasPage : region.blog
   ));
   const itemList = nyeItemListSchema(model.all.slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: URL_ });
+  const faq = nyeHubFaq(model);
+  const faqSchema = nyeFaqSchema(faq);
 
   return (
     <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
@@ -157,6 +159,7 @@ export default async function Page() {
       <TicketCardStyles />
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
       {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
+      {faq.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }} /> : null}
       <CommerceClickBeacon surface={NYE_SURFACE} />
       <FieldVitals />
       <div className="nye-doodles" aria-hidden="true" />
@@ -201,14 +204,29 @@ export default async function Page() {
             </ul>
           </nav>
           <NewYearsEveRails rails={rails} photosById={photosById} />
+          {faq.length ? (
+            <section className={styles.more} aria-labelledby="nye-faq-heading" data-nye-faq="">
+              <h2 id="nye-faq-heading">New Year&rsquo;s Eve {year} in Florida: common questions</h2>
+              {faq.map((item) => (
+                <div key={item.q} style={{ marginTop: 12 }}>
+                  <h3 style={{ fontSize: 15.5, fontWeight: 700, color: "#FFF6E8", margin: "0 0 4px" }}>{item.q}</h3>
+                  <p style={{ fontSize: 14, lineHeight: 1.55, color: "#D8DCF0", margin: 0 }}>{item.a}</p>
+                </div>
+              ))}
+            </section>
+          ) : null}
           <section className={styles.more} aria-labelledby="nye-more">
-            <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
+            <h2 id="nye-more">More New Year&rsquo;s Eve &amp; early 2027 ideas</h2>
             <ul>
               <li><a href="/florida/this-weekend">This weekend in Florida: upcoming holiday events</a></li>
               {relatedArticles.map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
-              <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day in Florida</a></li>
-              <li><a href="/spring-break-in-florida">Spring break in Florida</a></li>
+              <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day 2027 in Florida</a></li>
+              <li><a href="/spring-break-in-florida">Spring break 2027 in Florida</a></li>
+              <li><a href="/florida/weekend/gasparilla-tampa">Gasparilla 2027 weekend plan in Tampa</a></li>
+              <li><a href="/florida/weekend/manatees-crystal-river">Manatee season 2027 weekend in Crystal River</a></li>
+              <li><a href="/reports/florida-free-things-to-do-index-2027">Florida Free Things to Do Index 2027</a></li>
+              <li><a href="/grand-openings">New Florida grand openings</a></li>
             </ul>
           </section>
           <p className="xm-resale-foot" data-resale-footnote="">{RESALE_NOTE}</p>

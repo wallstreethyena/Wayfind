@@ -12,22 +12,42 @@ import { TIERS } from "../../lib/rewards";
 
 export const revalidate = 300;
 
-export const metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: "Top explorers this month | Wayfind leaderboard",
-  description: "Wayfind members who logged the most verified visits and shared the most trips this month.",
-  alternates: { canonical: "/leaderboard" },
-};
+const TITLE = "Florida Explorer Leaderboard This Month | Wayfind";
+const DESCRIPTION = "Wayfind members who logged the most verified on the spot visits, local tips and shared Florida trip guides this month. Join from your account.";
+
+async function loadLeaderboard(today) {
+  try { return (await readLeaderboard(tripLogEnv(), today)) || []; } catch { return []; }
+}
+
+export async function generateMetadata() {
+  const rows = await loadLeaderboard(siteTodayStr());
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: "/leaderboard" },
+    // Keep empty monthly boards out of the index until members opt in.
+    robots: rows.length > 0 ? { index: true, follow: true } : { index: false, follow: true },
+  };
+}
 
 const tierName = (id) => (TIERS.find((t) => t.id === id) || TIERS[0]).name;
 
 export default async function LeaderboardPage() {
   const today = siteTodayStr();
-  let rows = [];
-  try { rows = (await readLeaderboard(tripLogEnv(), today)) || []; } catch { rows = []; }
+  const rows = await loadLeaderboard(today);
   const monthName = new Date(Date.parse(today + "T12:00:00Z")).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Explorer Leaderboard", item: `${SITE_URL}/leaderboard` },
+    ],
+  };
   return (
     <main style={{ minHeight: "100vh", background: "#0D1117", color: "#F1F5F9", fontFamily: "var(--wf-sans, system-ui, -apple-system, sans-serif)" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "28px 16px 64px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: "clamp(26px, 6vw, 34px)", fontWeight: 800, margin: "0 0 8px" }}>Top explorers in {monthName}</h1>
         <div style={{ margin: "0 0 12px" }}><ShareButton url={pageShareUrl("/leaderboard")} title="Wayfind" text="Found this on Wayfind" event="leaderboard_share" /></div>

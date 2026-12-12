@@ -31,8 +31,8 @@ import { unstable_cache } from "next/cache";
 import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
 import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
-import { SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
-import { valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
+import { SPRING_BREAK_CONTENT_UPDATED, SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
+import { VALENTINES_CONTENT_UPDATED, valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
 import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
 
 // Hourly, so the curated events layer below is read at request time. During
@@ -40,6 +40,7 @@ import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekend
 // so a build-time-only sitemap would list zero events forever.
 import { tripLogEnv } from "../lib/tripLogServer";
 import { listPublishedGuides } from "../lib/communityGuides";
+import { readLeaderboard } from "../lib/leaderboard";
 import { listTemplates } from "../lib/itineraryTemplates";
 import { HOLIDAY_REPORT_PATH } from "../lib/holidayReport.js";
 import { LIGHTS_INDEX_PATH } from "../lib/lightsIndex.js";
@@ -159,9 +160,11 @@ export default async function sitemap() {
   const christmasLastModified = christmasLive ? { lastModified: new Date(`${christmasDay}T12:00:00Z`) } : {};
   const nyeLive = christmasDay <= NYE_ENDS_ON;
   const nyeLastModified = nyeLive ? { lastModified: new Date(`${NYE_CONTENT_UPDATED}T12:00:00Z`) } : {};
+  const valentinesLastModified = { lastModified: new Date(`${VALENTINES_CONTENT_UPDATED}T12:00:00Z`) };
+  const springBreakLastModified = { lastModified: new Date(`${SPRING_BREAK_CONTENT_UPDATED}T12:00:00Z`) };
   const seasonal = SEASONAL_SEARCH_HUBS.map(({ slug }) => ({
     url: `${SITE_URL}/${slug}`,
-    ...(slug === "christmas-in-florida" ? christmasLastModified : slug === "new-years-in-florida" ? nyeLastModified : {}),
+    ...(slug === "christmas-in-florida" ? christmasLastModified : slug === "new-years-in-florida" ? nyeLastModified : slug === "valentines-day-in-florida" ? valentinesLastModified : {}),
   }));
   // New Year's Eve area pages (lib/newYearsEve.js): only areas with enough real
   // listings for a page, the same rule the route applies. A failed events read
@@ -170,10 +173,10 @@ export default async function sitemap() {
   try { nyeRegions = nyeRegionPageIds(nyeModel(eventRows, christmasDay)).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })); } catch { nyeRegions = []; }
   // Spring break 2027 (lib/springBreak.js): the hub, plus areas with enough listings.
   let springBreak = [];
-  try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id) }))]; } catch { springBreak = []; }
+  try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH, ...springBreakLastModified }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id), ...springBreakLastModified }))]; } catch { springBreak = []; }
   // Valentine's Day 2027 area pages (lib/valentines.js); the hub is a seasonal row above.
   let valentines = [];
-  try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id) })); } catch { valentines = []; }
+  try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id), ...valentinesLastModified })); } catch { valentines = []; }
   // Christmas overview pages (owner, 2026-11-25): parades, light shows, zoo lights, Nutcracker.
   const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
   // Head-to-head comparison pages (owner 2026-12-04), hub first.
@@ -200,14 +203,24 @@ export default async function sitemap() {
   const seriesHubs = EVENT_SERIES_HUBS.map((h) => ({ url: `${SITE_URL}${h.href}` }));
   const buzzing = grokBuzzEnabled() ? [{ url: SITE_URL + BUZZ_PATH }] : [];
   // AI engine (2026-11-27): Wayfind itineraries and community guides members
-  // chose to publish, plus their hubs. A failed read drops the rows only.
-  let community = [{ url: `${SITE_URL}/itineraries` }, { url: `${SITE_URL}/community` }, { url: `${SITE_URL}/leaderboard` }];
+  // chose to publish, plus their hubs. Only include /community and /leaderboard
+  // when they carry live rows so empty hubs never enter the sitemap as soft 404s.
+  let community = [{ url: `${SITE_URL}/itineraries` }];
   try {
     const cfg = tripLogEnv();
-    const [tpl, cg] = await Promise.all([listTemplates(cfg).catch(() => []), listPublishedGuides(cfg, { limit: 48 }).catch(() => [])]);
+    const [tpl, cg, lb] = await Promise.all([
+      listTemplates(cfg).catch(() => []),
+      listPublishedGuides(cfg, { limit: 48 }).catch(() => []),
+      readLeaderboard(cfg, siteTodayStr()).catch(() => []),
+    ]);
     // 2026-12-07: omit lastModified on /itineraries/* because generated_at is
     // stamped by the twice-daily refresh cron rather than a substantive edit.
-    community = [...community, ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}` })), ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))];
+    community = [
+      ...community,
+      ...tpl.map((t) => ({ url: `${SITE_URL}/itineraries/${t.slug}` })),
+      ...(cg.length ? [{ url: `${SITE_URL}/community` }, ...cg.map((g) => ({ url: `${SITE_URL}/community/${g.slug}`, lastModified: g.updated_at ? new Date(g.updated_at) : undefined }))] : []),
+      ...(Array.isArray(lb) && lb.length ? [{ url: `${SITE_URL}/leaderboard` }] : []),
+    ];
   } catch {}
   // Weekend itineraries (lib/weekendItineraries.js): permanent, year-free addresses.
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);

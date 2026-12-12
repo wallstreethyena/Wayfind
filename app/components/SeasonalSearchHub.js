@@ -23,7 +23,7 @@ export function seasonalSearchMetadata(slug) {
 }
 
 // A hub with listings above the planning guide supplies its own page frame.
-export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, facts, className }) {
+export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnly = false, omitBreadcrumb = false, facts, className }) {
   const hub = seasonalSearchHub(slug);
   if (!hub) throw new Error("Unknown seasonal search hub: " + slug);
   const sections = seasonalSearchSections(hub, today);
@@ -59,17 +59,23 @@ export default function SeasonalSearchHub({ slug, today = siteTodayStr(), seoOnl
   const sectionImages = sections.map((section) => guideContextPhoto(slug, { name: section.title }, sectionContext, { topic: sectionTopics[section.id], usedSrc }));
   const featureImage = feature ? guideContextPhoto(slug, { name: feature.heading }, sectionContext, { topic: "fireworks", usedSrc }) : null;
   const shareUrl = SITE_URL + "/" + slug;
-  const links = [...new Map(sections.flatMap((section) => section.links).filter((link) => !link.sponsored).map((link) => [link.href, link])).values()];
-  const schema = {
-    "@context": "https://schema.org", "@graph": [
-      { "@type": "CollectionPage", "@id": shareUrl, url: shareUrl, name: hub.title, description: hub.description,
-        mainEntity: { "@type": "ItemList", itemListElement: links.map((link, i) => ({ "@type": "ListItem", position: i + 1, name: link.label, url: new URL(link.href, SITE_URL).href })) } },
-      { "@type": "BreadcrumbList", itemListElement: [
+  const links = [...new Map(sections.flatMap((section) => section.links).filter((link) => !link.sponsored && link.href !== "/" + slug).map((link) => [link.href, link])).values()];
+  const graph = [
+    {
+      "@type": "CollectionPage", "@id": shareUrl, url: shareUrl, name: hub.title, description: hub.description,
+      mainEntity: { "@type": "ItemList", itemListElement: links.map((link, i) => ({ "@type": "ListItem", position: i + 1, name: link.label, url: new URL(link.href, SITE_URL).href })) },
+    },
+  ];
+  if (!omitBreadcrumb) {
+    graph.push({
+      "@type": "BreadcrumbList",
+      itemListElement: [
         { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: hub.label, item: shareUrl }
-      ] }
-    ]
-  };
+        { "@type": "ListItem", position: 2, name: hub.label, item: shareUrl },
+      ],
+    });
+  }
+  const schema = { "@context": "https://schema.org", "@graph": graph };
   const content = <div className={className} data-seasonal-search={slug}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
     <SeasonalSearchNav />

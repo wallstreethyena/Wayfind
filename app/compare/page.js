@@ -78,6 +78,7 @@ export default function CompareHub() {
         <li><a href="/restaurants">Florida restaurants by city</a></li>
         <li><a href="/beaches">Florida beaches by city</a></li>
         <li><a href="/places">Florida places directory</a></li>
+        <li><a href="/grand-openings">Florida grand openings</a></li>
       </ul>
     </nav>
     <p className="cmp-sources">Photo sources and licences are linked on each comparison page.</p>

@@ -179,6 +179,15 @@ export default async function ChristmasTopicPage({ params }) {
           {regions.map((l) => <li key={l.href}><a href={l.href}>{l.label.replace(/^Christmas Events in /, "").replace(/ 2026$/, "")}</a></li>)}
         </ul>
       </> : null}
+      <h2>Planning ahead for early 2027</h2>
+      <ul className="xt-pills" data-christmas-q1-bridge="">
+        <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day 2027</a></li>
+        <li><a href="/spring-break-in-florida">Spring Break 2027</a></li>
+        <li><a href="/florida/weekend/gasparilla-tampa">Gasparilla 2027 Tampa</a></li>
+        <li><a href="/florida/weekend/manatees-crystal-river">Manatee Season 2027</a></li>
+        <li><a href="/reports/florida-free-things-to-do-index-2027">2027 Free Things Index</a></li>
+        <li><a href="/grand-openings">Florida Grand Openings</a></li>
+      </ul>
     </nav>
     <section className="xt-panel xt-faq" aria-label="Questions">
       <h2>Good to know</h2>

@@ -342,3 +342,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Capture-phase `window` scroll listeners matched inner-container scrolls instead of document/window scroll, backdrop canvas ran unconditionally regardless of `[data-insider-preview]` occlusion, and auth handlers checked `if (!supabase) return` synchronously instead of awaiting lazy hydration.
 - Rule or check that prevents it: Filter capture-phase scroll listeners to document/window scroll with re-arm + `wheel`, defer and occlude-gate backdrop canvas with mobile 1x DPR/rAF throttle, and await `ensureSupabase()` in interactive auth handlers while immediately hydrating on PKCE/OAuth/session return cues; locked by `scripts/test-bm3-speed.mjs`.
 - Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-seo internal link canonicals and sourced NYE FAQs
+- What happened: Hub pages (`/guides`, `SeasonalSearchHub`, `christmasFaq`, `guideContextLinks`, `/florida-events`, field articles) still emitted internal links to 301-redirected slugs, `/valentines-day-in-florida` emitted duplicate `BreadcrumbList` JSON-LD, and initial NYE FAQ answers included broad `hour < 20` family counts, generic empty-state fallbacks, and hardcoded Panhandle Central Time cities instead of computing strictly from verified listings.
+- Real cause: Consolidated slugs in `lib/seoRedirects.js` were not passed through `seoRedirectDestination()` at render sites, and FAQ builders used generic fallback strings rather than omitting questions that lacked verified rows.
+- Rule or check that prevents it: Resolve internal hub links through `seoRedirectDestination()`, omit any FAQ item lacking verified repo/DB rows (zero fallback prose), and lock canonical link hygiene, SERP title/description budgets, schema parity, and soft-404 auto-noindex in `scripts/test-bm3-seo.mjs`.
+- Status: NEW
