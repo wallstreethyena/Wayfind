@@ -343,6 +343,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Filter capture-phase scroll listeners to document/window scroll with re-arm + `wheel`, defer and occlude-gate backdrop canvas with mobile 1x DPR/rAF throttle, and await `ensureSupabase()` in interactive auth handlers while immediately hydrating on PKCE/OAuth/session return cues; locked by `scripts/test-bm3-speed.mjs`.
 - Status: NEW
 
+### 2026-12-12 · gemini-carbon · fix/bm3-speed-revert-inlinecss live LCP recovery
+- What happened: Shipping `experimental.inlineCss: true` in PR #3501 improved FCP (`1.6s->0.9s` on `/`, `1.5s->0.9s` on `/?app=1`) on localhost and live, but regressed live 1.6 Mbps mobile LCP (`1.9s->2.5s` on `/`, `1.7s->4.3s` on `/?app=1`).
+- Real cause: Removing the 3-4 tiny external stylesheets exited Chrome's tight-mode resource scheduler 600ms earlier, letting 42 async JS chunks (500+ KiB) flood HTTP/2 at `t=716ms` before body LCP image discovery (`t=902ms`) and starving the LCP image and font on throttled mobile links (invisible on zero-latency localhost).
+- Rule or check that prevents it: Always compare repeatable live-origin before->after Lighthouse waterfalls post-deploy rather than trusting localhost alone; keep `experimental.inlineCss` disabled in `next.config.js`, locked by `scripts/test-bm3-speed.mjs`.
+- Status: NEW
+
 ### 2026-12-12 · gemini-carbon · feat/bm3-seo internal link canonicals and sourced NYE FAQs
 - What happened: Hub pages (`/guides`, `SeasonalSearchHub`, `christmasFaq`, `guideContextLinks`, `/florida-events`, field articles) still emitted internal links to 301-redirected slugs, `/valentines-day-in-florida` emitted duplicate `BreadcrumbList` JSON-LD, and initial NYE FAQ answers included broad `hour < 20` family counts, generic empty-state fallbacks, and hardcoded Panhandle Central Time cities instead of computing strictly from verified listings.
 - Real cause: Consolidated slugs in `lib/seoRedirects.js` were not passed through `seoRedirectDestination()` at render sites, and FAQ builders used generic fallback strings rather than omitting questions that lacked verified rows.
