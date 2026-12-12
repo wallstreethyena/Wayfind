@@ -2270,6 +2270,9 @@ node scripts/test-beach-never-booking.mjs
 # announced in the Command Center instead — warn 2 days ahead and while lapsed, never a build.
 node scripts/test-coupon-audit-alert.mjs
 
+# 2026-12-12: home page phone speed alarm (owner decision): Wayfind's own speed test under 85 warns once per run; 85 and missing data stay quiet.
+node scripts/test-home-speed-alarm.mjs
+
 # 2026-10-01: "saint pete" offered a restaurant, never the city — LANDING_CITIES was
 # the only city table, so Florida markets with owned inventory but no published page
 # did not exist to search, the Location box or /api/rails. Locks the COVERED vs
