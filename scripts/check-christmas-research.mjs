@@ -46,6 +46,17 @@ const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log("  FAIL:", m)); };
 const TODAY = "2026-10-13";
+{
+  const id = "bonita-kris-kringle-village-2026";
+  const detail = christmasEventPageRow(null, id);
+  const card = CHRISTMAS_PUBLISHED_RESEARCH.find(r => r.event_id === id);
+  for (const row of [detail, card]) {
+    ok(row?.start_time === "12:00:00" && row.end_time === "21:00:00" &&
+      row.official_event_url === "https://upliftbonita.ueniweb.com/events" &&
+      row.start_date === "2026-12-12" && row.end_date === "2026-12-13",
+      "Kris Kringle Village uses the organizer's noon to 9 PM schedule on both dates");
+  }
+}
 const PUBLISHED = new Set(["confirmed_dated", "confirmed_season_undated"]);
 
 {
