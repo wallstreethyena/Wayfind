@@ -18,20 +18,21 @@ import CardPhoto from "./CardPhoto.js";
 import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { C, TYPE } from "./kit";
 
-const GUIDE_RASTER_RX = /^\/guides\/[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
+const LOCAL_THUMB_RASTER_RX = /^\/(?:guides|events)\/[^?#]+\.(?:jpe?g|png|webp)(?:[?#].*)?$/i;
 
 function ThisWeekPhoto({ src, position }) {
-  const isGuideRaster = typeof src === "string" && GUIDE_RASTER_RX.test(src);
-  const optSrc = isGuideRaster ? optimizeLocalPhotoSrc(src, { width: 384, quality: 72 }) : src;
+  const isLocalThumbRaster = typeof src === "string" && LOCAL_THUMB_RASTER_RX.test(src);
+  const optSrc = isLocalThumbRaster ? optimizeLocalPhotoSrc(src, { width: 384, quality: 72 }) : src;
   const [fallbackRaw, setFallbackRaw] = useState(false);
-  const activeSrc = isGuideRaster && !fallbackRaw ? optSrc : src;
+  const activeSrc = isLocalThumbRaster && !fallbackRaw ? optSrc : src;
   const style = { width: "100%", height: "100%", objectFit: "cover", objectPosition: position || undefined, display: "block" };
-  if (isGuideRaster && !fallbackRaw && optSrc !== src) {
+  if (isLocalThumbRaster && !fallbackRaw && optSrc !== src) {
     return (
       <CardPhoto
         inLink
         compact
         loading="lazy"
+        fetchpriority="low"
         decoding="async"
         src={activeSrc}
         alt=""
@@ -41,7 +42,7 @@ function ThisWeekPhoto({ src, position }) {
       />
     );
   }
-  return <CardPhoto inLink compact optimizeLocal loading="lazy" decoding="async" src={src} alt="" style={style} fallbackCategory="events" />;
+  return <CardPhoto inLink compact optimizeLocal loading="lazy" fetchpriority="low" decoding="async" src={src} alt="" style={style} fallbackCategory="events" />;
 }
 
 export const THIS_WEEK_FALLBACK_URL = "/api/events/this-week";
@@ -104,7 +105,7 @@ export default function ThisWeekEvents({ events, guide = null }) {
   const cards = guide && guide.href ? [guide, ...evs] : evs;
   if (evs.length < 2 || cards.length < 2) return null;
   return (
-    <section aria-label="This week in Florida" style={{ marginBottom: 12 }}>
+    <section aria-label="This week in Florida" style={{ marginBottom: 12, contentVisibility: "auto", containIntrinsicSize: "1px 250px" }}>
       <div style={{ ...TYPE.eyebrow, fontSize: 10, color: C.muted, marginBottom: 4 }}>This week in Florida</div>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: guide && guide.brief ? 4 : 8 }}>
         <span style={{ fontSize: 12, color: "#8D9AAB" }}>Dated events with verified pages</span>

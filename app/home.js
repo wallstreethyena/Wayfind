@@ -129,6 +129,15 @@ import { isTrueLodging } from "../lib/lodging";
 import * as Fam from "../lib/family";
 import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
+// Cheap env check matching lib/supabase.js (no static import of @supabase/supabase-js)
+// so the header Sign in button renders on first paint before lazy Supabase settles.
+const HAS_SUPABASE_CONFIG = (() => {
+  const clean = (v) => (v ? String(v).trim().replace(/^['"]+|['"]+$/g, "") : "");
+  const raw = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const url = /^http:\/\//i.test(raw) ? raw.replace(/^http:\/\//i, "https://") : (/^https?:\/\//i.test(raw) ? raw : (raw ? "https://" + raw : ""));
+  const anon = clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return /^https?:\/\/[^\s]+\.[^\s]+/i.test(url) && anon.length > 20;
+})();
 import { usePlaceProduct } from "../lib/placeProduct";
 import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
 import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
@@ -435,7 +444,7 @@ function _viatorCityParams(cityQ, center) {
 // and v8.x because check-version.mjs only asserts VERSION == BUILD_ID, not
 // that either moved — and the owner used the footer label to judge whether
 // production was stale. A version label that never changes is disinformation.
-const BUILD_ID = "v8.66.1";
+const BUILD_ID = "v8.66.2";
 // v6.27 killswitch: set NEXT_PUBLIC_SCORE_BADGE="off" in Vercel to restore the
 // pre-badge card layout. Inlined at build time.
 const SCORE_BADGE_OFF = process.env.NEXT_PUBLIC_SCORE_BADGE === "off";
@@ -3875,13 +3884,24 @@ function MoreSpotsButton({ onClick }) {
 
 function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, planFriendsSlot = null, groupVoteEnabled = false }) {
   const [supabaseReady, setSupabaseReady] = useState(false);
-  // PERF 2026-09-08: Supabase is not part of the homepage eager graph. Load it
-  // after hydration, then rerun only effects whose dependency lists were
-  // mechanically amended below because their callbacks actually read it.
+  // PERF 2026-09-08 + BM3: Supabase is not part of the homepage eager graph.
+  // Signed-in users (sb-*-auth-token), OAuth callbacks, and /p/{id} deep links
+  // hydrate Supabase immediately; anonymous /?app=1 visits defer the ~208 KB
+  // client chunk until first real user interaction or 6.5s post-load settle.
   useEffect(() => {
     let active = true;
+    let started = false;
     let retryTimer = null;
+    let deferTimer = null;
+    const INTERACT = ["pointerdown", "keydown", "wheel", "touchstart"];
+    const detach = () => {
+      if (typeof window === "undefined") return;
+      window.removeEventListener("load", arm);
+      for (const ev of INTERACT) window.removeEventListener(ev, trigger, true);
+    };
     const loadSupabase = () => {
+      started = true;
+      detach();
       getSupabase().then((client) => {
         if (!active) return;
         supabase = client;
@@ -3890,8 +3910,45 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         if (active) retryTimer = setTimeout(loadSupabase, 1200);
       });
     };
-    loadSupabase();
-    return () => { active = false; if (retryTimer) clearTimeout(retryTimer); };
+    const trigger = () => {
+      if (deferTimer !== null) { clearTimeout(deferTimer); deferTimer = null; }
+      if (!started && active) loadSupabase();
+    };
+    const arm = () => {
+      if (!active || started || deferTimer !== null) return;
+      deferTimer = setTimeout(trigger, 6500);
+    };
+    let needsImmediate = !!initialPlaceId;
+    if (!needsImmediate && typeof window !== "undefined") {
+      try {
+        const search = window.location?.search || "";
+        const hash = window.location?.hash || "";
+        if (/[?&#](?:access_token|refresh_token|code|token_hash|provider_token|error_description|return|place|list)=|[?&#](?:type=recovery|go=(?:favorites|account|saved))(?:&|$)/i.test(search + hash)) needsImmediate = true;
+        if (!needsImmediate && typeof sessionStorage !== "undefined") {
+          if (sessionStorage.getItem("wf_auth_attempt") || sessionStorage.getItem("wf_auth_return")) needsImmediate = true;
+        }
+        if (!needsImmediate && typeof localStorage !== "undefined") {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && /^sb-[a-z0-9_-]+-auth-token/i.test(k) && localStorage.getItem(k)) { needsImmediate = true; break; }
+          }
+        }
+      } catch {}
+    }
+    if (needsImmediate || typeof window === "undefined") {
+      loadSupabase();
+    } else {
+      for (const ev of INTERACT) window.addEventListener(ev, trigger, { once: true, passive: true, capture: true });
+      if (typeof document !== "undefined" && document.readyState === "complete") arm();
+      else window.addEventListener("load", arm, { once: true });
+    }
+    return () => {
+      active = false;
+      detach();
+      if (deferTimer !== null) clearTimeout(deferTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [screen, setScreen] = useState("suggested");
   const [cat, setCat] = useState(MAP_DEFAULT_CATEGORY);
@@ -5172,7 +5229,23 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const authOpenRef = useRef(false);
   const userRef = useRef(null);
   const logEventRef = useRef(null);
+  // Ensure the deferred Supabase client is loaded before any interactive auth
+  // action executes (closes the cold-profile click race before 6.5s settle).
+  async function ensureSupabase() {
+    if (supabase) return supabase;
+    try {
+      const client = await getSupabase();
+      if (client) {
+        supabase = client;
+        setSupabaseReady(true);
+      }
+      return client;
+    } catch {
+      return null;
+    }
+  }
   function setAuthOpen(v, src) {
+    if (v && !supabase) void ensureSupabase();
     try {
       if (v && !authOpenRef.current) logEvent("auth_opened", null, { src: src || "other" });
       else if (!v && authOpenRef.current && src !== "success" && src !== "recovery" && !userRef.current) logEvent("auth_dismissed", null, { mode: authMode });
@@ -5509,7 +5582,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // One-tap social sign-in. No email, no rate limits. Needs the provider enabled
   // in Supabase. Redirects out to Google/Apple and back to the app.
   async function signInWithProvider(provider) {
-    if (!supabase) return;
+    if (!(await ensureSupabase())) return;
     try { logEvent("auth_method_clicked", null, { method: provider, mode: authMode }); } catch (e) {}
     try { (await loadAuthJourney()).markAuthAttempt(window.sessionStorage, provider); } catch (e) {}
     try {
@@ -5574,7 +5647,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   async function passwordAuth() {
-    if (!supabase || !authEmail || !authPassword) return;
+    if (!authEmail || !authPassword) return;
+    if (!(await ensureSupabase())) return;
     const fixed = fixEmailTypos(authEmail);
     if (fixed) { setAuthEmail(fixed); showToast("Fixed a typo in your email \u2014 check it and tap again."); return; }
     setAuthSending(true);
@@ -5632,7 +5706,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // v4.56 PROTECTED (check-auth.mjs): "Forgot password" sends the Supabase
   // recovery email pointed at the canonical domain.
   async function sendPasswordReset() {
-    if (!supabase) return;
+    if (!(await ensureSupabase())) return;
     const em = (authEmail || "").trim();
     if (!em || em.indexOf("@") < 0) { showToast("Type your email above first, then tap Forgot password."); return; }
     setResetSending(true);
@@ -5644,7 +5718,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     setResetSending(false);
   }
   async function saveNewPassword() {
-    if (!supabase || !newPw) return;
+    if (!newPw) return;
+    if (!(await ensureSupabase())) return;
     if (newPw.length < 8) { showToast("Use at least 8 characters."); return; }
     if (newPw !== newPw2) { showToast("Passwords do not match."); return; }
     setPwSaving(true);
@@ -5657,7 +5732,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   async function signOutUser() {
-    if (!supabase) return;
+    if (!(await ensureSupabase())) return;
     try { await supabase.auth.signOut(); } catch {}
     try {
       const { ensureSignedOutTripIsolation } = await import("../lib/itinerarySync.js");
@@ -8754,19 +8829,59 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
 
 
+  // Below-fold rails (/api/experiences + flagship ThemeParkRail sit ~4,800px
+  // below the seasonal poster on /?app=1): defer until first real user input
+  // or 2.5s after window.load so initial paint/TTI never pays for their API
+  // fetches, duplicate styles, or off-screen partner images.
+  const [belowFoldReady, setBelowFoldReady] = useState(false);
+  const belowFoldWaitersRef = useRef([]);
+  const belowFoldReadyRef = useRef(false);
+  useEffect(() => {
+    if (belowFoldReady || typeof window === "undefined") return undefined;
+    let cancelled = false;
+    let timerId = null;
+    const INTERACT = ["pointerdown", "keydown", "wheel", "touchstart"];
+    const detach = () => {
+      window.removeEventListener("load", arm);
+      for (const ev of INTERACT) window.removeEventListener(ev, ready, true);
+    };
+    const ready = () => {
+      if (cancelled) return;
+      if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+      detach();
+      belowFoldReadyRef.current = true;
+      setBelowFoldReady(true);
+      const q = belowFoldWaitersRef.current.splice(0);
+      for (const fn of q) { try { fn(); } catch {} }
+    };
+    const arm = () => {
+      if (cancelled || timerId !== null) return;
+      timerId = setTimeout(ready, 2500);
+    };
+    for (const ev of INTERACT) window.addEventListener(ev, ready, { once: true, passive: true, capture: true });
+    if (typeof document !== "undefined" && document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+    return () => {
+      cancelled = true;
+      if (timerId !== null) clearTimeout(timerId);
+      detach();
+    };
+  }, [belowFoldReady]);
+
   // The homepage affiliate activity rail is a compact ranked window, not a
   // random singleton. The endpoint ranks the owned catalogue; the pure client
   // gate re-ranks defensively, removes duplicate/dead identities and keeps the
   // top 30. Requesting 60 leaves enough headroom for that validation.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center) return undefined;
     let cancelled = false;
     const key = String(center.lat) + "," + String(center.lng);
     if (homeAffiliateCenter.current !== key) {
       homeAffiliateCenter.current = key;
       setHomeAffiliateItems([]);
     }
-    (async () => {
+    const load = async () => {
+      if (cancelled) return;
       try {
         const q = new URLSearchParams({
           lat: String(center.lat), lng: String(center.lng),
@@ -8778,7 +8893,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         const next = homeAffiliateActivities(j?.items);
         if (!cancelled && next.length) setHomeAffiliateItems(next);
       } catch (e) { /* keep whatever is already on screen — see the note above */ }
-    })();
+    };
+    if (belowFoldReadyRef.current || typeof window === "undefined") void load();
+    else belowFoldWaitersRef.current.push(load);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, center]);
@@ -11141,7 +11258,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 <span style={{ fontSize: 9, color: C.muted, transform: wxOpen ? "rotate(180deg)" : "none", transition: "transform .25s ease", marginLeft: 1 }}>▼</span>
               </button>
             )}
-            {supabase && (user ? (
+            {(supabase || HAS_SUPABASE_CONFIG) && (user ? (
               <button onClick={() => setAccountOpen(true)} aria-label="Account" title={user.email || "Signed in"} style={{ flexShrink: 0, width: 40, height: 40, borderRadius: "50%", border: `1px solid ${C.border}`, background: C.card, color: C.accent, fontSize: 14, fontWeight: 800, cursor: "pointer", textTransform: "uppercase" }}>{(user.email || "?").slice(0, 1)}</button>
             ) : (
               <button className="wf-signin-button" onClick={() => setAuthOpen(true, "header")} aria-label="Sign in" title="Sign in" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.light, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /></svg>Sign in</button>
@@ -11926,13 +12043,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                   Every legacy *_hero_open event still fires from the rail
                   (lib/dayparts.js LEGACY_HERO_EVENT) for one release, so no
                   dashboard flatlines at cutover. */}
-                      {!browseCat && <HomeAffiliateActivityRail
+                      {!browseCat && belowFoldReady && <div style={{ contentVisibility: "auto", containIntrinsicSize: "1px 380px" }}><HomeAffiliateActivityRail
                         items={homeAffiliateItems}
                         stagedCards
                         contentId={cityNow}
                         onLog={(action, place, extra) => { try { logEvent(action, place, extra); } catch (e) {} }}
-                      />}
-                      {!browseCat && <ThemeParkRail
+                      /></div>}
+                      {!browseCat && belowFoldReady && <div style={{ contentVisibility: "auto", containIntrinsicSize: "1px 395px" }}><ThemeParkRail
                         mode="flagship"
                         stagedCards
                         onOpenPlace={(place) => openDetail(place, "theme_park_rail")}
@@ -11945,7 +12062,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                         onLike={(event, place) => { try { toggleLike(event, place); } catch (error) {} }}
                         onDislike={(event, place) => { try { toggleDislike(event, place); } catch (error) {} }}
                         onShare={(place) => shareLink(place.name + " — found on Wayfind", originUrl("/p/" + encodeURIComponent(place.id)), () => showToast("Link copied"), null, () => { try { addShared(place); giveawayMark(place.id); } catch (error) {} })}
-                      />}
+                      /></div>}
               {/* v6.97 — THE MISSING BRIDGE (owner's own note on the mockup). The
                   guides pull real traffic from Google every month and every reader
                   dead-ends there, because nothing on the home screen has ever linked

@@ -29,6 +29,16 @@ const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
 const PAID_CLICK_RE = /[?&](?:fbclid|gclid|gbraid|wbraid)=|[?&]utm_medium=(?:cpc|ppc|paid)(?:&|$)/i;
 const POST_LOAD_FALLBACK_MS = 8500;
 
+function isInnerElementScroll(ev) {
+  if (!ev || ev.type !== "scroll" || !ev.target) return false;
+  const t = ev.target;
+  if (t === window) return false;
+  if (typeof document === "undefined") return true;
+  if (t !== document && t !== document.documentElement && t !== document.body) return true;
+  const se = document.scrollingElement || document.documentElement;
+  return ((window.pageYOffset || 0) || (se ? se.scrollTop || 0 : 0) || (document.body ? document.body.scrollTop || 0 : 0)) <= 8;
+}
+
 export default function MetaPixel() {
   const pathname = usePathname();
   const firstRun = useRef(true);
@@ -71,10 +81,15 @@ export default function MetaPixel() {
     const cleanup = () => {
       if (timerId !== null) { clearTimeout(timerId); timerId = null; }
       window.removeEventListener("load", armTimer);
+      window.removeEventListener("wheel", trigger, true);
       for (const ev of INTERACTION_EVENTS) window.removeEventListener(ev, trigger, true);
     };
-    const trigger = () => {
+    const trigger = (ev) => {
       if (fired) return;
+      if (isInnerElementScroll(ev)) {
+        window.addEventListener("scroll", trigger, { once: true, passive: true, capture: true });
+        return;
+      }
       fired = true;
       cleanup();
       setLoadRemote(true);
@@ -83,6 +98,7 @@ export default function MetaPixel() {
       if (fired || timerId !== null) return;
       timerId = setTimeout(trigger, POST_LOAD_FALLBACK_MS);
     };
+    window.addEventListener("wheel", trigger, { once: true, passive: true, capture: true });
     for (const ev of INTERACTION_EVENTS) {
       window.addEventListener(ev, trigger, { once: true, passive: true, capture: true });
     }

@@ -3126,3 +3126,5 @@ node scripts/test-opentable-links-dec11-batch2.mjs
 node scripts/test-opentable-links-batch3.mjs
 # 2026-12-11 Benchmark #3 Pillar 4 (Taps & Sales): Clipp CJ durable click attribution, /api/viator/go same-host Referer page attribution, synchronous wf_ad_ctx flush on owned CTAs, pageKeyFromPath + beacon page stamping, card-body raw-URL bypass & seasonal sync click_id fixes, repeat click_id replacement, TourStrip instrumentation + social proof/price CTA, and singleton-safe CommerceClickBeacon on EventNearbyPicks/TourStrip/FoodTourRail.
 node scripts/test-bm3-taps.mjs
+# 2026-12-11 Benchmark #3 Wave 3 homepage speed: AVIF+30d image cache & inlineCss, preconnect hygiene, inner-scroll SDK deferral fix (Sentry/GoogleTags/MetaPixel), anonymous Supabase skip in PostHogProvider & deferral in app/home.js, ChristmasSiteBackdrop/ChristmasSnow deferral & mobile 1x DPR/fps cap, BooCompanionLoader route gating & deferral, chunkWarmup 12s delay, InsiderTipsClient <picture> logo & content-visibility, ThisWeekEvents /events/ image optimization, and belowFoldReady gating.
+node scripts/test-bm3-speed.mjs
