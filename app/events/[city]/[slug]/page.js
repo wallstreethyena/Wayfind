@@ -40,7 +40,7 @@ import { eventPlaceholder } from "../../../../lib/eventPlaceholder.js";
 import { providerEventJsonLd } from "../../../../lib/providerEventJsonLd.js";
 import { applyStoredStartCorrection } from "../../../../lib/eventStartRefresh.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
-import { weekendVisit } from "../../../../lib/weekendVisit.js";
+import { weekendVisit, showCalendar } from "../../../../lib/weekendVisit.js";
 import { eventCostSummary, eventHoursOnDay, eventMonthDay } from "../../../../lib/eventVisitFacts.js";
 import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../../../../lib/regionalWeekend.js";
 import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
@@ -313,6 +313,7 @@ async function EventListPage({ params }) {
             {events.map((e, idx) => {
               const internal = e.destKind === "internal";
               const visit = internal ? weekendVisit(e, e.date) : null;
+              const calendar = showCalendar(e);
               const actionLabel = e.windowAvailability === "sold_out" ? "Sold out" : e.windowAvailability === "off_sale" ? "Off sale" :
                 e.windowSeries && e.ticketed ? "See showtimes" : e.ticketed ? "Get tickets ↗" : "Explore event";
               // 2026-10-08 (owner): no stock photo stands in for an event.
@@ -327,17 +328,29 @@ async function EventListPage({ params }) {
                 placeholder={eventPlaceholder(e.segment || e.genre || "events", e)}
                 title={e.name}
                 eyebrow="Event"
-                when={{ label: fmtDay(e.date).toUpperCase(), value: fmtClock(e.time) || visit?.hours || (e.allDay ? "All day" : "Check times"), tone: "later" }}
+                when={{ label: fmtDay(e.date).toUpperCase(), value: fmtClock(e.time) || visit?.hours || (calendar ? "Select a time" : null) || (e.allDay ? "All day" : "Check times"), tone: "later" }}
                 facts={[e.venue || city.name, visit?.price || e.price || null].filter(Boolean)}
                 href={e.dest}
                 external={!internal}
                 actionItem={{ id: e.id, type: "event", title: e.name, image, url: e.dest, provider: e.source || null }}
-                cta={{ label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
+                cta={calendar && !e.ticketed
+                  ? { label: "Official schedule ↗", href: calendar, external: true, sponsored: false }
+                  : { label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
                 ariaLabel={`Open ${e.name}`}
               />;
             })}
             </div>
             <RailDots railId={`event-window-${params.city}-${params.slug}`} count={events.length} />
+            {events.some(e => e.ticketed && showCalendar(e)) && (
+              <details style={{ marginTop: 14 }}>
+                <summary style={{ cursor: "pointer", minHeight: 44 }}>Official show calendars</summary>
+                {events.filter(e => e.ticketed && showCalendar(e)).map(e => (
+                  <a key={e.id} href={showCalendar(e)} style={{ display: "flex", alignItems: "center", minHeight: 44, color: A }}>
+                    {e.name} · {fmtDay(e.date)} ↗
+                  </a>
+                ))}
+              </details>
+            )}
           </div>
         ) : null}
         <p style={{ margin: "20px 0 0", fontSize: 14 }}>
