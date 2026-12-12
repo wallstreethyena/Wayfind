@@ -157,7 +157,7 @@ eq(parsePlannerRequest("plan a weekend in Tampa", { todayYmd: "2026-11-28" }).da
 // ---- 8. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
-ok(route.indexOf("return okJson(await recommendPicks(") > 0 && route.indexOf("return okJson(await recommendPicks(") < route.indexOf('mode: "reserve"'), "the server answers a pick request before any plan or reserve path");
+ok(route.indexOf("return okJson(await voiced(recommendPicks(") > 0 && route.indexOf("return okJson(await voiced(recommendPicks(") < route.indexOf('mode: "reserve"'), "the server answers a pick request before any plan or reserve path");
 ok(/mode: "recommend"/.test(route) && /planPrompt:/.test(route), "picks come back as picks with an optional plan prompt, never a proposed plan");
 ok(/\.map\(\(c\) => withVerifiedHours\(c, nowMs\)\)/.test(route) && /resolveOwnedHoursSnapshot\(candidate\.id/.test(route), "every pick candidate gets Wayfind's verified hours when its search result had none");
 ok(/fetchCurrentWeather\(area\)/.test(route) && /siteHourFloat\(now, timeZone\)/.test(route) && /siteDayOfWeek\(now, timeZone\)/.test(route), "the server reads weather, local time and weekday on every pick request");
