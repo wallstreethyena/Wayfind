@@ -146,8 +146,8 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
   }
   return {items,label};
 }
-// The search results are Santa's swipe deck (owner 2026-12-12, on a picture of the chat deck: "it should look
-// like this"): the same stacked cards, each with the place's photo, its name, the Wayfind Score badge in the card
+// The search results are Santa's swipe deck (owner 2026-12-12, sending a picture of the chat's deck and asking
+// for the results to look like it): the same stacked cards, each with the place's photo, its name, the Wayfind Score badge in the card
 // text (never on the photo) and one button that picks it. The photo is the result's own, else the shared card
 // photo every Wayfind card shows for this place; no photo shows the site's "no photo" tile, never another place's
 // picture. A region slug ("manatee-sarasota") is not a city a person would say, so it is left out.
