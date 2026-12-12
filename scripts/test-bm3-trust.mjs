@@ -356,6 +356,11 @@ const aboutLd = aboutPageLd();
 assert.deepEqual(jsonLdProblems(aboutLd, "aboutPageLd"), []);
 checks++;
 ok(aboutLd.speakable?.["@type"] === "SpeakableSpecification" && aboutLd.publisher?.["@id"] === ORG_ID, "aboutPageLd declares SpeakableSpecification and publisher ORG_ID");
+ok(
+  aboutLd.description === "AI Local Decision Engine for Sarasota and Tampa Bay. Ranked on merit. Payment cannot change a Score or a ranking. Paid placements are labeled." &&
+    !/founded in/i.test(aboutLd.description),
+  "aboutPageLd description matches existing /about site wording with no founding-location claim",
+);
 
 const policyLd = policyPageLd({ path: "/editorial-policy", name: "Wayfind editorial policy", description: "Editorial standards." });
 assert.deepEqual(jsonLdProblems(policyLd, "policyPageLd"), []);
