@@ -538,6 +538,9 @@ node scripts/test-provider-health.mjs
 node scripts/check-cuisine-sheet.mjs
 node scripts/check-tampa-bay-region.mjs
 node scripts/check-commerce-redirect.mjs
+# 2026-12-11: FareHarbor (FHDN) provider ships dark (no FAREHARBOR_ASN means no link), only fareharbor.com,
+# and its booking webhook keeps zero PII (called, not grepped; no network).
+node scripts/check-fareharbor-commerce.mjs
 node scripts/test-sold-out-handoffs.mjs
 node scripts/test-event-seo-title.mjs
 node scripts/test-seo-title-fit.mjs
