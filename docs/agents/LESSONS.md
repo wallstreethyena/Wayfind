@@ -244,3 +244,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: event pages whose ticket field is a team, bowl or venue page (Jaguars schedule page, every Florida bowl's own "tickets" page, Kia Center, Mahaffey, Florida Theatre) sent the buy button there although Ticketmaster sells the exact game or show. `christmasTicketmaster.js` only covered Christmas shows.
 - Rule or check that prevents it: `lib/eventTicketmasterExact.js` (exact date, time and venue match, never parking, club or VIP add-ons) is read by `eventDetailTicketAction` and the JSON-LD ticket check. Locked by `scripts/test-event-ticketmaster-exact.mjs`. Also checked and NOT done: swapping Undercover Tourist park tickets to Viator; the Viator Busch Gardens product is rated 2.6 with gate rejection reviews, US residents only, no refunds.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · Group Vote search results as photo cards (claude/group-picker-photo-cards)
+- What happened: Gabe asked for the Group Vote search results (plain name rows, one reading "manatee-sarasota") to look like Santa's pick cards.
+- Real cause: the picker drew each result as a text button although every result already carried a photo and a score, and it printed the region slug as the city (QuickCard on the same page already hid it).
+- Rule or check that prevents it: `pickerCardFacts` is the one place a result's score, facts line and photo are decided; test-group-vote-keep-place calls it (slug hidden, no score means no badge, a tour borrows no place photo) and asserts every result is drawn as a `PickerCard`. Red proved by printing the raw city.
+- Status: NEW
