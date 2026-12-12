@@ -199,9 +199,11 @@ const nextConfig = {
   // scroll fix is the sessionStorage capture/restore on the inner scroll
   // container in app/home.js. This covers genuine navigations (e.g. /places).
   // instrumentation.js is loaded by default on Next 15 (no experimental flag needed).
-  // inlineCss: eliminates render-blocking external CSS requests across "/" and
-  // "/?app=1" (-100 to -150ms FCP/LCP on slow mobile links).
-  experimental: { scrollRestoration: true, inlineCss: true },
+  // Keep experimental.inlineCss OFF: measured live on 2026-12-12 (#3501),
+  // inlining the 3-4 tiny stylesheets exited Chrome's tight-mode scheduler
+  // early so 42 async JS chunks (500+ KiB) flooded HTTP/2 before body LCP
+  // image discovery, regressing live mobile LCP 1.9s->2.5s (/) and 1.7s->4.3s (/?app=1).
+  experimental: { scrollRestoration: true },
   async headers() {
     return [
       // Live Trips service worker (2026-11-27): always revalidate so a fix to
