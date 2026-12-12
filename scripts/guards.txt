@@ -2969,6 +2969,8 @@ node scripts/test-santa-smart-picks.mjs
 node scripts/test-santa-multi-part.mjs
 # 2026-12-11: the host writes the recommendation reply and a why line per card from each pick's own Wayfind facts; invented numbers, names and claims are thrown away.
 node scripts/test-santa-pick-voice.mjs
+# 2026-12-12: the host picks what was asked for: a named dish or cuisine is required of the picks, a kids ask is an activity, a counted ask is picks and never a plan, one weather reading per town.
+node scripts/test-santa-right-picks.mjs
 node scripts/test-ai-engine-rls.mjs
 node scripts/test-web-push.mjs
 node scripts/test-web-push-client.mjs

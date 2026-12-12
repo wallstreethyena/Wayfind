@@ -52,7 +52,7 @@ import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
-import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts } from "../../../lib/plannerRecommend.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
 import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
@@ -849,8 +849,10 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     raw: dayPart, destination: area,
     dates: { days: [localDate], startDate: localDate, endDate: localDate },
   }, localDate, nowMs);
+  // The dish or cuisine they named ("tacos", "sushi"): searched for by name and required of the picks when any match.
+  const craving = !similar && subject.food ? askedCraving(message) : null;
   const cheapFood = !similar && subject.food && mods.cheap;
-  const queries = [...new Set([...(cheapFood ? ["cheap eats"] : []), ...subject.q].map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
+  const queries = [...new Set([...(craving ? [craving.q] : []), ...(cheapFood ? ["cheap eats"] : []), ...subject.q].map((q) => `${q} ${area.name || ""}`.trim()))].slice(0, 2);
   if (subject.key === "fun" && !facets.length && (localHour >= 17 || when.when === "tonight")) queries.push(`bars live music ${area.name || ""}`.trim());
   const searches = similar ? [] : queries.map((query) => runOwnedSearchQuery(query, area));
   if (facets.length || similar) {
@@ -861,7 +863,9 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // A close food ask ("quick bite near by", "coffee near me") also reads Wayfind's own food rows around the visitor,
   // so close places are judged on what they are, not on what a text search happened to return.
   // A cheap food ask reads them too, because those rows carry the price level the cheap rule needs.
-  const closeFood = !similar && subject.food && (near || subject.quick || cheapFood);
+  // Every food ask reads them now (2026-12-12): they are the rows that carry what a place IS (its type, price and
+  // verified hours), which is what a craving match and an honest why line need. Text search rows carry almost none.
+  const closeFood = !similar && Boolean(subject.food);
   const wantsHoliday = !similar && HOLIDAY_SUBJECTS.has(subject.key) && inHolidayWindow(localDate);
   const [lists, liveWeather, nearFood, holiday] = await Promise.all([
     Promise.all(searches),
@@ -885,9 +889,9 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .map((c) => withVerifiedHours(c, nowMs));
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
-  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
+  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
-  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback });
+  const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
   return {
     mode: "recommend",
@@ -976,7 +980,8 @@ async function voiceRecommendation(result, { message, voice, history = [], limit
     });
   } catch { /* the reply works without the time */ }
   const later = result.context?.when === "later";
-  const scene = sceneFacts({ areaName: result.area?.name, clock: later ? null : clock, weather: later ? null : result.context?.weather });
+  const scene = sceneFacts({ areaName: result.area?.name, clock: later ? null : clock, weather: later ? null : result.context?.weather,
+    localHour: later ? null : result.context?.localHour, picks: result.picks });
   const said = history.filter((turn) => turn.role === "assistant").map((turn) => turn.text);
   const prompt = buildPickVoicePrompt(voice, { message, scene, picks: result.picks, history });
   const answer = await askPlannerModel(prompt, { voice, maxTokens: 700, json: true });
