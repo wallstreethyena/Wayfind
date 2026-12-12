@@ -37,7 +37,7 @@ export const GROUP_DECK_CSS = `
 .gd-body strong{font-size:18px;font-weight:900;letter-spacing:-.4px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gd-meta{font-size:12px;color:${GREY};text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gd-why{font-size:12px;line-height:1.35;color:#FDBA74;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.gd-credit{margin-top:auto;font-size:10px;color:#6B6B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd-credit{margin-top:auto;font:var(--wf-photo-credit-font);color:#6B6B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gd-dots{display:flex;justify-content:center;gap:6px;margin:2px 0 6px}.gd-dots span{display:block;width:6px;height:6px;border-radius:50%;background:#3A3A3A;transition:background-color .3s ease,width .3s ease}.gd-dots span[data-on="1"]{background:${ORANGE};width:18px;border-radius:99px}
 .gd-hint{margin:0 0 4px;text-align:center;font-size:12px;color:${GREY}}
 .gd-title{display:grid;gap:6px;margin:0}.gd-title input{font:inherit;font-size:17px;font-weight:800;width:100%;min-width:0;border:1px solid #333;border-radius:14px;background:${CARD};color:${CREAM};padding:13px 14px}

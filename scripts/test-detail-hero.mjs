@@ -223,12 +223,11 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const media = nodes.find(n => 'data-detail-photo-media' in n.props);
   const credit = nodes.find(n => n.type === 'fixture-credit');
   const title = nodes.find(n => n.children.includes('Fixture place'));
-  // Owner (2026-11-10): the credit and the commission sentence are one in-flow
-  // line directly under the photos, above the headline.
+  // Keep the credit and commission together below the place name.
   const creditLine = nodes.find(n => 'data-detail-credit-line' in n.props);
   ok(!!credit && credit.props.inline === true && !!creditLine && walk(creditLine).includes(credit) && !walk(media).includes(credit), 'a credited photo shows its credit in the line under the photo, not on it');
   ok(creditLine.children.flat().includes('Fixture commission sentence.') && creditLine.children.flat().includes('. '), 'the commission sentence joins the credit in that same line');
-  ok(nodes.indexOf(media) < nodes.indexOf(creditLine) && nodes.indexOf(creditLine) < nodes.indexOf(title), 'the combined line sits between the photos and the headline');
+  ok(!!media && !!title && nodes.indexOf(media) < nodes.indexOf(title) && nodes.indexOf(title) < nodes.indexOf(creditLine) && nodes.indexOf(creditLine) < nodes.findIndex(n => n.type === ctx.FeedbackSlot), 'the combined line follows the name before feedback');
   ok(!creditLine.props.style.position && !creditLine.props.style.background, 'the combined line is plain in-flow text');
 }
 

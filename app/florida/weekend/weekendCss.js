@@ -19,7 +19,7 @@ export const WEEKEND_CSS = `
 .wk-hero a{position:relative;display:block;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:#11161F;box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .wk-hero img{width:100%;height:100%;object-fit:cover;display:block}
 .wk-hero figcaption{margin:0}
-.wk-credit{margin:6px 2px 0;font-size:11.5px;line-height:1.35;color:#94A3B8}
+.wk-credit{margin:6px 2px 0;font:var(--wf-photo-credit-font);color:#94A3B8}
 .wk-credit a{color:#94A3B8}
 .wk-section{margin:34px 0 0;min-width:0}
 .wk-section h2{margin:0 0 6px;font-size:clamp(21px,5.4vw,27px);line-height:1.2;font-weight:800}

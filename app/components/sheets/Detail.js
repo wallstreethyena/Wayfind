@@ -892,9 +892,8 @@ export default function DetailSheet({ ctx }) {
   // The one disclosure line under the primary action. When it renders, the
   // BookingCTA disclosure lower in the sheet stays off (one line per sheet).
   const ftcNearPrimary = !!(detail && !detail._event && primaryCta && primaryCta.monetized && (primaryCta.exact || (primaryCta.type !== DETAIL_CTA_TYPES.tickets && primaryCta.type !== DETAIL_CTA_TYPES.rates)));
-  // Owner (2026-11-10): the commission line joins the photo credit directly
-  // under the detail photos, so it is read before the booking button. Same
-  // predicate as the near-button line; it names this sheet's own partner.
+  // The commission joins the credit under the place name, before the booking
+  // button. Use the same predicate and partner as the near-button disclosure.
   const creditCommission = ftcNearPrimary ? detailCreditCommissionLine(primaryCta.provider) : null;
   const verdict = (gamePlan && gamePlan.verdict) || detailVerdict({
     detail: hydratedDetail,
@@ -1368,9 +1367,6 @@ export default function DetailSheet({ ctx }) {
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
                   </div>
-                  {(heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ padding: "7px 18px 0", fontSize: 12, lineHeight: 1.45, color: "#C9D1D9", overflowWrap: "anywhere" }}>
-                    {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
-                  </div> : null}
                   {galleryPhotos.length > 1 && (
                     <>
                       {galleryIdx > 0 && (
@@ -1387,6 +1383,9 @@ export default function DetailSheet({ ctx }) {
               <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
+                  {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ marginTop: 7, fontSize: 12, lineHeight: creditCommission ? 1.45 : "12px", color: "#C9D1D9" }}>
+                    {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
+                  </div> : null}
                   <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
               </div>
             </div>

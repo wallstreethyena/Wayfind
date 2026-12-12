@@ -1,7 +1,8 @@
 // Visible credit for a photo from /api/photo?fmt=json (Google, permitted, licensed).
 // Google: "Photo: <author> · Google Maps". Licensed/permitted: "Photo: <name> · <license>".
 //
-// Owner rule (2026-11-04, global): a credit on a card, hero, or gallery sits ON
+// Match Holidays at UTC (AGENTS.md §15). Place details use inline under the
+// name and wrap. On cards and galleries the compact credit sits ON
 // the photo, bottom left, one truncated line, white at about 60% with a soft
 // shadow, and never a pill, badge, or background. Pass `onPhoto` for that.
 // The lightbox and the full photo viewer keep the readable static line (no
@@ -12,9 +13,13 @@ const line = {
   display: "block", maxWidth: "100%", fontSize: 11.5, fontWeight: 600, lineHeight: 1.45,
   opacity: 0.78, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
 };
+const compactCredit = {
+  fontSize: 9.5, fontWeight: 500, lineHeight: "12px",
+  color: "var(--wf-photo-credit-color, rgba(255,255,255,.6))",
+};
 const onPhotoLine = {
-  display: "block", maxWidth: "100%", fontSize: 9.5, fontWeight: 500, lineHeight: "12px",
-  color: "rgba(255,255,255,.6)", textShadow: "0 1px 2px rgba(0,0,0,.65)",
+  ...compactCredit, display: "block", maxWidth: "100%",
+  textShadow: "0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)",
   whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
 };
 const link = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 };
@@ -42,9 +47,8 @@ export default function PhotoCredit({ credit, style, onPhoto = false, inline = f
         : (credit.license ? <> · {credit.license}</> : null)}
     </>
   );
-  // Inline: the bare credit words for a caller that owns the line (the place
-  // detail credit line under the photos). No box, no pin, links stay links.
-  if (inline) return <span data-photo-credit>{body}</span>;
+  // Size the words independently of any adjacent booking disclosure.
+  if (inline) return <span data-photo-credit style={compactCredit}>{body}</span>;
   if (onPhoto) {
     return (
       <div data-photo-credit style={{ position: "absolute", left: 6, right: 8, bottom: 6, zIndex: 2, margin: 0, padding: 0, border: 0, background: "transparent", pointerEvents: "auto", maxWidth: "calc(100% - 14px)" }}>
