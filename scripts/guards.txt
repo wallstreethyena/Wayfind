@@ -3107,3 +3107,5 @@ node scripts/test-event-nearby-picks.mjs
 node scripts/test-event-nearby-isr-safe.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
 node scripts/test-opentable-links-dec11.mjs
+# 2026-12-11 GA4 loader guard: renders real GoogleTags + lib/analytics.js across env states — renders nothing when GA4+Ads absent (and zero G- config when only Ads active), uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim with zero hardcoded G- IDs and rejects malformed IDs, and loads after interactive (afterInteractive stub + lazyOnload deferred remote script, never beforeInteractive).
+node scripts/test-ga4-loader.mjs
