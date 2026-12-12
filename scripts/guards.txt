@@ -2717,6 +2717,8 @@ node scripts/check-place-city.mjs
 node scripts/test-vercel-ignore-build.mjs
 # 2026-11-04: Ticketmaster earning link: only real TM/Live Nation/TicketWeb hosts (no double wrap via our Impact host, no open redirect), one /go link with the exact event URL, no buy button when sold out/off sale/cancelled.
 node scripts/test-ticketmaster-gating.mjs
+# 2026-12-12: games and shows whose ticket field pays nothing (Jaguars, Florida bowls, Kia Center, Mahaffey, Florida Theatre) open their exact Ticketmaster event through /api/ticketmaster/go, never a parking or add-on listing, and stop once the date passes.
+node scripts/test-event-ticketmaster-exact.mjs
 node scripts/test-ticket-handoff-verdict.mjs
 # /christmas and the bare category paths land on real pages (next.config.js redirects(), 2026-11-04 audit).
 node scripts/check-bare-path-redirects.mjs
