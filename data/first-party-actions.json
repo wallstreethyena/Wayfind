@@ -24,6 +24,21 @@
         }
       }
     },
+    "ChIJ0ciw2mx_54gRabOSL35dAgM": {
+      "place_id": "ChIJ0ciw2mx_54gRabOSL35dAgM",
+      "name": "Norman's Orlando",
+      "locality": "Orlando",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/orlando-fl/venues/normans",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJ19i72bBbw4gRbAZaOOPhzKE": {
       "place_id": "ChIJ19i72bBbw4gRbAZaOOPhzKE",
       "name": "Venice Performing Arts Center",
@@ -41,6 +56,21 @@
           "url": "https://veniceperformingartscenter.com/events/",
           "source": "official_venue_subpage",
           "retrieved_at": "2026-11-13T20:42:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJ1RIPXbK22YgRWFRMDfJuic8": {
+      "place_id": "ChIJ1RIPXbK22YgRWFRMDfJuic8",
+      "name": "KYU Miami",
+      "locality": "Miami",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://www.sevenrooms.com/explore/kyumiami/reservations/create/search/",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -85,6 +115,21 @@
           "url": "https://www.backstreetssportsbar.com/our-food-menu",
           "source": "official_venue_subpage",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJ4U9eu0DhwogRkG40DUqx0OQ": {
+      "place_id": "ChIJ4U9eu0DhwogRkG40DUqx0OQ",
+      "name": "Social Roost",
+      "locality": "St. Petersburg",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/st-petersburg-fl/venues/social-roost-kitchen-and-bar",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -289,6 +334,21 @@
         }
       }
     },
+    "ChIJ7-kC5C6y2YgR8kFGy8pYlsM": {
+      "place_id": "ChIJ7-kC5C6y2YgR8kFGy8pYlsM",
+      "name": "Amara at Paraiso",
+      "locality": "Miami",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/miami-fl/venues/amara-at-paraiso",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJ7QsLgxQ5w4gRSLtMON-sOaI": {
       "place_id": "ChIJ7QsLgxQ5w4gRSLtMON-sOaI",
       "name": "Agave Bandido",
@@ -313,6 +373,36 @@
           "url": "https://www.agavebandido.com/menu",
           "source": "official_venue_subpage",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJ7TYg0QsC2YgR0k7Qv5dRMHY": {
+      "place_id": "ChIJ7TYg0QsC2YgR0k7Qv5dRMHY",
+      "name": "Kaluz Restaurant",
+      "locality": "Fort Lauderdale",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://www.sevenrooms.com/explore/kaluzfortlauderdale/reservations/create/search",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJ9wI8shNAw4gRtX6n6ntWKaE": {
+      "place_id": "ChIJ9wI8shNAw4gRtX6n6ntWKaE",
+      "name": "Clasico Italian Chophouse",
+      "locality": "Sarasota",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/sarasota-fl/venues/clasico-italian-chophouse",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -355,6 +445,21 @@
         }
       }
     },
+    "ChIJAxVYpp5Bw4gRhWEIflkdhEw": {
+      "place_id": "ChIJAxVYpp5Bw4gRhWEIflkdhEw",
+      "name": "Rosemary And Thyme",
+      "locality": "Sarasota",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/sarasota-fl/venues/rosemary-and-thyme",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJB-QyVtEXw4gRk5F8bn3YV28": {
       "place_id": "ChIJB-QyVtEXw4gRk5F8bn3YV28",
       "name": "Manatee Performing Arts Center",
@@ -365,6 +470,36 @@
           "url": "https://www.manateeperformingartscenter.com/",
           "source": "atlas_editorial_card",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJBZ4zDADhwogRoA7MoF0zKaE": {
+      "place_id": "ChIJBZ4zDADhwogRoA7MoF0zKaE",
+      "name": "OLIVIA",
+      "locality": "St. Petersburg",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/st-petersburg-fl/venues/olivia",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJC7huKWvFwogRBkI-LJuEHx8": {
+      "place_id": "ChIJC7huKWvFwogRBkI-LJuEHx8",
+      "name": "Tommy's Chophouse",
+      "locality": "Tampa",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/tampa-bay-fl/venues/tommys-chophouse",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -473,6 +608,36 @@
           "url": "https://www.hashtagcafesrq.com/",
           "source": "wf_editorial_citation",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJF_uorJDDwogRt-E_kMgZfJs": {
+      "place_id": "ChIJF_uorJDDwogRt-E_kMgZfJs",
+      "name": "Ponte",
+      "locality": "Tampa",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/tampa-bay-fl/venues/ponte-modern-american",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJGZ5VTmXFwogRzkkrqI3WyPA": {
+      "place_id": "ChIJGZ5VTmXFwogRzkkrqI3WyPA",
+      "name": "Ebbe",
+      "locality": "Tampa",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/tampa-bay-fl/venues/ebbe",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -603,6 +768,21 @@
         }
       }
     },
+    "ChIJKSZuXtQVw4gRZRqrR4H9HyQ": {
+      "place_id": "ChIJKSZuXtQVw4gRZRqrR4H9HyQ",
+      "name": "Mean Deans Local Kitchen",
+      "locality": "Bradenton",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/bradenton-fl/venues/mean-deans-local-kitchen",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJL0bExYvEwogRWA4X9n0d7MA": {
       "place_id": "ChIJL0bExYvEwogRWA4X9n0d7MA",
       "name": "The Great Escape Room Tampa",
@@ -678,6 +858,21 @@
           "url": "https://theescapegame.com/orlando/book-now/",
           "source": "official_venue_subpage",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJOwkr93R754gRwukRdzlSJgM": {
+      "place_id": "ChIJOwkr93R754gRwukRdzlSJgM",
+      "name": "Otto's High Dive",
+      "locality": "Orlando",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/orlando-fl/venues/ottos-high-dive",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -828,6 +1023,21 @@
         }
       }
     },
+    "ChIJT8zbHlex2YgRbmlvb54NTIY": {
+      "place_id": "ChIJT8zbHlex2YgRbmlvb54NTIY",
+      "name": "COTE Miami",
+      "locality": "Miami",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/miami-fl/venues/cote-mia",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJUcSOQap_3YgRzKLq5rYIdYI": {
       "place_id": "ChIJUcSOQap_3YgRzKLq5rYIdYI",
       "name": "The Cake Bake Shop by Gwendolyn Rogers",
@@ -894,6 +1104,21 @@
         }
       }
     },
+    "ChIJYRdVySi32YgR8ki5MlgrIBA": {
+      "place_id": "ChIJYRdVySi32YgR8ki5MlgrIBA",
+      "name": "Bagatelle Miami River",
+      "locality": "Miami",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://www.sevenrooms.com/explore/bagatellemiamiriver/reservations/create/search",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJYShqxAbSwogRimPjoqBckPc": {
       "place_id": "ChIJYShqxAbSwogRimPjoqBckPc",
       "name": "The Stein & Vine",
@@ -953,6 +1178,36 @@
         }
       }
     },
+    "ChIJ_6ecL3e35YgRC8tiZniNqDs": {
+      "place_id": "ChIJ_6ecL3e35YgRC8tiZniNqDs",
+      "name": "River & Post",
+      "locality": "Jacksonville",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/jacksonville-fl/venues/river-and-post",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJ__-_24W02YgRXJM6PONpVbM": {
+      "place_id": "ChIJ__-_24W02YgRXJM6PONpVbM",
+      "name": "MILA",
+      "locality": "Miami Beach",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/miami-fl/venues/mila",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJ_azYMG5Dw4gRi_ACS_yl7Tw": {
       "place_id": "ChIJ_azYMG5Dw4gRi_ACS_yl7Tw",
       "name": "Max's Table",
@@ -963,6 +1218,36 @@
           "url": "https://maxstablesrq.com/",
           "source": "atlas_editorial_card",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJa1junq-12YgRqZ1aHTFcywE": {
+      "place_id": "ChIJa1junq-12YgRqZ1aHTFcywE",
+      "name": "Meet Dalia",
+      "locality": "Miami Beach",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/miami-fl/venues/meet-dalia",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJaSnpyl632YgRXs-pFumdXn0": {
+      "place_id": "ChIJaSnpyl632YgRXs-pFumdXn0",
+      "name": "Ossobuco Miami - Steak house",
+      "locality": "Miami",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/miami-fl/venues/ossobuco",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -1052,6 +1337,21 @@
           "source": "wf_editorial_citation",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
           "confidence": "HIGH_CONFIDENCE",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJh4m6DH7DwogRcwo9evYZIhg": {
+      "place_id": "ChIJh4m6DH7DwogRcwo9evYZIhg",
+      "name": "Olivia",
+      "locality": "Tampa",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/tampa-bay-fl/venues/olivia-tampa",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
           "verification_status": "verified"
         }
       }
@@ -1295,6 +1595,21 @@
         }
       }
     },
+    "ChIJo74lKm1Aw4gRgZLzWJdjBbE": {
+      "place_id": "ChIJo74lKm1Aw4gRgZLzWJdjBbE",
+      "name": "State Street Eating House + Cocktails",
+      "locality": "Sarasota",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/sarasota-fl/venues/state-street-eatinghouse-and-cocktails",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
     "ChIJo_IdHf0lw4gRHDbQNKBRE84": {
       "place_id": "ChIJo_IdHf0lw4gRHDbQNKBRE84",
       "name": "Ryan's Coffee House",
@@ -1326,6 +1641,21 @@
           "url": "https://www.ringling.org/visit/venues/ca-dzan/",
           "source": "atlas_editorial_card",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJpegta8x654gRmUI2JGqYuus": {
+      "place_id": "ChIJpegta8x654gRmUI2JGqYuus",
+      "name": "Kabooki Sushi - East Colonial",
+      "locality": "Orlando",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/orlando-fl/venues/kabooki-sushi-east-colonial",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
@@ -1421,6 +1751,21 @@
           "url": "https://bishopscience.org/plan-your-visit/",
           "source": "wf_inventory_editorial_card",
           "retrieved_at": "2026-11-13T04:23:22.606Z",
+          "confidence": "EXACT",
+          "verification_status": "verified"
+        }
+      }
+    },
+    "ChIJrS5xlJFqw4gR6kPVXoSwct0": {
+      "place_id": "ChIJrS5xlJFqw4gR6kPVXoSwct0",
+      "name": "Crab & Fin",
+      "locality": "Sarasota",
+      "gap_class": "E",
+      "actions": {
+        "reservation_url": {
+          "url": "https://resy.com/cities/sarasota-fl/venues/crab-and-fin-restaurant",
+          "source": "official_venue_subpage",
+          "retrieved_at": "2026-12-12T22:50:00.000Z",
           "confidence": "EXACT",
           "verification_status": "verified"
         }
