@@ -51,6 +51,7 @@ import { availableAlternatives, alternativeLabel, unavailableNote } from "../../
 import { GULFPORT_PARADE, GULFPORT_ALIAS, matchesGulfportParade } from "../../../lib/gulfportParade.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
+import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
@@ -636,7 +637,7 @@ export default async function CuratedEventPage({ params }) {
         ) : ticket ? (
         <div style={S.ticketWrap}>
           {decisionLine ? <p style={S.decision} data-ticket-decision="">{decisionLine}</p> : null}
-          <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel}
+          <a style={S.tix} href={ticket.href} target="_blank" rel={ticket.kind === "affiliate" ? "sponsored nofollow noopener" : ticket.rel} data-event-primary-ticket={ticket.kind === "affiliate" ? "partner" : "organizer"}
             aria-label={ticket.label.replace(" ↗", "") + " for " + e.event_name}
             {...(crownTracked && !sellerDate ? { "data-wf-ticket": "1", ...(ticket.kind === "affiliate" ? { "data-wf-ticket-kind": "affiliate" } : {}) } : {})}
             {...(!crownTracked && ticket.kind === "organizer" ? { "data-wf-outbound-ticket": "organizer", "data-wf-content-id": params.slug } : {})}>
@@ -660,6 +661,7 @@ export default async function CuratedEventPage({ params }) {
           </div>
         ) : null}
         actions={<>
+      <EventOfferExposure key={params.slug} admission={eventIsFree(e) || e.admission_offer === "free_admission_paid_activities" ? "free" : e.is_free === false ? "paid" : "unknown"} />
       {nearbyPicksTop ? nearbyPicksSection("top") : null}
       {availability ? (
         <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>

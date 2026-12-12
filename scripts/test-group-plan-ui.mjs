@@ -320,6 +320,31 @@ try {
    accountCallback("SIGNED_IN",{user:{id:"fixture-owner"},access_token:"fixture-session-token"});h.render();await flush();const resumed=h.render();yes(nodes(resumed).some(n=>n.type===UI.GroupQuickCreate),"account change must resume the existing new-plan page");h.dispose();setGlobal("setTimeout",originals.setTimeout);setGlobal("clearTimeout",originals.clearTimeout);
  });
 
+ await test("invite entry is signalled only on first view and respects privacy controls",async()=>{
+   const beforeWindow=window,beforeNavigator=navigator;
+   try {
+     for(const [prefs,expected,overrides] of [
+       [{},"1"],[{globalPrivacyControl:true},undefined],[{doNotTrack:"1"},undefined],
+       [{webdriver:true},undefined],[{userAgent:"WayfindVerify"},undefined],[{userAgent:"Googlebot"},undefined],
+       [{},undefined,{localStorage:null}],[{},undefined,{localStorage:{getItem(){throw Error("denied");}}}],
+       [{},undefined,{localStorage:{getItem:k=>k==="wf_optout"?"1":null}}],
+       [{},undefined,{__WF_ANALYTICS_SUPPRESSED:true}],[{},undefined,{posthog:{has_opted_out_capturing:()=>true}}],
+     ]){
+       const headers=[];
+       setGlobal("navigator",prefs);
+       setGlobal("window",{...beforeWindow,navigator:prefs,localStorage:{getItem:()=>null},...overrides,location:{hash:"#group=fixture-secret"}});
+       setGlobal("fetch",async(_url,init)=>{headers.push(init.headers);return Response.json({ok:true,plan:{...groupPlanView(open,{now:NOW}),role:"group"}});});
+       const h=hooks(UI.default,{enabled:true,planId:"ui-plan"},{seeds:[null]});
+       try{
+         h.render();await flush();
+         const tree=h.render();
+         await button(tree,"Refresh replies").props.onClick();
+         eq(headers.map(x=>x["x-wf-group-count"]),[expected,undefined],"a refresh cannot count another arrival");
+         absent(JSON.stringify(headers),/fixture-secret/);
+       } finally {h.dispose();}
+     }
+   } finally {setGlobal("window",beforeWindow);setGlobal("navigator",beforeNavigator);}
+ });
  await test("an older refresh cannot overwrite a newer mutation revision",async()=>{
    const stale=deferred();let viewRequests=0;const final=apply(unanimous,{id:"final-consistency",type:"finalize",placeId:"place-2",timeId:"time-2",expectedRevision:unanimous.revision});
    setGlobal("fetch",async(_url,init)=>{const body=JSON.parse(init.body);if(body.action==="view"){viewRequests++;return stale.promise;}return Response.json({ok:true,plan:view(final)});});

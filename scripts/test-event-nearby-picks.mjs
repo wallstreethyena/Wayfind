@@ -74,6 +74,17 @@ ok(picks.every((p) => Array.isArray(p.photos) && p.photos[0] && p.photos[0].src)
 ok(picks.every((p) => p.distMi <= EVENT_NEARBY_MAX_MI && / mi away$/.test(p.city)), "every pick is within " + EVENT_NEARBY_MAX_MI + " mi and says how far");
 ok(picks.every((p, i) => i === 0 || picks[i - 1].distMi <= p.distMi), "picks are ordered by distance");
 ok(picks.every((p) => !(p.price && p.price.soldOut)), "no sold out pick");
+// 2026-12-12: a pick's "next" night counts from the event's first night, so a
+// Saturday parade page never shows Friday's night (even from a cached copy).
+const wideTampa = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById, max: 99 });
+const zoo = wideTampa.find((p) => p.id === "zootampa-christmas-in-the-wild-2026");
+const zooRow = christmasTicketsModel(listings.filter((c) => c.id === "zootampa-christmas-in-the-wild-2026"), TODAY, { dealsById, max: 2 }).rows[0];
+ok(zooRow && /next Dec 11\b/.test(zooRow.when), "control: from today (Dec 11) the ZooTampa row says next Dec 11");
+ok(zoo && /next Dec 12\b/.test(zoo.when) && !/Dec 11\b/.test(zoo.when), "the ZooTampa pick on a Dec 12 parade says next Dec 12, never Dec 11 (" + (zoo && zoo.when) + ")");
+ok(wideTampa.every((p) => !/next (Nov \d+|Dec (?:[1-9]|1[01]))\b/.test(p.when || "")), "no pick names a night before the parade");
+const mosi = wideTampa.find((p) => p.id === "mosi-santa-in-space-2026");
+ok(!mosi || /^Sat, Dec 12\b/.test(mosi.when), "a one day pick on the parade day keeps its day name");
+
 const shuffled = listings.slice().reverse();
 const again = eventNearbyPicks(shuffled, { event: parade, at: TAMPA, today: TODAY, dealsById });
 ok(JSON.stringify(again.map((p) => p.id)) === JSON.stringify(picks.map((p) => p.id)), "input order (and so any partner order) never changes the picks");
@@ -158,6 +169,54 @@ try {
   ok(renderToStaticMarkup(createElement(EventNearbyPicks, { picks: [] })) === "", "no picks renders nothing");
 } catch (err) {
   ok(false, "the section renders: " + (err && err.message));
+}
+
+// Offer visibility measures seen buttons on the same page, never the number
+// of anchors rendered or all visitors to a free parade.
+{
+  const { JSDOM } = await import("jsdom");
+  const { watchEventOffers } = await import(REPO + "lib/eventOfferExposure.js");
+  const dom = new JSDOM(`<div data-event-quick-action>
+     <a data-event-primary-ticket="organizer" href="https://venue.example"><span>Tickets</span></a>
+     <a id="directions" href="#directions">Directions</a></div>
+     <section data-event-nearby-picks><a class="xm-buy" rel="sponsored" href="/api/commerce/go?offer=7">Nearby</a>
+     <a href="#story">Story</a></section>`, { pretendToBeVisual: true });
+  const doc = dom.window.document;
+  const [ticket, directions, nearby] = doc.querySelectorAll("a");
+  const targets = new Set();
+  let notify;
+  class Observer {
+    constructor(callback) { notify = callback; }
+    observe(el) { targets.add(el); }
+    unobserve(el) { targets.delete(el); }
+    disconnect() { targets.clear(); }
+  }
+  let permitted = true;
+  const events = [];
+  const config = { doc, Observer, admission: "free", permitted: () => permitted,
+    capture: (name, props) => events.push({name, ...props}) };
+  const view = (target, intersectionRatio) => notify([{target, intersectionRatio, isIntersecting:true}]);
+  const tap = el => el.dispatchEvent(new dom.window.Event("click", {bubbles:true}));
+  const stop = watchEventOffers(config);
+  ok(targets.size === 2 && !targets.has(directions), "only main and nearby offers observed");
+  tap(ticket); view(ticket, 0.49); tap(ticket);
+  ok(events.length === 0, "an unseen or barely visible offer earns no tap");
+  view(ticket, 0.5); view(ticket, 0.9); tap(ticket.firstChild); tap(ticket);
+  ok(events.length === 2 && events[0].name === "event_offer_seen" && events[1].name === "event_offer_tapped" &&
+      events.every(e => e.offer_role === "event" && e.admission === "free" && e.seller_type === "organizer"), "one observed impression and first later tap per offer");
+  permitted = false; view(nearby, 1); tap(nearby);
+  ok(events.length === 2, "opted out visits do not count");
+  permitted = true; view(nearby, 1); permitted = false; tap(nearby);
+  ok(events.length === 3 && events[2].offer_role === "nearby" && events[2].seller_type === "partner", "nearby offer is separate, consent rechecked on tap");
+  stop(); permitted = true; tap(nearby);
+  ok(events.length === 3 && !targets.size, "no leaks on unmount");
+  const stopPaid = watchEventOffers({...config, admission:"paid"});
+  view(nearby,1); tap(nearby); stopPaid();
+  ok(events.length === 5 && events[4].admission === "paid" && events[4].offer_role === "nearby", "paid pages keep nearby taps separate too");
+  ok(events.every(e => Object.keys(e).length === 4) && nearby.getAttribute("href") === "/api/commerce/go?offer=7", "no raw links or identifiers recorded and no rewriting");
+  ok(!watchEventOffers({...config, Observer:null}), "no observer never fabricates views");
+  ok(/<EventOfferExposure\b/.test(fl) && /data-event-primary-ticket=/.test(fl), "event pages enable measured offer exposure");
+  dom.window.close();
 }
 
 if (fail.length) {

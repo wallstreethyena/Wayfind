@@ -7,7 +7,7 @@ import { scheduledGroupTimeFit } from '../lib/groupPlanPlaceData.js';
 import { createGroupPlanService } from '../lib/groupPlanService.js';
 import { groupPlanConfiguration, createGroupPlanRepository, verifiedGroupOrganizer } from '../lib/groupPlanRepository.js';
 import { inviteCapability, verifyInviteCapability, finalCapability, verifyFinalCapability, groupRateKey, sameOriginGroupRequest, readGroupJson } from '../lib/groupPlanSecurity.js';
-import { groupReply, groupFailure, groupPost, groupCredentials } from '../lib/groupPlanApi.js';
+import { groupStageReporter, groupReply, groupFailure, groupPost, groupCredentials } from '../lib/groupPlanApi.js';
 import {runGroupPlanWorker} from '../lib/groupPlanWorker.js';
 
 const NOW=Date.parse('2026-10-04T12:00:00Z'), DEADLINE=Date.parse('2026-10-05T12:00:00Z'), DAY=86400000;
@@ -20,7 +20,7 @@ function rejectSync(fn,code){assert.throws(fn,e=>e.code===code,code);count++;}
 async function test(label,fn){try{await fn();}catch(error){failures.push(label);console.error(`FAIL ${label}: ${error.message}`);}}
 const clone=(value)=>structuredClone(value);
 const commandId=(n)=>`99999999-9999-4999-8999-${String(n).padStart(12,'0')}`;
-function fixture({emailAvailable=false,hasVerifiedEmail=true}={}) {
+function fixture({emailAvailable=false,hasVerifiedEmail=true,reportStage}={}) {
  let sequence=0;
  const f={time:NOW,records:new Map(),keys:new Map(),notices:[],rateCalls:[],casCalls:[],prepareCalls:0,hydrateCalls:0,failPrepare:false,failHydrate:false,hook:null};
  const uuid=()=>`00000000-0000-4000-8000-${String(++sequence).padStart(12,'0')}`;
@@ -54,7 +54,7 @@ function fixture({emailAvailable=false,hasVerifiedEmail=true}={}) {
   prepare:async(id,times)=>{f.prepareCalls++;if(f.failPrepare)throw new Error('Temporary inventory outage');return {places:[{id,name:'Provider current original',lat:28,lng:-82,score:70,privateField:'never persist facts'}, {id:'alternative',name:'Provider current alternative',score:80}],alternativesStatus:'verified'};},
   hydrate:async(ids,times)=>{f.hydrateCalls++;if(f.failHydrate)throw new Error('Temporary facts outage');return ids.map(id=>({id,name:`Current ${id}`,score:80,status:'OPERATIONAL',openTimeIds:times.map(t=>t.id),closedTimeIds:[],editorial:{status:'verified',text:'Checked current claim',sources:['https://official.example']}}));},
  };
- f.repository=repository;f.placeData=placeData;f.service=createGroupPlanService({repository,placeData,clock:()=>f.time,uuid,secret:()=> 'a'.repeat(64),emailAvailable});f.input=input;f.user=user;
+ f.repository=repository;f.placeData=placeData;f.service=createGroupPlanService({repository,placeData,clock:()=>f.time,uuid,secret:()=> 'a'.repeat(64),emailAvailable,reportStage});f.input=input;f.user=user;
  f.create=(patch={},who=user)=>f.service.create({...clone(input),...patch},who);
  f.start=async()=>{const made=await f.create();return f.service.command(made.id,{id:commandId(1),type:'start'},{user});};
  f.respond=(plan,slotIndex,n,patch={})=>f.service.command(plan.id,{id:commandId(n),type:'respond',slotId:plan.invitees[slotIndex].id,placeId:'original',availableTimeIds:plan.times.map(t=>t.id),declined:false,...patch},{token:plan.invites[slotIndex].token});
@@ -134,6 +134,42 @@ await test('capabilities bind plan, slot, version, secret and lifetime',async()=
  for(const [state,badToken,secret,now] of [[row.state,`${token.slice(0,-1)}!`,row.invite_secret,NOW],[{...row.state,id:OTHER},token,row.invite_secret,NOW],[{...row.state,status:'draft'},token,row.invite_secret,NOW],[{...row.state,status:'cancelled'},token,row.invite_secret,NOW],[{...row.state,invitees:row.state.invitees.map(s=>({...s,inviteVersion:2}))},token,row.invite_secret,NOW],[row.state,token,'b'.repeat(64),NOW],[row.state,token,row.invite_secret,NOW+120*DAY+1]])eq(verifyInviteCapability(state,badToken,secret,now),null,'forged/expired/revoked capability denied');
  eq(finalCapability(row.state,row.invite_secret),null,'no final token for open votes');
  const rate=groupRateKey('read',token);yes(/^[a-f0-9]{64}$/.test(rate)&&!rate.includes(token),'rate storage hashes capability context');
+});
+await test('private group stages follow successful transitions and never carry invite data',async()=>{
+ const make=headers=>groupStageReporter(new Request('https://wayfind.example/api/group-plans/fixture',{headers}));
+ const flag={'x-wf-group-count':'1'};
+ for(const headers of [{},{...flag,dnt:'1'},{...flag,'sec-gpc':'1'}])eq(make(headers),undefined,'polls and opt outs do not count');
+ const reportStage=make(flag),logs=[],old=console.info;
+ try{
+  console.info=(...args)=>logs.push(args);
+  reportStage('raw guest or token');
+  const f=fixture({reportStage}),options={shareMode:'group',openGroup:true,invitees:[],autoStart:true};
+  const plan=await f.create(options),credentials={groupToken:plan.groupToken};
+  await f.create(options);
+  await f.service.read(plan.id,{user:f.user});
+  await rejects(f.service.read(plan.id,{groupToken:'bad'}),'PLAN_NOT_FOUND');
+  const ballot=await f.service.read(plan.id,credentials);
+  eq(ballot.role,'group','shared invitation opens a public ballot');
+  const join={id:commandId(501),type:'join_respond',guestName:'Guest Private',placeId:'original',availableTimeIds:[plan.times[0].id]};
+  const saved=await f.service.command(plan.id,join,credentials);
+  yes(saved.slotToken,'accepted group vote gives a private edit capability');
+  const edit={id:commandId(502),type:'respond',slotId:saved.invitee.id,placeId:'original',availableTimeIds:[plan.times[0].id]};
+  await f.service.command(plan.id,edit,{token:saved.slotToken});
+  await f.service.command(plan.id,edit,{token:saved.slotToken});
+  await f.service.command(plan.id,{id:commandId(503),type:'close'},{user:f.user});
+  await f.service.command(plan.id,{id:commandId(504),type:'finalize',placeId:'original',timeId:plan.times[0].id,acknowledgePartial:true},{user:f.user});
+  eq(logs,['plan_opened','invite_opened','vote_saved','plan_finalized'].map(x=>['[group-vote] '+x]),'only fixed labels, never a second vote for an edit, replay, denied read or owner view');
+  logs.length=0;
+  const g=fixture({reportStage}),individual=await g.start();
+  await g.service.read(individual.id,{token:individual.invites[0].token});
+  await g.respond(individual,0,505,{declined:true,availableTimeIds:[],placeId:null});
+  g.hook=async()=>({conflict:true});
+  await rejects(g.respond(individual,1,506),'PLAN_BUSY');
+  eq(logs,[['[group-vote] plan_opened'],['[group-vote] invite_opened']],'no vote for a decline or write conflict');
+  g.hook=null;
+  console.info=()=>{throw new Error('logger unavailable');};
+  eq((await g.respond(individual,1,507)).status,'closed','a log failure must not break a saved vote');
+ }finally{console.info=old;}
 });
 await test('participant authorization rejects spoofed owner, command and slot',async()=>{
  const f=fixture(),plan=await f.start(),token=plan.invites[0].token;
