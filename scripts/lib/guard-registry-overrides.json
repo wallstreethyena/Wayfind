@@ -1440,6 +1440,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/check-fareharbor-commerce.mjs": {
+  "protects": "The FareHarbor (FHDN) provider ships dark (no FAREHARBOR_ASN, no link), only ever reaches fareharbor.com, and its booking webhook is fail closed and stores no raw PII - proven by calling the code.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "An untracked fareharbor.com link converts and pays nothing, and a webhook that forwards a customer's name, email, phone or note puts personal data into analytics. Neither shows on any dashboard."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-ga4-loader.mjs": {
   "protects": "GoogleTags renders nothing when both GA4 and Ads IDs are absent and emits zero GA4 config/page_view calls when only Ads is configured, uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim across env values while rejecting malformed IDs and forbidding hardcoded G- literals, and keeps gtag.js non-blocking (afterInteractive inline stub + lazyOnload deferred remote script, never beforeInteractive) while respecting native and /group-plans privacy gates.",
   "blastRadius": {

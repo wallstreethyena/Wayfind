@@ -188,7 +188,7 @@ export async function GET(req) {
   }
   const campaign = provider === "viator" ? viatorCampaign({ page: pageHint, surface, offerId }) : null;
   const evalNow = process.env.WF_COMMERCE_TEST_NOW ? new Date(process.env.WF_COMMERCE_TEST_NOW) : new Date();
-  const { dest, sourceUrl, error } = await resolveOffer(provider, offerId, { subId: surface, campaign, now: evalNow });
+  const { dest, sourceUrl, error } = await resolveOffer(provider, offerId, { subId: surface, campaign, now: evalNow, clickId });
   if (error || !dest) return fail(error || "unresolved");
 
   let finalDest = dest;
