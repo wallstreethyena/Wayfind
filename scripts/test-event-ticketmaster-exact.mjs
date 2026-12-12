@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// scripts/test-event-ticketmaster-exact.mjs — locks lib/eventTicketmasterExact.js:
+// games and shows whose ticket field pays nothing get the exact Ticketmaster
+// event, through /api/ticketmaster/go, only until that performance has passed.
+import { EVENT_TICKETMASTER_EXACT, eventTicketmasterExactUrl } from "../lib/eventTicketmasterExact.js";
+import { eventDetailTicketAction } from "../lib/curatedEvents.js";
+
+let failed = 0;
+const ok = (c, m) => { if (c) console.log("  ok  " + m); else { failed++; console.error("FAIL  " + m); } };
+
+for (const [id, nights] of Object.entries(EVENT_TICKETMASTER_EXACT)) {
+  ok(Array.isArray(nights) && nights.length > 0, `${id}: has a matched performance`);
+  for (const n of nights) {
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(n.date), `${id}: date ${n.date}`);
+    ok(/^https:\/\/www\.ticketmaster\.com\/(?:[a-z0-9-]+\/)?event\/[A-Za-z0-9_-]+$/.test(n.url), `${id}: exact Ticketmaster event page, no query`);
+    ok(!/parking|club-pass|vip-upgrade|standing-room|intermezzo/i.test(n.url), `${id}: the game or show, not an add-on listing`);
+  }
+}
+
+const jag = "jacksonville-jaguars-vs-pittsburgh-steelers-2026";
+ok(eventTicketmasterExactUrl(jag, "2026-12-12").includes("2200646A91FD4D8B"), "Jaguars game opens its own Ticketmaster event");
+ok(eventTicketmasterExactUrl(jag, "2026-12-15") === null, "no link once the game has passed");
+ok(eventTicketmasterExactUrl("wfc:" + jag, "2026-12-12") !== null, "wfc: ids resolve");
+ok(eventTicketmasterExactUrl("not-a-row", "2026-12-12") === null, "unknown id gives nothing");
+ok(eventTicketmasterExactUrl("__proto__", "2026-12-12") === null, "prototype keys give nothing");
+
+const row = { event_id: jag, start_date: "2026-12-14", end_date: null, official_ticket_url: "https://www.jaguars.com/schedule/2026/", link_ok: true };
+const a = eventDetailTicketAction(row, { today: "2026-12-12" });
+ok(a && a.kind === "affiliate" && a.provider === "ticketmaster", "event page buy button is the Ticketmaster affiliate, not the team schedule page");
+ok(a && /^\/api\/ticketmaster\/go\?/.test(a.href), "the button goes through /api/ticketmaster/go");
+ok(a && !a.href.includes("jaguars.com"), "the team schedule page is no longer the button");
+const sold = eventDetailTicketAction({ ...row, ticket_status: "sold_out" }, { today: "2026-12-12" });
+ok(sold === null, "sold out still shows no buy button");
+
+if (failed) { console.error(`\ntest-event-ticketmaster-exact: ${failed} failure(s)`); process.exit(1); }
+console.log("\ntest-event-ticketmaster-exact: OK");
