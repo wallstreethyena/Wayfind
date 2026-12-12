@@ -777,7 +777,7 @@ scripts/test-event-hero-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	-	32	0	0	b3
 scripts/test-event-mobile-repair.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f135c76c61c0bef452e306a6b37e5318bc387478fc36b5d476b3932dab1f5808
 scripts/test-event-nearby-cards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	c9ebe2c85c82d95a1a27e87193d9d36deeb4bb7d0f5fd88adbc3e293dabcf316
 scripts/test-event-nearby-isr-safe.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	6a1325b32a12946df15369f24f106d63a67058616b1700d46ba7adadbc29d170
-scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	012172dbc09151fc48a64c5dc60d6fcad0500eed5dda53c77b7725bcc6074d0b
+scripts/test-event-nearby-picks.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	74f3fcfb52d37b4f53cff30b99e6e38ce58f86f936f99bd7336386633d00839f
 scripts/test-event-page-standards.mjs	0	RENDER	blocks-ci-and-deploy	1	-	51	0	0	628647d2b1daef0ff3b3df78fc8687f5a0abd526aec9a98a580f4a687cb1a919
 scripts/test-event-page-static-reads.mjs	0	CALL	blocks-ci-and-deploy	1	-	6	0	0	7e6304f197580b046b1f6a2dfd12190ad0cb9de44b586828bc39701e68035aa9
 scripts/test-event-popularity.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	70b657c3f0d36745ac252836d0e6ee95b77c1c9579ed5b0e9225360a4bfed0a6
@@ -1181,7 +1181,7 @@ scripts/test-planner-conversation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	0
 scripts/test-planner-host-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	64	0	0	f3a9bdf54484a50353aab8f5c5552959101374487c524f1cee2e73a915cc2622
 scripts/test-planner-imessage.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	3bfe6319682300b5648ebf19f36e02b300dc8247e3eeccf02396e4386488017d
 scripts/test-planner-picks-map.mjs	0	CALL	blocks-ci-and-deploy	1	-	77	0	0	6b92d48d1b84f54408be9059c0f999355cf44a097c21784beb7f790fed8a0951
-scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	119	0	0	0f6731311f3c3e3af2ea47064fc9cca6992e2d5f0df16c0716918d524ee4f234
+scripts/test-planner-recommend.mjs	0	CALL	blocks-ci-and-deploy	1	-	143	0	0	6c508e4c655fff97cda4aab79eb18b0ebb18ed61abbd5bce01f8ed68babf2e87
 scripts/test-planner-right-now.mjs	0	CALL	blocks-ci-and-deploy	1	-	133	0	0	418b77e479783ad3bb5be299df27b76e6d79367255b5e78f94c430f2557baea0
 scripts/test-plist-parse.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	60eca4881e8f46ca518cce4708a8e6c9f530af4e7b8bead1cc4d53d04066f3cf
 scripts/test-popularity.mjs	0	CALL	blocks-ci-and-deploy	1	-	94	0	0	7870002a209202401d6786ba3df16131fad8528baeeaf82e2d6a4b821fa4c867

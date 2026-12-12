@@ -77,7 +77,7 @@ ok(/visitorPoint\(readStoredCenter\(\), Date\.now\(\)\)/.test(sheet), "distance 
 ok(/<PlannerVibeChips disabled=\{busyNow\} onPick=\{\(text\) => submitPlannerPrompt\(text\)\}/.test(sheet), "vibes use the normal send path");
 ok(/shouldShowVibes\(\{ hasVisitorMessage: messages\.some\(\(m\) => threadRole\(m\) === "user"\)/.test(sheet), "vibes hide after the visitor speaks");
 const map = strip(readFileSync("app/components/PlannerPicksMap.js", "utf8"));
-ok(/setWorkerUrl\("\/maplibre\/maplibre-gl-worker\.mjs"\)/.test(map) && map.includes("https://tiles.openfreemap.org/styles/bright"), "same worker and style as the trip map");
+ok(/setWorkerUrl\("\/maplibre\/maplibre-gl-worker\.mjs"\)/.test(map) && map.includes("https://tiles.openfreemap.org/styles/dark") && !map.includes("openfreemap.org/styles/bright"), "same worker and style as the trip map");
 ok(/safeRemoveMap\(map\)/.test(map), "same teardown");
 ok(/if \(failed\) return null/.test(map), "quiet failure");
 ok(!/geolocation|getCurrentPosition|readGrantedDeviceLocation/.test(map), "the map never asks for location");

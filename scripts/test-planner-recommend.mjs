@@ -7,7 +7,7 @@
 // Pure functions are called directly; route and chat wiring is checked on source.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readAsk, askedCount, askedWhen, asksToEditPlan, dayPart, rankRecommendations, recommendReply, DEFAULT_PICKS, STATUS_LABEL, shownScoreOutOfTen } from "../lib/plannerRecommend.js";
+import { readAsk, askedCount, askedWhen, asksToEditPlan, dayPart, rankRecommendations, recommendReply, DEFAULT_PICKS, STATUS_LABEL, shownScoreOutOfTen, asksForMore, followUpPrompts } from "../lib/plannerRecommend.js";
 import { displayedWfScore } from "../lib/creatorBoost.js";
 import { toDisplayScore } from "../lib/score.js";
 import { buildGroundedCandidatePool } from "../lib/wayfindPlanner.js";
@@ -215,6 +215,40 @@ for (const t of ["add a restaurant for dinner", "swap the park for a beach", "pu
   ok(/Math\.abs\(dx\) < SWIPE_PX/.test(recsSrc) && /e\.key === "ArrowRight"/.test(recsSrc) && /onClick=\{slot === "left" \|\| slot === "right" \? \(\) => setFront\(i\) : undefined\}/.test(recsSrc), "a swipe, the arrow keys or a tap on a waiting card turns the deck");
   ok(/inert=\{front \? undefined : ""\}/.test(recsSrc), "only the front card's links and buttons can be pressed");
   ok(/prefers-reduced-motion: reduce/.test(recsSrc), "the deck does not animate for people who asked for less motion");
+}
+
+
+// ---- 8d. Santa keeps the chat going: "more like these" and other vibes under every answer (owner 2026-12-11) ----
+{
+  for (const t of ["Show me 3 more dinner spots in Venice", "what else is there", "any other options?", "show me more", "something else please", "different ones"]) ok(asksForMore(t), "a more ask is read as more: " + t);
+  for (const t of ["3 dinner spots in Venice", "coffee near me", "Date night spots in Sarasota", "a place with more than one patio", "Fun things to do in Venice"]) ok(!asksForMore(t), "an ordinary ask is not a more ask: " + t);
+  const ups = followUpPrompts({ subject: "dinner", focus: "dinner spots", areaName: "Venice", count: 3 });
+  eq(ups.length, 6, "six buttons, two rows of three");
+  eq(ups[0], { id: "more", label: "More like these", text: "Show me 3 more dinner spots in Venice" }, "the first button asks for more of the same in the same city");
+  ok(!ups.some((u) => u.id === "dinner"), "the vibe just answered is not offered again");
+  eq(followUpPrompts({ subject: "bars", focus: "bars", areaName: "Sarasota" }).some((u) => u.id === "drinks"), false, "a drinks answer does not offer drinks");
+  eq(followUpPrompts({ subject: "dinner", focus: "dinner spots", areaName: "" }), [], "no known area means no buttons, never a tap that asks which city");
+  for (const u of [...ups, ...followUpPrompts({ subject: "fun", focus: "things to do", areaName: "Sarasota", count: 5 })]) {
+    const ask = readAsk(u.text);
+    ok(ask && ask.kind === "picks", "every button is a sentence the planner reads as a request for picks: " + u.text);
+    ok(!/[\u2013\u2014]| - /.test(u.label + u.text) && !/\$/.test(u.text), "no dashes and no prices in a button: " + u.text);
+    ok(/ in (Venice|Sarasota)$/.test(u.text), "every button names the same area: " + u.text);
+  }
+  ok(asksForMore(ups[0].text) && readAsk(ups[0].text).subject === "dinner" && readAsk(ups[0].text).count === 3, "More like these is read as 3 more of the same subject");
+  eq(readAsk(followUpPrompts({ subject: "fun", focus: "things to do", areaName: "Sarasota", count: 5 })[0].text).count, 3, "more asks for three at most");
+  const cand = (id, name) => ({ id, name, itemType: "place", city: "Venice", tags: ["restaurant"], type: "Restaurant", lat: 27.1, lng: -82.45, wfScore: 90 });
+  const pool = [cand("m1", "First Grill"), cand("m2", "Second Bistro"), cand("m3", "Third Kitchen"), cand("m4", "Fourth Tavern")];
+  const opts = { count: 3, subject: "dinner", nowMs: Date.parse("2026-11-28T23:15:00Z"), localHour: 18.25, origin: { lat: 27.1, lng: -82.45, name: "Venice" } };
+  const firstIds = rankRecommendations(pool, opts).picks.map((p) => p.id);
+  const moreIds = rankRecommendations(pool, { ...opts, exclude: firstIds }).picks.map((p) => p.id);
+  ok(firstIds.length === 3 && moreIds.length === 1 && !firstIds.includes(moreIds[0]), "more never hands back a pick already on screen: " + JSON.stringify({ firstIds, moreIds }));
+  eq(rankRecommendations(pool, { ...opts, exclude: null }).picks.map((p) => p.id), firstIds, "an ordinary ask leaves nothing out");
+  const routeRaw = readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8");
+  ok(/exclude: asksForMore\(whole\) \? shown : null/.test(routeRaw), "the route leaves shown picks out only when the visitor asked for more");
+  ok(/followUps: ranked\.picks\.length && !similar && !anchor \? followUpPrompts\(/.test(routeRaw), "an answer with picks carries Santa's follow ups");
+  const sheetRaw = readFileSync(new URL("../app/components/WayfindPlannerSheet.js", import.meta.url), "utf8");
+  ok(/shown: messagesRef\.current\.filter\(/.test(sheetRaw), "the chat tells the server which picks are already on screen");
+  ok(/last\.role !== "recs"/.test(sheetRaw) && /busyNow \|\| !last/.test(sheetRaw) && /<PlannerVibeChips items=\{last\.followUps\}/.test(sheetRaw), "the follow ups show only under the newest picks and never while Santa is busy");
 }
 
 const routeSrc = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));

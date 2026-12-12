@@ -245,6 +245,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `lib/eventTicketmasterExact.js` (exact date, time and venue match, never parking, club or VIP add-ons) is read by `eventDetailTicketAction` and the JSON-LD ticket check. Locked by `scripts/test-event-ticketmaster-exact.mjs`. Also checked and NOT done: swapping Undercover Tourist park tickets to Viator; the Viator Busch Gardens product is rated 2.6 with gate rejection reviews, US residents only, no refunds.
 - Status: NEW
 
+### 2026-12-12 · claude.exe · claude/event-nearby-picks-dates (pick said "next Dec 11" on a Dec 12 parade)
+- What happened: the ZooTampa pick on the Brooksville parade page (Dec 12) read "Select dates · next Dec 11", rendered on the evening of Dec 11. Kris Kringle Village (Bonita Springs) showed no picks: checked, no approved partner offer exists within 45 mi (all Southwest Florida Christmas rows link to organizers), so nothing was wrong there.
+- Real cause: the pick reused the Christmas page's date line, whose "next" night counts from today. On an event page the reader cares about the event's own night, and an ISR copy can outlive the night it named.
+- Rule or check that prevents it: lib/eventNearbyPicks.js counts the "next" night from the event's first night (never before today); test-event-nearby-picks asserts it with a today-based control. Red-proved.
+
+### 2026-12-11 · claude.exe · Santa chat follow ups and dark map (claude/santa-follow-ups-dark-map)
+- What happened: Gabe asked for Santa to keep the chat going after an answer ("ask if the user wants more or change the vibe") and for a more premium chat map. The planner had no way to give "more": the same ask returned the same three picks.
+- Real cause: the chat never told the server which picks were already on screen, so "more" could only repeat. A test in another file (test-santa-smart-picks) pins the END of the rankRecommendations call, so a new option appended last turned it red.
+- Rule or check that prevents it: the chat sends `shown` ids and the ranker leaves them out only when `asksForMore` reads the message as a more ask (test-planner-recommend 8d, red proved by removing the filter). Follow up buttons are built on the server by `followUpPrompts`, and every sentence is asserted through `readAsk` to be a picks ask naming the same area. Add new ranker options before `near:`, never after `late:`.
+
 ### 2026-12-11 · claude.exe · Group Vote search results as photo cards (claude/group-picker-photo-cards)
 - What happened: Gabe asked for the Group Vote search results (plain name rows, one reading "manatee-sarasota") to look like Santa's pick cards.
 - Real cause: the picker drew each result as a text button although every result already carried a photo and a score, and it printed the region slug as the city (QuickCard on the same page already hid it).

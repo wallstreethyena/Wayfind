@@ -12,8 +12,10 @@ import { pinSpeech } from "../../lib/plannerPicksMap.js";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
-const HEIGHT = 200;
+// The dark map (owner 2026-12-11: the light map looked "a little weird" inside the black chat and should read more
+// premium). Same free OpenFreeMap tiles as before, their dark style, so the map sits in the thread like the cards do.
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
+const HEIGHT = 220;
 
 function pinElement(pin) {
   const el = pin.href ? document.createElement("a") : document.createElement("div");
@@ -24,11 +26,11 @@ function pinElement(pin) {
   el.setAttribute("aria-label", pinSpeech(pin));
   el.setAttribute("data-wf-picks-pin", String(pin.n));
   // No position here: MapLibre sets the marker to absolute, and its pieces below position against it.
-  el.style.cssText = "display:block;width:38px;height:38px;border-radius:50%;border:2px solid #fff;background:#F97316;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:" + (pin.href ? "pointer" : "default") + ";text-decoration:none;box-sizing:border-box";
+  el.style.cssText = "display:block;width:46px;height:46px;border-radius:50%;border:2.5px solid #fff;background:#F97316;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.6);cursor:" + (pin.href ? "pointer" : "default") + ";text-decoration:none;box-sizing:border-box";
   const num = document.createElement("span");
   num.textContent = String(pin.n);
   num.setAttribute("aria-hidden", "true");
-  num.style.cssText = "position:absolute;left:-5px;top:-5px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#0F172A;color:#fff;font:800 10px/17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;border:1.5px solid #fff;z-index:2";
+  num.style.cssText = "position:absolute;left:-6px;top:-6px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#F97316;color:#fff;font:800 11px/19px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 0 0 2px #0E1116";
   if (pin.photo) {
     const img = document.createElement("img");
     img.alt = "";
@@ -41,14 +43,14 @@ function pinElement(pin) {
   }
   if (!pin.photo) {
     // A pin with no photo is the number itself, large and centered.
-    num.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px/1 -apple-system,BlinkMacSystemFont,sans-serif";
+    num.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 18px/1 -apple-system,BlinkMacSystemFont,sans-serif";
   }
   el.appendChild(num);
   if (pin.distance) {
     const d = document.createElement("span");
     d.textContent = pin.distance;
     d.setAttribute("aria-hidden", "true");
-    d.style.cssText = "position:absolute;left:50%;top:42px;transform:translateX(-50%);white-space:nowrap;padding:1px 6px;border-radius:8px;background:#0F172A;color:#fff;font:700 10.5px/15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)";
+    d.style.cssText = "position:absolute;left:50%;top:51px;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:10px;background:#fff;color:#0E1116;font:700 11px/15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.5)";
     el.appendChild(d);
   }
   return el;
@@ -89,12 +91,12 @@ export default function PlannerPicksMap({ pins }) {
         bounds.extend([p.lng, p.lat]);
       });
       // No animation, so a visitor who prefers reduced motion never sees the map fly.
-      map.fitBounds(bounds, { padding: { top: 30, bottom: 58, left: 36, right: 36 }, maxZoom: 14, duration: 0 });
+      map.fitBounds(bounds, { padding: { top: 38, bottom: 66, left: 42, right: 42 }, maxZoom: 14, duration: 0 });
     } catch (e) {}
     const fit = () => {
       try {
         map.resize();
-        map.fitBounds(bounds, { padding: { top: 30, bottom: 58, left: 36, right: 36 }, maxZoom: 14, duration: 0 });
+        map.fitBounds(bounds, { padding: { top: 38, bottom: 66, left: 42, right: 42 }, maxZoom: 14, duration: 0 });
       } catch (e) {}
     };
     // The chat sheet is still sizing itself when the map starts: fit again once the style is in and whenever the box changes.
@@ -124,7 +126,7 @@ export default function PlannerPicksMap({ pins }) {
   if (failed) return null;
   return (
     <div role="group" aria-label="Map of the picks" data-wf-picks-map={pins.length}
-      style={{ position: "relative", height: HEIGHT, borderRadius: 14, overflow: "hidden", margin: "8px 0 0", border: "1px solid #2D3748", background: "#E8E4DA" }}>
+      style={{ position: "relative", height: HEIGHT, borderRadius: 16, overflow: "hidden", margin: "8px 0 0", border: "1px solid #2A2F3A", background: "#0E1116", boxShadow: "0 10px 24px rgba(0,0,0,.45)" }}>
       <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
       <ul style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", margin: 0, padding: 0, listStyle: "none" }}>
         {pins.map((p) => <li key={p.id}>{pinSpeech(p)}</li>)}
