@@ -1302,7 +1302,10 @@ export default function DetailSheet({ ctx }) {
   const photoPending = !showHero && isLivePlaceId(liveId) && !detail._liveDone;
   const heroLayoutRef = useRef(null);
   heroLayoutRef.current = detailHeroLayout(heroLayoutRef.current, detail.id, showHero, photoPending);
-  const expandedHero = heroLayoutRef.current.expanded;
+  const { expanded: expandedHero, compact: compactHero } = heroLayoutRef.current;
+  // On a cold arrival the controls share the short strip. Its side gutters
+  // keep the entire photo clear of Back, the counter and both arrows.
+  const arrowTop = compactHero ? "calc(76px + env(safe-area-inset-top))" : "calc(26px + env(safe-area-inset-top))";
   const heroCredit = showHero ? liveCreditFor(detail, galleryPhotos[Math.min(galleryIdx, galleryPhotos.length - 1)]) : null;
 
   // One closer after the rails that are already on the sheet. A guide that
@@ -1358,38 +1361,40 @@ export default function DetailSheet({ ctx }) {
             <Grabber />
             <div data-detail-hero style={{ position: "relative" }}>
               <button onClick={() => window.history.back()} aria-label="Back" style={{ position: "absolute", top: "max(8px, env(safe-area-inset-top))", left: 12, zIndex: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: showHero ? "1px solid rgba(255,255,255,.28)" : `1px solid ${C.border}`, background: showHero ? "rgba(13,17,23,.55)" : C.card, backdropFilter: showHero ? "blur(6px)" : "none", color: showHero ? "#fff" : C.text, cursor: "pointer" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg></button>
-              {expandedHero ? (
-                <div data-detail-photo-gallery style={{ position: "relative", paddingTop: "calc(52px + env(safe-area-inset-top))" }}>
-                  <div data-detail-photo-media style={{ ...PLACE_DETAIL_PHOTO_STANDARD.frame, position: "relative", overflow: "hidden", background: C.bg }}>
+              {expandedHero || compactHero ? (
+                <div data-detail-photo-gallery style={{ position: "relative", paddingTop: compactHero ? "env(safe-area-inset-top)" : "calc(52px + env(safe-area-inset-top))", minHeight: compactHero ? `calc(${PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height}px + env(safe-area-inset-top))` : undefined }}>
+                  {expandedHero ? <div data-detail-photo-media style={{ ...(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: C.bg }}>
                     {showHero ? <div ref={galleryRef} onScroll={onGalleryScroll} style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
                     {galleryPhotos.map((src, i) => (
-                      <FallbackImg portraitFit defer={i >= 2} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
+                      <FallbackImg portraitFit defer={i >= 2} fit={PLACE_DETAIL_PHOTO_STANDARD.image.objectFit} alt={detail.name} key={src} src={src} icon={detail._event ? "🎟️" : undefined} category={primaryCategory(detail)} onClick={() => { setLightbox(src); try { logEvent("photo_viewer_open", detail, { surface: "place_sheet", photo_index: i + 1, photo_count: galleryPhotos.length }); } catch (e) {} }} style={{ width: "100%", flexShrink: 0, height: "100%", boxSizing: "border-box", paddingInline: compactHero ? 64 : 0, background: C.bg, scrollSnapAlign: "start", scrollSnapStop: "always", cursor: "zoom-in" }} />
                     ))}
                     </div> : <div data-detail-photo-pending style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: C.muted, fontSize: 12 }}>Loading photo…</div>}
-                  </div>
+                  </div> : null}
                   {galleryPhotos.length > 1 && (
                     <>
                       {galleryIdx > 0 && (
-                        <button onClick={() => scrollGallery(-1)} aria-label="Previous photo" style={{ ...galleryBtn("left"), top: 26, left: 68 }}>‹</button>
+                        <button onClick={() => scrollGallery(-1)} aria-label="Previous photo" style={{ ...galleryBtn("left"), top: arrowTop, left: compactHero ? 17 : 68 }}>‹</button>
                       )}
                       {galleryIdx < galleryPhotos.length - 1 && (
-                        <button onClick={() => scrollGallery(1)} aria-label="Next photo" style={{ ...galleryBtn("right"), top: 26, right: "auto", left: 110 }}>›</button>
+                        <button onClick={() => scrollGallery(1)} aria-label="Next photo" style={{ ...galleryBtn("right"), top: arrowTop, right: compactHero ? 17 : "auto", left: compactHero ? "auto" : 110 }}>›</button>
                       )}
                       <div aria-hidden="true" style={{ position: "absolute", top: "max(12px, calc(env(safe-area-inset-top) + 4px))", right: 12, zIndex: 6, padding: "3px 9px", borderRadius: 999, background: "rgba(13,17,23,.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,.16)", color: "#fff", fontSize: 11, fontWeight: 700, letterSpacing: ".02em", lineHeight: 1.5, pointerEvents: "none" }}>{galleryIdx + 1} / {galleryPhotos.length}</div>
                     </>
                   )}
                 </div>
               ) : null}
-              <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
+              <div data-detail-headline style={{ padding: expandedHero || compactHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-                  {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ marginTop: 7, fontSize: 12, lineHeight: creditCommission ? 1.45 : "12px", color: "#C9D1D9" }}>
-                    {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
+                  {expandedHero || compactHero ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
+                    {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ fontSize: 12, lineHeight: creditCommission ? 1.45 : "12px", color: "#C9D1D9" }}>
+                      {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
+                    </div> : null}
                   </div> : null}
                   <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />
               </div>
             </div>
-            <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))" }}>
+            <div data-detail-body style={{ padding: "16px 16px calc(30px + env(safe-area-inset-bottom))", paddingTop: expandedHero || compactHero ? 8 : 16 }}>
               {/* 1. Basics */}
 
               {(() => {

@@ -98,11 +98,12 @@ try {
     assert.equal(image.props.src, photo(A).src, "recovered exact stored version enters actual hero");
     assert.equal(attribution.props.credit.name, "Recovered author", "hero credit comes from same recovered answer");
     assert.equal(attribution.props.credit.source, "google");
-    assert.equal(image.props.fit, "cover", "late photo fills the same default frame");
+    assert.equal(image.props.fit, "contain", "late photo remains entirely visible");
     assert.equal(media(h).props.style.width, "100%", "late success uses full sheet width");
-    assert.equal(media(h).props.style.aspectRatio, "16 / 9", "late success uses shared landscape aspect");
-    assert.equal(media(h).props.style.minHeight, 220);
-    assert.equal(media(h).props.style.maxHeight, 420);
+    assert.equal(media(h).props.style.height, 96, "late photo stays in the compact strip");
+    assert.equal(media(h).props.style.height, PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height);
+    assert.ok(h.nodes().some(n => n.props.style === PLACE_DETAIL_PHOTO_STANDARD.creditSpace), "recovered attribution occupies the reserved lines");
+    assert.equal(image.props.style.paddingInline, 64, "compact photo stays clear of Back on both sides");
     assert.deepEqual(media(h).props.style, pendingFrame, "pending and late-success frame geometry is identical");
     assert.ok(!h.nodes().some(n => "data-detail-photo-preview" in n.props), "late photo never falls back to a square preview");
     await advance(h, RETRY_DELAY_MS * 20); assert.equal(calls.length, 2, "success clears all retry work");
