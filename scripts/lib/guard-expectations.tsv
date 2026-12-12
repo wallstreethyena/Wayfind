@@ -799,6 +799,7 @@ scripts/test-event-signin.mjs	0	RENDER	blocks-ci-and-deploy	1	-	14	0	0	e6175f0f3
 scripts/test-event-source-corrections-20261021.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	597a8f03a8df6c3dc232e817f134664b3354b3e6dfa658647c55d241bde74ac5
 scripts/test-event-stays.mjs	0	CALL	blocks-ci-and-deploy	1	-	74	0	0	760de6efc1cf22e86ec6c4c742e8fc706a0ca47d58b5bbfb8eb1267f62f6e04e
 scripts/test-event-ticket-first-screen.mjs	0	RENDER	blocks-ci-and-deploy	1	-	37	0	0	85b90d15ad52e6ae294af9ba40ae138d565f1ffdba596698041afc4ab4213830
+scripts/test-event-ticketmaster-exact.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	add8a540d8d31007dbe73cfcac57966f10bb59800990c1646efe8cc91ebcee5d
 scripts/test-event-truth-held-recheck.mjs	0	CALL	blocks-ci-and-deploy	1	-	38	0	0	df8f23b3afc1faa055918159247c01896f5b24ea1f7a49993aa34ccfe9c2cdc6
 scripts/test-event-venue-nearby-api.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	03707b6cfebe370a788cc5d3cb79a9632d6b140eb1fb840365b2d491b70f6a62
 scripts/test-events-contract.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0	76d4ae1541593922dd4bea6e0b8dffc6cebb115178d074a9534e0153cdd0abae
@@ -860,6 +861,7 @@ scripts/test-free-source-hotlink.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	3a77
 scripts/test-front-events.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	32f11e82bf230d69cf5d3eb549b2c1ea2e4ae54874a1028586579072027ee933
 scripts/test-frontier-moment-decisions.mjs	0	RENDER	blocks-ci-and-deploy	1	-	120	0	0	35a8ba8af93a2855c8f63c0516114e4f03bb712ddf22eff8118d153fb76a62ac
 scripts/test-function-size-gate.mjs	0	CALL	blocks-ci-and-deploy	1	-	37	0	0	c83c9bc6522c0e4af594dea24e79007427e29eafd104838a06dc33f153f52280
+scripts/test-ga4-loader.mjs	0	RENDER	blocks-ci-and-deploy	1	Qwen (Engineering)	56	0	0	772fe9924f332fd54f5c9b6ff087bb9dab8ca6d2da76df608041d032631194e3
 scripts/test-game-plan-and-entity-resolution.mjs	0	RENDER	blocks-ci-and-deploy	1	-	48	0	0	0d04317a18105a1ea8ff1b56cbb23ee984c14b4eccb419d60e2c0fde36556d7d
 scripts/test-game-plan.mjs	0	RENDER	blocks-ci-and-deploy	1	-	82	0	0	73bf832e9760e0a1e0336d5213903d43d32770f50fc65a0fdf41e4df8f4c2e39
 scripts/test-gemini-florida-intelligence.mjs	0	CALL	blocks-ci-and-deploy	1	-	86	0	0	5c7f927e4c0c7108a0b3a27edfde4bd37392a8f378d898dda8b62b083ae36e8d
@@ -872,7 +874,7 @@ scripts/test-google-photo-backfill.mjs	0	CALL	blocks-ci-and-deploy	1	-	109	0	0	5
 scripts/test-google-photo-compliance.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	1b3f82dcb2ff03bc96d6a9e2a7644fb8ad055371ccee9e90641de9adfc5fde91
 scripts/test-google-photo-prefetch-pause.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	a1744cc54b8664b573e5f37e4cb960db168305af4696b7b9e41bfcceb7e73ae5
 scripts/test-google-photo-store.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	41	0	0	49e05a598c791766200140284d65c79a0015db28dcee29ac573b933b8b6a74b8
-scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	66	0	0	77234da55b33724088c50fa883a148098202b325c6a2a71e366f4ec7222628c1
+scripts/test-grand-openings.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	e9d3914111e86a2410ef94482e699d1f5152ab934d5d880da176fde6441e4eff
 scripts/test-grok-board.mjs	0	CALL	blocks-ci-and-deploy	1	-	60	0	0	2b80011b7c66cd0395f4afd0cd957e5f075fcfa0827348119880606583b597e5
 scripts/test-grok-buzz.mjs	0	CALL	blocks-ci-and-deploy	1	-	131	0	0	462695636042892dd1c218f652c336a8dd4f48e964a498322d18f6762347b158
 scripts/test-grok-intel.mjs	0	CALL	blocks-ci-and-deploy	1	-	27	0	0	b0a93ce0a2e8fa795d9159162566f4c6bef0e5db5bccea64e369a5dbfe6b9cbb

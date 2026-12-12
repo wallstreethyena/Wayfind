@@ -2720,6 +2720,8 @@ node scripts/check-place-city.mjs
 node scripts/test-vercel-ignore-build.mjs
 # 2026-11-04: Ticketmaster earning link: only real TM/Live Nation/TicketWeb hosts (no double wrap via our Impact host, no open redirect), one /go link with the exact event URL, no buy button when sold out/off sale/cancelled.
 node scripts/test-ticketmaster-gating.mjs
+# 2026-12-12: games and shows whose ticket field pays nothing (Jaguars, Florida bowls, Kia Center, Mahaffey, Florida Theatre) open their exact Ticketmaster event through /api/ticketmaster/go, never a parking or add-on listing, and stop once the date passes.
+node scripts/test-event-ticketmaster-exact.mjs
 node scripts/test-ticket-handoff-verdict.mjs
 # /christmas and the bare category paths land on real pages (next.config.js redirects(), 2026-11-04 audit).
 node scripts/check-bare-path-redirects.mjs
@@ -3106,3 +3108,5 @@ node scripts/test-seo-wave2-graph.mjs
 node scripts/test-event-nearby-picks.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# 2026-12-11 GA4 loader guard: renders real GoogleTags + lib/analytics.js across env states — renders nothing when GA4+Ads absent (and zero G- config when only Ads active), uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim with zero hardcoded G- IDs and rejects malformed IDs, and loads after interactive (afterInteractive stub + lazyOnload deferred remote script, never beforeInteractive).
+node scripts/test-ga4-loader.mjs

@@ -1447,5 +1447,13 @@
    "detail": "An untracked fareharbor.com link converts and pays nothing, and a webhook that forwards a customer's name, email, phone or note puts personal data into analytics. Neither shows on any dashboard."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-ga4-loader.mjs": {
+  "protects": "GoogleTags renders nothing when both GA4 and Ads IDs are absent and emits zero GA4 config/page_view calls when only Ads is configured, uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim across env values while rejecting malformed IDs and forbidding hardcoded G- literals, and keeps gtag.js non-blocking (afterInteractive inline stub + lazyOnload deferred remote script, never beforeInteractive) while respecting native and /group-plans privacy gates.",
+  "blastRadius": {
+   "category": "correctness",
+   "detail": "A hardcoded or unvalidated GA4 ID silently sends analytics to the wrong property or fires dead beacons when unconfigured, while loading gtag.js beforeInteractive regresses mobile LCP/TBT across every route."
+  },
+  "owner": "Qwen (Engineering)"
  }
 }
