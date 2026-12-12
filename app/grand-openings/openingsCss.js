@@ -32,7 +32,8 @@ export const OPENINGS_CSS = `
 .go-hero{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:0 0 8px}
 .go-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .go-hero .go-pic-icon{font-size:64px}
-.go-credit{font-size:11.5px;color:#94A3B8;margin:0 0 16px}
+.go-credit{font:var(--wf-photo-credit-font);color:#94A3B8;margin:0 0 16px}
+.go-illustration{font-size:11.5px;color:#94A3B8;margin:0 0 16px}
 .go-credit a{color:#94A3B8 !important}
 .go-status{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .go-pill{display:inline-flex;align-items:center;min-height:34px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:800}

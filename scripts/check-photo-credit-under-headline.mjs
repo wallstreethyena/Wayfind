@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // scripts/check-photo-credit-under-headline.mjs
 //
-// Owner rule (Gabe, 2026-11-04, GLOBAL): a photo credit on a card, hero, or
-// gallery is a tiny line pinned to the bottom left of the photo. White at
+// Owner rule (Gabe, 2026-12-12, GLOBAL): match the Holidays at UTC credit.
+// Place details wrap under the name. Overlays sit at the bottom. White at
 // about 60%, soft shadow, no pill, badge, or background. The Google Maps
 // attribution stays a link. The lightbox and full photo viewer keep a readable
 // static line, and a caller cannot pin THAT line or put a box behind it.
@@ -59,6 +59,46 @@ ok(!/border-radius/.test(onPhoto), "onPhoto has no rounded chip");
 const inline = renderToStaticMarkup(React.createElement(PhotoCredit, { credit, inline: true, style: pinned }));
 ok(inline.startsWith("<span data-photo-credit") && inline.includes("Photo: ") && /href="https:\/\/maps\.google\.com\/\?cid=1"/.test(inline), "inline credit is the bare words with the Google Maps link kept");
 ok(!/position|background|border-radius|nowrap/.test(inline), "inline credit carries no pin, box, or truncation");
+
+// Lock the reference itself as well as both shared render paths. A parent
+// (e.g. the larger commission sentence) must never size the attribution.
+const eventCSS = readFileSync(abs("app/components/EventExperienceStyles.js"), "utf8");
+const reference = eventCSS.match(/\.wf-event-photo-credit\{([^}]+)\}/)?.[1];
+ok(reference?.includes("text-shadow:") && reference.includes("background:transparent"), "UTC gallery credit is unboxed with a soft shadow");
+for (const [label, markup] of [["UTC gallery", reference], ["overlay", onPhoto], ["below name", inline]]) {
+  ok(markup.includes("font-size:9.5px") && markup.includes("font-weight:500") && markup.includes("line-height:12px"), label + " matches the 9.5px / 12px medium reference");
+  ok(markup.includes("rgba(255,255,255,.6)"), label + " defaults to muted white");
+}
+const plain = renderToStaticMarkup(React.createElement(PhotoCredit, { inline: true, credit: { name: "UTC Sarasota official website" } }));
+ok(plain.includes("Photo: UTC Sarasota official website") && !plain.includes("<a ") && plain.includes("font-size:9.5px"), "unlinked attribution gets the same compact type without inventing a link");
+ok(renderToStaticMarkup(React.createElement(PhotoCredit, { inline: true, credit: null })) === "", "a missing photo credit leaves no label");
+
+const source = file => readFileSync(abs("app/" + file), "utf8");
+ok(source("layout.js").includes('import "./placeCardPhoto.css"'), "the shared type is available on all routes");
+ok(/--wf-photo-credit-font:\s*500 9\.5px\/12px var\(--wf-sans,/.test(source("placeCardPhoto.css")), "the sitewide compact font matches the gallery");
+// These captions have different markup and licensing requirements. Check
+// their own rules so a local redesign cannot silently enlarge one of them.
+for (const [file, selector] of [
+  ["buzzing/page.module.css", ".credit > :first-child"],
+  ["compare/compareCss.js", ".cmp-credits"],
+  ["compare/compareCss.js", ".cmp-side-credit"],
+  ["components/CreatorPostRail.module.css", ".coverCredit"],
+  ["components/EditorialIndex.module.css", ".credit"],
+  ["components/GuideFigure.module.css", ".creditText"],
+  ["florida/this-weekend/page.js", ".fw-credit"],
+  ["florida/weekend/weekendCss.js", ".wk-credit"],
+  ["grand-openings/openingsCss.js", ".go-credit"],
+  ["group-plans/GroupFrame.js", ".gq-credit"],
+  ["group-plans/GroupVoteDeck.js", ".gd-credit"],
+  ["guides/pintos-farm-miami-2026/page.module.css", ".galleryCredit"],
+  ["preview/insider-tips/insiderTips.css", ".it-credit"],
+]) {
+  const rule = source(file).split(selector)[1]?.split("}")[0];
+  ok(rule?.includes("var(--wf-photo-credit-font)") && !/font-size:|font-weight:|line-height:|border-radius:|background:/.test(rule), file + " " + selector + " uses the plain compact credit");
+}
+for (const file of ["latest/page.js", "components/CommunityTripPage.js", "components/sheets/HookDetail.js"]) {
+  ok(/(?:credit: \{|wf-hook-photo-credit")[^\n]*font: "var\(--wf-photo-credit-font\)"/.test(source(file)), file + " uses the shared credit font");
+}
 
 const disclosure = await import(pathToFileURL(abs("lib/affiliateDisclosure.js")).href);
 const fh = disclosure.detailCreditCommissionLine("fareharbor");

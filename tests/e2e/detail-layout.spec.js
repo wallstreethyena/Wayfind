@@ -106,16 +106,28 @@ async function assertPostReleaseCLS(page) {
   expect(cls, "CLS after the delayed photo answer").toBeLessThanOrEqual(0.01);
 }
 
+async function assertCompactCredit(credit) {
+  await expect(credit).toBeVisible();
+  for (const part of [credit, credit.locator("a").first()]) {
+    await expect(part).toHaveCSS("font-size", "9.5px");
+    await expect(part).toHaveCSS("line-height", "12px");
+    await expect(part).toHaveCSS("font-weight", "500");
+    await expect(part).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
+}
+
 async function assertCredit(page, name = NAME) {
   const hero = page.locator("[data-detail-hero]");
   const credit = hero.locator("[data-photo-credit]");
-  await expect(credit).toBeVisible();
+  await assertCompactCredit(credit);
   await expect(hero.locator("[data-detail-photo-media] [data-photo-credit]")).toHaveCount(0);
   await expect(page.locator("[data-detail-body] [data-photo-credit]")).toHaveCount(0);
   await expect(credit.getByRole("link", { name: "Fixture photographer" })).toHaveAttribute("href", AUTHOR_URI);
   await expect(credit.getByRole("link", { name: "Google Maps", exact: true })).toHaveAttribute("href", MAPS_URI);
   await expect(credit).toHaveCSS("position", "static");
-  await expect(credit).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  for (const part of [credit, credit.getByRole("link", { name: "Fixture photographer" })]) {
+    await expect(part).toHaveCSS("color", "rgba(255, 255, 255, 0.6)");
+  }
   const title = await hero.getByText(name, { exact: true }).boundingBox();
   const box = await credit.boundingBox();
   const bounds = await hero.boundingBox();
@@ -123,6 +135,28 @@ async function assertCredit(page, name = NAME) {
   expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
   expect(await hero.evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
 }
+
+test("compact photo credits keep the gallery type under page-specific styles", async ({ page, context }) => {
+  const log = await containAnalytics(context, {
+    passThrough: route => {
+      const url = new URL(route.request().url());
+      return url.host === BASE_HOST && !url.pathname.startsWith("/api/") ? route.continue() : route.abort();
+    },
+  });
+  for (const [path, selector] of [
+    ["/why-locals-go", "[data-photo-credit]"],
+    ["/guides/pintos-farm-miami-2026", "[data-photo-credit]"],
+    ["/compare/magic-kingdom-vs-hollywood-studios", ".cmp-credits"],
+  ]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    const credit = page.locator(selector).first();
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await assertCompactCredit(credit);
+    }
+  }
+  assertContained(log, expect);
+});
 
 test("photo attribution clears a wrapping place name and opens separately from the viewer", async ({ page, context }) => {
   const name = "Ellie Schiller Homosassa Springs Wildlife State Park";

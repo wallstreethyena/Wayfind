@@ -80,7 +80,7 @@ export default function GrandOpeningStory({ params }) {
     </div>
     {entry.photo && entry.photo.credit
       ? <p className="go-credit">Photo: {entry.photo.creditHref ? <PhotoCreditLink href={entry.photo.creditHref} rel="nofollow">{entry.photo.credit}</PhotoCreditLink> : entry.photo.credit}</p>
-      : <p className="go-credit">Illustration, not a photo of the place.</p>}
+      : <p className="go-illustration">Illustration, not a photo of the place.</p>}
     <p className="go-lede">{entry.what}</p>
     {entry.ceremony ? <section className="go-box" data-opening-ceremony="">
       <h2>The grand opening</h2>

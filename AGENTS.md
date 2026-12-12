@@ -381,3 +381,26 @@ size, dimensions, and established look. This is a product rule, not a suggestion
 
 See `docs/ui/place-card-standard.md` for the contract and
 `docs/ui/place-card-audit.md` for the surfaces audited when this rule was added.
+
+## 15. Keep photo credits compact across Wayfind
+
+Gabriel's visual reference is the “Photo: UTC Sarasota official website” line
+in the Holidays at UTC gallery. Apply this rule to every new or changed
+photo credit, on phones and desktops.
+
+- Use `PhotoCredit` for place photos. Other compact attributions use
+  `font: var(--wf-photo-credit-font)` from `app/placeCardPhoto.css`.
+  Use 9.5px type, weight 500 and a 12px line height for the whole credit,
+  including its links. Never inherit a heading or disclosure size.
+- On a photo, use muted white at 60% with a soft dark shadow. Keep the
+  credit near the bottom left, clear of controls. No pill, panel or badge.
+  Use a contrasting muted dark color on light surfaces.
+- In every place detail sheet, page and drawer use `<PhotoCredit inline>`
+  directly below the full place name. Let both wrap. Keep the attribution
+  with the active photo and omit it for a placeholder or missing credit.
+- Preserve author, source, license, links and keyboard access. Keep full
+  viewer captions, venue context and booking disclosures readable at
+  their existing sizes. Never shrink a whole caption to size its credit.
+- Run `node scripts/check-photo-credit-under-headline.mjs`. Verify actual
+  link and text styles, long names, wrapping and viewer controls on mobile
+  and desktop. Extend the guard for any new renderer.

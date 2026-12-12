@@ -1383,7 +1383,7 @@ export default function DetailSheet({ ctx }) {
               <div data-detail-headline style={{ padding: expandedHero ? "14px 18px 0" : "calc(52px + env(safe-area-inset-top)) 18px 0", minWidth: 0, overflowWrap: "anywhere" }}>
                   {(() => { const pc = primaryCategory(detail); return pc ? <div style={{ fontSize: 11, fontWeight: 800, color: C.light, textTransform: "uppercase", letterSpacing: "0.9px", marginBottom: 5 }}>{pc}</div> : null; })()}
                   <div style={{ fontSize: 27, fontWeight: 800, color: C.text, lineHeight: 1.13, letterSpacing: "-0.5px" }}>{detail.name}</div>
-                  {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ marginTop: 7, fontSize: 12, lineHeight: 1.45, color: "#C9D1D9" }}>
+                  {expandedHero && (heroCredit || creditCommission) ? <div data-detail-photo-credit data-detail-credit-line style={{ marginTop: 7, fontSize: 12, lineHeight: creditCommission ? 1.45 : "12px", color: "#C9D1D9" }}>
                     {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}{heroCredit && creditCommission ? ". " : null}{creditCommission}
                   </div> : null}
                   <FeedbackSlot itemId={detail.id} name={detail.name} kind={detail._event ? "event" : "place"} eventEnd={detail._event && (detail._event.end || detail._event.eventEnd) || null} aliases={detail._event ? [detail._event.id, detail.id] : [detail.id]} />

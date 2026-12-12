@@ -235,7 +235,7 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
       <div data-place-detail-text style={{ overflowWrap: "anywhere" }}>
         {eyebrow}
         <Title id={titleId} style={titleStyle}>{name}</Title>
-        {heroCredit ? <div style={{ margin: "7px 0", fontSize: 12, lineHeight: 1.45, color: "#CBD5E1" }}>
+        {heroCredit ? <div style={{ margin: "7px 0", font: "var(--wf-photo-credit-font)" }}>
           <PhotoCredit inline credit={heroCredit} />
         </div> : null}
       </div>

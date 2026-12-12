@@ -297,8 +297,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Resolve the original time and all-day facts first. Only supplement missing times. Preserve the October 19 list-card check.
 - Status: NEW
 
-### 2026-12-11 · codex · Place detail photo credits
-- What happened: The sheet put the credit above the name and the standalone header overlaid it on the photo.
-- Real cause: The two detail layouts used different credit positions and their tests locked in that difference.
-- Rule or check that prevents it: Check both headers for a wrapping credit below the name, including the active gallery slide, and verify the source link opens separately from the viewer.
+### 2026-12-12 · codex · Place detail photo credits
+- What happened: Credits competed with place names. The first fix moved them below the name but inherited the larger booking disclosure type.
+- Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
+- Rule or check that prevents it: Follow AGENTS.md §15. Check the compact font against the gallery, wrap below the full name, and verify the source link opens independently of the viewer.
 - Status: NEW
