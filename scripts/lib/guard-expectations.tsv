@@ -1325,7 +1325,7 @@ scripts/test-seo-20261207-photos-robots.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38
 scripts/test-seo-20261207-places-quality.mjs	0	RENDER	blocks-ci-and-deploy	1	-	121	0	0	36c6d990db517353ff65fd889863a7d1d6a9ee911188cb75b369fb80e644a6e0
 scripts/test-seo-20261207-sitemap-canon.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b19e64084bf49dd81523bf304513cf8367e1cb6f2a87cfb480ad4cc129f76fca
 scripts/test-seo-audit-entity.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	6ceccb6c3337090fb4fdc6ccf88add871950ae8419c7c61b74393f2032158759
-scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	46	0	0	1ac0bfd0798adfb544769391546e148630c0f02ed57103eaeafb04a0af250d68
+scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	a97234150c3267249de815f49448940ef1f498cb63d955e2bf742e456af78abe
 scripts/test-seo-loop-funnel.mjs	0	RENDER	blocks-ci-and-deploy	1	-	28	0	0	fe627fe578613e8d4c7e79f3b1678112d1db314e62694bda2be884e183b0747d
 scripts/test-seo-loop-lcp-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	48	0	0	3de0861b861f071dbd2ad92b256632812661f3033a0ba874bafc96696914f84f
 scripts/test-seo-loop-q1-2027.mjs	0	RENDER	blocks-ci-and-deploy	1	-	76	0	0	d2e4df2700e2f3a57c68b88f69c30699c26a1e32b82395cc1f7dc18343c4d32f
