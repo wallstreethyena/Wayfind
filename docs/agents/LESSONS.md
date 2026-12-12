@@ -266,3 +266,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: nothing ever collected OpenTable restaurant ids, and a name and city in a web address looked like proof. It is not: the page itself has to say it takes reservations, sit at the same spot as our place, and its id has to lead back to it.
 - Rule or check that prevents it: a link row is written only after those three checks (stated in the migration header); `scripts/test-opentable-links-dec11.mjs` locks the batch's shape. OpenTable's robots file bars bots and it cut the owner's browser off after about 250 page reads in a short time, so page checks need the owner's yes, small batches and long gaps, and stop at the first refusal.
 - Status: NEW
+
+### 2026-12-12 · claude.exe · Group Vote search results in Santa's swipe deck (claude/group-picker-deck)
+- What happened: Gabe asked for the Group Vote search results to "look like the style" of Santa's chat cards. #3482 shipped a grid of small photo cards; he sent a picture of the chat deck and said "it should look like this".
+- Real cause: "the style" was read as "photo and score on a card" and a new card was drawn for it, when the thing he pointed at was the deck itself (stacked, swipe, the full Wayfind Score badge). A second look alike card is how two surfaces drift apart.
+- Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
+- Status: NEW

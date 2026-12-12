@@ -199,10 +199,39 @@ eq(laneCap("group_search", { OPENAI_GROUP_SEARCH_MONTHLY_CAP: "unlimited" }), 20
   eq(facts({ id: "vx_1", kind: "experience", name: "Tour", city: "Sarasota" }), { score: null, meta: "Experience · Sarasota", photo: null }, "a tour with no photo of its own borrows no place photo");
   ok(/place=ChIJabcdefghijklmnop/.test(String(facts({ id: "ChIJabcdefghijklmnop", kind: "place", name: "A" }).photo || "")), "a place with no photo of its own asks for the shared card photo of that same place");
   eq(facts({ id: "x", kind: "place", name: "A", photo: "javascript:alert(1)" }).photo === "javascript:alert(1)", false, "only an https or site photo is ever used");
-  ok(/<div className="gp-pick-grid" data-gp-pick-grid=\{results\.length\}>\{results\.map\(\(place\)=><PickerCard /.test(pickerSrc) && !/className="gp-button gp-pick"/.test(pickerSrc), "every search result is drawn as a photo card");
-  const frame = readFileSync(path.join(ROOT, "app/group-plans/GroupFrame.js"), "utf8");
-  ok(/\.gp-pick-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(frame) && /\.gp-pick-top strong\{[^}]*min-height:2\.5em[^}]*-webkit-line-clamp:2/.test(frame) && /\.gp-pick-card\{[^}]*height:100%/.test(frame), "the cards sit two across and are all the same size");
-  ok(/<span className="gp-pick-top"><strong>\{place\.name\}<\/strong>\{score\?<span className="gp-pick-score"/.test(pickerSrc), "the score sits in the card text, never on the photo");
+}
+
+// The results are Santa's swipe deck (owner 2026-12-12, on a picture of the chat deck: "it should look like
+// this"), not a grid of small cards: the same stacked cards, each with one button that picks the place.
+{
+  const pick = UI.pickerDeckPick;
+  const spot = { id: "ChIJabcdefghijklmnop", kind: "place", name: "1592", category: "italian_restaurant", city: "1592 Main St, Sarasota", score: 90, lat: 27.3364, lng: -82.5307 };
+  const here = { lat: 27.3364, lng: -82.5400, source: "device" };
+  const shown = pick(spot, here);
+  eq([shown.id, shown.name, shown.score, shown.type, shown.fitReason], ["ChIJabcdefghijklmnop", "1592", 9, "Italian restaurant", "1592 Main St, Sarasota"], "a result becomes a deck card with its name, score out of ten, kind and address");
+  ok(shown.distanceMi > 0.4 && shown.distanceMi < 0.7, "the distance is measured from the visitor's own device fix (got " + shown.distanceMi + ")");
+  for (const source of ["default", "ip", "card", "stored", "url"]) eq(pick(spot, { ...here, source }).distanceMi, undefined, `no distance from a ${source} point, only from a device fix`);
+  eq(pick(spot, null).distanceMi, undefined, "no point, no distance");
+  eq(pick({ id: "vx_1", kind: "experience", name: "Tour" }, here), { id: "vx_1", name: "Tour", photo: null, score: null, type: "Experience", distanceMi: undefined, fitReason: "" }, "a tour with no place of its own shows no distance, score or photo, nothing made up");
+  eq(pick({ id: "x", kind: "place", name: "A", city: "manatee-sarasota" }, null).fitReason, "", "a region slug is never shown as an address");
+
+  ok(/<div className="gp-pick-deck" data-gp-pick-deck=\{results\.length\}><RecDeck picks=\{results\.map\(\(place\)=>pickerDeckPick\(place,point\)\)\}/.test(pickerSrc), "the search results are drawn in the shared swipe deck");
+  ok(!/gp-pick-grid|PickerCard|className="gp-button gp-pick"/.test(pickerSrc), "the grid of small cards and the plain name rows are gone");
+  ok(/onPick=\{\(pick\)=>\{const place=results\.find\(\(x\)=>String\(x\.id\)===pick\.id\);if\(place\)choose\(place\);\}\}/.test(pickerSrc), "picking a card starts the vote on that exact result");
+
+  // Rendered, not grepped: the deck in pick mode shows one pick button per card and no link that leaves the search.
+  const React = (await import("react")).default;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { RecDeck } = await loadComponent(path.join(ROOT, "app/components/PlannerRecs.js"), ROOT);
+  const picks = [shown, pick({ id: "b", kind: "place", name: "Beta", category: "bar" }, here), pick({ id: "c", kind: "place", name: "Gamma", score: 87 }, here)].map((p) => ({ ...p, href: "/places/" + p.id }));
+  const html = renderToStaticMarkup(React.createElement(RecDeck, { picks, onPick: () => {}, pickLabel: "Pick this spot" }));
+  eq((html.match(/data-wf-rec-pick="/g) || []).length, 3, "every card of the deck has its pick button");
+  ok(html.includes(">Pick this spot</button>") && !/<a\s/.test(html) && !html.includes("See details"), "a search card picks the place, it never links away from the search");
+  eq((html.match(/data-wf-rec-slot="(front|right|left)"/g) || []).length, 3, "the cards sit stacked: one in front, one waiting each side");
+  ok(/data-wf-rec-score="9"(?![^>]*compact)/.test(html) && /data-wf-rec-score="8\.7" data-wf-rec-score-compact="1"/.test(html), "the front card shows the full Wayfind Score badge and a waiting card its number");
+  ok(/Italian restaurant · 0\.\d mi/.test(html) && html.includes("1592 Main St, Sarasota"), "the card shows the kind, the distance and the address");
+  const chat = renderToStaticMarkup(React.createElement(RecDeck, { picks }));
+  ok(chat.includes("See details") && !chat.includes("data-wf-rec-pick"), "control: without onPick the chat deck keeps its own links and has no pick button");
 }
 
 console.log(`test-group-vote-keep-place: OK — ${n} assertions (place kept from every share, picker search survives sign-in, plain-language search grounded in owned inventory, metered and cached)`);
