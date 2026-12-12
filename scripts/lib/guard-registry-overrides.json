@@ -1439,5 +1439,13 @@
    "detail": "Silently dropping destination guide Stay22 boxes removes hotel conversion surfaces across 67 Florida SEO guides, dropping explicit page params on noreferrer partner anchors breaks page-level attribution, and hiding taps_per_100_visitors in Command Center UI leaves the benchmark invisible to the owner."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/check-fareharbor-commerce.mjs": {
+  "protects": "The FareHarbor (FHDN) provider ships dark (no FAREHARBOR_ASN, no link), only ever reaches fareharbor.com, and its booking webhook is fail closed and stores no raw PII - proven by calling the code.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "An untracked fareharbor.com link converts and pays nothing, and a webhook that forwards a customer's name, email, phone or note puts personal data into analytics. Neither shows on any dashboard."
+  },
+  "owner": "Revenue QA"
  }
 }
