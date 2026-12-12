@@ -18,6 +18,12 @@ import { useEffect } from "react";
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
 const QUIET_FALLBACK_MS = 15000;
 
+function isInnerElementScroll(ev) {
+  if (!ev || ev.type !== "scroll" || !ev.target) return false;
+  const t = ev.target;
+  return t !== window && (typeof document === "undefined" || (t !== document && t !== document.documentElement && t !== document.body));
+}
+
 export default function SentryClient() {
   useEffect(() => {
     const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
@@ -39,6 +45,7 @@ export default function SentryClient() {
       if (typeof window.removeEventListener === "function") {
         window.removeEventListener("error", onUrgent);
         window.removeEventListener("unhandledrejection", onUrgent);
+        window.removeEventListener("wheel", onInteract, true);
         for (const ev of INTERACTION_EVENTS) {
           window.removeEventListener(ev, onInteract, true);
         }
@@ -116,7 +123,17 @@ export default function SentryClient() {
     };
 
     const onUrgent = () => { void boot(); };
-    const onInteract = () => { scheduleIdleBoot(); };
+    const onInteract = (ev) => {
+      // Ignore programmatic scroll events on inner containers (e.g. .wf-scrollarea
+      // landOnResults on /?app=1) so Sentry stays deferred until real user input.
+      if (isInnerElementScroll(ev)) {
+        if (!cancelled && !started && typeof window.addEventListener === "function") {
+          window.addEventListener("scroll", onInteract, { once: true, passive: true, capture: true });
+        }
+        return;
+      }
+      scheduleIdleBoot();
+    };
 
     // Pre-hydration error already buffered -> boot immediately (zero loss).
     if (Array.isArray(window.__wfSentryQueue) && window.__wfSentryQueue.length > 0) {
@@ -127,6 +144,7 @@ export default function SentryClient() {
     if (typeof window.addEventListener === "function") {
       window.addEventListener("error", onUrgent);
       window.addEventListener("unhandledrejection", onUrgent);
+      window.addEventListener("wheel", onInteract, { once: true, passive: true, capture: true });
       for (const ev of INTERACTION_EVENTS) {
         window.addEventListener(ev, onInteract, { once: true, passive: true, capture: true });
       }

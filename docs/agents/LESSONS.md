@@ -336,3 +336,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the site search answers with a rating and a review count, never a finished score; the picker read `wfScore`/`governed_score`, which that answer does not carry, so every result had a null score (true since the picker was written, hidden while results were plain rows). My test page and my test used hand written results that had a score, so both passed.
 - Rule or check that prevents it: build the test from the live response shape, not from the shape the code hopes for. `searchRowScore` now works the score out the site's way (lib/wayfindScore + lib/creatorBoost); test-group-vote-keep-place feeds a copy of the live `/api/search` answer through `pickerItemsFromSearch` into the rendered deck and asserts the badges. Red proved by restoring the old mapping.
 - Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-speed home mobile speed
+- What happened: Programmatic `.wf-scrollarea` scroll on `/?app=1` captured at `window` and booted Sentry/GoogleTags/MetaPixel during initial load, `ChristmasSnow` painted 60fps 2x-DPR frames behind opaque `/start`, and deferring Supabase on anonymous home visits could drop an immediate Sign-in click if `getSupabase()` had not settled yet.
+- Real cause: Capture-phase `window` scroll listeners matched inner-container scrolls instead of document/window scroll, backdrop canvas ran unconditionally regardless of `[data-insider-preview]` occlusion, and auth handlers checked `if (!supabase) return` synchronously instead of awaiting lazy hydration.
+- Rule or check that prevents it: Filter capture-phase scroll listeners to document/window scroll with re-arm + `wheel`, defer and occlude-gate backdrop canvas with mobile 1x DPR/rAF throttle, and await `ensureSupabase()` in interactive auth handlers while immediately hydrating on PKCE/OAuth/session return cues; locked by `scripts/test-bm3-speed.mjs`.
+- Status: NEW

@@ -305,9 +305,9 @@ export default function RootLayout({ children }) {
             Storage render endpoint; without this the handshake to that host
             starts only after the redirect lands (owner 2026-09-30: "the images
             are taking a real long time to load"). No crossOrigin: <img> fetches
-            are no-cors and use the anonymous connection pool. */}
+            are no-cors and use the anonymous connection pool. Unused global
+            api.open-meteo.com preconnect was removed to save a mobile TLS slot. */}
         {PHOTO_VAULT_ORIGIN ? <link rel="preconnect" href={PHOTO_VAULT_ORIGIN} /> : null}
-        <link rel="preconnect" href="https://api.open-meteo.com" />
         {/* The map tiles. Without this the DNS + TLS handshake for the tile host
             starts cold, AFTER ~1MB of maplibre has downloaded and mounted —
             five serial hops before a single tile is requested. Owner: "to open
