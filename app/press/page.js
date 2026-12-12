@@ -9,6 +9,7 @@ import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH, HOLIDAY_REPORT_PATH,
 import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH, LIGHTS_INDEX_PATH, LIGHTS_INDEX_TITLE } from "../../lib/lightsIndex";
 import {
   FREE_INDEX_CSV_PATH,
+  FREE_INDEX_JSON_PATH,
   FREE_INDEX_PATH,
   FREE_INDEX_TITLE,
   freeThingsCitationCard,
@@ -16,6 +17,7 @@ import {
   freeThingsIndexModel,
 } from "../../lib/freeThingsIndex2027";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge";
+import { EMBED_HUB_PATH } from "../../lib/trustEmbed";
 import {
   PRESS_BRAND_ASSETS,
   PRESS_DESCRIPTION,
@@ -145,6 +147,9 @@ export default async function Page() {
         <a className={styles.btnOutline} href={pressHref}>
           Press or data inquiry
         </a>
+        <a className={styles.btnOutline} href={EMBED_HUB_PATH}>
+          Embed Florida data cards
+        </a>
         <ShareButton
           url={pageShareUrl("/press")}
           title={PRESS_TITLE}
@@ -176,11 +181,17 @@ export default async function Page() {
           <a className={styles.tapLink} href={pressHref}>
             Email press desk ({PRESS_EMAIL})
           </a>
+          <a className={styles.tapLink} href={FREE_INDEX_JSON_PATH} target="_blank" rel="noopener">
+            2027 Free Things JSON
+          </a>
           <a className={styles.tapLink} href={HOLIDAY_REPORT_JSON_PATH} target="_blank" rel="noopener">
             Holiday events JSON
           </a>
           <a className={styles.tapLink} href={LIGHTS_INDEX_JSON_PATH} target="_blank" rel="noopener">
             Lights index JSON
+          </a>
+          <a className={styles.tapLink} href={EMBED_HUB_PATH}>
+            Embed data cards
           </a>
           <a className={styles.tapLink} href="/editorial-policy#corrections">
             Corrections policy
@@ -249,7 +260,7 @@ export default async function Page() {
         )}
 
         <div className={styles.card} style={{ marginTop: 18 }}>
-          <p className={styles.cardKicker}>Featured 2027 Dataset &middot; Open CSV</p>
+          <p className={styles.cardKicker}>Featured 2027 Dataset &middot; CSV, JSON &amp; Embed Cards</p>
           <h3 className={styles.cardTitle}>{FREE_INDEX_TITLE}</h3>
           <p className={styles.cardBody}>
             Verified city by city rankings of Florida&rsquo;s best cities for free things to do: {freeIndex.totalFree} free experiences across {freeIndex.cityCount} cities ({freeIndex.statewideFreeSharePct}% of priced listings free; {freeIndex.totalFreePlaces} permanent places and {freeIndex.totalFreeEvents} community events).
@@ -260,6 +271,12 @@ export default async function Page() {
             </a>
             <a className={styles.tapLink} href={FREE_INDEX_CSV_PATH} download>
               Download CSV
+            </a>
+            <a className={styles.tapLink} href={FREE_INDEX_JSON_PATH} target="_blank" rel="noopener">
+              JSON API
+            </a>
+            <a className={styles.tapLink} href={EMBED_HUB_PATH}>
+              Embed city stat card
             </a>
           </div>
         </div>
@@ -321,6 +338,9 @@ export default async function Page() {
               <a className={styles.tapLink} href={submitHref}>
                 Email event details to {PRESS_EMAIL}
               </a>
+              <a className={styles.tapLink} href={EMBED_HUB_PATH}>
+                Grab verified event card
+              </a>
             </div>
           </div>
 
@@ -361,6 +381,7 @@ export default async function Page() {
               html={item.html}
               plainText={item.plainText}
               csvHref={item.csvPath}
+              jsonHref={item.jsonPath}
             />
           ))}
         </div>
