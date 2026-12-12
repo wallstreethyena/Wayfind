@@ -313,3 +313,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
 - Rule or check that prevents it: Follow AGENTS.md §15. Check the compact font against the gallery, wrap below the full name, and verify the source link opens independently of the viewer.
 - Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-taps outbound attribution
+- What happened: Card-body taps on ViatorRail and ThanksgivingDetail bypassed `/api/commerce/go`, seasonal rail CTAs ran async `import("../../lib/commerce.js")` after navigation started, and a new React render guard initially used `React.act()` which crashed under Vercel's `NODE_ENV=production`.
+- Real cause: Passing raw/external `href` to `RailCard` let body clicks open partner URLs directly, dynamic `import()` inside `onClick` raced navigation, and static `import "react"` evaluated before `process.env.NODE_ENV = "test"`.
+- Rule or check that prevents it: Delegate tracked card-body taps through `onOpen` to the inner `/api/commerce/go` anchor, use synchronous `RailCard` `cta.commerce`, use `flushSync` instead of `React.act()` in render guards, and test guards under `NODE_ENV=production`; locked by `scripts/test-bm3-taps.mjs`.
+- Status: NEW

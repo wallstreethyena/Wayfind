@@ -28,7 +28,7 @@
 // resolver. The redirect layer applies the host allowlist and tracking before
 // the browser ever leaves our origin.
 import { useRef, useEffect } from "react";
-import { emitCommerce, commerceHref, mintClickId, rankBucket } from "../../lib/commerce";
+import { emitCommerce, commerceHref, mintClickId, pageKeyFromPath, rankBucket } from "../../lib/commerce";
 import { experienceGoUrl, viatorProductGoUrl, viatorPlacementCode } from "../../lib/affiliates";
 
 // Live API summaries can introduce a SKU before it exists in our owned
@@ -49,9 +49,9 @@ export function viatorExactProductHref({ productUrl, offerId, city, kind, surfac
   } catch { return null; }
 }
 
-function viatorSearchHref({ placeId, q, city, kind, surface, contentId }) {
+function viatorSearchHref({ placeId, q, city, kind, surface, contentId, page }) {
   if (!placeId || !q) return null;
-  return experienceGoUrl(q, city, kind, placeId, { surface, contentId });
+  return experienceGoUrl(q, city, kind, placeId, { surface, contentId, page });
 }
 
 export default function ViatorCommerceLink({
@@ -112,9 +112,9 @@ export default function ViatorCommerceLink({
   }, [surface, contentId, offerLabel, rank]);
 
   const href = mode === "exact" ? exactHref : mode === "commerce"
-    ? commerceHref({ provider: "viator", offerId, surface, contentId })
+    ? commerceHref({ provider: "viator", offerId, surface, contentId, page })
     : mode === "search"
-    ? viatorSearchHref({ placeId: resolvedPlaceId, q: resolvedQ, city: resolvedCity, kind: resolvedKind, surface, contentId })
+    ? viatorSearchHref({ placeId: resolvedPlaceId, q: resolvedQ, city: resolvedCity, kind: resolvedKind, surface, contentId, page })
     : null;
   if (!href) return children;
 
@@ -144,8 +144,14 @@ export default function ViatorCommerceLink({
         } catch (er) {}
         try {
           const a = e.currentTarget;
-          const sep = a.href.includes("?") ? "&" : "?";
-          a.href = a.href + sep + "click_id=" + encodeURIComponent(clickId);
+          const raw = a.getAttribute("href") || a.href || "";
+          const u = new URL(raw, typeof window !== "undefined" ? window.location.origin : "https://gowayfind.com");
+          u.searchParams.set("click_id", clickId);
+          if (!u.searchParams.get("page") && typeof window !== "undefined" && window.location && window.location.pathname) {
+            const pk = pageKeyFromPath(window.location.pathname);
+            if (pk) u.searchParams.set("page", pk);
+          }
+          a.setAttribute("href", u.pathname + u.search);
         } catch (er) {}
         if (onClick) onClick(e, clickId);
       }}

@@ -1455,5 +1455,13 @@
    "detail": "A hardcoded or unvalidated GA4 ID silently sends analytics to the wrong property or fires dead beacons when unconfigured, while loading gtag.js beforeInteractive regresses mobile LCP/TBT across every route."
   },
   "owner": "Qwen (Engineering)"
+ },
+ "scripts/test-bm3-taps.mjs": {
+  "protects": "Clipp CJ clicks persist durable wf_ tokens in wf_affiliate_clicks and join CJ sales; /api/viator/go recovers same-host Referer page attribution; emitCommerce synchronously flushes wf_ad_ctx (with URL search fallback) before leaving; planPartnerClick stamps page on unowned /go links; ViatorRail/ThanksgivingDetail never bypass /api/commerce/go on card-body taps; seasonal rails stamp click_id synchronously via RailCard cta.commerce; repeat taps replace click_id cleanly; TourStrip is instrumented with impressions and owned clicks; CommerceClickBeacon is singleton-safe across EventNearbyPicks, TourStrip, and FoodTourRail.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Bypassing /api/commerce/go on card-body taps, dropping Clipp CJ click tokens, losing gclid/wf_ad_ctx on fast taps, or omitting page/click_id attribution leaks real partner sales and undercounts taps_per_100_visitors."
+  },
+  "owner": "Revenue QA"
  }
 }

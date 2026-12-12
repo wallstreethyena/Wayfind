@@ -10,6 +10,7 @@ import GuideRailCollection from "./GuideRailCollection";
 // scrolls past the 8th card — see app/components/usePagedRail.js and
 // lib/railPage.js for the shared contract every poster/rail endpoint speaks.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { commerceHref } from "../../lib/commerce.js";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
@@ -57,27 +58,22 @@ function eventChips(card, { onOpenVenue = null } = {}) {
 }
 
 function eventCta(card, onTrack) {
-  if (card.ticket?.href) return {
-    // /api/commerce/go, never the partner URL: the redirect mints the click
-    // id, refuses crawlers, and applies the CJ deep link server-side.
-    label: partnerTicketLabel(card.ticket.via, { product: card.ticket.product, card: true }), href: card.ticket.href, external: true, sponsored: true,
-    onClick: (event) => {
-      // offerId: deal_id (a wf_deals int) for Undercover Tourist, offer_id (a
-      // partnerOfferRegistry key) for Tiqets/Klook — eventTicketCta sets
-      // exactly one of the two depending on card.ticket.provider, never both.
-      const offerId = card.ticket.offer_id ?? card.ticket.deal_id;
+  if (!card.ticket?.href) return null;
+  // offerId: deal_id (a wf_deals int) for Undercover Tourist, offer_id (a
+  // partnerOfferRegistry key) for Tiqets/Klook — eventTicketCta sets
+  // exactly one of the two depending on card.ticket.provider, never both.
+  const offerId = card.ticket.offer_id ?? card.ticket.deal_id;
+  const provider = card.ticket.provider || "undercover_tourist";
+  const live = commerceHref({ provider: card.ticket.provider || "undercover_tourist", offerId, surface: "fall_intent_rail", contentId: card.id });
+  return {
+    // /api/commerce/go, never the partner URL: RailCard synchronously stamps
+    // click_id + page before navigation and marks data-commerce-owner.
+    label: partnerTicketLabel(card.ticket.via, { product: card.ticket.product, card: true }), href: live || card.ticket.href, external: true, sponsored: true,
+    commerce: { surface: "fall_intent_rail", content_id: card.id, provider, merchant: card.ticket.via, offer_id: String(offerId), disclosure_version: "fall-intent-v2" },
+    onClick: () => {
       try { onTrack?.("tickets_out", { kind: "fall_intent_rail", id: card.id, name: card.name, deal: offerId }); } catch {}
-      import("../../lib/commerce.js").then(({ commerceHref, emitCommerce, mintClickId }) => {
-        try {
-          const clickId = mintClickId();
-          const live = commerceHref({ provider: card.ticket.provider || "undercover_tourist", offerId, surface: "fall_intent_rail", contentId: card.id, clickId });
-          if (live && event && event.currentTarget) event.currentTarget.href = live;
-          emitCommerce("commerce_cta_clicked", { surface: "fall_intent_rail", content_id: card.id, provider: card.ticket.provider || "undercover_tourist", merchant: card.ticket.via, offer_id: String(offerId), click_id: clickId, disclosure_version: "fall-intent-v2" });
-        } catch {}
-      }).catch(() => {});
     },
   };
-  return null;
 }
 
 function NoGuideSlot({ children }) { return <>{children}</>; }
