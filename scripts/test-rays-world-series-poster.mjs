@@ -129,7 +129,7 @@ try {
           }
           if (md === '01-02') assert.equal(ids.includes('christmas'), false, 'Christmas stays hidden after Jan 1');
           if (!expected && promotions.sponsor) assert.equal(ids[0], sponsor.id, 'sponsor keeps existing priority outside Christmas window');
-          if (promotions.livePosters && expected) assert.ok(ids.indexOf(sports.id) > 0 && ids.indexOf(sports.id) <= 3, 'live poster keeps its insertion slot after filtering hidden seasonal tiles');
+          if (promotions.livePosters) assert.equal(ids[ids.indexOf(sports.id) - 1], 'trending', `${day} ${initialDaypart}: live sports sits directly after Trending Now`);
           if (expected && promotions.sponsor) assert.equal(ids[newYearBesideChristmas ? 2 : 1], sponsor.id, 'sponsor follows the lead holiday poster or pair');
           seasonalRenders++;
         }
@@ -164,7 +164,7 @@ try {
     }));
     const ids = [...JSDOM.fragment(html).querySelectorAll('.wf8-track > .wf8-tile')].map(t => t.dataset.id);
     if (mutation === 'rays-overlap') {
-      assert.deepEqual(ids.slice(0, 4), ['christmas', RAYS_POSTER.id, sponsor.id, sports.id], 'Christmas leads even if a Rays campaign overlaps November; Rays, sponsor and live insertion retain relative order');
+      assert.deepEqual(ids.slice(0, 6), ['christmas', RAYS_POSTER.id, sponsor.id, 'augtober', 'trending', sports.id], 'Christmas still leads during a Rays overlap, and live sports follows Trending Now');
     } else assert.notEqual(ids[0], 'christmas', `${mutation}: the real-render first-poster assertion detects this regression`);
   }
   assert.equal(seasonalRenders, 480, 'all year, date, band and synthetic-promotion combinations rendered');
