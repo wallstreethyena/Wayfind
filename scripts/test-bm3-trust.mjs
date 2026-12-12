@@ -41,6 +41,7 @@ import {
   ABOUT_SPEAKABLE_SELECTORS,
   ORG_ID,
   POLICY_SPEAKABLE_SELECTORS,
+  SITE_DESCRIPTION,
   WEBSITE_ID,
   aboutPageLd,
   organizationNode,
@@ -357,9 +358,10 @@ assert.deepEqual(jsonLdProblems(aboutLd, "aboutPageLd"), []);
 checks++;
 ok(aboutLd.speakable?.["@type"] === "SpeakableSpecification" && aboutLd.publisher?.["@id"] === ORG_ID, "aboutPageLd declares SpeakableSpecification and publisher ORG_ID");
 ok(
-  aboutLd.description === "AI Local Decision Engine for Sarasota and Tampa Bay. Ranked on merit. Payment cannot change a Score or a ranking. Paid placements are labeled." &&
-    !/founded in/i.test(aboutLd.description),
-  "aboutPageLd description matches existing /about site wording with no founding-location claim",
+  aboutLd.description === SITE_DESCRIPTION &&
+    /founded in Sarasota and Tampa Bay/i.test(aboutLd.description) &&
+    /founded in Sarasota and Tampa Bay/i.test(organizationNode().description),
+  "aboutPageLd description matches SITE_DESCRIPTION verbatim with canonical 'founded in Sarasota and Tampa Bay' wording",
 );
 
 const policyLd = policyPageLd({ path: "/editorial-policy", name: "Wayfind editorial policy", description: "Editorial standards." });
@@ -378,6 +380,11 @@ for (const [routePath, rel, selectors] of [
   try {
     for (const sel of selectors) {
       ok(Boolean(dom.window.document.querySelector(sel)), `${routePath} SpeakableSpecification selector "${sel}" matches real rendered DOM`);
+    }
+    if (routePath === "/about") {
+      ok(mod.metadata?.description === SITE_DESCRIPTION, "/about metadata.description matches SITE_DESCRIPTION verbatim");
+      ok(/founded in Sarasota and Tampa Bay/i.test(dom.window.document.querySelector("#about-mission")?.textContent || ""), "/about #about-mission renders 'founded in Sarasota and Tampa Bay'");
+      ok(/founded Wayfind in Sarasota and Tampa Bay/i.test(dom.window.document.querySelector("#about-founder")?.textContent || ""), "/about #about-founder aligns with 'Sarasota and Tampa Bay'");
     }
     ok(html.includes('href="/embed"'), `${routePath} EditorialTrustBlock links to /embed`);
   } finally {
