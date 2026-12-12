@@ -144,6 +144,9 @@ function organizerTap(tile, ticketSurface) {
 
 function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
   const partner = t.cta.partner === "Official Tickets" ? "the official site" : t.cta.partner;
+  // Winterfest sells access to one viewing area, not admission to the parade.
+  const optionalViewing = t.cta.href === "https://tickets.eventhub.net/e/seminole-hard-rock-winterfest-boat-parade-nicklaus";
+  const ticketLabel = optionalViewing ? "Paid viewing" : "Get tickets";
   const affiliate = t.cta.kind === "affiliate";
   const ticketHref = affiliate ? weekendTrackedHref(t.cta.href, ticketSurface) || t.cta.href : t.cta.href;
   const optPhoto = optimizeStartPhotoSrc(t.photo, { width: 384, quality: 72 });
@@ -180,8 +183,8 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
             rel={affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}
             data-commerce-owner={affiliate ? undefined : "InsiderTipsPreview"}
             onClick={affiliate ? undefined : () => organizerTap(t, ticketSurface)}
-            aria-label={"Get tickets for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}Get tickets</a>
-          <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</p>
+            aria-label={ticketLabel + " for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}{ticketLabel}</a>
+          <p className="it-tprice">{optionalViewing ? "Free along the route" : <>{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</>}</p>
         </div>
       </article>
     </li>
