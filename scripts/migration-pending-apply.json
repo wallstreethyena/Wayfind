@@ -152,5 +152,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
     "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
+  },
+  {
+    "file": "supabase/migrations/20261212224500_wf_agent_board.sql",
+    "sha256": "ccd4da8ed0fb1024ead196eb32fa02a43456181fa2b74af3d50745942e6a27ab",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3514",
+    "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
   }
 ]

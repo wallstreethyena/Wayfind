@@ -25,10 +25,28 @@ import { captureAttribution } from "../../lib/attribution";
 import { syncAdClickCookieFromWindow } from "../../lib/adClickCookie";
 import { isNative } from "../../lib/isNativeQuick";
 import { isGroupPlanPath } from "../../lib/groupPlanPrivacy.js";
+import { analyticsSuppressionReason } from "../../lib/browserAnalytics";
 
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "scroll", "touchstart"];
 const PAID_CLICK_RE = /[?&](?:gclid|gbraid|wbraid|fbclid)=|[?&]utm_medium=(?:cpc|ppc|paid)(?:&|$)/i;
 const POST_LOAD_FALLBACK_MS = 8500;
+
+function isAnalyticsSuppressed() {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.__WF_ANALYTICS_SUPPRESSED) return true;
+    let storage = null;
+    try { storage = window.localStorage; } catch (e) {}
+    const nav = typeof navigator !== "undefined" ? navigator : window.navigator;
+    return !!analyticsSuppressionReason({
+      storage,
+      userAgent: nav && nav.userAgent,
+      webdriver: !!(nav && nav.webdriver),
+    });
+  } catch (e) {
+    return false;
+  }
+}
 
 function isInnerElementScroll(ev) {
   if (!ev || ev.type !== "scroll" || !ev.target) return false;
@@ -49,6 +67,11 @@ export default function GoogleTags() {
   const [loadRemote, setLoadRemote] = useState(false);
   const ads = adsId();
   const ga4 = ga4Id();
+  // Synchronous check (returns false during SSR; on the client, next/script
+  // with strategy="afterInteractive"/"lazyOnload" also returns null during SSR
+  // and hydration, so suppressing on render 1 causes zero hydration mismatch
+  // and prevents <Script>'s child effect from firing before suppression runs).
+  const suppressed = isAnalyticsSuppressed();
 
   // Capture attribution as early as a client effect can run.
   useEffect(() => {
@@ -64,6 +87,7 @@ export default function GoogleTags() {
   // or after a quiet post-load fallback timer.
   useEffect(() => {
     if (loadRemote || isNative() || isGroupPlanPath(pathname) || (!ads && !ga4) || typeof window === "undefined") return;
+    if (isAnalyticsSuppressed()) return;
     if (PAID_CLICK_RE.test(window.location && window.location.search ? window.location.search : "")) {
       setLoadRemote(true);
       return;
@@ -80,6 +104,11 @@ export default function GoogleTags() {
       if (fired) return;
       if (isInnerElementScroll(ev)) {
         window.addEventListener("scroll", trigger, { once: true, passive: true, capture: true });
+        return;
+      }
+      if (isAnalyticsSuppressed()) {
+        fired = true;
+        cleanup();
         return;
       }
       fired = true;
@@ -107,6 +136,7 @@ export default function GoogleTags() {
   useEffect(() => {
     if (isGroupPlanPath(pathname)) return;
     if (firstRun.current) { firstRun.current = false; return; }
+    if (isAnalyticsSuppressed()) return;
     setLoadRemote(true);
     try { trackPageView(pathname); } catch (e) {}
   }, [pathname]);
@@ -130,6 +160,7 @@ export default function GoogleTags() {
   if (isNative()) return null;
   if (isGroupPlanPath(pathname)) return null;
   if (!ads && !ga4) return null; // nothing configured — render nothing at all
+  if (suppressed) return null;
 
   const configLines = [
     ads ? `gtag('config', '${ads}', { send_page_view: false });` : "",
