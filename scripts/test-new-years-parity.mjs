@@ -6,7 +6,7 @@
 //   2. Remind me facts only for listings with their own /florida-events page
 //   3. Nearest first order that uses only exact pins
 //   4. My New Year's plan: share link, vote key, vote route, middleware guard
-//   5. The host (Santa) on the hub, its button and dock copy
+//   5. Wayfind help on the hub and in the seasonal dock
 //   6. Plan my day, the weekly email signup, promo slot and field vitals on the page
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -28,7 +28,8 @@ import { christmasPlanKey } from "../lib/christmasPlan.js";
 import { eventJsonLd, fetchCuratedEventBySlug, fetchCuratedEvents } from "../lib/curatedEvents.js";
 import { buildReminderIcs, resolveReminder } from "../lib/eventReminder.js";
 import { styleHtml } from "../lib/styleHtml.js";
-import { isNewYearsPath, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
+import { isNewYearsPath, newYearsPlannerDetail, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
+import { collectPlannerArrival, resolvePlannerOpen } from "../lib/plannerArrival.js";
 
 let n = 0;
 function ok(cond, msg) {
@@ -222,17 +223,34 @@ ok(/\/new-years-in-florida\?plan=/.test(plan) && /useSavedContentIds\("event"\)/
 // 5. Host.
 ok(isNewYearsPath("/new-years-in-florida") && isNewYearsPath("/new-years-in-florida/tampa-bay/") && !isNewYearsPath("/new-years-in-florida-x"), "the New Year's path test is exact");
 ok(santaDockOnPath("/new-years-in-florida") && santaDockOnPath("/new-years-in-florida/orlando") && !santaDockOnPath("/guides/florida-new-years-eve-2026"), "the host is on the hub and its area pages, not on other guides");
-ok(pickCharacter("/new-years-in-florida", "2026-12-31") === "santa" && santaSeasonOpen("2026-12-31") && santaSeasonOpen("2027-01-01"), "Santa hosts the hub through Jan 1");
-const ask = read("app/components/NewYearsAskSanta.js");
+ok(pickCharacter("/new-years-in-florida", "2026-12-31") === "santa" && santaSeasonOpen("2026-12-31") && santaSeasonOpen("2027-01-01"), "the holiday dock is available through Jan 1");
+const ask = read("app/components/NewYearsHelp.js");
+const helpRoot = fileURLToPath(new URL("../", import.meta.url));
+const { default: NewYearsHelp } = await loadComponent(helpRoot + "app/components/NewYearsHelp.js", helpRoot);
+const help = renderToStaticMarkup(React.createElement(NewYearsHelp, { className: "xm-ask" }));
+ok(help.includes(">Let Wayfind help you plan</span>") && help.includes('aria-label="Let Wayfind help you plan"') && help.includes('aria-haspopup="dialog"') && help.includes("data-santa-ask"), "the hub offers Wayfind planning and hands off to the phone dock");
 const hubSrc = read("app/new-years-in-florida/page.js");
-ok(/wf:boo-open/.test(ask) && /santaHosts = santaSeasonOpen\(model\.today\) && pickCharacter\(NYE_HUB_PATH, model\.today\) === "santa"/.test(hubSrc) && /\{santaHosts \? <NewYearsAskSanta/.test(hubSrc), "the Ask Santa button opens the companion and renders only while his season is open");
-const dock = read("app/components/SantaDock.js");
-ok(/isNewYearsPath\(path\)\)\s*\{\s*return \{ kind: "link", label: "See top New Year's picks"[^}]*href: "\/new-years-in-florida#nye-ticket-heading"/.test(dock), "the dock sends the visitor to the hub's real top picks, not a chat answer");
+ok(ask.includes("openWayfindPlanner(newYearsPlannerDetail(NEW_YEARS_PATH, siteTodayStr()))") && !ask.includes("wf:boo-open") && /helpAvailable = santaSeasonOpen\(model\.today\) && pickCharacter\(NYE_HUB_PATH, model\.today\) === "santa"/.test(hubSrc) && /\{helpAvailable \? <NewYearsHelp/.test(hubSrc), "the first tap opens the planner directly even before the seasonal dock mounts");
+const companion = read("app/components/BooCompanion.js");
+ok(companion.includes("newYearsPlannerDetail(pathRef.current, siteTodayStr())") && companion.includes("openWayfindPlanner(newYears)"), "the shared open handler routes New Year's help to the planner");
+const { DockView, santaAction, santaMessage, santaQuips } = await loadComponent(helpRoot + "app/components/SantaDock.js", helpRoot);
+for (const path of ["/new-years-in-florida", "/new-years-in-florida/tampa-bay/"]) {
+  const action = santaAction(path);
+  ok(action.kind === "link" && action.label === "See top New Year's picks" && action.href === "/new-years-in-florida#nye-ticket-heading", "top picks still links directly to the listings");
+  const dock = JSDOM.fragment(renderToStaticMarkup(React.createElement(DockView, { action, msg: santaMessage(path, true) }))).querySelector("aside");
+  ok(dock.querySelector(".wf-sd-chat").textContent === "Chat with Wayfind" && dock.textContent.includes("December 31") && !/Santa|nice list|Christmas|sleigh/i.test(dock.textContent + santaQuips(path)), "the phone dock uses Wayfind from the first visit");
+  const today = "2026-12-12";
+  const detail = newYearsPlannerDetail(path, today);
+  const arrival = collectPlannerArrival({ detail, today });
+  const opening = resolvePlannerOpen({ detail, arrival, voice: detail.voice });
+  ok(detail.voice === "wayfind" && detail.startDate === NYE_DATE && opening.mode === "greet" && /Dec 31/.test(opening.messages[0].text) && !opening.submitPrompt, "Wayfind greets visitors with the event date and waits for input");
+}
+ok(newYearsPlannerDetail("/christmas-in-florida", "2026-12-12") === null && newYearsPlannerDetail("/new-years-in-florida", "2027-01-01").startDate === "2027-12-31", "Christmas keeps its host and the date follows the New Year's page into the next year");
 
 // 6. Page and browse wiring.
 const hub = read("app/new-years-in-florida/page.js");
 for (const [rx, what] of [
-  [/<NewYearsAskSanta[\s/>]/, "the Ask Santa button"],
+  [/<NewYearsHelp[\s/>]/, "the Wayfind help button"],
   [/withNyeRowExtras\(/, "the row extras"],
   [/<NewsletterSignup source="new-years"/, "the weekly email signup"],
   [/<HolidayPromoSlot surface="new-years-in-florida"/, "the holiday promo slot"],

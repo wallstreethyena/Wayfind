@@ -12,7 +12,7 @@ import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import NewsletterSignup from "../components/NewsletterSignup";
-import NewYearsAskSanta from "../components/NewYearsAskSanta";
+import NewYearsHelp from "../components/NewYearsHelp";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
 import { TicketCardStyles } from "../components/ChristmasTicketCard";
 import { TopPicks } from "../components/ChristmasTickets";
@@ -69,7 +69,7 @@ export function generateMetadata() {
 // The New Year's page wears the Christmas page's frame (owner 2026-12-02: "the
 // design still does not look like the christmas page"): the same top bar with
 // the orange Go to Wayfind button, the same compact opening (title, the resale
-// note, the top picks row, the short intro, a full width Ask Santa beside
+// note, the top picks row, the short intro, a full width Wayfind button beside
 // Share). Its look follows the owner's reference design (2026-12-02): a
 // midnight navy sky with gold line fireworks scattered behind everything and
 // live gold fireworks going off, the big gold year whose 0 is a HAPPY NEW
@@ -84,6 +84,9 @@ const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + RESALE_NOTE_CSS + HOLIDAY_TOP_PI
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
+/* Keep the phone fallback on the Tickets, Filters and Share row until the dock mounts. */
+.nye-help-short{display:none}
+@media(max-width:520px){.nye-help-full{display:none}.nye-help-short{display:inline}}
 [data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(0,0,0,.9)}
 [data-nye-hub] .wf-holiday-quick-links a{border-color:#D9AE5F;color:#FFE6B1;background:rgba(10,10,10,.6)}
 [data-nye-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#171717}
@@ -137,8 +140,8 @@ export default async function Page() {
   const featuredIds = new Set(featured.map((row) => row.id));
   const picks = [...featured, ...rows.filter((row) => !featuredIds.has(row.id) && row.cta?.kind === "affiliate" && !row.isFree && row.photos[0])];
   const rails = nyeThemedRails(model.all);
-  // The same host as the Christmas page while his season is open (through Jan 1).
-  const santaHosts = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
+  // The shared dock is available through Jan 1. On this page it opens Wayfind.
+  const helpAvailable = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
   const regions = model.regions.filter((region) => region.count > 0);
   const elsewhere = model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
@@ -174,7 +177,7 @@ export default async function Page() {
             notice={<p className="xm-resale" data-resale-note="">{RESALE_NOTE}</p>}
             quickLinks={<StatewideHolidayQuickLinks ticketsId={picks.some((row) => row.photos?.[0]) ? "xm-top-picks" : "nye-listings"} filtersId="nye-filters-trigger" />}
             actions={<>
-              {santaHosts ? <NewYearsAskSanta className="xm-ask" /> : null}
+              {helpAvailable ? <NewYearsHelp className="xm-ask" /> : null}
               <div className="xm-share"><ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} /></div>
             </>}>
             <FeaturedTickets rows={picks} />

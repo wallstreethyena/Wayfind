@@ -18,7 +18,7 @@ import {
   readStoredTripsSnapshot,
 } from "../../lib/plannerCompanionBridge.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { isChristmasPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
+import { isChristmasPath, isNewYearsPath, pickCharacter, santaDockOnPath, santaSeasonOpen } from "./companionCharacter.js";
 
 // Santa season: the offer is Santa's, popped up in place of his dock and
 // pointing at the button (owner 2026-11-13). Lazy, so his artwork stays out of
@@ -128,9 +128,9 @@ export default function WayfindPlannerLoader() {
   }, []);
 
   useEffect(() => {
-    // The Christmas dock already gives visitors Santa's trip tools. Keep its
-    // chat and audio controls visible while they browse.
-    if (sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr()))) {
+    // Leave the holiday chat controls visible. A Santa offer would cover
+    // the New Year's dock and open a different conversation.
+    if (sheetMounted || (isChristmasPath(pathname) && santaSeasonOpen(siteTodayStr())) || (isNewYearsPath(pathname) && santaSeasonOn(pathname))) {
       setProactiveOffer(null);
       return undefined;
     }
