@@ -2967,6 +2967,8 @@ node scripts/test-planner-right-now.mjs
 node scripts/test-planner-recommend.mjs
 node scripts/test-santa-smart-picks.mjs
 node scripts/test-santa-multi-part.mjs
+# 2026-12-11: the host writes the recommendation reply and a why line per card from each pick's own Wayfind facts; invented numbers, names and claims are thrown away.
+node scripts/test-santa-pick-voice.mjs
 node scripts/test-ai-engine-rls.mjs
 node scripts/test-web-push.mjs
 node scripts/test-web-push-client.mjs
