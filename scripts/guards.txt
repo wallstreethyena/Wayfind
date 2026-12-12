@@ -3136,3 +3136,5 @@ node scripts/test-bm3-trust.mjs
 node scripts/test-agent-board.mjs
 # 2026-12-12 Honesty Hardening: locks the frozen 2026-12-10 press snapshot (lib/freeThingsIndex2027Snapshot.json) on /reports/florida-free-things-to-do-index-2027 and /data.csv by CALL — visible "Data as of" date, Dataset JSON-LD dateModified + temporalCoverage, row-for-row page/CSV parity, deep-freeze immutability, and invariance under mutated/emptied live datasets.
 node scripts/test-free-things-index-snapshot.mjs
+# Followable links use www (2026-12-12): no bare gowayfind.com URL in guide source links; saves visitors a redirect hop (display text and bot identity stay short)
+node scripts/test-www-links-no-hop.mjs
