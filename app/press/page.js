@@ -1,6 +1,7 @@
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import PressCopySnippet from "../components/PressCopySnippet";
+import EventSubmitKitClient from "../components/EventSubmitKitClient";
 import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { holidayReportData } from "../../lib/holidayReportData";
@@ -322,6 +323,7 @@ export default async function Page() {
                 Email event details to {PRESS_EMAIL}
               </a>
             </div>
+            <EventSubmitKitClient />
           </div>
 
           <div className={styles.card}>
