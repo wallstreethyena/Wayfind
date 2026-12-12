@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { analyticsSuppressionReason, isOwnerUser } from "../../lib/browserAnalytics.js";
+import { wfOptedOut } from "../../lib/deviceId.js";
 import { supabase } from "../../lib/supabase.js";
 import { parseZonedDateTime, formatGroupTimeShort } from "../../lib/groupPlanTime.js";
 import { groupShareMessage } from "../../lib/groupPlanShareText.js";
@@ -37,9 +39,27 @@ function useAccount() {
   },[]);
   return session;
 }
-async function groupRequest(path,body,session,converge) {
+function countGroupStage(session) {
+  try {
+    if(window.__WF_ANALYTICS_SUPPRESSED || wfOptedOut() || isOwnerUser(session?.user))return false;
+    const nav=window.navigator,storage=window.localStorage;
+    if(nav.globalPrivacyControl || !storage || storage.getItem("wf_optout")==="1")return false;
+    const key=process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    if(window.posthog?.has_opted_out_capturing?.() || (key && storage.getItem("__ph_opt_in_out_"+key)==="0"))return false;
+    return !analyticsSuppressionReason({
+      storage,userAgent:nav.userAgent,webdriver:nav.webdriver,
+    });
+  } catch { return false; }
+}
+async function groupRequest(path,body,session,converge,inviteEntry=false) {
   let response;
   const headers={"content-type":"application/json",...(session?.access_token?{authorization:`Bearer ${session.access_token}`}:{}),...(converge?{[GROUP_CONVERGE_HEADER]:"1"}:{})};
+  // An optional one-bit signal on the existing request. Never attach a tracking
+  // token to an invitation or load browser analytics on these private pages.
+  if ((inviteEntry || body.action==="create" || body.action==="command") &&
+      countGroupStage(session)) {
+    headers["x-wf-group-count"]="1";
+  }
   try {response=await fetch(path,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(20000)});}
   catch {throw new Error("We couldn’t confirm this request. Please retry; the same action will not be counted twice.");}
   const result=await response.json();
@@ -647,6 +667,7 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
   const identityRef=useRef(identityKey);identityRef.current=identityKey;
   const plan=loaded?.identity===identityKey?loaded.plan:null,list=listState?.identity===identityKey?listState.data:null;
   const acceptPlan=(next,identity)=>{if(identityRef.current!==identity)return;setLoaded((previous)=>previous?.identity===identity&&previous.plan.id===next.id&&previous.plan.revision>next.revision?previous:{identity,plan:next});};
+  const enteredPlan=useRef(null);
   const commandInFlight=useRef(false),pendingCommand=useRef(null),quietQueue=useRef([]);
 
   useEffect(()=>{
@@ -668,7 +689,10 @@ export default function GroupPlanClient({mode="view",planId,placeId,placeName=""
     try{
       setError("");
       if(mode==="view"){
-        const r=await groupRequest(`/api/group-plans/${planId}`,{action:"view",...credentials},guest?null:session,converge);
+        // Only the initial invite load, never focus, polling or the slot refresh after a vote.
+        const inviteEntry=Boolean(credentials.token||credentials.groupToken) && enteredPlan.current!==planId;
+        if(inviteEntry)enteredPlan.current=planId;
+        const r=await groupRequest(`/api/group-plans/${planId}`,{action:"view",...credentials},guest?null:session,converge,inviteEntry);
         acceptPlan(r.plan,requestIdentity);
       } else {
         const r=await groupRequest("/api/group-plans",{action:"list"},session);

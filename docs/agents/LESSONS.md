@@ -260,3 +260,15 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the picker drew each result as a text button although every result already carried a photo and a score, and it printed the region slug as the city (QuickCard on the same page already hid it).
 - Rule or check that prevents it: `pickerCardFacts` is the one place a result's score, facts line and photo are decided; test-group-vote-keep-place calls it (slug hidden, no score means no badge, a tour borrows no place photo) and asserts every result is drawn as a `PickerCard`. Red proved by printing the raw city.
 - Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Public event corrections
+- What happened: Two pages sent spectators to different Gulfport addresses.
+- Real cause: The boat launch and the public viewing point were treated as the same place.
+- Rule or check that prevents it: Check both links against the public viewing location and preserve separate events if their dates disagree.
+- Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Offer visibility and Group Vote
+- What happened: A visit does not tell us whether a ticket button appeared on screen. Background refreshes can also look like invite openings.
+- Real cause: Loading data and seeing a choice are separate steps.
+- Rule or check that prevents it: Count each eligible visible link once. Count only the initial invite request and accepted state changes. Keep private links and personal details out of these counters. Test blocked storage and opt outs.
+- Status: NEW

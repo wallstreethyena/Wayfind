@@ -21,6 +21,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CuratedEventsUnavailableError,
+  eventDetailTicketAction,
+  eventOutboundUrl,
   fetchCuratedEvents,
   fetchCuratedEventBySlug,
   eventJsonLd,
@@ -120,6 +122,50 @@ const howl = ev({
 function isUnavailable(err, reason) {
   return err instanceof CuratedEventsUnavailableError && (!reason || err.reason === reason);
 }
+
+await okAsync("reviewed ticket links match the night on both the feed and detail page", async () => {
+  const id = "clash-at-daytona-2027";
+  const venue = "https://www.daytonainternationalspeedway.com";
+  const expected = venue + "/events/the-clash-at-daytona/";
+  const clash = ev({
+    event_id: id, slug: id, city: "Daytona Beach", state: "FL", start_date: "2027-02-13",
+    event_name: "Wheatley Vodka Clash at Daytona", official_ticket_url: venue, link_ok: null,
+  });
+  const [listed] = await fetchCuratedEvents({ db: mockEventsDb({ pages: [[clash]], projectColumns: true }) });
+  const readRow = (raw) => fetchCuratedEventBySlug(raw.slug, { db: mockEventsDb({ slugRow: raw, projectColumns: true }) });
+  const button = (row) => eventDetailTicketAction(row, { today: "2026-12-11" });
+  const detail = await readRow(clash);
+  assert.equal(button(detail)?.href, expected);
+  assert.equal(eventOutboundUrl(listed), expected);
+  assert.equal(eventJsonLd(detail).offers.url, expected);
+  assert.equal(button(await readRow({ ...clash, link_ok: false })), null);
+  assert.equal(button(await readRow({ ...clash, start_date: "2027-02-14" })), null);
+  assert.equal(button(await readRow({ ...clash, ticket_status: "sold_out" })), null);
+  const replacement = venue + "/events/new-sale/";
+  assert.equal(button(await readRow({ ...clash, official_ticket_url: replacement }))?.href, replacement);
+  const fair = await readRow(ev({
+    event_id: "orange-a-fair-2027", slug: "orange-a-fair-2027", state: "FL", city: "Citra",
+    start_date: "2027-04-17", schedule_note: "Sat Mar 20, 10 AM to 3 PM",
+    card_hook: "The fair returns to Wrigley Fields March 20, 2027, with a fish fry.",
+    official_ticket_url: "https://www.zeffy.com/en-US/ticketing/citra-orange-a-fairhealth-fair", link_ok: true,
+  }));
+  assert.equal(button(fair), null);
+  assert.doesNotMatch([fair.schedule_note, fair.card_hook].join(" "), /Mar(?:ch)? 20/);
+  const concert = await readRow(ev({
+    event_id: "maroon-5-hollywood-2026", slug: "maroon-5-hollywood-2026", state: "FL", city: "Hollywood",
+    start_date: "2026-12-28", official_ticket_url: "https://www.myHRL.com/", link_ok: true,
+  }));
+  assert.equal(button(concert), null);
+  const night = "cosmic-baseball-jacksonville-2027-03-19";
+  const game = await readRow(ev({
+    event_id: night, slug: night, state: "FL", city: "Jacksonville", start_date: "2027-03-19",
+    schedule_note: "Friday, March 19, 2027, the first of two Jacksonville nights. Enter the lottery.",
+    why_go: "The only Florida city with two nights.", ticket_status: "lottery", link_ok: false,
+  }));
+  assert.equal(game.schedule_note, "Friday, March 19, 2027. Enter the lottery.");
+  assert.doesNotMatch(game.why_go, /two nights/);
+  assert.equal(button(game), null);
+});
 
 /* 1 — fetch: outage throws; healthy empty is [] */
 await okAsync("list and detail reads preserve sold-out ticket status from the selected database columns", async () => {

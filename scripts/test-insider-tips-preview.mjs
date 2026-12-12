@@ -163,6 +163,7 @@ const route = strip(readFileSync(new URL("../app/api/preview/insider-tips/route.
 const plainAt = route.indexOf('searchParams.get("plain") === "1"'), aiAt = route.indexOf("answerInsiderQuestion(q)");
 ok(plainAt > 0 && aiAt > plainAt && /plainAnswerFrom\(await loadInsiderTips\(\)/.test(route.slice(plainAt, aiAt)) && !/answerInsiderQuestion/.test(route.slice(plainAt, aiAt)), "plain=1 answers from the verified tips with no Gemini call, before the AI path");
 const client = strip(readFileSync(new URL("../app/preview/insider-tips/InsiderTipsClient.js", import.meta.url), "utf8"));
+ok(client.includes("affiliate ? <><br />Wayfind may earn a commission.") && client.includes("Official sellers and ticket partners"), "the commission note stays alongside partner tickets only");
 ok(/<SellTile /.test(client) && /Get tickets/.test(client) && client.indexOf("data-sell-weekend") < client.indexOf("Where are you headed?</h2>"), "bookable weekend picks come before the insider tips search");
 ok(/&plain=1/.test(client) && /Said simply by \{modelName\(answer\.model\)\}/.test(client) && !/color:transparent/.test(client), "a new town shows its verified tips first (readable, never hidden), and the AI line names the model");
 const lib = strip(readFileSync(new URL("../lib/insiderTipsPreview.js", import.meta.url), "utf8"));

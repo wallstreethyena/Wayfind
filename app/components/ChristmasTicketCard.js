@@ -9,6 +9,7 @@ import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../lib/partnerClick.js";
 import { secondaryTicketPrimaryMatches } from "../../lib/secondaryTicketPrimary.js";
+import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../lib/gulfportParade.js";
 import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../lib/madeiraParadeIds.js";
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
@@ -221,6 +222,7 @@ function saveItemFor(row) {
   if (!row || row.isPlace || !row.id) return null;
   const photo = Array.isArray(row.photos) && row.photos[0] ? row.photos[0].src : null;
   return { id: row.id, type: "event", ...eventActionFields(row), title: row.name, image: photo, url: row.eventHref || row.shareHref || row.sourceHref || "",
+    ...(row.id === GULFPORT_PARADE ? { legacySaveId: GULFPORT_ALIAS } : {}),
     ...(row.id === MADEIRA_PARADE_EVENT ? { legacySaveId: MADEIRA_PARADE_RESEARCH } : {}) };
 }
 

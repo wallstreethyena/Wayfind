@@ -171,6 +171,54 @@ try {
   ok(false, "the section renders: " + (err && err.message));
 }
 
+// Offer visibility measures seen buttons on the same page, never the number
+// of anchors rendered or all visitors to a free parade.
+{
+  const { JSDOM } = await import("jsdom");
+  const { watchEventOffers } = await import(REPO + "lib/eventOfferExposure.js");
+  const dom = new JSDOM(`<div data-event-quick-action>
+     <a data-event-primary-ticket="organizer" href="https://venue.example"><span>Tickets</span></a>
+     <a id="directions" href="#directions">Directions</a></div>
+     <section data-event-nearby-picks><a class="xm-buy" rel="sponsored" href="/api/commerce/go?offer=7">Nearby</a>
+     <a href="#story">Story</a></section>`, { pretendToBeVisual: true });
+  const doc = dom.window.document;
+  const [ticket, directions, nearby] = doc.querySelectorAll("a");
+  const targets = new Set();
+  let notify;
+  class Observer {
+    constructor(callback) { notify = callback; }
+    observe(el) { targets.add(el); }
+    unobserve(el) { targets.delete(el); }
+    disconnect() { targets.clear(); }
+  }
+  let permitted = true;
+  const events = [];
+  const config = { doc, Observer, admission: "free", permitted: () => permitted,
+    capture: (name, props) => events.push({name, ...props}) };
+  const view = (target, intersectionRatio) => notify([{target, intersectionRatio, isIntersecting:true}]);
+  const tap = el => el.dispatchEvent(new dom.window.Event("click", {bubbles:true}));
+  const stop = watchEventOffers(config);
+  ok(targets.size === 2 && !targets.has(directions), "only main and nearby offers observed");
+  tap(ticket); view(ticket, 0.49); tap(ticket);
+  ok(events.length === 0, "an unseen or barely visible offer earns no tap");
+  view(ticket, 0.5); view(ticket, 0.9); tap(ticket.firstChild); tap(ticket);
+  ok(events.length === 2 && events[0].name === "event_offer_seen" && events[1].name === "event_offer_tapped" &&
+      events.every(e => e.offer_role === "event" && e.admission === "free" && e.seller_type === "organizer"), "one observed impression and first later tap per offer");
+  permitted = false; view(nearby, 1); tap(nearby);
+  ok(events.length === 2, "opted out visits do not count");
+  permitted = true; view(nearby, 1); permitted = false; tap(nearby);
+  ok(events.length === 3 && events[2].offer_role === "nearby" && events[2].seller_type === "partner", "nearby offer is separate, consent rechecked on tap");
+  stop(); permitted = true; tap(nearby);
+  ok(events.length === 3 && !targets.size, "no leaks on unmount");
+  const stopPaid = watchEventOffers({...config, admission:"paid"});
+  view(nearby,1); tap(nearby); stopPaid();
+  ok(events.length === 5 && events[4].admission === "paid" && events[4].offer_role === "nearby", "paid pages keep nearby taps separate too");
+  ok(events.every(e => Object.keys(e).length === 4) && nearby.getAttribute("href") === "/api/commerce/go?offer=7", "no raw links or identifiers recorded and no rewriting");
+  ok(!watchEventOffers({...config, Observer:null}), "no observer never fabricates views");
+  ok(/<EventOfferExposure\b/.test(fl) && /data-event-primary-ticket=/.test(fl), "event pages enable measured offer exposure");
+  dom.window.close();
+}
+
 if (fail.length) {
   console.error("test-event-nearby-picks: FAIL\n  - " + fail.join("\n  - "));
   process.exit(1);
