@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   MIN_PINS, PLANNER_VIBES, pinnablePicks, pinPhotoSrc, visitorPoint, distanceLabel, pinsWithDistance, pinSpeech, shouldShowVibes,
+  pinPhotoPlan, hiddenLabelPins, labelBox, PIN_SIZE,
 } from "../lib/plannerPicksMap.js";
+import { cardPhotoRequest } from "../lib/cardPhotoRequest.js";
 import { readAsk, saidWet } from "../lib/plannerAsk.js";
 import { classifySantaMessage } from "../lib/santaIntent.js";
 import { AREA_STALE_MS } from "../lib/santaArea.js";
@@ -35,6 +37,30 @@ eq(pinnablePicks([{ id: "n1", name: "N", lat: 27, lng: -82 }, { id: "n2", name: 
 eq(pinPhotoSrc({ id: "x", photo: " https://a/b.jpg " }), "https://a/b.jpg", "answer photo wins");
 eq(pinPhotoSrc({ id: "ChIJabcdefghij1234567" }), "/api/photo?place=ChIJabcdefghij1234567&nospend=1", "held photo only, never a purchase");
 eq(pinPhotoSrc({ id: "plain" }), null, "no photo means a numbered pin");
+
+// ---- pin photo: the card's own resolution (2026-12-11 pins 2 and 3 were empty circles) ----
+const heldSrc = "/api/photo?place=ChIJabcdefghij1234567&nospend=1";
+const lane = pinPhotoPlan(heldSrc);
+eq(lane.kind, "lane", "a Wayfind photo link is resolved through the card's photo lane, never used as a raw image src");
+eq(lane.request, cardPhotoRequest(heldSrc), "the lane request is exactly the one the pick card's CardPhoto sends");
+ok(/fmt=json/.test(lane.request) && /nospend=1/.test(lane.request), "JSON lane, nospend kept: nothing is bought for a pin");
+eq(pinPhotoPlan("https://example.com/a.jpg"), { kind: "direct", src: "https://example.com/a.jpg" }, "an ordinary image URL is direct");
+eq(pinPhotoPlan(null), { kind: "none" }, "no photo is a numbered pin");
+eq(pinPhotoPlan("  "), { kind: "none" }, "blank is none");
+eq(pinPhotoPlan("/api/photo?ref=places/wfadd_x/photos/y").kind, "direct", "a link naming no Google place is not sent to the lane");
+
+// ---- overlap: pins keep their coordinates, only a label may hide ----
+const at = (n, x, y, label = "1.0 mi") => ({ n, x, y, label });
+eq(hiddenLabelPins([at(1, 50, 50), at(2, 250, 50), at(3, 150, 120)]), [], "well spread pins keep every label");
+eq(hiddenLabelPins([at(1, 100, 60), at(2, 120, 66)]), [1], "a label under a neighbouring pin is hidden, the neighbour's own label stays");
+eq(hiddenLabelPins([at(1, 100, 60), at(2, 140, 60)]), [2], "two labels that would overlap: the later one hides, the first stays");
+eq(hiddenLabelPins([at(1, 100, 60), at(2, 100, 90, "")]), [1], "a label lying on another pin's circle is hidden");
+eq(hiddenLabelPins([at(1, 100, 60), at(2, 190, 60)]), [], "labels side by side that do not touch both stay");
+eq(hiddenLabelPins([at(2, 140, 60), at(1, 100, 60)]), [2], "input order does not change the result");
+eq(hiddenLabelPins([at(1, 100, 60), at(2, 105, 85, "")]), [1], "a pin without a label cannot keep its neighbour's label on top of it");
+eq(hiddenLabelPins(null), [], "no points");
+eq(hiddenLabelPins([at(1, NaN, 5)]), [], "a bad point is ignored");
+ok(labelBox(at(1, 100, 60)).top > 60 + PIN_SIZE / 2 - 1, "the label sits below its pin");
 
 // ---- distance ----
 const now = 1_800_000_000_000;
@@ -86,6 +112,18 @@ ok(/duration: 0/.test(map), "no motion");
 const chips = strip(readFileSync("app/components/PlannerVibeChips.js", "utf8"));
 ok(/styleHtml\(CSS\)/.test(chips), "style goes through styleHtml");
 ok(/type="button"/.test(chips) && /repeat\(3,minmax\(0,1fr\)\)/.test(chips) && !/overflow-x|overflow:\s*auto|scroll/.test(chips), "real buttons, three across, no sideways scroll");
+ok(/pinPhotoPlan\(pin\.photo\)/.test(map) && /fetchCardPhoto\(plan\.request\)/.test(map) && /peekPlacePhoto\(/.test(map), "pin photo goes through the card's photo lane");
+ok(/plan\.kind === "direct"/.test(map) && /plan\.kind === "lane"/.test(map), "both photo kinds handled");
+ok(!/img\.src = pin\.photo/.test(map), "a pin never paints the raw photo link");
+ok(/img\.onerror = \(\) => \{[\s\S]{0,80}?num\.style\.cssText = NUM_BIG/.test(map), "a photo that fails leaves the big number");
+ok(/num\.style\.cssText = NUM_BIG;\s*el\.appendChild\(num\)/.test(map), "a pin starts as its big centered number, never an empty circle");
+ok(/img\.onload = \(\) => \{[^}]*num\.style\.cssText = NUM_BADGE/.test(map), "the number shrinks to a badge only after the photo loaded");
+ok(/hiddenLabelPins\(points\)/.test(map) && /map\.project\(\[q\.lng, q\.lat\]\)/.test(map), "labels are decluttered from the pins' real projected positions");
+ok(/style\.display = hide\.includes\(q\.n\) \? "none" : ""/.test(map), "a colliding label is hidden, never a pin moved");
+ok(!/setLngLat\([^)]*\+/.test(map) && (map.match(/setLngLat\(\[p\.lng, p\.lat\]\)/g) || []).length === 1, "every pin sits at its true coordinates");
+ok(/maxZoom: 16/.test(map) && !/maxZoom: 14/.test(map), "deep max zoom so near pins spread");
+ok(/addEventListener\("pointerdown", raise\)/.test(map) && /zIndex = "200"/.test(map), "a tapped pin comes to the front");
+ok(/const rest = String\(100 - Math\.min\(pin\.n, 90\)\)/.test(map), "resting order: pin 1 on top");
 const rec = readFileSync("app/components/PlannerRecs.js", "utf8");
 ok(!/PlannerPicksMap|PlannerVibe/.test(rec), "PlannerRecs.js is untouched by this lane");
 

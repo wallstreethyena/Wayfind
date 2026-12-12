@@ -8,13 +8,22 @@ import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { safeRemoveMap } from "../../lib/mapTeardown";
-import { pinSpeech } from "../../lib/plannerPicksMap.js";
+import { hiddenLabelPins, pinPhotoPlan, pinSpeech } from "../../lib/plannerPicksMap.js";
+import { fetchCardPhoto, photoPlaceIdFromSrc } from "../../lib/cardPhotoRequest.js";
+import { peekPlacePhoto } from "../../lib/photoAnswers.js";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
 const HEIGHT = 200;
+// Tight padding and a deep max zoom so pins a few hundred meters apart spread out instead of stacking.
+const FIT = { padding: { top: 32, bottom: 46, left: 30, right: 30 }, maxZoom: 16, duration: 0 };
 
+const NUM_BIG = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px/1 -apple-system,BlinkMacSystemFont,sans-serif";
+const NUM_BADGE = "position:absolute;left:-5px;top:-5px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#0F172A;color:#fff;font:800 10px/17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;border:1.5px solid #fff;z-index:2";
+
+// A pin always starts as its big centered number, so it is never an empty circle. A photo is added only once it has
+// loaded (the number then shrinks to a corner badge); a photo that cannot load leaves the big number as it was.
 function pinElement(pin) {
   const el = pin.href ? document.createElement("a") : document.createElement("div");
   if (pin.href) {
@@ -28,30 +37,52 @@ function pinElement(pin) {
   const num = document.createElement("span");
   num.textContent = String(pin.n);
   num.setAttribute("aria-hidden", "true");
-  num.style.cssText = "position:absolute;left:-5px;top:-5px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#0F172A;color:#fff;font:800 10px/17px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;border:1.5px solid #fff;z-index:2";
-  if (pin.photo) {
+  num.style.cssText = NUM_BIG;
+  el.appendChild(num);
+  let dead = false;
+  const showPhoto = (src) => {
+    if (dead || !src) return;
     const img = document.createElement("img");
     img.alt = "";
-    img.loading = "lazy";
     img.decoding = "async";
     img.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block";
-    img.onerror = () => { try { img.remove(); } catch (e) {} };
-    img.src = pin.photo;
-    el.appendChild(img);
+    img.onload = () => { if (dead) return; num.style.cssText = NUM_BADGE; };
+    img.onerror = () => { try { img.remove(); } catch (e) {} num.style.cssText = NUM_BIG; };
+    el.insertBefore(img, num);
+    img.src = src;
+  };
+  // The same photo the card shows: ordinary image URLs directly, a Wayfind photo link through the card's own photo
+  // lane (peek the page's answer first, else ask it once; nospend stays on, so nothing is ever bought for a pin).
+  const plan = pinPhotoPlan(pin.photo);
+  if (plan.kind === "direct") showPhoto(plan.src);
+  else if (plan.kind === "lane") {
+    const pid = photoPlaceIdFromSrc(pin.photo);
+    const nospend = /[?&]nospend=1(?:&|$)/.test(plan.request);
+    const usable = (ph) => (ph && ph.src && !(pin.href && ph.source === "google" && !String(ph.src).startsWith("/api/photo/stored/")) ? ph.src : null);
+    const peeked = usable(peekPlacePhoto(pid, { nospend }));
+    if (peeked) showPhoto(peeked);
+    else fetchCardPhoto(plan.request).then((ph) => showPhoto(usable(ph))).catch(() => {});
   }
-  if (!pin.photo) {
-    // A pin with no photo is the number itself, large and centered.
-    num.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px/1 -apple-system,BlinkMacSystemFont,sans-serif";
-  }
-  el.appendChild(num);
+  // A tapped or hovered pin comes to the front, so a pin underneath is never out of reach.
+  // Resting order: pin 1 on top, so when two pins overlap the lower number stays whole.
+  const rest = String(100 - Math.min(pin.n, 90));
+  el.style.zIndex = rest;
+  const raise = () => { el.style.zIndex = "200"; };
+  const lower = () => { el.style.zIndex = rest; };
+  el.addEventListener("pointerenter", raise);
+  el.addEventListener("pointerdown", raise);
+  el.addEventListener("focus", raise);
+  el.addEventListener("pointerleave", lower);
+  el.addEventListener("blur", lower);
+  let label = null;
   if (pin.distance) {
-    const d = document.createElement("span");
-    d.textContent = pin.distance;
-    d.setAttribute("aria-hidden", "true");
-    d.style.cssText = "position:absolute;left:50%;top:42px;transform:translateX(-50%);white-space:nowrap;padding:1px 6px;border-radius:8px;background:#0F172A;color:#fff;font:700 10.5px/15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)";
-    el.appendChild(d);
+    label = document.createElement("span");
+    label.textContent = pin.distance;
+    label.setAttribute("aria-hidden", "true");
+    label.style.cssText = "position:absolute;left:50%;top:42px;transform:translateX(-50%);white-space:nowrap;padding:1px 6px;border-radius:8px;background:#0F172A;color:#fff;font:700 10.5px/15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)";
+    el.appendChild(label);
   }
-  return el;
+  return { el, label, destroy: () => { dead = true; } };
 }
 
 export default function PlannerPicksMap({ pins }) {
@@ -63,6 +94,7 @@ export default function PlannerPicksMap({ pins }) {
     if (!containerRef.current || !pins.length) return undefined;
     let map;
     const markers = [];
+    const parts = [];
     try {
       map = new MapLibreMap({
         container: containerRef.current,
@@ -85,17 +117,28 @@ export default function PlannerPicksMap({ pins }) {
     const bounds = new LngLatBounds();
     try {
       pins.forEach((p) => {
-        markers.push(new Marker({ element: pinElement(p), anchor: "center" }).setLngLat([p.lng, p.lat]).addTo(map));
+        const part = pinElement(p);
+        parts.push({ n: p.n, lng: p.lng, lat: p.lat, ...part });
+        markers.push(new Marker({ element: part.el, anchor: "center" }).setLngLat([p.lng, p.lat]).addTo(map));
         bounds.extend([p.lng, p.lat]);
       });
       // No animation, so a visitor who prefers reduced motion never sees the map fly.
-      map.fitBounds(bounds, { padding: { top: 30, bottom: 58, left: 36, right: 36 }, maxZoom: 14, duration: 0 });
+      map.fitBounds(bounds, FIT);
     } catch (e) {}
+    // Pins never move. A miles label is hidden when it would sit on another pin or label; the miles stay in the text list.
+    const declutter = () => {
+      try {
+        const points = parts.map((q) => { const pt = map.project([q.lng, q.lat]); return { n: q.n, x: pt.x, y: pt.y, label: q.label ? q.label.textContent : "" }; });
+        const hide = hiddenLabelPins(points);
+        parts.forEach((q) => { if (q.label) q.label.style.display = hide.includes(q.n) ? "none" : ""; });
+      } catch (e) {}
+    };
     const fit = () => {
       try {
         map.resize();
-        map.fitBounds(bounds, { padding: { top: 30, bottom: 58, left: 36, right: 36 }, maxZoom: 14, duration: 0 });
+        map.fitBounds(bounds, FIT);
       } catch (e) {}
+      declutter();
     };
     // The chat sheet is still sizing itself when the map starts: fit again once the style is in and whenever the box changes.
     map.on("load", () => {
@@ -114,6 +157,7 @@ export default function PlannerPicksMap({ pins }) {
     });
     return () => {
       try { if (ro) ro.disconnect(); } catch (e) {}
+      parts.forEach((q) => { try { q.destroy(); } catch (e) {} });
       markers.forEach((m) => { try { m.remove(); } catch (e) {} });
       safeRemoveMap(map);
     };
