@@ -161,7 +161,8 @@ for (const [id, entry] of Object.entries(actions.places || {})) {
 }
 const census = countAgentEligibleIfWidened({ allowlist: DEFAULT_PLACE_ALLOWLIST, platformLinkIds, reservationPlaceIds });
 // 2026-12-11: 92 verified OpenTable links added (supabase/migrations/20261211210000_...batch1.sql), so the census is 9 + 92. The allowlist itself is unchanged: still one restaurant.
-ok(census.wouldBecomeEligible === 100 && census.alreadyAllowlisted === 1 && census.total === 101, "repo reservation data would add 100 places if the allowlist were widened (got " + JSON.stringify(census) + ")");
+// Batch 2 the same evening: 69 more (20261212040000). 9 + 92 + 69.
+ok(census.wouldBecomeEligible === 169 && census.alreadyAllowlisted === 1 && census.total === 170, "repo reservation data would add 169 places if the allowlist were widened (got " + JSON.stringify(census) + ")");
 ok(platformLinkIds.length === 1 && DEFAULT_PLACE_ALLOWLIST.includes(platformLinkIds[0]), "the only committed OpenTable platform link is already allowlisted, so the agent offer gains no new handoff row from that table");
 
 console.log("test-booking-visibility: " + pass + " checks passed");
