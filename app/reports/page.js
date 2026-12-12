@@ -22,12 +22,14 @@ import {
 } from "../../lib/lightsIndex";
 import {
   FREE_INDEX_CSV_PATH,
+  FREE_INDEX_JSON_PATH,
   FREE_INDEX_PATH,
   FREE_INDEX_PUBLISHED,
   FREE_INDEX_TITLE,
   freeThingsDatasetNode,
   freeThingsIndexModel,
 } from "../../lib/freeThingsIndex2027";
+import { EMBED_HUB_PATH } from "../../lib/trustEmbed";
 import {
   PRESS_EMAIL,
   PRESS_MEDIA_DESK_PATH,
@@ -161,6 +163,9 @@ export default async function Page() {
         <a className={styles.btnOutline} href={PRESS_PATH}>
           Press, citations &amp; organizer desk
         </a>
+        <a className={styles.btnOutline} href={EMBED_HUB_PATH}>
+          Embed Florida data cards
+        </a>
       </div>
 
       <ul className={styles.trustStrip} aria-label="Editorial methodology and update transparency" data-methodology-transparency="">
@@ -180,7 +185,7 @@ export default async function Page() {
 
         <div className={styles.card}>
           <p className={styles.cardKicker}>
-            {today ? <>Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; </> : null}Q1 2027 Open Dataset &middot; CSV
+            {today ? <>Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; </> : null}Q1 2027 Open Dataset &middot; CSV &amp; JSON
           </p>
           <h3 className={styles.cardTitle}>{FREE_INDEX_TITLE}</h3>
           <p className={styles.cardBody}>
@@ -197,6 +202,12 @@ export default async function Page() {
             </a>
             <a className={styles.btnOutline} href={FREE_INDEX_CSV_PATH} download>
               Download CSV
+            </a>
+            <a className={styles.btnOutline} href={FREE_INDEX_JSON_PATH} target="_blank" rel="noopener">
+              JSON API
+            </a>
+            <a className={styles.btnOutline} href={EMBED_HUB_PATH}>
+              Embed city card
             </a>
           </div>
         </div>
@@ -313,6 +324,9 @@ export default async function Page() {
             </a>
             <a className={styles.tapLink} href={BADGE_HUB_PATH}>
               Top Rated venue badge
+            </a>
+            <a className={styles.tapLink} href={EMBED_HUB_PATH}>
+              Embed data cards
             </a>
           </div>
         </div>

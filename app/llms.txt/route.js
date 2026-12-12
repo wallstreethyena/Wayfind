@@ -21,8 +21,9 @@ import { isSeoRedirectedPath } from "../../lib/seoRedirects.js";
 import { PRESS_PATH, REPORTS_PATH } from "../../lib/pressResource.js";
 import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH } from "../../lib/holidayReport.js";
 import { LIGHTS_INDEX_CSV_PATH, LIGHTS_INDEX_JSON_PATH } from "../../lib/lightsIndex.js";
-import { FREE_INDEX_CSV_PATH, FREE_INDEX_PATH, FREE_INDEX_TITLE } from "../../lib/freeThingsIndex2027.js";
+import { FREE_INDEX_CSV_PATH, FREE_INDEX_JSON_PATH, FREE_INDEX_PATH, FREE_INDEX_TITLE } from "../../lib/freeThingsIndex2027.js";
 import { BADGE_HUB_PATH } from "../../lib/topRatedBadge.js";
+import { EMBED_HUB_PATH } from "../../lib/trustEmbed.js";
 
 export const revalidate = 3600;
 
@@ -70,6 +71,7 @@ export function GET() {
 - [About Wayfind](${SITE_URL}/about)
 - [Press, media and local organizers](${SITE_URL}${PRESS_PATH})
 - [Top Rated on Wayfind venue badge](${SITE_URL}${BADGE_HUB_PATH})
+- [Embed Florida data cards and organizer widgets](${SITE_URL}${EMBED_HUB_PATH})
 
 Wayfind takes affiliate commission on some bookings and deals. Placement is
 never sold: an affiliate relationship does not change a ranking. Links that
@@ -93,7 +95,7 @@ ${christmasHubs.join("\n")}
 - [${FREE_INDEX_TITLE}](${SITE_URL}${FREE_INDEX_PATH}):
   city by city verified counts and free share percentages for Florida beaches,
   public parks, free museums, walkable waterfronts, and organizer confirmed
-  free community events ([CSV](${SITE_URL}${FREE_INDEX_CSV_PATH})).
+  free community events ([CSV](${SITE_URL}${FREE_INDEX_CSV_PATH}), [JSON](${SITE_URL}${FREE_INDEX_JSON_PATH})).
 - [Florida Holiday Events Report 2026](${SITE_URL}/reports/florida-holiday-events-2026):
   counts of Florida holiday events by region, city, type, price status and
   day, computed daily from Wayfind's own listings ([CSV](${SITE_URL}${HOLIDAY_REPORT_CSV_PATH}), [JSON](${SITE_URL}${HOLIDAY_REPORT_JSON_PATH})).
@@ -117,6 +119,7 @@ ${guides.join("\n")}
 - Sitemap: ${SITE_URL}/sitemap.xml
 - Crawl rules: ${SITE_URL}/robots.txt
 - Free Things to Do Index 2027 CSV: ${SITE_URL}${FREE_INDEX_CSV_PATH}
+- Free Things to Do Index 2027 JSON: ${SITE_URL}${FREE_INDEX_JSON_PATH}
 - Holiday Events JSON: ${SITE_URL}${HOLIDAY_REPORT_JSON_PATH}
 - Holiday Lights Index JSON: ${SITE_URL}${LIGHTS_INDEX_JSON_PATH}
 - Place, event, list, report and editorial pages carry schema.org JSON-LD

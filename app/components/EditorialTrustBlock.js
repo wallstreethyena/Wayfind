@@ -7,6 +7,7 @@ const TRUST_LINKS = [
   { href: "/press", label: "Press & local organizers" },
   { href: "/reports", label: "Florida data reports" },
   { href: "/badge", label: "Top Rated venue badge" },
+  { href: "/embed", label: "Embed Florida data" },
 ];
 
 const S = {
