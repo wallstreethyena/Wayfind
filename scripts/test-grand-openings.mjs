@@ -97,7 +97,7 @@ ok(lib.openingWhen(dated, "2027-01-14").label === "Opens" && lib.openingWhen(dat
 const rough = { ...base, status: "coming_soon", openedOn: null, opensOn: null, openingTarget: "Early 2027", soonUntil: "2027-03-31" };
 ok(lib.openingState(rough, "2027-04-30") === "soon", "a rough window is trusted through its grace period");
 ok(lib.openingState(rough, "2027-06-01") === null, "a rough window that clearly passed stops showing until rechecked");
-ok(lib.openingWhen(rough, "2026-12-10").value === "Early 2027", "a rough window shows its own words, never an invented date");
+ok(lib.openingWhen(rough, "2026-12-10").value === "Early '27", "a rough window shows its own words (shortened to fit), never an invented date");
 ok(lib.openSinceLine(opened, "2026-11-01") === "Opened today" && lib.openSinceLine(opened, "2026-11-22") === "Open 3 weeks", "how long it has been open is computed from the opening day");
 ok(lib.openingTile(dated, "soon").label === "Coming soon" && lib.openingTile(opened, "open").label === "Now open", "the designed tile says which kind it is");
 // Shelves: order and near-you lead.
@@ -141,6 +141,11 @@ ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon
 const drop = read("app/components/GrandOpeningRails.js");
 ok(/photoRibbon=\{soon\s*\?\s*<span data-photo-ribbon=""[^>]*>Coming soon<\/span>\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
 ok(/href=\{href\}/.test(drop) && /openingPath\(entry\.slug\)/.test(drop), "every card opens its own Wayfind story page");
+ok(/actionItem=\{\{[^}]*type:\s*"guide"/.test(drop), "the card is saved as a guide, so RailCard never prints Tour in front of a restaurant or store (seen live 2026-12-11)");
+for (const [full, short] of [["Spring 2027", "Spring '27"], ["Late 2026 or early 2027", "Early '27"], ["By spring 2027", "Spring '27"], ["Date to be announced", "TBA"], ["January 2027", "Jan '27"], ["Holiday season 2026", "Dec '26"], ["This winter", "Winter"], ["2027", "2027"], ["Late December 2026", "Late Dec"]]) {
+  ok(lib.targetShort(full) === short, `the corner badge shortens "${full}" to "${short}" (got "${lib.targetShort(full)}")`);
+}
+for (const e of DATA) if (e.status === "coming_soon" && !isDay(e.opensOn)) ok(lib.targetShort(e.openingTarget).length <= 10, `[${e.slug}] the badge text fits (got "${lib.targetShort(e.openingTarget)}")`);
 ok(!/directions/i.test(drop), "no Directions button on a place card (owner rule 2026-09-16)");
 const story = read("app/grand-openings/[slug]/page.js");
 ok(/data-opening-sources/.test(story) && /entry\.ceremony\s*\?/.test(story) && /entry\.history\s*\?/.test(story), "the story page shows sources always, ceremony and history only when confirmed");
