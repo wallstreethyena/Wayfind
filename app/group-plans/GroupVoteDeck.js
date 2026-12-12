@@ -25,8 +25,8 @@ export const GROUP_DECK_CSS = `
 .gd-deck{position:relative;height:300px;margin:4px 0 8px;touch-action:pan-y;-webkit-user-select:none;user-select:none;outline:none}
 .gd-card{position:absolute;top:0;left:50%;width:64%;max-width:280px;height:288px;margin:0;transform-origin:50% 100%;box-sizing:border-box;display:flex;flex-direction:column;padding:0;border:1px solid #333;border-radius:18px;background:${CARD};color:${CREAM};text-align:left;font:inherit;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;will-change:transform;transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .3s ease,opacity .3s ease,box-shadow .3s ease}
 .gd-card[data-slot="front"]{transform:translateX(-50%) rotate(0deg) scale(1);z-index:4;border-color:${ORANGE};box-shadow:0 16px 34px rgba(0,0,0,.6),0 0 0 1px ${ORANGE}}
-.gd-card[data-slot="left"]{transform:translateX(-86%) translateY(10px) rotate(-7deg) scale(.88);z-index:3;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.5)}
-.gd-card[data-slot="right"]{transform:translateX(-14%) translateY(10px) rotate(7deg) scale(.88);z-index:3;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.gd-card[data-slot="left"]{transform:translateX(-74%) translateY(10px) rotate(-7deg) scale(.88);z-index:3;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.gd-card[data-slot="right"]{transform:translateX(-26%) translateY(10px) rotate(7deg) scale(.88);z-index:3;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .gd-card[data-slot="stack"]{transform:translateX(-50%) translateY(14px) scale(.82);z-index:1;opacity:0;pointer-events:none}
 .gd-photo{position:relative;display:block;flex:none;height:150px;background:#0B0B0B;overflow:hidden}.gd-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .gd-photo-blank{display:grid;place-items:center;height:100%;font-size:46px;font-weight:900;color:#3A3A3A}
@@ -46,6 +46,7 @@ export const GROUP_DECK_CSS = `
 .gq .gq-card.is-on .gq-check{background:${ORANGE};border-color:${ORANGE};color:${INK}}.gq .gq-orig{background:${ORANGE};color:${INK}}
 .gq-why{display:block;padding:0 12px 10px;font-size:12px;line-height:1.35;color:#FDBA74}
 .gq-send{background:${ORANGE}!important;border-color:${ORANGE}!important;color:${INK}!important}
+@media (min-width:900px){.gd-deck{height:404px;margin:10px 0 10px}.gd-card{width:340px;max-width:340px;height:388px}.gd-photo{height:214px}.gd-body{padding:14px 16px 14px}.gd-body strong{font-size:21px}.gd-meta,.gd-why{font-size:13px}.gd-card[data-slot="left"]{transform:translateX(-88%) translateY(12px) rotate(-7deg) scale(.88)}.gd-card[data-slot="right"]{transform:translateX(-12%) translateY(12px) rotate(7deg) scale(.88)}}
 @media (prefers-reduced-motion:reduce){.gd-card,.gd-dots span{transition:none!important}}
 `;
 
