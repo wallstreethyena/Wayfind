@@ -284,7 +284,8 @@ try {
  await test("shared place stays pinned through slow suggestions and a retry",async()=>{
    const first=deferred(), second=deferred(), calls=[];
    const placeId="ChIJanchor", placeName="Selected place";
-   const request=async(path,body)=>{calls.push([path,body]);return (calls.length===1?first:second).promise;};
+   // Each try asks twice at once: the quick "suggest" and the AI "ai_setup".
+   const request=async(path,body)=>{calls.push([path,body]);return (calls.length<=2?first:second).promise;};
    const h=hooks(UI.GroupQuickCreate,{placeId,placeName,session:{access_token:"test-only"},request});
    const pending=h.render();
    matches(text(pending),/Checking your pick: .*Selected place/);
@@ -298,7 +299,50 @@ try {
    const ready=h.render();
    const original=nodes(ready).find((n)=>n.props?.item?.id===placeId&&n.props?.on===true);
    eq([original?.props?.item?.name,original?.props?.original],[placeName,true]);
-   eq(calls.map(([,body])=>[body.action,body.placeId]),[["ai_setup",placeId],["ai_setup",placeId]]);
+   eq(calls.map(([,body])=>[body.action,body.placeId]),[["suggest",placeId],["ai_setup",placeId],["suggest",placeId],["ai_setup",placeId]]);
+   h.dispose();
+ });
+ await test("the pick and the rail show on the quick answer, before the AI answers",async()=>{
+   // Owner report 2026-12-12: "taking a long time to load". The page used to wait
+   // for the AI call (up to 6.5 seconds) before showing anything but "Checking".
+   const quick=deferred(), smart=deferred(), calls=[];
+   const placeId="ChIJanchor", placeName="Selected place";
+   const request=async(path,body)=>{calls.push(body.action);return (body.action==="suggest"?quick:smart).promise;};
+   const h=hooks(UI.GroupQuickCreate,{placeId,placeName,session:{access_token:"test-only"},request});
+   matches(text(h.render()),/Checking your pick: .*Selected place/);
+   const data={seed:{id:placeId,name:placeName},places:[{id:"ChIJother",name:"Other"},{id:"ChIJthird",name:"Third"}],experiences:[]};
+   quick.resolve(data);await flush();
+   const early=h.render();
+   absent(text(early),/Checking your pick/,"the quick answer ends the wait");
+   const picked=(tree)=>nodes(tree).filter((n)=>n.props?.item&&n.props?.on===true).map((n)=>n.props.item.id);
+   eq(picked(early),[placeId],"the organizer's pick is on, verified by the quick answer alone");
+   yes(nodes(early).some((n)=>n.props?.item?.id==="ChIJother"),"the rail already holds the similar spots");
+   matches(text(early),/Finding real spots like this one nearby/,"and says the AI is still choosing");
+   yes(!button(early,"Send to group").props.disabled,"Send is usable without waiting for AI");
+   smart.resolve({...data,setup:{source:"ai",pickIds:["ChIJthird"],why:{ChIJthird:"Close by and well rated."},note:"A mix for the group.",title:"Saturday plan",day:"",time:""}});await flush();
+   const late=h.render();
+   eq(picked(late),[placeId,"ChIJthird"],"the AI's pick is added when it arrives");
+   matches(text(late),/A mix for the group\./);
+   eq(calls,["suggest","ai_setup"]);
+   h.dispose();
+ });
+ await test("the AI answer alone still shows the pick when the quick answer fails",async()=>{
+   const placeId="ChIJanchor", placeName="Selected place";
+   const request=async(path,body)=>{if(body.action==="suggest")throw new Error("network");return {seed:{id:placeId,name:placeName},places:[{id:"ChIJother",name:"Other"}],experiences:[],setup:null};};
+   const h=hooks(UI.GroupQuickCreate,{placeId,placeName,session:{access_token:"test-only"},request});
+   h.render();await flush();
+   const tree=h.render();
+   absent(text(tree),/Checking your pick|Your pick is still/);
+   yes(nodes(tree).some((n)=>n.props?.item?.id===placeId&&n.props?.on===true),"one good answer is enough");
+   h.dispose();
+ });
+ await test("an unavailable pick says so even when only one of the two answers reports it",async()=>{
+   const placeId="ChIJanchor", placeName="Selected place";
+   const gone=Object.assign(new Error("gone"),{code:"PLACE_UNAVAILABLE"});
+   const request=async(path,body)=>{if(body.action==="suggest")throw gone;throw new Error("network");};
+   const h=hooks(UI.GroupQuickCreate,{placeId,placeName,session:{access_token:"test-only"},request});
+   h.render();await flush();
+   matches(text(h.render()),/isn’t available for this vote/);
    h.dispose();
  });
  await test("mutation command is synchronously gated and bounded",async()=>{

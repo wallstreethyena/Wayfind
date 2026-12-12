@@ -39,7 +39,10 @@ function contactNumbers(contacts) {
 }
 
 function TextIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  // An svg with no size of its own grows to fill its button: on the "vote is
+  // ready" screen that made one giant orange blob (owner, 2026-12-12: "this
+  // looks horrible"). The size lives on the icon, so no screen can forget it.
+  return <svg viewBox="0 0 24 24" width="20" height="20" style={{ flex: "none" }} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H10l-5 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M7 10h10m-10 4h6"/>
   </svg>;
 }

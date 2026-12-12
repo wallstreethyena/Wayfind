@@ -505,41 +505,48 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   useEffect(()=>{
     if(demo||!placeId||!session?.access_token)return;
     let alive=true;setLoading(true);setSeedState((prev)=>prev?.id===placeId&&prev.status==="verified"?prev:{id:placeId,status:"checking"});
-    // One call: the real similar spots plus the AI's lineup, day, time and
-    // title. If it fails for any reason but "not available", the plain
-    // suggestion call still answers, so the vote never waits on AI.
+    // Two calls at once (owner report 2026-12-12: "taking a long time to load").
+    // "suggest" reads only our own tables and answers quickly: it verifies the
+    // pick and fills the rail, so the page is usable right away. "ai_setup"
+    // returns the same real spots plus the AI's lineup, day, time and title,
+    // and is applied when it arrives. Either answer alone is enough to show the
+    // pick, so the vote never waits on AI and never depends on one call.
     const ask={action:"ai_setup",placeId,...(eventDay?{eventDay}:{}),...(context?.event?{eventName:context.event}:{})};
-    request("/api/group-plans",ask,session)
-      .catch((e)=>{if(e?.code==="PLACE_UNAVAILABLE"||e?.code==="SIGN_IN_REQUIRED")throw e;return request("/api/group-plans",{action:"suggest",placeId},session);})
-      .then((res)=>{
-        if(!alive)return;
-        const seed=res?.seed;
-        if(seed?.id!==placeId||!seed.name)throw new Error("Your pick did not come back.");
-        const more=[...(res?.places||[]),...(res?.experiences||[])].filter((item)=>item?.id&&item.id!==placeId);
-        setPool([seed,...more]);
-        const setup=res?.setup&&typeof res.setup==="object"?res.setup:null;
-        const picks=setup&&Array.isArray(setup.pickIds)?setup.pickIds.map((id)=>more.find((m)=>m.id===id)).filter(Boolean).slice(0,3):[];
-        setSelected((prev)=>{
-          if(selectedSeed?.status==="verified")return prev.map((p)=>p.id===placeId?seed:p);
-          const base=[seed,...prev.filter((p)=>p.id!==placeId)];
-          if(!touched.current.picks)for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
-          return base.slice(0,5);
-        });
-        if(setup){
-          const lines={};for(const [id,line] of Object.entries(setup.why||{}))if(typeof line==="string"&&line.trim())lines[id]=line.trim().slice(0,80);
-          setWhy(lines);setAiNote(typeof setup.note==="string"?setup.note.slice(0,160):"");setAiSource(setup.source==="ai"?"ai":"fallback");
-          if(!touched.current.title&&typeof setup.title==="string")setTitle(setup.title.slice(0,48));
-          const when=usableLocalTime(eventDay||setup.day,setup.time);
-          if(!touched.current.times&&when)setTimes([when]);
-        }
-        setSeedState({id:placeId,status:"verified"});
-      })
-      .catch((e)=>{
-        if(!alive||selectedSeed?.status==="verified")return;
-        const unavailable=e?.code==="PLACE_UNAVAILABLE";
-        setSeedState({id:placeId,status:unavailable?"unavailable":"retry"});
-      })
-      .finally(()=>{if(alive)setLoading(false);});
+    let shown=false;const errors=[];
+    const others=(res)=>[...(res?.places||[]),...(res?.experiences||[])].filter((item)=>item?.id&&item.id!==placeId);
+    const showPick=(res)=>{
+      if(!alive||shown)return;
+      const seed=res?.seed;
+      if(seed?.id!==placeId||!seed.name)throw new Error("Your pick did not come back.");
+      shown=true;
+      setPool([seed,...others(res)]);
+      setSelected((prev)=>selectedSeed?.status==="verified"?prev.map((p)=>p.id===placeId?seed:p):[seed,...prev.filter((p)=>p.id!==placeId)].slice(0,5));
+      setSeedState({id:placeId,status:"verified"});
+    };
+    const applySetup=(res)=>{
+      if(!alive)return;
+      const setup=res?.setup&&typeof res.setup==="object"?res.setup:null;
+      if(!setup)return;
+      const more=others(res);
+      const picks=Array.isArray(setup.pickIds)?setup.pickIds.map((id)=>more.find((m)=>m.id===id)).filter(Boolean).slice(0,3):[];
+      if(selectedSeed?.status!=="verified"&&!touched.current.picks&&picks.length)setSelected((prev)=>{
+        const base=[...prev];
+        for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
+        return base.slice(0,5);
+      });
+      const lines={};for(const [id,line] of Object.entries(setup.why||{}))if(typeof line==="string"&&line.trim())lines[id]=line.trim().slice(0,80);
+      setWhy(lines);setAiNote(typeof setup.note==="string"?setup.note.slice(0,160):"");setAiSource(setup.source==="ai"?"ai":"fallback");
+      if(!touched.current.title&&typeof setup.title==="string")setTitle(setup.title.slice(0,48));
+      const when=usableLocalTime(eventDay||setup.day,setup.time);
+      if(!touched.current.times&&when)setTimes([when]);
+    };
+    const quick=Promise.resolve().then(()=>request("/api/group-plans",{action:"suggest",placeId},session)).then(showPick).catch((e)=>{errors.push(e);});
+    const smart=Promise.resolve().then(()=>request("/api/group-plans",ask,session)).then((res)=>{showPick(res);applySetup(res);}).catch((e)=>{errors.push(e);});
+    Promise.all([quick,smart]).then(()=>{
+      if(!alive)return;
+      if(!shown&&selectedSeed?.status!=="verified")setSeedState({id:placeId,status:errors.some((e)=>e?.code==="PLACE_UNAVAILABLE")?"unavailable":"retry"});
+      setLoading(false);
+    });
     return ()=>{alive=false;};
   },[placeId,session?.access_token,seedRetry]);
   const isOn=(item)=>selected.some((p)=>p.id===item.id);
@@ -586,7 +593,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
       <div className="gq-preview">{body}</div>
       <div className="gq-send-stack">
         <GroupTextInvite key={created.id} body={body} single={false} onNotice={setNotice} remember/>
-        <button type="button" className="gp-button" onClick={()=>shareOut({title:"Group Vote on Wayfind",text:body.replace(url,"").trim(),url},()=>setNotice("Link copied. Paste it into your group chat."))}>More ways to share</button>
+        <button type="button" className="gp-button" onClick={()=>shareOut({title:"Group Vote on Wayfind",text:body.replace(url,"").trim(),url},()=>setNotice("Link copied. Paste it into your group chat."))}>Send another way</button>
       </div>
       {notice&&<p className="gp-status" role="status">{notice}</p>}
       <a className="gq-link" href={demo?"?view=ballot":`/group-plans/${encodeURIComponent(created.id)}`}>{demo?"See what friends get →":"See who voted →"}</a>
