@@ -1171,5 +1171,20 @@ const confirmed = { html: html("confirmation.html") };
   ok(idle.ran === false, "an idle pass launches nothing");
 }
 
+// 2026-12-12: the selector map has to ship inside the deployed function. Reading it with fs at request time made
+// POST /api/reserve/agent/start answer 503 on production (the file is not bundled), so no run was ever queued.
+{
+  const { loadSelectorMap } = await import("../lib/bookingAgent/selectors.js");
+  const map = loadSelectorMap();
+  ok(map && map.version === "opentable.v1" && map.fields && map.fields.email && map.submit, "loadSelectorMap returns the committed OpenTable map");
+  const src = readFileSync("lib/bookingAgent/selectors.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  ok(!/readFileSync|node:fs|import\.meta\.url|process\.cwd/.test(src), "selectors.js imports the map and never reads a file at request time");
+  ok(/import\s+raw\s+from\s+"\.\/selectors\/opentable\.v1\.json"/.test(src), "selectors.js imports ./selectors/opentable.v1.json statically");
+  for (const f of ["lib/bookingAgent/http.js", "lib/bookingAgent/run.js", "lib/bookingAgent/serverlessRun.js", "lib/bookingAgent/repository.js", "lib/bookingAgent/cdpSession.js"]) {
+    const body = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "");
+    ok(!/readFileSync|import\.meta\.url|process\.cwd\(\)/.test(body), f + " reads no file at request time (the deployed function only has bundled code)");
+  }
+}
+
 if (failed) { console.error(`test-booking-agent: ${failed} of ${count} assertions failed`); process.exit(1); }
 console.log(`test-booking-agent: OK - ${count} assertions (local fixtures, no live site)`);
