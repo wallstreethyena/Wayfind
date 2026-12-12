@@ -76,6 +76,8 @@ ok(nyeModel([], "2027-01-02", { now: new Date("2027-01-02T15:00:00Z") }).all.len
 // 3b. Organizer-confirmed listings: own pages, plain (non-sponsored) links, nothing invented.
 ok(NYE_RESEARCHED_2026.length >= 6, "the organizer-confirmed list is present");
 const org = m.all.filter((c) => c.source === "organizer");
+const noon = org.find(c => c.id === "armature-works-noon-years-eve-2026");
+ok(noon?.price === "Free" && !noon.fireworks && !noon.midnightCountdown && noon.jsonLd.startDate.includes("T10:00") && noon.jsonLd.endDate.includes("T14:00"), "noon powder celebration is separate from nighttime fireworks");
 ok(org.length === NYE_RESEARCHED_2026.length, "every organizer-confirmed listing renders");
 for (const e of NYE_RESEARCHED_2026) {
   ok(/^https:\/\//.test(e.officialUrl), e.id + " has the organizer page it was confirmed on");
