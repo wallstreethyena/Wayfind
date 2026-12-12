@@ -66,7 +66,6 @@ const answer = (reply, whys) => JSON.stringify({ reply, picks: Object.entries(wh
     ["a best in town claim", answer("These are the best in town.", { p1: "Burgers and a patio." }), "unsupported_claim"],
     ["not JSON", "Sure! Here are two picks.", "not_json"],
     ["a why that is too long", answer("Two good ones near Parrish.", { p1: "burgers ".repeat(30) }), "bad_why"],
-    ["a reply with no line for a card", answer("Two good ones near Parrish.", { p1: "Burgers and a patio." }), "missing_why"],
     ["a chat shaped answer with no cards", JSON.stringify({ action: "chat", reply: "Sure thing, happy to help with that." }), "missing_why"],
   ];
   for (const [label, text, reason] of cases) {
@@ -76,6 +75,22 @@ const answer = (reply, whys) => JSON.stringify({ reply, picks: Object.entries(wh
   const natural = V.parsePickVoice(answer("Honestly, I'm jealous. Friday night near Parrish and I'll be stuck on a roof.", {
     p1: "American burgers, and Wayfind has it trending.", p2: "Mexican, with tacos on the list." }), ctx);
   ok(natural.ok === true, "ordinary capitals (I'm, I'll, a weekday, a cuisine from the tags) are not mistaken for invented names: " + JSON.stringify(natural));
+  // A card the model skipped keeps its own plain line; the answer is not thrown away for it (live 2026-12-12).
+  const partial = V.parsePickVoice(answer("Two good ones near Parrish.", { p1: "Burgers and a patio." }), ctx);
+  const partialCards = partial.ok ? V.applyPickVoice(PICKS.map((p) => ({ ...p, fitReason: "About " + p.distanceMi + " mi from Parrish." })), partial.whys) : [];
+  ok(partial.ok === true && partialCards[0].fitReason === "Burgers and a patio." && partialCards[1].fitReason === "About 3.2 mi from Parrish.", "one skipped card keeps its plain line and the rest of the answer is used");
+
+  // Late at night with nothing confirmed open, the scene says so and the prompt tells the host to be straight about it.
+  const late = V.sceneFacts({ areaName: "Parrish", clock: "Saturday 1:28 AM", localHour: 1.47, picks: [{ status: "unknown" }, { status: "unknown" }] });
+  const evening = V.sceneFacts({ areaName: "Parrish", clock: "Friday 8:05 PM", localHour: 20.1, picks: [{ status: "open" }] });
+  ok(late.lateNight === true && late.picksConfirmedOpenNow === 0 && !("lateNight" in evening), "the scene marks late night and how many picks are confirmed open; an evening is not late night");
+  const tone = V.buildPickVoicePrompt("santa", { message: MESSAGE, scene: late, picks: PICKS, history: [] });
+  ok(/kitchens are closed at this hour/.test(tone.system) && /joke or a playful jab about THEIR situation/.test(tone.system) && /never about a place/.test(tone.system) && /not a database row/.test(tone.system),
+    "the prompt asks for humor about the visitor (never invented facts about a place), friend style why lines, and honesty late at night");
+  const sheet = V.pickFacts({ id: "x", name: "Taqueria Maty", facts: { matchesAsk: "tacos" } });
+  const off = V.pickFacts({ id: "y", name: "The Granary", facts: { matchesAsk: false } });
+  ok(sheet.matchesWhatTheyAskedFor === "tacos" && off.matchesWhatTheyAskedFor === false && !("matchesWhatTheyAskedFor" in V.pickFacts({ id: "z", name: "Z", facts: { matchesAsk: null } })), "the fact sheet says whether a pick really is what they asked for");
+
   const repeat = V.parsePickVoice(answer("Two good ones near Parrish.", { p1: "Burgers and a patio." }), { ...ctx, said: ["Two good ones near Parrish."] });
   ok(repeat.ok === false && repeat.reason === "repeated_reply", "the same reply is never sent twice in one chat");
   const stray = V.parsePickVoice(answer("Two good ones near Parrish.", { p9: "A made up place.", p1: "Burgers and a patio.", p2: "Tacos, 3.2 miles out." }), ctx);
@@ -202,5 +217,5 @@ if (fails.length) {
   for (const f of fails) console.error("test-santa-pick-voice: FAIL: " + f);
   process.exit(1);
 }
-console.log(`test-santa-pick-voice: OK, ${n} assertions (checker with ${12} rejection cases; real /api/planner route, network stubbed; fallbacks; fact sheet never leaves; red proof with the name rule removed)`);
+console.log(`test-santa-pick-voice: OK, ${n} assertions (checker with ${11} rejection cases; real /api/planner route, network stubbed; fallbacks; fact sheet never leaves; red proof with the name rule removed)`);
 process.exit(0);

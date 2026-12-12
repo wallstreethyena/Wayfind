@@ -240,9 +240,9 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$
 const route = strip(readFileSync(new URL("../app/api/planner/route.js", import.meta.url), "utf8"));
 ok(/const requestText = normalizeAskText\(routed\.text \|\| message\)/.test(route), "the route reads the typo-fixed words");
 ok(/const partMods = askedModifiers\(message\)/.test(route) && /near: askedModifiers\(whole\)\.near/.test(route) && /const near = mods\.near;/.test(route), "near comes from the shared near reader (the whole message for a many-part ask)");
-ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late \}\)/.test(route), "the ranker gets near, cheap and late");
-ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /subject\.quick \|\| cheapFood\)/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows");
-ok(route.includes("closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback })"), "the reply hears when only unlisted places were left");
+ok(/rankRecommendations\(candidates, \{[\s\S]{0,500}?near: near \|\| Boolean\(anchor\), cheap: mods\.cheap, late: mods\.late, craving \}\)/.test(route), "the ranker gets near, cheap and late");
+ok(/const cheapFood = !similar && subject\.food && mods\.cheap;/.test(route) && /\(cheapFood \? \["cheap eats"\] : \[\]\)/.test(route) && /const closeFood = !similar && Boolean\(subject\.food\);/.test(route), "a cheap food ask searches cheap eats and reads Wayfind's priced food rows (every food ask reads them since 2026-12-12)");
+ok(route.includes("closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving })"), "the reply hears when only unlisted places were left");
 ok(/const saidDayPart = \/\\b\(tonight\|today\)\\b\/i\.exec\(whole\)/.test(route) && /dayWindowStrict: Boolean\(saidDayPart\)/.test(route), "only a typed tonight makes verified hours a must");
 ok(route.includes('qs.toString()), { includePlannerHours: true })'), "Santa's searches carry verified hours on place cards");
 ok(/closeFood \? nearFoodRows\(anchor \|\| area, \{ quick: Boolean\(subject\.quick\) \}\)/.test(route), "a close food ask reads Wayfind's own nearby food rows");

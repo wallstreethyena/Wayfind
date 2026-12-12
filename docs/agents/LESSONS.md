@@ -261,6 +261,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `pickerCardFacts` is the one place a result's score, facts line and photo are decided; test-group-vote-keep-place calls it (slug hidden, no score means no badge, a tour borrows no place photo) and asserts every result is drawn as a `PickerCard`. Red proved by printing the raw city.
 - Status: NEW
 
+### 2026-12-12 · claude.exe · #3487 and #3492 OpenTable links batches 2 and 3 (69 and 48 restaurants)
+- What happened: two more rounds of the same work. A merge loop that called `agent-merge` every ten seconds kept cancelling its own checks, because every call that found a newer main updated the branch and restarted them.
+- Real cause: `agent-merge` updates the branch when main has moved, so calling it while checks are still running throws the running checks away.
+- Rule or check that prevents it: wait for the `guards` run on the current head to finish, then call `agent-merge` once. On an OpenTable page, `acceptsReservations` is a web address when the place is bookable and false when it is only listed; the id's own profile page names the listing in its canonical link (it does not redirect), so compare that.
+- Status: NEW
+
 ### 2026-12-11 · claude.exe · #3480 OpenTable links batch 1 (92 restaurants)
 - What happened: Wayfind listed thousands of sit down restaurants and had a real booking link for four. Research by search alone produced 123 "found" links, all matched by web address only; checking each page showed 29 of the first 121 were wrong, not bookable, or a different location.
 - Real cause: nothing ever collected OpenTable restaurant ids, and a name and city in a web address looked like proof. It is not: the page itself has to say it takes reservations, sit at the same spot as our place, and its id has to lead back to it.
