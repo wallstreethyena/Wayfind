@@ -50,6 +50,7 @@ const ALLOW = {
   "app/components/CollectionHero.js": [1, "seasonal Wayfind wordmark"],
   "app/components/EditorialLandingHero.js": [1, "Wayfind brand mark"],
   "app/components/PhotoLightbox.js": [1, "full screen lightbox: width and height auto, no bands"],
+  "lib/placeDetailPhotoStandard.js": [1, "place detail galleries only: preserve the whole image over its blurred backdrop, never a feed card"],
   "app/components/PlaceDetailPhotoHeader.js": [1, "detail header: height auto, the whole photo at its own aspect"],
   "app/components/PortraitAwareImg.js": [1, "portrait photo over a blurred cover backdrop of itself (check-portrait-photo-fit.mjs), so there are no empty bands"],
   "app/components/PoweredByStrip.js": [1, "partner logos"],

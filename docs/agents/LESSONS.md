@@ -308,6 +308,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
 - Status: NEW
 
+### 2026-12-12 · codex (Wayfind lane) · Delayed detail photos
+- What happened: A photo miss moved the place name up by as much as 419px. A late attribution added another 19–20px. Wide photos lost their edges.
+- Real cause: The layout chose its height again when the request settled and the default frame cropped the actual photo.
+- Rule or check that prevents it: Choose the frame on entry, reserve the credit under the title and render one uncropped image with a decorative fill. Run all of detail-layout.spec.js with delayed success, miss, error and gallery navigation.
+- Status: NEW
+
 ### 2026-12-12 · codex · Place detail photo credits
 - What happened: Credits competed with place names. The first fix moved them below the name but inherited the larger booking disclosure type.
 - Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
