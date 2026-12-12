@@ -249,4 +249,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the ZooTampa pick on the Brooksville parade page (Dec 12) read "Select dates · next Dec 11", rendered on the evening of Dec 11. Kris Kringle Village (Bonita Springs) showed no picks: checked, no approved partner offer exists within 45 mi (all Southwest Florida Christmas rows link to organizers), so nothing was wrong there.
 - Real cause: the pick reused the Christmas page's date line, whose "next" night counts from today. On an event page the reader cares about the event's own night, and an ISR copy can outlive the night it named.
 - Rule or check that prevents it: lib/eventNearbyPicks.js counts the "next" night from the event's first night (never before today); test-event-nearby-picks asserts it with a today-based control. Red-proved.
+
+### 2026-12-11 · claude.exe · Santa chat follow ups and dark map (claude/santa-follow-ups-dark-map)
+- What happened: Gabe asked for Santa to keep the chat going after an answer ("ask if the user wants more or change the vibe") and for a more premium chat map. The planner had no way to give "more": the same ask returned the same three picks.
+- Real cause: the chat never told the server which picks were already on screen, so "more" could only repeat. A test in another file (test-santa-smart-picks) pins the END of the rankRecommendations call, so a new option appended last turned it red.
+- Rule or check that prevents it: the chat sends `shown` ids and the ranker leaves them out only when `asksForMore` reads the message as a more ask (test-planner-recommend 8d, red proved by removing the filter). Follow up buttons are built on the server by `followUpPrompts`, and every sentence is asserted through `readAsk` to be a picks ask naming the same area. Add new ranker options before `near:`, never after `late:`.
 - Status: NEW

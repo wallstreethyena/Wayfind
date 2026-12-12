@@ -12,11 +12,15 @@ const CSS = `
 .wfp-vibe:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
 `;
 
-export default function PlannerVibeChips({ onPick, disabled }) {
+// `items` lets the same buttons carry Santa's follow ups under an answer ("More like these", other vibes): the
+// server builds those sentences, so a tap is always something the planner can answer. Default: the opening vibes.
+export default function PlannerVibeChips({ onPick, disabled, items = PLANNER_VIBES, label = "Ask by vibe", kind = "vibes" }) {
+  const list = Array.isArray(items) ? items.filter((v) => v && v.id && v.label && v.text).slice(0, 6) : [];
+  if (!list.length) return null;
   return (
-    <div className="wfp-vibes" role="group" aria-label="Ask by vibe" data-wf-vibes={PLANNER_VIBES.length}>
+    <div className="wfp-vibes" role="group" aria-label={label} data-wf-vibes={list.length} data-wf-vibes-kind={kind}>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      {PLANNER_VIBES.map((v) => (
+      {list.map((v) => (
         <button key={v.id} type="button" className="wfp-vibe" data-wf-vibe={v.id} disabled={disabled} onClick={() => onPick(v.text)}>
           {v.label}
         </button>
