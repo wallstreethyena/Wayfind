@@ -150,7 +150,7 @@
     "file": "supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql",
     "sha256": "cf2c4933141819ac1f9665467897c35ffe25947e546a810e984bf9a45c731174",
     "decision_owner": "wallstreethyena",
-    "tracking": "OpenTable links batch 1 (owner ask 2026-12-11: every eligible restaurant gets the link, only if it works)",
+    "tracking": "#3480 OpenTable links batch 1 (owner ask 2026-12-11: every eligible restaurant gets the link, only if it works)",
     "reason": "NOT APPLIED YET. 92 additive rows in wf_reserve_platform_links (verified OpenTable restaurant ids), on conflict do nothing, only for places still OPERATIONAL. No schema change. The agent applies the merged file's exact bytes inside the owner's mission and commits the receipt. Reverse: delete rows where verified_by = 'claude.exe OpenTable page check 2026-12-11'."
   }
 ]
