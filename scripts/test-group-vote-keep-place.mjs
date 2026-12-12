@@ -230,6 +230,29 @@ eq(laneCap("group_search", { OPENAI_GROUP_SEARCH_MONTHLY_CAP: "unlimited" }), 20
   eq((html.match(/data-wf-rec-slot="(front|right|left)"/g) || []).length, 3, "the cards sit stacked: one in front, one waiting each side");
   ok(/data-wf-rec-score="9"(?![^>]*compact)/.test(html) && /data-wf-rec-score="8\.7" data-wf-rec-score-compact="1"/.test(html), "the front card shows the full Wayfind Score badge and a waiting card its number");
   ok(/Italian restaurant · 0\.\d mi/.test(html) && html.includes("1592 Main St, Sarasota"), "the card shows the kind, the distance and the address");
+  // The search answers with a rating and a review count, never a finished score (live shape, 2026-12-12: the
+  // first deck went live with no score badge at all). Every rated result must reach the deck with the site's score.
+  const live = {
+    places: [{ id: "ChIJFZN0Om1Aw4gRmlx_ASRyaKQ", displayName: { text: "C'est La Vie" }, location: { latitude: 27.3366, longitude: -82.5395 }, types: ["food"], rating: 4.5, userRatingCount: 1697, distanceMeters: 23558 }],
+    cards: [
+      { id: "ChIJFZN0Om1Aw4gRmlx_ASRyaKQ", name: "C'est La Vie", lat: 27.3366, lng: -82.5395, rating: 4.5, reviews: 1697, types: ["food"], primaryType: null, distMi: 18.59, address: "", kind: "place", navCategory: "food" },
+      { id: "ChIJnearbybarplaceid0001", name: "Near Bar", rating: 4.7, reviews: 320, distMi: 2, address: "12 Main St", kind: "place", navCategory: "drinks", primaryType: "cocktail_bar" },
+      { id: "ChIJunratedplaceid00002", name: "Unrated", kind: "place" },
+      { id: "guide-1", name: "A guide", kind: "guide", rating: 5, reviews: 9999 },
+    ],
+  };
+  eq(UI.searchRowScore({ rating: 4.5, reviews: 1697 }), 89, "a rated search row gets the site's score from its rating and review count");
+  eq(UI.searchRowScore({ rating: 4.5, reviews: 1697, distMi: 18.6 }), 87, "past 17 miles the site's far rule applies, as on every card");
+  eq(UI.searchRowScore({ name: "x" }), null, "no rating, no score, never a made up number");
+  eq(UI.searchRowScore({ governed_score: 93, rating: 3 }), 93, "a finished score from the server is used as is");
+  const items = UI.pickerItemsFromSearch(live, [{ id: "vx_9", name: "Tour" }]);
+  eq(items.map((x) => [x.id, x.score, x.category, x.city]), [
+    ["ChIJFZN0Om1Aw4gRmlx_ASRyaKQ", 87, "food", ""], ["ChIJnearbybarplaceid0001", 88, "drinks", "12 Main St"], ["ChIJunratedplaceid00002", null, null, ""], ["vx_9", undefined, undefined, undefined],
+  ], "a place the search returns twice is listed once, with the card's facts filled in; a guide is not a place");
+  const liveHtml = renderToStaticMarkup(React.createElement(RecDeck, { picks: items.map((x) => pick(x, null)), onPick: () => {} }));
+  ok(/data-wf-rec-score="8\.7"/.test(liveHtml) && /data-wf-rec-score="8\.8"/.test(liveHtml), "the live search shape reaches the deck with its Wayfind Score badges");
+  eq((liveHtml.match(/data-wf-rec-score="/g) || []).length, 2, "an unrated place and a tour show no badge");
+  ok(liveHtml.includes(">Cocktail bar<") && liveHtml.includes(">Food<"), "the card names the kind: the place's own type first, else its category");
   const chat = renderToStaticMarkup(React.createElement(RecDeck, { picks }));
   ok(chat.includes("See details") && !chat.includes("data-wf-rec-pick"), "control: without onPick the chat deck keeps its own links and has no pick button");
 }

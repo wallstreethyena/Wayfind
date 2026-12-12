@@ -894,7 +894,7 @@ scripts/test-group-vote-detail.mjs	0	RENDER	blocks-ci-and-deploy	1	-	50	0	0	15ec
 scripts/test-group-vote-distinct-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	77d426a3cd2815d487c34650f20b1ae20952a7bb2e4d5bfb8ba40bea11bf0cf4
 scripts/test-group-vote-frame.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	0	0	6656a6b7662600b0037bd5cc4bb8b1a34ba7b70aecf2620e495ac48051a84367
 scripts/test-group-vote-from-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	2a3b17cff51771cbe45f25a6d0cb3626452f9a4afc7aed101a77eeae2a6b8bbc
-scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	98	0	0	2a8081f70d6a729901da0702fd4f413badeea4cf3292b170632a70b22e09af8c
+scripts/test-group-vote-keep-place.mjs	0	RENDER	blocks-ci-and-deploy	1	-	106	0	0	1fe7b44a7ea1d8ce9a096b382b5b5164c9e28d4445063647271eb59924b2bc7b
 scripts/test-group-vote-organizer.mjs	0	RENDER	blocks-ci-and-deploy	1	-	229	0	0	606ff0d0a3db94cf6a7f1aa43eb4ed78b824bdc015321ff3f2c6f380008d214a
 scripts/test-group-vote-overhaul.mjs	0	RENDER	blocks-ci-and-deploy	1	-	81	0	0	081b6313604354ca7a395463a24ba5fce242a8e1dace29bc99b73a6073100e7d
 scripts/test-group-vote-quick.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	1369651fbd8d4a3450b7a2801280d1d1b5f5ff17c8b176d8730231c27679d477

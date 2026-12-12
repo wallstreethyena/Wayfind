@@ -7,6 +7,8 @@ import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js
 import { SITE_URL } from "../../lib/site.js";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
 import { distanceMiles } from "../../lib/deviceDistance.js";
+import { displayedWfScore } from "../../lib/creatorBoost.js";
+import { wayfindScore } from "../../lib/wayfindScore.js";
 import { RecDeck } from "../components/PlannerRecs.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
@@ -49,13 +51,26 @@ async function groupRequest(path,body,session,converge) {
 }
 export function signInBlock(returnPath, placeName="") {return <section className="gp-panel"><h2>Keep your group together</h2>{placeName&&<p>Your pick: <strong>{placeName}</strong></p>}<p>Organizers sign in to manage invites and share the final plan. Friends vote from their link without an account.</p><a className="gp-button primary" href={signInUrlWithReturn(returnPath)}>Sign in to Wayfind</a><p className="gp-note">After you sign in, we bring you right back to this page.</p></section>;}
 
-async function searchWayfindAll(q,near,session,request=groupRequest) {
-  const params=new URLSearchParams({q});
-  if(near&&Number.isFinite(near.lat)&&Number.isFinite(near.lng)){params.set("lat",String(near.lat));params.set("lng",String(near.lng));}
-  const [data,expRes]=await Promise.all([
-    fetch("/api/search?"+params.toString(),{headers:{accept:"application/json"}}).then((r)=>r.json().catch(()=>null)).catch(()=>null),
-    session?.access_token?request("/api/group-plans",{action:"search_experiences",query:q,near:near||null},session).catch(()=>({experiences:[]})):Promise.resolve({experiences:[]}),
-  ]);
+// The Wayfind Score a search result shows: the site's own number for that place, worked out the way every place
+// card works it out (lib/wayfindScore.js from the place's real rating and review count, then the shown-score
+// terms in lib/creatorBoost.js). The search answers with ratings, not finished scores, so before 2026-12-12 every
+// result reached the cards with no score at all. A row with no rating has no score, never a made up one.
+export function searchRowScore(row) {
+  const governed=Number(row?.governed_score);
+  if(Number.isFinite(governed)&&governed>0)return governed;
+  const given=Number(row?.wfScore??row?.score);
+  const rating=Number(row?.rating);
+  const base=Number.isFinite(given)&&given>0?(given>10?given:given*10):rating>0?wayfindScore(rating,Number(row?.reviews??row?.userRatingCount)||0):null;
+  if(base==null)return null;
+  const meters=Number(row?.distanceMeters);
+  const distMi=Number.isFinite(Number(row?.distMi))&&row?.distMi!=null?Number(row.distMi):Number.isFinite(meters)&&row?.distanceMeters!=null?meters/1609.344:null;
+  return displayedWfScore({id:row?.id,name:row?.displayName?.text||row?.name||"",address:row?.address||"",wfScore:base,...(distMi!=null?{distMi}:{})});
+}
+// The search's answer as picker results. The same place can come back twice (a name match and a card); it is
+// listed once, in the search's own order, with the fuller card filling in what the name match lacks.
+export function pickerItemsFromSearch(data,experiences=[]) {
+  const cards=new Map();
+  for(const c of Array.isArray(data?.cards)?data.cards:[])if(c?.id&&(c?.kind||"place")==="place"&&!cards.has(String(c.id)))cards.set(String(c.id),c);
   const seen=new Set(),items=[];
   const add=(obj)=>{
     const id=String(obj?.id||"");
@@ -63,10 +78,20 @@ async function searchWayfindAll(q,near,session,request=groupRequest) {
     seen.add(id);
     items.push(obj);
   };
-  for(const p of Array.isArray(data?.places)?data.places:[])add({id:p?.id,kind:"place",name:String(p?.displayName?.text||p?.name||""),city:p?.shortFormattedAddress||p?.formattedAddress||p?.address||"",photo:p?.photo||null,score:p?.wfScore??p?.governed_score??null,lat:p?.location?.latitude??p?.lat??null,lng:p?.location?.longitude??p?.lng??null,primaryType:p?.primaryType||null,category:p?.cardCategory||p?.category||null});
-  for(const c of Array.isArray(data?.cards)?data.cards:[])if((c?.kind||"place")==="place")add({id:c?.id,kind:"place",name:String(c?.name||""),city:c?.address||c?.city||"",photo:c?.photo||null,score:c?.score??c?.wfScore??null,lat:c?.lat??null,lng:c?.lng??null,primaryType:c?.primaryType||null,category:c?.category||null});
-  for(const e of Array.isArray(expRes?.experiences)?expRes.experiences:[])add({...e,kind:"experience"});
+  const place=(p,c)=>({id:p?.id??c?.id,kind:"place",name:String(p?.displayName?.text||p?.name||c?.name||""),city:p?.shortFormattedAddress||p?.formattedAddress||p?.address||c?.address||c?.city||"",photo:p?.photo||c?.photo||null,score:searchRowScore({...(c||{}),...(p||{}),distMi:c?.distMi??p?.distMi}),lat:p?.location?.latitude??p?.lat??c?.lat??null,lng:p?.location?.longitude??p?.lng??c?.lng??null,primaryType:p?.primaryType||c?.primaryType||null,category:p?.cardCategory||p?.category||c?.category||c?.navCategory||null});
+  for(const p of Array.isArray(data?.places)?data.places:[])add(place(p,cards.get(String(p?.id||""))||null));
+  for(const c of cards.values())add(place(null,c));
+  for(const e of Array.isArray(experiences)?experiences:[])add({...e,kind:"experience"});
   return items;
+}
+async function searchWayfindAll(q,near,session,request=groupRequest) {
+  const params=new URLSearchParams({q});
+  if(near&&Number.isFinite(near.lat)&&Number.isFinite(near.lng)){params.set("lat",String(near.lat));params.set("lng",String(near.lng));}
+  const [data,expRes]=await Promise.all([
+    fetch("/api/search?"+params.toString(),{headers:{accept:"application/json"}}).then((r)=>r.json().catch(()=>null)).catch(()=>null),
+    session?.access_token?request("/api/group-plans",{action:"search_experiences",query:q,near:near||null},session).catch(()=>({experiences:[]})):Promise.resolve({experiences:[]}),
+  ]);
+  return pickerItemsFromSearch(data,expRes?.experiences);
 }
 
 // Name test for the place a person came from ("Dry Dock Waterfront Grill —
@@ -151,12 +176,14 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
 // text (never on the photo) and one button that picks it. The photo is the result's own, else the shared card
 // photo every Wayfind card shows for this place; no photo shows the site's "no photo" tile, never another place's
 // picture. A region slug ("manatee-sarasota") is not a city a person would say, so it is left out.
+const GENERIC_TYPE=/^(?:point_of_interest|establishment|place|store|food)$/;
+const pickerKind=(place)=>place?.kind==="experience"?"Experience":String((place?.primaryType&&!GENERIC_TYPE.test(place.primaryType)?place.primaryType:place?.category)||"").replace(/_/g," ").trim();
 export function pickerCardFacts(place) {
   const raw=Number(place?.score);
   const ten=Number.isFinite(raw)&&raw>0?(raw>10?raw/10:raw):null;
   const score=ten!=null&&ten<=10?(Math.round(ten*10)/10).toFixed(1).replace(/\.0$/,""):null;
   const city=String(place?.city||"").trim();
-  const kind=place?.kind==="experience"?"Experience":String(place?.category||"").replace(/_/g," ").trim();
+  const kind=pickerKind(place);
   const meta=[kind,/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(city)?"":city].filter(Boolean).join(" · ");
   const own=typeof place?.photo==="string"&&/^(https:\/\/|\/)/.test(place.photo)?place.photo:null;
   return {score,meta,photo:own||(place?.kind!=="experience"&&place?.id?railPhotoSrc({id:place.id}):null)};
@@ -166,7 +193,7 @@ export function pickerCardFacts(place) {
 // shows less, nothing is filled in.
 export function pickerDeckPick(place,near=null) {
   const {score,photo}=pickerCardFacts(place);
-  const kind=place?.kind==="experience"?"Experience":String(place?.category||"").replace(/_/g," ").trim();
+  const kind=pickerKind(place);
   const city=String(place?.city||"").trim();
   const miles=near&&near.source==="device"?distanceMiles(near,place):null;
   return {

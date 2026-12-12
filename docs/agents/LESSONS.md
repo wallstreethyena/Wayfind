@@ -330,4 +330,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Owner asked that voters can read about a choice without leaving the vote page, with a way back to voting, and more room used on desktop.
 - Real cause: A tap on a vote card opened the place page, so a voter left the ballot and lost their place.
 - Rule or check that prevents it: On the ballot a card tap opens the Look closer area on the same page; the full place page opens only from its own link, in a new tab. Detail rows come only from the vote's own place data and a missing fact is left out. Locked by `scripts/test-group-vote-detail.mjs`.
+
+### 2026-12-12 · claude.exe · Group Vote deck went live with no Wayfind Score (claude/group-picker-deck-score)
+- What happened: #3491 put the Group Vote search results in Santa's swipe deck. The live check at phone size showed ten cards, ten photos, ten buttons and zero score badges, and no kind or address line.
+- Real cause: the site search answers with a rating and a review count, never a finished score; the picker read `wfScore`/`governed_score`, which that answer does not carry, so every result had a null score (true since the picker was written, hidden while results were plain rows). My test page and my test used hand written results that had a score, so both passed.
+- Rule or check that prevents it: build the test from the live response shape, not from the shape the code hopes for. `searchRowScore` now works the score out the site's way (lib/wayfindScore + lib/creatorBoost); test-group-vote-keep-place feeds a copy of the live `/api/search` answer through `pickerItemsFromSearch` into the rendered deck and asserts the badges. Red proved by restoring the old mapping.
 - Status: NEW
