@@ -82,7 +82,7 @@ const CSS = `
 .fw-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .fw-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#E8B48A;font-size:12px}
 .fw-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:12px 14px 14px;min-width:0}
-.fw-credit{margin:0;font-size:10.5px;line-height:1.35;color:#BFAEA6;overflow-wrap:anywhere}
+.fw-credit{margin:0;font:var(--wf-photo-credit-font);color:#BFAEA6;overflow-wrap:anywhere}
 .fw-credit a{color:inherit}
 .fw-label{align-self:flex-start;padding:2px 9px;border-radius:999px;background:#FFD24A;color:#3A0508;font-size:11px;font-weight:800;letter-spacing:.02em}
 .fw-name{font-size:17px;line-height:1.25;font-weight:800;margin:0;color:#fff;overflow-wrap:anywhere}

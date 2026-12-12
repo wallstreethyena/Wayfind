@@ -1,2 +1,4 @@
+/* Compact photo credits use the Holidays at UTC gallery type (AGENTS.md §15). */
+:root { --wf-photo-credit-font: 500 9.5px/12px var(--wf-sans, system-ui, sans-serif); }
 .wf-place-card-media > .wf-place-photo-unavailable:first-child{display:grid}
 .wf-place-photo-unavailable > span:last-child{position:absolute;inset:auto 4px 10px;color:#b8c5d7;text-align:center;font-size:10px;font-weight:650;letter-spacing:normal;line-height:1.2}

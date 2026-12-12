@@ -247,7 +247,7 @@ export default function HookDetailSheet({ ctx }) {
                         </div>
                         {/* A licensed photo (CC BY / BY-SA) carries its credit wherever it is shown. */}
                         {p.photo && p.photoAttr ? (
-                          <div className="wf-hook-photo-credit" style={{ fontSize: 10.5, color: C.muted, lineHeight: 1.3, marginBottom: 5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div className="wf-hook-photo-credit" style={{ font: "var(--wf-photo-credit-font)", color: C.muted, marginBottom: 5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {"Photo: "}
                             {p.photoAttrHref
                               ? <PhotoCreditLink href={p.photoAttrHref} rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: C.muted, textDecoration: "underline" }}>{p.photoAttr}</PhotoCreditLink>
