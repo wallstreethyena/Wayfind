@@ -157,6 +157,8 @@ function withDom(url, fn) {
   const win = {
     __wfSentryQueue: [],
     __wfSentryReady: 0,
+    scrollY: 0,
+    pageYOffset: 0,
     addEventListener(ev, fn, opts) {
       if (!listeners.has(ev)) listeners.set(ev, []);
       listeners.get(ev).push({ fn, opts });
@@ -167,7 +169,7 @@ function withDom(url, fn) {
     requestIdleCallback(cb) { idleCbs.push(cb); return idleCbs.length; },
     cancelIdleCallback() {},
   };
-  const doc = { readyState: "complete", documentElement: { nodeName: "HTML" }, body: { nodeName: "BODY" } };
+  const doc = { readyState: "complete", documentElement: { nodeName: "HTML", scrollTop: 0 }, body: { nodeName: "BODY", scrollTop: 0 } };
   const innerEl = { nodeName: "DIV", className: "wf-scrollarea" };
   const dispatch = (ev, payload) => {
     for (const entry of [...(listeners.get(ev) || [])]) {
@@ -195,12 +197,22 @@ function withDom(url, fn) {
   ok((listeners.get("scroll") || []).length === 1,
     "SentryClient re-arms window scroll listener after ignoring inner scroll");
 
-  // Positive control: real window scroll DOES schedule Sentry idle boot
-  dispatch("scroll", { type: "scroll", target: win });
-  ok(idleCbs.length === 1, "SentryClient schedules boot on real window scroll (positive control)");
+  // Chromium synthetic/layout document scroll at scrollTop=0 or 1px clamp must NOT boot Sentry and MUST re-arm
+  dispatch("scroll", { type: "scroll", target: doc });
+  doc.documentElement.scrollTop = 1;
+  dispatch("scroll", { type: "scroll", target: doc });
+  ok(idleCbs.length === 0 && loadSdkCalls === 0,
+    "SentryClient ignores document scroll when scrollTop <= 8px (0 and 1px Chromium clamp)");
+  ok((listeners.get("scroll") || []).length === 1,
+    "SentryClient re-arms window scroll listener after ignoring document scroll <= 8px");
+
+  // Positive control: real document scroll with scrollTop > 0 DOES schedule Sentry idle boot
+  doc.documentElement.scrollTop = 120;
+  dispatch("scroll", { type: "scroll", target: doc });
+  ok(idleCbs.length === 1, "SentryClient schedules boot on document scroll when scrollTop === 120 (positive control)");
   await idleCbs[0]();
   await new Promise((r) => setImmediate(r));
-  ok(loadSdkCalls === 1, "SentryClient boots once idle callback executes after real window scroll");
+  ok(loadSdkCalls === 1, "SentryClient boots once idle callback executes after real document scroll");
   if (typeof cleanup === "function") cleanup();
 
   // 3b. GoogleTags & MetaPixel (EXECUTED in JSDOM via loadComponent sourceOverrides)
@@ -246,12 +258,23 @@ function withDom(url, fn) {
     ok(boxM.querySelector('script[data-id="meta-pixel-init"]') === null,
       "MetaPixel ignores inner .wf-scrollarea scroll without loading fbevents.js");
 
-    // Positive control: real window scroll loads GoogleTags & MetaPixel remote scripts
-    flushSync(() => { dom.window.dispatchEvent(new dom.window.Event("scroll")); });
+    // Chromium document scroll at scrollTop=0 and 1px clamp -> neither loads remote tag and scroll re-arms
+    dom.window.document.documentElement.scrollTop = 0;
+    flushSync(() => { dom.window.document.dispatchEvent(new dom.window.Event("scroll", { bubbles: false })); });
+    dom.window.document.documentElement.scrollTop = 1;
+    flushSync(() => { dom.window.document.dispatchEvent(new dom.window.Event("scroll", { bubbles: false })); });
+    ok(boxG.querySelectorAll('script[data-stub-script="remote"]').length === 0,
+      "GoogleTags ignores document scroll when scrollTop <= 8px (0 and 1px Chromium clamp)");
+    ok(boxM.querySelector('script[data-id="meta-pixel-init"]') === null,
+      "MetaPixel ignores document scroll when scrollTop <= 8px (0 and 1px Chromium clamp)");
+
+    // Positive control: real document scroll with scrollTop=120 loads GoogleTags & MetaPixel
+    dom.window.document.documentElement.scrollTop = 120;
+    flushSync(() => { dom.window.document.dispatchEvent(new dom.window.Event("scroll", { bubbles: false })); });
     ok(boxG.querySelectorAll('script[data-stub-script="remote"]').length >= 1,
-      "GoogleTags loads remote gtag.js on real window scroll (positive control)");
+      "GoogleTags loads remote gtag.js on real document scroll (scrollTop=120, positive control)");
     ok(boxM.querySelector('script[data-id="meta-pixel-init"]') !== null,
-      "MetaPixel loads remote fbevents.js on real window scroll (positive control)");
+      "MetaPixel loads remote fbevents.js on real document scroll (scrollTop=120, positive control)");
 
     flushSync(() => { rootG.unmount(); rootM.unmount(); });
   });
@@ -598,8 +621,10 @@ function withDom(url, fn) {
     "app/home.js defers /api/experiences fetch behind belowFoldReady while keeping [screen, center] deps");
   ok(home.includes('{!browseCat && belowFoldReady && <div style={{ contentVisibility: "auto", containIntrinsicSize: "1px 395px" }}><ThemeParkRail'),
     "app/home.js gates homepage flagship ThemeParkRail behind belowFoldReady + contentVisibility:auto");
-  ok(home.includes("deferTimer = setTimeout(trigger, 6500);") && home.includes('if (needsImmediate || typeof window === "undefined")'),
-    "app/home.js defers anonymous Supabase hydration while keeping signed-in/OAuth/deep-link immediate");
+  ok(home.includes("const HAS_SUPABASE_CONFIG =") && home.includes("{(supabase || HAS_SUPABASE_CONFIG) && (user ? ("),
+    "app/home.js renders header .wf-signin-button on first paint via HAS_SUPABASE_CONFIG without eager supabase import");
+  ok(home.includes("return|place|list") && home.includes("deferTimer = setTimeout(trigger, 6500);") && home.includes('if (needsImmediate || typeof window === "undefined")'),
+    "app/home.js defers anonymous Supabase hydration while keeping signed-in/OAuth/deep-link/?place=/?list= immediate");
   ok(home.includes("async function ensureSupabase()") && home.includes("if (v && !supabase) void ensureSupabase();") && (home.match(/if \(!\(await ensureSupabase\(\)\)\) return;/g) || []).length >= 5,
     "app/home.js awaits ensureSupabase() in interactive auth actions and warms Supabase on setAuthOpen(true)");
 }

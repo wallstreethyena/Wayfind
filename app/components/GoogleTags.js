@@ -33,7 +33,11 @@ const POST_LOAD_FALLBACK_MS = 8500;
 function isInnerElementScroll(ev) {
   if (!ev || ev.type !== "scroll" || !ev.target) return false;
   const t = ev.target;
-  return t !== window && (typeof document === "undefined" || (t !== document && t !== document.documentElement && t !== document.body));
+  if (t === window) return false;
+  if (typeof document === "undefined") return true;
+  if (t !== document && t !== document.documentElement && t !== document.body) return true;
+  const se = document.scrollingElement || document.documentElement;
+  return ((window.pageYOffset || 0) || (se ? se.scrollTop || 0 : 0) || (document.body ? document.body.scrollTop || 0 : 0)) <= 8;
 }
 
 export default function GoogleTags() {

@@ -129,6 +129,15 @@ import { isTrueLodging } from "../lib/lodging";
 import * as Fam from "../lib/family";
 import { getSupabase } from "../lib/lazySupabase";
 let supabase = null;
+// Cheap env check matching lib/supabase.js (no static import of @supabase/supabase-js)
+// so the header Sign in button renders on first paint before lazy Supabase settles.
+const HAS_SUPABASE_CONFIG = (() => {
+  const clean = (v) => (v ? String(v).trim().replace(/^['"]+|['"]+$/g, "") : "");
+  const raw = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const url = /^http:\/\//i.test(raw) ? raw.replace(/^http:\/\//i, "https://") : (/^https?:\/\//i.test(raw) ? raw : (raw ? "https://" + raw : ""));
+  const anon = clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return /^https?:\/\/[^\s]+\.[^\s]+/i.test(url) && anon.length > 20;
+})();
 import { usePlaceProduct } from "../lib/placeProduct";
 import { PlaceCardDetailAction } from "./components/PlaceCardDefaultAction.js";
 import { bookablePlaceProductCode, placeProductCode } from "../lib/placeProductHref";
@@ -3914,7 +3923,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       try {
         const search = window.location?.search || "";
         const hash = window.location?.hash || "";
-        if (/[?&#](?:access_token|refresh_token|code|token_hash|provider_token|error_description|return)=|[?&#](?:type=recovery|go=(?:favorites|account|saved))(?:&|$)/i.test(search + hash)) needsImmediate = true;
+        if (/[?&#](?:access_token|refresh_token|code|token_hash|provider_token|error_description|return|place|list)=|[?&#](?:type=recovery|go=(?:favorites|account|saved))(?:&|$)/i.test(search + hash)) needsImmediate = true;
         if (!needsImmediate && typeof sessionStorage !== "undefined") {
           if (sessionStorage.getItem("wf_auth_attempt") || sessionStorage.getItem("wf_auth_return")) needsImmediate = true;
         }
@@ -11249,7 +11258,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
                 <span style={{ fontSize: 9, color: C.muted, transform: wxOpen ? "rotate(180deg)" : "none", transition: "transform .25s ease", marginLeft: 1 }}>▼</span>
               </button>
             )}
-            {supabase && (user ? (
+            {(supabase || HAS_SUPABASE_CONFIG) && (user ? (
               <button onClick={() => setAccountOpen(true)} aria-label="Account" title={user.email || "Signed in"} style={{ flexShrink: 0, width: 40, height: 40, borderRadius: "50%", border: `1px solid ${C.border}`, background: C.card, color: C.accent, fontSize: 14, fontWeight: 800, cursor: "pointer", textTransform: "uppercase" }}>{(user.email || "?").slice(0, 1)}</button>
             ) : (
               <button className="wf-signin-button" onClick={() => setAuthOpen(true, "header")} aria-label="Sign in" title="Sign in" style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.card, color: C.light, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /></svg>Sign in</button>
