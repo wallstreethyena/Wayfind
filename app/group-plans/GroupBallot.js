@@ -11,6 +11,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 import { track } from "../../lib/track.js";
 import { GROUP_CONVERGE_COPY, orderedReactions } from "../../lib/groupConverge.js";
 import { convergeSendPlaceId, groupConvergeForm } from "./GroupConverge.js";
+import { GROUP_DETAIL_CSS, GROUP_DETAIL_ID, GroupPlaceDetail } from "./GroupPlaceDetail.js";
 
 // Component-scoped styles matching Wayfind's native dark slate + orange palette.
 // Width fits canonical .wf-place-card cleanly without overriding card geometry.
@@ -104,6 +105,14 @@ export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
   const [selected,setSelected]=useState(plan.invitee?.response?.placeId||plan.originalPlaceId||plan.places[0]?.id||"");
   const [available,setAvailable]=useState(plan.invitee?.response?.availableTimeIds||[]);
   const [error,setError]=useState("");
+  // "Look closer": which choice the detail area lower on the page is showing.
+  const [detailId,setDetailId]=useState("");
+  const glide=(id,focusId)=>{if(typeof document==="undefined")return;const go=()=>{const el=document.getElementById(id);if(!el)return;
+    const calm=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});const f=focusId&&document.getElementById(focusId);if(f)try{f.focus({preventScroll:true});}catch(e){}};
+    if(typeof requestAnimationFrame==="function")requestAnimationFrame(go);else go();};
+  const openDetail=(id)=>{setDetailId(id);const kind=plan.places.find((p)=>p.id===id)?.kind==="experience"?"experience":"place";const fn=typeof onTrack==="function"?onTrack:track;try{fn("group_detail_open",{kind});}catch(e){}glide(GROUP_DETAIL_ID,"gb-detail-h");};
+  const backToVoting=()=>glide("gb-step-1","gb-s1");
   const [placeChosen,setPlaceChosen]=useState(!!plan.invitee?.response&&!plan.invitee.response.declined);
   const responseKey=JSON.stringify(plan.invitee?.response||null);
   const previousResponse=useRef(responseKey);
@@ -172,7 +181,7 @@ export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
     const reactionSaved=!!response&&(response.declined||(JSON.stringify(orderedReactions(plan.places,response.reactions||{}))===JSON.stringify(orderedReactions(plan.places,reactions))&&!!sameDays));
     return groupConvergeForm({plan,busy,error,guestName,setGuestName,reactions,setReaction,available,toggle,smsOn,setSmsOn:(value)=>{setSmsOn(value);setError("");},voterPhone,setVoterPhone:(value)=>{setVoterPhone(value);setError("");},onSend:sendReactions,onDecline:decline,onWithdraw:()=>onCommand({type:"withdraw",slotId:plan.invitee.id}),isGroupJoin,saved:reactionSaved,response,onTrack});
   }
-  return <div className="gb"><style dangerouslySetInnerHTML={styleHtml(GROUP_BALLOT_CSS)}/>
+  return <div className="gb"><style dangerouslySetInnerHTML={styleHtml(GROUP_BALLOT_CSS+GROUP_DETAIL_CSS)}/>
     {/* The share menu's deck look, carried to the card friends vote on (owner, 2026-12-11). */}
     <GroupDeckHero pill={plan.invitee?.name?`For ${plan.invitee.name}`:"Group Vote"} line1={plan.title?`${plan.title}`:`${firstName(plan.organizerName)} wants`} line2={plan.title?"Cast your vote.":"your vote."}
       sub={`${firstName(plan.organizerName)} started a group vote. Pick your spot and the days you can make it.`}/>
@@ -185,8 +194,8 @@ export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
       <div className="gb-journey" aria-live="polite"><div className="gb-journey-row"><span>{progressText}</span><small>{completed} of 3</small></div><div className="gp-progress" role="progressbar" aria-label="Voting progress" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completed}><span style={{width:`${completed/3*100}%`}}/></div></div>
       {saved&&<p key={responseKey} className="gb-done" role="status"><span className={`gb-receipt-mark${celebrate?" is-new":""}`} aria-hidden="true"><CheckIcon/>{celebrate&&Array.from({length:6},(_,i)=><i key={i}/>)}</span><span>{response.declined?`Got it, you can’t make it. You can change this until ${deadline}`:`Vote sent. You can change it until ${deadline}`}</span></p>}
       {isGroupJoin&&<section className="gb-name-box" aria-label="Your name"><label className="gp-field">Your first name<input required maxLength={40} autoComplete="given-name" placeholder="First name" value={guestName} onChange={(e)=>{setGuestName(e.target.value);setError("");}}/></label></section>}
-      <section className="gb-step" aria-labelledby="gb-s1"><div className="gb-step-head"><span className="gb-num" aria-hidden="true">1</span><h2 id="gb-s1">Vote for one place</h2></div>
-        <GroupPlaceOptions plan={plan} selected={selected} onSelect={(id)=>{setSelected(id);setPlaceChosen(true);setCelebrate(false);setError("");}}/></section>
+      <section className="gb-step" id="gb-step-1" aria-labelledby="gb-s1"><div className="gb-step-head"><span className="gb-num" aria-hidden="true">1</span><h2 id="gb-s1" tabIndex={-1}>Vote for one place</h2></div>
+        <GroupPlaceOptions plan={plan} selected={selected} onDetail={openDetail} onSelect={(id)=>{setSelected(id);setPlaceChosen(true);setCelebrate(false);setError("");}}/></section>
       <section className="gb-step" aria-labelledby="gb-s2"><div className="gb-step-head"><span className="gb-num" aria-hidden="true">2</span><h2 id="gb-s2">Tap every day that works</h2></div>
         <div className="gb-chips">{plan.times.map((t)=><label className="gb-chip" key={t.id}><input type="checkbox" checked={available.includes(t.id)} onChange={(e)=>toggle(t.id,e.target.checked)}/><span className="gb-chip-box"><CheckIcon/></span><span>{formatGroupTimeShort(t,plan.timeZone)}</span></label>)}</div>
         {chosen?.hoursStatus==="unverified"&&chosen.hoursNote&&<p className="gp-note">{chosen.hoursNote}</p>}
@@ -198,6 +207,8 @@ export function GroupBallot({plan,onCommand,busy,converge=false,onTrack}) {
         <div className="gb-secondary"><button type="button" className="gb-link" disabled={busy} onClick={decline}>I can’t make it</button>{response&&<button type="button" className="gb-link" disabled={busy} onClick={()=>onCommand({type:"withdraw",slotId:plan.invitee.id})}>Withdraw my vote</button>}</div>
         <p className="gb-note">Return to this link for the final plan. Only the organizer sees who has responded.</p>
       </section>
+      <GroupPlaceDetail plan={plan} detailId={detailId} selected={placeChosen?selected:""} onPick={openDetail} onBack={backToVoting}
+        onVote={(id)=>{setSelected(id);setPlaceChosen(true);setCelebrate(false);setError("");backToVoting();}}/>
       {response&&<ExploreMore place={chosen}/>}
     </>}
   </div>;
