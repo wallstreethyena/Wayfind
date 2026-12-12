@@ -3105,3 +3105,5 @@ node scripts/test-seo-wave2-graph.mjs
 node scripts/test-event-nearby-picks.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
+node scripts/test-opentable-links-dec11.mjs

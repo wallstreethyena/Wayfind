@@ -1092,6 +1092,7 @@ scripts/test-og-every-path.mjs	0	RENDER	blocks-ci-and-deploy	1	-	23	0	0	5ee8da61
 scripts/test-og-movie-function-size.mjs	0	CALL	blocks-ci-and-deploy	1	-	11	0	0	a23941ed6ee7bc87f09399494f2a72775b649528b80060b0b504079c11129ca4
 scripts/test-one-move.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	50	0	0	15ad24db74dfbe66cb92a77b99f4696f7a8569169eac612ef72b5ca442cc8a6b
 scripts/test-openai-copy-features.mjs	0	CALL	blocks-ci-and-deploy	1	-	144	0	0	cfa0d112751fe062c85d787193518d67e077f16e8a7cf8ace375bf793128bc3b
+scripts/test-opentable-links-dec11.mjs	0	CALL	blocks-ci-and-deploy	1	-	16	0	0	968562b2293bf73617e43e5a2c46af7746582904c8dc8fb1be6e0df884e40667
 scripts/test-openverse-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	fe51e5571a85782f938c5cc76ca5bb7198c61e0926f9330c9f472c5aeef76c18
 scripts/test-orlando-guide-tiqets.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	11	0	0	1dfcd99131f0130985ac4ba0433b54e5c13419722fb894fcbe572638b9b8f79c
 scripts/test-osm-regional.mjs	0	CALL	blocks-ci-and-deploy	1	-	82	0	0	69e53b12769c2ba630b8f475b1705ac6889a35f78203058b482558df7ebd7d16
