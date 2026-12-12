@@ -1,3 +1,13 @@
+## v8.66.0: FareHarbor (FHDN) commerce provider and booking webhook, shipping dark
+
+Adds the plumbing for FareHarbor's affiliate network. It is switched off until two Vercel variables exist, and nothing on the site shows a FareHarbor card or button yet.
+
+- **Redirect only.** `fareharbor` is a new provider behind `/api/commerce/go` (`lib/fareharborOffers.js`, 19 operator tours). It builds `https://fareharbor.com/embeds/book/<shortname>/items/<item>/?full-items=yes` (company level rows have no item), and adds `asn`, `asn-ref` (the click id), `ref` (the surface), `fallback=simple` and `full-items=yes`. With no `FAREHARBOR_ASN` set there is no link at all: the click lands on Wayfind, never on an untracked fareharbor.com page.
+- **Each row was checked against FareHarbor's own public JSON** on 2026-12-11 and carries FareHarbor's item or company name. Four companies whose only known item id was a Gift Card are company level rows. The four Viator pairings kept in the file are unverified candidates and nothing renders from them.
+- **Booking webhook** at `POST /api/commerce/postback/fareharbor?key=...`. 503 until `FAREHARBOR_WEBHOOK_SECRET` is set, 401 on a wrong key (constant time compare). It keeps no raw PII: contact, customers, note and waivers are never copied, only booleans for "a name, phone, email was saved". It emits `provider_postback_received` plus `booking_confirmed` (booked) or `booking_cancelled` (cancelled, or rebooked, which marks the replaced old booking). Each event carries a deterministic uuid so FareHarbor's re-sends collapse; amounts must be whole cents in range or they count as 0. The commission figure is an estimate of 15% of (pre-tax subtotal minus refunds), a planning number pending the FareHarbor affiliate agreement, for internal analytics only.
+- **Migration not applied.** `20261211120000_fhdn_booking_integration.sql` (three RLS-locked tables, 19 inactive seed rows, public read without the commission columns) is declared pending in `scripts/migration-pending-apply.json`. Nothing reads or writes those tables yet.
+- Locked by `check-fareharbor-commerce` (calls the code; no network).
+
 ## v8.65.2: place card trip links are full size tap targets
 
 Measured live at a real 390 by 844 viewport after v8.65.0 shipped: the "Plan the rest of the trip" links on place cards (Busch Gardens, Adventure Island, SeaWorld) were 15px tall. They are now at least 44px, matching the guide, compare and events sections, which measured 44px or more.
