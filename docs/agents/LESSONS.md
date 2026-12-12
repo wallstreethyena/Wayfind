@@ -200,6 +200,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: `scripts/test-route-js-budget-wave2.mjs` (red-proved across 3 real disk mutations, dev + `NODE_ENV=production`) walks the recursive static import graph for each boundary, verifies SSR/JSDOM behavior with `flushSync`, and locks every split (`SeasonalEditorialPage`, `lazySupabase`, `isNativeQuick`, `appleMapsLoader`, `guidePickOfferCta`, `guideInlineBookConfig`, `eventReminderCore`, `RailControls`, and `GuideMapExplorer`'s dynamic `CreatorAppleMap` boundary while keeping `RailCard` synchronous because `scripts/lib/jsxLoad.mjs` stubs `next/dynamic` to `null` for SSR/JSDOM guards like `check-universal-holiday-guide.mjs`).
 - Status: NEW
 
+### 2026-12-11 · codex · Weekend search and schedule accuracy
+- What happened: Dated cards lost confirmed schedules and old FAQ times could survive a newer fact check.
+- Real cause: Occurrence dates and stored FAQs have different update cycles.
+- Rule or check that prevents it: Prefer a newer timed listing, bound schedule hints by date, and regression test exemptions and daily showtimes.
+- Status: NEW
+
 ### 2026-12-11 · claude (Claude Duet thread) · A partner ID on the link never proved commission
 - What happened: Gabe asked to make sure the partner ID actually tracks commission. Link tests only proved the tag is on the URL. Provider-side evidence: Viator credited Wayfind (3 sales Oct 28, a Nov 14 booking carrying a Wayfind campaign). Travelpayouts (Tiqets 466, Klook 374, Go City 23 durable clicks since Sep 23) reported 0 bookings, and nothing checked whether Travelpayouts even counted those clicks. CJ and Impact cannot be read until their account keys are in Vercel.
 - Real cause: the daily job read only booking actions, so "0 bookings" could not tell "no sales" apart from "clicks never credited to Wayfind".

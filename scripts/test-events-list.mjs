@@ -150,5 +150,21 @@ if (Object.keys(EVENT_WINDOWS).length !== 3) fail("expected exactly 3 windows");
   if (/filterByWindow\([^)]*\)\s*\.slice\(/.test(src)) fail("EventListPage still slices the date-ordered feed directly");
 }
 
+// December 11 audit: never borrow a different day's time or price.
+{
+  const { weekendVisit } = await import("../lib/weekendVisit.js");
+  const selby = { slug: "selby-gardens-lights-in-bloom-2026" };
+  if (!weekendVisit(selby, "2026-12-12")?.price.includes("$34") ||
+      weekendVisit(selby, "2026-12-24") || weekendVisit(selby, "2027-12-12")) fail("Selby general admission must respect season and closures");
+  const event = { dest: "/florida-events/sarasota-orchestra-happy-holley-days-2026" };
+  if (weekendVisit(event, "2026-12-12")?.hours !== "7:30pm" ||
+      weekendVisit(event, "2026-12-13")?.hours !== "4pm" ||
+      weekendVisit(event, "2026-12-14")) fail("show starts belong to a single date");
+  const { buildEventFaq } = await import("../lib/eventFaq.js");
+  const items = buildEventFaq({ name: "Village", when: "Noon", verifiedDay: "2026-12-11" },
+    [{ topic: "when", a: "Morning", researchDay: "2026-12-10" }]);
+  if (!items.some(i => i.topic === "when" && i.a.includes("Noon")) || items.some(i => i.a === "Morning")) fail("stale FAQ overrides verified time");
+}
+
 if (failures) process.exit(1);
 console.log("test-events-list: OK — window date math is correct and inclusive; detail slugs aren't mistaken for windows; capped lists spread across every day");
