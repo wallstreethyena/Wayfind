@@ -40,7 +40,8 @@ import { eventPlaceholder } from "../../../../lib/eventPlaceholder.js";
 import { providerEventJsonLd } from "../../../../lib/providerEventJsonLd.js";
 import { applyStoredStartCorrection } from "../../../../lib/eventStartRefresh.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
-import { eventCostSummary, eventHoursOnDay } from "../../../../lib/eventVisitFacts.js";
+import { weekendVisit, showCalendar } from "../../../../lib/weekendVisit.js";
+import { eventCostSummary, eventHoursOnDay, eventMonthDay } from "../../../../lib/eventVisitFacts.js";
 import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../../../../lib/regionalWeekend.js";
 import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
 import NewsletterSignup from "../../../components/NewsletterSignup";
@@ -126,7 +127,13 @@ export async function generateMetadata({ params }) {
     const region = weekendRegion(params.city, params.slug);
     const heading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name}, ${city.state} This Weekend` : `Events ${win.title} in ${city.name}, ${city.state}`;
     const shortHeading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name} This Weekend` : `Events ${win.title} in ${city.name}`;
-    const title = fitSeoTitle([heading, shortHeading], { budget: 50 });
+    // One title experiment. Keep Tampa and other regions as comparisons.
+    const range = params.city === "sarasota" && params.slug === "this-weekend" && region
+      ? windowRange(params.slug, new Date()) : null;
+    const dates = range && (range.start === range.end ? eventMonthDay(range.start)
+      : eventMonthDay(range.start) + "–" + (range.start.slice(0, 7) === range.end.slice(0, 7)
+        ? Number(range.end.slice(-2)) : eventMonthDay(range.end)));
+    const title = fitSeoTitle([dates && region.name + " This Weekend, " + dates, heading, shortHeading], { budget: 50 });
     const description = region
       ? `Plan this weekend in ${region.name}: verified local event picks, free options and family outings with start times, admission and parking.`
       : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state}: verified local events with dates, times and tickets.`;
@@ -283,7 +290,7 @@ async function EventListPage({ params }) {
                     </h3>
                     <p style={{ margin: "0 0 6px", fontSize: 14 }}>{event.card_hook}</p>
                     <p style={{ margin: 0, color: "#A8B6CA", fontSize: 13, lineHeight: 1.6 }}>
-                      {fmtDay(day)} · {eventHoursOnDay({ ...event, occurrence_dates: [day] }, day) || "Check hours"} · {eventCostSummary(event)}
+                      {fmtDay(day)} · {weekendVisit(event, day)?.hours || eventHoursOnDay({ ...event, occurrence_dates: [day] }, day) || "Check hours"} · {weekendVisit(event, day)?.price || eventCostSummary(event)}
                     </p>
                     {event.parking_tip && <p style={{ margin: "4px 0 0", fontSize: 13 }}>{event.parking_tip}</p>}
                   </li>
@@ -305,6 +312,18 @@ async function EventListPage({ params }) {
             <div className="wf-rail" data-rail={`event-window-${params.city}-${params.slug}`} role="region" tabIndex={0} aria-label={`Events ${win.label.toLowerCase()} in ${city.name}`}>
             {events.map((e, idx) => {
               const internal = e.destKind === "internal";
+              const visit = internal ? weekendVisit(e, e.date) : null;
+              const calendar = showCalendar(e);
+              // Preserve explicit times and all-day listings. Supplement only missing hours.
+              const when = {
+                label: fmtDay(e.date).toUpperCase(),
+                value: fmtClock(e.time) || (e.allDay ? "All day" : "Check times"),
+                tone: "later",
+              };
+              if (when.value === "Check times") {
+                if (visit?.hours) when.value = visit.hours;
+                else if (calendar) when.value = "Select a time";
+              }
               const actionLabel = e.windowAvailability === "sold_out" ? "Sold out" : e.windowAvailability === "off_sale" ? "Off sale" :
                 e.windowSeries && e.ticketed ? "See showtimes" : e.ticketed ? "Get tickets ↗" : "Explore event";
               // 2026-10-08 (owner): no stock photo stands in for an event.
@@ -319,17 +338,29 @@ async function EventListPage({ params }) {
                 placeholder={eventPlaceholder(e.segment || e.genre || "events", e)}
                 title={e.name}
                 eyebrow="Event"
-                when={{ label: fmtDay(e.date).toUpperCase(), value: fmtClock(e.time) || (e.allDay ? "All day" : "Check times"), tone: "later" }}
-                facts={[e.venue || city.name, e.price || null].filter(Boolean)}
+                when={when}
+                facts={[e.venue || city.name, visit?.price || e.price || null].filter(Boolean)}
                 href={e.dest}
                 external={!internal}
                 actionItem={{ id: e.id, type: "event", title: e.name, image, url: e.dest, provider: e.source || null }}
-                cta={{ label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
+                cta={calendar && !e.ticketed
+                  ? { label: "Official schedule ↗", href: calendar, external: true, sponsored: false }
+                  : { label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
                 ariaLabel={`Open ${e.name}`}
               />;
             })}
             </div>
             <RailDots railId={`event-window-${params.city}-${params.slug}`} count={events.length} />
+            {events.some(e => e.ticketed && showCalendar(e)) && (
+              <details style={{ marginTop: 14 }}>
+                <summary style={{ cursor: "pointer", minHeight: 44 }}>Official show calendars</summary>
+                {events.filter(e => e.ticketed && showCalendar(e)).map(e => (
+                  <a key={e.id} href={showCalendar(e)} style={{ display: "flex", alignItems: "center", minHeight: 44, color: A }}>
+                    {e.name} · {fmtDay(e.date)} ↗
+                  </a>
+                ))}
+              </details>
+            )}
           </div>
         ) : null}
         <p style={{ margin: "20px 0 0", fontSize: 14 }}>

@@ -325,12 +325,17 @@ export default async function CuratedEventPage({ params }) {
     near: experienceDiscoveryNear(e),
   }) : null;
   // Stored why-go blurb for a listing with no hand-written why_go (cache read only).
-  const overview = eventOverviewCopy(e, await readWhyGo(e));
+  // Independent, ISR-safe reads. No extra requests or change to cache policy.
+  const [overview, gallery, storedFaq] = await Promise.all([
+    (async () => eventOverviewCopy(e, await readWhyGo(e)))(),
+    loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" }),
+    readEventFaq(e.slug),
+  ]);
 
   const shots = eventPhotos(e.event_id);
   // Same photos as the Halloween card for this event (cover first, event tag
   // kept, the other SeaWorld event left out). Other events keep their own hero.
-  const detailPhotos = ((await loadEventDetailPhotos("/florida-events/" + params.slug, { name: e.event_name, placeId: e.place_id || "" })) || [])
+  const detailPhotos = (gallery || [])
     .filter((photo) => photo && !isUnservablePhotoSrc(photo.src));
   // The photo this event's rail card already shows (lib/eventPageImage.js):
   // the venue's own photo by exact place_id when the row has no stored
@@ -537,6 +542,7 @@ export default async function CuratedEventPage({ params }) {
   const faq = buildEventFaq({
     name: e.short_title || e.event_name,
     kind: eventFaqKind(e),
+    verifiedDay: e.start_time ? String(e.last_checked || e.last_verified_at || "").slice(0, 10) : "",
     multiDay: !!(e.end_date && e.start_date && e.end_date > e.start_date),
     when: e.christmas_watchlist || e.season_undated || !e.start_date ? null : whenLine,
     where: faqWhere || null,
@@ -552,7 +558,7 @@ export default async function CuratedEventPage({ params }) {
     verdict: e.wayfind_verdict,
     skipIf: e.skip_if,
     soldOut,
-  }, await readEventFaq(e.slug));
+  }, storedFaq);
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
