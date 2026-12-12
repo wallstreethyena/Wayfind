@@ -121,11 +121,11 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
             <SafeImg src={t.image} alt="" loading="lazy" icon="🎟️" style={{ width: "100%", height: 92, objectFit: "cover", display: "block" }} />
             <div style={{ padding: "9px 11px 11px" }}>
               <div style={{ fontSize: 12.5, fontWeight: 750, color: "#F1F5F9", lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.title}</div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
-                {t.rating > 0 && t.reviews > 0 ? (() => { const s = toDisplayScore(wayfindScore(t.rating, t.reviews)); return <span style={{ fontSize: 13, fontWeight: 800, color: "#3ee08a" }}>{s}{isPerfectScore(s) ? " \u{1F525}" : ""}</span>; })() : <span style={{ fontSize: 10.5, fontWeight: 700, color: "#8B93A1" }}>New</span>}
-                <span style={{ fontSize: 11, color: "#8B93A1" }}>{t.fromPrice != null ? "from $" + t.fromPrice : ""}</span>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "3px 7px", marginTop: 4 }}>
+                {t.rating > 0 && t.reviews > 0 ? (() => { const s = toDisplayScore(wayfindScore(t.rating, t.reviews)); return <span style={{ fontSize: 13, fontWeight: 800, color: "#3ee08a" }}>{s}{isPerfectScore(s) ? " \u{1F525}" : ""}<span style={{ fontSize: 10.5, fontWeight: 600, color: "#8B93A1" }}>{` (${Number(t.reviews).toLocaleString()})`}</span></span>; })() : <span style={{ fontSize: 10.5, fontWeight: 700, color: "#8B93A1" }}>New</span>}
+                {t.duration ? <span style={{ fontSize: 10.5, color: "#8B93A1" }}>{t.duration}</span> : null}
               </div>
-              <div style={{ marginTop: 8, display: "inline-block", background: "#F97316", color: "#0D1117", borderRadius: 999, padding: "5px 12px", fontSize: 11, fontWeight: 800 }}>Book ↗</div>
+              <div style={{ marginTop: 8, display: "inline-block", background: "#F97316", color: "#0D1117", borderRadius: 999, padding: "5px 12px", fontSize: 11, fontWeight: 800 }}>{Number.isFinite(t.fromPrice) && t.fromPrice > 0 ? `Book from $${Math.round(t.fromPrice)} ↗` : "Book ↗"}</div>
             </div>
           </a>
           );
