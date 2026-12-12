@@ -1455,5 +1455,13 @@
    "detail": "A hardcoded or unvalidated GA4 ID silently sends analytics to the wrong property or fires dead beacons when unconfigured, while loading gtag.js beforeInteractive regresses mobile LCP/TBT across every route."
   },
   "owner": "Qwen (Engineering)"
+ },
+ "scripts/test-bm3-taps-tourstrip-ui.mjs": {
+  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX ↗' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book ↗' when price is absent, zero, or invalid (never estimated).",
+  "blastRadius": {
+   "category": "trust",
+   "detail": "Showing an estimated, $0, or fabricated price on a booking CTA violates pricing honesty and erodes visitor trust at the moment of handoff."
+  },
+  "owner": "Revenue QA"
  }
 }

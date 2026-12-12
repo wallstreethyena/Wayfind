@@ -3120,3 +3120,5 @@ node scripts/test-ga4-loader.mjs
 node scripts/test-opentable-links-dec11-batch2.mjs
 # 2026-12-12: OpenTable links batch 3 (supabase/migrations/20261212070000_wf_reserve_platform_links_opentable_batch3.sql): 48 verified ids, none already linked.
 node scripts/test-opentable-links-batch3.mjs
+# 2026-12-12: TourStrip visible card refresh (held PR): positive partner-feed price CTA, review count, and duration, never estimated or $0.
+node scripts/test-bm3-taps-tourstrip-ui.mjs
