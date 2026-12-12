@@ -234,3 +234,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the page is ISR (revalidate 3600). The new nearby picks read the partner deals with `readChristmasTicketDeals()`'s default `supabaseLive` client and the listings through `christmasBrowseCached` (a no-store hospitality read). Next.js throws on a no-store fetch inside an ISR render, past every try/catch. The pure tests stubbed every read, so nothing ran the real clients.
 - Rule or check that prevents it: a reader called from an ISR page uses the cached `supabase` client or a `next: { revalidate }` fetch, never `supabaseLive`. `scripts/test-event-nearby-isr-safe.mjs` CALLS the real default readers with a recording fetch and fails on any no-store request (negative control: the live client is caught). Red-proved.
 - Status: NEW
+
+### 2026-12-11 · codex · codex/dec11-search-repairs
+- What happened: The Bonita Springs Christmas market listing and its separate FAQ repeated superseded opening hours.
+- Real cause: The original city schedule outlived the organizer update. The event is in the Christmas research feed, outside the primary events table.
+- Rule or check that prevents it: Verify the organizer schedule in the composed listing and detail, and reconcile dated FAQ answers when schedules change. The Christmas research guard checks both paths.
+- Status: NEW
