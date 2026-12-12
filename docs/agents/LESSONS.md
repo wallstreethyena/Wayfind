@@ -27,6 +27,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: merge only through `scripts/agent-merge.mjs` (contains current main + `guards` green on that exact head). Locked by `scripts/test-agent-merge.mjs`, which replays this case.
 - Status: PROMOTED → PLAYBOOK.md §3, scripts/agent-merge.mjs
 
+### 2026-12-11 · codex · Weekly search measurement
+- What happened: Counting every ledger entry as an order double counted changes.
+- Real cause: A booking can generate multiple records and an amendment may have no original date.
+- Rule or check that prevents it: Count distinct network and original order references with dates. Report unidentified records, amendments and visitor links separately.
+- Status: NEW
+
 ### 2026-12-09 · claude.exe · agent coordination
 - What happened: production deploys sat QUEUED behind ten or more preview builds; live fixes waited an hour or more.
 - Real cause: Vercel builds one deployment at a time for the team, and each preview took about 25 minutes: about 6 to clone the repo and about 11 to rerun the whole guard suite that GitHub had already run for the same pull request.

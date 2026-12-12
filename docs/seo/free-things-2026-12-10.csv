@@ -1,0 +1,209 @@
+section,rank,label,region,free_total,free_places,beaches_parks,museums_culture,waterfronts_family,free_events,priced_total,free_share_pct,detail,as_of
+summary,,Verified free things to do statewide,Florida,286,90,38,15,37,196,637,45,106 cities and towns,2026-12-10
+summary,,"Total verified listings audited (free, paid, unpriced)",Florida,913,256,,,,381,637,45,351 paid | 276 unpriced,2026-12-10
+region,,Suncoast,Suncoast,84,63,,,,21,160,53,15 cities,2026-12-10
+region,,Tampa Bay,Tampa Bay,45,11,,,,34,121,37,19 cities,2026-12-10
+region,,South Florida and Keys,South Florida and Keys,33,6,,,,27,71,46,13 cities,2026-12-10
+region,,Central Florida,Central Florida,30,4,,,,26,101,30,11 cities,2026-12-10
+region,,First Coast,First Coast,27,1,,,,26,49,55,10 cities,2026-12-10
+region,,Panhandle,Panhandle,26,2,,,,24,40,65,12 cities,2026-12-10
+region,,Daytona and Space Coast,Daytona and Space Coast,16,1,,,,15,29,55,10 cities,2026-12-10
+region,,Treasure Coast and Palm Beaches,Treasure Coast and Palm Beaches,9,0,,,,9,17,53,6 cities,2026-12-10
+region,,North Florida and Big Bend,North Florida and Big Bend,8,0,,,,8,12,67,5 cities,2026-12-10
+region,,Southwest Florida,Southwest Florida,8,2,,,,6,26,31,5 cities,2026-12-10
+city,1,Sarasota,Suncoast,26,17,7,2,8,9,60,43,Bayfront Park | Bee Ridge Park | Bob Gardner Community Park | Celery Fields,2026-12-10
+city,2,Venice,Suncoast,15,11,7,2,2,4,22,68,Brohard Paw Park and Beach | Caspersen Beach Park | Centennial Park | Deer Prairie Creek Preserve,2026-12-10
+city,3,Bradenton,Suncoast,14,11,6,2,3,3,26,54,Braden River Park | De Soto National Memorial | G.T. Bray Park | Jiggs Landing,2026-12-10
+city,4,Tampa,Tampa Bay,11,6,1,2,3,5,58,19,Ballast Point Park | Parque Amigos de Jose Marti | The Tampa Riverwalk | Ybor City,2026-12-10
+city,5,St. Petersburg,Tampa Bay,10,4,1,1,2,6,25,40,St. Pete Pier | Duncan McClellan Gallery | Sawgrass Lake Park | St. Petersburg Shuffleboard Club Friday Play,2026-12-10
+city,6,Fort Lauderdale,South Florida and Keys,9,3,2,0,1,6,18,50,Huizenga Park | Fort Lauderdale Beach | Las Olas Beach,2026-12-10
+city,7,Key West,South Florida and Keys,8,1,0,0,1,7,14,57,Mallory Square Sunset Celebration,2026-12-10
+city,8,Miramar Beach,Panhandle,7,0,0,0,0,7,8,88,,2026-12-10
+city,9,Mount Dora,Central Florida,6,1,0,1,0,5,6,100,Mount Dora Historic District,2026-12-10
+city,9,St. Augustine,First Coast,6,1,0,1,0,5,18,33,St. George Street Historic District,2026-12-10
+city,9,Jacksonville,First Coast,6,0,0,0,0,6,10,60,,2026-12-10
+city,12,North Port,Suncoast,5,4,0,0,4,1,7,71,Blue Ridge Park | Butler Park | Dallas White Park | Oaks Park,2026-12-10
+city,12,Lakewood Ranch,Suncoast,5,3,0,0,3,2,6,83,Greenbrook Adventure Park | Summerfield Community Park | Waterside Park,2026-12-10
+city,14,Palmetto,Suncoast,4,4,1,1,2,0,7,57,Buffalo Creek Park | Emerson Point Preserve | Palmetto Historical Park | Sutton Park,2026-12-10
+city,14,Longboat Key,Suncoast,4,3,2,0,1,1,5,80,Bayfront Park | Beer Can Island | Quick Point Nature Preserve,2026-12-10
+city,14,Kissimmee,Central Florida,4,1,0,0,1,3,6,67,Old Town,2026-12-10
+city,14,Winter Park,Central Florida,4,1,1,0,0,3,6,67,Mead Botanical Garden,2026-12-10
+city,14,Orlando,Central Florida,4,1,1,0,0,3,48,8,Lake Eola Park,2026-12-10
+city,14,Destin,Panhandle,4,0,0,0,0,4,4,100,,2026-12-10
+city,14,Palm Coast,First Coast,4,0,0,0,0,4,4,100,,2026-12-10
+city,14,Winter Garden,Central Florida,4,0,0,0,0,4,4,100,,2026-12-10
+city,22,Daytona Beach,Daytona and Space Coast,3,1,0,1,0,2,9,33,Daytona Beach Bandshell Free Concerts,2026-12-10
+city,22,Clearwater,Tampa Bay,3,1,0,0,1,2,10,30,Clearwater Beach and Pier 60,2026-12-10
+city,22,Cape Coral,Southwest Florida,3,0,0,0,0,3,3,100,,2026-12-10
+city,22,Cocoa Beach,Daytona and Space Coast,3,0,0,0,0,3,3,100,,2026-12-10
+city,22,Hollywood,South Florida and Keys,3,0,0,0,0,3,3,100,,2026-12-10
+city,22,Safety Harbor,Tampa Bay,3,0,0,0,0,3,3,100,,2026-12-10
+city,22,Boca Raton,Treasure Coast and Palm Beaches,3,0,0,0,0,3,4,75,,2026-12-10
+city,22,Fernandina Beach,First Coast,3,0,0,0,0,3,5,60,,2026-12-10
+city,22,Gainesville,North Florida and Big Bend,3,0,0,0,0,3,5,60,,2026-12-10
+city,22,Pensacola,Panhandle,3,0,0,0,0,3,6,50,,2026-12-10
+city,22,Ocala,Central Florida,3,0,0,0,0,3,8,38,,2026-12-10
+city,33,Osprey,Suncoast,2,2,2,0,0,0,5,40,Blackburn Point Park | Neville Marine Preserve,2026-12-10
+city,33,Parrish,Suncoast,2,2,1,0,1,0,6,33,Fort Hamer Park | Parrish Community Park,2026-12-10
+city,33,Panama City Beach,Panhandle,2,2,1,1,0,0,8,25,Aaron Bessant Park Free Concerts | Panama City Beach Public Accesses,2026-12-10
+city,33,Naples,Southwest Florida,2,2,1,0,1,0,11,18,Clam Pass Park Boardwalk | Naples Beach,2026-12-10
+city,33,Siesta Key,Suncoast,2,1,0,0,1,1,3,67,Siesta Key Sunday Drum Circle,2026-12-10
+city,33,Miami Beach,South Florida and Keys,2,1,0,0,1,1,5,40,South Pointe Park Pier,2026-12-10
+city,33,Miami,South Florida and Keys,2,1,0,1,0,1,12,17,Little Havana,2026-12-10
+city,33,Dade City,Tampa Bay,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,Green Cove Springs,First Coast,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,Madeira Beach,Tampa Bay,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,Ormond Beach,Daytona and Space Coast,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,Pensacola Beach,Panhandle,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,St. Augustine Beach,First Coast,2,0,0,0,0,2,2,100,,2026-12-10
+city,33,Panama City,Panhandle,2,0,0,0,0,2,3,67,,2026-12-10
+city,33,Plant City,Tampa Bay,2,0,0,0,0,2,3,67,,2026-12-10
+city,33,West Palm Beach,Treasure Coast and Palm Beaches,2,0,0,0,0,2,3,67,,2026-12-10
+city,33,Cocoa,Daytona and Space Coast,2,0,0,0,0,2,4,50,,2026-12-10
+city,33,Coral Gables,South Florida and Keys,2,0,0,0,0,2,4,50,,2026-12-10
+city,33,Tallahassee,North Florida and Big Bend,2,0,0,0,0,2,4,50,,2026-12-10
+city,52,Duette,Suncoast,1,1,0,0,1,0,1,100,Bunker Hill Community Park,2026-12-10
+city,52,Cortez,Suncoast,1,1,1,0,0,0,2,50,FISH Preserve,2026-12-10
+city,52,Holmes Beach,Suncoast,1,1,1,0,0,0,2,50,Manatee Public Beach,2026-12-10
+city,52,Bradenton Beach,Suncoast,1,1,1,0,0,0,3,33,Coquina Beach,2026-12-10
+city,52,Nokomis,Suncoast,1,1,1,0,0,0,3,33,Nokomis Public Beach,2026-12-10
+city,52,Altamonte Springs,Central Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Alys Beach,Panhandle,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Brandon,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Brooksville,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Callahan,First Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Carrabelle,North Florida and Big Bend,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Clearwater Beach,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Crestview,Panhandle,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,DeBary,Central Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Deerfield Beach,South Florida and Keys,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,DeFuniak Springs,Panhandle,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Eustis,Central Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Gulfport,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Havana,North Florida and Big Bend,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Immokalee,Southwest Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Indian Rocks Beach,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Jacksonville Beach,First Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Key Colony Beach,South Florida and Keys,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Key Largo,South Florida and Keys,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Lakeland,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Live Oak,North Florida and Big Bend,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Merritt Island,Daytona and Space Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Mexico Beach,Panhandle,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Ocoee,Central Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Palm Bay,Daytona and Space Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Palm Beach Gardens,Treasure Coast and Palm Beaches,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Palm Harbor,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Pembroke Pines,South Florida and Keys,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Plantation,South Florida and Keys,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Ponte Vedra Beach,First Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Port Orange,Daytona and Space Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Port St. Joe,Panhandle,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Rockledge,Daytona and Space Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Royal Palm Beach,Treasure Coast and Palm Beaches,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Sanibel,Southwest Florida,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Titusville,Daytona and Space Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Vilano Beach,First Coast,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Wellington,Treasure Coast and Palm Beaches,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Wesley Chapel,Tampa Bay,1,0,0,0,0,1,1,100,,2026-12-10
+city,52,Dunedin,Tampa Bay,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Largo,Tampa Bay,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Marathon,South Florida and Keys,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Pompano Beach,South Florida and Keys,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Port St. Lucie,Treasure Coast and Palm Beaches,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Punta Gorda,Southwest Florida,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Tarpon Springs,Tampa Bay,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Treasure Island,Tampa Bay,1,0,0,0,0,1,2,50,,2026-12-10
+city,52,Santa Rosa Beach,Panhandle,1,0,0,0,0,1,3,33,,2026-12-10
+city,52,Lake Buena Vista,Central Florida,1,0,0,0,0,1,4,25,,2026-12-10
+city,52,Melbourne,Daytona and Space Coast,1,0,0,0,0,1,5,20,,2026-12-10
+free_place,,Bayfront Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Bee Ridge Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Bob Gardner Community Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Celery Fields,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Colonial Oaks Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Conservatory Park,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Lido Beach,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Longwood Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Payne Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Red Bug Slough,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Sarasota Farmers Market,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,Sarasota Ski A Rees Water Ski Show,Suncoast,1,1,0,1,0,0,1,100,"Sarasota | Free museums, art and culture",2026-12-10
+free_place,,Siesta Beach,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,The Bay Park,Suncoast,1,1,0,0,1,0,1,100,"Sarasota | Waterfronts, piers and family spots",2026-12-10
+free_place,,The Legacy Trail,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Turtle Beach,Suncoast,1,1,1,0,0,0,1,100,"Sarasota | Beaches, parks and nature",2026-12-10
+free_place,,Pinecraft,Suncoast,1,1,0,1,0,0,1,100,"Sarasota | Free museums, art and culture",2026-12-10
+free_place,,Brohard Paw Park and Beach,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Caspersen Beach Park,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Centennial Park,Suncoast,1,1,0,0,1,0,1,100,"Venice | Waterfronts, piers and family spots",2026-12-10
+free_place,,Deer Prairie Creek Preserve,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Maxine Barritt Park,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Service Club Park,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Shamrock Park Nature Center,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Venice Beach,Suncoast,1,1,1,0,0,0,1,100,"Venice | Beaches, parks and nature",2026-12-10
+free_place,,Venice Fishing Pier,Suncoast,1,1,0,0,1,0,1,100,"Venice | Waterfronts, piers and family spots",2026-12-10
+free_place,,Venice Train Depot,Suncoast,1,1,0,1,0,0,1,100,"Venice | Free museums, art and culture",2026-12-10
+free_place,,Venice Museum,Suncoast,1,1,0,1,0,0,1,100,"Venice | Free museums, art and culture",2026-12-10
+free_place,,Braden River Park,Suncoast,1,1,0,0,1,0,1,100,"Bradenton | Waterfronts, piers and family spots",2026-12-10
+free_place,,De Soto National Memorial,Suncoast,1,1,0,1,0,0,1,100,"Bradenton | Free museums, art and culture",2026-12-10
+free_place,,G.T. Bray Park,Suncoast,1,1,0,0,1,0,1,100,"Bradenton | Waterfronts, piers and family spots",2026-12-10
+free_place,,Jiggs Landing,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Neal Preserve,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Palma Sola Botanical Park,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Palma Sola Causeway,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Perico Preserve,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Robinson Preserve,Suncoast,1,1,1,0,0,0,1,100,"Bradenton | Beaches, parks and nature",2026-12-10
+free_place,,Bradenton Riverwalk,Suncoast,1,1,0,0,1,0,1,100,"Bradenton | Waterfronts, piers and family spots",2026-12-10
+free_place,,Village of the Arts,Suncoast,1,1,0,1,0,0,1,100,"Bradenton | Free museums, art and culture",2026-12-10
+free_place,,Ballast Point Park,Tampa Bay,1,1,1,0,0,0,1,100,"Tampa | Beaches, parks and nature",2026-12-10
+free_place,,Parque Amigos de Jose Marti,Tampa Bay,1,1,0,1,0,0,1,100,"Tampa | Free museums, art and culture",2026-12-10
+free_place,,The Tampa Riverwalk,Tampa Bay,1,1,0,0,1,0,1,100,"Tampa | Waterfronts, piers and family spots",2026-12-10
+free_place,,Ybor City,Tampa Bay,1,1,0,1,0,0,1,100,"Tampa | Free museums, art and culture",2026-12-10
+free_place,,Bayshore Boulevard,Tampa Bay,1,1,0,0,1,0,1,100,"Tampa | Waterfronts, piers and family spots",2026-12-10
+free_place,,The TECO Line Streetcar,Tampa Bay,1,1,0,0,1,0,1,100,"Tampa | Waterfronts, piers and family spots",2026-12-10
+free_place,,St. Pete Pier,Tampa Bay,1,1,0,0,1,0,1,100,"St. Petersburg | Waterfronts, piers and family spots",2026-12-10
+free_place,,Duncan McClellan Gallery,Tampa Bay,1,1,0,1,0,0,1,100,"St. Petersburg | Free museums, art and culture",2026-12-10
+free_place,,Sawgrass Lake Park,Tampa Bay,1,1,1,0,0,0,1,100,"St. Petersburg | Beaches, parks and nature",2026-12-10
+free_place,,St. Petersburg Shuffleboard Club Friday Play,Tampa Bay,1,1,0,0,1,0,1,100,"St. Petersburg | Waterfronts, piers and family spots",2026-12-10
+free_place,,Huizenga Park,South Florida and Keys,1,1,0,0,1,0,1,100,"Fort Lauderdale | Waterfronts, piers and family spots",2026-12-10
+free_place,,Fort Lauderdale Beach,South Florida and Keys,1,1,1,0,0,0,1,100,"Fort Lauderdale | Beaches, parks and nature",2026-12-10
+free_place,,Las Olas Beach,South Florida and Keys,1,1,1,0,0,0,1,100,"Fort Lauderdale | Beaches, parks and nature",2026-12-10
+free_place,,Mallory Square Sunset Celebration,South Florida and Keys,1,1,0,0,1,0,1,100,"Key West | Waterfronts, piers and family spots",2026-12-10
+free_place,,Mount Dora Historic District,Central Florida,1,1,0,1,0,0,1,100,"Mount Dora | Free museums, art and culture",2026-12-10
+free_place,,St. George Street Historic District,First Coast,1,1,0,1,0,0,1,100,"St. Augustine | Free museums, art and culture",2026-12-10
+free_place,,Blue Ridge Park,Suncoast,1,1,0,0,1,0,1,100,"North Port | Waterfronts, piers and family spots",2026-12-10
+free_place,,Butler Park,Suncoast,1,1,0,0,1,0,1,100,"North Port | Waterfronts, piers and family spots",2026-12-10
+free_place,,Dallas White Park,Suncoast,1,1,0,0,1,0,1,100,"North Port | Waterfronts, piers and family spots",2026-12-10
+free_place,,Oaks Park,Suncoast,1,1,0,0,1,0,1,100,"North Port | Waterfronts, piers and family spots",2026-12-10
+free_place,,Greenbrook Adventure Park,Suncoast,1,1,0,0,1,0,1,100,"Lakewood Ranch | Waterfronts, piers and family spots",2026-12-10
+free_place,,Summerfield Community Park,Suncoast,1,1,0,0,1,0,1,100,"Lakewood Ranch | Waterfronts, piers and family spots",2026-12-10
+free_place,,Waterside Park,Suncoast,1,1,0,0,1,0,1,100,"Lakewood Ranch | Waterfronts, piers and family spots",2026-12-10
+free_place,,Buffalo Creek Park,Suncoast,1,1,0,0,1,0,1,100,"Palmetto | Waterfronts, piers and family spots",2026-12-10
+free_place,,Emerson Point Preserve,Suncoast,1,1,1,0,0,0,1,100,"Palmetto | Beaches, parks and nature",2026-12-10
+free_place,,Palmetto Historical Park,Suncoast,1,1,0,1,0,0,1,100,"Palmetto | Free museums, art and culture",2026-12-10
+free_place,,Sutton Park,Suncoast,1,1,0,0,1,0,1,100,"Palmetto | Waterfronts, piers and family spots",2026-12-10
+free_place,,Bayfront Park,Suncoast,1,1,0,0,1,0,1,100,"Longboat Key | Waterfronts, piers and family spots",2026-12-10
+free_place,,Beer Can Island,Suncoast,1,1,1,0,0,0,1,100,"Longboat Key | Beaches, parks and nature",2026-12-10
+free_place,,Quick Point Nature Preserve,Suncoast,1,1,1,0,0,0,1,100,"Longboat Key | Beaches, parks and nature",2026-12-10
+free_place,,Old Town,Central Florida,1,1,0,0,1,0,1,100,"Kissimmee | Waterfronts, piers and family spots",2026-12-10
+free_place,,Mead Botanical Garden,Central Florida,1,1,1,0,0,0,1,100,"Winter Park | Beaches, parks and nature",2026-12-10
+free_place,,Lake Eola Park,Central Florida,1,1,1,0,0,0,1,100,"Orlando | Beaches, parks and nature",2026-12-10
+free_place,,Daytona Beach Bandshell Free Concerts,Daytona and Space Coast,1,1,0,1,0,0,1,100,"Daytona Beach | Free museums, art and culture",2026-12-10
+free_place,,Clearwater Beach and Pier 60,Tampa Bay,1,1,0,0,1,0,1,100,"Clearwater | Waterfronts, piers and family spots",2026-12-10
+free_place,,Blackburn Point Park,Suncoast,1,1,1,0,0,0,1,100,"Osprey | Beaches, parks and nature",2026-12-10
+free_place,,Neville Marine Preserve,Suncoast,1,1,1,0,0,0,1,100,"Osprey | Beaches, parks and nature",2026-12-10
+free_place,,Fort Hamer Park,Suncoast,1,1,1,0,0,0,1,100,"Parrish | Beaches, parks and nature",2026-12-10
+free_place,,Parrish Community Park,Suncoast,1,1,0,0,1,0,1,100,"Parrish | Waterfronts, piers and family spots",2026-12-10
+free_place,,Aaron Bessant Park Free Concerts,Panhandle,1,1,0,1,0,0,1,100,"Panama City Beach | Free museums, art and culture",2026-12-10
+free_place,,Panama City Beach Public Accesses,Panhandle,1,1,1,0,0,0,1,100,"Panama City Beach | Beaches, parks and nature",2026-12-10
+free_place,,Clam Pass Park Boardwalk,Southwest Florida,1,1,0,0,1,0,1,100,"Naples | Waterfronts, piers and family spots",2026-12-10
+free_place,,Naples Beach,Southwest Florida,1,1,1,0,0,0,1,100,"Naples | Beaches, parks and nature",2026-12-10
+free_place,,Siesta Key Sunday Drum Circle,Suncoast,1,1,0,0,1,0,1,100,"Siesta Key | Waterfronts, piers and family spots",2026-12-10
+free_place,,South Pointe Park Pier,South Florida and Keys,1,1,0,0,1,0,1,100,"Miami Beach | Waterfronts, piers and family spots",2026-12-10
+free_place,,Little Havana,South Florida and Keys,1,1,0,1,0,0,1,100,"Miami | Free museums, art and culture",2026-12-10
+free_place,,Bunker Hill Community Park,Suncoast,1,1,0,0,1,0,1,100,"Duette | Waterfronts, piers and family spots",2026-12-10
+free_place,,FISH Preserve,Suncoast,1,1,1,0,0,0,1,100,"Cortez | Beaches, parks and nature",2026-12-10
+free_place,,Manatee Public Beach,Suncoast,1,1,1,0,0,0,1,100,"Holmes Beach | Beaches, parks and nature",2026-12-10
+free_place,,Coquina Beach,Suncoast,1,1,1,0,0,0,1,100,"Bradenton Beach | Beaches, parks and nature",2026-12-10
+free_place,,Nokomis Public Beach,Suncoast,1,1,1,0,0,0,1,100,"Nokomis | Beaches, parks and nature",2026-12-10

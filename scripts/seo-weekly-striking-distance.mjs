@@ -136,12 +136,31 @@ async function fetchPrimaryCtaNullSummary(sbUrl, sbKey, fromIso, excludedUsers, 
   return summarizePrimaryCtaNullEvents(collected, { excludedUsers, excludedDevices });
 }
 
+// Keep only aggregates in report output. A failed read must not look like zero sales.
+async function ledger(url, key, query) {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const batch = await sbGet(url, key, query + "&limit=500&offset=" + offset);
+    if (!Array.isArray(batch)) throw new Error("Invalid ledger response");
+    rows.push(...batch);
+    if (batch.length < 500) return rows;
+  }
+}
+async function fetchSales(url, key) {
+  const [sales, refs] = await Promise.all([
+    ledger(url, key, "wf_affiliate_sales?select=network,action_id,provider,state,event_at,posted_at,sale_amount_usd,commission_usd,matched_to_click,surface&order=network,action_id"),
+    ledger(url, key, "wf_affiliate_commissions?select=network,action_id,order_ref&order=network,action_id"),
+  ]);
+  const index = new Map(refs.map(r => [r.network + ":" + r.action_id, r.order_ref]));
+  return sales.map(r => ({ ...r, order_ref: index.get(r.network + ":" + r.action_id) }));
+}
+
 async function fetchPartnerClickAudit(sbUrl, sbKey, fromIso) {
   const rows = [];
   const pageSize = 1000;
-  for (let page = 0; page < 5; page++) {
+  for (let page = 0; ; page++) {
     const qs = new URLSearchParams({
-      select: "source_table,provider,has_visitor,counted,not_counted_reason",
+      select: "source_table,provider,surface,has_visitor,counted,not_counted_reason",
       order: "clicked_at.desc",
       limit: String(pageSize),
       offset: String(page * pageSize),
@@ -165,7 +184,7 @@ function base64Url(input) {
 async function fetchGscStrikingDistance(env, now) {
   const raw = (env.GSC_SERVICE_ACCOUNT_JSON || "").trim();
   if (!raw) return { configured: false, rows: [], error: null };
-  const siteUrl = (env.GSC_SITE_URL || "sc-domain:gowayfind.com").trim();
+  let siteUrl = (env.GSC_SITE_URL || "sc-domain:gowayfind.com").trim();
   try {
     const creds = JSON.parse(raw);
     if (!creds.client_email || !creds.private_key) {
@@ -198,9 +217,12 @@ async function fetchGscStrikingDistance(env, now) {
     const { access_token: accessToken } = await tokRes.json();
     if (!accessToken) return { configured: true, siteUrl, rows: [], error: "Google OAuth returned no access_token" };
 
-    const endDate = siteTodayStr(new Date(now.getTime() - 2 * 86400e3));
-    const startDate = siteTodayStr(new Date(now.getTime() - 30 * 86400e3));
-    const gscRes = await fetch(
+    const pacific = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
+    });
+    const endDate = pacific.format(new Date(now.getTime() - 3 * 86400e3));
+    const startDate = pacific.format(new Date(now.getTime() - 30 * 86400e3));
+    const request = () => fetch(
       `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
       {
         method: "POST",
@@ -211,6 +233,8 @@ async function fetchGscStrikingDistance(env, now) {
         body: JSON.stringify({
           startDate,
           endDate,
+          type: "web",
+          dimensionFilterGroups: [{ filters: [{ dimension: "country", operator: "equals", expression: "usa" }] }],
           dimensions: ["query", "page"],
           rowLimit: 1000,
           dataState: "final",
@@ -218,9 +242,14 @@ async function fetchGscStrikingDistance(env, now) {
         signal: AbortSignal.timeout(15000),
       },
     );
+    let gscRes = await request();
+    if (!env.GSC_SITE_URL && [403, 404].includes(gscRes.status)) {
+      siteUrl = "https://www.gowayfind.com/";
+      gscRes = await request();
+    }
     if (!gscRes.ok) return { configured: true, siteUrl, rows: [], error: `GSC API HTTP ${gscRes.status}` };
     const data = await gscRes.json();
-    return { configured: true, siteUrl, rows: Array.isArray(data.rows) ? data.rows : [], error: null };
+    return { configured: true, siteUrl, startDate, endDate, rows: Array.isArray(data.rows) ? data.rows : [], error: null };
   } catch (err) {
     return { configured: true, siteUrl, rows: [], error: String(err && err.message ? err.message : err).slice(0, 180) };
   }
@@ -307,10 +336,10 @@ async function main() {
     fetchKpiMap(sbUrl, sbKey, from30dIso, toIso),
     sbRpc(sbUrl, sbKey, "wf_cc_excluded_users", {}),
     sbRpc(sbUrl, sbKey, "wf_cc_excluded_devices", {}),
-    fetchPartnerClickAudit(sbUrl, sbKey, fromWindowIso).catch(() => []),
-    sbGet(sbUrl, sbKey, "wf_affiliate_sales?select=network,provider,state,event_at,posted_at,sale_amount_usd,commission_usd,matched_to_click,surface&order=event_at.desc&limit=200").catch(() => []),
-    sbGet(sbUrl, sbKey, "wf_viator_bookings?select=status,attribution_status,gross_booking_value,estimated_commission,confirmed_commission,paid_commission,original_booking_at,transaction_at,matched_surface&order=original_booking_at.desc&limit=200").catch(() => []),
-    sbGet(sbUrl, sbKey, "wf_tp_conversions?select=*&limit=200").catch(() => []),
+    fetchPartnerClickAudit(sbUrl, sbKey, fromWindowIso),
+    fetchSales(sbUrl, sbKey),
+    ledger(sbUrl, sbKey, "wf_viator_bookings?select=booking_ref,status,attribution_status,original_booking_at,transaction_at&order=booking_ref"),
+    ledger(sbUrl, sbKey, "wf_tp_conversions?select=action_created_at&order=network,action_id"),
     fetchGscStrikingDistance(env, now),
     fetchPostHogFieldCwv(env, args.days),
   ]);
