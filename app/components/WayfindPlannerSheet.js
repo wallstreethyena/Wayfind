@@ -61,6 +61,8 @@ import { pinsWithDistance, shouldShowVibes, visitorPoint } from "../../lib/plann
 
 // The map pulls in the map library, so it loads only when an answer has two or more pins.
 const PlannerPicksMap = lazy(() => import("./PlannerPicksMap.js"));
+// Santa's line above the follow up buttons under an answer. Confident, short, no dashes.
+const FOLLOW_UP_LINE = "Want more like these, or should I switch it up?";
 import { resolveSearchArea } from "../../lib/santaArea.js";
 import { parsePlannerCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
@@ -901,6 +903,8 @@ export default function WayfindPlannerSheet() {
           activeTrip: currentActiveTrip,
           seedPlace: effSeed,
           recent: recentRef.current,
+          // The picks already on screen (ids only), so "More like these" never hands back the same ones.
+          shown: messagesRef.current.filter((m) => m && m.role === "recs" && Array.isArray(m.picks)).flatMap((m) => m.picks.map((p) => p && p.id)).filter((id) => typeof id === "string").slice(-40),
           ...(effVoice === "santa" ? { outing: outingRef.current } : {}),
           conversationHistory: buildBoundedConversationHistory(messagesRef.current),
           proposedPlan: !currentActiveTrip && !savedRef.current && proposedRef.current
@@ -942,7 +946,7 @@ export default function WayfindPlannerSheet() {
       if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found." }]);
 
       if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
-        setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null }]);
+        setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null, followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 6) : [] }]);
         trackPlannerEvent(PLANNER_EVENTS.REQUEST, { surface: "recommend", voice: effVoice, has_active_trip: false });
       }
 
@@ -1527,6 +1531,25 @@ export default function WayfindPlannerSheet() {
                 const card = renderToolEntry(m, idx);
                 return card ? [bubble, <div key={idx + "c"} className="wfp-tool">{card}</div>] : bubble;
               })}
+
+              {/* Santa keeps the chat going (owner 2026-12-11: "don't wait for the user to engage us"): under his newest
+                  picks he asks what is next and offers it as buttons. Only under the newest answer, never while he is busy. */}
+              {(() => {
+                const last = messages[messages.length - 1];
+                if (busyNow || !last || last.role !== "recs" || !Array.isArray(last.followUps) || !last.followUps.length) return null;
+                return (
+                  <div data-wf-follow-ups={last.followUps.length}>
+                    <div className="wfp-row assistant gap last">
+                      <HostFigure voice={host} />
+                      <div className="wfp-msg assistant">
+                        <BubbleTail fill="#26252A" />
+                        {FOLLOW_UP_LINE}
+                      </div>
+                    </div>
+                    <div className="wfp-tool"><PlannerVibeChips items={last.followUps} label="What next" kind="follow-ups" disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} /></div>
+                  </div>
+                );
+              })()}
 
               {shouldShowVibes({ hasVisitorMessage: messages.some((m) => threadRole(m) === "user"), busy: busyNow }) && (
                 <div className="wfp-tool"><PlannerVibeChips disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} /></div>

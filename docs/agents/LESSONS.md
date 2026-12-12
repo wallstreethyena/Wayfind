@@ -244,3 +244,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: event pages whose ticket field is a team, bowl or venue page (Jaguars schedule page, every Florida bowl's own "tickets" page, Kia Center, Mahaffey, Florida Theatre) sent the buy button there although Ticketmaster sells the exact game or show. `christmasTicketmaster.js` only covered Christmas shows.
 - Rule or check that prevents it: `lib/eventTicketmasterExact.js` (exact date, time and venue match, never parking, club or VIP add-ons) is read by `eventDetailTicketAction` and the JSON-LD ticket check. Locked by `scripts/test-event-ticketmaster-exact.mjs`. Also checked and NOT done: swapping Undercover Tourist park tickets to Viator; the Viator Busch Gardens product is rated 2.6 with gate rejection reviews, US residents only, no refunds.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · Santa chat follow ups and dark map (claude/santa-follow-ups-dark-map)
+- What happened: Gabe asked for Santa to keep the chat going after an answer ("ask if the user wants more or change the vibe") and for a more premium chat map. The planner had no way to give "more": the same ask returned the same three picks.
+- Real cause: the chat never told the server which picks were already on screen, so "more" could only repeat. A test in another file (test-santa-smart-picks) pins the END of the rankRecommendations call, so a new option appended last turned it red.
+- Rule or check that prevents it: the chat sends `shown` ids and the ranker leaves them out only when `asksForMore` reads the message as a more ask (test-planner-recommend 8d, red proved by removing the filter). Follow up buttons are built on the server by `followUpPrompts`, and every sentence is asserted through `readAsk` to be a picks ask naming the same area. Add new ranker options before `near:`, never after `late:`.
+- Status: NEW
