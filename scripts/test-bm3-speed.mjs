@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // scripts/test-bm3-speed.mjs — locks Wayfind Benchmark #3 (Wave 3) speed fixes
 // across "/" (/start) and "/?app=1" (full home app):
-//   1. next.config.js: AVIF-first image formats + 30-day minimumCacheTTL +
-//      experimental.inlineCss (eliminates render-blocking CSS requests).
+//   1. next.config.js: AVIF-first image formats + 30-day minimumCacheTTL, and
+//      experimental.inlineCss stays OFF (prevents tight-mode LCP starvation).
 //   2. app/layout.js + ISR safety: removes unused global preconnects
 //      (lh3.googleusercontent.com, api.open-meteo.com) while preserving
 //      PHOTO_VAULT_ORIGIN + tiles.openfreemap.org, and keeps force-static ISR
@@ -111,8 +111,8 @@ function withDom(url, fn) {
     `next.config.js serves AVIF first with WebP fallback (got ${JSON.stringify(formats)})`);
   ok(Number(nextConfig?.images?.minimumCacheTTL) >= 2592000,
     `next.config.js images.minimumCacheTTL >= 30 days (got ${nextConfig?.images?.minimumCacheTTL})`);
-  ok(nextConfig?.experimental?.inlineCss === true,
-    "next.config.js enables experimental.inlineCss to eliminate render-blocking CSS requests");
+  ok(!nextConfig?.experimental?.inlineCss,
+    "next.config.js keeps experimental.inlineCss disabled (prevents Chrome tight-mode LCP starvation)");
   ok(nextConfig?.experimental?.scrollRestoration === true,
     "next.config.js preserves experimental.scrollRestoration");
 }
