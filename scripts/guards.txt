@@ -3105,3 +3105,5 @@ node scripts/test-seo-wave2-graph.mjs
 node scripts/test-event-nearby-picks.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+# 2026-12-11 GA4 loader guard: renders real GoogleTags + lib/analytics.js across env states — renders nothing when GA4+Ads absent (and zero G- config when only Ads active), uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim with zero hardcoded G- IDs and rejects malformed IDs, and loads after interactive (afterInteractive stub + lazyOnload deferred remote script, never beforeInteractive).
+node scripts/test-ga4-loader.mjs
