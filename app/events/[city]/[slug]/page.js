@@ -133,7 +133,9 @@ export async function generateMetadata({ params }) {
     const dates = range && (range.start === range.end ? eventMonthDay(range.start)
       : eventMonthDay(range.start) + "–" + (range.start.slice(0, 7) === range.end.slice(0, 7)
         ? Number(range.end.slice(-2)) : eventMonthDay(range.end)));
-    const title = fitSeoTitle([dates && region.name + " This Weekend, " + dates, heading, shortHeading], { budget: 50 });
+    const title = dates
+      ? fitSeoTitle([region.name + " This Weekend, " + dates, heading, shortHeading], { budget: 50 })
+      : fitSeoTitle([heading, shortHeading], { budget: 50 });
     const description = region
       ? `Plan this weekend in ${region.name}: verified local event picks, free options and family outings with start times, admission and parking.`
       : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state}: verified local events with dates, times and tickets.`;
