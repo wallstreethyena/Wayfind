@@ -50,7 +50,7 @@ export const GROUP_PLAN_CSS=`
 @media(min-width:561px){.gp-shell{padding:24px 24px 80px}.gp-panel{padding:22px}.gp-nav{margin-bottom:26px}}
 @media(max-width:560px){.gp-time{grid-template-columns:1fr}.gp-row{align-items:flex-start;gap:10px;flex-wrap:wrap}.gp-row-actions{width:100%}.gp-row-actions .gp-button{flex:1}.gp-actions .gp-button{flex:1}.gp-search-row{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){.gp-shell *,.gp-shell *::before,.gp-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.gq{display:grid;gap:22px;padding-bottom:150px}
+.gq{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-bottom:150px}.gq-section{min-width:0}
 .gq-section h2{font-size:20px;margin:0}.gq-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.gq-count{color:var(--gp-muted);font-size:13px;font-weight:800}.gq-sub{margin:4px 0 12px}
 .gq-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 16px 10px;margin:0 -16px;scroll-padding-left:16px;scrollbar-width:none}.gq-rail::-webkit-scrollbar{display:none}
 .gq-slot{flex:0 0 72%;max-width:250px;scroll-snap-align:start}.gq-slot-add{flex-basis:44%;max-width:170px}
@@ -75,7 +75,7 @@ export const GROUP_PLAN_CSS=`
 .gq-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;gap:6px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(4,8,16,0),var(--gp-bg) 22%)}
 .gq-bar>*{width:100%;max-width:560px;margin:0 auto}.gq-send{min-height:56px;font-size:17px;box-shadow:0 10px 30px rgba(249,115,22,.35)}.gq-fine{text-align:center;margin:0 auto}.gq-bar .gp-status{margin:0 auto}
 .gq-ready{max-width:620px;margin:0 auto}.gq-preview{margin:14px 0;padding:14px;border-radius:14px;background:var(--gp-field);border:1px solid var(--gp-border);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-.gq-send-stack{display:grid;gap:10px}.gq-send-stack .gp-button{width:100%}.gq-send-stack .gp-button.primary{min-height:56px;font-size:17px}.gq-send-stack fieldset{border:1px solid var(--gp-border);border-radius:14px;padding:10px 14px;display:grid;gap:8px;margin:0}
+.gq-send-stack{display:grid;gap:10px}.gq-send-stack .gp-button{width:100%}.gq-send-stack .gp-button svg{width:20px;height:20px;flex:none}.gq-send-stack .gp-button.primary{min-height:56px;font-size:17px}.gq-send-stack fieldset{border:1px solid var(--gp-border);border-radius:14px;padding:10px 14px;display:grid;gap:8px;margin:0}
 `;
 
 export function GroupVoteIntro({title="Who’s in & when?",children}) {

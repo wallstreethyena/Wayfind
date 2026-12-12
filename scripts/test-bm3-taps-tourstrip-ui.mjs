@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * scripts/test-bm3-taps-tourstrip-ui.mjs — Hermetic RENDER guard for TourStrip
- * visible card copy (STOP FOR GABE #1 held PR):
+ * visible card refresh (review counts, duration, feed-only price CTA):
  *   1. Shows review counts, duration, and "Book from $XX ↗" strictly when the
  *      exact product's partner-feed row carries positive fromPrice / reviews / duration.
  *   2. Never fabricates, estimates, or shows "$0" when fromPrice is missing, null,

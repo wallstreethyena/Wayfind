@@ -131,7 +131,7 @@ export default async function Page() {
           </ul>
         </section>
       </div>
-      <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly />
+      <SeasonalSearchHub slug="valentines-day-in-florida" seoOnly omitBreadcrumb />
     </SeasonalEditorialPage>
   </>;
 }

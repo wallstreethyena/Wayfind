@@ -3,31 +3,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPortrait } from "../../lib/portraitPhoto.js";
 
-// Shows the WHOLE photo when it is portrait: the photo sits object-fit: contain,
-// centered, over a blurred, darkened copy of itself that fills the box. The box
-// never changes size (no layout shift). Landscape photos render exactly as the
-// caller styled them (cover). The caller's style/className/handlers go to the
-// real <img>; the backdrop is decoration (alt="", aria-hidden).
+// Detail galleries preserve every aspect ratio. Other surfaces opt into the
+// same blurred fill for portraits only. Reuse the browser's selected source
+// so a responsive photo never requests its large original for decoration.
 export default function PortraitAwareImg({ imgRef, style, onLoad, ...rest }) {
   const inner = useRef(null);
-  const [portrait, setPortrait] = useState(false);
+  const [backdropSrc, setBackdropSrc] = useState("");
+  const whole = style?.objectFit === "contain";
   const setRef = useCallback((el) => {
     inner.current = el;
     if (typeof imgRef === "function") imgRef(el);
     else if (imgRef) imgRef.current = el;
   }, [imgRef]);
-  const measure = (el) => setPortrait(!!el && el.complete && isPortrait(el.naturalWidth, el.naturalHeight));
+  const measure = (el) => {
+    const fill = el?.complete && el.naturalWidth && (whole || isPortrait(el.naturalWidth, el.naturalHeight));
+    setBackdropSrc(fill ? el.currentSrc : "");
+  };
   // Covers a server-rendered image that finished before hydration, and src swaps.
-  useEffect(() => { measure(inner.current); }, [rest.src]);
-  const backdrop = portrait ? (
-    <img src={rest.src} alt="" aria-hidden="true" draggable={false} data-portrait-backdrop=""
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", filter: "blur(18px) brightness(.55)", transform: "scale(1.15)", pointerEvents: "none", opacity: style?.opacity, transition: style?.transition }} />
+  useEffect(() => { measure(inner.current); }, [rest.src, whole]);
+  const backdrop = backdropSrc ? (
+    <span aria-hidden="true" data-portrait-backdrop=""
+      style={{ position: "absolute", inset: 0, backgroundImage: `url(${JSON.stringify(backdropSrc)})`, backgroundPosition: "center", backgroundSize: "cover", filter: "blur(18px) brightness(.55)", transform: "scale(1.15)", pointerEvents: "none", opacity: style?.opacity, transition: style?.transition }} />
   ) : null;
   return (
     <>
       {backdrop}
       <img {...rest} ref={setRef} onLoad={(e) => { measure(e.currentTarget); if (onLoad) onLoad(e); }}
-        style={portrait ? { ...style, position: "relative", objectFit: "contain", objectPosition: "center" } : style} />
+        style={backdropSrc ? { ...style, position: "relative", objectFit: "contain", objectPosition: "center" } : style} />
     </>
   );
 }

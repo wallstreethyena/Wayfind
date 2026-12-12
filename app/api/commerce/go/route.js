@@ -239,7 +239,7 @@ export async function GET(req) {
     } catch {}
   } else if (CJ_ATTRIBUTED_PROVIDERS.has(provider) && trafficClass === "human") {
     // CJ (Undercover Tourist, TicketNetwork, Fandango, CityPASS, TicketSmarter,
-    // Epic Pass, Vrbo): stamp a durable wf_ click token into CJ sid so every CJ
+    // Epic Pass, Vrbo, Clipp): stamp a durable wf_ click token into CJ sid so every CJ
     // commission can be traced to this page and card. Any failure keeps the
     // classic tracked link, which still pays Wayfind. lib/affiliateClickAttribution.js.
     let attributed;

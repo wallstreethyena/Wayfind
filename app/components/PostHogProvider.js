@@ -286,9 +286,35 @@ export default function PostHogProvider({ children }) {
       else timerHandle = setTimeout(boot, 1500);
     };
 
+    const hasStoredSupabaseAuth = () => {
+      try {
+        const search = window.location && window.location.search ? window.location.search : "";
+        const hash = window.location && window.location.hash ? window.location.hash : "";
+        if (/[?&#](?:access_token|refresh_token|code|token_hash|provider_token|error_description)=|[?&#]type=recovery(?:&|$)/i.test(search + hash)) return true;
+        const ss = safeSessionStorage();
+        if (ss && typeof ss.getItem === "function" && (ss.getItem("wf_auth_attempt") || ss.getItem("wf_auth_return"))) return true;
+        const ls = safeLocalStorage();
+        if (!ls || typeof ls.length !== "number" || typeof ls.key !== "function") return false;
+        for (let i = 0; i < ls.length; i += 1) {
+          const k = ls.key(i);
+          if (k && /^sb-[a-z0-9_-]+-auth-token/i.test(k) && ls.getItem(k)) return true;
+        }
+      } catch (e) {}
+      return false;
+    };
+
     // Install only the in-memory interaction hooks before hydration replays a
     // tap. Attribution, storage writes and auth still start after paint.
     startAuth.current = () => {
+      // Anonymous visitors on non-article routes with no Supabase auth token in
+      // storage have no session to check; skip downloading the ~59 KiB gz
+      // @supabase/supabase-js bundle on cold page loads. Signed-in sessions and
+      // article routes keep the full getSupabase() verification path, and later
+      // sign-ins call window.__WF_NOTE_AUTH_USER directly.
+      if (!onArticleRoute() && !hasStoredSupabaseAuth()) {
+        schedule(null, true);
+        return;
+      }
       getSupabase().then((supabase) => {
         if (cancelled) return;
         if (!supabase) { schedule(null, false); return; }

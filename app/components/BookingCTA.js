@@ -176,6 +176,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
         surface: "detail_primary",
         contentId: primaryPlaceId,
         clickId: hydrated ? primaryClickId.current : undefined,
+        page: pin.provider === "viator" ? "place" : (detailId ? "places-" + detailId : "place"),
       });
       if (pinHref) {
         const primaryHref = hydrated ? withClickId(pinHref, primaryClickId.current) : pinHref;
@@ -213,7 +214,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
     if (!tu) return null;
     const verifiedOfferId = topItem && (topItem.code || topItem.productCode);
     const primaryBase = (verifiedUrl && verifiedOfferId)
-      ? commerceHref({ provider: "viator", offerId: verifiedOfferId, surface: "detail_primary", contentId: primaryCity, clickId: hydrated ? primaryClickId.current : undefined })
+      ? commerceHref({ provider: "viator", offerId: verifiedOfferId, surface: "detail_primary", contentId: primaryCity, clickId: hydrated ? primaryClickId.current : undefined, page: "place" })
       : tu;
     // Stamp on the RELATIVE path (withClickId / commerceHref clickId). Never
     // prefix-check the browser-absolutized currentTarget.href — that skipped
@@ -327,8 +328,8 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
           // URL, otherwise the honest tracked search).
           const rowSurface = t.surface || "detail_tour_list";
           const rowBase = t.href || (offerId
-            ? commerceHref({ provider: "viator", offerId, surface: "detail_tour_list", contentId: listCity })
-            : (Aff.viatorProductGoUrl(t.url, listCity, kind, "detail_tour_list") || Aff.experienceGoUrl(t.title || detail.name, listCity, kind, listPlaceId, { surface: "detail_tour_list" })));
+            ? commerceHref({ provider: "viator", offerId, surface: "detail_tour_list", contentId: listCity, page: "place" })
+            : (Aff.viatorProductGoUrl(t.url, listCity, kind, "detail_tour_list", "place") || Aff.experienceGoUrl(t.title || detail.name, listCity, kind, listPlaceId, { surface: "detail_tour_list", page: "place" })));
           // v6.79 (AGENTS.md §6b): null means UNATTRIBUTABLE, so suppress the row entirely. Rendering <a> with href={null} would be a dead link that looks clickable — worse than the untracked one it replaced.
           if (!rowBase) return null;
           const rowOffer = offerId || (t.href ? listPlaceId : "unknown");
@@ -383,7 +384,7 @@ export default function BookingCTA({ variant, detail, kind, viaTours, logEvent, 
     // would otherwise open a search a moment before the exact product arrives.
     const vtEntry = viaTours && placeId ? viaTours[placeId] : null;
     if (vtEntry && vtEntry.loading) return null;
-    const fallbackBase = Aff.experienceGoUrl(detail.name, listCity, kind, listPlaceId, { surface: "detail_tour_fallback" });
+    const fallbackBase = Aff.experienceGoUrl(detail.name, listCity, kind, listPlaceId, { surface: "detail_tour_fallback", page: "place" });
     const fallbackHref = hydrated ? withClickId(fallbackBase, fallbackClickId.current) : fallbackBase;
     return (
       <div ref={listRootRef}>

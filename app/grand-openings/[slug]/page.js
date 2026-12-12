@@ -8,9 +8,13 @@ import ShareButton from "../../components/ShareButton";
 import OpeningCard from "../OpeningCard.js";
 import { OPENINGS_CSS } from "../openingsCss.js";
 import {
-  GRAND_OPENINGS_PATH, GRAND_OPENING_SLUGS, OPENING_AREAS, grandOpening, grandOpeningSchema, grandOpeningShelves, longDay,
+  GRAND_OPENINGS_PATH, GRAND_OPENING_SLUGS, OPENING_AREAS, grandOpening, grandOpeningShelves, longDay,
   openedDay, openedLong, openingCategory, openingHeadline, openingPath, openingState, openingTile, openSinceLine,
 } from "../../../lib/grandOpenings.js";
+import {
+  grandOpeningCityHubLinks, grandOpeningMetaDescription, grandOpeningSearchTitle, grandOpeningStorySchemas,
+} from "../../../lib/grandOpeningsSeo.js";
+import { hasCleanPlaceSlug, placePath } from "../../../lib/placePaths.js";
 
 // One opening's story page (owner 2026-12-10: "sort of an editorial"): what it
 // is, the opening day and ceremony, the background, where it is, the official
@@ -31,17 +35,19 @@ export function generateMetadata({ params }) {
   const today = siteTodayStr();
   const url = SITE_URL + openingPath(entry.slug);
   const title = openingHeadline(entry, today);
+  const searchTitle = grandOpeningSearchTitle(entry, today);
+  const description = grandOpeningMetaDescription(entry, today);
   // The share picture is the owner's Grand Opening poster until we hold a licensed photo with known dimensions.
   const sized = entry.photo && entry.photo.width && entry.photo.height ? entry.photo : null;
   const img = sized ? { url: abs(sized.src), alt: sized.alt || entry.name, width: sized.width, height: sized.height } : { url: SITE_URL + ART.src, alt: ART.alt, width: ART.width, height: ART.height };
   return {
-    title: title + " | Wayfind",
-    description: entry.what,
+    title: searchTitle,
+    description,
     alternates: { canonical: url },
     // A place that has left the collection keeps its page for old links, out of search.
     robots: openingState(entry, today) ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } } : { index: false, follow: true },
-    openGraph: { title, description: entry.what, url, siteName: "Wayfind", type: "article", images: [{ url: img.url, alt: img.alt, width: img.width, height: img.height }] },
-    twitter: { card: "summary_large_image", title, description: entry.what, images: [{ url: img.url, alt: img.alt }] },
+    openGraph: { title, description, url, siteName: "Wayfind", type: "article", images: [{ url: img.url, alt: img.alt, width: img.width, height: img.height }] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: img.url, alt: img.alt }] },
   };
 }
 
@@ -59,9 +65,12 @@ export default function GrandOpeningStory({ params }) {
   const opened = openedDay(entry);
   const shelves = grandOpeningShelves(today);
   const more = [...shelves.open, ...shelves.soon].filter((other) => other.area === entry.area && other.slug !== entry.slug).slice(0, 6);
+  const schemas = grandOpeningStorySchemas(entry, SITE_URL, today);
+  const placeHref = entry.placeId ? (hasCleanPlaceSlug(entry.placeId) ? placePath(entry.placeId) : "/p/" + encodeURIComponent(entry.placeId)) : null;
+  const cityLinks = grandOpeningCityHubLinks(entry);
   return <main className="go" data-grand-opening={entry.slug} data-opening-state={state || "past"}>
     <style dangerouslySetInnerHTML={styleHtml(OPENINGS_CSS)} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(grandOpeningSchema(entry, SITE_URL)).replace(/</g, "\\u003c") }} />
+    {schemas.map((block, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(block).replace(/</g, "\\u003c") }} />)}
     <a className="go-back" href={GRAND_OPENINGS_PATH}>← All grand openings</a>
     <p className="go-eyebrow">{cat.label} · {entry.city}, Florida</p>
     <h1>{title}</h1>
@@ -96,7 +105,7 @@ export default function GrandOpeningStory({ params }) {
     </section> : null}
     <div className="go-actions">
       {website ? <a className="go-btn is-main" href={website} target="_blank" rel="noopener" data-opening-official="">Visit the official page ↗</a> : null}
-      {entry.placeId ? <a className="go-btn is-ghost" href={"/p/" + encodeURIComponent(entry.placeId)} data-opening-place="">See photos and its Wayfind score</a> : null}
+      {placeHref ? <a className="go-btn is-ghost" href={placeHref} data-opening-place="">See photos and its Wayfind score</a> : null}
       {mapHref ? <a className="go-btn is-ghost" href={mapHref} target="_blank" rel="noopener" data-opening-map="">Open in Maps ↗</a> : null}
       <a className="go-btn is-ghost" href={GRAND_OPENINGS_PATH}>See all grand openings</a>
     </div>
@@ -115,5 +124,11 @@ export default function GrandOpeningStory({ params }) {
         {more.map((other) => <OpeningCard key={other.slug} entry={other} today={today} />)}
       </div>
     </section> : null}
+    <nav aria-label={"Explore " + entry.city} data-opening-city-links="" style={{ marginTop: 24 }}>
+      <h2 className="go-h3">Explore more around {entry.city}</h2>
+      <div className="go-jump" style={{ marginTop: 10 }}>
+        {cityLinks.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}
+      </div>
+    </nav>
   </main>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { commerceHref, emitCommerce, mintClickId } from "../../lib/commerce";
+import { commerceHref, emitCommerce, mintClickId, pageKeyFromPath } from "../../lib/commerce";
 import { safeLocalStorage } from "../../lib/safeStorage.js";
 import { resolvedIntentPartnerPicks, fetchPartnerInventory, qualifyPartnerInventory, PARTNER_INVENTORY_CANDIDATE_COUNT, PARTNER_RAIL_RENDER_LIMIT } from "../../lib/intentPartnerPicks";
 import { rankExperiences, experienceWayfindScore } from "../../lib/experiencesData";
@@ -278,13 +278,14 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
                   return;
                 }
                 const clickId = mintClickId();
-                // Public discovery routes only. Never forward search, hashes,
-                // account paths or group/session IDs in a partner campaign.
-                const path = typeof window !== "undefined" ? window.location?.pathname || "" : "";
-                const page = /^\/(?:things-to-do|restaurants|beaches|nightlife|guides|florida-events)\/[a-z0-9-]+\/?$/.test(path)
-                  ? path : undefined;
-                const clickHref = commerceHref({ provider: pick.provider, offerId: pick.offerId, surface: "intent_partner_rail", contentId: intent, clickId, page });
-                if (clickHref && event.currentTarget) event.currentTarget.href = clickHref;
+                // Public discovery routes only (pageKeyFromPath allowlists public
+                // routes and never forwards search, hashes, account paths or
+                // group/session IDs in a partner campaign).
+                const pageKey = typeof window !== "undefined" && window.location && window.location.pathname
+                  ? pageKeyFromPath(window.location.pathname)
+                  : undefined;
+                const clickHref = commerceHref({ provider: pick.provider, offerId: pick.offerId, surface: "intent_partner_rail", contentId: intent, clickId, page: pageKey || undefined });
+                if (clickHref && event.currentTarget) event.currentTarget.setAttribute("href", clickHref);
                 try {
                   emitCommerce("commerce_cta_clicked", {
                     surface: "intent_partner_rail",

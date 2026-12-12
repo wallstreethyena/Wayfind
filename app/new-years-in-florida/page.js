@@ -4,7 +4,7 @@ import { pageShareUrl } from "../../lib/pageShareUrl";
 import { siteTodayParts } from "../../lib/siteTime";
 import { styleHtml } from "../../lib/styleHtml";
 import { nyePageModel } from "../../lib/newYearsEveData";
-import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
+import { NYE_HUB_DESCRIPTION, NYE_HUB_PATH, NYE_SURFACE, nyeFaqSchema, nyeHubFaq, nyeHubSearchTitleCandidates, nyeHubTitleFor, nyeItemListSchema } from "../../lib/newYearsEve";
 import { nyeHolidayFeatured, nyeHolidayTicketRows } from "../../lib/newYearsEveHoliday";
 import { nyeThemedRails } from "../../lib/newYearsEveRails";
 import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
@@ -12,7 +12,7 @@ import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import NewsletterSignup from "../components/NewsletterSignup";
-import NewYearsAskSanta from "../components/NewYearsAskSanta";
+import NewYearsHelp from "../components/NewYearsHelp";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
 import { TicketCardStyles } from "../components/ChristmasTicketCard";
 import { TopPicks } from "../components/ChristmasTickets";
@@ -69,7 +69,7 @@ export function generateMetadata() {
 // The New Year's page wears the Christmas page's frame (owner 2026-12-02: "the
 // design still does not look like the christmas page"): the same top bar with
 // the orange Go to Wayfind button, the same compact opening (title, the resale
-// note, the top picks row, the short intro, a full width Ask Santa beside
+// note, the top picks row, the short intro, a full width Wayfind button beside
 // Share). Its look follows the owner's reference design (2026-12-02): a
 // midnight navy sky with gold line fireworks scattered behind everything and
 // live gold fireworks going off, the big gold year whose 0 is a HAPPY NEW
@@ -84,6 +84,9 @@ const PAGE_CSS = STATEWIDE_HOLIDAY_HEADER_CSS + RESALE_NOTE_CSS + HOLIDAY_TOP_PI
 [data-nye-hub] .nye-year-wrap{display:flex;justify-content:center;margin:2px 0 4px;pointer-events:none}
 [data-nye-hub] .nye-year{display:block;width:min(64vw,330px);height:auto;filter:drop-shadow(0 0 10px rgba(233,194,122,.28))}
 [data-nye-hub] .xm-ask{border-color:#E9C27A;box-shadow:0 6px 18px rgba(233,194,122,.22)}
+/* Keep the phone fallback on the Tickets, Filters and Share row until the dock mounts. */
+.nye-help-short{display:none}
+@media(max-width:520px){.nye-help-full{display:none}.nye-help-short{display:inline}}
 [data-nye-hub] .xm-hero h1{text-shadow:0 2px 12px rgba(0,0,0,.9)}
 [data-nye-hub] .wf-holiday-quick-links a{border-color:#D9AE5F;color:#FFE6B1;background:rgba(10,10,10,.6)}
 [data-nye-hub] .wf-holiday-quick-links a[data-holiday-tickets]{background:linear-gradient(180deg,#FFE9B8,#E9C27A);border-color:#E9C27A;color:#171717}
@@ -137,8 +140,8 @@ export default async function Page() {
   const featuredIds = new Set(featured.map((row) => row.id));
   const picks = [...featured, ...rows.filter((row) => !featuredIds.has(row.id) && row.cta?.kind === "affiliate" && !row.isFree && row.photos[0])];
   const rails = nyeThemedRails(model.all);
-  // The same host as the Christmas page while his season is open (through Jan 1).
-  const santaHosts = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
+  // The shared dock is available through Jan 1. On this page it opens Wayfind.
+  const helpAvailable = santaSeasonOpen(model.today) && pickCharacter(NYE_HUB_PATH, model.today) === "santa";
   const regions = model.regions.filter((region) => region.count > 0);
   const elsewhere = model.elsewhere.length;
   const areaOptions = elsewhere ? [...regions, { id: "elsewhere", label: "Elsewhere in Florida", count: elsewhere }] : regions;
@@ -149,6 +152,8 @@ export default async function Page() {
     region === sarasotaArea ? sarasotaArticle && !region.hasPage : region.blog
   ));
   const itemList = nyeItemListSchema(model.all.slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: URL_ });
+  const faq = nyeHubFaq(model);
+  const faqSchema = nyeFaqSchema(faq);
 
   return (
     <main className={theme.page} data-nye-hub="" data-wf-own-theme="">
@@ -157,6 +162,7 @@ export default async function Page() {
       <TicketCardStyles />
       {rails.length ? <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} /> : null}
       {itemList.numberOfItems ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} /> : null}
+      {faq.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }} /> : null}
       <CommerceClickBeacon surface={NYE_SURFACE} />
       <FieldVitals />
       <div className="nye-doodles" aria-hidden="true" />
@@ -171,7 +177,7 @@ export default async function Page() {
             notice={<p className="xm-resale" data-resale-note="">{RESALE_NOTE}</p>}
             quickLinks={<StatewideHolidayQuickLinks ticketsId={picks.some((row) => row.photos?.[0]) ? "xm-top-picks" : "nye-listings"} filtersId="nye-filters-trigger" />}
             actions={<>
-              {santaHosts ? <NewYearsAskSanta className="xm-ask" /> : null}
+              {helpAvailable ? <NewYearsHelp className="xm-ask" /> : null}
               <div className="xm-share"><ShareButton url={pageShareUrl("/new-years-in-florida")} title={title} text={description} tone="dark" label="Share" event="page_share" meta={{ surface: NYE_SURFACE }} /></div>
             </>}>
             <FeaturedTickets rows={picks} />
@@ -201,14 +207,29 @@ export default async function Page() {
             </ul>
           </nav>
           <NewYearsEveRails rails={rails} photosById={photosById} />
+          {faq.length ? (
+            <section className={styles.more} aria-labelledby="nye-faq-heading" data-nye-faq="">
+              <h2 id="nye-faq-heading">New Year&rsquo;s Eve {year} in Florida: common questions</h2>
+              {faq.map((item) => (
+                <div key={item.q} style={{ marginTop: 12 }}>
+                  <h3 style={{ fontSize: 15.5, fontWeight: 700, color: "#FFF6E8", margin: "0 0 4px" }}>{item.q}</h3>
+                  <p style={{ fontSize: 14, lineHeight: 1.55, color: "#D8DCF0", margin: 0 }}>{item.a}</p>
+                </div>
+              ))}
+            </section>
+          ) : null}
           <section className={styles.more} aria-labelledby="nye-more">
-            <h2 id="nye-more">More New Year&rsquo;s Eve ideas</h2>
+            <h2 id="nye-more">More New Year&rsquo;s Eve &amp; early 2027 ideas</h2>
             <ul>
               <li><a href="/florida/this-weekend">This weekend in Florida: upcoming holiday events</a></li>
               {relatedArticles.map((region) => <li key={region.id}><a href={region.blog.href}>{region.blog.label}</a></li>)}
               <li><a href="/christmas-in-florida">Christmas lights and holiday outings in Florida</a></li>
-              <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day in Florida</a></li>
-              <li><a href="/spring-break-in-florida">Spring break in Florida</a></li>
+              <li><a href="/valentines-day-in-florida">Valentine&rsquo;s Day 2027 in Florida</a></li>
+              <li><a href="/spring-break-in-florida">Spring break 2027 in Florida</a></li>
+              <li><a href="/florida/weekend/gasparilla-tampa">Gasparilla 2027 weekend plan in Tampa</a></li>
+              <li><a href="/florida/weekend/manatees-crystal-river">Manatee season 2027 weekend in Crystal River</a></li>
+              <li><a href="/reports/florida-free-things-to-do-index-2027">Florida Free Things to Do Index 2027</a></li>
+              <li><a href="/grand-openings">New Florida grand openings</a></li>
             </ul>
           </section>
           <p className="xm-resale-foot" data-resale-footnote="">{RESALE_NOTE}</p>

@@ -451,6 +451,7 @@ import { isSsgBuild, guideFetch } from "../../../lib/landingInventory";
 import { FieldGuideArticle } from "../../components/FieldGuideArticle";
 import { ssrPartnerInventory } from "../../../lib/landingRails";
 import { guideArticleImage, guideContextLinks, guideQuickChoices } from "../../../lib/guideSeo";
+import { seoRedirectDestination } from "../../../lib/seoRedirects.js";
 import { fetchGuideEventLinks, guideEventLinkConfig } from "../../../lib/guideEventLinks.js";
 // Event guides reuse the ONE event "where" block (map, route, numbered nearby
 // picks) that /florida-events/[slug] renders, fed by the same curated row and
@@ -1296,7 +1297,7 @@ export default async function GuidePage({ params }) {
               {/* scripts/test-guide-editorial-photos.mjs pins the plain `<p style={S.p}>{pick.blurb}</p>` that follows the photo, so a guide with no verified mentions keeps that exact element. */}
               {mentions.length ? <p style={S.p}>{mentioned(pick.blurb)}</p> : <p style={S.p}>{pick.blurb}</p>}
               {relatedGuide?.label && liveGuides[relatedGuide.slug] ? (
-                <p style={S.p}><a href={"/guides/" + encodeURIComponent(relatedGuide.slug)} style={S.footerLink}>{relatedGuide.label}</a></p>
+                <p style={S.p}><a href={seoRedirectDestination("/guides/" + relatedGuide.slug) || ("/guides/" + encodeURIComponent(relatedGuide.slug))} style={S.footerLink}>{relatedGuide.label}</a></p>
               ) : null}
               {(() => {
                 const facts = guidePickFacts(pick, g);
@@ -1418,7 +1419,7 @@ export default async function GuidePage({ params }) {
       {contextLinks.length ? (
         <aside className="wf-guide-related" aria-labelledby="guide-related-title">
           <h2 id="guide-related-title">Compare another plan</h2>
-          <div>{contextLinks.map((link) => <a key={link.slug} href={`/guides/${link.slug}`}>{link.note ? <span>{link.note}</span> : null}<strong>{link.title}</strong></a>)}</div>
+          <div>{contextLinks.map((link) => <a key={link.slug} href={link.href || `/guides/${link.slug}`}>{link.note ? <span>{link.note}</span> : null}<strong>{link.title}</strong></a>)}</div>
         </aside>
       ) : null}
       {/* ONE monetized CTA + ONE continue card + the save prompt. The old

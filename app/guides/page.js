@@ -16,6 +16,7 @@ import { experienceGoUrl } from "../../lib/affiliates";
 import HubConversion from "../components/HubConversion";
 import GuideFigure from "../components/GuideFigure";
 import { listLocalGuides } from "../../lib/localGuides.js";
+import { isSeoRedirectedPath, seoRedirectDestination } from "../../lib/seoRedirects.js";
 import PhotoCreditLink from "../components/PhotoCreditLink";
 
 // Re-evaluate hourly so a dated guide leaves the hub the morning after its
@@ -23,11 +24,13 @@ import PhotoCreditLink from "../components/PhotoCreditLink";
 export const revalidate = 3600;
 
 const _ogGuides = SITE_URL + "/api/og?t=" + encodeURIComponent("Florida travel guides, written by a local");
+const GUIDES_TITLE = "Florida Travel Guides: Local Picks & Plans | Wayfind";
+const GUIDES_DESCRIPTION = "Honest, local-written Florida guides for Sarasota, Tampa Bay, Orlando, Miami and Crystal River: beaches, restaurants, parks, and day trips.";
 export const metadata = {
-  title: "Florida Travel Guides | Wayfind",
-  description: "Honest, local-written guides to Orlando, Sarasota, and Tampa Bay: where to eat, what's worth booking, and the mistakes to skip.",
-  openGraph: { type: "website", title: "Florida Travel Guides", description: "Honest, local-written guides to Orlando, Sarasota, and Tampa Bay: where to eat, what's worth booking, and the mistakes to skip.", url: SITE_URL + "/guides", siteName: "Wayfind", images: [{ url: _ogGuides, width: 1200, height: 630 }] },
-  twitter: { card: "summary_large_image", title: "Florida Travel Guides", images: [_ogGuides] },
+  title: GUIDES_TITLE,
+  description: GUIDES_DESCRIPTION,
+  openGraph: { type: "website", title: "Florida Travel Guides: Local Picks & Plans", description: GUIDES_DESCRIPTION, url: SITE_URL + "/guides", siteName: "Wayfind", images: [{ url: _ogGuides, width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", title: "Florida Travel Guides: Local Picks & Plans", images: [_ogGuides] },
   alternates: { canonical: SITE_URL + "/guides" },
 };
 
@@ -47,12 +50,46 @@ const S = {
 export default function GuidesHub() {
   // Current guides only. Anything that already happened lives on /guides/past
   // (owner, 2026-09-23); its article URL is untouched.
-  const regions = guideRegions(currentGuides(GUIDES));
+  const regions = guideRegions(currentGuides(GUIDES))
+    .map((group) => ({ ...group, guides: group.guides.filter((g) => !isSeoRedirectedPath("/guides/" + g.slug)) }))
+    .filter((group) => group.guides.length > 0);
+  const visibleGuides = regions.flatMap((group) => group.guides);
+  const guidesSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": SITE_URL + "/guides",
+        url: SITE_URL + "/guides",
+        name: "Florida Travel Guides: Local Picks & Plans",
+        description: GUIDES_DESCRIPTION,
+        mainEntity: {
+          "@type": "ItemList",
+          url: SITE_URL + "/guides",
+          numberOfItems: visibleGuides.length,
+          itemListElement: visibleGuides.map((g, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            name: g.title,
+            url: `${SITE_URL}/guides/${g.slug}`,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Florida Travel Guides", item: SITE_URL + "/guides" },
+        ],
+      },
+    ],
+  };
   const localGuides = listLocalGuides();
   const standalonePast = STANDALONE_GUIDE_INDEX.filter(({ slug }) => !GUIDES[slug]);
   const pastCount = pastGuides(GUIDES).length;
   return (
     <div className={styles.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guidesSchema).replace(/</g, "\\u003c") }} />
       {/* v8.22 (owner, live /guides: "there is nothing on this page that makes
           it easy to go back to the main page"). This hub renders OUTSIDE the
           app shell — no nav, no logo — so a reader who landed here from search
@@ -61,7 +98,7 @@ export default function GuidesHub() {
       <ReturnToWayfind style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "#161B22", border: "1px solid #21262D", color: "#FF8A3D", fontSize: 13.5, fontWeight: 800, textDecoration: "none", marginBottom: 18 }} />
       <header className={styles.header}>
         <p className={styles.eyebrow}>The Wayfind journal</p>
-        <h1>Florida guides.<br />Better days out.</h1>
+        <h1>Florida guides. <br />Better days out.</h1>
         <p className={styles.lead}>Florida travel guides for the way you want to spend your day. Find a beach, compare a night out, or plan a weekend around something worth going to.</p>
         <div style={{ margin: "0 0 18px" }}>
           <ShareButton
@@ -86,7 +123,11 @@ export default function GuidesHub() {
       <section className={styles.section} aria-labelledby="city-guide-title">
         <div className={styles.sectionHead}><h2 id="city-guide-title">Start with your city</h2></div>
         <nav className={styles.regions} aria-label="Guides for every Florida coverage area">
-          {Object.entries(FLORIDA_CITY_GUIDES).map(([city, slug]) => <a key={city} href={"/guides/" + slug}>{city.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")}</a>)}
+          {Object.entries(FLORIDA_CITY_GUIDES).map(([city, slug]) => {
+            const rawHref = "/guides/" + slug;
+            const href = seoRedirectDestination(rawHref) || rawHref;
+            return <a key={city} href={href}>{city.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ")}</a>;
+          })}
         </nav>
       </section>
       {localGuides.length > 0 ? (
@@ -165,6 +206,21 @@ export default function GuidesHub() {
           {standalonePast.map(({ slug, label }) => <p key={slug} className={styles.description}><a href={`/guides/${slug}`} style={S.link}>{label}</a></p>)}
         </section>
       ) : null}
+      <section className={styles.section} aria-labelledby="guides-hub-links-title" data-guides-hub-links="">
+        <div className={styles.sectionHead}><h2 id="guides-hub-links-title">Explore more Florida hubs</h2></div>
+        <nav className={styles.regions} aria-label="More Wayfind Florida hubs">
+          <a href="/things-to-do">Things to do by city</a>
+          <a href="/restaurants">Restaurants by city</a>
+          <a href="/beaches">Florida beaches</a>
+          <a href="/florida/this-weekend">This weekend in Florida</a>
+          <a href="/florida/weekend">Weekend itineraries</a>
+          <a href="/grand-openings">Florida grand openings</a>
+          <a href="/compare">Florida showdowns</a>
+          <a href="/why-locals-go">Why locals go</a>
+          <a href="/reports/florida-free-things-to-do-index-2027">2027 Free Things Index</a>
+          <a href="/places">All Florida places</a>
+        </nav>
+      </section>
       <p style={S.foot}>Planning around a specific spot? <a href="/" style={S.link}>Open Wayfind</a> and search it, or start with what each city is known for: <a href="/culture/orlando" style={S.link}>Orlando</a>, <a href="/culture/sarasota" style={S.link}>Sarasota</a>, <a href="/culture/tampa" style={S.link}>Tampa</a>.</p>
     </div>
   );

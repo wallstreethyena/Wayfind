@@ -35,7 +35,7 @@
     {
       "name": "Santa chat and the planner",
       "owner": "Claude threads (Santa replies, pick deck)",
-      "paths": ["lib/santa*.js", "app/components/Santa*", "app/components/PlannerSantaOffer.js", "app/components/NewYearsAskSanta.js", "lib/groupPlanSanta.js"]
+      "paths": ["lib/santa*.js", "app/components/Santa*", "app/components/PlannerSantaOffer.js", "app/components/NewYearsHelp.js", "lib/groupPlanSanta.js"]
     },
     {
       "name": "Booking a table",

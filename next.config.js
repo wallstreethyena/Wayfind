@@ -187,12 +187,22 @@ const nextConfig = {
     // stale-tab fix, 2026-08-07). "dev" on either side disables the check.
     NEXT_PUBLIC_WF_BUILD: process.env.VERCEL_GIT_COMMIT_SHA || "",
   },
+  // Serve AVIF first (30-45% smaller than WebP) with automatic WebP fallback
+  // and 30-day edge image cache TTL (reduces cold re-encode latency spikes).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
+  },
   // v6.08 (PR-C): opt into Next's scroll-position restoration across real route
   // changes. NOTE: the home app opens places in client-side sheets, not route
   // changes, so this flag alone does little there — the actual back-restores-
   // scroll fix is the sessionStorage capture/restore on the inner scroll
   // container in app/home.js. This covers genuine navigations (e.g. /places).
   // instrumentation.js is loaded by default on Next 15 (no experimental flag needed).
+  // Keep experimental.inlineCss OFF: measured live on 2026-12-12 (#3501),
+  // inlining the 3-4 tiny stylesheets exited Chrome's tight-mode scheduler
+  // early so 42 async JS chunks (500+ KiB) flooded HTTP/2 before body LCP
+  // image discovery, regressing live mobile LCP 1.9s->2.5s (/) and 1.7s->4.3s (/?app=1).
   experimental: { scrollRestoration: true },
   async headers() {
     return [

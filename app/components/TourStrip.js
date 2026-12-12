@@ -25,13 +25,14 @@
 // The pid is not lost: /api/commerce/go re-applies withViatorTracking
 // server-side (PROVIDERS.viator), so attribution is identical and the handoff
 // is ours.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SafeImg from "./SafeImg";
+import CommerceClickBeacon from "./CommerceClickBeacon";
 import { wayfindScore } from "../../lib/google";
 import { toDisplayScore } from "../../lib/score";
 import { isPerfectScore } from "../../lib/lawfulOrder";
 import { prepareTourStripItems } from "../../lib/tourStripItems";
-import { commerceHref } from "../../lib/commerce";
+import { commerceHref, emitCommerce, mintClickId, pageKeyFromPath, rankBucket } from "../../lib/commerce";
 
 /**
  * THE href for a strip card. Exported so a guard can CALL it.
@@ -81,6 +82,8 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
   // { items }: the server pool until the refresh lands, then the raw /api/experiences body.
   const [res, setRes] = useState(seeded ? { items: initialItems } : null);
   const [shown, setShown] = useState(null); // offer ids the rail renders visibly; null until mounted
+  const rootRef = useRef(null);
+  const seenRef = useRef(new Set());
   useEffect(() => {
     // A string, so an unchanged set is a no-op setState (no render loop).
     const read = () => setShown([...document.querySelectorAll(RAIL_LINKS)].filter((a) => a.offsetParent !== null).map((a) => a.dataset.offerId).join());
@@ -90,6 +93,32 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
     return () => mo.disconnect();
   }, []);
   const items = prepareTourStripItems(res, { waterOnly, excludeCodes: shown === null ? excludeCodes : shown.split(",") });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (items.length < 2 || !root || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const code = entry.target?.getAttribute?.("data-offer") || "";
+        if (!code || seenRef.current.has(code)) continue;
+        seenRef.current.add(code);
+        try {
+          emitCommerce("commerce_impression", {
+            surface: "tour_strip",
+            provider: "viator",
+            merchant: "Viator",
+            category: "tours",
+            offer_id: code,
+            content_id: code,
+            rank_bucket: rankBucket(Number(entry.target.getAttribute("data-rank"))),
+          });
+        } catch {}
+        try { io.unobserve(entry.target); } catch {}
+      }
+    }, { threshold: [0.5] });
+    for (const el of root.querySelectorAll("[data-offer]")) io.observe(el);
+    return () => { try { io.disconnect(); } catch {} };
+  }, [items.length]);
   useEffect(() => {
     if (!isFinite(lat)) { setRes({}); return; }
     let dead = false;
@@ -106,18 +135,53 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
   }, [lat, lng, waterOnly]);
   if (items.length < 2) return null;
   return (
-    <section style={{ background: "#0B0E15", border: "1px solid #1F2937", borderRadius: 16, padding: "16px 18px", margin: "24px 0 8px" }}>
+    <section ref={rootRef} style={{ background: "#0B0E15", border: "1px solid #1F2937", borderRadius: 16, padding: "16px 18px", margin: "24px 0 8px" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 4 }}>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: "#F1F5F9", margin: 0 }}>{title}</h2>
         <span style={{ fontSize: 10, color: "#8B93A1" }}>via Viator</span>
       </div>
       {subtitle ? <p style={{ fontSize: 12.5, color: "#8B93A1", margin: "0 0 12px" }}>{subtitle}</p> : <div style={{ height: 8 }} />}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {items.map((t) => {
+        {items.map((t, i) => {
           const href = tourHref(t);
           if (!href) return null; // no offer id, no link — never the raw partner URL
           return (
-          <a key={t.code} href={href} target="_blank" rel="noopener sponsored nofollow" style={{ background: "#10141d", border: "1px solid #1F2937", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}>
+          <a
+            key={t.code}
+            href={href}
+            data-offer={t.code}
+            data-rank={i + 1}
+            data-commerce-owner="TourStrip"
+            target="_blank"
+            rel="noopener sponsored nofollow"
+            onClick={(e) => {
+              const clickId = mintClickId();
+              try {
+                const a = e.currentTarget;
+                const raw = a.getAttribute("href") || a.href || "";
+                const u = new URL(raw, typeof window !== "undefined" ? window.location.origin : "https://gowayfind.com");
+                u.searchParams.set("click_id", clickId);
+                if (!u.searchParams.get("page") && typeof window !== "undefined" && window.location && window.location.pathname) {
+                  const pk = pageKeyFromPath(window.location.pathname);
+                  if (pk) u.searchParams.set("page", pk);
+                }
+                a.setAttribute("href", u.pathname + u.search);
+              } catch {}
+              try {
+                emitCommerce("commerce_cta_clicked", {
+                  surface: "tour_strip",
+                  provider: "viator",
+                  merchant: "Viator",
+                  category: "tours",
+                  offer_id: t.code,
+                  content_id: t.code,
+                  rank_bucket: rankBucket(i + 1),
+                  click_id: clickId,
+                });
+              } catch {}
+            }}
+            style={{ background: "#10141d", border: "1px solid #1F2937", borderRadius: 14, overflow: "hidden", textDecoration: "none", color: "inherit" }}
+          >
             <SafeImg src={t.image} alt="" loading="lazy" icon="🎟️" style={{ width: "100%", height: 92, objectFit: "cover", display: "block" }} />
             <div style={{ padding: "9px 11px 11px" }}>
               <div style={{ fontSize: 12.5, fontWeight: 750, color: "#F1F5F9", lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{t.title}</div>
@@ -131,6 +195,7 @@ export default function TourStrip({ lat, lng, title, subtitle, waterOnly, initia
           );
         })}
       </div>
+      <CommerceClickBeacon surface="tour_strip" />
     </section>
   );
 }

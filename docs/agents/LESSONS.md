@@ -308,8 +308,73 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
 - Status: NEW
 
+### 2026-12-12 · codex (Wayfind lane) · Delayed detail photos
+- What happened: A photo miss moved the place name up by as much as 419px. A late attribution added another 19–20px. Wide photos lost their edges.
+- Real cause: The layout chose its height again when the request settled and the default frame cropped the actual photo.
+- Rule or check that prevents it: Choose the frame on entry, reserve the credit under the title and render one uncropped image with a decorative fill. Run all of detail-layout.spec.js with delayed success, miss, error and gallery navigation.
+- Status: NEW
+
 ### 2026-12-12 · codex · Place detail photo credits
 - What happened: Credits competed with place names. The first fix moved them below the name but inherited the larger booking disclosure type.
 - Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
 - Rule or check that prevents it: Follow AGENTS.md §15. Check the compact font against the gallery, wrap below the full name, and verify the source link opens independently of the viewer.
+- Status: NEW
+
+### 2026-12-12 · claude.exe (Wayfind lane) · Group Vote start page layout and load
+- What happened: Owner saw the Group Vote start page bleed off the right of the screen on desktop, the stacked deck off centre, tucked cards missing on a phone, a spots rail that would not slide, a giant orange "Text the group" blob on the ready screen, and a slow first load.
+- Real cause: `.gq` was a grid with one automatic column, so the horizontal rail of fixed width cards made the column as wide as all its cards; every section inherited that width. The text icon was an svg with no size, so it filled its button. The page also waited for the AI call before showing the pick.
+- Rule or check that prevents it: A grid column that holds a horizontal scroller is `minmax(0,1fr)`. An inline svg carries its own width and height. Show own data first and let the AI answer arrive after. `scripts/test-group-vote-deck-fit.mjs` renders the real components in a browser at seven widths and is red proved; a hand built copy of the markup did not reproduce the bug, so layout checks use the component's own output.
+- Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-taps outbound attribution
+- What happened: Card-body taps on ViatorRail and ThanksgivingDetail bypassed `/api/commerce/go`, seasonal rail CTAs ran async `import("../../lib/commerce.js")` after navigation started, and a new React render guard initially used `React.act()` which crashed under Vercel's `NODE_ENV=production`.
+- Real cause: Passing raw/external `href` to `RailCard` let body clicks open partner URLs directly, dynamic `import()` inside `onClick` raced navigation, and static `import "react"` evaluated before `process.env.NODE_ENV = "test"`.
+- Rule or check that prevents it: Delegate tracked card-body taps through `onOpen` to the inner `/api/commerce/go` anchor, use synchronous `RailCard` `cta.commerce`, use `flushSync` instead of `React.act()` in render guards, and test guards under `NODE_ENV=production`; locked by `scripts/test-bm3-taps.mjs`.
+- Status: NEW
+
+### 2026-12-12 · claude.exe (Wayfind lane) · Group Vote "Look closer"
+- What happened: Owner asked that voters can read about a choice without leaving the vote page, with a way back to voting, and more room used on desktop.
+- Real cause: A tap on a vote card opened the place page, so a voter left the ballot and lost their place.
+- Rule or check that prevents it: On the ballot a card tap opens the Look closer area on the same page; the full place page opens only from its own link, in a new tab. Detail rows come only from the vote's own place data and a missing fact is left out. Locked by `scripts/test-group-vote-detail.mjs`.
+
+### 2026-12-12 · claude.exe · Group Vote deck went live with no Wayfind Score (claude/group-picker-deck-score)
+- What happened: #3491 put the Group Vote search results in Santa's swipe deck. The live check at phone size showed ten cards, ten photos, ten buttons and zero score badges, and no kind or address line.
+- Real cause: the site search answers with a rating and a review count, never a finished score; the picker read `wfScore`/`governed_score`, which that answer does not carry, so every result had a null score (true since the picker was written, hidden while results were plain rows). My test page and my test used hand written results that had a score, so both passed.
+- Rule or check that prevents it: build the test from the live response shape, not from the shape the code hopes for. `searchRowScore` now works the score out the site's way (lib/wayfindScore + lib/creatorBoost); test-group-vote-keep-place feeds a copy of the live `/api/search` answer through `pickerItemsFromSearch` into the rendered deck and asserts the badges. Red proved by restoring the old mapping.
+- Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-speed home mobile speed
+- What happened: Programmatic `.wf-scrollarea` scroll on `/?app=1` captured at `window` and booted Sentry/GoogleTags/MetaPixel during initial load, `ChristmasSnow` painted 60fps 2x-DPR frames behind opaque `/start`, and deferring Supabase on anonymous home visits could drop an immediate Sign-in click if `getSupabase()` had not settled yet.
+- Real cause: Capture-phase `window` scroll listeners matched inner-container scrolls instead of document/window scroll, backdrop canvas ran unconditionally regardless of `[data-insider-preview]` occlusion, and auth handlers checked `if (!supabase) return` synchronously instead of awaiting lazy hydration.
+- Rule or check that prevents it: Filter capture-phase scroll listeners to document/window scroll with re-arm + `wheel`, defer and occlude-gate backdrop canvas with mobile 1x DPR/rAF throttle, and await `ensureSupabase()` in interactive auth handlers while immediately hydrating on PKCE/OAuth/session return cues; locked by `scripts/test-bm3-speed.mjs`.
+- Status: NEW
+
+### 2026-12-12 · gemini-carbon · fix/bm3-speed-revert-inlinecss live LCP recovery
+- What happened: Shipping `experimental.inlineCss: true` in PR #3501 improved FCP (`1.6s->0.9s` on `/`, `1.5s->0.9s` on `/?app=1`) on localhost and live, but regressed live 1.6 Mbps mobile LCP (`1.9s->2.5s` on `/`, `1.7s->4.3s` on `/?app=1`).
+- Real cause: Removing the 3-4 tiny external stylesheets exited Chrome's tight-mode resource scheduler 600ms earlier, letting 42 async JS chunks (500+ KiB) flood HTTP/2 at `t=716ms` before body LCP image discovery (`t=902ms`) and starving the LCP image and font on throttled mobile links (invisible on zero-latency localhost).
+- Rule or check that prevents it: Always compare repeatable live-origin before->after Lighthouse waterfalls post-deploy rather than trusting localhost alone; keep `experimental.inlineCss` disabled in `next.config.js`, locked by `scripts/test-bm3-speed.mjs`.
+- Status: NEW
+
+### 2026-12-12 · gemini-carbon · feat/bm3-seo internal link canonicals and sourced NYE FAQs
+- What happened: Hub pages (`/guides`, `SeasonalSearchHub`, `christmasFaq`, `guideContextLinks`, `/florida-events`, field articles) still emitted internal links to 301-redirected slugs, `/valentines-day-in-florida` emitted duplicate `BreadcrumbList` JSON-LD, and initial NYE FAQ answers included broad `hour < 20` family counts, generic empty-state fallbacks, and hardcoded Panhandle Central Time cities instead of computing strictly from verified listings.
+- Real cause: Consolidated slugs in `lib/seoRedirects.js` were not passed through `seoRedirectDestination()` at render sites, and FAQ builders used generic fallback strings rather than omitting questions that lacked verified rows.
+- Rule or check that prevents it: Resolve internal hub links through `seoRedirectDestination()`, omit any FAQ item lacking verified repo/DB rows (zero fallback prose), and lock canonical link hygiene, SERP title/description budgets, schema parity, and soft-404 auto-noindex in `scripts/test-bm3-seo.mjs`.
+- Status: NEW
+
+### 2026-12-12 · claude.exe (Wayfind lane) · Booking robot never started: "Fill it in for me" answered 503 (claude/reserve-wayfind-books)
+- What happened: Owner asked why Wayfind has never booked one table. The robot was switched on in production on 2026-11-25 and had zero runs. The first real tap on "Fill it in for me" (Ulele, owner's own Booking Profile) answered 503 "We couldn't check whether booking help started" and saved no run.
+- Real cause: `lib/bookingAgent/selectors.js` read its selector map with `readFileSync(new URL("./selectors/opentable.v1.json", import.meta.url))`. Next does not ship that file with the function, so the read threw on production only. Every test read the JSON file directly from disk and never called `loadSelectorMap()`, and the handler logged "request failed" with no reason, so nothing showed why.
+- Rule or check that prevents it: code that runs inside a deployed function imports its data files (`import x from "./file.json" with { type: "json" }`), it never reads them with fs. `scripts/test-booking-agent.mjs` now calls `loadSelectorMap()` and fails if the booking agent's request path reads a file (red proved by restoring the old file). The handler logs the failure kind (error code or class, never the message). A feature is not "on" until one real request has gone through it on production.
+- Status: NEW
+
+### 2026-12-12 · codex (Wayfind lane) · New Year’s planner
+- What happened: The New Year’s page offered Santa. A first tap could also disappear while the seasonal dock was loading.
+- Real cause: The hub reused the Christmas open event. A pointer press can remove the deferred event listener before the dock mounts.
+- Rule or check that prevents it: Use the persistent planner bridge for the hub and the same December 31 Wayfind context for the dock. Check the first tap before the dock loads, its own chat button, and the Christmas control in addition to test-new-years-parity.
+- Status: NEW
+
+### 2026-12-12 · gemini-carbon · TourStrip visible card refresh (#3498)
+- What happened: Merging PR #3498 with #3496 highlighted that `scripts/test-bm3-taps.mjs` pinned the legacy plain `Book ↗` string even on products with positive `fromPrice`, while `TourStrip` intentionally keeps `Book ↗` only for products without a verified positive feed price.
+- Real cause: `scripts/test-bm3-taps.mjs` checked the pre-refresh CTA wording after PR #3498 was split out from PR #3496.
+- Rule or check that prevents it: `scripts/test-bm3-taps-tourstrip-ui.mjs` locks exact feed-only `fromPrice > 0` (`Book from $XX ↗`) and `null`/`0`/negative fallback (`Book ↗`), alongside `scripts/test-bm3-taps.mjs` checking `Book from $65 ↗` and owned click attribution.
 - Status: NEW

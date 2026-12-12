@@ -24,7 +24,8 @@
 // it cannot rank on one even by accident (lib/commerce.js rule 1, AGENTS.md §8).
 import { useEffect, useRef } from "react";
 import SafeImg from "./SafeImg";
-import { emitCommerce, commerceHref, rankBucket, mintClickId } from "../../lib/commerce";
+import CommerceClickBeacon from "./CommerceClickBeacon";
+import { emitCommerce, commerceHref, rankBucket, mintClickId, pageKeyFromPath } from "../../lib/commerce";
 import { rankExperiences } from "../../lib/experiencesData";
 
 // Bumped when the disclosure WORDING changes, so consent evidence is tied to the
@@ -89,13 +90,19 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
       category: "tours", offer_id: offer.code, rank_bucket: rankBucket(i + 1),
       click_id: clickId,
     });
-    // Stamp the same click_id onto the outbound href so the server redirect
-    // reuses it. This makes commerce_cta_clicked and provider_redirect_started
-    // joinable by click_id without breaking cmd-click / middle-click.
+    // Stamp the same click_id (replacing any prior click_id on repeat taps of
+    // this target="_blank" link) and page key onto the outbound href so the
+    // server redirect joins cleanly without breaking cmd-click / middle-click.
     try {
       const a = e.currentTarget;
-      const sep = a.href.includes("?") ? "&" : "?";
-      a.href = a.href + sep + "click_id=" + encodeURIComponent(clickId);
+      const raw = a.getAttribute("href") || a.href || "";
+      const u = new URL(raw, typeof window !== "undefined" ? window.location.origin : "https://gowayfind.com");
+      u.searchParams.set("click_id", clickId);
+      if (!u.searchParams.get("page") && typeof window !== "undefined" && window.location && window.location.pathname) {
+        const pk = pageKeyFromPath(window.location.pathname);
+        if (pk) u.searchParams.set("page", pk);
+      }
+      a.setAttribute("href", u.pathname + u.search);
     } catch {}
   };
 
@@ -122,7 +129,7 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
               data-offer={t.code}
               data-rank={i + 1}
               data-commerce-owner="FoodTourRail"
-              href={commerceHref({ provider: "viator", offerId: t.code, surface, contentId: metro })}
+              href={commerceHref({ provider: "viator", offerId: t.code, surface, contentId: metro, page: metro ? "eat-" + metro : undefined })}
               onClick={(e) => onCta(t, i, e)}
               // sponsored + nofollow: this resolves to a commissioned link, and
               // saying so is both an FTC and an SEO obligation.
@@ -158,6 +165,7 @@ export default function FoodTourRail({ offers, metro, surface = "cuisine_sheet" 
           </li>
         ))}
       </ul>
+      <CommerceClickBeacon surface={surface} />
     </section>
   );
 }

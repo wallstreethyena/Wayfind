@@ -314,6 +314,12 @@ const base = (over = {}) => ({
       event_status: "scheduled", is_free: null, price_min: null, price_max: null, price_band: null, ticket_status: null, official_ticket_url: null,
       official_event_url: "https://christmaslane.com/", source_tier: 1, verification_confidence: "high", tags: [],
     },
+    "ballet-pensacola-nutcracker-2026": {
+      event_id: "ballet-pensacola-nutcracker-2026", slug: "ballet-pensacola-nutcracker-2026", event_name: "Ballet Pensacola's Nutcracker", city: "Pensacola", state: "FL",
+      venue: "Pensacola Saenger Theatre", address: "118 S Palafox Pl, Pensacola, FL 32502", start_date: "2026-12-18", end_date: "2026-12-20", start_time: "19:00:00",
+      event_status: "scheduled", is_free: false, price_min: null, price_max: null, price_band: null, ticket_status: null, official_ticket_url: null,
+      official_event_url: "https://www.pensacolasaenger.com/events/ballet-pensacola-the-nutcracker/", source_tier: 1, verification_confidence: "high", tags: [],
+    },
   };
   for (const [slug, expectPrice] of [
     ["christmas-lane-plant-city-2026", "10"],

@@ -49,13 +49,19 @@ export function santaOffPath(p) {
   return SANTA_OFF_RX.test(cleanPath(p));
 }
 
-// The New Year's Eve hub and its area pages get the same host as the
-// Christmas page (owner 2026-12-01: the New Year's page should work like the
-// Christmas page). Santa's season already runs through Jan 1.
+// The New Year's Eve hub and its area pages share the Christmas dock's
+// seasonal window, but Wayfind handles the conversation.
 export const NEW_YEARS_PATH = "/new-years-in-florida";
 export function isNewYearsPath(p) {
   const s = cleanPath(p);
   return s === NEW_YEARS_PATH || s.startsWith(NEW_YEARS_PATH + "/");
+}
+
+// Match nyeModel's Eastern calendar year. Let visitors choose the city and
+// send their own message instead of submitting a prompt on their behalf.
+export function newYearsPlannerDetail(pathname, siteDate) {
+  if (!isNewYearsPath(pathname)) return null;
+  return { surface: "new_years", voice: "wayfind", pathname, startDate: siteDate.slice(0, 4) + "-12-31" };
 }
 
 export function santaDockOnPath(p) {

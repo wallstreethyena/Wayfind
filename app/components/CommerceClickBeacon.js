@@ -98,108 +98,135 @@ function suppressed() {
   }
 }
 
-export default function CommerceClickBeacon({ surface }) {
-  useEffect(() => {
-    const lastActivation = new WeakMap();
-    const baseHrefByAnchor = new WeakMap();
-    const recUsed = new WeakSet();
-    function onClick(ev) {
+// Singleton capture listener: multiple mounted <CommerceClickBeacon> instances
+// on the same page (e.g. a page-level beacon plus EventNearbyPicks) share ONE
+// document click listener so partner clicks are never double-recorded. The
+// earliest mounted beacon supplies the primary fallbackSurface.
+const activeBeacons = [];
+const lastActivation = new WeakMap();
+const baseHrefByAnchor = new WeakMap();
+const recUsed = new WeakSet();
+let sharedAttached = false;
+
+export function activeBeaconCount() {
+  return activeBeacons.length;
+}
+
+function handleDocumentClick(ev) {
+  try {
+    if (suppressed()) return;
+    const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if (!a) return;
+    const surface = (activeBeacons[0] && activeBeacons[0].surface) || "";
+    const pagePath = typeof window !== "undefined" && window.location ? window.location.pathname : "";
+    const owned = !!(a.getAttribute && a.getAttribute("data-commerce-owner"));
+    // Off-site organizer ticket link the page opted in with
+    // data-wf-outbound-ticket="organizer" (e.g. /florida-events/<slug>).
+    if (!owned && a.getAttribute("data-wf-outbound-ticket") === "organizer") {
+      const org = planOrganizerClick({
+        href: a.getAttribute("href"),
+        locationHost: typeof window !== "undefined" ? window.location.hostname : "",
+        surface,
+        contentId: a.getAttribute("data-wf-content-id"),
+        mint: mintClickId,
+      });
+      if (!org) return;
+      const t0 = Date.now();
+      const l0 = lastActivation.get(a);
+      if (l0 !== undefined && t0 - l0 < DOUBLE_ACTIVATION_MS) return;
+      lastActivation.set(a, t0);
+      try { emitCommerce("commerce_cta_clicked", org.ctx); } catch (e) {}
+      return;
+    }
+    // ONE ACTIVATION, ONE CLICK. A double-click / double-tap lands two DOM
+    // click events on the same anchor a few hundred ms apart (measured
+    // 2026-10-14: two commerce_cta_clicked, 142 ms apart, SAME click_id,
+    // /guides/things-to-do-sarasota). A repeat on the same anchor inside
+    // DOUBLE_ACTIVATION_MS is the same intent and is dropped whole (no
+    // emit, no Google forward); a later click (> DOUBLE_ACTIVATION_MS)
+    // counts as its own independent click and must mint a fresh click_id
+    // against the original base href rather than reusing a prior click's
+    // rewritten href.
+    const nowMs = Date.now();
+    const lastMs = lastActivation.get(a);
+    if (lastMs !== undefined && nowMs - lastMs < DOUBLE_ACTIVATION_MS) return;
+    const currentHref = a.getAttribute("href");
+    if (!owned && !baseHrefByAnchor.has(a) && currentHref) {
+      baseHrefByAnchor.set(a, currentHref);
+    }
+    const planHref = !owned && baseHrefByAnchor.has(a) ? baseHrefByAnchor.get(a) : currentHref;
+    const plan = planPartnerClick({
+      href: planHref,
+      owned,
+      locationHost: typeof window !== "undefined" ? window.location.hostname : "",
+      fallbackSurface: surface,
+      pagePath,
+      mint: mintFor(a, recUsed),
+    });
+    if (!plan) return;
+    lastActivation.set(a, nowMs);
+    try { syncAdClickCookieFromWindow(typeof window !== "undefined" ? window : null); } catch (e) {}
+    if (plan.clickId) {
       try {
-        if (suppressed()) return;
-        const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
-        if (!a) return;
-        const owned = !!(a.getAttribute && a.getAttribute("data-commerce-owner"));
-        // Off-site organizer ticket link the page opted in with
-        // data-wf-outbound-ticket="organizer" (e.g. /florida-events/<slug>).
-        if (!owned && a.getAttribute("data-wf-outbound-ticket") === "organizer") {
-          const org = planOrganizerClick({
-            href: a.getAttribute("href"),
-            locationHost: typeof window !== "undefined" ? window.location.hostname : "",
-            surface,
-            contentId: a.getAttribute("data-wf-content-id"),
-            mint: mintClickId,
-          });
-          if (!org) return;
-          const t0 = Date.now();
-          const l0 = lastActivation.get(a);
-          if (l0 !== undefined && t0 - l0 < DOUBLE_ACTIVATION_MS) return;
-          lastActivation.set(a, t0);
-          try { emitCommerce("commerce_cta_clicked", org.ctx); } catch (e) {}
-          return;
-        }
-        // ONE ACTIVATION, ONE CLICK. A double-click / double-tap lands two DOM
-        // click events on the same anchor a few hundred ms apart (measured
-        // 2026-10-14: two commerce_cta_clicked, 142 ms apart, SAME click_id,
-        // /guides/things-to-do-sarasota). A repeat on the same anchor inside
-        // DOUBLE_ACTIVATION_MS is the same intent and is dropped whole (no
-        // emit, no Google forward); a later click (> DOUBLE_ACTIVATION_MS)
-        // counts as its own independent click and must mint a fresh click_id
-        // against the original base href rather than reusing a prior click's
-        // rewritten href.
-        const nowMs = Date.now();
-        const lastMs = lastActivation.get(a);
-        if (lastMs !== undefined && nowMs - lastMs < DOUBLE_ACTIVATION_MS) return;
-        const currentHref = a.getAttribute("href");
-        if (!owned && !baseHrefByAnchor.has(a) && currentHref) {
-          baseHrefByAnchor.set(a, currentHref);
-        }
-        const planHref = !owned && baseHrefByAnchor.has(a) ? baseHrefByAnchor.get(a) : currentHref;
-        const plan = planPartnerClick({
-          href: planHref,
-          owned,
-          locationHost: typeof window !== "undefined" ? window.location.hostname : "",
-          fallbackSurface: surface,
-          mint: mintFor(a, recUsed),
-        });
-        if (!plan) return;
-        lastActivation.set(a, nowMs);
-        try { syncAdClickCookieFromWindow(typeof window !== "undefined" ? window : null); } catch (e) {}
-        if (plan.clickId) {
-          try {
-            a.setAttribute("data-wf-click-id", plan.clickId);
-            a.setAttribute("data-wf-click-ts", String(nowMs));
-          } catch (e) {}
-        }
-        if (plan.rewriteHref) {
-          try { a.setAttribute("href", plan.rewriteHref); } catch (e) {}
-        }
-        if (plan.emitPostHog) {
-          try {
-            let recAttr = "";
-            try { recAttr = a.getAttribute("data-wf-rec-id") || ""; } catch (e) { recAttr = ""; }
-            emitCommerce("commerce_cta_clicked", REC_ID_RX.test(recAttr)
-              ? { ...plan.ctx, click_id: plan.clickId, rec_id: recAttr }
-              : { ...plan.ctx, click_id: plan.clickId });
-          } catch (e) {}
-        }
-        // click_id is NOT in forwardToGoogle's allowed param list
-        // (lib/analytics.js ALLOWED_PARAM_KEYS) — it never reaches Google, it
-        // only steers the dedupe key so one click cannot convert twice.
-        try {
-          forwardToGoogle(
-            PARTNER_CLICK_EVENT,
-            { provider: plan.googleParams.provider, surface: plan.googleParams.surface },
-            { dedupeKey: "partner_click|" + plan.clickId },
-          );
-        } catch (e) {}
-        // deal_card_outbound is the countable PostHog event for every partner
-        // hand-off. partner_click above stays the only Google Ads conversion
-        // (deal_card_outbound is analytics-tier, so track() does not convert
-        // twice). A guide deal card already emits the same event from its own
-        // click handler; firing it here too would double count.
-        if (!(a.getAttribute && a.getAttribute("data-deal-card"))) {
-          try {
-            const outbound = partnerOutboundEvent(plan, {
-              href: plan.rewriteHref || planHref,
-              pagePath: typeof window !== "undefined" && window.location ? window.location.pathname : "",
-            });
-            if (outbound) track("deal_card_outbound", outbound);
-          } catch (e) {}
-        }
+        a.setAttribute("data-wf-click-id", plan.clickId);
+        a.setAttribute("data-wf-click-ts", String(nowMs));
       } catch (e) {}
     }
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    if (plan.rewriteHref) {
+      try { a.setAttribute("href", plan.rewriteHref); } catch (e) {}
+    }
+    if (plan.emitPostHog) {
+      try {
+        let recAttr = "";
+        try { recAttr = a.getAttribute("data-wf-rec-id") || ""; } catch (e) { recAttr = ""; }
+        emitCommerce("commerce_cta_clicked", REC_ID_RX.test(recAttr)
+          ? { ...plan.ctx, click_id: plan.clickId, rec_id: recAttr }
+          : { ...plan.ctx, click_id: plan.clickId });
+      } catch (e) {}
+    }
+    // click_id is NOT in forwardToGoogle's allowed param list
+    // (lib/analytics.js ALLOWED_PARAM_KEYS) — it never reaches Google, it
+    // only steers the dedupe key so one click cannot convert twice.
+    try {
+      forwardToGoogle(
+        PARTNER_CLICK_EVENT,
+        { provider: plan.googleParams.provider, surface: plan.googleParams.surface },
+        { dedupeKey: "partner_click|" + plan.clickId },
+      );
+    } catch (e) {}
+    // deal_card_outbound is the countable PostHog event for every partner
+    // hand-off. partner_click above stays the only Google Ads conversion
+    // (deal_card_outbound is analytics-tier, so track() does not convert
+    // twice). A guide deal card already emits the same event from its own
+    // click handler; firing it here too would double count.
+    if (!(a.getAttribute && a.getAttribute("data-deal-card"))) {
+      try {
+        const outbound = partnerOutboundEvent(plan, {
+          href: plan.rewriteHref || planHref,
+          pagePath,
+        });
+        if (outbound) track("deal_card_outbound", outbound);
+      } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+export default function CommerceClickBeacon({ surface }) {
+  useEffect(() => {
+    const entry = { surface: surface || "" };
+    activeBeacons.push(entry);
+    if (!sharedAttached && typeof document !== "undefined") {
+      document.addEventListener("click", handleDocumentClick, true);
+      sharedAttached = true;
+    }
+    return () => {
+      const idx = activeBeacons.indexOf(entry);
+      if (idx >= 0) activeBeacons.splice(idx, 1);
+      if (activeBeacons.length === 0 && sharedAttached && typeof document !== "undefined") {
+        document.removeEventListener("click", handleDocumentClick, true);
+        sharedAttached = false;
+      }
+    };
   }, [surface]);
   return null;
 }
