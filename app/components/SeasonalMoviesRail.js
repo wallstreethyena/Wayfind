@@ -8,6 +8,7 @@
 // from the API payload, so the registry stays out of the client). If ctaLive were ever false
 // production renders nothing: an affiliate card without its buy button is not allowed.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { commerceHref } from "../../lib/commerce.js";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import RailLoading from "./RailLoading";
@@ -57,22 +58,16 @@ function movieCta(movie, collection, onTrack) {
   if (!movie.ticket?.href) return null;
   const surface = collection + "_movies_rail";
   const merchant = movie.ticket.merchant || "Fandango";
+  const provider = movie.ticket.provider;
+  const offerId = movie.ticket.offerId;
+  const live = provider && offerId ? commerceHref({ provider, offerId, surface, contentId: movie.id }) : null;
   return {
     // "Tickets at Fandango": the button opens THIS movie's own Fandango
     // page to buy tickets for it (per-movie deep link, CJ-attributed).
-    label: partnerTicketLabel(merchant, { product: "movie-ticket", card: true }), href: movie.ticket.href, external: true, sponsored: true,
-    onClick: (event) => {
-      const provider = movie.ticket.provider;
-      const offerId = movie.ticket.offerId;
+    label: partnerTicketLabel(merchant, { product: "movie-ticket", card: true }), href: movie.ticket.href || live, external: true, sponsored: true,
+    commerce: { surface, content_id: movie.id, provider, merchant, offer_id: String(offerId), disclosure_version: "fall-intent-v2" },
+    onClick: () => {
       try { onTrack?.("tickets_out", { kind: surface, id: movie.id, name: movie.title, deal: offerId }); } catch {}
-      import("../../lib/commerce.js").then(({ commerceHref, emitCommerce, mintClickId }) => {
-        try {
-          const clickId = mintClickId();
-          const live = commerceHref({ provider, offerId, surface, contentId: movie.id, clickId });
-          if (live && event && event.currentTarget) event.currentTarget.href = live;
-          emitCommerce("commerce_cta_clicked", { surface, content_id: movie.id, provider, merchant, offer_id: String(offerId), click_id: clickId, disclosure_version: "fall-intent-v2" });
-        } catch {}
-      }).catch(() => {});
     },
   };
 }

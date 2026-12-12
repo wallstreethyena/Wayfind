@@ -44,14 +44,15 @@ function HolidayExperienceCard({ experience, rank, contentId, page }) {
   const code = experience.code || experience.productCode || experience.product_code;
   const href = experience.productUrl
     ? viatorExactProductHref({ productUrl: experience.productUrl, offerId: code, city: experience.city, kind: "tours", surface: "thanksgiving_picks", contentId, page })
-    : commerceHref({ provider: "viator", offerId: code, surface: "thanksgiving_picks", contentId });
+    : commerceHref({ provider: "viator", offerId: code, surface: "thanksgiving_picks", contentId, page });
   if (!href) return null;
   return <RailCard title={experience.title} photo={experience.image || ""} eyebrow="Viator experience" rank={rank}
     score={toDisplayScore(experienceWayfindScore(experience))}
     facts={[experience.locationLabel || experience.city, experience.duration, experience.fromPrice ? `from $${experience.fromPrice}` : null,
       experience.reviews > 0 ? `${Number(experience.reviews).toLocaleString()} reviews` : null].filter(Boolean)}
     take={experience.availabilityNote || "Check available dates and the operator’s meeting point."}
-    href={href} external actionItem={{ id: code, type: "experience", title: experience.title, image: experience.image, url: href, provider: "viator" }}
+    onOpen={(e) => { e?.currentTarget?.querySelector?.("a[data-offer], a.wf-rail-card-cta")?.click(); }}
+    actionItem={{ id: code, type: "experience", title: experience.title, image: experience.image, url: href, provider: "viator" }}
     ctaNode={<ViatorCommerceLink t={experience} exactProductUrl={experience.productUrl} city={experience.city} kind="tours" surface="thanksgiving_picks" contentId={contentId} page={page} rank={rank}
       className="wf-place-card-book wf-rail-card-cta">Check availability ↗</ViatorCommerceLink>} />;
 }
