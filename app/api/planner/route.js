@@ -52,7 +52,7 @@ import { firstPartyActionsForPlace } from "../../../lib/firstPartyActionStore.js
 import firstPartyLedger from "../../../data/first-party-actions.json";
 import firstPartyOverrides from "../../../data/first-party-action-overrides.json";
 import { nearFoodRows } from "../../../lib/plannerNearFood.js";
-import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS } from "../../../lib/plannerRecommend.js";
+import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts } from "../../../lib/plannerRecommend.js";
 import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
 import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
@@ -799,7 +799,7 @@ function ticketCtaOf(card) {
   return { href, label, rel: href.startsWith("/") ? "nofollow" : "noopener noreferrer sponsored" };
 }
 
-async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }) {
+async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown = [] }) {
   // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
   // when and the weather, which every part shares.
   const whole = fullMessage || message;
@@ -884,7 +884,7 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
     .map((c) => withVerifiedHours(c, nowMs));
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
-  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
+  const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback });
   const focus = [subject.key !== "fun" && subject.noun[1], ...facets.map((id) => experienceFacet(id)?.label.toLowerCase())].filter(Boolean).join(" with ") || subject.noun[1];
@@ -903,6 +903,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
       } : {}),
     },
     planPrompt: area.name && !similar ? `Plan my day ${forecastDate || "today"} in ${area.name} around ${focus}` : null,
+    // What Santa offers next, so the visitor is never left to think of the next question (owner 2026-12-11).
+    followUps: ranked.picks.length && !similar && !anchor ? followUpPrompts({ subject: subject.key, focus: subject.noun[1], areaName: area.name, count: ask.count }) : [],
     metrics: { candidateCount: candidates.length, matched: ranked.matched, closedSkipped: ranked.closedSkipped },
     source: "deterministic",
   };
@@ -1078,6 +1080,10 @@ export async function POST(req) {
     ? body.recent.filter((t) => typeof t === "string").map((t) => t.trim().slice(0, 300)).filter(Boolean).slice(-3)
     : [];
   const conversationHistory = sanitizeConversationHistory(body && body.conversationHistory);
+  // The picks already on the visitor's screen (ids only), so "show me more" never repeats them.
+  const shown = Array.isArray(body && body.shown)
+    ? [...new Set(body.shown.filter((id) => typeof id === "string" && id.length >= 3 && id.length <= 200))].slice(-40)
+    : [];
   const lastAnswer = conversationHistory.filter(turn => turn.role === "assistant").at(-1)?.text || "";
   const isForecastReply = /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
   const requestedWeatherCity = lastAnswer === WEATHER_CITY_QUESTION &&
@@ -1159,7 +1165,7 @@ export async function POST(req) {
     return okJson(await recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }));
   }
   if (!budgetTurn && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace }));
+    return okJson(await recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown }));
   }
 
   if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn)) {
@@ -1257,7 +1263,7 @@ export async function POST(req) {
       const pickFacets = catalogFacets(pickText);
       const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
       const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
-      return okJson(await recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace }));
+      return okJson(await recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown }));
     }
     return talk(answer.reply, source);
   };
