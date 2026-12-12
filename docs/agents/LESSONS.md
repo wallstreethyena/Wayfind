@@ -617,3 +617,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The search description, visit details and saved answers could refer to different venues or schedules.
 - Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
 - Status: NEW
+
+### 2026-12-14 · speed · /?app=1 TBT, inner scrollport landing, and partner thumbnail optimization
+- What happened: Live `/?app=1` had `~2.5-3.0s` TBT (`10.5s` `styleLayout`, `14,182` DOM nodes), `scrollIntoView()` spilled onto `document` booting GA4/Meta early, and external TripAdvisor/Supabase card thumbnails wasted `329 KiB`.
+- Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
+- Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
+- Status: PROMOTED → scripts/test-bm3-tbt.mjs

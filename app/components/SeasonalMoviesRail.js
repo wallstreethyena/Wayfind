@@ -99,6 +99,8 @@ const MovieRailCard = memo(function MovieRailCard({ movie, index, collection, ey
 export default function SeasonalMoviesRail({ collection = "fall", active = true, onTrack = null }) {
   const [payload, setPayload] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [fetchReady, setFetchReady] = useState(() => typeof IntersectionObserver !== "function");
+  const sectionRef = useRef(null);
   const hiddenTracked = useRef("");
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
@@ -108,7 +110,57 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
   const today = siteTodayStr();
 
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active || fetchReady) return undefined;
+    if (typeof IntersectionObserver !== "function" || !sectionRef.current) {
+      setFetchReady(true);
+      return undefined;
+    }
+    let cancelled = false;
+    let fallbackTimer = null;
+    let noopProbeTimer = null;
+    let io = null;
+    let listening = false;
+    const INTERACT = ["pointerdown", "keydown", "wheel", "touchstart"];
+    const detach = () => {
+      if (!listening || typeof window === "undefined") return;
+      listening = false;
+      for (const ev of INTERACT) window.removeEventListener(ev, armReady, true);
+    };
+    const armReady = () => {
+      if (cancelled) return;
+      if (fallbackTimer !== null) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+      if (noopProbeTimer !== null) { clearTimeout(noopProbeTimer); noopProbeTimer = null; }
+      detach();
+      if (io) { try { io.disconnect(); } catch {} io = null; }
+      setFetchReady(true);
+    };
+    io = new IntersectionObserver((entries) => {
+      if (!entries || !entries.length) return;
+      if (noopProbeTimer !== null) { clearTimeout(noopProbeTimer); noopProbeTimer = null; }
+      if (entries.some((entry) => entry.isIntersecting)) {
+        armReady();
+        return;
+      }
+      if (!listening && typeof window !== "undefined") {
+        listening = true;
+        for (const ev of INTERACT) window.addEventListener(ev, armReady, { once: true, passive: true, capture: true });
+      }
+      if (fallbackTimer === null) fallbackTimer = setTimeout(armReady, 25000);
+    }, { rootMargin: "450px 0px" });
+    io.observe(sectionRef.current);
+    // If an observer implementation never emits entries (e.g. test stub), proceed promptly.
+    noopProbeTimer = setTimeout(armReady, 60);
+    return () => {
+      cancelled = true;
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+      if (noopProbeTimer !== null) clearTimeout(noopProbeTimer);
+      detach();
+      if (io) { try { io.disconnect(); } catch {} io = null; }
+    };
+  }, [active, fetchReady]);
+
+  useEffect(() => {
+    if (!active || !fetchReady) return undefined;
     let cancelled = false;
     const controller = new AbortController();
     setPayload(null);
@@ -121,7 +173,7 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
       })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; controller.abort(); };
-  }, [collection, active]);
+  }, [collection, active, fetchReady]);
 
   const movies = useMemo(() => (Array.isArray(payload?.movies) ? payload.movies : []), [payload]);
   const ctaLive = payload?.ctaLive === true;
@@ -142,7 +194,7 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
   const deck = payload?.deck || "";
   const renderState = failed ? RAIL_RENDER_STATE.HIDDEN : railRenderState(hideForPending ? [] : movies, { loading: !payload });
   if (renderState === RAIL_RENDER_STATE.HIDDEN || renderState === RAIL_RENDER_STATE.ERROR) return null;
-  if (renderState === RAIL_RENDER_STATE.LOADING) return <section aria-label="Movies in theaters" style={{ marginTop: 22 }}>
+  if (renderState === RAIL_RENDER_STATE.LOADING) return <section ref={sectionRef} aria-label="Movies in theaters" style={{ marginTop: 22 }}>
     <RailLoading label="Loading movies in theaters" />
   </section>;
 
