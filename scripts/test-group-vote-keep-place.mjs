@@ -189,4 +189,20 @@ eq(laneCap("group_search", { OPENAI_GROUP_SEARCH_MONTHLY_CAP: "unlimited" }), 20
   ok(mw.includes('"/api/group-plans/:path*"'), "the group-plans route stays behind the middleware guard");
 }
 
+// The picker's search results are photo cards with the Wayfind Score (owner 2026-12-11), not plain name rows.
+{
+  const facts = UI.pickerCardFacts;
+  eq(facts({ id: "ChIJabcdefghijklmnop", kind: "place", name: "A", city: "West Bradenton", score: 92, photo: "/api/photo?ref=x" }), { score: "9.2", meta: "West Bradenton", photo: "/api/photo?ref=x" }, "a result shows its own photo, its score out of ten and its city");
+  eq(facts({ id: "x", kind: "place", name: "A", city: "manatee-sarasota", score: 9 }).meta, "", "a region slug is never shown as a city");
+  eq(facts({ id: "x", kind: "place", name: "A", city: "Sarasota", score: null }).score, null, "no score means no badge, never a made up number");
+  eq(facts({ id: "x", kind: "place", name: "A", score: 0 }).score, null, "a zero score is no score");
+  eq(facts({ id: "vx_1", kind: "experience", name: "Tour", city: "Sarasota" }), { score: null, meta: "Experience · Sarasota", photo: null }, "a tour with no photo of its own borrows no place photo");
+  ok(/place=ChIJabcdefghijklmnop/.test(String(facts({ id: "ChIJabcdefghijklmnop", kind: "place", name: "A" }).photo || "")), "a place with no photo of its own asks for the shared card photo of that same place");
+  eq(facts({ id: "x", kind: "place", name: "A", photo: "javascript:alert(1)" }).photo === "javascript:alert(1)", false, "only an https or site photo is ever used");
+  ok(/<div className="gp-pick-grid" data-gp-pick-grid=\{results\.length\}>\{results\.map\(\(place\)=><PickerCard /.test(pickerSrc) && !/className="gp-button gp-pick"/.test(pickerSrc), "every search result is drawn as a photo card");
+  const frame = readFileSync(path.join(ROOT, "app/group-plans/GroupFrame.js"), "utf8");
+  ok(/\.gp-pick-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(frame) && /\.gp-pick-top strong\{[^}]*min-height:2\.5em[^}]*-webkit-line-clamp:2/.test(frame) && /\.gp-pick-card\{[^}]*height:100%/.test(frame), "the cards sit two across and are all the same size");
+  ok(/<span className="gp-pick-top"><strong>\{place\.name\}<\/strong>\{score\?<span className="gp-pick-score"/.test(pickerSrc), "the score sits in the card text, never on the photo");
+}
+
 console.log(`test-group-vote-keep-place: OK — ${n} assertions (place kept from every share, picker search survives sign-in, plain-language search grounded in owned inventory, metered and cached)`);

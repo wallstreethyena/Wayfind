@@ -6,6 +6,7 @@ import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js";
 import { SITE_URL } from "../../lib/site.js";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
+import { BAND_COLOR, getScoreBand } from "../../lib/score.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
@@ -144,6 +145,33 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
   }
   return {items,label};
 }
+// One search result as a photo card, the same look as Santa's pick cards (owner 2026-12-11: the plain name rows
+// should "look like the style" of the chat cards): the place's photo on top, its name, and its Wayfind Score in
+// the card text, never on the photo. Every card in the grid is the same size: the name always takes two lines
+// and the facts one. The photo is the result's own, else the shared card photo every Wayfind card shows for this
+// place; no photo shows the place's first letter, never another place's picture. A region slug
+// ("manatee-sarasota") is not a city a person would say, so it is left out.
+export function pickerCardFacts(place) {
+  const raw=Number(place?.score);
+  const ten=Number.isFinite(raw)&&raw>0?(raw>10?raw/10:raw):null;
+  const score=ten!=null&&ten<=10?(Math.round(ten*10)/10).toFixed(1).replace(/\.0$/,""):null;
+  const city=String(place?.city||"").trim();
+  const kind=place?.kind==="experience"?"Experience":String(place?.category||"").replace(/_/g," ").trim();
+  const meta=[kind,/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(city)?"":city].filter(Boolean).join(" · ");
+  const own=typeof place?.photo==="string"&&/^(https:\/\/|\/)/.test(place.photo)?place.photo:null;
+  return {score,meta,photo:own||(place?.kind!=="experience"&&place?.id?railPhotoSrc({id:place.id}):null)};
+}
+function PickerCard({place,onChoose}) {
+  const {score,meta,photo}=pickerCardFacts(place);
+  const [broken,setBroken]=useState(false);
+  return <button type="button" className="gp-pick-card" data-gp-pick={place.id} onClick={()=>onChoose(place)} aria-label={`Pick ${place.name}${score?`, Wayfind Score ${score} out of 10`:""}`}>
+    <span className="gp-pick-photo">{photo&&!broken?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setBroken(true)}/>:<span className="gp-pick-blank" aria-hidden="true">{String(place.name||"?").slice(0,1)}</span>}</span>
+    <span className="gp-pick-body">
+      <span className="gp-pick-top"><strong>{place.name}</strong>{score?<span className="gp-pick-score" aria-hidden="true" style={{borderColor:BAND_COLOR[getScoreBand(Number(score))]}}>{score}</span>:null}</span>
+      <span className="gp-pick-meta">{meta}</span>
+    </span>
+  </button>;
+}
 const PICKER_IDEAS=["Somewhere fun","Date night","Rainy day with kids","Drinks","Brunch","Outdoors"];
 
 export function GroupPlacePicker({session,initialQuery="",context=null,request=groupRequest,navigate}) {
@@ -187,7 +215,7 @@ export function GroupPlacePicker({session,initialQuery="",context=null,request=g
     <ErrorNotice message={error}/>
     {areaNote?<p className="gp-note" data-visitor-area="default" role="status">{areaNote}</p>:null}
     {label&&results?.length?<p className="gp-note" role="status">Ideas for “{asked}”: {label}</p>:null}
-    {results?.length?<div className="gp-people gp-pick-list">{results.map((place)=><button type="button" key={place.id} className="gp-button gp-pick" onClick={()=>choose(place)}><strong>{place.name}{place.kind==="experience"?" · Experience":""}</strong>{place.city?<span className="gp-muted">{place.city}</span>:null}</button>)}</div>:null}
+    {results?.length?<div className="gp-pick-grid" data-gp-pick-grid={results.length}>{results.map((place)=><PickerCard key={place.id} place={place} onChoose={choose}/>)}</div>:null}
     {!busy&&(!results||!results.length)?<div className="gp-ideas" aria-label="Search ideas">{PICKER_IDEAS.map((idea)=><button type="button" key={idea} className="gp-tag gp-idea" onClick={()=>tryIdea(idea)}>{idea}</button>)}</div>:null}
   </section>;
 }
