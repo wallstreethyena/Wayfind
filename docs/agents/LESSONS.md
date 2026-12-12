@@ -240,3 +240,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the card was saved as type "experience", and RailCard prints "Tour" in front of any experience card's label; the badge has room for about ten characters and got the full wording. Neither showed in the guards, and the home page could not be opened locally.
 - Rule or check that prevents it: test-grand-openings now asserts the saved type is "guide" and that every badge text fits in ten characters. For a new card surface, render it with scripts/lib/jsxLoad.mjs and read the text before the first push.
 - Status: NEW
+
+### 2026-12-12 · claude.exe · claude/event-nearby-picks-dates (pick said "next Dec 11" on a Dec 12 parade)
+- What happened: the ZooTampa pick on the Brooksville parade page (Dec 12) read "Select dates · next Dec 11", rendered on the evening of Dec 11. Kris Kringle Village (Bonita Springs) showed no picks: checked, no approved partner offer exists within 45 mi (all Southwest Florida Christmas rows link to organizers), so nothing was wrong there.
+- Real cause: the pick reused the Christmas page's date line, whose "next" night counts from today. On an event page the reader cares about the event's own night, and an ISR copy can outlive the night it named.
+- Rule or check that prevents it: lib/eventNearbyPicks.js counts the "next" night from the event's first night (never before today); test-event-nearby-picks asserts it with a today-based control. Red-proved.
+- Status: NEW

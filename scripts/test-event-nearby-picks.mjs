@@ -74,6 +74,17 @@ ok(picks.every((p) => Array.isArray(p.photos) && p.photos[0] && p.photos[0].src)
 ok(picks.every((p) => p.distMi <= EVENT_NEARBY_MAX_MI && / mi away$/.test(p.city)), "every pick is within " + EVENT_NEARBY_MAX_MI + " mi and says how far");
 ok(picks.every((p, i) => i === 0 || picks[i - 1].distMi <= p.distMi), "picks are ordered by distance");
 ok(picks.every((p) => !(p.price && p.price.soldOut)), "no sold out pick");
+// 2026-12-12: a pick's "next" night counts from the event's first night, so a
+// Saturday parade page never shows Friday's night (even from a cached copy).
+const wideTampa = eventNearbyPicks(listings, { event: parade, at: TAMPA, today: TODAY, dealsById, max: 99 });
+const zoo = wideTampa.find((p) => p.id === "zootampa-christmas-in-the-wild-2026");
+const zooRow = christmasTicketsModel(listings.filter((c) => c.id === "zootampa-christmas-in-the-wild-2026"), TODAY, { dealsById, max: 2 }).rows[0];
+ok(zooRow && /next Dec 11\b/.test(zooRow.when), "control: from today (Dec 11) the ZooTampa row says next Dec 11");
+ok(zoo && /next Dec 12\b/.test(zoo.when) && !/Dec 11\b/.test(zoo.when), "the ZooTampa pick on a Dec 12 parade says next Dec 12, never Dec 11 (" + (zoo && zoo.when) + ")");
+ok(wideTampa.every((p) => !/next (Nov \d+|Dec (?:[1-9]|1[01]))\b/.test(p.when || "")), "no pick names a night before the parade");
+const mosi = wideTampa.find((p) => p.id === "mosi-santa-in-space-2026");
+ok(!mosi || /^Sat, Dec 12\b/.test(mosi.when), "a one day pick on the parade day keeps its day name");
+
 const shuffled = listings.slice().reverse();
 const again = eventNearbyPicks(shuffled, { event: parade, at: TAMPA, today: TODAY, dealsById });
 ok(JSON.stringify(again.map((p) => p.id)) === JSON.stringify(picks.map((p) => p.id)), "input order (and so any partner order) never changes the picks");
