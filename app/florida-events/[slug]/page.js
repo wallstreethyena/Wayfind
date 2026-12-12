@@ -4,7 +4,7 @@ import { creatorCoversFor, posterCoverForPosts } from "../../../lib/creatorCover
 import { eventCostSummary, eventRestrictions } from "../../../lib/eventVisitFacts.js";
 import { eventImageIsVenue } from "../../../lib/fallEventImage.js";
 import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/experienceDiscoveryHref.js";
-import { christmasEventPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
+import { christmasLiveEventPageRow, christmasEndedResearchPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
 import { loadEventNearbyPicks } from "../../../lib/eventNearbyPicks.js";
@@ -117,11 +117,12 @@ export async function generateMetadata({ params }) {
   // Throws on a failed read. Do not catch — an outage is not "this event
   // has no metadata", and catching would hide the same soft-fail the hub
   // used to cache as a successful empty page.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts);
   if (!e) {
     // A finished event keeps its page (owner, 2026-11-25): see EndedEvent.js.
     // A called off event (cancelled or postponed) keeps its page too (SEO engine 2026-12-05).
-    const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug));
+    // A research-only Christmas listing past its last day gets the same page (2026-12-12).
+    const ended = (await fetchEndedEventBySlug(params.slug)) || (await fetchCalledOffEventBySlug(params.slug)) || christmasEndedResearchPageRow(params.slug);
     if (!ended) return {};
     const word = endedStatusWord(ended);
     const endedTitle = word === "Ended" ? `${eventTitleWithYear(ended.event_name, ended.year)} (Ended): Next Dates & Nearby Events` : `${eventTitleWithYear(ended.event_name, ended.year)} (${word}): Update & Nearby Events`;
@@ -270,13 +271,13 @@ const S = {
 async function redirectRetiredChristmasEvent(slug) {
   const moved = retiredChristmasEventTarget(slug);
   if (!moved) return;
-  const landing = await fetchCuratedEventBySlug(moved).then((row) => christmasEventPageRow(row, moved));
+  const landing = await fetchCuratedEventBySlug(moved).then((row) => christmasLiveEventPageRow(row, moved));
   if (landing) permanentRedirect("/florida-events/" + moved);
   // The listing it became has finished. That URL keeps its ended page
   // (owner, 2026-11-25), so the retired id follows it there instead of a
   // 404 (SEO engine 2026-12-04: boca-tree-lighting-2026 had 734 Search
   // Console impressions in 28 days and answered 404).
-  const endedLanding = await fetchEndedEventBySlug(moved);
+  const endedLanding = (await fetchEndedEventBySlug(moved)) || christmasEndedResearchPageRow(moved);
   if (endedLanding) permanentRedirect("/florida-events/" + moved);
 }
 
@@ -284,7 +285,7 @@ async function redirectRetiredChristmasEvent(slug) {
 // 404 (owner, 2026-11-25; 447 such URLs in Search Console). When the same
 // series has a newer scheduled edition, the old URL redirects to it.
 async function endedEventPage(slug) {
-  const ended = (await fetchEndedEventBySlug(slug)) || (await fetchCalledOffEventBySlug(slug));
+  const ended = (await fetchEndedEventBySlug(slug)) || (await fetchCalledOffEventBySlug(slug)) || christmasEndedResearchPageRow(slug);
   if (!ended) return null;
   const next = await fetchNextEditionSlug(ended);
   if (next) permanentRedirect("/florida-events/" + next);
@@ -313,7 +314,7 @@ function withServableHero(row) {
 export default async function CuratedEventPage({ params }) {
   // Throws on a failed read. notFound() is only the honest miss (row
   // absent or not displayable). An outage must not 404 a live event.
-  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
+  const e = await fetchCuratedEventBySlug(params.slug).then((row) => christmasLiveEventPageRow(row, params.slug)).then(withTampaPassFacts).then(withVerifiedEventFacts).then(tampaRnbPageRow).then(withServableHero);
   // A merged research id keeps a valid destination (lib/christmasEventPage.js):
   // redirect after a successful miss, and only to a listing that resolves.
   if (!e) await redirectRetiredChristmasEvent(params.slug);
