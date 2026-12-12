@@ -15,6 +15,7 @@ import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
 import { eventCostSummary } from "../lib/eventVisitFacts.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { appleDirectionsUrl, addressLine } from "../lib/placeWhere.js";
+import { GULFPORT_ALIAS, GULFPORT_PARADE, gulfportListingRows, gulfportViewingPoint } from "../lib/gulfportParade.js";
 import { eventMapPoint } from "../lib/eventLocation.js";
 
 let pass = 0;
@@ -365,6 +366,29 @@ function renderDirections(detail) {
   const copies = cards.filter((card) => card.id === id || card.id === researchId);
   ok(copies.length === 1 && copies[0].id === id && retiredChristmasEventTarget(researchId) === id && !retiredChristmasEventTarget(id), "Pier Park research URL redirects only toward the original database permalink");
   ok(detail.slug === id && detail.start_time?.startsWith("17:00") && detail.end_time == null && detail.is_free !== true && detail.official_event_url === source, "Pier Park keeps the exact organizer and start without guessing an end time or free entry");
+}
+
+{
+  const db = { event_id: GULFPORT_PARADE, slug: GULFPORT_PARADE, event_name: "Gulfport Boat Parade",
+    state: "FL", city: "Gulfport", event_status: "scheduled", is_free: true, start_date: "2026-12-12",
+    start_time: "18:00:00", source_tier: 1, verification_confidence: "high", category: "holiday",
+    address: "Boca Ciega Yacht Club, Gulfport, FL", source_url: "https://sailbcyc.org/ChristmasBoatParade" };
+  const alt = { ...db, event_id: GULFPORT_ALIAS, slug: GULFPORT_ALIAS, end_time: "20:30:00" };
+  const [one, two] = gulfportListingRows([alt, db]);
+  ok(one === db && !two, "only the reviewed pair folds on the event feed");
+  ok(gulfportListingRows([alt])[0] === alt, "never lose the only available record");
+  for (const change of [{start_time:"19:00:00"},{event_status:"cancelled"},{is_free:false},{city:"Tampa"},{official_ticket_url:"https://example.org"}]) {
+    ok(gulfportListingRows([db,{...alt,...change}]).length === 2, "conflict blocks merging: " + JSON.stringify(change));
+  }
+  const day = "2026-12-11";
+  const cards = christmasBrowseListings([db,alt],day).filter(c=>[db.slug,alt.slug].includes(c.id));
+  ok(cards.length === 1 && cards[0].id === db.slug, "one Christmas card for Gulfport");
+  const detail = christmasEventPageRow(gulfportViewingPoint(db),db.slug);
+  ok(detail.address === "5500 Shore Blvd S" && detail.venue === "Gulfport Beach waterfront" &&
+    detail.last_verified_at === day && detail.schedule_note.includes("Municipal Marina"), "Gulfport distinguishes launch from public viewing");
+  ok(detail.is_free && !detail.official_ticket_url && detail.end_time === "20:30:00", "no paid parade or invented ticket");
+  const legacy = await christmasAwareEventBySlug(alt.slug,{fetchRow: async slug=>slug===db.slug ? db : null});
+  ok(legacy?.slug === alt.slug && legacy?.address === detail.address, "old calendars keep their IDs and get the new directions");
 }
 
 if (fail.length) {

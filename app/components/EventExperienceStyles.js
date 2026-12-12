@@ -2,6 +2,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 // Shared presentation for curated and provider event detail pages.
 // Booking controls remain their existing attributed, availability-gated components.
 export const EVENT_EXPERIENCE_CSS = `
+@media(max-width:340px){.wf-event-experience .wf-place-card .wf-sheet-card-actions:has(.wf-place-card-like){column-gap:2px!important}}
 .wf-event-experience,.wf-event-experience *,.wf-event-experience *:before,.wf-event-experience *:after{box-sizing:border-box}
 .wf-event-experience{background:#080b10;color:#f5f4ef;font-family:var(--wf-sans);min-height:100dvh}
 .wf-event-wrap{max-width:1344px;margin:0 auto;padding:28px 48px 70px}

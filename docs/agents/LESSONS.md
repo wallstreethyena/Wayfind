@@ -244,3 +244,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: event pages whose ticket field is a team, bowl or venue page (Jaguars schedule page, every Florida bowl's own "tickets" page, Kia Center, Mahaffey, Florida Theatre) sent the buy button there although Ticketmaster sells the exact game or show. `christmasTicketmaster.js` only covered Christmas shows.
 - Rule or check that prevents it: `lib/eventTicketmasterExact.js` (exact date, time and venue match, never parking, club or VIP add-ons) is read by `eventDetailTicketAction` and the JSON-LD ticket check. Locked by `scripts/test-event-ticketmaster-exact.mjs`. Also checked and NOT done: swapping Undercover Tourist park tickets to Viator; the Viator Busch Gardens product is rated 2.6 with gate rejection reviews, US residents only, no refunds.
 - Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Public event corrections
+- What happened: Two pages sent spectators to different Gulfport addresses.
+- Real cause: The boat launch and the public viewing point were treated as the same place.
+- Rule or check that prevents it: Check both links against the public viewing location and preserve separate events if their dates disagree.
+- Status: NEW

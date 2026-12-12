@@ -48,6 +48,7 @@ import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import { partnerAvailabilityNote } from "../../../lib/eventTicketDeals.js";
 import { ticketsUnavailable, noSaleKind } from "../../../lib/ticketAvailability.js";
 import { availableAlternatives, alternativeLabel, unavailableNote } from "../../../lib/eventAlternatives.js";
+import { GULFPORT_PARADE, GULFPORT_ALIAS, matchesGulfportParade } from "../../../lib/gulfportParade.js";
 import { siteTodayStr } from "../../../lib/siteTime.js";
 import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
@@ -319,6 +320,11 @@ export default async function CuratedEventPage({ params }) {
   if (!e) await redirectRetiredChristmasEvent(params.slug);
   if (!e) { const ended = await endedEventPage(params.slug); if (ended) return ended; }
   if (!e) notFound();
+  // A normal retired-page redirect only runs on a missing record. Both IDs still exist.
+  if (params.slug === GULFPORT_ALIAS && matchesGulfportParade(e)) {
+    const original = await fetchCuratedEventBySlug(GULFPORT_PARADE);
+    if (matchesGulfportParade(original)) permanentRedirect("/florida-events/" + GULFPORT_PARADE);
+  }
   const similarHref = e.event_id && !e.christmas_watchlist ? experienceDiscoveryHref({
     title: e.event_name,
     similar: `event:${e.event_id}`,
@@ -374,6 +380,9 @@ export default async function CuratedEventPage({ params }) {
   // anywhere (7 of 89 rows), and the button is simply not rendered — a dead
   // "Directions" that drops you in the middle of a city is worse than none.
   const where = addressLine(e);
+  // Reuse the complete map line once when the viewing label ends in that same street.
+  const repeatedStreet = e.address && where?.startsWith(e.address) && e.viewing_label?.endsWith(", " + e.address);
+  const placeHeading = repeatedStreet ? e.viewing_label.slice(0, -(e.address.length + 2)) : (e.viewing_label || e.venue);
   // 2026-09-08 — Apple, permanently (owner): the same ladder addressed to
   // Apple Maps, matching the in-page MapKit map and its Apple driving route.
   const dirs = appleDirectionsUrl(e);
@@ -532,7 +541,7 @@ export default async function CuratedEventPage({ params }) {
   // items in wf_event_faqs first, then this row's own fields), and Save to
   // calendar beside Remind me. lib/eventFaq.js, lib/eventCalendar.js; locked
   // by scripts/test-event-page-standards.mjs.
-  const faqWhere = [e.viewing_label || e.venue, where].filter(Boolean)
+  const faqWhere = [placeHeading, where].filter(Boolean)
     .filter((v, i, all) => all.indexOf(v) === i).join(", ") || [e.city, e.state].filter(Boolean).join(", ");
   const faq = buildEventFaq({
     name: e.short_title || e.event_name,
@@ -581,8 +590,13 @@ export default async function CuratedEventPage({ params }) {
         similarHref={similarHref}
         facts={[
           { label: "When", value: whenLine },
-          { label: "Where", value: <>{e.viewing_label || e.venue ? <div>{e.viewing_label || e.venue}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
+          { label: "Where", value: <>{placeHeading ? <div>{placeHeading}</div> : null}{where && (e.venue ? where !== `${e.city}, ${e.state}` : true) ? <div style={S.addr}>{where}</div> : (!e.venue ? <div style={S.addr}>{e.city}, {e.state}</div> : null)}</> },
           { label: "Cost", value: publicCost },
+          { label: "Source check", value: <span style={{ fontSize: 14 }}>
+            {verifiedCheckDate(e.last_verified_at, siteTodayStr()) || "Date unknown"}
+            {safeUrl(e.source_url) ? <> · <a href={safeUrl(e.source_url)} style={S.link} target="_blank" rel="nofollow noopener">View source</a></> : null}
+            <br /><a style={S.link} href={"mailto:hello@gowayfind.com?subject=" + encodeURIComponent("Event correction: " + params.slug) + "&body=" + encodeURIComponent(SITE_URL + "/florida-events/" + params.slug + "\n\nWhat needs correcting? ")}>Report a mistake</a>
+          </span> },
           { label: "Who it is for", value: e.audience_label || null },
           { label: "Entry rules", value: eventRestrictions(e).join(" · ") || null },
           { label: "Time needed", value: e.duration_recommendation },
@@ -964,7 +978,7 @@ export default async function CuratedEventPage({ params }) {
         return (
           <p style={S.foot}>
             {verifiedDay
-              ? `Last verified ${verifiedDay} against the organiser\u2019s own listing.`
+              ? `Last verified ${verifiedDay} against the listed source.`
               : "Confirm current dates, prices, and availability on the organiser\u2019s own listing before you go."}
             {safeUrl(e.source_url) ? <>{" "}<a style={S.link} href={safeUrl(e.source_url)} rel="nofollow noopener" target="_blank">Verification source</a>.</> : null}
             {" "}More in <a style={S.link} href="/florida-events">Florida Events</a>.

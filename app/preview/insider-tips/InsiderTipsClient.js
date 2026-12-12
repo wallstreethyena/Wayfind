@@ -181,7 +181,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
             data-commerce-owner={affiliate ? undefined : "InsiderTipsPreview"}
             onClick={affiliate ? undefined : () => organizerTap(t, ticketSurface)}
             aria-label={"Get tickets for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}Get tickets</a>
-          <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</p>
+          <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}{affiliate ? <><br />Wayfind may earn a commission.</> : null}</p>
         </div>
       </article>
     </li>
@@ -320,7 +320,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
         ) : null}
 
         <div className="it-trustbar">
-          <span>{Icon.check}Tickets from official sellers</span>
+          <span>{Icon.check}Official sellers and ticket partners</span>
           <span>{Icon.check}Real photos of the actual place</span>
           <span>{Icon.check}Ranked on merit, never paid placement</span>
         </div>

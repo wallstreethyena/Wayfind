@@ -33,7 +33,7 @@ const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events
 const PATH = "/cosmic-baseball-florida";
 const COSMIC_SERIES_PREFIX_ANCHOR = "cosmic-baseball-";
 const TITLE = "Cosmic Baseball Florida 2027: Dates & Tickets";
-const DESC = "All 2027 Florida Cosmic Baseball dates in Jacksonville, Miami and Tampa Bay, how the ticket lottery works, parking, bag rules, food and nearby hotels.";
+const DESC = "Verified 2027 Florida Cosmic Baseball dates in Jacksonville, Miami and Tampa Bay, how the ticket lottery works, parking, bag rules, food and nearby hotels.";
 
 export const metadata = {
   title: TITLE + " | Wayfind",
@@ -86,7 +86,7 @@ export default async function CosmicBaseballFlorida() {
 
   // Food and stays per ballpark: the same cached, inventory-only reads the
   // event pages use (no paid lookup). One read per venue, keyed by its first
-  // night, so Jacksonville's two nights share one result.
+  // night, so Jacksonville's nights share one result.
   const nearby = new Map();
   await Promise.all([...bySeries.entries()].map(async ([k, list]) => {
     const first = list[0];
@@ -125,7 +125,7 @@ export default async function CosmicBaseballFlorida() {
       <div style={S.kicker}>Wayfind planner</div>
       <h1 style={S.h1}>Cosmic Baseball in Florida, 2027</h1>
       <p style={S.sub}>{COSMIC_WHAT_IS}</p>
-      <ShareButton url={pageShareUrl("/cosmic-baseball-florida")} title={TITLE} text="Every Florida Cosmic Baseball date for 2027, and how the ticket lottery works" label="Share this guide" event="series_hub_share" meta={{ hub: "cosmic-baseball-florida" }} />
+      <ShareButton url={pageShareUrl("/cosmic-baseball-florida")} title={TITLE} text="Florida Cosmic Baseball dates for 2027, and how the ticket lottery works" label="Share this guide" event="series_hub_share" meta={{ hub: "cosmic-baseball-florida" }} />
 
       <section style={{ ...S.box, marginTop: 16 }} aria-label="Quick answers">
         <p style={S.p}><span style={S.label}>Where in Florida: </span>{rows.length ? [...bySeries.values()].map((l) => `${l[0].city} (${l.map((e) => dateRangeLabel(e)).join(" and ")})`).join(", ") : "no Florida date is confirmed right now"}.</p>
