@@ -2377,6 +2377,8 @@ node scripts/test-group-vote-keep-place.mjs
 node scripts/test-group-vote-from-card.mjs
 # Start page deck centred, tucked cards on screen, rail slides, ready screen buttons normal size.
 node scripts/test-group-vote-deck-fit.mjs
+# Look closer: a choice's details open lower on the vote page; Back to voting returns.
+node scripts/test-group-vote-detail.mjs
 node scripts/test-group-vote-quick.mjs
 node scripts/test-group-vote-distinct-picks.mjs
 

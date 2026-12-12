@@ -325,3 +325,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Passing raw/external `href` to `RailCard` let body clicks open partner URLs directly, dynamic `import()` inside `onClick` raced navigation, and static `import "react"` evaluated before `process.env.NODE_ENV = "test"`.
 - Rule or check that prevents it: Delegate tracked card-body taps through `onOpen` to the inner `/api/commerce/go` anchor, use synchronous `RailCard` `cta.commerce`, use `flushSync` instead of `React.act()` in render guards, and test guards under `NODE_ENV=production`; locked by `scripts/test-bm3-taps.mjs`.
 - Status: NEW
+
+### 2026-12-12 · claude.exe (Wayfind lane) · Group Vote "Look closer"
+- What happened: Owner asked that voters can read about a choice without leaving the vote page, with a way back to voting, and more room used on desktop.
+- Real cause: A tap on a vote card opened the place page, so a voter left the ballot and lost their place.
+- Rule or check that prevents it: On the ballot a card tap opens the Look closer area on the same page; the full place page opens only from its own link, in a new tab. Detail rows come only from the vote's own place data and a missing fact is left out. Locked by `scripts/test-group-vote-detail.mjs`.
+- Status: NEW
