@@ -235,6 +235,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a reader called from an ISR page uses the cached `supabase` client or a `next: { revalidate }` fetch, never `supabaseLive`. `scripts/test-event-nearby-isr-safe.mjs` CALLS the real default readers with a recording fetch and fails on any no-store request (negative control: the live client is caught). Red-proved.
 - Status: NEW
 
+### 2026-12-11 · claude.exe · Grand Openings cards said "Tour"
+- What happened: live, every Grand Openings card read "Tour · Restaurant" and the corner badge cut rough dates ("By spring ...").
+- Real cause: the card was saved as type "experience", and RailCard prints "Tour" in front of any experience card's label; the badge has room for about ten characters and got the full wording. Neither showed in the guards, and the home page could not be opened locally.
+- Rule or check that prevents it: test-grand-openings now asserts the saved type is "guide" and that every badge text fits in ten characters. For a new card surface, render it with scripts/lib/jsxLoad.mjs and read the text before the first push.
+- Status: NEW
+
 ### 2026-12-11 · codex · codex/dec11-search-repairs
 - What happened: The Bonita Springs Christmas market listing and its separate FAQ repeated superseded opening hours.
 - Real cause: The original city schedule outlived the organizer update. The event is in the Christmas research feed, outside the primary events table.
