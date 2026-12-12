@@ -14,6 +14,7 @@
 // badge on every page view costs us almost nothing. Deliberately NOT in the
 // middleware same-origin matcher: the whole point is that other origins load it.
 import { loadPlaceNoSpend, isIndexable } from "../../../../lib/placeData";
+import { placeIdForSegment } from "../../../../lib/placePaths";
 import { badgeSvg, badgeTheme, validBadgeId, badgeEligible } from "../../../../lib/topRatedBadge";
 
 const HEADERS = {
@@ -28,7 +29,8 @@ const HEADERS = {
 
 export async function GET(req, ctx) {
   const params = await ctx.params;
-  const id = params && typeof params.id === "string" ? params.id : "";
+  const rawId = params && typeof params.id === "string" ? params.id : "";
+  const id = placeIdForSegment(rawId);
   let theme = "dark";
   try { theme = badgeTheme(new URL(req.url).searchParams.get("theme")); } catch { /* keep dark */ }
   let name = "";

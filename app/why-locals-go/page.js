@@ -11,6 +11,7 @@ import EditorialIndexBrowse from "../components/EditorialIndexBrowse";
 import LicensedPhoto from "../components/LicensedPhoto";
 import { PhotoCredit } from "../components/EditorialIndexCard";
 import { SITE_URL } from "../../lib/site";
+import { ORG_ID, WEBSITE_ID } from "../../lib/brandEntity";
 import {
   CATEGORY_LABELS, EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, OCCASION_LABELS, WHY_TAG_LABELS,
   cardModel, guidePath, guideTitle, guideVenues, hubCards, itemListJsonLd, publishedGuides,
@@ -46,7 +47,7 @@ export default function Page() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "CollectionPage", "@id": PAGE_URL, url: PAGE_URL, name: TITLE, description: DESCRIPTION, dateModified: EDITORIAL_INDEX_UPDATED, publisher: { "@type": "Organization", name: "Wayfind", url: SITE_URL }, mainEntity: itemListJsonLd("Why locals go: Florida", venues, SITE_URL) },
+      { "@type": "CollectionPage", "@id": PAGE_URL, url: PAGE_URL, name: TITLE, description: DESCRIPTION, dateModified: EDITORIAL_INDEX_UPDATED, isPartOf: { "@id": WEBSITE_ID }, publisher: { "@id": ORG_ID }, mainEntity: itemListJsonLd("Why locals go: Florida", venues, SITE_URL) },
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
         { "@type": "ListItem", position: 2, name: "Why locals go", item: PAGE_URL },
@@ -106,7 +107,7 @@ export default function Page() {
         <h2 id="ei-method" className={styles.h2}>How we pick</h2>
         <p>We start from independent guides such as Eater, the MICHELIN Guide, Florida Go Guide and Florida Hidden Spots, and we name them under each place. A sponsored listing never moves a place up. Ratings and saves are snapshots as of Dec 2026, never added together across sites.</p>
         <p>Every place is checked against its own website for address, hours and whether it is open. MICHELIN badges appear only when the restaurant's own MICHELIN page shows them. Every photo is licensed or used with permission, and its credit sits on the photo.</p>
-        <p>Read our <Link href="/editorial-policy">editorial policy</Link> and <Link href="/how-wayfind-ranks">how Wayfind ranks places</Link>.</p>
+        <p>Read our <Link href="/editorial-policy">editorial policy</Link> and <Link href="/how-wayfind-ranks">how Wayfind ranks places</Link>. Own a featured Florida restaurant or local spot? Check eligibility for our free <Link href="/badge">Top Rated on Wayfind venue badge</Link>, or grab verified Florida data and citations on our <Link href="/press">press page</Link> and <Link href="/embed">embeddable data cards</Link>.</p>
       </section>
     </article>
   );

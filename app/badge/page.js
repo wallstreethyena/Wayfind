@@ -3,7 +3,10 @@ import ShareButton from "../components/ShareButton";
 import BadgeLookupClient from "../components/BadgeLookupClient";
 import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
-import { listEligiblePlaces } from "../../lib/placeIndex";
+import { listPrerenderIds } from "../../lib/placeIndex";
+import { atlasPlaceFor } from "../../lib/atlasPlaceAllowlist";
+import { guidePlaceFor } from "../../lib/guidePlaceIndex";
+import { placeCity } from "../../lib/placeCity";
 import { placeSegment } from "../../lib/placePaths";
 import {
   BADGE_HUB_DESCRIPTION,
@@ -11,11 +14,13 @@ import {
   BADGE_HUB_TITLE,
 } from "../../lib/topRatedBadge";
 import { PRESS_EMAIL, PRESS_PATH, REPORTS_PATH, badgeHubSchema } from "../../lib/pressResource";
+import { EMBED_HUB_PATH } from "../../lib/trustEmbed";
 import styles from "../press/press.module.css";
 
-// Server-cached 24h directory lookup over Wayfind's own durably eligible places
-// (zero Google Places spend). Individual eligibility is always verified live on
-// /badge/[id] and /api/badge/[id].
+// Server-cached 24h ISR directory lookup over Wayfind's in-repo durably
+// eligible Florida places (zero Google Places spend, zero no-store Supabase
+// fetches so Vercel ISR stays HIT). Individual eligibility is always verified
+// live on /badge/[id] and /api/badge/[id].
 export const revalidate = 86400;
 
 const PAGE_URL = SITE_URL + BADGE_HUB_PATH;
@@ -56,17 +61,29 @@ const BACK_STYLE = {
   textDecoration: "none",
 };
 
-export default async function Page() {
-  const rawPlaces = await listEligiblePlaces(600).catch(() => []);
-  const places = (Array.isArray(rawPlaces) ? rawPlaces : [])
-    .filter((p) => p && p.place_id && p.name)
-    .map((p) => ({
-      id: p.place_id,
-      segment: placeSegment(p.place_id),
-      name: p.name,
-      city: p.city || "",
-      category: p.category || "",
-    }));
+export default function Page() {
+  const places = listPrerenderIds()
+    .map((id) => {
+      const atlas = atlasPlaceFor(id);
+      const guide = guidePlaceFor(id);
+      const name = (atlas && atlas.name) || (guide && guide.name) || null;
+      if (!name) return null;
+      const city = placeCity({
+        address: (atlas && atlas.address) || (guide && guide.address) || null,
+        guideCity: (guide && guide.city) || null,
+        city: (atlas && atlas.city) || null,
+      });
+      return {
+        id,
+        segment: placeSegment(id),
+        name,
+        city: city || "",
+        category: (atlas && atlas.category) || (guide && guide.category) || "",
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, 600);
 
   const schema = badgeHubSchema({ siteUrl: SITE_URL, description: BADGE_HUB_DESCRIPTION });
 
@@ -97,6 +114,9 @@ export default async function Page() {
         />
         <a className={styles.btnOutline} href={PRESS_PATH}>
           Press &amp; organizer desk
+        </a>
+        <a className={styles.btnOutline} href={EMBED_HUB_PATH}>
+          Florida data cards &amp; embeds
         </a>
         <a className={styles.btnOutline} href="/how-wayfind-ranks">
           How Wayfind ranks

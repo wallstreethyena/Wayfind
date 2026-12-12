@@ -7,6 +7,7 @@ import { pageShareUrl } from "../../../lib/pageShareUrl";
 import {
   FREE_INDEX_CSV_PATH,
   FREE_INDEX_DESCRIPTION,
+  FREE_INDEX_JSON_PATH,
   FREE_INDEX_META_TITLE,
   FREE_INDEX_PATH,
   FREE_INDEX_PUBLISHED,
@@ -17,13 +18,15 @@ import {
   freeThingsIndexSchema,
   reportLongDate,
 } from "../../../lib/freeThingsIndex2027";
+import { EMBED_HUB_PATH } from "../../../lib/trustEmbed";
 import { HOLIDAY_REPORT_PATH, HOLIDAY_REPORT_TITLE } from "../../../lib/holidayReport";
 import { LIGHTS_INDEX_PATH, LIGHTS_INDEX_TITLE } from "../../../lib/lightsIndex";
 import { EDITORIAL_INDEX_PATH } from "../../../lib/editorialIndex";
 import styles from "./freeIndex.module.css";
 
-// Follow the exact dynamic rendering convention of Wayfind's other data reports.
-export const dynamic = "force-dynamic";
+// ISR-safe: computes strictly from committed verified datasets with zero
+// no-store network reads, keeping Vercel Edge cache HITs fast for journalists.
+export const revalidate = 3600;
 
 const PAGE_URL = SITE_URL + FREE_INDEX_PATH;
 const OG_URL = SITE_URL + "/api/og?t=" + encodeURIComponent(FREE_INDEX_TITLE);
@@ -144,6 +147,12 @@ export default async function Page() {
         />
         <a className={styles.btnPrimary} href={FREE_INDEX_CSV_PATH} download>
           Download full CSV
+        </a>
+        <a className={styles.btnOutline} href={FREE_INDEX_JSON_PATH} target="_blank" rel="noopener">
+          JSON API
+        </a>
+        <a className={styles.btnOutline} href={EMBED_HUB_PATH}>
+          Embed city stat card
         </a>
         <a className={styles.btnOutline} href="#rankings">
           City ranking table
@@ -396,14 +405,19 @@ export default async function Page() {
           html={citeCard.html}
           plainText={citeCard.plainText}
           csvHref={citeCard.csvPath}
+          jsonHref={citeCard.jsonPath}
         />
         <p className={styles.citeBox}>{citeText}</p>
         <p className={styles.sub} style={{ marginTop: 12 }}>
-          Need a regional cut or quote for a local story? Email{" "}
+          Publishing a city story? Grab a free zero JavaScript SVG stat card for any of the {m.cityCount} ranked Florida cities on our{" "}
+          <a className={styles.link} href={EMBED_HUB_PATH}>
+            Florida data card embed generator
+          </a>
+          , email{" "}
           <a className={styles.link} href="mailto:hello@gowayfind.com">
             hello@gowayfind.com
-          </a>
-          , visit our{" "}
+          </a>{" "}
+          for a regional cut, visit our{" "}
           <a className={styles.link} href="/press">
             press and local organizer page
           </a>
