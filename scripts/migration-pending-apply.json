@@ -152,12 +152,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
     "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
-  },
-  {
-    "file": "supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql",
-    "sha256": "cf2c4933141819ac1f9665467897c35ffe25947e546a810e984bf9a45c731174",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3480 OpenTable links batch 1 (owner ask 2026-12-11: every eligible restaurant gets the link, only if it works)",
-    "reason": "NOT APPLIED YET. 92 additive rows in wf_reserve_platform_links (verified OpenTable restaurant ids), on conflict do nothing, only for places still OPERATIONAL. No schema change. The agent applies the merged file's exact bytes inside the owner's mission and commits the receipt. Reverse: delete rows where verified_by = 'claude.exe OpenTable page check 2026-12-11'."
   }
 ]
