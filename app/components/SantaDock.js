@@ -26,7 +26,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
-import { CHRISTMAS_PATH, CHATBOT_PIN_SRC, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
+import { CHRISTMAS_PATH, CHATBOT_PIN_SRC, CHATBOT_WAYFIND_LABEL, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
@@ -71,7 +71,11 @@ export function santaAction(path, guideTitle) {
   // answered "3 New Year's picks" with a generic day itinerary instead of that
   // night's events, so the button points at the real listings.
   if (isNewYearsPath(path)) {
-    return { kind: "link", label: "See top New Year's picks", short: "Top picks", href: "/new-years-in-florida#nye-ticket-heading", dest: "/new-years-in-florida#nye-ticket-heading" };
+    const href = "/new-years-in-florida#nye-ticket-heading";
+    return {
+      kind: "link", label: "See top New Year's picks", short: "Top picks", href, dest: href,
+      brand: { avatar: "pin", label: CHATBOT_WAYFIND_LABEL },
+    };
   }
   if (isGuidePath(path)) {
     const t = String(guideTitle || "").replace(/\s+/g, " ").trim().slice(0, 90);
@@ -82,9 +86,9 @@ export function santaAction(path, guideTitle) {
 
 /** What he says unprompted on this page, or "" (the session cap is applied by the caller). */
 export function santaMessage(path, firstOfSession) {
+  if (isNewYearsPath(path)) return "Planning December 31? Start with the top picks with tickets.";
   if (firstOfSession) return HOST_LINE;
   if (isChristmasPath(path)) return "Want a shortlist? I can pull 3 Christmas picks with tickets.";
-  if (isNewYearsPath(path)) return "Planning December 31? Start with the top picks with tickets.";
   if (isGuidePath(path)) return "Enjoying this guide? I can pull a few picks like it.";
   return "";
 }
@@ -143,6 +147,7 @@ export function pageQuip(path) {
 }
 /** His idle quips for this page, in order: the page, the countdown, the hour. */
 export function santaQuips(path, now = new Date()) {
+  if (isNewYearsPath(path)) return [pageQuip(path)];
   return [pageQuip(path), countdownQuip(now), timeQuip(now)];
 }
 
@@ -455,10 +460,10 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
       <span className="wf-sd-s">{action.short}</span>
     </>
   );
-  // brand is null until Dec 26 with the year-round flag on. Until then the
-  // markup stays the Santa bar, including the accessible name.
-  const pin = !!(brand && brand.avatar === "pin");
-  const chatLabel = pin ? brand.label : "Chat with Santa";
+  // The New Year's route uses Wayfind even before the sitewide pin switch.
+  const chatBrand = action?.brand || brand;
+  const pin = chatBrand?.avatar === "pin";
+  const chatLabel = pin ? chatBrand.label : "Chat with Santa";
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />

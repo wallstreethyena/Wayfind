@@ -360,3 +360,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `lib/bookingAgent/selectors.js` read its selector map with `readFileSync(new URL("./selectors/opentable.v1.json", import.meta.url))`. Next does not ship that file with the function, so the read threw on production only. Every test read the JSON file directly from disk and never called `loadSelectorMap()`, and the handler logged "request failed" with no reason, so nothing showed why.
 - Rule or check that prevents it: code that runs inside a deployed function imports its data files (`import x from "./file.json" with { type: "json" }`), it never reads them with fs. `scripts/test-booking-agent.mjs` now calls `loadSelectorMap()` and fails if the booking agent's request path reads a file (red proved by restoring the old file). The handler logs the failure kind (error code or class, never the message). A feature is not "on" until one real request has gone through it on production.
 - Status: NEW
+
+### 2026-12-12 · codex (Wayfind lane) · New Year’s planner
+- What happened: The New Year’s page offered Santa. A first tap could also disappear while the seasonal dock was loading.
+- Real cause: The hub reused the Christmas open event. A pointer press can remove the deferred event listener before the dock mounts.
+- Rule or check that prevents it: Use the persistent planner bridge for the hub and the same December 31 Wayfind context for the dock. Check the first tap before the dock loads, its own chat button, and the Christmas control in addition to test-new-years-parity.
+- Status: NEW
