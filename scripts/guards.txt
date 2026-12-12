@@ -3132,3 +3132,5 @@ node scripts/test-bm3-speed.mjs
 node scripts/test-bm3-seo.mjs
 # Benchmark #3 (Wave 3) Trust & Domain Authority engines: /api/badge/[slug] resolution fix, venue press/outreach kit, ISR-safe /badge & 2027 Free Things Index, 2027 data.json CORS API, /api/embed/stat-card & /embed hub, /press organizer submission kit, E-E-A-T entity graph, Speakable DOM parity & llms.txt.
 node scripts/test-bm3-trust.mjs
+# 2026-12-12: owner-approved thin-town fill (Text Search inside the free line); new rows only.
+node scripts/test-area-fill.mjs
