@@ -152,5 +152,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
     "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
+  },
+  {
+    "file": "supabase/migrations/20261212150000_wf_events_pop_tarts_bowl_on_sale_note.sql",
+    "sha256": "821c19a6f42e191b420438244502b8ca01253b53d142a6df89dd4340d01dd5d9",
+    "decision_owner": "wallstreethyena",
+    "tracking": "Pop-Tarts Bowl stale pre-sale note (ticket revenue watch, owner 'push merge and deploy' 2026-12-12)",
+    "reason": "NOT APPLIED YET. One-row guarded data fix: replaces the exact stale schedule_note on pop-tarts-bowl-orlando-2026 ('go on sale after teams are selected on Sun Dec 6') with on-sale wording now that the game is on sale (organizer GET TICKETS and Camping World Stadium both link Ticketmaster event 220064BDD36185F4). Re-run is a no-op; reverse SQL in the file header. Tested in a rolled-back transaction on production 2026-12-12 (1 row, expected value). Applied after merge with the exact merged bytes; the receipt replaces this entry."
   }
 ]
