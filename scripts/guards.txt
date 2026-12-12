@@ -3132,3 +3132,5 @@ node scripts/test-bm3-speed.mjs
 node scripts/test-bm3-seo.mjs
 # Benchmark #3 (Wave 3) Trust & Domain Authority engines: /api/badge/[slug] resolution fix, venue press/outreach kit, ISR-safe /badge & 2027 Free Things Index, 2027 data.json CORS API, /api/embed/stat-card & /embed hub, /press organizer submission kit, E-E-A-T entity graph, Speakable DOM parity & llms.txt.
 node scripts/test-bm3-trust.mjs
+# 2026-12-12 Private inter-agent Message Board (wf_agent_board): RLS + revoke-all SQL lock, server-only client validation + secret key stripping, owner-only Command Center GET/POST auth + same-origin POST + private no-store headers.
+node scripts/test-agent-board.mjs

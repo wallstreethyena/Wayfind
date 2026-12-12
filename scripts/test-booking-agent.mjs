@@ -1055,6 +1055,83 @@ const confirmed = { html: html("confirmation.html") };
   debugStatus = 503;
   const failedDebug = await lbHandlers.open(openRequest());
   ok(failedDebug.status === 503 && releasedId === "sess_live1", "Browserbase debug errors release the session");
+
+  // ---- buildPrefilledBookingUrl: Resy, SevenRooms, Tock, Toast + fail-closed invalid inputs ----
+  ok(
+    lb.buildPrefilledBookingUrl("https://resy.com/cities/bradenton-fl/venues/obricks", { date: "2026-12-18", time: "19:00", partySize: 4 })
+      === "https://resy.com/cities/bradenton-fl/venues/obricks?date=2026-12-18&seats=4",
+    "buildPrefilledBookingUrl prefills Resy date and seats",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://resy.com/cities/bradenton-fl/venues/obricks?source=menu", { date: "2026-12-18", partySize: 2 })
+      === "https://resy.com/cities/bradenton-fl/venues/obricks?source=menu&date=2026-12-18&seats=2",
+    "buildPrefilledBookingUrl preserves existing safe query params on Resy",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://www.sevenrooms.com/reservations/room901florida", { date: "2026-12-18", time: "19:00", partySize: 4 })
+      === "https://www.sevenrooms.com/reservations/room901florida?date=2026-12-18&party_size=4&time=19%3A00",
+    "buildPrefilledBookingUrl prefills SevenRooms date, party_size, and time",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://www.sevenrooms.com/reservations/room901florida", { date: "2026-12-18", partySize: 4 })
+      === "https://www.sevenrooms.com/reservations/room901florida?date=2026-12-18&party_size=4",
+    "buildPrefilledBookingUrl omits time on SevenRooms when not provided",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://www.exploretock.com/venue?experience=dinner", { date: "2026-12-18", time: "19:30", partySize: 2 })
+      === "https://www.exploretock.com/venue?experience=dinner&date=2026-12-18&size=2&time=19%3A30",
+    "buildPrefilledBookingUrl prefills Tock date, size, and time while preserving existing params",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://tables.toasttab.com/restaurants/demo/findTable", { date: "2026-12-18", time: "19:00", partySize: 4 })
+      === "https://tables.toasttab.com/restaurants/demo/findTable?dateTime=2026-12-18T19%3A00&partySize=4",
+    "buildPrefilledBookingUrl prefills Toast dateTime and partySize when date and time are provided",
+  );
+  ok(
+    lb.buildPrefilledBookingUrl("https://tables.toasttab.com/restaurants/demo/findTable", { date: "2026-12-18", partySize: 4 })
+      === "https://tables.toasttab.com/restaurants/demo/findTable?partySize=4",
+    "buildPrefilledBookingUrl prefills Toast partySize only when time is omitted",
+  );
+  // Fail closed on invalid inputs, OpenTable, private IPs, and unsupported hosts
+  const resyBase = "https://resy.com/cities/bradenton-fl/venues/obricks";
+  ok(lb.buildPrefilledBookingUrl(resyBase, { date: "2026-02-30", time: "25:99", partySize: 0 }) === resyBase, "invalid calendar date, time, and partySize=0 return original URL unchanged");
+  ok(lb.buildPrefilledBookingUrl(resyBase, { date: "bad", partySize: 21 }) === resyBase, "partySize > 20 and malformed date return original URL unchanged");
+  ok(lb.buildPrefilledBookingUrl(resyBase, { partySize: 2.5 }) === resyBase && lb.buildPrefilledBookingUrl(resyBase, { partySize: "4" }) === resyBase, "non-integer partySize returns original URL unchanged");
+  ok(lb.buildPrefilledBookingUrl("https://www.opentable.com/r/ulele-tampa", { date: "2026-12-18", time: "19:00", partySize: 4 }) === "https://www.opentable.com/r/ulele-tampa", "buildPrefilledBookingUrl never modifies OpenTable URLs");
+  ok(lb.buildPrefilledBookingUrl("http://127.0.0.1/resy", { date: "2026-12-18", partySize: 4 }) === "http://127.0.0.1/resy", "buildPrefilledBookingUrl never modifies private/loopback URLs");
+  ok(lb.buildPrefilledBookingUrl("https://example.com/reservations", { date: "2026-12-18", partySize: 4 }) === "https://example.com/reservations", "buildPrefilledBookingUrl leaves generic websites unchanged");
+
+  // POST /api/reserve/browser threads { date, time, partySize } into navigated targetUrl
+  debugStatus = 200;
+  navigationError = null;
+  navigatedTo = null;
+  releasedId = null;
+  const prefillHandlers = lb.createLiveBrowserHandlers({
+    env: { BROWSERBASE_API_KEY: "bb_test_key", BROWSERBASE_PROJECT_ID: "proj_test" },
+    fetchImpl: mockFetch,
+    navigate: (ws, targetUrl) => navigateBrowserbasePage(ws, targetUrl, { WebSocketImpl: MockCdpSocket }),
+    actionsMap: {
+      ChIJresy12345: { name: "O'Bricks", actions: { reservation_url: { url: resyBase } } },
+    },
+  });
+  const prefillPlaceRes = await prefillHandlers.open(new Request("https://www.gowayfind.com/api/reserve/browser", {
+    method: "POST",
+    headers: { origin: "https://www.gowayfind.com", "content-type": "application/json", "sec-fetch-site": "same-origin" },
+    body: JSON.stringify({ placeId: "ChIJresy12345", date: "2026-12-18", time: "19:00", partySize: 4 }),
+  }));
+  const prefillPlaceBody = await prefillPlaceRes.json();
+  const expectedResy = "https://resy.com/cities/bradenton-fl/venues/obricks?date=2026-12-18&seats=4";
+  ok(prefillPlaceRes.status === 201 && prefillPlaceBody.ok && prefillPlaceBody.targetUrl === expectedResy && navigatedTo === expectedResy, "POST /api/reserve/browser prefills Resy placeId navigation with date and seats");
+
+  navigatedTo = null;
+  const prefillUrlRes = await prefillHandlers.open(new Request("https://www.gowayfind.com/api/reserve/browser", {
+    method: "POST",
+    headers: { origin: "https://www.gowayfind.com", "content-type": "application/json", "sec-fetch-site": "same-origin" },
+    body: JSON.stringify({ url: "https://www.sevenrooms.com/reservations/room901florida", restaurantName: "Room 901", date: "2026-12-18", time: "19:00", partySize: 4 }),
+  }));
+  const prefillUrlBody = await prefillUrlRes.json();
+  const expectedSr = "https://www.sevenrooms.com/reservations/room901florida?date=2026-12-18&party_size=4&time=19%3A00";
+  ok(prefillUrlRes.status === 201 && prefillUrlBody.ok && prefillUrlBody.targetUrl === expectedSr && navigatedTo === expectedSr, "POST /api/reserve/browser prefills explicit SevenRooms URL with date, party_size, and time");
 }
 
 // ---- Serverless agent on Wayfind's own hosting: raw CDP browser, stale-run cleanup, one pass ----

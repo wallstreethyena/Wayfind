@@ -471,7 +471,14 @@ export function LiveBrowserCard({ card }) {
     const attempt = {};
     pendingOpen.current = attempt;
     setOpening(true); setError(""); setClosed(false);
-    const r = await openLiveBrowser({ placeId: card.placeId, url: card.targetUrl, restaurantName: card.restaurantName });
+    const r = await openLiveBrowser({
+      placeId: card.placeId,
+      url: card.targetUrl,
+      restaurantName: card.restaurantName,
+      date: card.date,
+      time: card.time,
+      partySize: card.partySize,
+    });
     if (pendingOpen.current !== attempt) {
       if (r?.ok && r.sessionId) await closeLiveBrowser(r.sessionId);
       return;
