@@ -3122,3 +3122,5 @@ node scripts/test-ga4-loader.mjs
 node scripts/test-opentable-links-dec11-batch2.mjs
 # 2026-12-12: OpenTable links batch 3 (supabase/migrations/20261212070000_wf_reserve_platform_links_opentable_batch3.sql): 48 verified ids, none already linked.
 node scripts/test-opentable-links-batch3.mjs
+# 2026-12-11 Benchmark #3 Pillar 4 (Taps & Sales): Clipp CJ durable click attribution, /api/viator/go same-host Referer page attribution, synchronous wf_ad_ctx flush on owned CTAs, pageKeyFromPath + beacon page stamping, card-body raw-URL bypass & seasonal sync click_id fixes, repeat click_id replacement, TourStrip instrumentation + social proof/price CTA, and singleton-safe CommerceClickBeacon on EventNearbyPicks/TourStrip/FoodTourRail.
+node scripts/test-bm3-taps.mjs

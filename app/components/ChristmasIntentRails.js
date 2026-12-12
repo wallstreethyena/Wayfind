@@ -73,21 +73,15 @@ function eventChips(card, { onOpenVenue = null, today = "" } = {}) {
 
 function eventCta(card, onTrack) {
   if (!card.ticket?.href) return null;
+  const offerId = card.ticket.offer_id ?? card.ticket.deal_id;
+  const provider = card.ticket.provider || "undercover_tourist";
   return {
-    // /api/commerce/go, never the partner URL: the redirect mints the click id,
-    // refuses crawlers and applies the deep link server side.
+    // /api/commerce/go, never the partner URL: RailCard synchronously stamps
+    // click_id + page on the href before navigation and marks data-commerce-owner.
     label: partnerTicketLabel(card.ticket.via, { product: card.ticket.product, card: true }), href: card.ticket.href, external: true, sponsored: true,
-    onClick: (event) => {
-      const offerId = card.ticket.offer_id ?? card.ticket.deal_id;
+    commerce: { surface: TICKET_SURFACE, content_id: card.id, provider, merchant: card.ticket.via, offer_id: String(offerId), disclosure_version: "fall-intent-v2" },
+    onClick: () => {
       try { onTrack?.("tickets_out", { kind: TICKET_SURFACE, id: card.id, name: card.name, deal: offerId }); } catch {}
-      import("../../lib/commerce.js").then(({ commerceHref, emitCommerce, mintClickId }) => {
-        try {
-          const clickId = mintClickId();
-          const live = commerceHref({ provider: card.ticket.provider || "undercover_tourist", offerId, surface: TICKET_SURFACE, contentId: card.id, clickId });
-          if (live && event && event.currentTarget) event.currentTarget.href = live;
-          emitCommerce("commerce_cta_clicked", { surface: TICKET_SURFACE, content_id: card.id, provider: card.ticket.provider || "undercover_tourist", merchant: card.ticket.via, offer_id: String(offerId), click_id: clickId, disclosure_version: "fall-intent-v2" });
-        } catch {}
-      }).catch(() => {});
     },
   };
 }
@@ -234,7 +228,7 @@ export const CHRISTMAS_TOUR_RAIL_DECK = "Boat, sailboat and golf cart light tour
 const TOUR_SURFACE = "christmas_tile_tours";
 
 // One tour card: a memo of the stable `card` row, so the page's per-commit re-render of this rail skips it.
-const TourRailCard = memo(function TourRailCard({ card, index, track }) {
+const TourRailCard = memo(function TourRailCard({ card, index, onTrack }) {
   const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   return <RailCard key={card.id} className="wf-exploding-primary"
@@ -244,13 +238,12 @@ const TourRailCard = memo(function TourRailCard({ card, index, track }) {
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}
     chips={card.chip ? [{ key: "type", icon: "🎄", label: card.chip }] : []}
     take={card.when || null}
+    onOpen={(e) => { e?.currentTarget?.querySelector?.("a.wf-rail-card-cta")?.click(); }}
     cta={{
       label: card.label, href: card.href, external: true, sponsored: true,
+      commerce: { surface: TOUR_SURFACE, content_id: card.id, provider: "viator", merchant: card.via, offer_id: String(card.code) },
       onClick: () => {
-        try { track("tickets_out", { kind: TOUR_SURFACE, id: card.id, name: card.title, deal: card.code }); } catch {}
-        import("../../lib/commerce.js").then(({ emitCommerce }) => {
-          try { emitCommerce("commerce_cta_clicked", { surface: TOUR_SURFACE, content_id: card.id, provider: "viator", merchant: card.via, offer_id: String(card.code) }); } catch {}
-        }).catch(() => {});
+        try { onTrack?.("tickets_out", { kind: TOUR_SURFACE, id: card.id, name: card.title, deal: card.code }); } catch {}
       },
     }}
     ariaLabel={`See availability for ${card.title} on Viator`}
@@ -260,7 +253,7 @@ const TourRailCard = memo(function TourRailCard({ card, index, track }) {
 export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = false }) {
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
-  const track = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
+  const emitTrack = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
   const staged = useStagedMount(order);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
   const shown = useStagedCards(cards.length, staged, { enabled: stagedCards });
@@ -273,7 +266,7 @@ export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = fal
     {!staged ? <RailLoading label={`Loading ${CHRISTMAS_TOUR_RAIL_TITLE}`} /> : null}
     {!staged ? null : <>
     <div className="wf-rail wf-rail-exploding wf-christmas" data-rail={CHRISTMAS_TOUR_RAIL_ID} tabIndex={0} role="region" aria-label={CHRISTMAS_TOUR_RAIL_TITLE}>
-      {cards.slice(0, shown).map((card, index) => <TourRailCard key={card.id} card={card} index={index} track={track} />)}
+      {cards.slice(0, shown).map((card, index) => <TourRailCard key={card.id} card={card} index={index} onTrack={emitTrack} />)}
     </div>
     {cards.length > 1 ? <RailDots railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} layoutKey={shown >= cards.length ? 1 : 0} /> : null}
     </>}

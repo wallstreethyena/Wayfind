@@ -596,6 +596,7 @@ scripts/test-birthday-intent.mjs	0	CALL	blocks-ci-and-deploy	1	-	53	0	0	338f764a
 scripts/test-birthday-nearby.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	f60ce3efb0532d56df79f5538d22a053f3a3b57d4e4d2c80b0c0858e3ee98c4a
 scripts/test-birthday-universe.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	bb666cf3a720172779c1f9c2c5afb26d7fa61dba0f9dc7b682056d828b99d513
 scripts/test-blurbs-cache.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	15	1	0	f1276e18db78c1bc17d435cd29b38ee958d12efd2393b14bd0d4fb000ba4f8da
+scripts/test-bm3-taps.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	39	0	0	32463d8e05c113e1d1cb09617aa855feb9dd1cdcca1284370ff063fad990da7b
 scripts/test-book-it-venues.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	67df6aa4d0d6feca85b3d3f4bd06f5a0cde901f423125488f992455d7d3a7b2d
 scripts/test-book-it.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	57c3bcb7443d8e4457792b6ce9d7063bd836d34f5fe46f8352f19401bcef54bd
 scripts/test-bookable-highlights-30.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	54	0	0	a041e7aeae4f1bb84d67243fffe81ae1c82e40195e05e8aa2fbc94bd740957f4

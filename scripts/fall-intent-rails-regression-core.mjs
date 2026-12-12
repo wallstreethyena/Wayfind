@@ -537,7 +537,7 @@ ok(/railRenderState/.test(component)
   && railRenderState([], { error: true }) === RAIL_RENDER_STATE.ERROR,
 "thin rails hide only after a healthy zero; loading and service failure stay visibly distinct");
 ok(/actionItem=\{isEvent \? \{[\s\S]{0,220}type: "event"/.test(component), "dated events receive live isolated content actions instead of dead place reactions");
-ok(/sponsored: true/.test(component) && /commerce_cta_clicked/.test(component), "affiliate tickets are disclosed and measured");
+ok(/sponsored: true/.test(component) && (/commerce_cta_clicked/.test(component) || (/commerce:\s*\{/.test(component) && /emitCommerce\("commerce_cta_clicked"/.test(card))), "affiliate tickets are disclosed and measured");
 ok(/cta\.sponsored \? "sponsored nofollow noopener"/.test(card), "the shared card emits sponsored rel on paid outbound links");
 
 // Owner request: the five screenshot festivals appear once in the festival
