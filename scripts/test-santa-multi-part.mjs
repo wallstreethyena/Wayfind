@@ -155,7 +155,7 @@ ok(/then no bars I can stand behind open right now\./.test(empty), "an empty ste
 // ---- 5. wiring -------------------------------------------------------------------------------------------
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const routeSrc = strip(read("app/api/planner/route.js"));
-ok(routeSrc.indexOf("return okJson(await recommendParts(") > 0 && routeSrc.indexOf("return okJson(await recommendParts(") < routeSrc.indexOf("return okJson(await recommendPicks("), "a many-part ask is answered before the one-ask path");
+ok(routeSrc.indexOf("return okJson(await voiced(recommendParts(") > 0 && routeSrc.indexOf("return okJson(await voiced(recommendParts(") < routeSrc.indexOf("return okJson(await voiced(recommendPicks("), "a many-part ask is answered before the one-ask path");
 ok(/HOLIDAY_SUBJECTS\.has\(subject\.key\) && inHolidayWindow\(localDate\)/.test(routeSrc) && /cta: ctaById\.get\(pick\.id\)/.test(routeSrc), "holiday events carry their server built ticket button into the picks");
 ok(read("app/api/planner/route.js").includes("/^\\/api\\/[a-z0-9/_-]+/i.test(href) || /^https:\\/\\//i.test(href)"), "a ticket button is one of our go routes or an https organizer page, nothing else");
 const recs = read("app/components/PlannerRecs.js");
