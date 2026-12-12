@@ -152,5 +152,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
     "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
+  },
+  {
+    "file": "supabase/migrations/20261212070000_wf_reserve_platform_links_opentable_batch3.sql",
+    "sha256": "73e43df477a055e677acd6088d77cab7e9d62a6e0b8168ea721cf167eaa067b0",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3492 OpenTable links batch 3 (48 restaurants)",
+    "reason": "Pending only until this PR merges: the lane applies the merged file's exact bytes through the Supabase connector right after merge and replaces this entry with the receipt. Additive insert of 48 verified OpenTable ids, idempotent (on conflict do nothing), limited to OPERATIONAL places. Rollback: delete from public.wf_reserve_platform_links where verified_by = 'claude.exe OpenTable page check 2026-12-12 batch 3'."
   }
 ]
