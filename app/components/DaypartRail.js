@@ -566,11 +566,14 @@ export default function DaypartRail({
   const order = useMemo(() => {
     const base = orderFor(daypart, rails.map((r) => r.id), siteDay);
     const withSponsor = [...(raysPoster ? [raysPoster.id] : []), ...(sponsor ? [sponsor.id, ...base] : base)];
-    // Owner, 2026-11-01: Christmas is first all day Nov 1 through Jan 1,
-    // including ahead of synthetic promotions. Keep their relative order.
+    // Keep the Christmas lead and its Dec 12–31 New Year's neighbor
+    // together when sponsored or campaign posters are present.
     if (christmasLeads(siteDay)) {
       const c = withSponsor.indexOf('christmas');
-      if (c > 0) { withSponsor.splice(c, 1); withSponsor.unshift('christmas'); }
+      if (c > 0) {
+        const count = withSponsor[c + 1] === 'newyear' ? 2 : 1;
+        withSponsor.unshift(...withSponsor.splice(c, count));
+      }
     }
     // The owner-approved Rays campaign leads during the October World Series.
     // Other live posters retain their ordinary placement below.
