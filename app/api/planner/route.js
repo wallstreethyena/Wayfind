@@ -79,6 +79,7 @@ import {
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage } from "../../../lib/santaIntent.js";
+import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
   parseConversationAnswer, conversationFallback,
@@ -958,6 +959,33 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
   };
 }
 
+// The host writes the words for a recommendation (owner 2026-12-11: "have the AI write the recommendation replies
+// too, using only real Wayfind facts for each pick"). Code already chose the picks; one model call writes the reply
+// above the cards and a why line per card from each pick's own facts, and lib/plannerPickVoice.js throws the text
+// away unless every number and name in it is on the facts sheet. Any miss (no model, the monthly cap, a rate limit,
+// a failed check) keeps the plain hand written reply, labelled, so a recommendation never fails because of the words.
+async function voiceRecommendation(result, { message, voice, history = [], limited = () => false, nowMs }) {
+  const strip = (payload) => (Array.isArray(payload?.picks) ? { ...payload, picks: applyPickVoice(payload.picks) } : payload);
+  if (!result || result.mode !== "recommend" || !Array.isArray(result.picks) || !result.picks.length) return strip(result);
+  if (limited()) return { ...strip(result), fallbackReason: "rate_limited" };
+  let clock = "";
+  try {
+    const area = result.area || {};
+    clock = new Date(nowMs).toLocaleString("en-US", {
+      timeZone: Number.isFinite(area.lat) ? tzForPoint(area.lat, area.lng) : "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit",
+    });
+  } catch { /* the reply works without the time */ }
+  const later = result.context?.when === "later";
+  const scene = sceneFacts({ areaName: result.area?.name, clock: later ? null : clock, weather: later ? null : result.context?.weather });
+  const said = history.filter((turn) => turn.role === "assistant").map((turn) => turn.text);
+  const prompt = buildPickVoicePrompt(voice, { message, scene, picks: result.picks, history });
+  const answer = await askPlannerModel(prompt, { voice, maxTokens: 700, json: true });
+  if (!answer.ok) return { ...strip(result), fallbackReason: answer.reason || "unavailable" };
+  const checked = parsePickVoice(answer.text, { message, scene, picks: result.picks, said });
+  if (!checked.ok) return { ...strip(result), fallbackReason: `ungrounded_words:${checked.reason}` };
+  return { ...result, reply: checked.reply, picks: applyPickVoice(result.picks, checked.whys), source: answer.source, wordsBy: "model" };
+}
+
 async function answerDinnerBudget({ message, amount, city, outing, nowMs, today, candidates = [], dinner = null }) {
   const leaf = { voice: "santa", source: "deterministic" };
   const area = parsePlannerCity(city);
@@ -1113,7 +1141,9 @@ export async function POST(req) {
     confirmedBudget: budgetTurn?.amount,
   });
   const contextCity = outing?.city || pageCity;
-  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload, ...(santaHost ? { outing } : {}) });
+  // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
+  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload, ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
+  const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
 
   if (voice === "santa" && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {
     return okJson({ mode: "clarify", voice, source: "deterministic", reply: "Got it. You can ask for a specific change whenever you’re ready." });
@@ -1162,10 +1192,10 @@ export async function POST(req) {
   const parts = !budgetTurn && !reference && routed.kind !== "reserve" && !explicitPlan && ask.kind !== "other"
     && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message)) ? splitAsk(requestText) : null;
   if (parts) {
-    return okJson(await recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }));
+    return okJson(await voiced(recommendParts({ message: requestText, parts, voice, contextCity, homeCity, point, nowMs, outing }), message));
   }
   if (!budgetTurn && ask.kind === "picks" && (!(activeTrip || hasDraftForAsk) || !asksToEditPlan(message))) {
-    return okJson(await recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown }));
+    return okJson(await voiced(recommendPicks({ message, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown }), message));
   }
 
   if (routed.kind === "reserve" || (routed.kind === "find_food" && !budgetTurn)) {
@@ -1263,7 +1293,7 @@ export async function POST(req) {
       const pickFacets = catalogFacets(pickText);
       const read = readAsk(pickText, { catalogIntent: pickFacets.length > 0 });
       const pickAsk = read.kind === "picks" ? read : { kind: "picks", count: askedCount(pickText) || DEFAULT_PICKS, countGiven: askedCount(pickText) != null, subject: "fun" };
-      return okJson(await recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown }));
+      return okJson(await voiced(recommendPicks({ message: pickText, ask: pickAsk, voice, contextCity, homeCity, point, nowMs, outing, facets: pickFacets, reference: null, seedPlace, shown }), message));
     }
     return talk(answer.reply, source);
   };

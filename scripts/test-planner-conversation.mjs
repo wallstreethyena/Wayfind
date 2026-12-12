@@ -192,7 +192,11 @@ ok(draftForConversation({ city: "Tampa", days: [{ date: TODAY, stops: [{ name: "
   // Controls: asks the readers already understand never pay for the conversation step.
   modelAnswer = { action: "chat", reply: "This must never be used for a picks ask." };
   const picks = await post({ ...HOME, message: "one dinner spot" });
-  ok(picks.ok && picks.mode === "recommend" && modelCalls === 0, `a plain picks ask is still answered with no model call (got ${picks.mode}, ${modelCalls})`);
+  // Owner 2026-12-11: the host now writes the WORDS of a recommendation (one call, lib/plannerPickVoice.js). The
+  // conversation step is still never paid for, its answer is never used, and the reply stays the plain one because
+  // a conversation shaped answer is not valid recommendation words.
+  ok(picks.ok && picks.mode === "recommend" && modelCalls <= 1 && !String(picks.reply).includes("This must never be used") && picks.wordsBy !== "model",
+    `a plain picks ask skips the conversation step: at most the one words call, and its chat shaped answer is not used (got ${picks.mode}, ${modelCalls}, ${picks.reply})`);
   const book = await post({ ...HOME, message: "book me a table for 4 tonight at 7" });
   ok(book.ok && book.mode === "reserve" && modelCalls === 0, "a table ask still goes to Reserve with no model call");
 
