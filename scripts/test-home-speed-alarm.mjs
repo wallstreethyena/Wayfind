@@ -45,6 +45,14 @@ ok(run([row({ strategy: "desktop", perf_score: 10 })]).length === 0, "a desktop 
 ok(run([row({ url: "https://www.gowayfind.com/guides", perf_score: 10 }), row({ perf_score: 95 })]).length === 0, "a healthy home row wins over a slow other page");
 ok(run([row({ url: "https://www.gowayfind.com/guides", perf_score: 95 }), row({ perf_score: 70 })]).length === 1, "the home row is found among other pages");
 
+// Other subdomains are separate sites, never the home page.
+const BLOG = "https://blog.gowayfind.com/";
+ok(run([row({ url: BLOG, perf_score: 10 })]).length === 0, "a blog.gowayfind.com mobile row scoring 10 must not alert");
+ok(run([row({ url: BLOG, perf_score: 10 }), row({ perf_score: 99 })]).length === 0, "blog at 10 listed before www at 99 must not alert");
+const mixed = run([row({ url: BLOG, perf_score: 99 }), row({ perf_score: 84 })]);
+ok(mixed.length === 1 && /dropped to 84 /.test(mixed[0].title), "blog at 99 before www at 84 must alert exactly once, reading 84");
+ok(run([row({ url: "https://gowayfind.com/", perf_score: 84 })]).length === 1, "the bare gowayfind.com home page still counts");
+
 // No repeat: the alert is keyed to the measurement and mailed once per key.
 ok(low[0] && low[0].oncePerKey === true && low[0].dedupeKey === `home_speed_low:${RUN}`, "alert is keyed to the run time and flagged once per key");
 const next = run([row({ perf_score: 84, last_run: "2026-12-13T14:00:03+00:00" })]);
