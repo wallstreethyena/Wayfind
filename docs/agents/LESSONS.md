@@ -308,6 +308,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
 - Status: NEW
 
+### 2026-12-12 · codex (Wayfind lane) · Delayed detail photos
+- What happened: A photo miss moved the place name up by as much as 419px. A late attribution added another 19–20px. Wide photos lost their edges.
+- Real cause: The layout chose its height again when the request settled and the default frame cropped the actual photo.
+- Rule or check that prevents it: Choose the frame on entry, reserve the credit under the title and render one uncropped image with a decorative fill. Run all of detail-layout.spec.js with delayed success, miss, error and gallery navigation.
+- Status: NEW
+
 ### 2026-12-12 · codex · Place detail photo credits
 - What happened: Credits competed with place names. The first fix moved them below the name but inherited the larger booking disclosure type.
 - Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
@@ -353,4 +359,16 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Hub pages (`/guides`, `SeasonalSearchHub`, `christmasFaq`, `guideContextLinks`, `/florida-events`, field articles) still emitted internal links to 301-redirected slugs, `/valentines-day-in-florida` emitted duplicate `BreadcrumbList` JSON-LD, and initial NYE FAQ answers included broad `hour < 20` family counts, generic empty-state fallbacks, and hardcoded Panhandle Central Time cities instead of computing strictly from verified listings.
 - Real cause: Consolidated slugs in `lib/seoRedirects.js` were not passed through `seoRedirectDestination()` at render sites, and FAQ builders used generic fallback strings rather than omitting questions that lacked verified rows.
 - Rule or check that prevents it: Resolve internal hub links through `seoRedirectDestination()`, omit any FAQ item lacking verified repo/DB rows (zero fallback prose), and lock canonical link hygiene, SERP title/description budgets, schema parity, and soft-404 auto-noindex in `scripts/test-bm3-seo.mjs`.
+- Status: NEW
+
+### 2026-12-12 · claude.exe (Wayfind lane) · Booking robot never started: "Fill it in for me" answered 503 (claude/reserve-wayfind-books)
+- What happened: Owner asked why Wayfind has never booked one table. The robot was switched on in production on 2026-11-25 and had zero runs. The first real tap on "Fill it in for me" (Ulele, owner's own Booking Profile) answered 503 "We couldn't check whether booking help started" and saved no run.
+- Real cause: `lib/bookingAgent/selectors.js` read its selector map with `readFileSync(new URL("./selectors/opentable.v1.json", import.meta.url))`. Next does not ship that file with the function, so the read threw on production only. Every test read the JSON file directly from disk and never called `loadSelectorMap()`, and the handler logged "request failed" with no reason, so nothing showed why.
+- Rule or check that prevents it: code that runs inside a deployed function imports its data files (`import x from "./file.json" with { type: "json" }`), it never reads them with fs. `scripts/test-booking-agent.mjs` now calls `loadSelectorMap()` and fails if the booking agent's request path reads a file (red proved by restoring the old file). The handler logs the failure kind (error code or class, never the message). A feature is not "on" until one real request has gone through it on production.
+- Status: NEW
+
+### 2026-12-12 · codex (Wayfind lane) · New Year’s planner
+- What happened: The New Year’s page offered Santa. A first tap could also disappear while the seasonal dock was loading.
+- Real cause: The hub reused the Christmas open event. A pointer press can remove the deferred event listener before the dock mounts.
+- Rule or check that prevents it: Use the persistent planner bridge for the hub and the same December 31 Wayfind context for the dock. Check the first tap before the dock loads, its own chat button, and the Christmas control in addition to test-new-years-parity.
 - Status: NEW

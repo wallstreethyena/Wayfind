@@ -1,4 +1,4 @@
-// Portrait photos must show whole (contain over a blurred fill), landscape stays cover.
+// Portraits and all place detail photos stay whole over a decorative blurred fill.
 // Calls the real helper, then checks each gallery surface renders PortraitAwareImg.
 import { readFileSync } from "node:fs";
 import { isPortrait } from "../lib/portraitPhoto.js";
@@ -19,7 +19,7 @@ if (!/import\s*\{\s*isPortrait\s*\}\s*from\s*"\.\.\/\.\.\/lib\/portraitPhoto\.js
 if (!/isPortrait\(\s*el\.naturalWidth\s*,\s*el\.naturalHeight\s*\)/.test(comp)) fails.push("PortraitAwareImg must call isPortrait(naturalWidth, naturalHeight)");
 if (!/objectFit:\s*"contain"/.test(comp)) fails.push("PortraitAwareImg must render the portrait photo with objectFit contain");
 if (!/blur\(18px\)\s*brightness\(\.55\)/.test(comp) || !/scale\(1\.15\)/.test(comp)) fails.push("PortraitAwareImg backdrop must be blur(18px) brightness(.55) scale(1.15)");
-if (!/aria-hidden="true"/.test(comp) || !/alt=""/.test(comp)) fails.push("PortraitAwareImg backdrop must be aria-hidden with alt=\"\"");
+if (!/<span aria-hidden="true" data-portrait-backdrop=/.test(comp) || !comp.includes("el.currentSrc") || !comp.includes('backgroundSize: "cover"') || (comp.match(/<img\b/g) || []).length !== 1) fails.push("Only the real photo can be an img. Its decorative fill must be aria-hidden and reuse the selected source.");
 if (!/export default function PortraitAwareImg\b/.test(comp)) fails.push("PortraitAwareImg default export missing");
 
 const imp = /import\s+PortraitAwareImg\s+from\s+"[^"]*PortraitAwareImg(?:\.js)?"/;

@@ -14,7 +14,7 @@ import { mintRecId, outcomeLoopOn, peekOutcomeRec, rememberOutcomeRec } from "..
 import { BooGhostSvg } from "./booGhost.js";
 import { SantaSvg, santaPose } from "./santaArt.js";
 import SantaDock from "./SantaDock.js";
-import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath, chatbotBrandFor, chatbotUsesPin, chatbotMounted } from "./companionCharacter.js";
+import { pickCharacter, santaSeasonOpen, santaApiFor, isChristmasPath, newYearsPlannerDetail, CHRISTMAS_PATH, SANTA_API, SANTA_HIDE_KEY, WAYFIND_HAUNT_API, WAYFIND_CHAT_HIDE_KEY, santaOffPath, santaDockOnPath, chatbotBrandFor, chatbotUsesPin, chatbotMounted } from "./companionCharacter.js";
 import { chatbotYearRoundOn } from "../../lib/chatbotFlags.js";
 import { SANTA, SANTA_CHIPS, SANTA_FINDER_CHIPS, SANTA_GAGS, SANTA_ZAP_LINES, SANTA_REACT_LINES, santaTimeLines, santaRouteLine, santaOpenerFor } from "./santaCopy.js";
 import { openerFor } from "./booOpeners.js";
@@ -1660,6 +1660,12 @@ export default function BooCompanion() {
 
   const openSheet = useCallback((src, prompt) => {
     tappedRef.current = true;
+    const newYears = newYearsPlannerDetail(pathRef.current, siteTodayStr());
+    if (newYears) {
+      track("boo_companion_open", { source: src || "tap", path: pathRef.current, to: "new_years" });
+      openWayfindPlanner(newYears);
+      return;
+    }
     // One Santa conversation (owner 2026-11-14): every Santa door (dock avatar, dock button, Ask Santa, the
     // proactive offer, a tap on Santa himself) opens the iMessage chat, where he plans trips AND books tables.
     // The legacy Santa sheet is never shown again; Boo (October) keeps his own sheet.

@@ -32,6 +32,11 @@ export const STATEWIDE_HOLIDAY_HEADER_CSS = `
    its actions (Share; Ask Santa is the bottom Santa bar on phones) sit on the
    same row instead of a row of their own below the intro. */
 @media(max-width:600px){.xm-hero:has(>.wf-holiday-quick-links){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:end}.xm-hero:has(>.wf-holiday-quick-links)>*{grid-column:1/-1;order:4}.xm-hero:has(>.wf-holiday-quick-links)>h1{order:1}.xm-hero:has(>.wf-holiday-quick-links)>.xm-resale{order:2}.xm-hero:has(>.wf-holiday-quick-links)>.wf-holiday-quick-links{grid-column:1;order:3}.xm-hero:has(>.wf-holiday-quick-links)>.xm-hero-actions{grid-column:2;order:3;justify-content:flex-end;min-width:0;min-height:44px;margin-top:8px}.xm-hero:has(>.wf-holiday-quick-links)>.xm-hero-actions .xm-ask{flex:0 1 auto;box-sizing:border-box;min-height:44px;height:44px;padding:0 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xm-hero:has(>.wf-holiday-quick-links)>.xm-lede{order:5}}
+/* Make space for the fourth control while the phone chat is loading. */
+@media(max-width:380px){
+  .xm-hero:has(>.xm-hero-actions .xm-ask)>.wf-holiday-quick-links a{padding-inline:5px}
+  .xm-hero:has(>.wf-holiday-quick-links)>.xm-hero-actions:has(.xm-ask){gap:6px}
+}
 @media(max-width:600px){.xm-hero h1{font-size:22px}.xm-lede{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.xm-hero-actions{margin-top:12px}}
 @media(min-width:720px){.xm-main{max-width:960px}.xm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;

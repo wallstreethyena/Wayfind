@@ -3,10 +3,19 @@ import EditorialTrustBlock from "../components/EditorialTrustBlock";
 import { policyPageLd } from "../../lib/brandEntity.js";
 // v5.29 — E-E-A-T foundation (SEO audit July 2026). This page is a promise;
 // keep every sentence true of the actual process.
+const _ogEditorial = "https://www.gowayfind.com/api/og?t=" + encodeURIComponent("Wayfind Editorial Policy");
 export const metadata = {
   title: "Editorial policy | Wayfind",
   description: "How Wayfind verifies and corrects its guides. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and commission never changes them.",
   alternates: { canonical: "https://www.gowayfind.com/editorial-policy" },
+  openGraph: {
+    title: "Editorial policy | Wayfind",
+    description: "How Wayfind verifies and corrects its guides. Rankings, list order, guide picks, and the Wayfind Score are never paid for, and commission never changes them.",
+    url: "https://www.gowayfind.com/editorial-policy",
+    siteName: "Wayfind",
+    images: [{ url: _ogEditorial, width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image", title: "Editorial policy | Wayfind", images: [_ogEditorial] },
 };
 
 const S = {
@@ -33,7 +42,7 @@ export default function Page() {
       <div style={S.kicker}>Wayfind editorial policy</div>
       <h1 style={S.h1}>How our recommendations are made — and corrected</h1>
       <h2 style={S.h2}>Research</h2>
-      <p style={S.p}>Guides are researched from local sources, official venue information (websites, posted hours, park and county pages), and verified visitor data — ratings and review volumes from major review platforms. Where a page reflects first-hand experience, it says so explicitly; we do not imply personal visits that didn&apos;t happen.</p>
+      <p id="policy-summary" style={S.p}>Guides are researched from local sources, official venue information (websites, posted hours, park and county pages), and verified visitor data — ratings and review volumes from major review platforms. Where a page reflects first-hand experience, it says so explicitly; we do not imply personal visits that didn&apos;t happen.</p>
       <h2 style={S.h2}>Verification</h2>
       <p style={S.p}>Every guide carries an updated date, which is when its facts — hours, prices, status — were last checked against official listings. Inside the app, hours and open-now status are computed live from current venue data rather than copied from articles.</p>
       <h2 style={S.h2}>Rankings</h2>

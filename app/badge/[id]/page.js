@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { SITE_URL } from "../../../lib/site";
 import { loadPlaceNoSpend, isIndexable } from "../../../lib/placeData";
 import { badgeEligible, badgeEmbedHtml, validBadgeId } from "../../../lib/topRatedBadge";
+import { EMBED_HUB_PATH } from "../../../lib/trustEmbed";
 import BadgeCopyBox from "../../components/BadgeCopyBox";
 
 export const revalidate = 86400;
@@ -149,6 +150,7 @@ export default async function Page({ params }) {
       <p style={S.small}>Free, no sign up. Adding the badge is optional and does not affect your listing or Wayfind Score. The hosted SVG rechecks merit eligibility automatically and displays &quot;Badge unavailable&quot; if eligibility cannot be confirmed. Wayfind ranks places on real reviews, and nobody can pay to be listed or to rank higher.</p>
       <div style={S.linksRow}>
         <a href="/badge" style={S.tapLink}>Check another venue</a>
+        <a href={EMBED_HUB_PATH} style={S.tapLink}>Florida data &amp; event embeds</a>
         <a href="/how-wayfind-ranks" style={S.tapLink}>How Wayfind ranks</a>
         <a href="/editorial-policy" style={S.tapLink}>Editorial policy</a>
         <a href="/press" style={S.tapLink}>Press &amp; organizers</a>

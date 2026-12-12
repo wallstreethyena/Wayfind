@@ -14,6 +14,7 @@ import EditorialBookingGuide from "../../components/EditorialBookingGuide";
 import LicensedPhoto from "../../components/LicensedPhoto";
 import cardStyles from "../../components/EditorialIndex.module.css";
 import { SITE_URL } from "../../../lib/site";
+import { ORG_ID, WEBSITE_ID } from "../../../lib/brandEntity";
 import { fitSeoTitle } from "../../../lib/seoTitleFit.js";
 import {
   AS_OF_LABEL, BOOKING_TABS, EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, MICHELIN_LABELS, PLATFORM_LABELS, POLICY_NOTE,
@@ -140,7 +141,7 @@ export default async function Page({ params }) {
   const hero = heroCard(cards, { cardsShowPhotos: g.kind !== "michelin" });
   const rows = g.kind === "michelin" && g.slug.endsWith("gulf-coast") ? bookingRows(venues) : [];
   const graph = [
-    { "@type": "CollectionPage", "@id": url, url, name: title, description: describe(g, venues.length), dateModified: EDITORIAL_INDEX_UPDATED, isPartOf: { "@type": "WebSite", name: "Wayfind", url: SITE_URL }, mainEntity: itemListJsonLd(title, venues, SITE_URL) },
+    { "@type": "CollectionPage", "@id": url, url, name: title, description: describe(g, venues.length), dateModified: EDITORIAL_INDEX_UPDATED, isPartOf: { "@id": WEBSITE_ID }, publisher: { "@id": ORG_ID }, mainEntity: itemListJsonLd(title, venues, SITE_URL) },
     { "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
       { "@type": "ListItem", position: 2, name: "Why locals go", item: SITE_URL + EDITORIAL_INDEX_PATH },
@@ -231,7 +232,7 @@ export default async function Page({ params }) {
         </ul>
       </section>
       <section className={styles.method}>
-        <p>Sources are named under each place. Sponsored listings never move a place up. Ratings are snapshots as of Dec 2026. Read our <Link href="/editorial-policy">editorial policy</Link>.</p>
+        <p>Sources are named under each place. Sponsored listings never move a place up. Ratings are snapshots as of Dec 2026. Read our <Link href="/editorial-policy">editorial policy</Link>, check a featured venue&rsquo;s <Link href="/badge">Top Rated badge</Link>, or cite Wayfind data via our <Link href="/press">press desk</Link>.</p>
       </section>
     </article>
   );

@@ -13,7 +13,8 @@ const fail = (m) => { console.error("test-detail-hero: FAIL — " + m); failures
 const ok = (c, m) => { if (!c) fail(m); };
 
 // Runtime state transition protection, wired through this existing build guard.
-// Late photos use the same large default as initially available photos.
+// Stable height is chosen once per place, even when an answer changes.
+ok(!detailHeroLayout(null, undefined, false).expanded, "an unkeyed detail still opens without a photo");
 const compact = detailHeroLayout(null, "place-a", false);
 ok(compact.expanded === false, "a photoless arrival starts compact");
 ok(detailHeroLayout(compact, "place-a", true).expanded === true, "late photo receives the full-width gallery");
@@ -22,10 +23,16 @@ const gallery = detailHeroLayout(compact, "place-b", true);
 ok(gallery.expanded === true, "a different place with a photo starts with its full gallery");
 ok(detailHeroLayout(gallery, "place-b", false).expanded === false, "a genuine miss collapses the media frame");
 ok(detailHeroLayout(gallery, "place-c", false).expanded === false, "a different photoless place resets to compact");
-ok(detailHeroLayout(compact, "place-a", false, true).expanded === true, "pending acquisition reserves the same full-width frame");
+ok(detailHeroLayout(compact, "place-a", false, true).expanded === true, "pending acquisition reserves a full-width frame");
+const waiting = detailHeroLayout(null, "waiting", false, true);
+ok(waiting.compact && waiting.expanded, "no initial image uses the compact pending height");
+ok(detailHeroLayout(waiting, "waiting", true).compact, "a late gallery keeps its initial height");
+ok(detailHeroLayout(waiting, "waiting", false).compact, "a miss keeps the headline in place");
+ok(!detailHeroLayout(waiting, "other", true).compact, "a new place gets its own full-size gallery");
+ok(PLACE_DETAIL_PHOTO_STANDARD.compactFrame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height === 96, "compact strip reserves 96px across the sheet");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.width === "100%" && PLACE_DETAIL_PHOTO_STANDARD.frame.aspectRatio === "16 / 9", "shared place-detail frame is full width and16:9");
 ok(PLACE_DETAIL_PHOTO_STANDARD.frame.minHeight === 220 && PLACE_DETAIL_PHOTO_STANDARD.frame.maxHeight === 420, "shared media height is bounded220–420px");
-ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "cover" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "shared place-detail image fills its frame from the center");
+ok(PLACE_DETAIL_PHOTO_STANDARD.image.objectFit === "contain" && PLACE_DETAIL_PHOTO_STANDARD.image.objectPosition === "center", "all place-detail photos show the full original");
 
 const REAL_REF = "places/ChIJ1234567890abcdef/photos/AX1234567890abcdef";
 const REAL_PROXY = "/api/photo?ref=" + encodeURIComponent(REAL_REF) + "&w=640";
@@ -156,7 +163,7 @@ ok(/isSharedPlaceArrival\s*\?\s*\{\s*\.\.\.sheetBg,\s*background:\s*["']#050608[
   "shared place arrivals hide unrelated homepage posters behind an opaque neutral backdrop");
 
 // Execute the actual hero JSX, including each layout branch, in the build guard.
-// This catches regressions back to a thumbnail or letterboxed image.
+// This catches regressions back to a thumbnail or cropped image.
 const ast = ts.createSourceFile('Detail.jsx', detailSrc, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
 let heroNode;
 function findHero(node) {
@@ -178,7 +185,8 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   ['no photo lookup', false, false, null, []],
 ]) {
   let openedPhoto, galleryDirection;
-  const ctx = { expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
+  const compactHero = ['pending photo', 'late photo', 'terminal no-photo'].includes(label);
+  const ctx = { compactHero, arrowTop: 26, expandedHero, showHero, liveId, galleryPhotos: photos, heroSrc: photos[0], galleryIdx,
     detail: { name: 'Fixture place' }, heroCredit: null, creditCommission: null, PhotoCredit: 'fixture-credit', PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery(direction) { galleryDirection = direction; }, galleryBtn: () => ({}), setLightbox(src) { openedPhoto = src; },
     primaryCategory: () => 'Food', isLivePlaceId: id => !!id, FeedbackSlot: () => null };
@@ -186,13 +194,14 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
   const nodes = walk(render());
   const images = nodes.filter(n => n.type === 'fixture-image');
   ok(images.length === photos.length, label + ': every available gallery photo renders');
-  ok(images.every(n => n.props.fit === 'cover'), label + ': every detail image fills the frame without letterboxing');
+  ok(images.every(n => n.props.fit === 'contain'), label + ': no detail photo has cropped edges');
   // Owner 2026-11-18: no photo is cut off at the edge, so every slide is full width (no peek).
   ok(images.every(n => n.props.style.width === '100%' && n.props.style.height === '100%'), label + ': ' + (photos.length > 1 ? 'each photo fills the whole frame, none cut off by a peek' : 'a single photo fills the frame'));
   for (const image of images) { image.props.onClick(); ok(openedPhoto === image.props.src, label + ': tapping keeps the original photo source for its full-size viewer'); }
   const media = nodes.find(n => 'data-detail-photo-media' in n.props);
   ok(!!media === expandedHero, label + ': full media exists only for a real photo or pending acquisition');
-  if (media) for (const [key, value] of Object.entries(PLACE_DETAIL_PHOTO_STANDARD.frame)) ok(media.props.style[key] === value, label + ': media uses shared ' + key);
+  if (expandedHero || compactHero) ok(nodes.some(n => n.props.style === PLACE_DETAIL_PHOTO_STANDARD.creditSpace), label + ': reserves the credit space before a credit arrives');
+  if (media) for (const [key, value] of Object.entries(compactHero ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame)) ok(media.props.style[key] === value, label + ': media uses shared ' + key);
   ok(!nodes.some(n => 'data-detail-photo-preview' in n.props), label + ': no square thumbnail preview');
   const title = nodes.find(n => n.children.includes('Fixture place'));
   ok(!!title && !nodes.some(n => n.props.style?.position === 'absolute' && walk(n).includes(title)), label + ': title is not painted over photo');
@@ -213,7 +222,7 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
 }
 
 {
-  const ctx = { expandedHero: true, showHero: true, liveId: 'ChIJfixture', galleryPhotos: ['portrait.jpg'], heroSrc: 'portrait.jpg', galleryIdx: 0,
+  const ctx = { compactHero: false, arrowTop: 26, expandedHero: true, showHero: true, liveId: 'ChIJfixture', galleryPhotos: ['portrait.jpg'], heroSrc: 'portrait.jpg', galleryIdx: 0,
     detail: { name: 'Fixture place' }, heroCredit: { name: 'Fixture photographer', source: 'google', mapsUri: 'https://maps.google.com/?cid=1' }, creditCommission: 'Fixture commission sentence.', PhotoCredit: 'fixture-credit',
     PLACE_DETAIL_PHOTO_STANDARD, C: {}, FallbackImg: 'fixture-image', galleryRef: null,
     onGalleryScroll() {}, scrollGallery() {}, galleryBtn: () => ({}), setLightbox() {},
@@ -232,4 +241,4 @@ for (const [label, expandedHero, showHero, liveId, photos, galleryIdx = 0] of [
 }
 
 if (failures) process.exit(1);
-console.log("test-detail-hero: OK — shared full-width cover frame above headline for initial/late photos; same frame while pending; genuine misses compact; gallery/viewer controls preserved; heal-on-open stays truthful");
+console.log("test-detail-hero: OK — full-width uncropped detail photos, stable compact acquisition, full initial gallery; gallery/viewer controls preserved; heal-on-open stays truthful");
