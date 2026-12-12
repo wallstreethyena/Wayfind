@@ -145,5 +145,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3389 (Bell Estates resident portal page, owner ask 2026-12-09)",
     "reason": "NOT APPLIED YET. Additive only: a table level UPDATE grant on be_requests for signed in accounts (the board only UPDATE policy from the first migration still decides who), plus a trigger that refuses any change to a request's sender, unit, kind, words or date. Needed so the board's request updates from /bell-estates are visible to the permission contract. Applied with the exact merged bytes right after merge, inside the mission the owner approved on 2026-12-09, and this entry is then replaced by a receipt. Reverse: the statements in the file header."
+  },
+  {
+    "file": "supabase/migrations/20261211120000_fhdn_booking_integration.sql",
+    "sha256": "7af818aba6eaaed6369ad470bec128e8732b56060cee91a0c13ed13ee4c1d600",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
+    "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
   }
 ]
