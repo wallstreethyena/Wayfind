@@ -148,9 +148,9 @@
   },
   {
     "file": "supabase/migrations/20261211120000_fhdn_booking_integration.sql",
-    "sha256": "3bc472cb224ed57ac9555c35292fe525daa55537c2861f9c5fe915ee82ccf107",
+    "sha256": "7af818aba6eaaed6369ad470bec128e8732b56060cee91a0c13ed13ee4c1d600",
     "decision_owner": "wallstreethyena",
     "tracking": "#3467 FareHarbor (FHDN) provider phase 1, ships dark",
-    "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
+    "reason": "NOT APPLIED. Three new tables (tour_booking_providers, booking_intent_clicks, booking_conversions), RLS on, anon and authenticated revoked except a select policy on ACTIVE provider rows with a column level grant that leaves out commission_rate_bps and affiliate_shortname; the 19 seed rows are is_active=false. Additive, no secrets, no raw PII (boolean presence flags only), replay safe (verified twice in PGlite: 19 rows, 0 active, 1 policy). Rollback = drop the three tables. Nothing in the app reads or writes them yet: the webhook route only emits analytics. Owner applies with scripts/apply-migration.mjs after review."
   }
 ]

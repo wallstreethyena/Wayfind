@@ -46,8 +46,10 @@ export async function POST(req) {
 
   // The distinct id is the booking, personless: it is never a visitor.
   const distinctId = "fareharbor-" + (booking.booking_uuid || booking.booking_pk);
-  for (const { event, props } of fareharborPostbackEvents(booking)) {
-    captureServerInBackground(event, { distinctId, properties: props, personless: true });
+  // FareHarbor re-sends a booking on every update, so each event carries a
+  // deterministic uuid (same booking, status and amounts => same id) and repeats collapse.
+  for (const { event, props, uuid } of fareharborPostbackEvents(booking)) {
+    captureServerInBackground(event, { distinctId, properties: props, personless: true, uuid });
   }
   return reply(200, { ok: true });
 }

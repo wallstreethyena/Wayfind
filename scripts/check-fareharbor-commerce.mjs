@@ -62,6 +62,9 @@ for (const bad of ["https://evil.com/embeds/book/x/", "https://fareharbor.com.ev
   ok(fareharborTrackedUrl(bad, { clickId: "abc12345" }, { FAREHARBOR_ASN: "wayfind" }) === null, `refused: ${String(bad)}`);
 }
 ok(!!fareharborTrackedUrl("https://www.fareharbor.com/embeds/book/x/", {}, { FAREHARBOR_ASN: "wayfind" }), "www.fareharbor.com is accepted (anchored host regex, not a blanket deny)");
+for (const bad of ["https://user@fareharbor.com/embeds/book/x/", "https://user:pw@fareharbor.com/embeds/book/x/", "https://fareharbor.com:8443/embeds/book/x/", "https://fareharbor.com@evil.com/embeds/book/x/", "https://:pw@fareharbor.com/embeds/book/x/"]) {
+  ok(fareharborTrackedUrl(bad, { clickId: "abc12345" }, { FAREHARBOR_ASN: "wayfind" }) === null, `credentials or a port are refused: ${bad}`);
+}
 
 // ── 2. registry ───────────────────────────────────────────────────────────
 ok(FAREHARBOR_OFFERS.length === 19, `19 registry rows (got ${FAREHARBOR_OFFERS.length})`);
@@ -112,6 +115,7 @@ ok(goDark.status === 302 && darkLoc.hostname === "wayfind.test" && darkLoc.pathn
 // ── 4. webhook route ──────────────────────────────────────────────────────
 const hook = await import("../app/api/commerce/postback/fareharbor/route.js");
 ok(typeof hook.POST === "function" && hook.GET === undefined && hook.PUT === undefined, "the webhook exports POST and nothing else");
+ok(JSON.stringify(Object.keys(hook).sort()) === JSON.stringify(["POST", "dynamic", "runtime"]), `the route module exports exactly POST, dynamic, runtime (got ${Object.keys(hook).sort()})`);
 ok(hook.runtime === "nodejs" && hook.dynamic === "force-dynamic", "nodejs runtime, dynamic");
 const PLANT = { name: "Zebediah Quillfeather", email: "zebediah.quill@example.org", phone: "+1 727 555 0143", note: "Allergic to kelp, gate code 99417" };
 const body = {
@@ -168,6 +172,83 @@ ok(booking.fareharborPostbackEvents({ ...s, status: "cancelled" })[1].event === 
 ok(evs[1].props.commission_estimate === 22.5 && evs[1].props.gross_booking_value === 214 && evs[1].props.provider === "fareharbor", "event values are dollars, whitelisted by commercePayload");
 ok(evs[0].props.offer_id === "fh-getupandgokayaking-tampa-242660", "the event carries our offer id for a known item pk");
 ok(booking.keyMatches("a", "a") === true && booking.keyMatches("a", "") === false && booking.keyMatches("", "") === false && booking.keyMatches(null, "a") === false, "keyMatches: equal true; unset secret and empty key never match");
+
+// ── 6. status, amounts, ids ───────────────────────────────────────────────
+const UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+const mk = (over) => ({ booking: { ...body.booking, ...over } });
+const cancelledB = booking.sanitizeFareharborBooking(mk({ status: "cancelled" }));
+const rebookedB = booking.sanitizeFareharborBooking(mk({ status: "rebooked" }));
+ok(cancelledB.commission_estimate_cents === 0 && rebookedB.commission_estimate_cents === 0, "commission estimate is 0 unless the booking is booked");
+const rebookedEvs = booking.fareharborPostbackEvents(rebookedB);
+ok(rebookedEvs[1].event === "booking_cancelled" && !rebookedEvs.some((e) => e.event === "booking_confirmed"), "a rebooked (replaced) booking never emits booking_confirmed");
+ok(rebookedEvs[1].props.commission_estimate === undefined || rebookedEvs[1].props.commission_estimate === 0, "a rebooked booking carries no commission value");
+ok(booking.fareharborPostbackEvents(cancelledB)[1].props.commission_estimate === 0 || booking.fareharborPostbackEvents(cancelledB)[1].props.commission_estimate === undefined, "a cancelled booking carries no commission value");
+ok(booking.fareharborPostbackEvents({ ...cancelledB, commission_estimate_cents: 999 })[1].props.commission_estimate === 0 && booking.fareharborPostbackEvents({ ...rebookedB, commission_estimate_cents: 999 })[1].props.commission_estimate === 0, "even a hand-built non-booked booking with a commission figure emits 0 (the event layer enforces it too)");
+const amt = (v) => booking.sanitizeFareharborBooking(mk({ pretax_subtotal: v, amount_refunded: 0 })).pretax_subtotal_cents;
+ok(amt(1250) === 1250 && amt("1250") === 1250 && amt(0) === 0 && amt(10000000) === 10000000, "integer cents (number or digit string) in range are kept");
+for (const bad of ["12.50", 12.5, -5, 10000001, "1e3", "-5", NaN, Infinity, "", " 12 ", {}, [], null, true]) ok(amt(bad) === 0, `an invalid amount is 0, never rounded or repaired: ${JSON.stringify(bad)}`);
+ok(booking.sanitizeFareharborBooking(mk({ uuid: "not-a-canonical-uuid", pk: null })) === null, "a non-canonical uuid with no pk is unrecognised");
+ok(booking.sanitizeFareharborBooking(mk({ uuid: "0f8fad5b-d9cb-469f-a165-7086772895", pk: null })) === null, "a truncated uuid is refused");
+ok(booking.sanitizeFareharborBooking(mk({ uuid: "not-a-canonical-uuid", pk: 77 })).booking_uuid === null, "a non-canonical uuid is dropped, the pk still identifies the booking");
+ok(booking.sanitizeFareharborBooking(mk({ uuid: UUID.toUpperCase() })).booking_uuid === UUID.toUpperCase(), "a canonical uuid is kept");
+const u1 = booking.deterministicEventUuid(["a", 1, "booking_confirmed", "booked", 100]);
+ok(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(u1), `the event uuid is a canonical v5 style uuid (got ${u1})`);
+ok(u1 === booking.deterministicEventUuid(["a", 1, "booking_confirmed", "booked", 100]), "same parts, same uuid");
+ok(u1 !== booking.deterministicEventUuid(["a", 1, "booking_confirmed", "booked", 101]) && u1 !== booking.deterministicEventUuid(["a", 1, "booking_cancelled", "booked", 100]), "different amounts or event, different uuid");
+
+// ── 7. end to end: what actually leaves the route ─────────────────────────
+// The route is POSTed to for real with planted personal data in the body AND in the request
+// headers, and global fetch is stubbed so the exact PostHog request bodies can be read.
+// Suppression is switched off for this block only and set back to "1" afterwards.
+const PL = { ...PLANT, ip: "203.0.113.77", ua: "PlantedAgent/9.9 (Secret Device)", voucher: "VOUCHER-777-PRIVATE", cookie: "cookie-secret-4242" };
+const e2eBody = (over) => ({
+  booking: { ...body.booking, voucher_number: PL.voucher, affiliate_company: { name: PL.name }, ...over },
+});
+const captured = [];
+const realFetch = globalThis.fetch;
+process.env.WF_SUPPRESS_ANALYTICS = "0";
+process.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_guardkey1234";
+process.env.FAREHARBOR_WEBHOOK_SECRET = "s3cret";
+globalThis.fetch = async (url, init) => { captured.push({ url: String(url), body: init && init.body ? String(init.body) : "" }); return { ok: true, status: 200, json: async () => ({}) }; };
+const settle = async (n) => { for (let i = 0; i < 150 && captured.length < n; i++) await new Promise((res) => setTimeout(res, 20)); await new Promise((res) => setTimeout(res, 30)); };
+const send = (b) => hook.POST(new Request("https://wayfind.test/api/commerce/postback/fareharbor?key=s3cret", {
+  method: "POST",
+  headers: { "content-type": "application/json", "user-agent": PL.ua, "x-forwarded-for": PL.ip, "x-real-ip": PL.ip, cookie: "wf=" + PL.cookie },
+  body: JSON.stringify(b),
+}));
+try {
+  const r1 = await send(e2eBody({}));
+  await settle(2);
+  ok(r1.status === 200 && captured.length === 2, `positive control: a booked booking produced exactly 2 PostHog requests (status ${r1.status}, got ${captured.length}), so every absence below is meaningful`);
+  const parsed = captured.map((c) => JSON.parse(c.body));
+  const BASE = ["$insert_id", "$lib", "$process_person_profile", "merchant", "offer_id", "provider"];
+  const VALUE = ["booking_status", "commission_estimate", "currency", "gross_booking_value"];
+  for (const p of parsed) {
+    ok(JSON.stringify(Object.keys(p).sort()) === JSON.stringify(["api_key", "distinct_id", "event", "properties", "uuid"]), `${p.event}: the request body has exactly the expected top level keys (got ${Object.keys(p).sort()})`);
+    const want = (p.event === "booking_confirmed" ? BASE.concat(VALUE) : BASE).slice().sort();
+    ok(JSON.stringify(Object.keys(p.properties).sort()) === JSON.stringify(want), `${p.event}: properties are exactly the allow-listed keys (got ${Object.keys(p.properties).sort()})`);
+    ok(p.properties.$insert_id === p.uuid && /^[0-9a-f-]{36}$/.test(p.uuid), `${p.event}: carries a deterministic uuid, also sent as $insert_id`);
+  }
+  ok(parsed.map((p) => p.event).join() === "provider_postback_received,booking_confirmed", `events are provider_postback_received then booking_confirmed (got ${parsed.map((p) => p.event)})`);
+  const wire = captured.map((c) => c.url + " " + c.body).join("\n");
+  for (const [k, v] of Object.entries(PL)) ok(!wire.includes(v), `the planted ${k} is in no request that leaves the route`);
+  ok(!wire.includes("s3cret") && !/key=/.test(wire), "neither the webhook key nor a 'key=' query string leaves the route");
+  ok(!wire.includes("wayfind.test") && !wire.includes("/api/commerce/postback"), "the request URL does not leave the route");
+  // FareHarbor re-sends a booking on every update: the same booking collapses, a changed one does not.
+  const first = parsed.map((p) => p.uuid);
+  await send(e2eBody({})); await settle(4);
+  ok(captured.length === 4 && JSON.parse(captured[2].body).uuid === first[0] && JSON.parse(captured[3].body).uuid === first[1], "a re-sent identical booking carries the SAME event uuids, so PostHog collapses it");
+  await send(e2eBody({ receipt_total: 99999 })); await settle(6);
+  ok(captured.length === 6 && JSON.parse(captured[5].body).uuid !== first[1], "a booking whose amounts changed carries a NEW uuid");
+  const before = captured.length;
+  await send(e2eBody({ status: "rebooked" })); await settle(before + 2);
+  const rb = captured.slice(before).map((c) => JSON.parse(c.body));
+  ok(rb.length === 2 && rb[1].event === "booking_cancelled" && rb[1].properties.commission_estimate === 0, "end to end: rebooked emits booking_cancelled with a 0 commission estimate, never booking_confirmed");
+} finally {
+  globalThis.fetch = realFetch;
+  process.env.WF_SUPPRESS_ANALYTICS = "1";
+  delete process.env.NEXT_PUBLIC_POSTHOG_KEY;
+}
 
 delete process.env.FAREHARBOR_ASN;
 delete process.env.FAREHARBOR_WEBHOOK_SECRET;

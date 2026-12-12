@@ -34,7 +34,9 @@ create index if not exists idx_tour_booking_providers_event
   on public.tour_booking_providers (event_id) where is_active = true;
 
 create table if not exists public.booking_intent_clicks (
-  wf_click_id uuid primary key,
+  -- text, not uuid: sanitizeClientClickId (lib/commerce.js) also admits the "wf-<base36>-<base36>"
+  -- fallback id, so a uuid column would reject real click ids.
+  wf_click_id text primary key check (length(wf_click_id) between 8 and 128),
   provider_id uuid not null references public.tour_booking_providers(id) on delete restrict,
   anonymous_session_id text not null check (length(anonymous_session_id) between 8 and 128),
   posthog_distinct_id text null check (posthog_distinct_id is null or length(posthog_distinct_id) <= 128),
@@ -52,10 +54,13 @@ create index if not exists idx_booking_intent_clicks_provider_created
 
 create table if not exists public.booking_conversions (
   id uuid primary key default gen_random_uuid(),
-  fh_booking_uuid uuid not null unique,
-  fh_booking_pk bigint not null,
+  -- A webhook may carry the booking uuid, the pk, or both (the route accepts either), so each is
+  -- nullable and the check below requires at least one. Uniqueness stays on the uuid.
+  fh_booking_uuid uuid null unique,
+  fh_booking_pk bigint null,
   fh_display_id text null,
-  wf_click_id uuid null references public.booking_intent_clicks(wf_click_id) on delete set null,
+  wf_click_id text null check (wf_click_id is null or length(wf_click_id) between 8 and 128)
+    references public.booking_intent_clicks(wf_click_id) on delete set null,
   provider_id uuid null references public.tour_booking_providers(id) on delete set null,
   operator_shortname text not null,
   affiliate_shortname text null,
@@ -82,7 +87,8 @@ create table if not exists public.booking_conversions (
   fh_created_at timestamptz null,
   last_webhook_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint booking_conversions_has_booking_id check (fh_booking_uuid is not null or fh_booking_pk is not null)
 );
 
 create index if not exists idx_booking_conversions_wf_click_id
@@ -99,7 +105,11 @@ revoke all on public.tour_booking_providers from anon, authenticated;
 revoke all on public.booking_intent_clicks from anon, authenticated;
 revoke all on public.booking_conversions from anon, authenticated;
 
-grant select on public.tour_booking_providers to anon, authenticated;
+-- Column level grant: the public read policy below shows ACTIVE rows, but never the
+-- commercial terms. commission_rate_bps and affiliate_shortname are deliberately absent.
+grant select (id, place_id, event_id, tour_label, provider_type, operator_shortname, fh_item_pk,
+              fh_flow_id, marketplace_url, currency, is_active, qc_verified_at, created_at, updated_at)
+  on public.tour_booking_providers to anon, authenticated;
 drop policy if exists "public_read_active_booking_providers" on public.tour_booking_providers;
 create policy "public_read_active_booking_providers"
   on public.tour_booking_providers
