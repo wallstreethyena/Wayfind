@@ -296,3 +296,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Extra schedule hints ran before the explicit all-day flag.
 - Rule or check that prevents it: Resolve the original time and all-day facts first. Only supplement missing times. Preserve the October 19 list-card check.
 - Status: NEW
+
+### 2026-12-11 · codex · Place detail photo credits
+- What happened: The sheet put the credit above the name and the standalone header overlaid it on the photo.
+- Real cause: The two detail layouts used different credit positions and their tests locked in that difference.
+- Rule or check that prevents it: Check both headers for a wrapping credit below the name, including the active gallery slide, and verify the source link opens separately from the viewer.
+- Status: NEW

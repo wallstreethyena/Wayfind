@@ -15,14 +15,14 @@ const BASE_HOST = new URL(process.env.E2E_BASE_URL || `http://localhost:${proces
 const PHOTO = "/__detail_layout_photo.svg";
 const PHOTO2 = "/__detail_layout_photo2.svg";
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#285d74"/><circle cx="400" cy="220" r="100" fill="#e7b45c"/></svg>';
-const place = (existing) => ({
-  id: ID, displayName: { text: NAME }, formattedAddress: "100 Fixture Avenue, Sarasota, FL",
+const place = (existing, name) => ({
+  id: ID, displayName: { text: name }, formattedAddress: "100 Fixture Avenue, Sarasota, FL",
   location: { latitude: 27.3364, longitude: -82.5307 }, types: ["tourist_attraction"],
   rating: 4.7, userRatingCount: 300, googleMapsUri: "https://maps.google.com/?q=fixture",
   photos: existing ? [{ _directUri: PHOTO }] : [],
 });
 
-async function setup(context, { existing = false, outcome = "success", svg = SVG, multiple = false } = {}) {
+async function setup(context, { existing = false, outcome = "success", svg = SVG, multiple = false, name = NAME } = {}) {
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   const seen = { identities: 0, photos: 0, settled: 0 };
@@ -43,7 +43,7 @@ async function setup(context, { existing = false, outcome = "success", svg = SVG
       if (url.pathname === "/api/places/details") {
         const request = route.request().postDataJSON();
         if (request.kind === "place") seen.identities++;
-        return route.fulfill({ status: 200, json: { place: { ...place(existing), ...(multiple ? { photos: [{ _directUri: PHOTO }, { _directUri: PHOTO2 }] } : {}) }, source: "fixture" } });
+        return route.fulfill({ status: 200, json: { place: { ...place(existing, name), ...(multiple ? { photos: [{ _directUri: PHOTO }, { _directUri: PHOTO2 }] } : {}) }, source: "fixture" } });
       }
       if (url.pathname === "/api/photo" && url.searchParams.get("fmt") === "json") {
         seen.photos++;
@@ -106,23 +106,44 @@ async function assertPostReleaseCLS(page) {
   expect(cls, "CLS after the delayed photo answer").toBeLessThanOrEqual(0.01);
 }
 
-async function assertCredit(page) {
-  const credit = page.locator("[data-detail-photo-media] [data-photo-credit]");
+async function assertCredit(page, name = NAME) {
+  const hero = page.locator("[data-detail-hero]");
+  const credit = hero.locator("[data-photo-credit]");
   await expect(credit).toBeVisible();
+  await expect(hero.locator("[data-detail-photo-media] [data-photo-credit]")).toHaveCount(0);
   await expect(page.locator("[data-detail-body] [data-photo-credit]")).toHaveCount(0);
   await expect(credit.getByRole("link", { name: "Fixture photographer" })).toHaveAttribute("href", AUTHOR_URI);
   await expect(credit.getByRole("link", { name: "Google Maps", exact: true })).toHaveAttribute("href", MAPS_URI);
-  const position = await credit.evaluate((n) => {
-    const media = document.querySelector("[data-detail-photo-media]");
-    const box = n.getBoundingClientRect();
-    const photo = media.getBoundingClientRect();
-    return { position: getComputedStyle(n).position, background: getComputedStyle(n).backgroundColor, top: box.top, bottom: box.bottom, photoTop: photo.top, photoBottom: photo.bottom };
-  });
-  expect(position.position).toBe("absolute");
-  expect(position.background).toBe("rgba(0, 0, 0, 0)");
-  expect(position.top, "credit sits inside the photo").toBeGreaterThan(position.photoTop);
-  expect(position.bottom, "credit sits on the bottom of the photo").toBeLessThanOrEqual(position.photoBottom + 1);
+  await expect(credit).toHaveCSS("position", "static");
+  await expect(credit).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const title = await hero.getByText(name, { exact: true }).boundingBox();
+  const box = await credit.boundingBox();
+  const bounds = await hero.boundingBox();
+  expect(box.y).toBeGreaterThan(title.y + title.height);
+  expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + 1);
+  expect(await hero.evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
 }
+
+test("photo attribution clears a wrapping place name and opens separately from the viewer", async ({ page, context }) => {
+  const name = "Ellie Schiller Homosassa Springs Wildlife State Park";
+  const fixture = await setup(context, { name });
+  fixture.release();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(`/p/${ID}`, { waitUntil: "domcontentloaded" });
+  await assertCredit(page, name);
+  const hero = page.locator("[data-detail-hero]");
+  const link = hero.getByRole("link", { name: "Fixture photographer" });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await link.focus();
+  await expect(link).toBeFocused();
+  const [source] = await Promise.all([page.waitForEvent("popup"), link.press("Enter")]);
+  await expect(source).toHaveURL(AUTHOR_URI);
+  await source.close();
+  await expect(page.getByRole("dialog", { name: `Photos of ${name}` })).toHaveCount(0);
+  await hero.locator(`img[src="${PHOTO}"]`).first().click();
+  await expect(page.getByRole("dialog", { name: `Photos of ${name}` }).locator("img")).toHaveAttribute("src", PHOTO);
+  assertContained({ ...fixture.log, passed: fixture.log.passed.filter(r => !/\/api\/places\/details(?:\?|$)/.test(r.url)) }, expect);
+});
 
 async function assertFullPhoto(page, image) {
   const result = await image.evaluate((img) => {

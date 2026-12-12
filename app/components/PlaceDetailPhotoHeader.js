@@ -177,6 +177,10 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
       ? { requestKey, placeId, photo: null, pending: false, loaded: false } : previous);
   };
   const Title = titleAs === "h2" ? "h2" : "h1";
+  const slide = multi && rail ? gallery[railAt] : null;
+  const heroCredit = slide?.credit
+    ? { name: slide.credit, uri: slide.creditHref || undefined, source: "licensed" }
+    : !multi && visible && photo.credit ? { ...photo.credit, source: photo.source } : null;
   const primaryHeroSrc = multi ? gallery[0]?.src : photo?.src;
   const primaryHeroSrcSet = primaryHeroSrc ? placeHeroSrcSet(primaryHeroSrc) : undefined;
   return (
@@ -226,13 +230,14 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
         {multi && rail ? <>
           <RailCount index={railAt} count={railCount} onOpen={() => setViewer({ start: railAt })} style={{ position: "absolute", zIndex: 2, top: 10, right: 10 }} />
           <RailDots index={railAt} count={railCount} onPick={(i) => scrollRailTo(rail, i)} style={{ position: "absolute", zIndex: 2, left: 0, right: 0, bottom: 8, width: "fit-content", margin: "0 auto", padding: "0 4px", borderRadius: 12, background: "rgba(8,11,16,.55)" }} />
-          {gallery[railAt] && gallery[railAt].credit ? <PhotoCredit onPhoto credit={{ name: gallery[railAt].credit, uri: gallery[railAt].creditHref || undefined, source: "licensed" }} /> : null}
         </> : null}
-        {visible && photo.credit ? <PhotoCredit onPhoto credit={{ ...photo.credit, source: photo.source }} /> : null}
       </div> : null}
-      <div data-place-detail-text>
+      <div data-place-detail-text style={{ overflowWrap: "anywhere" }}>
         {eyebrow}
         <Title id={titleId} style={titleStyle}>{name}</Title>
+        {heroCredit ? <div style={{ margin: "7px 0", fontSize: 12, lineHeight: 1.45, color: "#CBD5E1" }}>
+          <PhotoCredit inline credit={heroCredit} />
+        </div> : null}
       </div>
       {!multi && viewer && viewer === photo && visible ? <FullPhoto photo={viewer} name={name} close={() => setViewer(null)} fail={fail} /> : null}
       {multi && viewer ? <PhotoLightbox photos={gallery.map((photo) => ({ src: photo.src, alt: name, credit: photo.credit || "" }))} start={viewer.start || 0} title={name + " photos"} onClose={() => setViewer(null)} /> : null}

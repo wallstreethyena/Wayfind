@@ -65,7 +65,9 @@ try{
  eq(media(ready).props.style.aspectRatio,'16 / 9','shared landscape ratio');eq(media(ready).props.style.minHeight,220,'shared min');eq(media(ready).props.style.maxHeight,420,'shared max');
  eq(credit(ready),undefined,'credit waits for decoded visible image');
  image(ready).props.onLoad();ready.render();eq(credit(ready).props.credit.name,photo(A).credit.name,'credit paired with loaded exact source');
- const nodes=ready.nodes();ok(nodes.findIndex(n=>'data-place-detail-photo-media'in n.props)<nodes.findIndex(n=>n.type==='credit')&&nodes.findIndex(n=>n.type==='credit')<nodes.findIndex(n=>n.type==='h1'),'credit sits inside the photo, before the headline');eq(credit(ready).props.onPhoto,true,'credit uses the on-photo line');
+ const nodes=ready.nodes();
+ ok(!!media(ready)&&nodes.indexOf(media(ready))<nodes.findIndex(n=>n.type==='h1')&&nodes.findIndex(n=>n.type==='h1')<nodes.indexOf(credit(ready))&&!walk(media(ready)).includes(credit(ready)),'credit follows the headline outside the photo');
+ eq(credit(ready).props.inline,true,'detail credit wraps in the text column');
  const open=nodes.find(n=>n.type==='button'&&n.props['aria-label']?.startsWith('View full'));
  open.props.onClick();ready.render();const viewer=ready.nodes().find(n=>typeof n.type==='function'&&n.type.name==='FullPhoto');
  eq(viewer.props.photo.src,image(ready).props.src,'viewer reuses source; no second API lookup');eq(viewer.props.photo.credit.name,credit(ready).props.credit.name,'viewer reuses matching credit');
@@ -142,11 +144,16 @@ try{
  // Applied regression: dropping no-spend produces a request missing its guard.
  reset(()=>response(photo(A)));const mutant=host({placeId:A,name:'Mutation'},file('app/components/PlaceDetailPhotoHeader.js').replace('nospend: true','nospend: false'));await settle(mutant);eq(new URL(calls[0].url,'https://fixture.test').searchParams.get('nospend'),null,'red proof detects actual paid-default regression');mutant.unmount();
  reset(()=>{throw new Error('a stored photo rail must not fetch');});
- const rail=host({placeId:A,name:'Rail Place',photos:['https://cdn.wayfind.test/a.jpg','https://cdn.wayfind.test/b.jpg']});
+ const rail=host({placeId:A,name:'Rail Place',photos:[{src:'https://cdn.wayfind.test/a.jpg',credit:'Rail author',creditHref:'https://example.org/author'},'https://cdn.wayfind.test/b.jpg']});
  await settle(rail);
  eq(calls.length,0,'multiple owned photos render without a photo request');
  eq(rail.nodes().filter(n=>n.type==='img').length,2,'the detail header shows both owned photos at once');
  ok(rail.nodes().some(n=>Object.prototype.hasOwnProperty.call(n.props,'data-place-detail-photo-rail')),'multiple photos sit in a horizontal rail');
+ rail.nodes().find(n=>'data-place-detail-photo-rail' in n.props).props.ref({});
+ rail.render();
+ const railText=walk(rail.nodes().find(n=>'data-place-detail-text' in n.props));
+ ok(railText.findIndex(n=>n.type==='h1')>=0&&railText.indexOf(credit(rail))>railText.findIndex(n=>n.type==='h1'),'gallery credit follows the name');
+ eq(credit(rail).props.credit,{name:'Rail author',uri:'https://example.org/author',source:'licensed'},'gallery keeps the active photo attribution');
  rail.unmount();
  const stored=`/api/photo/stored/${A}?v=${'ab'.repeat(32)}`;
  const withStored=host({placeId:A,name:'Stored rail',photos:[stored,'https://cdn.wayfind.test/vault.jpg','/api/photo?place='+A]});
