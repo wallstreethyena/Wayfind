@@ -260,3 +260,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the picker drew each result as a text button although every result already carried a photo and a score, and it printed the region slug as the city (QuickCard on the same page already hid it).
 - Rule or check that prevents it: `pickerCardFacts` is the one place a result's score, facts line and photo are decided; test-group-vote-keep-place calls it (slug hidden, no score means no badge, a tour borrows no place photo) and asserts every result is drawn as a `PickerCard`. Red proved by printing the raw city.
 - Status: NEW
+
+### 2026-12-11 · claude.exe · #3480 OpenTable links batch 1 (92 restaurants)
+- What happened: Wayfind listed thousands of sit down restaurants and had a real booking link for four. Research by search alone produced 123 "found" links, all matched by web address only; checking each page showed 29 of the first 121 were wrong, not bookable, or a different location.
+- Real cause: nothing ever collected OpenTable restaurant ids, and a name and city in a web address looked like proof. It is not: the page itself has to say it takes reservations, sit at the same spot as our place, and its id has to lead back to it.
+- Rule or check that prevents it: a link row is written only after those three checks (stated in the migration header); `scripts/test-opentable-links-dec11.mjs` locks the batch's shape. OpenTable's robots file bars bots and it cut the owner's browser off after about 250 page reads in a short time, so page checks need the owner's yes, small batches and long gaps, and stop at the first refusal.
+- Status: NEW
