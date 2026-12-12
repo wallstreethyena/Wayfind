@@ -886,9 +886,10 @@ scripts/test-group-plan-notifications.mjs	0	CALL	blocks-ci-and-deploy	1	-	49	0	0
 scripts/test-group-plan-schema.mjs	0	CALL	blocks-ci-and-deploy	1	-	105	0	0	7bb7c952b106870ee40ed001cc1bd3ebf70f295c837e4561f1abf4407addcc1c
 scripts/test-group-plan-service.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	7177e168ebf2792e08828f7869c671e9ebeb214c5fb5e02e72fe738a6b59d625
 scripts/test-group-plan-time.mjs	0	CALL	blocks-ci-and-deploy	1	-	13	0	0	b6937b9293bd382fc23966a12012e9dc39bedb27b585cc5e25ab5ba57c068b38
-scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	259	0	0	740df9824ae7be05e74cd7254846f4ce95a1d0ce21794f4538f2d0a03a11d3e9
+scripts/test-group-plan-ui.mjs	0	RENDER	blocks-ci-and-deploy	1	-	268	0	0	caa817f05ca997fe52f9417cee6f1aef613c5439bb59656bc7d3f4419c700880
 scripts/test-group-plan.mjs	0	CALL	blocks-ci-and-deploy	1	-	141	0	0	db8920554c0862bafff61d0e113c6df3256e712fd8a3834a8140dd4545fbad20
 scripts/test-group-vote-ballot.mjs	0	RENDER	blocks-ci-and-deploy	1	-	168	0	0	e8c0165a04d6ff818e3d10f6c4e89c23c0967acec8a1db8fd4328194bf54477a
+scripts/test-group-vote-deck-fit.mjs	0	RENDER	blocks-ci-and-deploy	1	-	31	0	0	1678221a5fcc55defbca50fdbc81cfbb182a8f8bcdb28d6784f2778685ed301b
 scripts/test-group-vote-distinct-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	58	0	0	77d426a3cd2815d487c34650f20b1ae20952a7bb2e4d5bfb8ba40bea11bf0cf4
 scripts/test-group-vote-frame.mjs	0	RENDER	blocks-ci-and-deploy	1	-	24	0	0	6656a6b7662600b0037bd5cc4bb8b1a34ba7b70aecf2620e495ac48051a84367
 scripts/test-group-vote-from-card.mjs	0	RENDER	blocks-ci-and-deploy	1	-	68	0	0	2a3b17cff51771cbe45f25a6d0cb3626452f9a4afc7aed101a77eeae2a6b8bbc

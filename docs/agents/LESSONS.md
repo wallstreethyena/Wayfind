@@ -314,6 +314,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Follow AGENTS.md §15. Check the compact font against the gallery, wrap below the full name, and verify the source link opens independently of the viewer.
 - Status: NEW
 
+### 2026-12-12 · claude.exe (Wayfind lane) · Group Vote start page layout and load
+- What happened: Owner saw the Group Vote start page bleed off the right of the screen on desktop, the stacked deck off centre, tucked cards missing on a phone, a spots rail that would not slide, a giant orange "Text the group" blob on the ready screen, and a slow first load.
+- Real cause: `.gq` was a grid with one automatic column, so the horizontal rail of fixed width cards made the column as wide as all its cards; every section inherited that width. The text icon was an svg with no size, so it filled its button. The page also waited for the AI call before showing the pick.
+- Rule or check that prevents it: A grid column that holds a horizontal scroller is `minmax(0,1fr)`. An inline svg carries its own width and height. Show own data first and let the AI answer arrive after. `scripts/test-group-vote-deck-fit.mjs` renders the real components in a browser at seven widths and is red proved; a hand built copy of the markup did not reproduce the bug, so layout checks use the component's own output.
+- Status: NEW
+
 ### 2026-12-12 · gemini-carbon · feat/bm3-taps outbound attribution
 - What happened: Card-body taps on ViatorRail and ThanksgivingDetail bypassed `/api/commerce/go`, seasonal rail CTAs ran async `import("../../lib/commerce.js")` after navigation started, and a new React render guard initially used `React.act()` which crashed under Vercel's `NODE_ENV=production`.
 - Real cause: Passing raw/external `href` to `RailCard` let body clicks open partner URLs directly, dynamic `import()` inside `onClick` raced navigation, and static `import "react"` evaluated before `process.env.NODE_ENV = "test"`.
