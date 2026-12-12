@@ -41,7 +41,7 @@ const S = {
   name: { fontSize: 16, fontWeight: 800, color: TEXT, textDecoration: "none", overflowWrap: "anywhere", display: "block", margin: "2px 0 4px" },
   blurb: { fontSize: 14, lineHeight: 1.45, color: LIGHT, margin: 0, overflowWrap: "anywhere" },
   ticket: { display: "inline-flex", alignItems: "center", minHeight: 44, marginTop: 8, padding: "0 14px", borderRadius: 10, background: "#FACC15", color: "#111827", fontWeight: 800, fontSize: 14, textDecoration: "none" },
-  credit: { fontSize: 11, color: MUTE, marginTop: 4 },
+  credit: { font: "var(--wf-photo-credit-font)", color: MUTE, marginTop: 4 },
   note: { fontSize: 12.5, color: MUTE, marginTop: 28, lineHeight: 1.5 },
 };
 

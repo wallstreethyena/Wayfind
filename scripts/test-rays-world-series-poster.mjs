@@ -103,7 +103,7 @@ try {
   const sports = { id: 'live-sports', title: 'Florida Hockey', livePosterType: 'sports', livePosterSrc: '/hockey.jpg', href: '/events' };
   let seasonalRenders = 0;
   for (const year of [2026, 2027, 2028]) {
-    for (const md of ['11-01', '11-10', '11-11', '11-15', '12-31', '01-01', '01-02', '10-31']) {
+    for (const md of ['11-01', '11-10', '11-11', '11-15', '12-11', '12-12', '12-31', '01-01', '01-02', '10-31']) {
       const day = `${year}-${md}`;
       globalThis.Date = class extends NativeDate {
         constructor(...args) { super(...(args.length ? args : [`${day}T16:00:00Z`])); }
@@ -116,6 +116,9 @@ try {
           }));
           const ids = [...JSDOM.fragment(html).querySelectorAll('.wf8-track > .wf8-tile')].map(t => t.dataset.id);
           const expected = md === '01-01' || md.startsWith('11-') || md.startsWith('12-');
+          const newYearBesideChristmas = md >= '12-12' && md <= '12-31';
+          assert.equal(ids[1] === 'newyear', newYearBesideChristmas, `${day} ${initialDaypart}: New Year's is beside Christmas Dec 12–31 (sponsor: ${!!promotions.sponsor}, live: ${!!promotions.livePosters})`);
+          assert.equal(ids.includes('newyear'), md.startsWith('12-'), `${day}: New Year's remains visible before the move and disappears on Jan 1`);
           assert.equal(ids[0] === 'christmas', expected, `${day} ${initialDaypart}: Christmas first exactly in its annual priority window, including synthetic promotions`);
           assert.equal(new Set(ids).size, ids.length, `${day} ${initialDaypart}: every tile appears once`);
           assert.equal(ids.includes(sponsor.id), !!promotions.sponsor, 'sponsor remains visible when supplied');
@@ -127,7 +130,7 @@ try {
           if (md === '01-02') assert.equal(ids.includes('christmas'), false, 'Christmas stays hidden after Jan 1');
           if (!expected && promotions.sponsor) assert.equal(ids[0], sponsor.id, 'sponsor keeps existing priority outside Christmas window');
           if (promotions.livePosters && expected) assert.ok(ids.indexOf(sports.id) > 0 && ids.indexOf(sports.id) <= 3, 'live poster keeps its insertion slot after filtering hidden seasonal tiles');
-          if (expected && promotions.sponsor) assert.equal(ids[1], sponsor.id, 'sponsor keeps its relative priority immediately behind Christmas');
+          if (expected && promotions.sponsor) assert.equal(ids[newYearBesideChristmas ? 2 : 1], sponsor.id, 'sponsor follows the lead holiday poster or pair');
           seasonalRenders++;
         }
       }
@@ -164,6 +167,6 @@ try {
       assert.deepEqual(ids.slice(0, 4), ['christmas', RAYS_POSTER.id, sponsor.id, sports.id], 'Christmas leads even if a Rays campaign overlaps November; Rays, sponsor and live insertion retain relative order');
     } else assert.notEqual(ids[0], 'christmas', `${mutation}: the real-render first-poster assertion detects this regression`);
   }
-  assert.equal(seasonalRenders, 384, 'all year, date, band and synthetic-promotion combinations rendered');
+  assert.equal(seasonalRenders, 480, 'all year, date, band and synthetic-promotion combinations rendered');
 } finally { globalThis.Date = NativeDate; }
-console.log('Rays campaign: status positive/negative controls, date boundaries, real 4-band render, duplicate suppression, first-load artwork, guide link, 384 seasonal promotion renders, 2 detected mutations and forced Rays overlap passed');
+console.log('Rays campaign: status positive/negative controls, date boundaries, real 4-band render, duplicate suppression, first-load artwork, guide link, 480 seasonal promotion renders, 2 detected mutations and forced Rays overlap passed');

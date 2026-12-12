@@ -226,10 +226,10 @@ export default function PintosFarmGuidePage() {
             />
           ))}
         </div>
-        <p className={styles.galleryCredit}>
+        <div className={styles.galleryCredit} data-photo-credit>
           Photos courtesy of{" "}
           <a href={PINTOS_FARM_SITE} target="_blank" rel="noopener">Pinto's Farm</a>
-        </p>
+        </div>
       </GuideSection>
 
       <GuideSection index={2} id="farm-map" eyebrow="Plan the farm" title="Pinto's Farm map">

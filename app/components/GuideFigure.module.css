@@ -147,6 +147,7 @@
 
 .creditText {
   min-width: 0;
+  font: var(--wf-photo-credit-font);
   color: #aab4c1;
   text-align: right;
   overflow-wrap: anywhere;

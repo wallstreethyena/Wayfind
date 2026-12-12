@@ -301,3 +301,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: "the style" was read as "photo and score on a card" and a new card was drawn for it, when the thing he pointed at was the deck itself (stacked, swipe, the full Wayfind Score badge). A second look alike card is how two surfaces drift apart.
 - Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
 - Status: NEW
+
+### 2026-12-12 · codex · Place detail photo credits
+- What happened: Credits competed with place names. The first fix moved them below the name but inherited the larger booking disclosure type.
+- Real cause: Each layout sized the credit independently of the Holidays at UTC gallery.
+- Rule or check that prevents it: Follow AGENTS.md §15. Check the compact font against the gallery, wrap below the full name, and verify the source link opens independently of the viewer.
+- Status: NEW
