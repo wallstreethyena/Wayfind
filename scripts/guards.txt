@@ -3130,3 +3130,5 @@ node scripts/test-bm3-taps.mjs
 node scripts/test-bm3-speed.mjs
 # Benchmark #3 Google SEO lift (2026-12-12): Ballet Pensacola twin consolidation, zero 301-redirected internal links, 100% active guide SERP fit (<=60c/120-155c), /grand-openings hub + 73 story pages metadata/PostalAddress/BreadcrumbList & 10-hub de-orphaning, NYE 2026 FAQPage + CollectionPage + Q1 2027 bridge, Valentine's duplicate BreadcrumbList fix, Q1 sitemap lastModified, CommunityTripPage BreadcrumbList & clean /places/ links, empty /community & /leaderboard soft-404 noindex, /events/[city]/[win] CTR & CollectionPage, /halloween-in-florida BreadcrumbList, and clause-aware place snippets.
 node scripts/test-bm3-seo.mjs
+# Benchmark #3 (Wave 3) Trust & Domain Authority engines: /api/badge/[slug] resolution fix, venue press/outreach kit, ISR-safe /badge & 2027 Free Things Index, 2027 data.json CORS API, /api/embed/stat-card & /embed hub, /press organizer submission kit, E-E-A-T entity graph, Speakable DOM parity & llms.txt.
+node scripts/test-bm3-trust.mjs
