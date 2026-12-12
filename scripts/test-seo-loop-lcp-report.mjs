@@ -286,6 +286,19 @@ const ok = (cond, msg) => {
   ok(bookings.windowTotal === 0 && bookings.last30dTotal === 1 && bookings.allTimeTotal === 2 && bookings.affiliateSales.totalCommissionUsd === 13.6,
     "summarizeConfirmedBookings reports 0 bookings in 7d window strictly from provider ledgers (never clicks)");
 
+  const mixed = summarizePartnerClickAudit([
+    { counted: true, has_visitor: true }, { counted: true, has_visitor: false },
+    { counted: true }, { counted: false, has_visitor: true },
+  ]);
+  ok(mixed.attached === 1 && mixed.unattached === 1 && mixed.unknown === 1,
+    "only counted redirects enter the three visitor buckets");
+  const row = { network: "viator", order_ref: "order-A", event_at: now.toISOString() };
+  const ledger = summarizeConfirmedBookings({ now, affiliateSales: [row, row],
+    viatorBookings: [{ booking_ref: "order-A", original_booking_at: row.event_at },
+      { booking_ref: "order-B", status: "amended", transaction_at: row.event_at }] });
+  ok(ledger.orders?.total === 1 && ledger.orders?.window === 1 && ledger.orders?.amendments === 1 &&
+    !JSON.stringify(ledger).includes("order-A"), "one order across ledgers, no credit for an orphan amendment, no order IDs in report");
+
   // GSC striking-distance queue filtering (4–15, impressions >= 200)
   const gscQueue = selectStrikingDistanceRows([
     { query: "gasparilla parade 2027", page: "https://www.gowayfind.com/guides/tampa-gasparilla-parades-2027", position: 6.2, impressions: 1200, clicks: 30, ctr: 0.025 },

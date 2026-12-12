@@ -84,6 +84,18 @@ export default async function Page({ params }) {
   ] };
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
   const cityHub = nyeRegionCityHub(region.id);
+  const freeShows = region.id === "tampa-bay" && model.year === 2026 ? [
+    { ids: ["armature-works-noon-years-eve-2026"], label: "Noon · Armature Works, Tampa",
+      detail: "Powder fireworks for kids during the 10 a.m. to 2 p.m. family event. Rides and bounce play cost extra. Check posted parking rates." },
+    { ids: ["st-pete-pier-nye-2026", "nye-on-the-pier-st-petersburg-2026"], label: "9 p.m. and midnight · St. Pete Pier",
+      detail: "Watch from Spa Beach Park. Pier lots normally start at $2 per hour on Thursdays. Check event rates before parking." },
+    { ids: ["tampa-riverwalk-nye-2026"], label: "Midnight · Tampa Riverwalk",
+      detail: "Face the Convention Center basin for free public viewing. Garage event rates may apply. The separate VIP party is for ages 21 and up." },
+  ].flatMap(show => {
+    const card = view.cards.find(c => show.ids.includes(c.id) || show.ids.includes(c.slug));
+    return card && (card.price === "Free" || card.jsonLd?.isAccessibleForFree === true) && card.officialHref
+      ? [{ ...show, href: card.officialHref }] : [];
+  }) : [];
   return <>
     <CommerceClickBeacon surface="nye_hub" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
@@ -93,6 +105,13 @@ export default async function Page({ params }) {
       backHref={NYE_HUB_PATH} backLabel="All of Florida" jumpHref="#nye-listings" jumpLabel="See Dec 31 plans"
       actions={<ShareButton url={shareUrl} title={view.title} text={view.description} tone="dark" event="page_share" meta={{ surface: "nye_region", region: region.id }} />}>
       <div data-nye-region={region.id}>
+        {freeShows.length > 0 && <section className={styles.section} aria-labelledby="free-shows">
+          <div className={styles.sectionHead}><h2 id="free-shows">Free New Year’s Eve fireworks in Tampa Bay</h2></div>
+          {freeShows.map(show => <p key={show.href}>
+            <strong>{show.label}</strong><br />{show.detail}{" "}
+            <a href={show.href}>Official event details</a>
+          </p>)}
+        </section>}
         <section id="nye-listings" className={styles.section} aria-labelledby="nye-h">
           <div className={styles.sectionHead}><h2 id="nye-h">Dec 31 plans in {region.place}</h2><span>{view.count} plans</span></div>
           <NyeCardGrid cards={view.cards} photosById={photosById} />

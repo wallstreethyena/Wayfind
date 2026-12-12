@@ -267,6 +267,35 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a link row is written only after those three checks (stated in the migration header); `scripts/test-opentable-links-dec11.mjs` locks the batch's shape. OpenTable's robots file bars bots and it cut the owner's browser off after about 250 page reads in a short time, so page checks need the owner's yes, small batches and long gaps, and stop at the first refusal.
 - Status: NEW
 
+### 2026-12-11 · codex · codex/dec11-search-repairs
+- What happened: The Bonita Springs Christmas market listing and its separate FAQ repeated superseded opening hours.
+- Real cause: The original city schedule outlived the organizer update. The event is in the Christmas research feed, outside the primary events table.
+- Rule or check that prevents it: Verify the organizer schedule in the composed listing and detail, and reconcile dated FAQ answers when schedules change. The Christmas research guard checks both paths.
+- Status: NEW
+
+### 2026-12-11 · codex · Tampa Bay countdowns
+- What happened: Family daytime festivities were missing from the list.
+- Real cause: Powder fireworks and night displays need distinct labels and times.
+- Rule or check that prevents it: Check the daytime event in the rendered model without midnight or fireworks flags.
+- Status: NEW
+
+### 2026-12-11 · codex · Weekend search and schedule accuracy
+- What happened: Dated cards lost confirmed schedules and old FAQ times could survive a newer fact check.
+- Real cause: Occurrence dates and stored FAQs have different update cycles.
+- Rule or check that prevents it: Prefer a newer timed listing, bound schedule hints by date, and regression test exemptions and daily showtimes.
+- Status: NEW
+
+### 2026-12-11 · codex · Weekly search measurement
+- What happened: Counting every ledger entry as an order double counted changes.
+- Real cause: A booking can generate multiple records and an amendment may have no original date.
+- Rule or check that prevents it: Count distinct network and original order references with dates. Report unidentified records, amendments and visitor links separately.
+- Status: NEW
+
+### 2026-12-12 · codex · Search release
+- What happened: The time display regression check caught a change to the all-day fallback in the weekend branch.
+- Real cause: Extra schedule hints ran before the explicit all-day flag.
+- Rule or check that prevents it: Resolve the original time and all-day facts first. Only supplement missing times. Preserve the October 19 list-card check.
+
 ### 2026-12-12 · claude.exe · Group Vote search results in Santa's swipe deck (claude/group-picker-deck)
 - What happened: Gabe asked for the Group Vote search results to "look like the style" of Santa's chat cards. #3482 shipped a grid of small photo cards; he sent a picture of the chat deck and said "it should look like this".
 - Real cause: "the style" was read as "photo and score on a card" and a new card was drawn for it, when the thing he pointed at was the deck itself (stacked, swipe, the full Wayfind Score badge). A second look alike card is how two surfaces drift apart.

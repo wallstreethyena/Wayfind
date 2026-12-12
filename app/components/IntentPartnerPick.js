@@ -278,7 +278,12 @@ export default function IntentPartnerPick({ city, intent, inventory, initialInve
                   return;
                 }
                 const clickId = mintClickId();
-                const clickHref = commerceHref({ provider: pick.provider, offerId: pick.offerId, surface: "intent_partner_rail", contentId: intent, clickId });
+                // Public discovery routes only. Never forward search, hashes,
+                // account paths or group/session IDs in a partner campaign.
+                const path = typeof window !== "undefined" ? window.location?.pathname || "" : "";
+                const page = /^\/(?:things-to-do|restaurants|beaches|nightlife|guides|florida-events)\/[a-z0-9-]+\/?$/.test(path)
+                  ? path : undefined;
+                const clickHref = commerceHref({ provider: pick.provider, offerId: pick.offerId, surface: "intent_partner_rail", contentId: intent, clickId, page });
                 if (clickHref && event.currentTarget) event.currentTarget.href = clickHref;
                 try {
                   emitCommerce("commerce_cta_clicked", {

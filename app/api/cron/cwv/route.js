@@ -24,6 +24,7 @@ function pageList() {
     SITE_URL + "/things-to-do/sarasota",
     SITE_URL + "/christmas-in-florida",
     SITE_URL + "/florida-events",
+    SITE_URL + "/florida-events/florida-strawberry-festival-2027",
     SITE_URL + "/places/lummus-park-miami-beach",
     ...Object.keys(GUIDES).map((s) => SITE_URL + "/guides/" + s),
     ...Object.keys(CULTURE).map((m) => SITE_URL + "/culture/" + m),
