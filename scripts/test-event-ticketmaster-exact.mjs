@@ -32,5 +32,21 @@ ok(a && !a.href.includes("jaguars.com"), "the team schedule page is no longer th
 const sold = eventDetailTicketAction({ ...row, ticket_status: "sold_out" }, { today: "2026-12-12" });
 ok(sold === null, "sold out still shows no buy button");
 
+// 2026-12-12 second pass: the Christmas shows live in lib/christmasTicketmaster.js
+// (read first by the event page and by the Christmas page card), so a show is
+// never in both tables, and the event page still opens Ticketmaster.
+const { CHRISTMAS_TICKETMASTER } = await import("../lib/christmasTicketmaster.js");
+for (const id of Object.keys(EVENT_TICKETMASTER_EXACT)) ok(!CHRISTMAS_TICKETMASTER[id], `${id}: in one Ticketmaster table only`);
+for (const [id, day, want] of [
+  ["trans-siberian-orchestra-orlando-2026", "2026-12-12", "2200650DC5CE36DD"],
+  ["trans-siberian-orchestra-jacksonville-2026", "2026-12-12", "2200651CB8B35463"],
+  ["maroon-5-hollywood-2026", "2026-12-29", "0D006532A41B91DA"],
+]) {
+  const r = { event_id: id, start_date: day, end_date: null, official_ticket_url: "https://www.example-venue.com/tickets", link_ok: true };
+  const t = eventDetailTicketAction(r, { today: day });
+  ok(t && t.provider === "ticketmaster" && /^\/api\/ticketmaster\/go\?/.test(t.href) && t.href.includes(want), `${id}: event page opens its exact Ticketmaster event on ${day}`);
+}
+ok(eventTicketmasterExactUrl("maroon-5-hollywood-2026", "2026-12-30") === null, "Maroon 5: nothing once both nights have passed");
+
 if (failed) { console.error(`\ntest-event-ticketmaster-exact: ${failed} failure(s)`); process.exit(1); }
 console.log("\ntest-event-ticketmaster-exact: OK");
