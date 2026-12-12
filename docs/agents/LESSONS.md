@@ -301,6 +301,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The time display regression check caught a change to the all-day fallback in the weekend branch.
 - Real cause: Extra schedule hints ran before the explicit all-day flag.
 - Rule or check that prevents it: Resolve the original time and all-day facts first. Only supplement missing times. Preserve the October 19 list-card check.
+
+### 2026-12-12 · claude.exe · Group Vote search results in Santa's swipe deck (claude/group-picker-deck)
+- What happened: Gabe asked for the Group Vote search results to "look like the style" of Santa's chat cards. #3482 shipped a grid of small photo cards; he sent a picture of the chat deck and said "it should look like this".
+- Real cause: "the style" was read as "photo and score on a card" and a new card was drawn for it, when the thing he pointed at was the deck itself (stacked, swipe, the full Wayfind Score badge). A second look alike card is how two surfaces drift apart.
+- Rule or check that prevents it: when the owner points at an existing component, reuse that component. The picker now draws `RecDeck` from PlannerRecs with `onPick` (one "Pick this spot" button per card, no links away); test-group-vote-keep-place renders it and asserts the deck, the button and the chat deck control, and that a distance shows only from a device fix. Red proved three ways.
 - Status: NEW
 
 ### 2026-12-12 · codex · Place detail photo credits

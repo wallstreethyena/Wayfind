@@ -6,7 +6,8 @@ import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js";
 import { SITE_URL } from "../../lib/site.js";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
-import { BAND_COLOR, getScoreBand } from "../../lib/score.js";
+import { distanceMiles } from "../../lib/deviceDistance.js";
+import { RecDeck } from "../components/PlannerRecs.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
@@ -145,12 +146,11 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
   }
   return {items,label};
 }
-// One search result as a photo card, the same look as Santa's pick cards (owner 2026-12-11: the plain name rows
-// should "look like the style" of the chat cards): the place's photo on top, its name, and its Wayfind Score in
-// the card text, never on the photo. Every card in the grid is the same size: the name always takes two lines
-// and the facts one. The photo is the result's own, else the shared card photo every Wayfind card shows for this
-// place; no photo shows the place's first letter, never another place's picture. A region slug
-// ("manatee-sarasota") is not a city a person would say, so it is left out.
+// The search results are Santa's swipe deck (owner 2026-12-12, sending a picture of the chat's deck and asking
+// for the results to look like it): the same stacked cards, each with the place's photo, its name, the Wayfind Score badge in the card
+// text (never on the photo) and one button that picks it. The photo is the result's own, else the shared card
+// photo every Wayfind card shows for this place; no photo shows the site's "no photo" tile, never another place's
+// picture. A region slug ("manatee-sarasota") is not a city a person would say, so it is left out.
 export function pickerCardFacts(place) {
   const raw=Number(place?.score);
   const ten=Number.isFinite(raw)&&raw>0?(raw>10?raw/10:raw):null;
@@ -161,21 +161,26 @@ export function pickerCardFacts(place) {
   const own=typeof place?.photo==="string"&&/^(https:\/\/|\/)/.test(place.photo)?place.photo:null;
   return {score,meta,photo:own||(place?.kind!=="experience"&&place?.id?railPhotoSrc({id:place.id}):null)};
 }
-function PickerCard({place,onChoose}) {
-  const {score,meta,photo}=pickerCardFacts(place);
-  const [broken,setBroken]=useState(false);
-  return <button type="button" className="gp-pick-card" data-gp-pick={place.id} onClick={()=>onChoose(place)} aria-label={`Pick ${place.name}${score?`, Wayfind Score ${score} out of 10`:""}`}>
-    <span className="gp-pick-photo">{photo&&!broken?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setBroken(true)}/>:<span className="gp-pick-blank" aria-hidden="true">{String(place.name||"?").slice(0,1)}</span>}</span>
-    <span className="gp-pick-body">
-      <span className="gp-pick-top"><strong>{place.name}</strong>{score?<span className="gp-pick-score" aria-hidden="true" style={{borderColor:BAND_COLOR[getScoreBand(Number(score))]}}>{score}</span>:null}</span>
-      <span className="gp-pick-meta">{meta}</span>
-    </span>
-  </button>;
+// One search result in the shape the deck draws. The distance shows only from the visitor's own device fix, never
+// from a search center or a guessed area (lib/deviceDistance.js); a result with no kind, address or score simply
+// shows less, nothing is filled in.
+export function pickerDeckPick(place,near=null) {
+  const {score,photo}=pickerCardFacts(place);
+  const kind=place?.kind==="experience"?"Experience":String(place?.category||"").replace(/_/g," ").trim();
+  const city=String(place?.city||"").trim();
+  const miles=near&&near.source==="device"?distanceMiles(near,place):null;
+  return {
+    id:String(place?.id||""),name:String(place?.name||""),photo,
+    score:score==null?null:Number(score),
+    type:kind?kind.charAt(0).toUpperCase()+kind.slice(1):"",
+    distanceMi:miles!=null&&miles<500?Math.round(miles*10)/10:undefined,
+    fitReason:/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(city)?"":city,
+  };
 }
 const PICKER_IDEAS=["Somewhere fun","Date night","Rainy day with kids","Drinks","Brunch","Outdoors"];
 
 export function GroupPlacePicker({session,initialQuery="",context=null,request=groupRequest,navigate}) {
-  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);
+  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);const [point,setPoint]=useState(null);
   // Arriving from a card: say so while the card's place is found, never flash
   // an empty "Where should your group go?" first (owner bug 2026-12-11).
   const [resolving,setResolving]=useState(()=>!!String(initialQuery||"").trim());const [error,setError]=useState("");const [label,setLabel]=useState("");const [asked,setAsked]=useState("");const [areaNote,setAreaNote]=useState("");
@@ -193,7 +198,7 @@ export function GroupPlacePicker({session,initialQuery="",context=null,request=g
     try {
       const cardSpot=fromLink&&context?.near&&Number.isFinite(context.near.lat)&&Number.isFinite(context.near.lng)?{lat:context.near.lat,lng:context.near.lng,source:"card"}:null;
       const near=cardSpot||await pickerPoint();
-      setAreaNote(near&&near.source==="default"?VISITOR_DEFAULT_NOTICE:"");
+      setAreaNote(near&&near.source==="default"?VISITOR_DEFAULT_NOTICE:"");setPoint(near||null);
       const {items,label:smartLabel}=await searchGroupPicker(q,near,session,request);
       // Arrived from a card that had no place id: when one result is clearly
       // that same place, start the vote on it, as the card meant.
@@ -215,7 +220,7 @@ export function GroupPlacePicker({session,initialQuery="",context=null,request=g
     <ErrorNotice message={error}/>
     {areaNote?<p className="gp-note" data-visitor-area="default" role="status">{areaNote}</p>:null}
     {label&&results?.length?<p className="gp-note" role="status">Ideas for “{asked}”: {label}</p>:null}
-    {results?.length?<div className="gp-pick-grid" data-gp-pick-grid={results.length}>{results.map((place)=><PickerCard key={place.id} place={place} onChoose={choose}/>)}</div>:null}
+    {results?.length?<div className="gp-pick-deck" data-gp-pick-deck={results.length}><RecDeck picks={results.map((place)=>pickerDeckPick(place,point))} disabled={busy} pickLabel="Pick this spot" onPick={(pick)=>{const place=results.find((x)=>String(x.id)===pick.id);if(place)choose(place);}}/>{results.length>1?<p className="gp-note gp-pick-hint">Swipe to see all {results.length}, then pick one.</p>:null}</div>:null}
     {!busy&&(!results||!results.length)?<div className="gp-ideas" aria-label="Search ideas">{PICKER_IDEAS.map((idea)=><button type="button" key={idea} className="gp-tag gp-idea" onClick={()=>tryIdea(idea)}>{idea}</button>)}</div>:null}
   </section>;
 }
