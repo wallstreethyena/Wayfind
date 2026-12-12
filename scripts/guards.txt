@@ -3116,3 +3116,5 @@ node scripts/test-opentable-links-dec11.mjs
 node scripts/test-ga4-loader.mjs
 # 2026-12-11: OpenTable links batch 2 (supabase/migrations/20261212040000_wf_reserve_platform_links_opentable_batch2.sql): 69 verified ids, none already linked.
 node scripts/test-opentable-links-dec11-batch2.mjs
+# 2026-12-12: OpenTable links batch 3 (supabase/migrations/20261212070000_wf_reserve_platform_links_opentable_batch3.sql): 48 verified ids, none already linked.
+node scripts/test-opentable-links-batch3.mjs
