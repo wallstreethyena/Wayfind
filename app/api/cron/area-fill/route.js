@@ -74,6 +74,7 @@ async function runAreaFill(req) {
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": gkey, "X-Goog-FieldMask": FILL_FIELD_MASK },
         body: JSON.stringify(fillRequestBody(town, query)),
         signal: AbortSignal.timeout(8000),
+        cache: "no-store",
       });
     } catch {
       await refundToLedger(AREA_FILL_SKU, 1);
