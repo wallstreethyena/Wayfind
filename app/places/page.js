@@ -68,6 +68,7 @@ export default async function Page() {
           <li><a style={HUB_NAV_LINK} href="/beaches">Beaches by city →</a></li>
           <li><a style={HUB_NAV_LINK} href="/nightlife">Nightlife by city →</a></li>
           <li><a style={HUB_NAV_LINK} href="/why-locals-go">Why locals go →</a></li>
+          <li><a style={HUB_NAV_LINK} href="/grand-openings">Florida grand openings →</a></li>
           <li><a style={HUB_NAV_LINK} href="/compare">Florida showdowns →</a></li>
           <li><a style={HUB_NAV_LINK} href="/florida/this-weekend">This weekend in Florida →</a></li>
           <li><a style={HUB_NAV_LINK} href="/florida/weekend">Florida weekend itineraries →</a></li>

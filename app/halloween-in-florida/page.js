@@ -42,8 +42,17 @@ export default async function Page() {
     && row.cta?.href && row.price?.amount === Number(productSchema.offers.price));
   const schema = halloweenHauntSchema(model);
   const toursSchema = halloweenToursSchema(model.tours, SITE_URL + "/halloween-in-florida");
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Halloween in Florida", item: SITE_URL + "/halloween-in-florida" },
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c") }} />
       {hasCampaignOffer ? <>
         <meta property="og:type" content="product" />
         <meta property="product:price:amount" content={productSchema.offers.price} />

@@ -99,7 +99,7 @@
       "url": "https://www.gowayfind.com/guides/bioluminescence-kayak-tour-space-coast",
       "primary_query": "florida bioluminescence kayak tour",
       "geography": "Cocoa Beach",
-      "decision": "When and where to paddle Florida's glowing water on the Space Coast: summer dinoflagellates, winter comb jellies, clear kayaks on the Indian River Lagoon, and why a moonless night matters.",
+      "decision": "When and where to paddle Florida's glowing water on the Space Coast: summer dinoflagellates, winter comb jellies, clear kayaks and moonless nights.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -180,7 +180,7 @@
       "url": "https://www.gowayfind.com/guides/florida-scalloping-crystal-river-homosassa",
       "primary_query": "florida scalloping crystal river",
       "geography": "Crystal River",
-      "decision": "Summer bay scalloping in Crystal River, Homosassa and the Nature Coast: the season, the license, the bag limits, and how to snorkel the grass flats for your own dinner.",
+      "decision": "Summer bay scalloping in Crystal River and Homosassa: the season, license rules, bag limits, and how to snorkel the Nature Coast grass flats.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -261,7 +261,7 @@
       "url": "https://www.gowayfind.com/guides/weeki-wachee-kayak-mermaids-guide",
       "primary_query": "weeki wachee kayak",
       "geography": "Weeki Wachee",
-      "decision": "How to do Weeki Wachee Springs State Park: the reservation-only kayak paddle down a crystal river, the live mermaid show, Buccaneer Bay, and when the manatees appear.",
+      "decision": "How to visit Weeki Wachee Springs State Park: the reserved kayak paddle down the clear river, live mermaid show, Buccaneer Bay and winter manatees.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -504,7 +504,7 @@
       "url": "https://www.gowayfind.com/guides/pinecraft-sarasota-amish-village",
       "primary_query": "pinecraft sarasota",
       "geography": "Sarasota",
-      "decision": "Florida's most unexpected neighborhood: how Pinecraft became the Amish winter capital, what to eat at Yoder's and Der Dutchman, and how to visit respectfully.",
+      "decision": "Inside Sarasota's Pinecraft Amish neighborhood: how it became a winter hub, what to eat at Yoder's and Der Dutchman, and how to visit respectfully.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -585,7 +585,7 @@
       "url": "https://www.gowayfind.com/guides/siesta-key-vs-lido-key",
       "primary_query": "siesta key vs lido key",
       "geography": "Sarasota",
-      "decision": "The honest comparison locals give visitors: sand, crowds, parking, food, and which key fits your kind of beach day.",
+      "decision": "Honest local comparison of Siesta Key and Lido Key in Sarasota: quartz sand, crowds, parking, St. Armands dining and which beach fits your day.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -747,7 +747,7 @@
       "url": "https://www.gowayfind.com/guides/best-cuban-sandwich-tampa",
       "primary_query": "best cuban sandwich tampa",
       "geography": "Tampa",
-      "decision": "Tampa invented the Cuban sandwich in Ybor City's cigar factories. Here's where to eat the real one, salami and all.",
+      "decision": "Tampa invented the Cuban sandwich in Ybor City's cigar factories. Here is where to eat the original pressed Cuban with salami across Tampa Bay.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -828,7 +828,7 @@
       "url": "https://www.gowayfind.com/guides/st-armands-circle-restaurants",
       "primary_query": "st armands circle restaurants",
       "geography": "Sarasota",
-      "decision": "Where to actually eat on the Circle: the waterfront splurge, the locals' bistro, and the ice cream line worth joining.",
+      "decision": "Where locals actually eat on St. Armands Circle in Sarasota: waterfront seafood, neighborhood bistros, breakfast counters and evening gelato stops.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -1395,7 +1395,7 @@
       "url": "https://www.gowayfind.com/guides/birthday-freebies-bradenton-sarasota",
       "primary_query": "birthday freebies bradenton sarasota",
       "geography": "Bradenton",
-      "decision": "The birthday rewards that are actually free near Bradenton and Sarasota — verified against each brand's own terms or received in person: Starbucks, Sephora, AMC popcorn, a free Bundtlet, Chick-fil-A tiers, a $15 Cooper's Hawk reward, Toast app credits at local restaurants, and what to skip.",
+      "decision": "26 verified birthday freebies in Bradenton and Sarasota: free treats from Starbucks, Sephora, Nothing Bundt Cakes, AMC and local restaurants.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -1638,7 +1638,7 @@
       "url": "https://www.gowayfind.com/guides/ybor-city-tampa-guide",
       "primary_query": "ybor city tampa",
       "geography": "Tampa",
-      "decision": "How to do Ybor City right: the cigar history that built Tampa, the 1905 Columbia Restaurant, the free streetcar, and yes — the wild roosters are protected.",
+      "decision": "How to spend an afternoon in Tampa's Ybor City: cigar factory history, the 1905 Columbia Restaurant, free vintage streetcar and protected roosters.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -1881,7 +1881,7 @@
       "url": "https://www.gowayfind.com/guides/robinson-preserve-bradenton",
       "primary_query": "robinson preserve bradenton",
       "geography": "Bradenton",
-      "decision": "How to do Robinson Preserve: the observation tower views, mangrove kayak trails, flat miles for bikes and strollers, and the best times to go — all free.",
+      "decision": "How to visit Robinson Preserve in Bradenton for free: observation tower views, mangrove kayak trails, flat bike paths and the best times to go.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -2448,7 +2448,7 @@
       "url": "https://www.gowayfind.com/guides/florida-lovebug-season",
       "primary_query": "florida lovebug season",
       "geography": "Florida",
-      "decision": "Lovebugs are back in Florida. See when they peak, when they stop flying, why hotspots can change within 20 to 30 miles, how to protect your car, and indoor places to go instead.",
+      "decision": "When Florida lovebug season peaks, when swarms end, why hotspots shift within 20 to 30 miles, how to protect your car and indoor backup plans.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -3096,7 +3096,7 @@
       "url": "https://www.gowayfind.com/guides/river-of-lights-tampa-2026",
       "primary_query": "river of lights tampa",
       "geography": "Tampa Bay",
-      "decision": "River of Lights departs from Winter Village at Curtis Hixon Park on selected nights from November 21, 2026 to January 3, 2027. Family departures start at 5:15, 6:15, 7:15 and 8:15 PM.",
+      "decision": "River of Lights departs Winter Village at Curtis Hixon Park select nights Nov 21, 2026 to Jan 3, 2027, with family boats at 5:15, 6:15, 7:15 and 8:15 p.m.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -3258,7 +3258,7 @@
       "url": "https://www.gowayfind.com/guides/plant-city-christmas-2026",
       "primary_query": "plant city christmas 2026",
       "geography": "Tampa Bay",
-      "decision": "Christmas Lane in Plant City opens November 27, 2026, with the Lights of Love tree lighting on December 3, the Plant City parade on December 4, and the Apollo Beach lighted boat parade on December 12.",
+      "decision": "Plant City Christmas 2026: Christmas Lane runs from Nov 27, plus Lights of Love tree lighting, the parade and Apollo Beach boat parade dates.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -3501,7 +3501,7 @@
       "url": "https://www.gowayfind.com/guides/tampa-bay-rainy-day",
       "primary_query": "rainy day tampa",
       "geography": "Tampa Bay",
-      "decision": "Twelve indoor places in Tampa and St. Pete for a rainy day, grouped into museums and aquariums, games and escape rooms, shows and screens, and spots for kids.",
+      "decision": "Twelve indoor things to do in Tampa and St. Pete on a rainy day: aquariums, museums, escape rooms, shows, games and family-friendly stops.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -4473,7 +4473,7 @@
       "url": "https://www.gowayfind.com/guides/things-to-do-in-parrish-florida",
       "primary_query": "things to do in parrish florida",
       "geography": "Parrish",
-      "decision": "Historic train rides, a 76-acre riverside park, an organic farm market, Manatee River sunsets and easy Gulf beach day trips. The best things to do in Parrish, Florida, verified August 2026.",
+      "decision": "Ten local things to do in Parrish, FL: Florida Railroad Museum trains, a 76 acre riverside park, organic farm market, Manatee River sunsets and day trips.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -4635,7 +4635,7 @@
       "url": "https://www.gowayfind.com/guides/things-to-do-in-tampa-florida",
       "primary_query": "things to do in tampa florida",
       "geography": "Tampa",
-      "decision": "Busch Gardens, Ybor City, the last working cigar factory in Cigar City, Cuban sandwiches with salami, the Riverwalk, manatee rescue and a Gulf kayak day trip to Shell Key Preserve. Verified August 2026.",
+      "decision": "22 local things to do in Tampa: Busch Gardens, Ybor City cigar history, original Cuban sandwiches, the Riverwalk, manatees and Shell Key kayaking.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -4716,7 +4716,7 @@
       "url": "https://www.gowayfind.com/guides/gulf-coast-brunch-and-date-night",
       "primary_query": "gulf coast brunch date night",
       "geography": "Sarasota",
-      "decision": "One brunch table and one date-night room on Florida's Gulf Coast, drawn only from existing Atlas cards: Original Word of Mouth in Venice, Ophelia's on the Bay on Siesta Key, and a short rail of alternatives.",
+      "decision": "One standout brunch and one date night dinner on Florida's Gulf Coast: Original Word of Mouth in Venice, Ophelia's on Siesta Key and local backups.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -6336,7 +6336,7 @@
       "url": "https://www.gowayfind.com/guides/seaworld-orlando-christmas-celebration-2026",
       "primary_query": "seaworld orlando christmas celebration 2026",
       "geography": "Orlando",
-      "decision": "SeaWorld Orlando's Christmas Celebration on select dates from November 6, 2026 to January 4, 2027, included with park admission, with the shows, Santa, ice skating and a photo order.",
+      "decision": "SeaWorld Orlando Christmas Celebration runs select nights Nov 6, 2026 to Jan 4, 2027, included with admission: holiday shows, Santa and ice skating.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7441,7 +7441,7 @@
         },
         "contextual_guide_links": {
           "status": "pass",
-          "evidence": "3 hand-reviewed related guide link(s): things-to-do-in-sarasota-florida, things-to-do-in-bradenton-florida, jupiter-west-palm-beach-spring-training."
+          "evidence": "1 hand-reviewed related guide link(s): jupiter-west-palm-beach-spring-training."
         },
         "comparison_shortcut": {
           "status": "pass",
@@ -7551,7 +7551,7 @@
       "url": "https://www.gowayfind.com/guides/angell-phelps-chocolate-daytona-beach",
       "primary_query": "Angell & Phelps chocolate factory viewing times",
       "geography": "Daytona Beach",
-      "decision": "Visit the candy kitchen on Beach Street during its weekday viewing windows, then follow a short route to the Halifax River. Find hours, parking and the weekend alternative.",
+      "decision": "Visit Angell & Phelps on Beach Street during weekday chocolate viewing windows, then walk to the Halifax River. Hours, parking and weekend options.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7632,7 +7632,7 @@
       "url": "https://www.gowayfind.com/guides/la-segunda-bakery-ybor-seminole-heights",
       "primary_query": "La Segunda Ybor vs Seminole Heights",
       "geography": "Tampa",
-      "decision": "Choose La Segunda’s Ybor bakery for a Cuban sandwich or its Seminole Heights shop for bread and pastries. Get the two addresses, opening hours and pickup option.",
+      "decision": "Choose La Segunda's Ybor bakery for a Cuban sandwich or Seminole Heights for bread and pastries. Addresses, daily 6:30 a.m. to 3 p.m. hours and pickup.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7713,7 +7713,7 @@
       "url": "https://www.gowayfind.com/guides/black-point-wildlife-drive-merritt-island",
       "primary_query": "Is Black Point Wildlife Drive open",
       "geography": "Titusville",
-      "decision": "Check the Merritt Island refuge’s current road alert before committing to the seven-mile wildlife drive. Find the correct entry, pass options and visitor center hours.",
+      "decision": "Check Merritt Island refuge road alerts before driving the seven mile wildlife loop. Entry location, pass options and visitor center hours.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -7956,7 +7956,7 @@
       "url": "https://www.gowayfind.com/guides/gainesville-hawthorne-state-trail-boulware-springs",
       "primary_query": "Short Gainesville Hawthorne State Trail walk from Boulware Springs",
       "geography": "Gainesville",
-      "decision": "Start at Boulware Springs for a free walk or bike ride. Compare the Sweetwater and Alachua Lake turnoffs, with mapped mile markers and a return to the same car.",
+      "decision": "Start at Boulware Springs Nature Park for a free walk or bike ride. Compare Sweetwater and Alachua Lake turnoffs with mile markers and parking.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8037,7 +8037,7 @@
       "url": "https://www.gowayfind.com/guides/renningers-mount-dora-antique-flea-market",
       "primary_query": "Renninger’s Mount Dora antique market hours Friday",
       "geography": "Mount Dora",
-      "decision": "Pick the antiques building, flea market or a ticketed Extravaganza at Renninger’s Mount Dora. Updated weekend hours, January prices and a two-hour shopping plan.",
+      "decision": "Pick the antique center, flea market or an Extravaganza weekend at Renninger's Mount Dora. Weekend 9 a.m. to 4 p.m. hours, prices and visit plan.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8118,7 +8118,7 @@
       "url": "https://www.gowayfind.com/guides/kermits-key-lime-pie-key-west",
       "primary_query": "Kermit’s Key lime pie Key West Elizabeth vs Duval Street",
       "geography": "Key West",
-      "decision": "Choose the Elizabeth Street garden or one Duval Street stop for Kermit’s pie. Plan a short Historic Seaport walk and check Old Town garage costs before you drive.",
+      "decision": "Choose Kermit's Elizabeth Street garden or Duval Street shops in Key West. Historic Seaport walk tips and Old Town parking details before you go.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8442,7 +8442,7 @@
       "url": "https://www.gowayfind.com/guides/orlando-christmas-concerts-and-santa-2026",
       "primary_query": "orlando christmas concerts and santa 2026",
       "geography": "Orlando",
-      "decision": "Choose Lake Eola's free holiday concerts or ICON Park's Santa photo experience, with dates, separate districts and the carousel offer's photo-purchase condition.",
+      "decision": "Compare Lake Eola free holiday concerts and ICON Park Santa photos in Orlando for 2026, with verified dates, parking and photo rules.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8523,7 +8523,7 @@
       "url": "https://www.gowayfind.com/guides/jacksonville-christmas-by-area-budget-2026",
       "primary_query": "jacksonville christmas events 2026",
       "geography": "Jacksonville",
-      "decision": "Plan Jacksonville Christmas outings by area and budget, from Deck the Chairs and the boat parade to skating and markets, with 2026 dates and booking caveats.",
+      "decision": "Plan Jacksonville Christmas 2026 outings by area and budget: Deck the Chairs, boat parade, lights, skating and holiday markets with dates.",
       "checks": {
         "source_route": {
           "status": "pass",
@@ -8604,7 +8604,7 @@
       "url": "https://www.gowayfind.com/guides/st-augustine-christmas-coffee-snow-walk-2026",
       "primary_query": "st augustine christmas coffee snow walk",
       "geography": "St. Augustine",
-      "decision": "Plan a St. Augustine Christmas walk around St. George Street coffee, the Oldest Wooden School House and Nights of Lights, with snow and pop-up details to confirm.",
+      "decision": "Walk St. Augustine for Christmas 2026: St. George Street coffee, the Oldest Wooden School House snowfall and Nights of Lights timing.",
       "checks": {
         "source_route": {
           "status": "pass",

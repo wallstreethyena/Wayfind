@@ -125,8 +125,14 @@ export async function generateMetadata({ params }) {
     if (!city) return { title: "Events · Wayfind", robots: { index: false, follow: true } };
     const win = EVENT_WINDOWS[params.slug];
     const region = weekendRegion(params.city, params.slug);
-    const heading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name}, ${city.state} This Weekend` : `Events ${win.title} in ${city.name}, ${city.state}`;
-    const shortHeading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name} This Weekend` : `Events ${win.title} in ${city.name}`;
+    const heading = region
+      ? `Things to Do in ${region.name} This Weekend`
+      : params.slug === "this-weekend"
+        ? `Things to Do in ${city.name}, ${city.state} This Weekend`
+        : params.slug === "tonight"
+          ? `Things to Do Tonight in ${city.name}, ${city.state}: Events`
+          : `Events ${win.title} in ${city.name}, ${city.state}: Live Picks`;
+    const shortHeading = region ? `Things to Do in ${region.name} This Weekend` : params.slug === "this-weekend" ? `Things to Do in ${city.name} This Weekend` : params.slug === "tonight" ? `Events Tonight in ${city.name}, ${city.state}` : `Events ${win.title} in ${city.name}`;
     // One title experiment. Keep Tampa and other regions as comparisons.
     const range = params.city === "sarasota" && params.slug === "this-weekend" && region
       ? windowRange(params.slug, new Date()) : null;
@@ -138,7 +144,7 @@ export async function generateMetadata({ params }) {
       : fitSeoTitle([heading, shortHeading], { budget: 50 });
     const description = region
       ? `Plan this weekend in ${region.name}: verified local event picks, free options and family outings with start times, admission and parking.`
-      : `Concerts, games, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state}: verified local events with dates, times and tickets.`;
+      : `Concerts, live sports, festivals and things to do ${win.label.toLowerCase()} in ${city.name}, ${city.state}: verified local events with start times, venues and tickets.`;
     const ogImg = `${CANON}/api/og?t=${encodeURIComponent(heading)}&loc=${encodeURIComponent((region?.name || city.name) + ", " + city.state)}`;
     return {
       title, description,
@@ -225,16 +231,27 @@ async function EventListPage({ params }) {
   const A = "#2EC9A6";
   const canonBase = `${CANON}/events/${params.city}/${params.slug}`;
   // ItemList + per-item Event schema (Phase 5). Only real, validated events.
+  const listElements = [...picks.map(({ event, href }, i) => ({
+    "@type": "ListItem", position: i + 1, name: event.event_name, url: `${CANON}${href}`,
+  })), ...events.map((e, i) => ({
+    "@type": "ListItem", position: picks.length + i + 1,
+    ...listEventItem(e),
+  }))];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: heading,
-    itemListElement: [...picks.map(({ event, href }, i) => ({
-      "@type": "ListItem", position: i + 1, name: event.event_name, url: `${CANON}${href}`,
-    })), ...events.map((e, i) => ({
-      "@type": "ListItem", position: picks.length + i + 1,
-      ...listEventItem(e),
-    }))],
+    url: canonBase,
+    numberOfItems: listElements.length,
+    itemListElement: listElements,
+  };
+  const collectionLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": canonBase,
+    url: canonBase,
+    name: heading,
+    isPartOf: { "@type": "WebSite", name: "Wayfind", url: CANON },
   };
   // 2026-11-27: the trail Google shows above the result (Wayfind > Events >
   // this list). /events/<city> itself redirects, so the list is level 3.
@@ -250,6 +267,7 @@ async function EventListPage({ params }) {
   return (
     <div className="wf-page-canvas" style={{ background: "#0D1117", minHeight: "100dvh", color: "#CBD5E1", fontFamily: "var(--wf-sans)" }}>
       <style dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 48px" }}>
@@ -365,14 +383,13 @@ async function EventListPage({ params }) {
             )}
           </div>
         ) : null}
-        <p style={{ margin: "20px 0 0", fontSize: 14 }}>
+        <section aria-label={`More ways to explore ${city.name}`} data-event-window-links="" style={{ margin: "20px 0 0", display: "flex", flexWrap: "wrap", gap: "4px 16px", fontSize: 14 }}>
           <a href={`/things-to-do/${params.city}`} style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Best things to do in {city.name}, any weekend</a>
-        </p>
-        {params.slug === "this-weekend" && (
-          <p style={{ margin: "4px 0 0", fontSize: 14 }}>
-            <a href="/florida/this-weekend" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>This weekend across Florida, city by city</a>
-          </p>
-        )}
+          <a href={`/restaurants/${params.city}`} style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Restaurants in {city.name}</a>
+          <a href="/florida/this-weekend" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>This weekend across Florida</a>
+          <a href="/grand-openings" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Florida grand openings</a>
+          <a href="/guides" style={{ color: A, fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44 }}>Local Florida guides</a>
+        </section>
         <NewsletterSignup source="events_list" region={regionForCity(params.city)} back={`/events/${params.city}/${params.slug}`} style={{ padding: 0 }} />
         <div style={{ marginTop: 18, fontSize: 11.5, color: "#64748B" }}>Every listing is a real, validated event — no dead links, no past dates. Times can change; confirm before you go.</div>
       </div>

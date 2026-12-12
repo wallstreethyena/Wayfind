@@ -18,6 +18,8 @@ import { categoryLabel } from "../../lib/communityGuides";
 import { SLOT_LABEL } from "../../lib/itineraryTemplates";
 import { measureItineraryShare, NOTE_MAX } from "../../lib/itineraryShare";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest";
+import { hasCleanPlaceSlug, placePath } from "../../lib/placePaths";
+import { LANDING_CITIES } from "../../lib/landingCities";
 
 const INK = "#0D1117", CARD = "#1C2230", HAIR = "#2D3748", TEXT = "#F1F5F9", MUTE = "#94A3B8", LIGHT = "#CBD5E1", GOLD = "#FBBF24";
 
@@ -47,7 +49,25 @@ const S = {
 
 function stopHref(s) {
   if (s.kind === "event") return s.slug ? `/florida-events/${encodeURIComponent(s.slug)}` : null;
+  if (s.ref_id && hasCleanPlaceSlug(s.ref_id)) return placePath(s.ref_id);
   return `/p/${encodeURIComponent(s.ref_id)}`;
+}
+
+const TRIP_CITY_HUB = Object.freeze({
+  tampa: "tampa",
+  sarasota: "sarasota",
+  orlando: "orlando",
+  miami: "miami",
+  "st. petersburg": "st-petersburg",
+  "st petersburg": "st-petersburg",
+  "st. pete": "st-petersburg",
+  bradenton: "bradenton",
+});
+
+function tripCitySlug(city) {
+  const key = String(city || "").trim().toLowerCase();
+  const slug = TRIP_CITY_HUB[key] || key.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug && (LANDING_CITIES[slug]?.state === "FL" || slug === "st-petersburg") ? slug : null;
 }
 
 function stopPhoto(s) {
@@ -112,10 +132,23 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
       itemListElement: stops.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.name, ...(stopHref(s) ? { url: SITE_URL + stopHref(s) } : {}) })),
     },
   };
+  const hubPath = kind === "guide" ? "/community" : "/itineraries";
+  const hubLabel = kind === "guide" ? "Community guides" : "Itineraries";
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Wayfind", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: hubLabel, item: SITE_URL + hubPath },
+      { "@type": "ListItem", position: 3, name: doc.title, item: shareUrl },
+    ],
+  };
+  const citySlug = tripCitySlug(doc.city);
   return (
     <main style={S.page} data-community-trip={kind}>
       <CommerceClickBeacon surface={surface} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
       <div style={S.wrap}>
         <Link href={kind === "guide" ? "/community" : "/itineraries"} style={S.crumb}>{kind === "guide" ? "‹ Community guides" : "‹ Itineraries"}</Link>
         <div style={S.kicker}>{kind === "guide" ? `Community guide · ${doc.city}` : `Wayfind itinerary · ${doc.city}`}</div>
@@ -161,6 +194,14 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
             ? "Shared by a Wayfind member who chose to publish their trip. Places and their order only: no personal notes or dates. Check hours before you go."
             : "Built by Wayfind from places and events we track. Times appear only where the event lists one. Check hours before you go."}
         </p>
+        <nav aria-label="Explore more Florida plans" data-trip-hub-links="" style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: "8px 14px", fontSize: 13.5 }}>
+          {citySlug ? <a href={`/things-to-do/${citySlug}`} style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>Things to do in {doc.city}</a> : null}
+          {citySlug ? <a href={`/restaurants/${citySlug}`} style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>Restaurants in {doc.city}</a> : null}
+          <a href="/florida/this-weekend" style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>This weekend in Florida</a>
+          <a href="/florida/weekend" style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>Weekend itineraries</a>
+          <a href="/plan-my-day" style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>Plan my day</a>
+          <a href="/guides" style={{ color: GOLD, fontWeight: 700, textDecoration: "none" }}>Florida guides</a>
+        </nav>
       </div>
     </main>
   );

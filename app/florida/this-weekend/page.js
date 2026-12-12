@@ -268,6 +268,7 @@ export default async function FloridaThisWeekendPage() {
           {showChristmas ? <Link className="fw-more" href="/christmas-in-florida">Christmas in Florida</Link> : null}
           {showNewYear ? <Link className="fw-more" href="/new-years-in-florida">New Year&rsquo;s Eve in Florida</Link> : null}
           <Link className="fw-more" href="/florida/weekend">Florida weekend itineraries</Link>
+          <Link className="fw-more" href="/grand-openings">Florida grand openings</Link>
           <Link className="fw-more" href="/why-locals-go">Why locals go in Florida</Link>
           <Link className="fw-more" href="/plan-my-day">Plan my day itinerary builder</Link>
           <Link className="fw-more" href="/compare">Florida theme park &amp; beach showdowns</Link>

@@ -257,6 +257,7 @@ export default async function Page() {
         Planning the whole state? See <a style={S.link} href="/florida/this-weekend">this weekend in Florida</a>,{" "}
         <a style={S.link} href="/florida/weekend">weekend itineraries</a>,{" "}
         {showNewYear ? <><a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve 2026</a>, </> : null}
+        <a style={S.link} href="/grand-openings">Florida grand openings</a>,{" "}
         <a style={S.link} href="/why-locals-go">Why locals go</a>, or <a style={S.link} href="/plan-my-day">build a day plan</a>.{" "}
         {EVENT_WINDOWS["this-weekend"].label} by city:{" "}
         {WEEKEND_CITIES.map((c, i) => (
