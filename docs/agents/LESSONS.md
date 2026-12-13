@@ -443,6 +443,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: NEW
 
 
+### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
+- What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
+- Real cause: A stored list could outrank the rechecked organizer dates.
+- Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
+- Status: NEW
+
+
 ### 2026-12-13 · codex · Check special-event admission separately from regular rates
 - What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
 - Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
