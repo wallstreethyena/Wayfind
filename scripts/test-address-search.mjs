@@ -74,8 +74,8 @@ function oneOutcome(state, expected) {
   assert.equal(searches[0].search_id,outcomes(state)[0].search_id);
 }
 // A destination search must work even when the user has manually selected a Florida city.
-for (const action of ['arrow', 'enter', 'suggestion']) {
- const {ctx,state}=harness('Greenville sc', {status:'empty',places:[]});
+async function checkGreenvilleFromParrish(query, action) {
+ const {ctx,state}=harness(query, {status:'empty',places:[]});
  ctx.locName='Parrish, FL';
  ctx.center=knownCityGeocode(ctx.locName);
  assert.ok(ctx.center?.lat && ctx.center?.lng, 'Parrish control has a real center');
@@ -85,10 +85,17 @@ for (const action of ['arrow', 'enter', 'suggestion']) {
    ctx.pickSuggestion(state.suggestions[0]);
  } else if (action==='arrow') await ctx.submitSearch({type:'click'});
  else await ctx.submitSearch();
- assert.equal(state.destination,'/greenville-sc', action);
+ assert.equal(state.destination,'/greenville-sc', query + ' via ' + action);
  assert.equal(state.calls.length,0,'no nearby venue lookup for an exact destination');
  assert.equal(state.searchFeedback,'');
  oneOutcome(state,'city_changed');
+}
+for (const query of ['Greenville sc', 'Greenville.SC', 'greenvile', 'greenvilel', 'greenv ile', 'Greenvilel, S.C., U.S.A.']) {
+ for (const action of ['arrow', 'enter', 'suggestion']) await checkGreenvilleFromParrish(query, action);
+}
+for (const query of ['Greenville, FL', 'greenvilel FL', 'Greenvile, NC', 'greenvilel zoo', 'Greenville Avenue']) {
+ assert.equal(isGreenvilleArea(query), false, query);
+ assert.deepEqual(localCitySuggestions(query), [], query);
 }
 {
  const {ctx,state}=harness('Known Cafe'); await ctx.submitSearch();
