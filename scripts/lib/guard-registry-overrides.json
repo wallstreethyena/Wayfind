@@ -1463,5 +1463,13 @@
    "detail": "Bypassing /api/commerce/go on card-body taps, dropping Clipp CJ click tokens, losing gclid/wf_ad_ctx on fast taps, or omitting page/click_id attribution leaks real partner sales and undercounts taps_per_100_visitors."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-area-fill.mjs": {
+  "protects": "The owner-approved thin-town fill stays off unless both switches are valid, spends only from its own capped ledger row, adds only places new to wf_inventory (never overwrites a stored row) and never invents a rating.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A broken switch or ledger SKU would let a paid Google SKU run unmetered; an overwrite would wipe stored signals on existing places."
+  },
+  "owner": "Revenue QA"
  }
 }
