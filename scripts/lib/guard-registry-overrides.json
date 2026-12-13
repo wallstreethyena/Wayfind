@@ -56,6 +56,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-free-things-index-snapshot.mjs": {
+  "protects": "The 2027 Florida Free Things to Do Index (/reports/florida-free-things-to-do-index-2027 and /data.csv) serves exact citable headline numbers, city rankings, regional/category breakdowns, and CSV rows strictly from the committed frozen 2026-12-10 snapshot with a visible Data as of date and valid Dataset JSON-LD dateModified + temporalCoverage, remaining bit-for-bit invariant when live repo datasets or injected live models are mutated or emptied.",
+  "blastRadius": {
+   "category": "trust",
+   "detail": "Recomputing published press-release numbers from mutable live datasets causes /reports/florida-free-things-to-do-index-2027 and data.csv to silently drift away from cited journalist figures or disagree with each other."
+  },
+  "owner": "Llama (Editorial)"
+ },
  "scripts/check-hydration-style.mjs": {
   "protects": "No inline <style> tag is rendered as a JSX text child (React SSR does not decode entities inside <style>, so an unescaped quote desyncs server/client DOM).",
   "blastRadius": {
