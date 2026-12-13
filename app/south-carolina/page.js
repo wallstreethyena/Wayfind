@@ -2,17 +2,19 @@ import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl.js";
 import { placePath } from "../../lib/placePaths.js";
+import { socialMeta } from "../../lib/socialMeta.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import { SC_PATH, southCarolinaRegions } from "../../lib/southCarolina.js";
 
 export const revalidate = 900;
 const title = "Things to do in South Carolina";
 const url = pageShareUrl(SC_PATH);
+const description = "Plan a South Carolina trip from Charleston to Greenville with park walks, official event calendars and local tours by city.";
 export const metadata = {
   title: title + " | Wayfind",
-  description: "Plan a South Carolina trip from Charleston to Greenville with park walks, official event calendars and local tours by city.",
+  description,
   alternates: { canonical: url },
-  openGraph: { title, url, type: "website", siteName: "Wayfind" },
+  ...socialMeta({ title, description, url }),
 };
 
 const link = { color: "#8ED6C4", display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 700, textUnderlineOffset: 4 };
