@@ -401,3 +401,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: None. This job only files a pack that was already built.
 - Rule or check that prevents it: none needed
 - Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 152 photos
+- What happened: Drafted the prebuilt wave 152 pack (21 cards, 79 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
