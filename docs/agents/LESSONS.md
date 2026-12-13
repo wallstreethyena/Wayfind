@@ -448,3 +448,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A stored list could outrank the rechecked organizer dates.
 - Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
 - Status: NEW
+
+
+### 2026-12-13 · codex · Launch a curated market without inventing inventory
+- What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
+- Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
+- Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
+- Status: NEW
