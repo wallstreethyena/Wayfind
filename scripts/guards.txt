@@ -2270,6 +2270,9 @@ node scripts/test-beach-never-booking.mjs
 # announced in the Command Center instead — warn 2 days ahead and while lapsed, never a build.
 node scripts/test-coupon-audit-alert.mjs
 
+# 2026-12-12: home page phone speed alarm (owner decision): Wayfind's own speed test under 85 warns once per run; 85 and missing data stay quiet.
+node scripts/test-home-speed-alarm.mjs
+
 # 2026-10-01: "saint pete" offered a restaurant, never the city — LANDING_CITIES was
 # the only city table, so Florida markets with owned inventory but no published page
 # did not exist to search, the Location box or /api/rails. Locks the COVERED vs
@@ -3132,5 +3135,9 @@ node scripts/test-bm3-speed.mjs
 node scripts/test-bm3-seo.mjs
 # Benchmark #3 (Wave 3) Trust & Domain Authority engines: /api/badge/[slug] resolution fix, venue press/outreach kit, ISR-safe /badge & 2027 Free Things Index, 2027 data.json CORS API, /api/embed/stat-card & /embed hub, /press organizer submission kit, E-E-A-T entity graph, Speakable DOM parity & llms.txt.
 node scripts/test-bm3-trust.mjs
+# 2026-12-12: owner-approved thin-town fill (Text Search inside the free line); new rows only.
+node scripts/test-area-fill.mjs
 # 2026-12-12 Private inter-agent Message Board (wf_agent_board): RLS + revoke-all SQL lock, server-only client validation + secret key stripping, owner-only Command Center GET/POST auth + same-origin POST + private no-store headers.
 node scripts/test-agent-board.mjs
+# Followable links use www (2026-12-12): no bare gowayfind.com URL in guide source links; saves visitors a redirect hop (display text and bot identity stay short)
+node scripts/test-www-links-no-hop.mjs
