@@ -134,10 +134,6 @@
       "schedule": "10 * * * *"
     },
     {
-      "path": "/api/cron/area-fill",
-      "schedule": "*/10 * * * *"
-    },
-    {
       "path": "/api/cron/schema-watch",
       "schedule": "18 6 * * *"
     },
