@@ -20,7 +20,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { visitorScheduleNote } from "../lib/visitorScheduleNote.js";
 import { mergeChristmasResearch, christmasDbDatedSinceResearch, CHRISTMAS_PUBLISHED_RESEARCH, CHRISTMAS_DB_RESEARCH_IDS } from "../lib/christmasResearch.js";
-import { christmasEventPageRow } from "../lib/christmasEventPage.js";
+import { christmasEventPageRow, christmasLiveEventPageRow, christmasEndedResearchPageRow, christmasResearchEnded } from "../lib/christmasEventPage.js";
 import { eventJsonLd } from "../lib/curatedEvents.js";
 import { eventJsonLdDates } from "../lib/eventTime.js";
 import { isUnservablePhotoSrc } from "../lib/cardPhotoRequest.js";
@@ -175,5 +175,36 @@ ok(/\.wf-place-card\.is-no-media \.wf-place-card-layout\{grid-template-columns:m
   ok(!mergeChristmasResearch([row("2026-12-04T10:00:00+00")])[0].christmas_excluded, "a scheduled row verified after the watchlist read is listed");
   ok(mergeChristmasResearch([row("2026-10-01T10:00:00+00")])[0].christmas_excluded === true, "control: an older verification keeps the watchlist label");
   ok(mergeChristmasResearch([{ ...row("2026-12-04T10:00:00+00"), event_status: "postponed" }])[0].christmas_excluded === true, "control: a postponed row stays on the watchlist");
+}
+{
+  // 5. A RESEARCH-ONLY LISTING PAST ITS LAST DAY (SEO engine 2026-12-12).
+  // Christmas Lights in The Acres ended Dec 7 and its page still said "Your
+  // next good plan" with Event markup marked scheduled. The page read now
+  // misses it on the day after its last date, and the ended page serves it.
+  // Fixed "today" values, never the wall clock.
+  const { endedStatusWord, endedEventDescription } = await loadComponent(path.join(ROOT, "app/florida-events/[slug]/EndedEvent.js"), ROOT);
+  const dayAfter = (d) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+  const renderable = CHRISTMAS_PUBLISHED_RESEARCH.filter((r) => r.start_date && !r.season_undated && !r.closing_unannounced && christmasEventPageRow(null, r.slug));
+  const run = renderable.find((r) => r.slug === "plantation-baptist-christmas-lights-acres-2026") || renderable.find((r) => r.end_date && r.end_date !== r.start_date);
+  ok(Boolean(run), "a dated research-only listing exists to test");
+  const last = run.end_date || run.start_date;
+  ok(christmasLiveEventPageRow(null, run.slug, last)?.slug === run.slug, "a research-only listing still renders live on its last day");
+  ok(christmasLiveEventPageRow(null, run.slug, run.start_date)?.slug === run.slug, "and on its first day");
+  ok(christmasLiveEventPageRow(null, run.slug, dayAfter(last)) === null, "the day after its last date the live read misses it");
+  ok(christmasEndedResearchPageRow(run.slug, last) === null, "control: no ended page while it is still on");
+  const ended = christmasEndedResearchPageRow(run.slug, dayAfter(last));
+  ok(ended && ended.slug === run.slug && ended.event_status === "completed" && endedStatusWord(ended) === "Ended", "the ended page gets the row, marked completed");
+  ok(ended.start_date === run.start_date && (ended.end_date || null) === (run.end_date || null) && ended.city === christmasEventPageRow(null, run.slug).city, "the ended row keeps its own dates and city, nothing invented");
+  ok(endedEventDescription(ended).includes("has ended"), "its snippet says it has ended");
+  ok(christmasResearchEnded({ start_date: "2026-11-04", closing_unannounced: true }, "2026-12-12") === false, "control: an open run with no closing date never counts as ended");
+  ok(christmasResearchEnded({ start_date: "2026-11-04", season_undated: true }, "2026-12-12") === false, "control: an undated season row never counts as ended");
+  ok(christmasResearchEnded({ start_date: null, christmas_watchlist: true }, "2026-12-12") === false, "control: a watchlist row (no confirmed date) never counts as ended");
+  ok(christmasEndedResearchPageRow({ toString: () => "" }) === null && christmasEndedResearchPageRow("no-such-event-2026", "2027-01-01") === null, "control: an unknown slug has no ended page");
+  ok(christmasResearchEnded({ start_date: "2026-12-05", end_date: "2026-12-05", event_status: "cancelled" }, "2026-12-06") && christmasEndedResearchPageRow(run.slug, dayAfter(last)).event_status === "completed", "a past called off row ends too; a scheduled one reads completed");
+  const db = { event_id: "wf-db-row-2026", slug: "wf-db-row-2026", start_date: "2026-12-01", end_date: "2026-12-01", event_status: "scheduled" };
+  ok(christmasLiveEventPageRow(db, db.slug, "2027-01-01")?.slug === db.slug, "control: a wf_events row is never dropped here (its own read decides)");
+  const page = read("app/florida-events/[slug]/page.js");
+  ok(!/christmasEventPageRow\(/.test(page) && (page.match(/christmasLiveEventPageRow\(row, /g) || []).length === 3, "the event page reads through christmasLiveEventPageRow everywhere it renders or redirects");
+  ok((page.match(/christmasEndedResearchPageRow\((?:params\.slug|slug|moved)\)/g) || []).length === 3, "metadata, the ended page and the retired redirect all fall back to the ended research row");
 }
 console.log(`test-seo-event-page-fixes: OK — ${checks} assertions`);

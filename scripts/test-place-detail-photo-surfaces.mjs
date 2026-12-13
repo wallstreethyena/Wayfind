@@ -53,7 +53,7 @@ try{
  const ready=host({placeId:A,name:'Place A'});
  const pendingStyle=media(ready).props.style;
   eq(ready.tree().props.style?.minWidth,0,'header grid item must shrink below aspect-ratio-derived intrinsic minimum on narrow phones');
- ok(ready.nodes().some(n=>'data-place-detail-photo-pending'in n.props),'pending reserves full media frame');
+ ok(ready.nodes().some(n=>'data-place-detail-photo-pending'in n.props),'pending reserves compact media frame');
  ok(ready.nodes().some(n=>n.type==='h1'&&n.children[0]==='Place A'),'headline renders before photo answer');
  eq(credit(ready),undefined,'pending has no false credit');
  await settle(ready);
@@ -62,7 +62,9 @@ try{
  eq(q.get('nospend'),'1','durable/paid dialog cannot authorize acquisition');eq(q.get('place'),A,'exact venue');eq(q.get('s'),'detail','credited detail lane');
  eq(image(ready).props.src,photo(A).src,'retained source used');eq(media(ready).props.style,pendingStyle,'ready and pending geometry same');
  eq(image(ready).props.style.objectFit,PLACE_DETAIL_PHOTO_STANDARD.image.objectFit,'shared image fill');
- eq(media(ready).props.style.aspectRatio,'16 / 9','shared landscape ratio');eq(media(ready).props.style.minHeight,220,'shared min');eq(media(ready).props.style.maxHeight,420,'shared max');
+ eq(media(ready).props.style.width,'100%','full width pending strip');eq(media(ready).props.style.height,96,'short stable pending and late strip');
+ eq(image(ready).props.style.objectFit,'contain','all original edges are visible');
+ ok(ready.nodes().some(n=>n.props.style===PLACE_DETAIL_PHOTO_STANDARD.creditSpace),'credit has space before decode');
  eq(credit(ready),undefined,'credit waits for decoded visible image');
  image(ready).props.onLoad();ready.render();eq(credit(ready).props.credit.name,photo(A).credit.name,'credit paired with loaded exact source');
  const nodes=ready.nodes();
@@ -122,7 +124,8 @@ try{
  for(const [name,src] of supplied){
   const initialPhoto=curatedDetailPhoto({id:A,name});eq(initialPhoto.src,src,'actual registry source preserved');eq(initialPhoto.credit,null,'no invented author/license');eq(initialPhoto.source,'wayfind','existing local source treatment');
   reset(()=>response({src:null,source:'none'}));
-  const h=host({placeId:A,name,initialPhoto});await settle(h);eq(image(h).props.src,src,'supplied venue survives an unavailable API');eq(calls.length,0,'supplied asset needs no API or grant');eq(credit(h),undefined,'no fabricated photographer credit');
+  const h=host({placeId:A,name,initialPhoto});await settle(h);eq(media(h).props.style.aspectRatio,'16 / 9','supplied photo keeps shared landscape ratio');eq(media(h).props.style.minHeight,220,'shared min');eq(media(h).props.style.maxHeight,420,'shared max');
+  eq(image(h).props.src,src,'supplied venue survives an unavailable API');eq(calls.length,0,'supplied asset needs no API or grant');eq(credit(h),undefined,'no fabricated photographer credit');
   image(h).props.onLoad();h.render();const button=h.nodes().find(n=>n.type==='button');button.props.onClick();h.render();eq(h.nodes().find(n=>typeof n.type==='function').props.photo.src,src,'supplied original preserved in viewer');
   image(h).props.onError();h.render();eq(media(h),undefined,'supplied decode failure removes frame');eq(credit(h),undefined,'supplied failure no credit');ok(h.nodes().some(n=>n.type==='h1'),'supplied failure retains title');h.unmount();
  }

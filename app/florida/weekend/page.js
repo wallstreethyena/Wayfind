@@ -94,6 +94,7 @@ export default async function WeekendHub() {
             {showNewYear ? <li><a href={NYE_HUB_PATH}>New Year&apos;s Eve in Florida 2026 ›</a></li> : null}
             {showChristmas ? <li><a href="/christmas-in-florida">Christmas in Florida ›</a></li> : null}
             <li><a href="/why-locals-go">Why locals go in Florida ›</a></li>
+            <li><a href="/grand-openings">Florida grand openings ›</a></li>
             <li><a href="/compare">Florida park &amp; beach showdowns ›</a></li>
           </ul>
         </section>

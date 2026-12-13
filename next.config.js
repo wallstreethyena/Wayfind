@@ -65,7 +65,7 @@ const CSP_REPORT_ONLY = [
   // img-src. Removing the directive shrinks the CSP surface with zero
   // behavior change; lh3.googleusercontent.com and *.ggpht.com (the actual
   // photo-serving hosts) are untouched.
-  "img-src 'self' data: blob: https://vercel.live https://vercel.com https://*.gstatic.com https://upload.wikimedia.org https://images.unsplash.com https://*.supabase.co https://lh3.googleusercontent.com https://*.ggpht.com https://s1.ticketm.net https://*.ticketm.net https://cache-graphicslib.viator.com https://media.tacdn.com https://media-cdn.tripadvisor.com https://dynamic-media-cdn.tripadvisor.com https://aws-tiqets-cdn.imgix.net https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com https://img.evbuc.com https://www.scf.edu https://parrishumc.com https://www.cmaquarium.org https://static.wixstatic.com https://www.centralfloridazoo.org https://cdn.monkplatform.com https://www.northportfl.gov https://secure.meetupstatic.com https://mds-assets.marriott.com https://www.playlargo.com",
+  "img-src 'self' data: blob: https://vercel.live https://vercel.com https://*.gstatic.com https://upload.wikimedia.org https://images.unsplash.com https://*.supabase.co https://lh3.googleusercontent.com https://*.ggpht.com https://s1.ticketm.net https://*.ticketm.net https://cache-graphicslib.viator.com https://media.tacdn.com https://media-cdn.tripadvisor.com https://dynamic-media-cdn.tripadvisor.com https://aws-tiqets-cdn.imgix.net https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://stats.g.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com https://img.evbuc.com https://www.scf.edu https://parrishumc.com https://www.cmaquarium.org https://static.wixstatic.com https://www.centralfloridazoo.org https://cdn.monkplatform.com https://www.northportfl.gov https://secure.meetupstatic.com https://mds-assets.marriott.com https://www.playlargo.com",
   // Sentry error beacons go to the project's ingest host (errors-only, no tunnel).
   // GA4 beacons to google-analytics.com and a region1.* shard; Ads conversions
   // beacon to google.com/pagead + googleads.g.doubleclick.net.
@@ -77,7 +77,7 @@ const CSP_REPORT_ONLY = [
   // NOT adding securepubads / pagead2 / static.doubleclick: those are ad-SERVING
   // and viewability endpoints, and Wayfind serves no ads — blocking them is
   // correct and keeps the policy tight.
-  "connect-src 'self' https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://marine-api.open-meteo.com https://us.i.posthog.com https://us.posthog.com https://us-assets.i.posthog.com https://*.stay22.com https://o4511751348486144.ingest.us.sentry.io https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com",
+  "connect-src 'self' https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://marine-api.open-meteo.com https://us.i.posthog.com https://us.posthog.com https://us-assets.i.posthog.com https://*.stay22.com https://o4511751348486144.ingest.us.sentry.io https://tiles.openfreemap.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.facebook.com https://cdn.apple-mapkit.com https://*.apple-mapkit.com",
   "worker-src 'self' blob: https://*.apple-mapkit.com",
   // v5.94: the /trending/[city] pages load click-to-load creator-video embeds by
   // id (TikTok player, YouTube-nocookie, Instagram). CSP is Report-Only today, so a
@@ -187,12 +187,22 @@ const nextConfig = {
     // stale-tab fix, 2026-08-07). "dev" on either side disables the check.
     NEXT_PUBLIC_WF_BUILD: process.env.VERCEL_GIT_COMMIT_SHA || "",
   },
+  // Serve AVIF first (30-45% smaller than WebP) with automatic WebP fallback
+  // and 30-day edge image cache TTL (reduces cold re-encode latency spikes).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
+  },
   // v6.08 (PR-C): opt into Next's scroll-position restoration across real route
   // changes. NOTE: the home app opens places in client-side sheets, not route
   // changes, so this flag alone does little there — the actual back-restores-
   // scroll fix is the sessionStorage capture/restore on the inner scroll
   // container in app/home.js. This covers genuine navigations (e.g. /places).
   // instrumentation.js is loaded by default on Next 15 (no experimental flag needed).
+  // Keep experimental.inlineCss OFF: measured live on 2026-12-12 (#3501),
+  // inlining the 3-4 tiny stylesheets exited Chrome's tight-mode scheduler
+  // early so 42 async JS chunks (500+ KiB) flooded HTTP/2 before body LCP
+  // image discovery, regressing live mobile LCP 1.9s->2.5s (/) and 1.7s->4.3s (/?app=1).
   experimental: { scrollRestoration: true },
   async headers() {
     return [

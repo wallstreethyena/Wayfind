@@ -21,12 +21,18 @@ function ok(cond, msg) {
   assert.ok(cond, msg);
 }
 
-// 1. Organization public claims + valid JSON-LD
+// 1. Organization public claims + valid JSON-LD + backing page alignment
 const org = organizationNode();
-ok(org.foundingLocation?.name === "Sarasota, Florida", "Organization declares Sarasota foundingLocation");
+ok(org.foundingLocation?.name === "Sarasota and Tampa Bay, Florida", "Organization declares Sarasota and Tampa Bay foundingLocation");
 ok(org.masthead === `${SITE_URL}/about`, "Organization declares masthead pointing to /about");
 ok(org.ownershipFundingInfo === `${SITE_URL}/editorial-policy`, "Organization declares ownershipFundingInfo pointing to /editorial-policy");
 ok(org.verificationFactCheckingPolicy === `${SITE_URL}/editorial-policy`, "Organization declares verificationFactCheckingPolicy pointing to /editorial-policy");
+const aboutSrc = strip(read("app/about/page.js"));
+const editorialSrc = strip(read("app/editorial-policy/page.js"));
+const pressSrc = strip(read("app/press/page.js"));
+ok(aboutSrc.includes("founded in Sarasota and Tampa Bay") && aboutSrc.includes("WAYFIND LLC") && aboutSrc.includes("Gabriel Pereira"), "/about backs Organization foundingLocation, legalName, and masthead");
+ok(editorialSrc.includes("WAYFIND LLC") && editorialSrc.includes("commission") && editorialSrc.includes("Verification") && editorialSrc.includes('id="corrections"'), "/editorial-policy backs ownershipFundingInfo and verificationFactCheckingPolicy");
+ok(pressSrc.includes("in Sarasota and Tampa Bay"), "/press boilerplate aligns with Sarasota and Tampa Bay founding wording");
 assert.deepEqual(jsonLdProblems(siteGraph(), "siteGraph"), []);
 checks++;
 

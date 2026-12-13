@@ -238,13 +238,30 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
 
   useEffect(() => {
     setSaves(readSaves());
+    let timer = null;
+    let idleId = null;
     const run = () => { if (seq.current === 0) ask(""); };
-    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(run, { timeout: 3500 });
-      return () => window.cancelIdleCallback(id);
+    const arm = () => {
+      if (timer !== null) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+          idleId = window.requestIdleCallback(run, { timeout: 2500 });
+        } else {
+          run();
+        }
+      }, 3500);
+    };
+    if (typeof document !== "undefined" && document.readyState === "complete") {
+      arm();
+    } else if (typeof window !== "undefined") {
+      window.addEventListener("load", arm, { once: true });
     }
-    const timer = setTimeout(run, 1500);
-    return () => clearTimeout(timer);
+    return () => {
+      if (typeof window !== "undefined") window.removeEventListener("load", arm);
+      if (timer !== null) clearTimeout(timer);
+      if (idleId !== null && typeof window !== "undefined" && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+    };
   }, [ask]);
 
   const onSave = useCallback((id) => {
@@ -296,7 +313,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
       <IconSprite />
       {appLink ? (
         <nav className="it-bar" aria-label="Wayfind">
-          <a href={appLink} onClick={chooseApp} aria-label="Wayfind home"><img className="it-logo" src="/brand/wayfind-official-white.svg" alt="Wayfind" width="136" height="30" /></a>
+          <a href={appLink} onClick={chooseApp} aria-label="Wayfind home"><picture><img className="it-logo" src="/brand/wayfind-official-white.svg" alt="Wayfind" width="136" height="30" decoding="async" /></picture></a>
           <a className="it-app" href={appLink} onClick={chooseApp}>{Icon.pin}Explore the full map</a>
         </nav>
       ) : null}

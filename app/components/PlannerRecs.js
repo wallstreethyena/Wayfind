@@ -94,8 +94,11 @@ const ONE_LINE = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 // ONE pick card. Every card has the same parts in the same order (photo, name on up to two lines, one line each for
 // the facts, the hours and the reason, then one action row pinned to the bottom), and the deck stretches all of its
 // cards to the tallest one, so no card is ever a different size from its neighbours.
-function RecCard({ pick: p, slot, disabled, onBook }) {
+// With onPick (the Group Vote search) the card is a choice, not a link: its name is plain text, the hours line is
+// left out (search results carry no hours, and none are made up), and the one action is a clear button that picks it.
+function RecCard({ pick: p, slot, disabled, onBook, onPick, pickLabel }) {
   const front = slot === "front" || slot === "solo";
+  const picking = typeof onPick === "function";
   const meta = [p.type, p.city, Number.isFinite(p.distanceMi) ? `${p.distanceMi} mi` : null].filter(Boolean).join(" · ");
   const reason = p.fitReason || p.take || "";
   return (
@@ -105,22 +108,28 @@ function RecCard({ pick: p, slot, disabled, onBook }) {
       <div style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", padding: "10px 12px", minWidth: 0 }}>
         <div style={{ display: "flex", flexDirection: slot === "left" ? "row-reverse" : "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
           <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25, minHeight: "2.5em", color: C.text, overflowWrap: "anywhere", minWidth: 0, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>
-            {p.href ? <a href={p.href} style={{ color: C.text, textDecoration: "none" }}>{p.name}</a> : p.name}
+            {p.href && !picking ? <a href={p.href} style={{ color: C.text, textDecoration: "none" }}>{p.name}</a> : p.name}
           </div>
           <RecScore score={p.score} compact={!front} />
         </div>
         <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, color: C.muted, marginTop: 4, ...ONE_LINE }}>{meta}</div>
-        <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>
+        {picking ? null : <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 17, fontWeight: 700, color: STATUS_COLOR[p.status] || C.muted, marginTop: 3, ...ONE_LINE }}>{p.statusLabel || ""}</div>}
         <div style={{ fontSize: 13, lineHeight: "18px", minHeight: 18, color: C.light, marginTop: 3, ...ONE_LINE }}>{reason}</div>
         <div data-wf-rec-actions={p.id} style={{ marginTop: "auto", paddingTop: 4, minHeight: 44, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 12px" }}>
-          {p.cta ? (
+          {picking ? (
+            <button type="button" data-wf-rec-pick={p.id} disabled={disabled} onClick={() => onPick(p)} aria-label={`${pickLabel}: ${p.name}`}
+              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40, padding: "0 18px", border: "none", borderRadius: 999, background: C.accent, color: "#040810", font: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+              {pickLabel}
+            </button>
+          ) : null}
+          {!picking && p.cta ? (
             <a href={p.cta.href} rel={p.cta.rel} target="_blank" aria-label={`${p.cta.label}: ${p.name}`}
               style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800 }}>
               {p.cta.label}
             </a>
           ) : null}
-          {p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
-          {!p.cta && p.href ? (
+          {picking ? null : p.isFood && onBook && !p.cta ? <TableAction pick={p} disabled={disabled} onBook={onBook} /> : <ReserveSurfaceEntry place={p} surface="planner_recs" />}
+          {!picking && !p.cta && p.href ? (
             <a href={p.href} data-wf-rec-details={p.id} aria-label={`See details: ${p.name}`}
               style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: C.accent, fontSize: 13, fontWeight: 800, textDecoration: "none" }}>
               See details
@@ -153,7 +162,9 @@ const SWIPE_PX = 36;
 // THE DECK (owner 2026-12-09: "stacked like cards that you can swipe left and right but you can see the score",
 // like the share menu's deck). The picks sit stacked in one spot: a swipe, a tap on a card behind, or the arrow keys
 // brings the next one to the front. All cards share one grid cell, so they are all exactly the same size.
-function RecDeck({ picks, disabled, onBook }) {
+// The Group Vote search shows its results in this same deck (owner 2026-12-12: "it should look like this"): it
+// passes onPick, and each card's action becomes one button that picks that place.
+export function RecDeck({ picks, disabled, onBook, onPick, pickLabel = "Pick this spot" }) {
   const n = picks.length;
   const [front, setFront] = useState(0);
   const downX = useRef(null);
@@ -191,7 +202,7 @@ function RecDeck({ picks, disabled, onBook }) {
               onClick={slot === "left" || slot === "right" ? () => setFront(i) : undefined}
               style={{ gridArea: "1 / 1", width: "72%", justifySelf: many ? "center" : "start", borderRadius: 14, willChange: "transform", cursor: slot === "left" || slot === "right" ? "pointer" : undefined,
                 transition: "transform .4s cubic-bezier(.2,.8,.2,1), opacity .3s ease, filter .3s ease", ...SLOT_STYLE[slot] }}>
-              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} />
+              <RecCard pick={p} slot={slot} disabled={disabled} onBook={onBook} onPick={onPick} pickLabel={pickLabel} />
             </div>
           );
         })}

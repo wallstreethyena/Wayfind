@@ -145,7 +145,8 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const requestKey = placeId + "|" + initialKey;
   const current = answer?.requestKey === requestKey ? answer : initial ? { photo: initial, pending: false, loaded: false } : null;
   const photo = current?.photo || null;
-  const pending = !multi && eligible && (!current || current.pending);
+  const compact = !multi && eligible && !initial;
+  const pending = compact && (!current || current.pending);
   const visible = !!photo && current.loaded;
   useEffect(() => {
     let disposed = false;
@@ -184,16 +185,16 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
   const primaryHeroSrc = multi ? gallery[0]?.src : photo?.src;
   const primaryHeroSrcSet = primaryHeroSrc ? placeHeroSrcSet(primaryHeroSrc) : undefined;
   return (
-    <header className={className} data-place-detail-photo-header style={{ minWidth: 0 }}>
+    <header className={className} data-place-detail-photo-header style={{ minWidth: 0, paddingTop: compact && !pending && !photo ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame.height : undefined }}>
       {primaryHeroSrcSet ? (
         <link rel="preload" as="image" imageSrcSet={primaryHeroSrcSet} imageSizes={PLACE_HERO_SIZES} fetchPriority="high" />
       ) : null}
-      {(multi || pending || photo) ? <div data-place-detail-photo-media style={{ ...PLACE_DETAIL_PHOTO_STANDARD.frame, position: "relative", overflow: "hidden", background: "#101820" }}>
+      {(multi || pending || photo) ? <div data-place-detail-photo-media style={{ ...(compact ? PLACE_DETAIL_PHOTO_STANDARD.compactFrame : PLACE_DETAIL_PHOTO_STANDARD.frame), position: "relative", overflow: "hidden", background: "#101820" }}>
         {multi ? <div ref={setRail} data-place-detail-photo-rail style={{ position: "absolute", inset: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
           {gallery.map((photo, i) => {
             const slideSrcSet = placeHeroSrcSet(photo.src);
             return (
-              <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
+              <button key={photo.src} type="button" onClick={() => { setViewer({ src: photo.src, source: "wayfind", credit: photo.credit ? { name: photo.credit, uri: photo.creditHref || undefined, source: "licensed" } : null, placeId, start: i }); try { track("photo_viewer_open", { surface: "paid_landing", photo_index: i + 1, photo_count: gallery.length }); } catch {} }} aria-label={"View full photo of " + name + " (" + (i + 1) + " of " + gallery.length + ")"} style={{ flex: "0 0 100%", height: "100%", position: "relative", overflow: "hidden", padding: 0, border: 0, scrollSnapAlign: "start", scrollSnapStop: "always", background: "transparent", cursor: "zoom-in" }}>
                 <PortraitAwareImg
                   src={photo.src}
                   srcSet={slideSrcSet}
@@ -235,8 +236,8 @@ export default function PlaceDetailPhotoHeader({ placeId, name, initialPhoto, ph
       <div data-place-detail-text style={{ overflowWrap: "anywhere" }}>
         {eyebrow}
         <Title id={titleId} style={titleStyle}>{name}</Title>
-        {heroCredit ? <div style={{ margin: "7px 0", font: "var(--wf-photo-credit-font)" }}>
-          <PhotoCredit inline credit={heroCredit} />
+        {compact || (multi ? gallery.some(item => item.credit) : photo?.credit) ? <div style={PLACE_DETAIL_PHOTO_STANDARD.creditSpace}>
+          {heroCredit ? <PhotoCredit inline credit={heroCredit} /> : null}
         </div> : null}
       </div>
       {!multi && viewer && viewer === photo && visible ? <FullPhoto photo={viewer} name={name} close={() => setViewer(null)} fail={fail} /> : null}

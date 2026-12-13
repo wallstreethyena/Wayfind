@@ -24,8 +24,10 @@ export function ChristmasSnow() {
     let w = 0, h = 0, raf = 0, last = 0;
     let flakes = [];
     const build = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
+      // Cap mobile snow canvas to 1x DPR (75% fewer pixels cleared/painted per frame;
+      // soft translucent 1-3px flakes look identical while slashing mobile CPU/GPU).
+      const dpr = w < 720 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = w < 720 ? 36 : 70;
@@ -36,18 +38,21 @@ export function ChristmasSnow() {
     };
     const paint = (t) => {
       ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#FFF8EE";
       for (const f of flakes) {
         ctx.globalAlpha = f.a;
-        ctx.fillStyle = "#FFF8EE";
         ctx.beginPath();
         ctx.arc(f.x + (reduced ? 0 : Math.sin(t / 1800 + f.ph) * f.sw), f.y, f.r, 0, 6.2832);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
+    const FRAME_MIN_MS = 40; // ~20-25 fps: visually identical for slow snow, ~75% lower mobile CPU/GPU load
     const tick = (now) => {
       raf = window.requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      const minStep = w < 720 ? 50 : FRAME_MIN_MS;
+      if (last && now - last < minStep) return;
+      const dt = Math.min(0.08, (now - (last || now)) / 1000);
       last = now;
       for (const f of flakes) {
         f.y += f.v * dt;
@@ -57,9 +62,9 @@ export function ChristmasSnow() {
     };
     const start = () => { if (!raf && !reduced) { last = 0; raf = window.requestAnimationFrame(tick); } };
     const stop = () => { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } };
-    const onVisibility = () => (document.hidden || !canvas.getClientRects().length ? stop() : start());
+    const shown = () => canvas.getClientRects().length > 0 && !document.querySelector("[data-insider-preview]");
+    const onVisibility = () => (document.hidden || !shown() ? stop() : start());
     const onResize = () => { build(); if (reduced) paint(0); };
-    const shown = () => canvas.getClientRects().length > 0;
     build();
     if (reduced) paint(0); else if (shown()) start();
     document.addEventListener("visibilitychange", onVisibility);

@@ -97,8 +97,8 @@ const shareImage = "/api/og/hero?kind=guide&id=florida-fall-festivals-2026"
   + "&n=" + FLORIDA_FALL_GUIDE_EVENT_COUNT;
 
 export const metadata = {
-  title: "Florida Fall Guide 2026: October Weekends, Halloween, Farms and Food",
-  description: "Plan every October weekend in Florida with verified 2026 pumpkin patches, fall festivals, haunted nights, family Halloween, seasonal food, fairs and weekday fall plans across the state.",
+  title: "Florida Fall Festivals & Pumpkin Patches 2026 | Wayfind",
+  description: "Plan October weekends in Florida with verified pumpkin patches, fall festivals, haunted nights, family Halloween and seasonal food by region.",
   robots: { index: true, follow: true },
   alternates: { canonical: "/guides/florida-fall-festivals-2026" },
   openGraph: {

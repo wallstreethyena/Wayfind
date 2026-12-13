@@ -9,6 +9,7 @@
 // there are more); wider screens show the three side by side. The section's
 // own line says a free event is free and the picks are separate things to book.
 import { TicketCard, TicketCardStyles } from "./ChristmasTicketCard.js";
+import CommerceClickBeacon from "./CommerceClickBeacon.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 import { EVENT_NEARBY_HEADING, EVENT_NEARBY_SURFACE, eventNearbyIntro } from "../../lib/eventNearbyPicks.js";
 
@@ -45,6 +46,7 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
           </div>
         ))}
       </div>
+      <CommerceClickBeacon surface={EVENT_NEARBY_SURFACE} />
     </section>
   );
 }

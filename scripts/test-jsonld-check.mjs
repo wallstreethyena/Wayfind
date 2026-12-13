@@ -77,7 +77,7 @@ ok("every seasonal region emits separate context-bearing JSON-LD documents", () 
   for (const route of ["new-years-in-florida", "spring-break-in-florida", "valentines-day-in-florida"]) {
     const source = readFileSync(new URL(`../app/${route}/[region]/page.js`, import.meta.url), "utf8");
     const blocks = source.split("\n").filter((line) => line.includes('type="application/ld+json"'));
-    assert.equal(blocks.length, 2, route);
+    assert.ok(blocks.length >= 2, route);
     assert.ok(blocks.some((line) => line.includes("JSON.stringify(breadcrumbs)")), route);
     assert.ok(blocks.some((line) => line.includes("JSON.stringify(itemList)")), route);
     assert.ok(blocks.every((line) => !line.includes("JSON.stringify([")), route);

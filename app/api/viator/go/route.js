@@ -342,13 +342,24 @@ export async function GET(req) {
   }
 
   const intent = (searchParams.get("intent") || "").trim();
+  // Same-host Referer path fallback for Viator campaign & wf_viator_clicks.page_key
+  // when ?page= is omitted (matching /api/commerce/go and /api/ticketmaster/go;
+  // this route has been private, no-store since 2026-10-29). Explicit ?page= always wins.
+  const refererPath = (() => {
+    try {
+      const ref = new URL(req.headers.get("referer") || "");
+      const self = new URL(req.url);
+      const ours = (h) => h === self.hostname || h === "gowayfind.com" || h === "www.gowayfind.com";
+      return ours(ref.hostname) ? ref.pathname : "";
+    } catch { return ""; }
+  })();
 
   // EXACT PRODUCT. A curated pick already knows its destination, so there is
   // nothing to resolve: re-apply attribution and hand off — unless the SKU
   // is denylisted or the URL is a search/homepage pretending to be Book.
   if (rawProduct) {
     if (isValidViatorProduct(rawProduct)) {
-      const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
+      const pageHintVal = viatorPageHint({ page: searchParams.get("page"), refererPath, surface });
       const offerCode = viatorProductCode(rawProduct);
       const chosen = chooseViatorGoLocation({
         // Campaign from QUERY params only (surface + page + product code),
@@ -409,7 +420,7 @@ export async function GET(req) {
     const term = q
       ? (city && !q.toLowerCase().includes(city.toLowerCase()) ? `${q} ${city}` : q)
       : (city ? "things to do in " + city : "");
-    const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
+    const pageHintVal = viatorPageHint({ page: searchParams.get("page"), refererPath, surface });
     const searchOfferId = placeId || (q ? "q:" + q.toLowerCase().slice(0, 48) : (city ? "city:" + city.toLowerCase().slice(0, 48) : "search"));
     const searchCampaign = viatorCampaign({
       page: pageHintVal,
@@ -493,7 +504,7 @@ export async function GET(req) {
     siteFallback: FALLBACK,
   });
 
-  const pageHintVal = viatorPageHint({ page: searchParams.get("page"), surface });
+  const pageHintVal = viatorPageHint({ page: searchParams.get("page"), refererPath, surface });
   const resolvedOfferId = chosen.ok ? (viatorProductCode(chosen.location) || placeId || "resolved") : null;
   let finalResolvedLocation = chosen.ok
     ? (withViatorTracking(chosen.location, undefined, {

@@ -6,7 +6,10 @@ import { groupShareMessage } from "../../lib/groupPlanShareText.js";
 import { shareOut, shareNatively, canShareNatively } from "../../lib/shareOut.js";
 import { SITE_URL } from "../../lib/site.js";
 import { railPhotoSrc } from "../../lib/cardPhotoRequest.js";
-import { BAND_COLOR, getScoreBand } from "../../lib/score.js";
+import { distanceMiles } from "../../lib/deviceDistance.js";
+import { displayedWfScore } from "../../lib/creatorBoost.js";
+import { wayfindScore } from "../../lib/wayfindScore.js";
+import { RecDeck } from "../components/PlannerRecs.js";
 import { GroupTextInvite } from "./GroupTextInvite.js";
 import { signInUrlWithReturn } from "../../lib/authReturn.js";
 import { rewardMoment } from "../../lib/heartRewards.js";
@@ -48,13 +51,26 @@ async function groupRequest(path,body,session,converge) {
 }
 export function signInBlock(returnPath, placeName="") {return <section className="gp-panel"><h2>Keep your group together</h2>{placeName&&<p>Your pick: <strong>{placeName}</strong></p>}<p>Organizers sign in to manage invites and share the final plan. Friends vote from their link without an account.</p><a className="gp-button primary" href={signInUrlWithReturn(returnPath)}>Sign in to Wayfind</a><p className="gp-note">After you sign in, we bring you right back to this page.</p></section>;}
 
-async function searchWayfindAll(q,near,session,request=groupRequest) {
-  const params=new URLSearchParams({q});
-  if(near&&Number.isFinite(near.lat)&&Number.isFinite(near.lng)){params.set("lat",String(near.lat));params.set("lng",String(near.lng));}
-  const [data,expRes]=await Promise.all([
-    fetch("/api/search?"+params.toString(),{headers:{accept:"application/json"}}).then((r)=>r.json().catch(()=>null)).catch(()=>null),
-    session?.access_token?request("/api/group-plans",{action:"search_experiences",query:q,near:near||null},session).catch(()=>({experiences:[]})):Promise.resolve({experiences:[]}),
-  ]);
+// The Wayfind Score a search result shows: the site's own number for that place, worked out the way every place
+// card works it out (lib/wayfindScore.js from the place's real rating and review count, then the shown-score
+// terms in lib/creatorBoost.js). The search answers with ratings, not finished scores, so before 2026-12-12 every
+// result reached the cards with no score at all. A row with no rating has no score, never a made up one.
+export function searchRowScore(row) {
+  const governed=Number(row?.governed_score);
+  if(Number.isFinite(governed)&&governed>0)return governed;
+  const given=Number(row?.wfScore??row?.score);
+  const rating=Number(row?.rating);
+  const base=Number.isFinite(given)&&given>0?(given>10?given:given*10):rating>0?wayfindScore(rating,Number(row?.reviews??row?.userRatingCount)||0):null;
+  if(base==null)return null;
+  const meters=Number(row?.distanceMeters);
+  const distMi=Number.isFinite(Number(row?.distMi))&&row?.distMi!=null?Number(row.distMi):Number.isFinite(meters)&&row?.distanceMeters!=null?meters/1609.344:null;
+  return displayedWfScore({id:row?.id,name:row?.displayName?.text||row?.name||"",address:row?.address||"",wfScore:base,...(distMi!=null?{distMi}:{})});
+}
+// The search's answer as picker results. The same place can come back twice (a name match and a card); it is
+// listed once, in the search's own order, with the fuller card filling in what the name match lacks.
+export function pickerItemsFromSearch(data,experiences=[]) {
+  const cards=new Map();
+  for(const c of Array.isArray(data?.cards)?data.cards:[])if(c?.id&&(c?.kind||"place")==="place"&&!cards.has(String(c.id)))cards.set(String(c.id),c);
   const seen=new Set(),items=[];
   const add=(obj)=>{
     const id=String(obj?.id||"");
@@ -62,10 +78,20 @@ async function searchWayfindAll(q,near,session,request=groupRequest) {
     seen.add(id);
     items.push(obj);
   };
-  for(const p of Array.isArray(data?.places)?data.places:[])add({id:p?.id,kind:"place",name:String(p?.displayName?.text||p?.name||""),city:p?.shortFormattedAddress||p?.formattedAddress||p?.address||"",photo:p?.photo||null,score:p?.wfScore??p?.governed_score??null,lat:p?.location?.latitude??p?.lat??null,lng:p?.location?.longitude??p?.lng??null,primaryType:p?.primaryType||null,category:p?.cardCategory||p?.category||null});
-  for(const c of Array.isArray(data?.cards)?data.cards:[])if((c?.kind||"place")==="place")add({id:c?.id,kind:"place",name:String(c?.name||""),city:c?.address||c?.city||"",photo:c?.photo||null,score:c?.score??c?.wfScore??null,lat:c?.lat??null,lng:c?.lng??null,primaryType:c?.primaryType||null,category:c?.category||null});
-  for(const e of Array.isArray(expRes?.experiences)?expRes.experiences:[])add({...e,kind:"experience"});
+  const place=(p,c)=>({id:p?.id??c?.id,kind:"place",name:String(p?.displayName?.text||p?.name||c?.name||""),city:p?.shortFormattedAddress||p?.formattedAddress||p?.address||c?.address||c?.city||"",photo:p?.photo||c?.photo||null,score:searchRowScore({...(c||{}),...(p||{}),distMi:c?.distMi??p?.distMi}),lat:p?.location?.latitude??p?.lat??c?.lat??null,lng:p?.location?.longitude??p?.lng??c?.lng??null,primaryType:p?.primaryType||c?.primaryType||null,category:p?.cardCategory||p?.category||c?.category||c?.navCategory||null});
+  for(const p of Array.isArray(data?.places)?data.places:[])add(place(p,cards.get(String(p?.id||""))||null));
+  for(const c of cards.values())add(place(null,c));
+  for(const e of Array.isArray(experiences)?experiences:[])add({...e,kind:"experience"});
   return items;
+}
+async function searchWayfindAll(q,near,session,request=groupRequest) {
+  const params=new URLSearchParams({q});
+  if(near&&Number.isFinite(near.lat)&&Number.isFinite(near.lng)){params.set("lat",String(near.lat));params.set("lng",String(near.lng));}
+  const [data,expRes]=await Promise.all([
+    fetch("/api/search?"+params.toString(),{headers:{accept:"application/json"}}).then((r)=>r.json().catch(()=>null)).catch(()=>null),
+    session?.access_token?request("/api/group-plans",{action:"search_experiences",query:q,near:near||null},session).catch(()=>({experiences:[]})):Promise.resolve({experiences:[]}),
+  ]);
+  return pickerItemsFromSearch(data,expRes?.experiences);
 }
 
 // Name test for the place a person came from ("Dry Dock Waterfront Grill —
@@ -145,37 +171,43 @@ export async function searchGroupPicker(q,near,session,request=groupRequest,sear
   }
   return {items,label};
 }
-// One search result as a photo card, the same look as Santa's pick cards (owner 2026-12-11: the plain name rows
-// should "look like the style" of the chat cards): the place's photo on top, its name, and its Wayfind Score in
-// the card text, never on the photo. Every card in the grid is the same size: the name always takes two lines
-// and the facts one. The photo is the result's own, else the shared card photo every Wayfind card shows for this
-// place; no photo shows the place's first letter, never another place's picture. A region slug
-// ("manatee-sarasota") is not a city a person would say, so it is left out.
+// The search results are Santa's swipe deck (owner 2026-12-12, sending a picture of the chat's deck and asking
+// for the results to look like it): the same stacked cards, each with the place's photo, its name, the Wayfind Score badge in the card
+// text (never on the photo) and one button that picks it. The photo is the result's own, else the shared card
+// photo every Wayfind card shows for this place; no photo shows the site's "no photo" tile, never another place's
+// picture. A region slug ("manatee-sarasota") is not a city a person would say, so it is left out.
+const GENERIC_TYPE=/^(?:point_of_interest|establishment|place|store|food)$/;
+const pickerKind=(place)=>place?.kind==="experience"?"Experience":String((place?.primaryType&&!GENERIC_TYPE.test(place.primaryType)?place.primaryType:place?.category)||"").replace(/_/g," ").trim();
 export function pickerCardFacts(place) {
   const raw=Number(place?.score);
   const ten=Number.isFinite(raw)&&raw>0?(raw>10?raw/10:raw):null;
   const score=ten!=null&&ten<=10?(Math.round(ten*10)/10).toFixed(1).replace(/\.0$/,""):null;
   const city=String(place?.city||"").trim();
-  const kind=place?.kind==="experience"?"Experience":String(place?.category||"").replace(/_/g," ").trim();
+  const kind=pickerKind(place);
   const meta=[kind,/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(city)?"":city].filter(Boolean).join(" · ");
   const own=typeof place?.photo==="string"&&/^(https:\/\/|\/)/.test(place.photo)?place.photo:null;
   return {score,meta,photo:own||(place?.kind!=="experience"&&place?.id?railPhotoSrc({id:place.id}):null)};
 }
-function PickerCard({place,onChoose}) {
-  const {score,meta,photo}=pickerCardFacts(place);
-  const [broken,setBroken]=useState(false);
-  return <button type="button" className="gp-pick-card" data-gp-pick={place.id} onClick={()=>onChoose(place)} aria-label={`Pick ${place.name}${score?`, Wayfind Score ${score} out of 10`:""}`}>
-    <span className="gp-pick-photo">{photo&&!broken?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setBroken(true)}/>:<span className="gp-pick-blank" aria-hidden="true">{String(place.name||"?").slice(0,1)}</span>}</span>
-    <span className="gp-pick-body">
-      <span className="gp-pick-top"><strong>{place.name}</strong>{score?<span className="gp-pick-score" aria-hidden="true" style={{borderColor:BAND_COLOR[getScoreBand(Number(score))]}}>{score}</span>:null}</span>
-      <span className="gp-pick-meta">{meta}</span>
-    </span>
-  </button>;
+// One search result in the shape the deck draws. The distance shows only from the visitor's own device fix, never
+// from a search center or a guessed area (lib/deviceDistance.js); a result with no kind, address or score simply
+// shows less, nothing is filled in.
+export function pickerDeckPick(place,near=null) {
+  const {score,photo}=pickerCardFacts(place);
+  const kind=pickerKind(place);
+  const city=String(place?.city||"").trim();
+  const miles=near&&near.source==="device"?distanceMiles(near,place):null;
+  return {
+    id:String(place?.id||""),name:String(place?.name||""),photo,
+    score:score==null?null:Number(score),
+    type:kind?kind.charAt(0).toUpperCase()+kind.slice(1):"",
+    distanceMi:miles!=null&&miles<500?Math.round(miles*10)/10:undefined,
+    fitReason:/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(city)?"":city,
+  };
 }
 const PICKER_IDEAS=["Somewhere fun","Date night","Rainy day with kids","Drinks","Brunch","Outdoors"];
 
 export function GroupPlacePicker({session,initialQuery="",context=null,request=groupRequest,navigate}) {
-  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);
+  const [query,setQuery]=useState(initialQuery);const [results,setResults]=useState(null);const [busy,setBusy]=useState(false);const [point,setPoint]=useState(null);
   // Arriving from a card: say so while the card's place is found, never flash
   // an empty "Where should your group go?" first (owner bug 2026-12-11).
   const [resolving,setResolving]=useState(()=>!!String(initialQuery||"").trim());const [error,setError]=useState("");const [label,setLabel]=useState("");const [asked,setAsked]=useState("");const [areaNote,setAreaNote]=useState("");
@@ -193,7 +225,7 @@ export function GroupPlacePicker({session,initialQuery="",context=null,request=g
     try {
       const cardSpot=fromLink&&context?.near&&Number.isFinite(context.near.lat)&&Number.isFinite(context.near.lng)?{lat:context.near.lat,lng:context.near.lng,source:"card"}:null;
       const near=cardSpot||await pickerPoint();
-      setAreaNote(near&&near.source==="default"?VISITOR_DEFAULT_NOTICE:"");
+      setAreaNote(near&&near.source==="default"?VISITOR_DEFAULT_NOTICE:"");setPoint(near||null);
       const {items,label:smartLabel}=await searchGroupPicker(q,near,session,request);
       // Arrived from a card that had no place id: when one result is clearly
       // that same place, start the vote on it, as the card meant.
@@ -215,7 +247,7 @@ export function GroupPlacePicker({session,initialQuery="",context=null,request=g
     <ErrorNotice message={error}/>
     {areaNote?<p className="gp-note" data-visitor-area="default" role="status">{areaNote}</p>:null}
     {label&&results?.length?<p className="gp-note" role="status">Ideas for “{asked}”: {label}</p>:null}
-    {results?.length?<div className="gp-pick-grid" data-gp-pick-grid={results.length}>{results.map((place)=><PickerCard key={place.id} place={place} onChoose={choose}/>)}</div>:null}
+    {results?.length?<div className="gp-pick-deck" data-gp-pick-deck={results.length}><RecDeck picks={results.map((place)=>pickerDeckPick(place,point))} disabled={busy} pickLabel="Pick this spot" onPick={(pick)=>{const place=results.find((x)=>String(x.id)===pick.id);if(place)choose(place);}}/>{results.length>1?<p className="gp-note gp-pick-hint">Swipe to see all {results.length}, then pick one.</p>:null}</div>:null}
     {!busy&&(!results||!results.length)?<div className="gp-ideas" aria-label="Search ideas">{PICKER_IDEAS.map((idea)=><button type="button" key={idea} className="gp-tag gp-idea" onClick={()=>tryIdea(idea)}>{idea}</button>)}</div>:null}
   </section>;
 }
@@ -500,41 +532,48 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   useEffect(()=>{
     if(demo||!placeId||!session?.access_token)return;
     let alive=true;setLoading(true);setSeedState((prev)=>prev?.id===placeId&&prev.status==="verified"?prev:{id:placeId,status:"checking"});
-    // One call: the real similar spots plus the AI's lineup, day, time and
-    // title. If it fails for any reason but "not available", the plain
-    // suggestion call still answers, so the vote never waits on AI.
+    // Two calls at once (owner report 2026-12-12: "taking a long time to load").
+    // "suggest" reads only our own tables and answers quickly: it verifies the
+    // pick and fills the rail, so the page is usable right away. "ai_setup"
+    // returns the same real spots plus the AI's lineup, day, time and title,
+    // and is applied when it arrives. Either answer alone is enough to show the
+    // pick, so the vote never waits on AI and never depends on one call.
     const ask={action:"ai_setup",placeId,...(eventDay?{eventDay}:{}),...(context?.event?{eventName:context.event}:{})};
-    request("/api/group-plans",ask,session)
-      .catch((e)=>{if(e?.code==="PLACE_UNAVAILABLE"||e?.code==="SIGN_IN_REQUIRED")throw e;return request("/api/group-plans",{action:"suggest",placeId},session);})
-      .then((res)=>{
-        if(!alive)return;
-        const seed=res?.seed;
-        if(seed?.id!==placeId||!seed.name)throw new Error("Your pick did not come back.");
-        const more=[...(res?.places||[]),...(res?.experiences||[])].filter((item)=>item?.id&&item.id!==placeId);
-        setPool([seed,...more]);
-        const setup=res?.setup&&typeof res.setup==="object"?res.setup:null;
-        const picks=setup&&Array.isArray(setup.pickIds)?setup.pickIds.map((id)=>more.find((m)=>m.id===id)).filter(Boolean).slice(0,3):[];
-        setSelected((prev)=>{
-          if(selectedSeed?.status==="verified")return prev.map((p)=>p.id===placeId?seed:p);
-          const base=[seed,...prev.filter((p)=>p.id!==placeId)];
-          if(!touched.current.picks)for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
-          return base.slice(0,5);
-        });
-        if(setup){
-          const lines={};for(const [id,line] of Object.entries(setup.why||{}))if(typeof line==="string"&&line.trim())lines[id]=line.trim().slice(0,80);
-          setWhy(lines);setAiNote(typeof setup.note==="string"?setup.note.slice(0,160):"");setAiSource(setup.source==="ai"?"ai":"fallback");
-          if(!touched.current.title&&typeof setup.title==="string")setTitle(setup.title.slice(0,48));
-          const when=usableLocalTime(eventDay||setup.day,setup.time);
-          if(!touched.current.times&&when)setTimes([when]);
-        }
-        setSeedState({id:placeId,status:"verified"});
-      })
-      .catch((e)=>{
-        if(!alive||selectedSeed?.status==="verified")return;
-        const unavailable=e?.code==="PLACE_UNAVAILABLE";
-        setSeedState({id:placeId,status:unavailable?"unavailable":"retry"});
-      })
-      .finally(()=>{if(alive)setLoading(false);});
+    let shown=false;const errors=[];
+    const others=(res)=>[...(res?.places||[]),...(res?.experiences||[])].filter((item)=>item?.id&&item.id!==placeId);
+    const showPick=(res)=>{
+      if(!alive||shown)return;
+      const seed=res?.seed;
+      if(seed?.id!==placeId||!seed.name)throw new Error("Your pick did not come back.");
+      shown=true;
+      setPool([seed,...others(res)]);
+      setSelected((prev)=>selectedSeed?.status==="verified"?prev.map((p)=>p.id===placeId?seed:p):[seed,...prev.filter((p)=>p.id!==placeId)].slice(0,5));
+      setSeedState({id:placeId,status:"verified"});
+    };
+    const applySetup=(res)=>{
+      if(!alive)return;
+      const setup=res?.setup&&typeof res.setup==="object"?res.setup:null;
+      if(!setup)return;
+      const more=others(res);
+      const picks=Array.isArray(setup.pickIds)?setup.pickIds.map((id)=>more.find((m)=>m.id===id)).filter(Boolean).slice(0,3):[];
+      if(selectedSeed?.status!=="verified"&&!touched.current.picks&&picks.length)setSelected((prev)=>{
+        const base=[...prev];
+        for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
+        return base.slice(0,5);
+      });
+      const lines={};for(const [id,line] of Object.entries(setup.why||{}))if(typeof line==="string"&&line.trim())lines[id]=line.trim().slice(0,80);
+      setWhy(lines);setAiNote(typeof setup.note==="string"?setup.note.slice(0,160):"");setAiSource(setup.source==="ai"?"ai":"fallback");
+      if(!touched.current.title&&typeof setup.title==="string")setTitle(setup.title.slice(0,48));
+      const when=usableLocalTime(eventDay||setup.day,setup.time);
+      if(!touched.current.times&&when)setTimes([when]);
+    };
+    const quick=Promise.resolve().then(()=>request("/api/group-plans",{action:"suggest",placeId},session)).then(showPick).catch((e)=>{errors.push(e);});
+    const smart=Promise.resolve().then(()=>request("/api/group-plans",ask,session)).then((res)=>{showPick(res);applySetup(res);}).catch((e)=>{errors.push(e);});
+    Promise.all([quick,smart]).then(()=>{
+      if(!alive)return;
+      if(!shown&&selectedSeed?.status!=="verified")setSeedState({id:placeId,status:errors.some((e)=>e?.code==="PLACE_UNAVAILABLE")?"unavailable":"retry"});
+      setLoading(false);
+    });
     return ()=>{alive=false;};
   },[placeId,session?.access_token,seedRetry]);
   const isOn=(item)=>selected.some((p)=>p.id===item.id);
@@ -581,7 +620,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
       <div className="gq-preview">{body}</div>
       <div className="gq-send-stack">
         <GroupTextInvite key={created.id} body={body} single={false} onNotice={setNotice} remember/>
-        <button type="button" className="gp-button" onClick={()=>shareOut({title:"Group Vote on Wayfind",text:body.replace(url,"").trim(),url},()=>setNotice("Link copied. Paste it into your group chat."))}>More ways to share</button>
+        <button type="button" className="gp-button" onClick={()=>shareOut({title:"Group Vote on Wayfind",text:body.replace(url,"").trim(),url},()=>setNotice("Link copied. Paste it into your group chat."))}>Send another way</button>
       </div>
       {notice&&<p className="gp-status" role="status">{notice}</p>}
       <a className="gq-link" href={demo?"?view=ballot":`/group-plans/${encodeURIComponent(created.id)}`}>{demo?"See what friends get →":"See who voted →"}</a>

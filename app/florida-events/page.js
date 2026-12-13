@@ -211,11 +211,12 @@ export default async function FloridaEventsHub() {
         {showNewYear ? <><a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve in Florida 2026</a>, </> : null}
         {showChristmas ? <><a style={S.link} href="/christmas-in-florida">Christmas in Florida</a>, </> : null}
         <a style={S.link} href="/florida/weekend">Florida weekend itineraries</a>,{" "}
+        <a style={S.link} href="/grand-openings">Florida grand openings</a>,{" "}
         <a style={S.link} href="/why-locals-go">Why locals go</a>,{" "}
         <a style={S.link} href="/compare">Florida showdowns</a>,{" "}
         <a style={S.link} href="/plan-my-day">Plan my day</a>, or city guides for{" "}
         <a style={S.link} href="/guides/things-to-do-in-tampa-florida">Tampa</a>,{" "}
-        <a style={S.link} href="/guides/things-to-do-in-sarasota-florida">Sarasota</a> and{" "}
+        <a style={S.link} href="/things-to-do/sarasota">Sarasota</a> and{" "}
         <a style={S.link} href="/guides/things-to-do-in-parrish-florida">Parrish</a>.
       </p>
     </main>

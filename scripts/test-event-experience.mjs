@@ -55,6 +55,8 @@ function page(file) {
   fetchCuratedEventBySlug:async()=>curated,fetchCuratedEvents:async()=>[],
   // Christmas v4 layer (lib/christmasEventPage.js): a non Christmas row passes through unchanged.
   christmasEventPageRow:(row)=>row,
+  // 2026-12-12: the page reads through the live wrapper; an ended research row is the ended page's.
+  christmasLiveEventPageRow:(row)=>row,christmasEndedResearchPageRow:()=>null,
   eventJsonLd:()=>null,dateRangeLabel:()=> 'September 18',eventWebsiteUrl:()=>null,
   eventPhotos:()=>photographs,eventVenueImageSrc,withTampaPassFacts,eventDatesLabel,addressLine:()=> '123 Test St, Sarasota, FL',
   directionsUrl:()=> 'https://www.google.com/maps/dir/?api=1&destination=test',

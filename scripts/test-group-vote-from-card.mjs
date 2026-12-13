@@ -82,7 +82,7 @@ eq(UI.groupContextQuery({ when: "2026-12-12", event: "Parade", near: { lat: 27.3
 eq(UI.groupContextQuery(null), "", "no context, nothing added");
 const client = src("app/group-plans/GroupPlanClient.js");
 ok(/if\(resolving\)return <section/.test(client), "arriving from a card shows the place being found, never a blank picker first");
-ok(/action:"ai_setup",placeId/.test(client) && /return request\("\/api\/group-plans",\{action:"suggest",placeId\},session\)/.test(client), "the vote asks for AI setup and falls back to plain suggestions");
+ok(/action:"ai_setup",placeId/.test(client) && /request\("\/api\/group-plans",\{action:"suggest",placeId\},session\)\)\.then\(showPick\)/.test(client) && /request\("\/api\/group-plans",ask,session\)\)\.then\(\(res\)=>\{showPick\(res\);applySetup\(res\);\}\)/.test(client), "the vote asks for plain suggestions and AI setup at once, and either answer can show the pick");
 ok(/if\(!touched\.current\.title&&/.test(client) && /if\(!touched\.current\.times&&when\)/.test(client), "AI suggestions never overwrite what the organizer already changed");
 
 // ── 3. The AI setup is grounded, validated and always answers. ──────────────

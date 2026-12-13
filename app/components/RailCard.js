@@ -67,7 +67,7 @@ import { useContentCardActions } from "../../lib/contentCardActions";
 import { railDotWindow, railDotIsEdge } from "../../lib/railDots.js";
 import { railPosition } from "../../lib/railPosition.js";
 import { KB_CLICK, WayfindScoreBadge } from "./kit";
-import { emitCommerce, mintClickId } from "../../lib/commerce.js";
+import { emitCommerce, mintClickId, pageKeyFromPath } from "../../lib/commerce.js";
 import { fallCardClass } from "../../lib/fallSkin.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
 import useSavedPlaceCopy, { matchesSavedSummaryLead } from "./useSavedPlaceCopy.js";
@@ -810,6 +810,10 @@ export default function RailCard({
                     const url = new URL(raw, "https://gowayfind.com");
                     if (url.pathname.startsWith("/api/") && url.pathname.endsWith("/go")) {
                       url.searchParams.set("click_id", clickId);
+                      if (!url.searchParams.get("page") && typeof window !== "undefined" && window.location && window.location.pathname) {
+                        const pk = pageKeyFromPath(window.location.pathname);
+                        if (pk) url.searchParams.set("page", pk);
+                      }
                       e.currentTarget.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
                     }
                   } catch (err) {}

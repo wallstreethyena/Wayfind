@@ -259,6 +259,8 @@ export async function GET(req) {
   const due = actionable.filter((a) => {
     // dedupeKey (optional) lets an alert cool down per variant, e.g. per quota band; default stays the id.
     const last = Date.parse(sent[a.dedupeKey || a.id] || 0) || 0;
+    // oncePerKey: this exact measurement was already mailed, so an unchanged condition is never re-sent.
+    if (a.oncePerKey && last > 0) return false;
     return now.getTime() - last > (COOLDOWN_MS[a.severity] || COOLDOWN_MS.warn);
   });
   if (!due.length) {

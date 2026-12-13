@@ -1,6 +1,6 @@
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import EditorialTrustBlock from "../components/EditorialTrustBlock";
-import { aboutPageLd } from "../../lib/brandEntity.js";
+import { SITE_DESCRIPTION, aboutPageLd } from "../../lib/brandEntity.js";
 // v5.29 — E-E-A-T foundation (SEO audit July 2026): a real, named "who is
 // behind this" page. Every claim here must stay true; nothing aspirational.
 //
@@ -16,7 +16,7 @@ import { aboutPageLd } from "../../lib/brandEntity.js";
 // not the third paragraph. No new facts were invented — every sentence here
 // still has to be true the way the original comment above demands.
 const _t = "About Wayfind | AI Local Decision Engine";
-const _d = "AI Local Decision Engine for Sarasota and Tampa Bay. Ranked on merit. Payment cannot change a Score or a ranking. Paid placements are labeled.";
+const _d = SITE_DESCRIPTION;
 const _og = "https://www.gowayfind.com/api/og?t=" + encodeURIComponent("Who is behind Wayfind");
 export const metadata = {
   title: _t,
@@ -57,7 +57,7 @@ export default function Page() {
       <ReturnToWayfind style={S.back} />
       <div style={S.kicker}>About Wayfind</div>
       <h1 style={S.h1}>Built to answer one question honestly: what&apos;s actually worth your time, right now?</h1>
-      <p style={S.lede}>Wayfind is an AI Local Decision Engine operated by WAYFIND LLC and founded by <b>Gabriel Pereira</b>, based in the Sarasota and Bradenton area of Florida. It picks the right thing to do near you. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems using live data: real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
+      <p id="about-mission" style={S.lede}>Wayfind is an AI Local Decision Engine for Florida, founded in Sarasota and Tampa Bay by <b>Gabriel Pereira</b> and operated by WAYFIND LLC. It picks the right thing to do near you. It ranks restaurants, beaches, attractions, nightlife, events, and hidden gems using live data: real ratings, real review volumes, current hours, distance, and the weather at this moment.</p>
 
       <div style={S.cardGrid}>
         {DIFFERENTIATORS.map((d) => (
@@ -73,10 +73,10 @@ export default function Page() {
       <p style={S.p}>Every ranked list starts from the same place: a review-weighted method we call the Wayfind Score, built so a place with thousands of consistent reviews isn&apos;t beaten by five perfect ones. From there, what&apos;s true right now takes over — how far you&apos;d have to go, whether the place is actually open, and whether the weather makes an outdoor pick a good idea or a bad one. Affiliate partnerships never change any of it: when we link to a booking partner we say so, and the pick was already ranked on merit before that link ever existed. Read the principles at <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a>.</p>
 
       <h2 style={S.h2}>Who&apos;s behind it</h2>
-      <div style={S.founder}>
+      <div id="about-founder" style={S.founder}>
         <div aria-hidden="true" style={S.founderBadge}>🧭</div>
         <div>
-          <p style={{ ...S.p, marginBottom: 6 }}><b>Gabriel Pereira</b> founded Wayfind and leads the team, working out of the Sarasota–Bradenton area of Florida.</p>
+          <p style={{ ...S.p, marginBottom: 6 }}><b>Gabriel Pereira</b> founded Wayfind in Sarasota and Tampa Bay and leads the team, working out of the Sarasota–Bradenton area of Florida.</p>
           <p style={{ ...S.p, marginBottom: 0 }}>We started with the Gulf Coast — the towns we actually live in and know — and go deep before we go wide. The app works anywhere, but our editorial coverage is strongest where we can stand behind every pick, and we say so rather than pretend otherwise as we expand into new markets like Orlando.</p>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function Page() {
 
       <h2 style={S.h2}>Corrections and contact</h2>
       <p style={S.p}>Found something wrong — hours, a closed venue, a bad pick? Email <a style={S.a} href="mailto:hello@gowayfind.com">hello@gowayfind.com</a> and we&apos;ll fix it promptly. We&apos;d rather lose a listing than mislead a reader.</p>
-      <p style={S.p}>Reporters, tourism boards, chambers of commerce, and local event organizers can find verified Florida counts, free event submission instructions, ready to copy citation links, and official logos on our <a style={S.a} href="/press">press and local organizer page</a> and in our <a style={S.a} href="/reports">Florida data reports hub</a>.</p>
+      <p style={S.p}>Reporters, tourism boards, chambers of commerce, and local event organizers can find verified Florida counts, free event submission instructions, ready to copy citation links, embeddable data cards, and official logos on our <a style={S.a} href="/press">press and local organizer page</a>, <a style={S.a} href="/embed">embeddable data cards tool</a>, and <a style={S.a} href="/reports">Florida data reports hub</a>.</p>
       <EditorialTrustBlock current="/about" />
     </article>
   );

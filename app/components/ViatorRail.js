@@ -53,8 +53,7 @@ export default function ViatorRail({ title, items, theme, query, providerState, 
             eyebrow="Bookable experience"
             rank={1}
             facts={[query ? `Tours in ${query}` : null].filter(Boolean)}
-            href={href}
-            external
+            onOpen={(e) => { e?.currentTarget?.querySelector?.("a.wf-rail-card-cta")?.click(); }}
             ariaLabel={choice.label}
             ctaNode={<a className="wf-place-card-book wf-rail-card-cta" href={href} target="_blank" rel="sponsored nofollow noopener">{choice.label}</a>}
           />
@@ -99,8 +98,7 @@ export default function ViatorRail({ title, items, theme, query, providerState, 
             ].filter(Boolean)}
             badge={(t.sellingFast || t.sellingOut) ? <span style={{ background: "#B33A2B", color: "#fff", fontSize: 9.5, fontWeight: 800, letterSpacing: ".4px", textTransform: "uppercase", borderRadius: 999, padding: "3px 8px" }}>Selling fast</span> : null}
             actionItem={{ id: t.code || t.url, type: "experience", title: t.title, image: t.image || categoryImage, url: t.url, provider: "viator" }}
-            href={t.url}
-            external
+            onOpen={(e) => { e?.currentTarget?.querySelector?.("a[data-offer], a.wf-rail-card-cta")?.click(); }}
             ariaLabel={`Open ${t.title}`}
             ctaNode={<ViatorCommerceLink t={t} surface="viator_rail" contentId={theme} rank={i + 1} onClick={(e, clickId) => { e.stopPropagation(); try { onLog && onLog("tickets_out", null, { kind: "vibe_tour", theme, code: t.code, click_id: clickId }); } catch (er) {} if (onOpenExternal) { e.preventDefault(); onOpenExternal(e.currentTarget.href); } }} className="wf-place-card-book wf-rail-card-cta">{t.fromPrice ? `Book from $${t.fromPrice}` : "Book now"} ↗</ViatorCommerceLink>}
           />

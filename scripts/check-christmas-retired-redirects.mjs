@@ -41,7 +41,7 @@ const helper = page.match(/async function redirectRetiredChristmasEvent\(slug\) 
 ok(helper, "the page defines redirectRetiredChristmasEvent");
 const body = helper[1];
 ok(/retiredChristmasEventTarget\(slug\)/.test(body), "the helper asks retiredChristmasEventTarget");
-ok(/fetchCuratedEventBySlug\(moved\)[\s\S]*christmasEventPageRow\(row, moved\)/.test(body), "the landing is read with the same loader before redirecting");
+ok(/fetchCuratedEventBySlug\(moved\)[\s\S]*christmasLiveEventPageRow\(row, moved\)/.test(body), "the landing is read with the same loader before redirecting");
 ok(/if \(landing\) permanentRedirect\(/.test(body) && !/\bcatch\b/.test(body), "the redirect is conditioned on a resolved landing, with no catch");
 // SEO engine 2026-12-04: when the listing it became has finished, the retired
 // id follows it to that ended page (never a 404), and only when the ended row
@@ -49,11 +49,11 @@ ok(/if \(landing\) permanentRedirect\(/.test(body) && !/\bcatch\b/.test(body), "
 const iLive = body.indexOf("if (landing) permanentRedirect(");
 const iEnded = body.indexOf("fetchEndedEventBySlug(moved)");
 ok(iEnded > iLive && iLive > 0, "a finished target is read with fetchEndedEventBySlug(moved), after the live landing");
-ok(/const endedLanding = await fetchEndedEventBySlug\(moved\);\s*if \(endedLanding\) permanentRedirect\("\/florida-events\/" \+ moved\);/.test(body), "the ended redirect is conditioned on the resolved ended row and goes to the same target");
-ok(!/fetchEndedEventBySlug\(slug\)/.test(body), "negative: the helper never reads the retired id itself as an ended row");
+ok(/const endedLanding = \(await fetchEndedEventBySlug\(moved\)\) \|\| christmasEndedResearchPageRow\(moved\);\s*if \(endedLanding\) permanentRedirect\("\/florida-events\/" \+ moved\);/.test(body), "the ended redirect is conditioned on the resolved ended row (wf_events, or a research-only listing past its last day, 2026-12-12) and goes to the same target");
+ok(!/fetchEndedEventBySlug\(slug\)/.test(body) && !/christmasEndedResearchPageRow\(slug\)/.test(body), "negative: the helper never reads the retired id itself as an ended row");
 ok(/import \{[^}]*\bfetchEndedEventBySlug\b[^}]*\} from "\.\.\/\.\.\/\.\.\/lib\/curatedEvents"/.test(page), "fetchEndedEventBySlug is imported by the page");
 // Control: an unconditional ended redirect would not satisfy the probe.
-ok(!/const endedLanding = await fetchEndedEventBySlug\(moved\);\s*if \(endedLanding\) permanentRedirect\("\/florida-events\/" \+ moved\);/.test("await fetchEndedEventBySlug(moved); permanentRedirect(\"/florida-events/\" + moved);"), "control: an unconditional ended redirect does not satisfy the probe");
+ok(!/const endedLanding = \(await fetchEndedEventBySlug\(moved\)\) \|\| christmasEndedResearchPageRow\(moved\);\s*if \(endedLanding\) permanentRedirect\("\/florida-events\/" \+ moved\);/.test("await fetchEndedEventBySlug(moved); permanentRedirect(\"/florida-events/\" + moved);"), "control: an unconditional ended redirect does not satisfy the probe");
 const def = page.slice(page.indexOf("export default async function CuratedEventPage"));
 const iRedirect = def.indexOf("if (!e) await redirectRetiredChristmasEvent(params.slug);");
 const iMiss = def.indexOf("if (!e) notFound()");

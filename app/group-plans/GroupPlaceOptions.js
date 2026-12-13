@@ -65,13 +65,17 @@ function CheckIcon() {
 
 // The vote button is a sibling of the card, never inside its link, so a vote
 // can never open the place page; stopPropagation covers any wrapping handler.
-function VoteCard({place,label,selected,onSelect,timeZone}) {
+function VoteCard({place,label,selected,onSelect,onDetail,timeZone}) {
   const on=selected===place.id;
+  // Tapping the card opens "Look closer" lower on this page instead of leaving the vote (owner, 2026-12-12).
+  const look=typeof onDetail==="function"&&!place.unavailable;
+  const openDetail=(e)=>{if(e.target?.closest?.("a")){e.preventDefault();e.stopPropagation();onDetail(place.id);}};
   return <section className={`gb-card${on?" is-selected":""}`} data-place-id={place.id}>
     {label&&<p className="gb-label">{label}</p>}
-    {PlaceCard({place})}
+    {look?<div className="gb-card-tap" onClickCapture={openDetail}>{PlaceCard({place})}</div>:PlaceCard({place})}
     {staleFactsNote(place,timeZone)}
     <button type="button" className={`gb-vote${on?" is-on":""}`} aria-pressed={on} aria-label={`Vote for ${place.name}`} onClick={(e)=>{e.stopPropagation?.();onSelect(place.id);}}>{on?<><CheckIcon/><span>Your vote</span></>:<span>{place.kind==="experience"?"Vote for this tour":"Vote for this place"}</span>}</button>
+    {look&&<button type="button" className="gb-more" aria-label={`See details for ${place.name}`} onClick={(e)=>{e.stopPropagation?.();onDetail(place.id);}}>See details</button>}
     {PlaceHoursNote({place})}
     {PlaceResearch({place})}
   </section>;
@@ -79,7 +83,7 @@ function VoteCard({place,label,selected,onSelect,timeZone}) {
 
 const firstName=(value)=>{const raw=String(value||"").trim().split(/\s+/)[0]||"Your host";return raw.length>1?raw[0].toUpperCase()+raw.slice(1):raw.toUpperCase();};
 
-export function GroupPlaceOptions({plan,selected,onSelect,readOnly=false}) {
+export function GroupPlaceOptions({plan,selected,onSelect,onDetail,readOnly=false}) {
   if(readOnly) return <div className="gp-grid">{plan.places.slice(0,5).map((place,i)=><section className="gp-option" key={place.id}>
     <p className="gp-tag">{place.id===plan.originalPlaceId?"Original idea":place.kind==="experience"?`Experience · Option ${i+1}`:`Alternative ${i}`}</p>
     {PlaceCard({place})}
@@ -91,8 +95,8 @@ export function GroupPlaceOptions({plan,selected,onSelect,readOnly=false}) {
   const alternatives=plan.places.filter((p)=>p!==original).slice(0,4);
   if(!original) return null;
   return <div className="gb-options">
-    <VoteCard place={original} label={`${firstName(plan.organizerName)}’s pick`} selected={selected} onSelect={onSelect} timeZone={plan.timeZone}/>
+    <VoteCard place={original} label={`${firstName(plan.organizerName)}’s pick`} selected={selected} onSelect={onSelect} onDetail={onDetail} timeZone={plan.timeZone}/>
     {alternatives.length>0&&<><p className="gb-or">Or vote for one of these instead</p>
-      {alternatives.map((place)=><VoteCard key={place.id} place={place} label={place.kind==="experience"?"Matching experience":undefined} selected={selected} onSelect={onSelect} timeZone={plan.timeZone}/>)}</>}
+      {alternatives.map((place)=><VoteCard key={place.id} place={place} label={place.kind==="experience"?"Matching experience":undefined} selected={selected} onSelect={onSelect} onDetail={onDetail} timeZone={plan.timeZone}/>)}</>}
   </div>;
 }
