@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { localCitySuggestions } from "../lib/searchExperience.js";
-import { GREENVILLE_RADIUS_MI, GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
-import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, GREENVILLE_CHRISTMAS, greenvilleDate, greenvilleDirections, greenvilleHolidayPicks } from "../lib/greenvilleMarket.js";
+import { GREENVILLE_CENTER, GREENVILLE_RADIUS_MI, GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
+import { GREENVILLE_PLACE_IDS, greenvilleGoogleMaps, GREENVILLE_CATEGORIES, GREENVILLE_PLACES, GREENVILLE_CHRISTMAS, greenvilleDate, greenvilleDirections, greenvilleHolidayPicks } from "../lib/greenvilleMarket.js";
 assert.equal(GREENVILLE_RADIUS_MI, 30);
 for (const q of ["Greenville", "Greenville, SC", "Greenville South Carolina", "Greenville, SC, USA"]) {
   assert.ok(isGreenvilleArea(q));
@@ -25,4 +25,65 @@ const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
 assert.match(home, /function openGreenvilleMarket[\s\S]{0,260}window\.location\.assign\(GREENVILLE_HREF\)/);
 assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket\(attempt\)/);
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
+import { GET as searchRoute } from "../app/api/search/route.js";
+import { greenvilleSearchResponse } from "../lib/greenvilleSearch.js";
+import { searchEditorialCard } from "../lib/score.js";
+for (const query of ["Gree", "Greenville", "Greenville, S", "Greenville sc", "Greenville South Car"]) {
+  assert.equal(localCitySuggestions(query)[0]?.text, "Greenville, SC", query);
+}
+const ids = Object.values(GREENVILLE_PLACE_IDS);
+assert.equal(ids.length, 19);
+assert.equal(new Set(ids).size, ids.length);
+for (const [slug, id] of Object.entries(GREENVILLE_PLACE_IDS)) {
+  const pick = GREENVILLE_PLACES.find(p => p.id === slug);
+  const url = new URL(greenvilleGoogleMaps(pick));
+  assert.equal(url.origin, "https://www.google.com");
+  assert.equal(url.searchParams.get("query_place_id"), id);
+  assert.ok(url.searchParams.get("query").includes(pick.address));
+}
+for (const [q, target] of [["Greenville", ""], ["Greenville sc", ""], ["Greenville Zoo", "#attractions-zoo"], ["Restaurants in Greenville, SC", "#food"]]) {
+  const res = await searchRoute(new Request("https://www.gowayfind.com/api/search?" + new URLSearchParams({ q, lat: "27.5859", lng: "-82.4254" })));
+  assert.equal((await res.json()).cards[0]?.href, GREENVILLE_HREF + target);
+}
 console.log("test-greenville-market: OK — explicit South Carolina search, Florida control, categories, holiday expiry, local dates and directions");
+
+const parrish = { lat: "27.5859", lng: "-82.4254" };
+const find = (query, center = parrish) => greenvilleSearchResponse({ query, ...center });
+const venues = GREENVILLE_PLACES.filter((p) => p.address);
+assert.ok(venues.length >= 21);
+for (const p of venues) {
+  const town = p.address.split(",").at(-1).trim();
+  const expected = "/greenville-sc#" + p.categories[0] + "-" + p.id;
+  assert.ok(GREENVILLE_CATEGORIES.some(([id]) => id === p.categories[0] && id !== "christmas"));
+  for (const response of [
+    find(p.name, GREENVILLE_CENTER), find(p.name + " in Greenville, SC"),
+    find("Greenville South Carolina " + p.name, {}), find(p.name + ", " + town + ", SC"),
+  ]) {
+    assert.equal(response?.status, "ok", p.name);
+    assert.deepEqual(response.places, []);
+    assert.equal(response.cards.length, 1);
+    assert.equal(response.cards[0].name, p.name);
+    assert.ok(searchEditorialCard(response.cards[0]));
+    assert.equal(response.cards[0].href, expected);
+    assert.equal(response.results[0].href, expected);
+    assert.equal(response.cards[0].address, p.address + ", SC");
+    assert.equal(response.cards[0].rating, undefined);
+  }
+}
+for (const [query, id] of [
+  ["Greenville Zoo", "zoo"], ["Greenville SC Zoo", "zoo"], ["Falls Park on the Reedy", "falls"],
+  ["Falls Park near Greenville, SC, USA", "falls"], ["Soby's in Greenville", "sobys"],
+  ["Tandem Creperie in Travelers Rest, SC", "tandem"], ["Hatcher Garden, Spartanburg SC", "hatcher"],
+]) {
+  assert.equal(find(query)?.cards[0].id, "guide:greenville-sc-" + id, query);
+}
+for (const query of ["Heritage Park", "Unity Park", "Biscuit Head", "Jianna", "Falls Park"]) {
+  assert.equal(find(query), null, query);
+  assert.equal(find(query, {}), null, query);
+}
+for (const query of [
+  "Greenville Zoo, NC", "Greenville, NC Zoo", "Falls Park Greenville Texas", "Heritage Park Tampa FL",
+  "Falls Park Orlando", "Orlando", "Falls", "greenv", "restaurant", "coffee",
+  "Holidays at the Zoo", "Christmas in Greenville SC", "free Greenville Zoo tickets", "", null,
+]) assert.equal(find(query, GREENVILLE_CENTER), null, query);
+console.log("test-greenville-search: OK", venues.length, "venues, anchor links, exact and qualified names, out-of-market and seasonal controls");
