@@ -11,6 +11,7 @@ import { EVENT_WINDOWS } from "../lib/eventsList";
 import { TOWN_HUBS } from "../lib/cultureHubs";
 import { CULTURE } from "../lib/cultureCorpus";
 import { SITE_URL } from "../lib/site";
+import { GREENVILLE_HREF } from "../lib/greenvilleEntry.js";
 import { CROWN_PATH, CROWN_PUBLISHED } from "../lib/crownCampaign.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch";
 import { CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../lib/christmasTopicPages.js";
@@ -75,7 +76,7 @@ export default async function sitemap() {
   // /coupons /map /best-of /p/ stay out: thin noindex hubs, personal
   // query variants, or infinite share-state. Durable events live at
   // /events/{city}/{window}. Durable places use their canonical /places/ path.
-  const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", PRESS_PATH, BADGE_HUB_PATH, EMBED_HUB_PATH, "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
+  const core = ["", "/guides", "/events", "/restaurants", "/things-to-do", GREENVILLE_HREF, "/nightlife", "/beaches", "/about", "/editorial-policy", "/how-wayfind-ranks", PRESS_PATH, BADGE_HUB_PATH, EMBED_HUB_PATH, "/privacy", "/terms", "/plan-my-day"].map((p) => ({ url: SITE_URL + p }));
   // 2026-12-04: the permanent This Weekend in Florida page. Its picks are
   // recomputed daily (and rebuilt every Thursday), so its date is today's.
   const floridaWeekend = [{ url: SITE_URL + FLORIDA_WEEKEND_PATH, lastModified: new Date(`${siteTodayStr()}T12:00:00Z`) }];
