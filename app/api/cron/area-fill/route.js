@@ -6,6 +6,8 @@
 // (existing rows are never touched, so nothing already stored is overwritten).
 // Which town: the run's ten-minute slot, so a schedule of every 10 minutes
 // visits all twelve in two hours. A town can also be named with ?town=<slug>.
+// Not scheduled: the 2026-12-12 run used a temporary vercel.json cron (#3511,
+// removed after the run). A future approved run re-adds a bounded schedule.
 //
 // Spend: OFF BY DEFAULT. Every Text Search request takes one grant from its own
 // ledger row (text_enterprise_fill, lib/spendGate.js) and needs both
