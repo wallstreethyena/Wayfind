@@ -389,3 +389,5 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `scripts/test-bm3-taps.mjs` checked the pre-refresh CTA wording after PR #3498 was split out from PR #3496.
 - Rule or check that prevents it: `scripts/test-bm3-taps-tourstrip-ui.mjs` locks exact feed-only `fromPrice > 0` (`Book from $XX ↗`) and `null`/`0`/negative fallback (`Book ↗`), alongside `scripts/test-bm3-taps.mjs` checking `Book from $65 ↗` and owned click attribution.
 - Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 156 photos — nothing new
