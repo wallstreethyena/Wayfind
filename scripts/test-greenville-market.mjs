@@ -26,3 +26,28 @@ assert.match(home, /function openGreenvilleMarket[\s\S]{0,260}window\.location\.
 assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket\(attempt\)/);
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
 console.log("test-greenville-market: OK — explicit South Carolina search, Florida control, categories, holiday expiry, local dates and directions");
+
+import { greenvilleTrips } from "../lib/greenvilleTrips.js";
+const roadTrips = greenvilleTrips("2026-12-13");
+assert.equal(roadTrips.length, 6);
+assert.equal(new Set(roadTrips.map(p => p.id)).size, roadTrips.length);
+assert.equal(new Set(roadTrips.map(p => p.href)).size, roadTrips.length);
+for (const trip of roadTrips) {
+  assert.ok(!GREENVILLE_CHRISTMAS.some(local => local.id === trip.id));
+  assert.ok(trip.address.endsWith(", " + trip.town));
+  assert.equal(new URL(greenvilleDirections(trip.address, "NC")).searchParams.get("daddr"), trip.address + ", NC");
+  assert.equal(new URL(trip.href).protocol, "https:");
+  assert.ok(greenvilleTrips(trip.end).includes(trip));
+}
+assert.equal(new URL(greenvilleDirections("601 S Main St, Greenville")).searchParams.get("daddr"), "601 S Main St, Greenville, SC");
+assert.equal(greenvilleTrips("2026-11-01").length, 0);
+assert.equal(greenvilleTrips("2026-12-24").length, 5);
+assert.deepEqual(greenvilleTrips("2026-12-24").filter(p => p.name.includes("Polar Express")).map(p => p.town), ["Bryson City"]);
+assert.equal(greenvilleTrips("2026-12-31").length, 4);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T04:59:59Z"))).length, 4);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T05:00:00Z"))).length, 0);
+for (const name of ["falls-park", "arboretum-winter-lights"]) {
+  const asset = readFileSync(new URL("../public/greenville/" + name + ".webp", import.meta.url));
+  assert.equal(asset.toString("ascii", 8, 12), "WEBP");
+}
+console.log("Greenville trips: six distinct NC destinations, both depots, state routing, seasonal expiry and two WebP assets verified");
