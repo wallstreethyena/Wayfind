@@ -467,3 +467,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The city matcher accepted only correctly spelled prefixes and complete names.
 - Rule or check that prevents it: Exercise the same spelling variants through suggestion selection, Enter and the search arrow. Require the correct destination and reject other states and venue names.
 - Status: NEW
+
+### 2026-12-13 · editorial · Florida holiday visit details
+- What happened: A free garden event still supplied a ticket link to search engines, and five local picks still described a closed citrus shop.
+- Real cause: The merged event inherited the older registration URL. One county venue appeared under several town and time combinations.
+- Rule or check that prevents it: Check the merged offer against the organizer and review every placement of the same place ID on the serving city route.
+- Status: NEW
