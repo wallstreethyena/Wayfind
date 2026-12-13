@@ -17,8 +17,9 @@
  *   - Strictly READ-ONLY against Supabase, GSC, and PostHog.
  *   - Loads .env.local into memory ONLY; NEVER prints, echoes, or writes secrets,
  *     tokens, emails, user_ids, device_ids, or click_tokens.
- *   - Excludes Gabriel, Cindy, wf_cc_excluded_users(), wf_cc_excluded_devices(),
- *     and bot/burst/repeat partner taps.
+ *   - Excludes internal browsers/accounts/devices (wf_internal_browser_v1,
+ *     wf_cc_excluded_users(), wf_cc_excluded_devices()) and bot/burst/repeat
+ *     partner taps.
  *   - Strictly separates outbound partner clicks from provider-confirmed bookings.
  */
 

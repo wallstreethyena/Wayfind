@@ -27,10 +27,15 @@ const pageOnly = new Set([
   "ballet-palm-beach-nutcracker-west-palm-beach-2026",
   "nightmare-before-christmas-in-concert-st-petersburg-2026",
   "florida-orchestra-holiday-pops-tampa-bay-2026",
+  // 2026-12-12 second deep-link pass: database rows, read on each venue's buy button.
+  "kenny-g-miracles-holiday-and-hits-tour-fort-lauderdale-2026",
+  "trans-siberian-orchestra-jacksonville-2026",
+  "trans-siberian-orchestra-orlando-2026",
+  "white-tie-christmas-pensacola-2026",
 ]);
 const browseIds = ids.filter((id) => !pageOnly.has(id));
-ok(browseIds.length === 15, "15 matched Christmas shows (" + browseIds.length + "); a change here is a reviewed edit");
-ok(pageOnly.size === 4 && [...pageOnly].every((id) => ids.includes(id)), "the four database event pages keep their own Ticketmaster rows");
+ok(browseIds.length === 17, "17 matched Christmas shows (" + browseIds.length + "); a change here is a reviewed edit");
+ok(pageOnly.size === 8 && [...pageOnly].every((id) => ids.includes(id)), "the eight database event pages keep their own Ticketmaster rows");
 
 const listings = christmasBrowseListings([], TODAY, [], []);
 const byId = new Map(listings.map((c) => [c.id, c]));

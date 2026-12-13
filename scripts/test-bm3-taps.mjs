@@ -523,8 +523,7 @@ const MOBILE_SAFARI =
     `FoodTourRail stamps page=eat-manatee-sarasota and data-commerce-owner (got ${foodHtml.slice(0, 300)})`,
   );
 
-  // Render TourStrip: instrumented with owned click markers + zero raw partner URLs
-  // (visible card copy/layout stays unchanged; visual refresh is split into its own held PR).
+  // Render TourStrip: instrumented with owned click markers, social proof review counts, duration, feed price CTA, and zero raw partner URLs.
   const { default: TourStrip } = await loadComponent(path.join(REPO, "app/components/TourStrip.js"), REPO);
   const tsHtml = renderToStaticMarkup(
     createElement(TourStrip, {
@@ -542,9 +541,11 @@ const MOBILE_SAFARI =
       tsHtml.includes('data-offer="25738P1"') &&
       tsHtml.includes('data-rank="1"') &&
       tsHtml.includes("/api/commerce/go?") &&
-      tsHtml.includes("Book ↗") &&
+      tsHtml.includes("(512)") &&
+      tsHtml.includes("2h") &&
+      tsHtml.includes("Book from $65 ↗") &&
       !/href="[^"]*viator\.com/i.test(tsHtml),
-    "TourStrip renders owned click markers, /api/commerce/go hrefs, and zero raw partner URLs",
+    "TourStrip renders owned click markers, /api/commerce/go hrefs, review counts, duration, feed price CTA, and zero raw partner URLs",
   );
 }
 
