@@ -449,6 +449,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
 - Status: NEW
 
+### 2026-12-13 · cursor (Wayfind lane) · group vote card photos
+- What happened: The Great Escape Room Tampa and Go Tiki Tours Tampa showed a letter on Pick the spots even though both places have a stored photo.
+- Real cause: that rail put /api/photo on a plain img. A stored Google photo is only returned to the credited card request, so the img 404s and the letter replaces it. Viator image fields were also ignored when the row used image instead of photo.
+- Rule or check that prevents it: card slots that can receive /api/photo go through SafeImg or CardPhoto. test-group-vote-quick rejects a bare img src of that URL.
+- Status: NEW
+
 
 ### 2026-12-13 · codex · Launch a curated market without inventing inventory
 - What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
