@@ -18,7 +18,7 @@ export default function Privacy() {
     <div style={S.page} className="wf-page-canvas">
       <div style={S.wrap}>
         <h1 style={S.h1}>Privacy &amp; Disclosures</h1>
-        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 2, 2026</div>
+        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 11, 2026</div>
 
         <h2 style={S.h2}>What Wayfind is</h2>
         <p style={S.p}>Wayfind is an AI Local Decision Engine for Sarasota and Tampa Bay. It picks the right thing to do near you. You can use most of it without an account. WAYFIND LLC is the data controller for the personal information described here.</p>
@@ -31,7 +31,7 @@ export default function Privacy() {
         <h2 style={S.h2}>How long we keep it</h2>
         <p style={S.li}>&bull; <b>Account data</b> (email, saved places, tips): kept while your account exists; deleted when your account is deleted.</p>
         <p style={S.li}>&bull; <b>On-device data</b> (signed-out saves and preferences): stays on your device until you clear it; we never see it.</p>
-        <p style={S.li}>&bull; <b>Analytics events</b>: retained by PostHog per our project settings.</p>
+        <p style={S.li}>&bull; <b>Analytics events</b>: retained by PostHog and Google Analytics (GA4) per our project and property retention settings.</p>
         <p style={S.li}>&bull; <b>Server logs</b> (Vercel): short-lived operational logs.</p>
         <p style={S.li}>&bull; <b>Text message signups</b> (name, mobile number, consent record): kept while you’re subscribed; the opt-out record is kept after you reply STOP so you aren’t texted again.</p>
 
@@ -53,7 +53,7 @@ export default function Privacy() {
         <p style={S.p}>Your precise device location (if you grant it) is used in your browser to rank nearby places and is sent to Google's Places service to run your searches. Analytics events describe features used and screens viewed. This page does not state whether location coordinates are included in analytics events. See &ldquo;Sale or sharing of personal information&rdquo; above for how location data is treated with respect to sale or sharing.</p>
 
         <h2 style={S.h2}>Analytics, consent &amp; opt-out</h2>
-        <p style={S.p}>We use PostHog to understand how the app is used (screens viewed, features tapped) so we can improve it. Analytics are for product improvement only. Web performance metrics (page speed measurements) are also collected.</p>
+        <p style={S.p}>We use PostHog and Google Analytics (GA4) to understand how the site and app are used (pages and screens viewed, features tapped, and how visitors find Wayfind) so we can improve them. Google Analytics may set first-party cookies in your browser to measure site visits and navigation on the web; it is not loaded inside our native iOS app or on private Group Vote plan pages. Analytics are for product improvement and site measurement. Web performance metrics (page speed measurements) are also collected.</p>
 
         <h2 style={S.h2}>Ad measurement</h2>
         <p style={S.p}>If you reach Wayfind from a Google ad and later book through one of our partners (for example Viator), we may send Google the ad click identifier that Google added to the link, the time of the booking, and the commission Wayfind earned, so we can measure which ads lead to bookings. We do not send your name, email address, phone number, or street address. We do not send this for visitors in the European Economic Area, the United Kingdom, or Switzerland, or when your browser sends a Global Privacy Control signal. We keep the ad click identifier for about 90 days, then delete it from our records.</p>
@@ -78,7 +78,7 @@ export default function Privacy() {
         <p style={S.p}>Some links to tickets, tours, hotels, and experiences (for example via Viator, GetYourGuide, Stay22 and its booking partners, and Travelpayouts and its partner brands such as Tiqets, Klook and TicketNetwork) are affiliate links. If you book through them, Wayfind may earn a commission. Commissions never influence our merit-based Wayfind Score. Where a placement is sponsored or commercially promoted, it is clearly labeled as such.</p>
 
         <h2 style={S.h2}>Service providers</h2>
-        <p style={S.p}>Wayfind runs on Vercel and uses Google Maps Platform for places and maps, Supabase for accounts and data, Apple for optional Sign in with Apple authentication, PostHog for analytics, Resend for email, and Stay22 and Travelpayouts for booking-link optimization and affiliate tracking. Stay22&rsquo;s booking-link script runs only on the pages where it has a hotel-search link to optimize, not site-wide; Travelpayouts attribution runs through a server-side redirect link rather than a page script. Each may set a cookie on its own domain to attribute a booking and processes only what is needed to provide the service.</p>
+        <p style={S.p}>Wayfind runs on Vercel and uses Google Maps Platform for places and maps, Supabase for accounts and data, Apple for optional Sign in with Apple authentication, PostHog and Google Analytics (GA4) for analytics, Resend for email, and Stay22 and Travelpayouts for booking-link optimization and affiliate tracking. Stay22&rsquo;s booking-link script runs only on the pages where it has a hotel-search link to optimize, not site-wide; Travelpayouts attribution runs through a server-side redirect link rather than a page script. Each may set a cookie on its own domain to attribute a booking and processes only what is needed to provide the service.</p>
 
         <h2 style={S.h2}>Contact</h2>
         <p style={S.p}>WAYFIND LLC &middot; <a style={S.a} href="mailto:privacy@gowayfind.com">privacy@gowayfind.com</a></p>
