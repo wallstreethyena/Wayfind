@@ -400,4 +400,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Drafted the prebuilt wave 151 pack (9 cards, 23 photos). Photo files and SQL were copied unchanged.
 - Real cause: None. This job only files a pack that was already built.
 - Rule or check that prevents it: none needed
+||||||| parent of 97ee872e2 (Clarify free Crystal River festival boardwalk and shuttle)
+
+### 2026-12-13 · codex · Check special-event admission separately from regular rates
+- What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
+- Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
+- Rule or check that prevents it: Verify special admission, departure points and hours against the event organizer; test the festival exception separately from ordinary winter visits. Source: https://www.gomanateefest.com/visit-three-sisters-springs/
 - Status: NEW
