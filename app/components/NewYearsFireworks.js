@@ -11,13 +11,17 @@ const HONEY = "#f4a950";
 const ROSE = "#ed9fb0";
 const LILAC = "#c1b5ff";
 
-// Every launch opens beside the year emblem. On phones the shells move closer
-// to the edges, leaving the middle of the smaller sky clear.
+// Main bursts alternate sides, with smaller rings between them and a staggered
+// finale. Phone positions leave the middle of the smaller sky clear.
 const SHOW = [
   { time: 0.08, climb: 0.69, x: 0.18, mobileX: 0.08, y: 0.36, drift: -0.035, type: "peony", colors: [CHAMPAGNE, WHITE_GOLD, ROSE] },
+  { time: 0.28, climb: 0.66, x: 0.08, y: 0.19, drift: -0.024, size: 0.55, type: "ring", colors: [LILAC, WHITE_GOLD, ROSE] },
   { time: 0.46, climb: 0.84, x: 0.83, mobileX: 0.93, y: 0.27, drift: 0.04, type: "willow", colors: [HONEY, CHAMPAGNE, WHITE_GOLD] },
+  { time: 0.98, climb: 0.62, x: 0.91, mobileX: 0.90, y: 0.17, drift: 0.028, size: 0.60, type: "ring", colors: [ROSE, WHITE_GOLD, CHAMPAGNE] },
   { time: 1.54, climb: 0.63, x: 0.11, mobileX: 0.10, y: 0.24, drift: -0.045, type: "ring", colors: [LILAC, WHITE_GOLD, CHAMPAGNE] },
-  { time: 1.94, climb: 0.70, x: 0.91, y: 0.44, drift: 0.024, size: 0.78, type: "peony", colors: [ROSE, CHAMPAGNE, WHITE_GOLD] },
+  { time: 1.94, climb: 0.70, x: 0.91, mobileX: 0.91, y: 0.39, drift: 0.024, size: 0.78, type: "peony", colors: [ROSE, CHAMPAGNE, WHITE_GOLD] },
+  { time: 2.33, climb: 0.57, x: 0.16, mobileX: 0.09, y: 0.38, drift: -0.028, size: 0.72, type: "ring", colors: [CHAMPAGNE, WHITE_GOLD, ROSE] },
+  { time: 2.53, climb: 0.54, x: 0.84, y: 0.20, drift: 0.027, size: 0.64, type: "ring", colors: [WHITE_GOLD, LILAC, CHAMPAGNE] },
 ];
 
 const LAYERS = {
@@ -41,9 +45,10 @@ function range(min, max) {
 
 function makeShell(cue) {
   const rotation = range(0, TAU);
-  const sparks = LAYERS[cue.type].flatMap((layer, index) => (
-    Array.from({ length: layer.count }, (_, i) => {
-      const angle = rotation + TAU * (i + range(-0.34, 0.34)) / layer.count;
+  const sparks = LAYERS[cue.type].flatMap((layer, index) => {
+    const count = Math.round(layer.count * (cue.size ?? 1));
+    return Array.from({ length: count }, (_, i) => {
+      const angle = rotation + TAU * (i + range(-0.34, 0.34)) / count;
       const speed = range(...layer.speed);
       return {
         vx: Math.cos(angle) * speed,
@@ -59,8 +64,8 @@ function makeShell(cue) {
         shimmer: range(10, 23),
         glow: index === 0 && i % 7 === 0,
       };
-    })
-  ));
+    });
+  });
   const cinders = Array.from({ length: 12 }, () => ({
     delay: range(0.07, 0.27),
     drift: range(-38, 38),

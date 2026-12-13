@@ -455,3 +455,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
 - Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
 - Status: NEW
+
+### 2026-12-13 · codex · Fuller New Year's fireworks
+- What happened: The New Year's opening needed more visible fireworks on desktop and phones.
+- Real cause: The animation rendered four bursts on desktop and three on mobile, with few sparks left late on phones.
+- Rule or check that prevents it: Count rendered bursts at phone and desktop widths and sample the finale, center of the canvas, and reduced-motion behavior.
+- Status: NEW
