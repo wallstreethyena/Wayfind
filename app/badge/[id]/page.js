@@ -15,7 +15,9 @@ import { SITE_URL } from "../../../lib/site";
 import { loadPlaceNoSpend, isIndexable } from "../../../lib/placeData";
 import { badgeEligible, badgeEmbedHtml, validBadgeId } from "../../../lib/topRatedBadge";
 import { EMBED_HUB_PATH } from "../../../lib/trustEmbed";
+import { buildVenueEditorialKit } from "../../../lib/venueOutreachKit";
 import BadgeCopyBox from "../../components/BadgeCopyBox";
+import BadgeOutreachKit from "../../components/BadgeOutreachKit";
 
 export const revalidate = 86400;
 
@@ -97,6 +99,12 @@ export default async function Page({ params }) {
   }
 
   const alt = `Wayfind badge for ${p.name}`;
+  const editorialKit = buildVenueEditorialKit({
+    siteUrl: SITE_URL,
+    id,
+    name: p.name,
+    city: p.city || "",
+  });
   const styles = [
     { theme: "dark", title: "Dark style (for dark websites)" },
     { theme: "light", title: "Light style (for white or light websites)" },
@@ -136,6 +144,15 @@ export default async function Page({ params }) {
           code={badgeEmbedHtml({ siteUrl: SITE_URL, id, name: p.name, theme: s.theme })}
         />
       ))}
+
+      <BadgeOutreachKit
+        venueName={p.name}
+        htmlMention={editorialKit.htmlMention}
+        plainMention={editorialKit.plainMention}
+        outreachBody={editorialKit.outreachBody}
+        mailtoHref={editorialKit.mailtoHref}
+        gmailHref={editorialKit.gmailHref}
+      />
 
       <div style={S.hh}>Quick paste guide by website builder</div>
       <div style={S.platformGrid}>

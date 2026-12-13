@@ -1,6 +1,7 @@
 import ReturnToWayfind from "../components/ReturnToWayfind";
 import ShareButton from "../components/ShareButton";
 import PressCopySnippet from "../components/PressCopySnippet";
+import EventSubmitKitClient from "../components/EventSubmitKitClient";
 import { SITE_URL } from "../../lib/site";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { holidayReportData } from "../../lib/holidayReportData";
@@ -342,6 +343,7 @@ export default async function Page() {
                 Grab verified event card
               </a>
             </div>
+            <EventSubmitKitClient />
           </div>
 
           <div className={styles.card}>
@@ -434,7 +436,7 @@ export default async function Page() {
       <section className={`${styles.section} ${styles.prose}`} id="about-wayfind" aria-labelledby="about-h">
         <h2 id="about-h">About Wayfind (Boilerplate &amp; Contact)</h2>
         <p>
-          Wayfind (gowayfind.com) is an AI Local Decision Engine operated by WAYFIND LLC and founded by <strong>Gabriel Pereira</strong> in the Sarasota and Bradenton area of Florida. Wayfind helps residents and visitors pick local restaurants, beaches, attractions, and verified Florida events using ratings, review depth, live hours, distance, and weather.
+          Wayfind (gowayfind.com) is an AI Local Decision Engine operated by WAYFIND LLC and founded by <strong>Gabriel Pereira</strong> in Sarasota and Tampa Bay. Wayfind helps residents and visitors pick local restaurants, beaches, attractions, and verified Florida events using ratings, review depth, live hours, distance, and weather.
         </p>
         <p>
           Rankings, organic list order, and the Wayfind Score are never for sale. Paid sponsorships are clearly labeled and sit outside organic ranked lists. Ratings and review counts originate with Google and should be attributed to Google rather than Wayfind.

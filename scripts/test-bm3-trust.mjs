@@ -403,12 +403,13 @@ const llmsText = await llmsMod.GET().text();
 ok(llmsText.includes(`${SITE_URL}${EMBED_HUB_PATH}`) && llmsText.includes(`${SITE_URL}${BADGE_HUB_PATH}`), "/llms.txt lists /embed and /badge");
 ok(llmsText.includes(`${SITE_URL}${FREE_INDEX_JSON_PATH}`), "/llms.txt lists 2027 Free Things JSON API");
 
-// ── 6. STOP FOR GABE #2 split lock (held items stay OUT of shippable PR) ───
+// ── 6. Approved Organization public claims & outreach kits (#3495) ─────────
 const org = organizationNode();
-for (const heldField of ["masthead", "ownershipFundingInfo", "verificationFactCheckingPolicy", "foundingLocation"]) {
-  ok(!(heldField in org), `STOP FOR GABE #2: Organization.${heldField} is held out of shippable trust PR`);
+for (const approvedField of ["masthead", "ownershipFundingInfo", "verificationFactCheckingPolicy", "foundingLocation"]) {
+  ok(Boolean(org[approvedField]), `Organization.${approvedField} is declared and backed`);
 }
-ok(!existsSync(path.join(ROOT, "app/components/BadgeOutreachKit.js")), "STOP FOR GABE #2: BadgeOutreachKit.js held out of shippable trust PR");
-ok(!existsSync(path.join(ROOT, "app/components/EventSubmitKitClient.js")), "STOP FOR GABE #2: EventSubmitKitClient.js held out of shippable trust PR");
+ok(org.foundingLocation?.name === "Sarasota and Tampa Bay, Florida", "Organization.foundingLocation aligns with /about 'founded in Sarasota and Tampa Bay'");
+ok(existsSync(path.join(ROOT, "app/components/BadgeOutreachKit.js")), "BadgeOutreachKit.js is present");
+ok(existsSync(path.join(ROOT, "app/components/EventSubmitKitClient.js")), "EventSubmitKitClient.js is present");
 
 console.log(`test-bm3-trust: OK — ${checks} assertions (badge slug fix, live-computed /embed & /api/embed/stat-card, XSS/quotes/long-string attacks, read-only CORS, /badge + /embed sitemap+schema, 2027 data.json, Speakable DOM parity, STOP FOR GABE #2 split verified)`);
