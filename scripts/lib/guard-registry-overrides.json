@@ -56,6 +56,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-free-things-index-snapshot.mjs": {
+  "protects": "The 2027 Florida Free Things to Do Index (/reports/florida-free-things-to-do-index-2027 and /data.csv) serves exact citable headline numbers, city rankings, regional/category breakdowns, and CSV rows strictly from the committed frozen 2026-12-10 snapshot with a visible Data as of date and valid Dataset JSON-LD dateModified + temporalCoverage, remaining bit-for-bit invariant when live repo datasets or injected live models are mutated or emptied.",
+  "blastRadius": {
+   "category": "trust",
+   "detail": "Recomputing published press-release numbers from mutable live datasets causes /reports/florida-free-things-to-do-index-2027 and data.csv to silently drift away from cited journalist figures or disagree with each other."
+  },
+  "owner": "Llama (Editorial)"
+ },
  "scripts/check-hydration-style.mjs": {
   "protects": "No inline <style> tag is rendered as a JSX text child (React SSR does not decode entities inside <style>, so an unescaped quote desyncs server/client DOM).",
   "blastRadius": {
@@ -1464,12 +1472,12 @@
   },
   "owner": "Revenue QA"
  },
- "scripts/test-free-things-index-snapshot.mjs": {
-  "protects": "The 2027 Florida Free Things to Do Index (/reports/florida-free-things-to-do-index-2027 and /data.csv) serves exact citable headline numbers, city rankings, regional/category breakdowns, and CSV rows strictly from the committed frozen 2026-12-10 snapshot with a visible Data as of date and valid Dataset JSON-LD dateModified + temporalCoverage, remaining bit-for-bit invariant when live repo datasets or injected live models are mutated or emptied.",
+ "scripts/test-area-fill.mjs": {
+  "protects": "The owner-approved thin-town fill stays off unless both switches are valid, spends only from its own capped ledger row, adds only places new to wf_inventory (never overwrites a stored row) and never invents a rating.",
   "blastRadius": {
-   "category": "trust",
-   "detail": "Recomputing published press-release numbers from mutable live datasets causes /reports/florida-free-things-to-do-index-2027 and data.csv to silently drift away from cited journalist figures or disagree with each other."
+   "category": "revenue",
+   "detail": "A broken switch or ledger SKU would let a paid Google SKU run unmetered; an overwrite would wipe stored signals on existing places."
   },
-  "owner": "Llama (Editorial)"
+  "owner": "Revenue QA"
  }
 }
