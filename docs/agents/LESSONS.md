@@ -419,3 +419,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: None. This job only files a pack that was already built.
 - Rule or check that prevents it: none needed
 - Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · Low Tide Tours Tiki Boat wrong-location photos
+- What happened: Filed the draft that drops three gallery photos on Low Tide Tours Tiki Boat (ChIJ8WChFPpDw4gRlTk4BsAZG-Y) whose source names are not this Sarasota card. The SQL was not run. The five JPEG files stay in the repo.
+- Real cause: Batch 2026-11-30-deep-w39 copied photos from a multi-location operator site onto one card.
+- Rule or check that prevents it: A photo wave keeps only images the source names for that card's place. A fix pack stays a draft until the SQL is run on purpose.
+- Status: NEW
