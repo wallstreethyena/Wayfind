@@ -22,6 +22,7 @@ assert.equal(greenvilleDate(new Date("2026-12-14T02:00:00Z")), "2026-12-13");
 assert.match(greenvilleDirections("206 S Main St, Greenville"), /^https:\/\/maps\.apple\.com\//);
 assert.ok([...GREENVILLE_PLACES, ...GREENVILLE_CHRISTMAS].every(p => new URL(p.href).protocol === "https:"));
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-assert.match(home, /curatedMarketHref === GREENVILLE_HREF[\s\S]{0,250}window\.location\.assign\(GREENVILLE_HREF\)/);
+assert.match(home, /function openGreenvilleMarket[\s\S]{0,260}window\.location\.assign\(GREENVILLE_HREF\)/);
+assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket\(attempt\)/);
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
 console.log("test-greenville-market: OK — explicit South Carolina search, Florida control, categories, holiday expiry, local dates and directions");

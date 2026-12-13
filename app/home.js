@@ -9466,12 +9466,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     setMenuSheet(null);
   }
 
+  function openGreenvilleMarket(attempt) {
+    attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
+    window.location.assign(GREENVILLE_HREF);
+  }
+
   function goToSearchCity(g, attempt) {
-    if (g?.curatedMarketHref === GREENVILLE_HREF) {
-      attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
-      window.location.assign(GREENVILLE_HREF);
-      return;
-    }
     manualRef.current = true;
     setCenter(g);
     setLocResolved(true);
@@ -9529,7 +9529,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     mainSearchAttemptRef.current = attempt;
     setSugIdx(-1);
     try {
-      if (item.kind === "area" && item.city) goToSearchCity(item.city, attempt);
+      if (item.kind === "area" && item.city?.curatedMarketHref === GREENVILLE_HREF) openGreenvilleMarket(attempt);
+      else if (item.kind === "area" && item.city) goToSearchCity(item.city, attempt);
       else if (item.kind === "place" && item.place) openSearchPlace(item.place, attempt, item.context || "search");
       else if ((item.kind === "event" || item.kind === "guide" || item.kind === "page" || item.kind === "coupon") && isSafeSearchHref(item.href)) {
         setQuery("");
@@ -9848,7 +9849,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         return;
       }
       if (!catalog && !options.placeIntent && !onMapScreen && isGreenvilleArea(q)) {
-        goTo({ curatedMarketHref: GREENVILLE_HREF });
+        openGreenvilleMarket(attempt);
         return;
       }
       if (catalog) {

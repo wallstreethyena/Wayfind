@@ -1,3 +1,5 @@
+import ShareButton from "../components/ShareButton";
+import { pageShareUrl } from "../../lib/pageShareUrl";
 import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleDirections } from "../../lib/greenvilleMarket";
 import styles from "./market.module.css";
@@ -31,7 +33,10 @@ export default function GreenvilleMarket() {
     <main className={styles.root}>
       <div className={styles.shell}>
         <header className={styles.hero}>
-          <a href="/" className={styles.home}>GoWayfind</a>
+          <div className={styles.top}>
+            <a href="/" className={styles.home}>GoWayfind</a>
+            <ShareButton url={pageShareUrl("/greenville-sc")} title="Explore Greenville, SC" tone="dark" label="Share" event="page_share" meta={{ surface: "greenville_market" }} />
+          </div>
           <p className={styles.eyebrow}>SOUTH CAROLINA · {GREENVILLE_RADIUS_MI} MILES FROM DOWNTOWN</p>
           <h1>Explore Greenville, SC</h1>
           <p className={styles.lede}>Find a good reason to go out, from Falls Park to the towns just beyond it. Check the official details before you head out.</p>
