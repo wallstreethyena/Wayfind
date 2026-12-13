@@ -1,4 +1,5 @@
 import ShareButton from "../components/ShareButton";
+import { socialMeta } from "../../lib/socialMeta";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket";
@@ -9,12 +10,11 @@ export const metadata = {
   title: { absolute: "Things to Do in Greenville, SC | GoWayfind" },
   description: "Explore Greenville and nearby towns within 30 miles. Find Christmas events, restaurants, cafés, live music, parks, family outings, shopping and stays.",
   alternates: { canonical: GREENVILLE_HREF },
-  openGraph: {
+  ...socialMeta({
     title: "Things to Do in Greenville, SC",
     description: "Explore restaurants, parks, live music and family outings within 30 miles of downtown Greenville.",
     url: pageShareUrl(GREENVILLE_HREF),
-    type: "website",
-  },
+  }),
 };
 
 function Pick({ pick, anchor }) {
