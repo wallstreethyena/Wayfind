@@ -20,7 +20,6 @@ Format (keep it to these lines):
 A job with nothing to learn still gets one line: `### date · lane · PR — nothing new`.
 
 ---
-
 ### 2026-12-08 · claude.exe · #3375 share menu
 - What happened: #3375 merged with `guards` green, and the production build failed; #3377, #3379 and #3380 failed on top of it until #3378 repaired it.
 - Real cause: `guards` had run on a head that did not contain current main. main has no branch protection, so nothing required a re-test after main moved. A green check only proves the code it ran on.
@@ -239,6 +238,7 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: live, every Grand Openings card read "Tour · Restaurant" and the corner badge cut rough dates ("By spring ...").
 - Real cause: the card was saved as type "experience", and RailCard prints "Tour" in front of any experience card's label; the badge has room for about ten characters and got the full wording. Neither showed in the guards, and the home page could not be opened locally.
 - Rule or check that prevents it: test-grand-openings now asserts the saved type is "guide" and that every badge text fits in ten characters. For a new card surface, render it with scripts/lib/jsxLoad.mjs and read the text before the first push.
+
 ### 2026-12-12 · claude (Claude Duet thread) · claude/exact-ticketmaster-sports-bowls (why Wayfind isn't selling)
 - What happened: Gabe asked why almost nothing sells and why a known Enchant purchase showed no credit. Partner dashboards (CJ, Impact, Viator) show tracking reaches them; the Enchant sale went through Enchant's own site, which has no partner program. PostHog `commerce_cta_clicked` Nov 12 to Dec 11: 198 of about 480 real ticket taps were `provider: organizer`, which can never earn.
 - Real cause: event pages whose ticket field is a team, bowl or venue page (Jaguars schedule page, every Florida bowl's own "tickets" page, Kia Center, Mahaffey, Florida Theatre) sent the buy button there although Ticketmaster sells the exact game or show. `christmasTicketmaster.js` only covered Christmas shows.
@@ -388,6 +388,42 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Merging PR #3498 with #3496 highlighted that `scripts/test-bm3-taps.mjs` pinned the legacy plain `Book ↗` string even on products with positive `fromPrice`, while `TourStrip` intentionally keeps `Book ↗` only for products without a verified positive feed price.
 - Real cause: `scripts/test-bm3-taps.mjs` checked the pre-refresh CTA wording after PR #3498 was split out from PR #3496.
 - Rule or check that prevents it: `scripts/test-bm3-taps-tourstrip-ui.mjs` locks exact feed-only `fromPrice > 0` (`Book from $XX ↗`) and `null`/`0`/negative fallback (`Book ↗`), alongside `scripts/test-bm3-taps.mjs` checking `Book from $65 ↗` and owned click attribution.
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 149 photos
+- What happened: the Wayfind Daily empty card recount came out at 12,643 sitewide versus 3,975 on Dec 4, because the older count used a different definition of empty.
+- Real cause: no shared written definition of an empty card for photo waves.
+- Rule or check that prevents it: photo wave PRs state the exact SQL definition used (no photos key, no photo_gallery key, empty photo_url, no active wf_place_photo row, no ready wf_google_photo_store row).
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 151 photos
+- What happened: Drafted the prebuilt wave 151 pack (9 cards, 23 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 152 photos
+- What happened: Drafted the prebuilt wave 152 pack (21 cards, 79 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 153 photos
+- What happened: Drafted the prebuilt wave 153 pack (22 cards, 45 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 154 photos
+- What happened: Drafted the prebuilt wave 154 pack (19 cards, 65 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · Low Tide Tours Tiki Boat wrong-location photos
+- What happened: Filed the draft that drops three gallery photos on Low Tide Tours Tiki Boat (ChIJ8WChFPpDw4gRlTk4BsAZG-Y) whose source names are not this Sarasota card. The SQL was not run. The five JPEG files stay in the repo.
+- Real cause: Batch 2026-11-30-deep-w39 copied photos from a multi-location operator site onto one card.
+- Rule or check that prevents it: A photo wave keeps only images the source names for that card's place. A fix pack stays a draft until the SQL is run on purpose.
 - Status: NEW
 
 ### 2026-12-13 · cursor (photo waves) · wave 156 photos — nothing new
