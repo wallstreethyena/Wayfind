@@ -430,6 +430,19 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 ### 2026-12-13 · cursor (photo waves) · wave 157 photos — nothing new
 
+### 2026-12-13 · cursor (photo waves) · wave 158 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 160 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 162 photos — nothing new
+
+### 2026-12-13 · cursor (Wayfind lane) · photo PRs 3527 through 3538
+- What happened: Each photo branch had to be brought onto current main before its guards run, and the only conflict was the lessons log.
+- Real cause: every photo wave appends its own lessons entry, and the update branch API returned 403 for this token.
+- Rule or check that prevents it: when the only conflict is docs/agents/LESSONS.md, keep every entry from both sides, push a normal merge commit, and merge only through agent-merge.mjs after guards is green on that head.
+- Status: NEW
+
+
 ### 2026-12-13 · codex · Check special-event admission separately from regular rates
 - What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
 - Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
