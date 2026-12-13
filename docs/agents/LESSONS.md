@@ -461,3 +461,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The animation rendered four bursts on desktop and three on mobile, with few sparks left late on phones.
 - Rule or check that prevents it: Count rendered bursts at phone and desktop widths and sample the finale, center of the canvas, and reduced-motion behavior.
 - Status: NEW
+
+### 2026-12-13 · codex · Greenville city search
+- What happened: The Greenville suggestion disappeared after a mistyped ending, and submitting from Parrish missed the destination.
+- Real cause: The city matcher accepted only correctly spelled prefixes and complete names.
+- Rule or check that prevents it: Exercise the same spelling variants through suggestion selection, Enter and the search arrow. Require the correct destination and reject other states and venue names.
+- Status: NEW
