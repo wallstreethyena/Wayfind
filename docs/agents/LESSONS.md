@@ -400,7 +400,35 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Drafted the prebuilt wave 151 pack (9 cards, 23 photos). Photo files and SQL were copied unchanged.
 - Real cause: None. This job only files a pack that was already built.
 - Rule or check that prevents it: none needed
-||||||| parent of 97ee872e2 (Clarify free Crystal River festival boardwalk and shuttle)
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 152 photos
+- What happened: Drafted the prebuilt wave 152 pack (21 cards, 79 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 153 photos
+- What happened: Drafted the prebuilt wave 153 pack (22 cards, 45 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 154 photos
+- What happened: Drafted the prebuilt wave 154 pack (19 cards, 65 photos). Photo files and SQL were copied unchanged.
+- Real cause: None. This job only files a pack that was already built.
+- Rule or check that prevents it: none needed
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · Low Tide Tours Tiki Boat wrong-location photos
+- What happened: Filed the draft that drops three gallery photos on Low Tide Tours Tiki Boat (ChIJ8WChFPpDw4gRlTk4BsAZG-Y) whose source names are not this Sarasota card. The SQL was not run. The five JPEG files stay in the repo.
+- Real cause: Batch 2026-11-30-deep-w39 copied photos from a multi-location operator site onto one card.
+- Rule or check that prevents it: A photo wave keeps only images the source names for that card's place. A fix pack stays a draft until the SQL is run on purpose.
+- Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 156 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 157 photos — nothing new
 
 ### 2026-12-13 · codex · Check special-event admission separately from regular rates
 - What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
