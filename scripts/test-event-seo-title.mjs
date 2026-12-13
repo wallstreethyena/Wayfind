@@ -2,7 +2,7 @@
 // (SEO engine 2026-11-20). Facts from the row only: no date, no date; unknown
 // price, no price word; sold out says so; the page uses the shared function.
 import { readFileSync } from "node:fs";
-import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, fitSnippet } from "../lib/eventSeoTitle.js";
+import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../lib/eventSeoTitle.js";
 
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
@@ -110,6 +110,19 @@ const long = "Ocala Christmas Parade 2026 is Saturday, Dec 12 at 5:30 PM. 1.6-mi
 ok(fitSnippet(long) === "Ocala Christmas Parade 2026 is Saturday, Dec 12 at 5:30 PM. 1.6-mile downtown Ocala parade; 2026 theme A Red, White, and Blue Christmas.", "a long snippet ends at a sentence (got " + fitSnippet(long) + ")");
 const words = "A ".repeat(10) + "word ".repeat(40);
 ok(fitSnippet(words).length <= 155 && !/wor$|wo$|w$/.test(fitSnippet(words)) && fitSnippet("short.") === "short.", "otherwise it ends at a whole word, and a short one is untouched");
+
+// 2026-12-13: Gasparilla leads and "p.m." inside a sentence.
+const pirateFest = { slug: "gasparilla-pirate-fest-2027", event_name: "Gasparilla Pirate Fest", year: "2027", start_date: "2027-01-30", end_date: "2027-01-30", city: "Tampa", is_free: true };
+ok(eventDocumentTitle(pirateFest).startsWith("Tampa Gasparilla Parade 2027: Pirate Fest, Jan 30, Free"), "Pirate Fest leads with the parade search and keeps the row's date and Free (got " + eventDocumentTitle(pirateFest) + ")");
+ok(eventSearchLead({ ...pirateFest, city: "St. Petersburg" }) === null, "the Gasparilla lead never lands outside Tampa");
+ok(eventSeoTitle({ ...pirateFest, ticket_status: "sold_out" }).includes("Sold Out"), "the Gasparilla lead never hides sold out");
+const bowl = { slug: "gasparilla-bowl-tampa-2026", event_name: "Union Home Mortgage Gasparilla Bowl", year: "2026", start_date: "2026-12-18", start_time: "14:30:00", city: "Tampa", venue: "Raymond James Stadium" };
+ok(eventDocumentTitle(bowl) === "Tampa Gasparilla Bowl 2026: Dec 18, 2:30 PM | Wayfind" && !/Free/.test(eventSeoTitle(bowl)), "Gasparilla Bowl leads with the searched words, no Free on a paid game (got " + eventDocumentTitle(bowl) + ")");
+const bowlLead = "Union Home Mortgage Gasparilla Bowl 2026 is Friday, Dec 18 at 2:30 PM in Tampa.";
+const bowlDesc = eventSeoDescription(bowl, { datedFacts: bowlLead, hook: "College football's bowl season comes to Raymond James Stadium for a 2:30 p.m. kickoff in Tampa." });
+ok(!/\. kickoff/.test(bowlDesc) && !/\. [a-z]/.test(bowlDesc) && bowlDesc.startsWith(bowlLead), "a p.m. inside a hook never leaves a lower case fragment sentence (got " + bowlDesc + ")");
+ok(eventSeoDescription({ city: "Ocala" }, { datedFacts: "Ocala Parade 2026 is Saturday, Dec 12.", hook: "Starts at 5 p.m. downtown. Bring chairs." }) === "Ocala Parade 2026 is Saturday, Dec 12. Starts at 5 p.m. downtown. Bring chairs.", "a hook with p.m. mid sentence stays whole and its real sentence ends still split");
+ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for everyone. " + "word ".repeat(20)).includes("close late tonight for everyone."), "the snippet cut never stops at p.m. in the middle of a sentence");
 
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/eventOneDaySentence\(e\) \|\|/.test(page) && /description: fitSnippet\(desc\)/.test(page) && !/desc\.slice\(0, 155\)/.test(page), "the event page opens one day snippets with the answer and cuts at a word (static)");
