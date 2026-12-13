@@ -154,7 +154,7 @@ function xmasRails(today) {
 }
 
 check("eight Christmas rows are confirmed and in the Nov 15 window; a held card has no year-round venue photo", () => {
-  assert.equal(RAW.length, 878); // Includes the Temple Terrace program and Dover farm walk.
+  assert.equal(RAW.length, 879); // Includes the Temple Terrace program, Dover farm walk, and the canceled Dec 13 Redingtons boat parade (excluded).
   for (const [id, expect] of Object.entries(XMAS)) {
     const raw = RAW.find((row) => row.id === id);
     assert.ok(raw, id);
