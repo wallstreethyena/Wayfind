@@ -11,6 +11,7 @@
 import Link from "next/link";
 import CommerceClickBeacon from "./CommerceClickBeacon";
 import GuidePhoto from "./GuidePhoto";
+import SafeImg from "./SafeImg";
 import ShareButton from "../components/ShareButton";
 import CommunityTripClient from "./CommunityTripClient";
 import { SITE_URL } from "../../lib/site";
@@ -174,7 +175,9 @@ export default function CommunityTripPage({ kind, doc, stops, tickets, path }) {
                 return (
                   <li key={s.kind + s.ref_id} style={S.card} data-stop-kind={s.kind}>
                     {photo ? (
-                      <div style={S.thumbBox}><GuidePhoto src={photo.src} alt={s.name} width={92} height={92} loading="lazy" style={S.thumb} fallbackText={s.name} /></div>
+                      <div style={S.thumbBox}>{typeof photo.src === "string" && (photo.src.startsWith("/api/photo") || /^https:\/\//.test(photo.src))
+                        ? <SafeImg src={photo.src} alt={s.name} loading="lazy" style={S.thumb} />
+                        : <GuidePhoto src={photo.src} alt={s.name} width={92} height={92} loading="lazy" style={S.thumb} fallbackText={s.name} />}</div>
                     ) : null}
                     <div style={S.body}>
                       <div style={S.label}>{s.slot ? `${SLOT_LABEL[s.slot] || ""} · ` : ""}{categoryLabel(s.category)}{s.time ? ` · ${s.time}` : ""}{s.area ? ` · ${s.area}` : ""}</div>

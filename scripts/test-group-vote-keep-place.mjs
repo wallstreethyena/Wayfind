@@ -197,6 +197,7 @@ eq(laneCap("group_search", { OPENAI_GROUP_SEARCH_MONTHLY_CAP: "unlimited" }), 20
   eq(facts({ id: "x", kind: "place", name: "A", city: "Sarasota", score: null }).score, null, "no score means no badge, never a made up number");
   eq(facts({ id: "x", kind: "place", name: "A", score: 0 }).score, null, "a zero score is no score");
   eq(facts({ id: "vx_1", kind: "experience", name: "Tour", city: "Sarasota" }), { score: null, meta: "Experience · Sarasota", photo: null }, "a tour with no photo of its own borrows no place photo");
+  eq(facts({ id: "vx_9", kind: "experience", name: "Boat", city: "Tampa", image: "https://media-cdn.tripadvisor.com/media/attractions-splice-spp-720x480/13/b7/3d/b6.jpg" }).photo, "https://media-cdn.tripadvisor.com/media/attractions-splice-spp-720x480/13/b7/3d/b6.jpg", "a Viator image on the row is the card photo");
   ok(/place=ChIJabcdefghijklmnop/.test(String(facts({ id: "ChIJabcdefghijklmnop", kind: "place", name: "A" }).photo || "")), "a place with no photo of its own asks for the shared card photo of that same place");
   eq(facts({ id: "x", kind: "place", name: "A", photo: "javascript:alert(1)" }).photo === "javascript:alert(1)", false, "only an https or site photo is ever used");
 }
