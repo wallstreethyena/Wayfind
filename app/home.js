@@ -15,6 +15,7 @@ import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
+import { GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
 import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
@@ -9466,6 +9467,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   function goToSearchCity(g, attempt) {
+    if (g?.curatedMarketHref === GREENVILLE_HREF) {
+      attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
+      window.location.assign(GREENVILLE_HREF);
+      return;
+    }
     manualRef.current = true;
     setCenter(g);
     setLocResolved(true);
@@ -9839,6 +9845,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!q) {
         setSearchFeedback("Type a place, city, or street address to search.");
         attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
+        return;
+      }
+      if (!catalog && !options.placeIntent && !onMapScreen && isGreenvilleArea(q)) {
+        goTo({ curatedMarketHref: GREENVILLE_HREF });
         return;
       }
       if (catalog) {

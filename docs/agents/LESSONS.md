@@ -441,3 +441,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: every photo wave appends its own lessons entry, and the update branch API returned 403 for this token.
 - Rule or check that prevents it: when the only conflict is docs/agents/LESSONS.md, keep every entry from both sides, push a normal merge commit, and merge only through agent-merge.mjs after guards is green on that head.
 - Status: NEW
+
+
+### 2026-12-13 · codex · Launch a curated market without inventing inventory
+- What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
+- Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
+- Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
+- Status: NEW
