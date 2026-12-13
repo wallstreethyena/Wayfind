@@ -430,6 +430,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 ### 2026-12-13 · cursor (photo waves) · wave 157 photos — nothing new
 
+### 2026-12-13 · cursor (photo waves) · wave 158 photos — nothing new
+
 ### 2026-12-13 · cursor (Wayfind lane) · Photo wave 165, Google Maps listing photos
 - What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 165 sources photos from each place's own Google Maps listing.
 - Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
