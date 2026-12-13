@@ -430,6 +430,19 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 
 ### 2026-12-13 · cursor (photo waves) · wave 157 photos — nothing new
 
+### 2026-12-13 · cursor (photo waves) · wave 158 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 160 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 162 photos — nothing new
+
+### 2026-12-13 · cursor (Wayfind lane) · photo PRs 3527 through 3538
+- What happened: Each photo branch had to be brought onto current main before its guards run, and the only conflict was the lessons log.
+- Real cause: every photo wave appends its own lessons entry, and the update branch API returned 403 for this token.
+- Rule or check that prevents it: when the only conflict is docs/agents/LESSONS.md, keep every entry from both sides, push a normal merge commit, and merge only through agent-merge.mjs after guards is green on that head.
+- Status: NEW
+
+
 ### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
 - What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
 - Real cause: A stored list could outrank the rechecked organizer dates.
