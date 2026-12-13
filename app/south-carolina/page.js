@@ -31,7 +31,7 @@ export default function SouthCarolina() {
         <p style={label}>Wayfind · Road trips</p>
         <h1 style={{ lineHeight: 1.1, fontSize: "clamp(32px, 7vw, 50px)", margin: "8px 0" }}>{title}</h1>
         <p>Start with the harbor in Charleston or the waterfall in downtown Greenville. Pick a base below to plan your day.</p>
-        <ShareButton url={url} title={title} label="Share" tone="dark" event="page_share" meta={{ surface: "south_carolina" }} />
+        <ShareButton url={pageShareUrl("/south-carolina")} title={title} label="Share" tone="dark" event="page_share" meta={{ surface: "south_carolina" }} />
         <nav aria-label="Jump to a destination" style={{ ...row, marginTop: 16 }}>
           {regions.map(region => <a key={region.id} href={"#" + region.id} style={link}>{region.city}</a>)}
         </nav>
