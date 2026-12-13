@@ -2,7 +2,7 @@ import ShareButton from "../components/ShareButton";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleDirections } from "../../lib/greenvilleMarket";
-import { greenvilleTrips } from "../../lib/greenvilleTrips";
+import { charlotteHolidayStops, charlotteReel, greenvilleTrips } from "../../lib/greenvilleTrips";
 import ScenicPhoto from "./ScenicPhoto";
 import styles from "./market.module.css";
 
@@ -21,9 +21,11 @@ function Pick({ pick, trip = false }) {
       {pick.schedule && <p className={styles.schedule}>{pick.schedule}</p>}
       <p>{pick.description}</p>
       {pick.address && <p className={styles.address}>{pick.address}{trip ? ", NC" : ", SC"}</p>}
+      {pick.reel && <p className={styles.address}>{pick.credit}</p>}
       <div className={styles.actions}>
         <a href={pick.href}>{pick.action}</a>
         {pick.address && <a href={greenvilleDirections(pick.address, trip ? "NC" : "SC")}>Directions<span className={styles.srOnly}> to {pick.name}</span></a>}
+        {pick.reel && <a href={pick.reel}>Watch the 2025 Reel</a>}
       </div>
     </article>
   );
@@ -33,6 +35,8 @@ export default function GreenvilleMarket() {
   const today = greenvilleDate();
   const holiday = greenvilleHolidayPicks(today);
   const trips = greenvilleTrips(today);
+  const bars = charlotteHolidayStops(today);
+  const hasTrip = (id) => trips.some((trip) => trip.id === id);
   const market = holiday.some(({ id }) => id === "christmas-market");
   const rink = holiday.some(({ id }) => id === "ice-on-main");
   return (
@@ -59,6 +63,8 @@ export default function GreenvilleMarket() {
         <nav className={styles.nav} aria-label="Greenville categories">
           {GREENVILLE_CATEGORIES.filter(([id]) => id !== "christmas" || holiday.length > 0).map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}
           {trips.length > 0 && <a href="#nc-trips">North Carolina road trips</a>}
+          {hasTrip("knights") && <a href="#trip-knights">Light the Knights</a>}
+          {bars.length > 0 && <a href="#charlotte-bars">Charlotte holiday bars</a>}
         </nav>
         {GREENVILLE_CATEGORIES.map(([id, label, summary]) => {
           const picks = id === "christmas" ? holiday : GREENVILLE_PLACES.filter((p) => p.categories.includes(id));
@@ -78,16 +84,40 @@ export default function GreenvilleMarket() {
                 <p className={styles.eyebrow}>NORTH CAROLINA · BEYOND {GREENVILLE_RADIUS_MI} MILES</p>
                 <h2 id="title-nc-trips">Christmas road trips from Greenville</h2>
                 <p className={styles.sectionNote}>
-                  Want to stretch your legs? Walk through <a href="#trip-winter-lights">Winter Lights in Asheville</a>. Want to stay in pajamas? Try the <a href="#trip-speedway">drive through Concord’s speedway</a>.
+                  {hasTrip("winter-lights") && <>For a garden walk, try <a href="#trip-winter-lights">Winter Lights in Asheville</a>. </>}
+                  {hasTrip("biltmore") && <>For a date night, book <a href="#trip-biltmore">Biltmore by candlelight</a>. </>}
+                  For an overnight, head to <a href="#trip-lanterns">Cary’s lantern festival</a>.
+
                 </p>
                 <p className={styles.sectionNote}>
                   Pick one outing per trip. Check the route, return drive and ticket calendar before leaving. For the full state roundup, see <a href="https://www.visitnc.com/list/your-guide-december-holiday-events-north-carolina">Visit NC</a>.
                 </p>
               </div>
-              <ScenicPhoto scene="lights" />
+              {hasTrip("winter-lights") && <ScenicPhoto scene="lights" />}
             </div>
             <div className={styles.grid}>
               {trips.map((p) => <Pick key={p.id} trip pick={{ ...p, id: "trip-" + p.id, price: p.town + ", NC · " + p.price }} />)}
+            </div>
+          </section>
+        )}
+        {bars.length > 0 && (
+          <section id="charlotte-bars" className={styles.section} aria-labelledby="title-charlotte-bars">
+            <div className={styles.feature + " " + styles.trips}>
+              <div>
+                <p className={styles.eyebrow}>CHARLOTTE, NC · NIGHT OUT</p>
+                <h2 id="title-charlotte-bars">Five Charlotte holiday bars</h2>
+                <p className={styles.sectionNote}>
+                  Pair Hermanita with The Lost Plot in Plaza Midwood, or make a night of VINYL and DeepCuts in South End. For dinner by the fire, head to NoDa.
+                </p>
+                <p className={styles.sectionNote}>
+                  See all five with @lizamahachektv and @positivelyclt. Check each venue’s seasonal dates, hours and age policy before heading out.
+                </p>
+                <a className={styles.heroAction} href={charlotteReel}>Watch the Instagram Reel</a>
+              </div>
+              <ScenicPhoto scene="charlotte" />
+            </div>
+            <div className={styles.grid}>
+              {bars.map((p) => <Pick key={p.id} trip pick={{ ...p, id: "bar-" + p.id }} />)}
             </div>
           </section>
         )}

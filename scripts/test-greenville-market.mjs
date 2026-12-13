@@ -27,9 +27,9 @@ assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
 console.log("test-greenville-market: OK — explicit South Carolina search, Florida control, categories, holiday expiry, local dates and directions");
 
-import { greenvilleTrips } from "../lib/greenvilleTrips.js";
+import { charlotteHolidayStops, charlotteReel, greenvilleTrips } from "../lib/greenvilleTrips.js";
 const roadTrips = greenvilleTrips("2026-12-13");
-assert.equal(roadTrips.length, 6);
+assert.equal(roadTrips.length, 11);
 assert.equal(new Set(roadTrips.map(p => p.id)).size, roadTrips.length);
 assert.equal(new Set(roadTrips.map(p => p.href)).size, roadTrips.length);
 for (const trip of roadTrips) {
@@ -41,13 +41,26 @@ for (const trip of roadTrips) {
 }
 assert.equal(new URL(greenvilleDirections("601 S Main St, Greenville")).searchParams.get("daddr"), "601 S Main St, Greenville, SC");
 assert.equal(greenvilleTrips("2026-11-01").length, 0);
-assert.equal(greenvilleTrips("2026-12-24").length, 5);
+assert.equal(greenvilleTrips("2026-12-24").length, 9);
 assert.deepEqual(greenvilleTrips("2026-12-24").filter(p => p.name.includes("Polar Express")).map(p => p.town), ["Bryson City"]);
-assert.equal(greenvilleTrips("2026-12-31").length, 4);
-assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T04:59:59Z"))).length, 4);
-assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T05:00:00Z"))).length, 0);
-for (const name of ["falls-park", "arboretum-winter-lights"]) {
+assert.equal(greenvilleTrips("2026-12-31").length, 7);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T04:59:59Z"))).length, 7);
+assert.equal(greenvilleTrips(greenvilleDate(new Date("2027-01-04T05:00:00Z"))).length, 2);
+for (const name of ["falls-park", "arboretum-winter-lights", "charlotte-dusk"]) {
   const asset = readFileSync(new URL("../public/greenville/" + name + ".webp", import.meta.url));
   assert.equal(asset.toString("ascii", 8, 12), "WEBP");
 }
-console.log("Greenville trips: six distinct NC destinations, both depots, state routing, seasonal expiry and two WebP assets verified");
+assert.equal(greenvilleTrips("2027-01-11").length, 0);
+const knights = roadTrips.find(p => p.id === "knights");
+assert.equal(knights.reel, "https://www.instagram.com/reel/DQb5vuMkWss/");
+assert.equal(knights.end, "2027-01-03");
+assert.equal(knights.address, "324 S Mint St, Charlotte");
+assert.match(knights.credit, /last season/);
+assert.equal(charlotteReel, "https://www.instagram.com/reel/Dggl1IlMzdc/");
+const bars = charlotteHolidayStops("2026-12-13");
+assert.equal(bars.length, 5);
+assert.equal(new Set(bars.map(p => p.address)).size, 5);
+assert.deepEqual(bars.map(p => p.id).sort(), ["deepcuts", "goodyear", "hermanita", "lost-plot", "vinyl"]);
+assert.ok(bars.every(p => p.address.endsWith(", Charlotte") && new URL(p.href).protocol === "https:"));
+assert.equal(charlotteHolidayStops("2026-12-26").length, 0);
+console.log("Greenville trips: NC directions, both depots, holiday expiry, two Charlotte Reels, five bar addresses and three WebP assets verified");
