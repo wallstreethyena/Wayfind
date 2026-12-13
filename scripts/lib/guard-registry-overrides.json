@@ -1464,6 +1464,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-area-fill.mjs": {
+  "protects": "The owner-approved thin-town fill stays off unless both switches are valid, spends only from its own capped ledger row, adds only places new to wf_inventory (never overwrites a stored row) and never invents a rating.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A broken switch or ledger SKU would let a paid Google SKU run unmetered; an overwrite would wipe stored signals on existing places."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-bm3-taps-tourstrip-ui.mjs": {
   "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX ↗' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book ↗' when price is absent, zero, or invalid (never estimated).",
   "blastRadius": {
