@@ -455,3 +455,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
 - Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
 - Status: NEW
+
+### 2026-12-13 · codex · Group Vote alternatives
+- What happened: A nearby theater appeared as a substitute for a parade cruise.
+- Real cause: A broad category filled the candidate list before the event or organizer could influence it.
+- Rule or check that prevents it: Test which rows reach the model, allow zero choices and replay a manual edit during a refresh.
+- Status: NEW
