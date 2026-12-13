@@ -450,6 +450,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: NEW
 
 
+### 2026-12-13 · codex · Launch a curated market without inventing inventory
+- What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
+- Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
+- Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
+- Status: NEW
+
+### 2026-12-13 · codex · Fuller New Year's fireworks
+- What happened: The New Year's opening needed more visible fireworks on desktop and phones.
+- Real cause: The animation rendered four bursts on desktop and three on mobile, with few sparks left late on phones.
+- Rule or check that prevents it: Count rendered bursts at phone and desktop widths and sample the finale, center of the canvas, and reduced-motion behavior.
+- Status: NEW
+
 ### 2026-12-13 · codex · Check special-event admission separately from regular rates
 - What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
 - Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.

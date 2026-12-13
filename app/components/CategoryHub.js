@@ -1,5 +1,6 @@
 import ShareButton from "../components/ShareButton";
 import { SITE_URL } from "../../lib/site";
+import { GREENVILLE_HREF } from "../../lib/greenvilleEntry.js";
 import { LANDING_CATS, landingCityParams, landingPair } from "../../lib/landing";
 import { NYE_HUB_PATH, nyeSeasonActive } from "../../lib/newYearsEve";
 import { siteTodayStr } from "../../lib/siteTime";
@@ -43,6 +44,9 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
   const rows = hubCities(cat);
   const fl = rows.filter((r) => r.state === "FL");
   const other = rows.filter((r) => r.state !== "FL");
+  const sections = cat === "things-to-do"
+    ? [{ title: "South Carolina", links: [{ href: GREENVILLE_HREF, label: "Things to do in Greenville, SC" }] }, ...extras]
+    : extras;
   const label = LANDING_CATS[cat].label;
   const siblingHubs = Object.entries(LANDING_CATS)
     .filter(([k]) => k !== cat)
@@ -95,7 +99,7 @@ export default function CategoryHub({ path, cat, h1, intro, extras = [] }) {
         </>
       ) : null}
 
-      {extras.map((x) => (
+      {sections.map((x) => (
         <section key={x.title}>
           <h2 style={S.h2}>{x.title}</h2>
           <ul style={S.grid}>

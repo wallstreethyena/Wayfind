@@ -3147,3 +3147,6 @@ node scripts/test-area-fill.mjs
 node scripts/test-agent-board.mjs
 # Followable links use www (2026-12-12): no bare gowayfind.com URL in guide source links; saves visitors a redirect hop (display text and bot identity stay short)
 node scripts/test-www-links-no-hop.mjs
+
+# Greenville: no paid bootstrap, truthful regional entry and holiday dates.
+node scripts/test-greenville-market.mjs
