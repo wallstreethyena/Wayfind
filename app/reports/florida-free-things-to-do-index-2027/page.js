@@ -14,8 +14,8 @@ import {
   FREE_INDEX_TITLE,
   freeCategoryLabel,
   freeThingsCitationCard,
-  freeThingsIndexModel,
   freeThingsIndexSchema,
+  freeThingsIndexSnapshot,
   reportLongDate,
 } from "../../../lib/freeThingsIndex2027";
 import { EMBED_HUB_PATH } from "../../../lib/trustEmbed";
@@ -100,13 +100,13 @@ function Bars({ items, labelOf, valueOf, suffix = "", max, green = false, ariaLa
 }
 
 export default async function Page() {
-  const m = freeThingsIndexModel();
+  const m = freeThingsIndexSnapshot();
   const checkedDay = siteTodayStr();
   const verifiedLabel = reportLongDate(m.asOf);
   const checkedLabel = reportLongDate(checkedDay);
   const schema = freeThingsIndexSchema(m, { siteUrl: SITE_URL, description: FREE_INDEX_DESCRIPTION });
   const citeCard = freeThingsCitationCard(m, { siteUrl: SITE_URL });
-  const citeText = `Wayfind, "${FREE_INDEX_TITLE}," gowayfind.com${FREE_INDEX_PATH}, data verified ${verifiedLabel}.`;
+  const citeText = `Wayfind, "${FREE_INDEX_TITLE}," gowayfind.com${FREE_INDEX_PATH}, data as of ${verifiedLabel}.`;
 
   const pctAudited = (n) => (m.totalAudited ? Math.round((n / m.totalAudited) * 100) : 0);
 
@@ -132,8 +132,8 @@ export default async function Page() {
         <p className={styles.answerText}>{m.answerSummary}</p>
       </div>
 
-      <p className={styles.meta}>
-        Dataset verified <strong>{verifiedLabel}</strong> &middot; Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; Current check {checkedLabel} &middot; {m.totalAudited} Florida listings audited.
+      <p className={styles.meta} data-snapshot-as-of={m.asOf}>
+        Frozen citable snapshot &middot; Data as of <strong>{verifiedLabel}</strong> &middot; Published {reportLongDate(FREE_INDEX_PUBLISHED)} &middot; {m.totalAudited} Florida listings audited (page checked {checkedLabel}).
       </p>
 
       <div className={styles.actions}>
@@ -186,7 +186,7 @@ export default async function Page() {
       <section className={styles.section} id="rankings" aria-labelledby="rankings-h">
         <h2 id="rankings-h">Top 15 Florida Cities for Free Things to Do (2027)</h2>
         <p className={styles.sub}>
-          Ranked by total verified free experiences inside Wayfind&rsquo;s Florida catalog (permanent zero admission places plus organizer confirmed free community events). Free share is computed strictly over listings with a confirmed free or paid price status.
+          Ranked by total verified free experiences in Wayfind&rsquo;s frozen {verifiedLabel} Florida index snapshot (permanent zero admission places plus organizer confirmed free community events). Free share is computed strictly over listings with a confirmed free or paid price status.
         </p>
 
         <div className={styles.tableWrap} style={TABLE_SCROLL_STYLE}>
@@ -384,7 +384,7 @@ export default async function Page() {
       <section className={styles.section} id="findings" aria-labelledby="findings-h">
         <h2 id="findings-h">Quotable Findings for Journalists &amp; Trip Planners</h2>
         <p className={styles.sub}>
-          Every figure below is computed programmatically from Wayfind&rsquo;s verified Florida datasets and matches the open CSV row for row.
+          Every figure below comes from Wayfind&rsquo;s frozen {verifiedLabel} dataset snapshot and matches the open CSV row for row.
         </p>
         <ol className={styles.findings}>
           {m.findings.map((f) => (
