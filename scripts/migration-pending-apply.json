@@ -159,12 +159,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
-  },
-  {
-    "file": "supabase/migrations/20261212150000_wf_events_pop_tarts_bowl_on_sale_note.sql",
-    "sha256": "821c19a6f42e191b420438244502b8ca01253b53d142a6df89dd4340d01dd5d9",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3515 Pop-Tarts Bowl stale pre-sale note (ticket revenue watch, owner 'push merge and deploy' 2026-12-12)",
-    "reason": "NOT APPLIED YET. One-row guarded data fix: replaces the exact stale schedule_note on pop-tarts-bowl-orlando-2026 ('go on sale after teams are selected on Sun Dec 6') with on-sale wording now that the game is on sale (organizer GET TICKETS and Camping World Stadium both link Ticketmaster event 220064BDD36185F4). Re-run is a no-op; reverse SQL in the file header. Tested in a rolled-back transaction on production 2026-12-12 (1 row, expected value). Applied after merge with the exact merged bytes; the receipt replaces this entry."
   }
 ]
