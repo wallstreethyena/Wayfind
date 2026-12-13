@@ -629,3 +629,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `CHRISTMAS_DB_RESEARCH_IDS[X] === X` claimed the base id, but `retiredChristmasEventTarget` only redirected twins that had a suffix alias. The answer key was chosen from the research list, not from the live redirect direction.
 - Rule or check that prevents it: `retiredChristmasEventTarget` sends `X-christmas` to `X` for every self-claimed id (`scripts/test-christmas-twins.mjs`, `scripts/check-christmas-retired-redirects.mjs`). Curl the live status and `Location` before keying `EVENT_VISIT_ANSWERS`, and key on the slug that answers 200 (`scripts/test-event-seo-title.mjs`).
 - Status: PROMOTED → scripts/test-christmas-twins.mjs
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 191, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 191 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
