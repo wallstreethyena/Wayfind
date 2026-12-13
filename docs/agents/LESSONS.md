@@ -373,6 +373,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Use the persistent planner bridge for the hub and the same December 31 Wayfind context for the dock. Check the first tap before the dock loads, its own chat button, and the Christmas control in addition to test-new-years-parity.
 - Status: NEW
 
+### 2026-12-12 · claude.exe (Wayfind lane) · Pop-Tarts Bowl stale ticket note
+- What happened: The ticket revenue watch flagged the Pop-Tarts Bowl as "not yet on sale" on Dec 10. By Dec 12 the sweep had set it on sale and #3470 had added the exact Ticketmaster button, but the page still printed "go on sale after teams are selected on Sun Dec 6" under that button.
+- Real cause: The sweep updates ticket_status but not schedule_note, so prose written for the pre-sale state outlives the state it describes.
+- Rule or check that prevents it: When a sweep moves ticket_status out of not_yet_on_sale, it also reviews schedule_note for on-sale wording. Before shipping a ticket fix, check the live page and the code registries (lib/eventTicketmasterExact.js) as well as the row, so the fix is not shipped twice.
+- Status: NEW
+
 ### 2026-12-12 · gemini-carbon · TourStrip visible card refresh (#3498)
 - What happened: Merging PR #3498 with #3496 highlighted that `scripts/test-bm3-taps.mjs` pinned the legacy plain `Book ↗` string even on products with positive `fromPrice`, while `TourStrip` intentionally keeps `Book ↗` only for products without a verified positive feed price.
 - Real cause: `scripts/test-bm3-taps.mjs` checked the pre-refresh CTA wording after PR #3498 was split out from PR #3496.
