@@ -593,3 +593,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 166, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 166 sources photos from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing by place_id (never by name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
