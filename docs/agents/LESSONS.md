@@ -431,3 +431,5 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 ### 2026-12-13 · cursor (photo waves) · wave 157 photos — nothing new
 
 ### 2026-12-13 · cursor (photo waves) · wave 158 photos — nothing new
+
+### 2026-12-13 · cursor (photo waves) · wave 160 photos — nothing new
