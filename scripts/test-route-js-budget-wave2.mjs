@@ -318,7 +318,30 @@ assertWall(
   const origWin = Object.getOwnPropertyDescriptor(globalThis, "window");
   const origDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
   const origIO = Object.getOwnPropertyDescriptor(globalThis, "IntersectionObserver");
+  const origBC = Object.getOwnPropertyDescriptor(globalThis, "BroadcastChannel");
+  const origSetInterval = globalThis.setInterval;
   const appendedScripts = [];
+  const openedChannels = new Set();
+  const openedIntervals = new Set();
+  if (typeof globalThis.BroadcastChannel === "function") {
+    const NativeBC = globalThis.BroadcastChannel;
+    Object.defineProperty(globalThis, "BroadcastChannel", {
+      value: class TrackedBroadcastChannel extends NativeBC {
+        constructor(...args) {
+          super(...args);
+          openedChannels.add(this);
+        }
+      },
+      configurable: true,
+      writable: true,
+    });
+  }
+  globalThis.setInterval = (...args) => {
+    const id = origSetInterval(...args);
+    openedIntervals.add(id);
+    if (id && typeof id.unref === "function") id.unref();
+    return id;
+  };
   Object.defineProperty(globalThis, "window", { value: dom.window, configurable: true, writable: true });
   Object.defineProperty(globalThis, "document", { value: dom.window.document, configurable: true, writable: true });
 
@@ -392,6 +415,13 @@ assertWall(
     ok(rootEl.innerHTML === "", "EventLogVisit stays non-blocking before lazy auth check resolves");
     flushSync(() => { root3.unmount(); });
   } finally {
+    // Close any BroadcastChannel handles and unref/clear any auto-refresh intervals
+    // opened by lazy Supabase GoTrueClient instances when NEXT_PUBLIC_SUPABASE_URL is set,
+    // so neither pass nor failure paths can hang Node.
+    for (const id of openedIntervals) clearInterval(id);
+    for (const ch of openedChannels) { try { ch.close(); } catch {} }
+    globalThis.setInterval = origSetInterval;
+    if (origBC) Object.defineProperty(globalThis, "BroadcastChannel", origBC); else delete globalThis.BroadcastChannel;
     delete process.env.NEXT_PUBLIC_APPLE_MAPS_TOKEN;
     if (origWin) Object.defineProperty(globalThis, "window", origWin); else delete globalThis.window;
     if (origDoc) Object.defineProperty(globalThis, "document", origDoc); else delete globalThis.document;
@@ -408,6 +438,6 @@ if (failures.length) {
 
 assert.ok(passed >= 65, `expected at least 65 assertions, got ${passed}`);
 console.log(`test-route-js-budget-wave2: OK — ${passed} assertions passed (static import-graph walls across /layout, /christmas-in-florida, /guides/[slug], /florida-events/[slug]; SSR + JSDOM production-safe execution verified)`);
-// EventSignIn/EventLogVisit lazy-load lib/supabase; when NEXT_PUBLIC_SUPABASE_URL is set
-// (Vercel production builds), GoTrueClient's auto-refresh timer keeps Node alive unless we exit.
-process.exit(0);
+// Only reached when failures.length === 0 and passed >= 65; GoTrueClient handles are also
+// explicitly closed in section 7's finally block above.
+if (failures.length === 0) process.exit(0);

@@ -23,6 +23,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   CWV_TARGETS,
+  INTERNAL_EXCLUSION_POLICY,
   STRIKING_DISTANCE_DEFAULTS,
   classifyTemplate,
   seasonalNormalizationContext,
@@ -238,18 +239,25 @@ const ok = (cond, msg) => {
   ok(cwvWithDesk.desktop.latestPerUrl.lcp.p75 === 1200 && cwvWithDesk.desktop.latestPerUrl.lcp.passP75 === true && cwvWithDesk.desktop.latestPerUrl.inp.p75 === 85 && cwvWithDesk.desktop.latestPerUrl.inp.passP75 === true,
     "desktop CWV metrics compute accurately when desktop runs exist");
 
-  // Internal user & device exclusions (Gabriel/Cindy/internal test devices)
+  // Internal user & device exclusions (wf_internal_browser_v1, wf_cc_excluded_users, wf_cc_excluded_devices)
+  const policyText = JSON.stringify(INTERNAL_EXCLUSION_POLICY);
+  ok(
+    policyText.includes("wf_internal_browser_v1") &&
+    policyText.includes("wf_cc_excluded_users()") &&
+    policyText.includes("wf_cc_excluded_devices()"),
+    "INTERNAL_EXCLUSION_POLICY references canonical internal browser mark and Command Center exclusion RPCs",
+  );
   const ctaRows = [
-    { user_id: "uid-owner-gabriel", device_id: "dev-1", meta: { surface: "detail", gap_reason: "dining_no_route" } },
-    { user_id: null, device_id: "dev-cindy-linked", meta: { surface: "detail", gap_reason: "dining_no_route" } },
+    { user_id: "uid-internal-1", device_id: "dev-1", meta: { surface: "detail", gap_reason: "dining_no_route" } },
+    { user_id: null, device_id: "dev-internal-linked", meta: { surface: "detail", gap_reason: "dining_no_route" } },
     { user_id: null, device_id: "dev-real-1", meta: { surface: "detail", gap_reason: "dining_no_route" } },
     { user_id: null, device_id: "dev-real-2", meta: { surface: "detail", gap_reason: "lodging_booking_unverified" } },
     { user_id: null, device_id: "dev-real-3", meta: { surface: "guide" } },
     { user_id: null, device_id: "dev-real-4", meta: {} },
   ];
   const ctaSummary = summarizePrimaryCtaNullEvents(ctaRows, {
-    excludedUsers: new Set(["uid-owner-gabriel"]),
-    excludedDevices: new Set(["dev-cindy-linked"]),
+    excludedUsers: new Set(["uid-internal-1"]),
+    excludedDevices: new Set(["dev-internal-linked"]),
   });
   ok(
     ctaSummary.excludedInternal === 2 &&
@@ -257,9 +265,9 @@ const ok = (cond, msg) => {
     ctaSummary.detailSurfaceCount === 2 &&
     ctaSummary.guideSurfaceCount === 1 &&
     ctaSummary.legacyUnknownSurfaceCount === 1 &&
-    !JSON.stringify(ctaSummary).includes("uid-owner-gabriel") &&
-    !JSON.stringify(ctaSummary).includes("dev-cindy-linked"),
-    "summarizePrimaryCtaNullEvents excludes owner/internal users & devices, splits surfaces, and retains zero IDs",
+    !JSON.stringify(ctaSummary).includes("uid-internal-1") &&
+    !JSON.stringify(ctaSummary).includes("dev-internal-linked"),
+    "summarizePrimaryCtaNullEvents excludes internal users & devices, splits surfaces, and retains zero IDs",
   );
 
   // Bot click filtering & strict outbound click vs confirmed booking separation
@@ -356,8 +364,8 @@ const ok = (cond, msg) => {
   const cliSrc = read("scripts/seo-weekly-striking-distance.mjs");
   ok(cliSrc.includes("siteTodayStr") && !/\.toISOString\(\)\.slice\(\s*0\s*,\s*10\s*\)/.test(cliSrc),
     "CLI uses lib/siteTime.js instead of raw UTC .toISOString().slice(0, 10)");
-  ok(cliSrc.includes("wf_cc_excluded_users") && cliSrc.includes("wf_cc_excluded_devices"),
-    "CLI applies internal owner/device exclusions from Supabase RPCs");
+  ok(cliSrc.includes("wf_cc_excluded_users") && cliSrc.includes("wf_cc_excluded_devices") && cliSrc.includes("wf_internal_browser_v1"),
+    "CLI documents wf_internal_browser_v1 and applies internal exclusions from Supabase RPCs");
   const manifestSrc = read("scripts/check-guard-manifest.mjs");
   ok(manifestSrc.includes('"seo-weekly-striking-distance.mjs"'),
     "CLI is registered in EXCLUDED in scripts/check-guard-manifest.mjs");
