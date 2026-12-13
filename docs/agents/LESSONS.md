@@ -443,6 +443,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Status: NEW
 
 
+### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
+- What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
+- Real cause: A stored list could outrank the rechecked organizer dates.
+- Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
+- Status: NEW
+
+
 ### 2026-12-13 · codex · Check seasonal attractions separately from the venue
 - What happened: The Valentine Snowcat Ridge card promised a December-only attraction.
 - Real cause: The long-running snow park shared a winter event row with Santa copy.
