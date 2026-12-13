@@ -425,3 +425,5 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Batch 2026-11-30-deep-w39 copied photos from a multi-location operator site onto one card.
 - Rule or check that prevents it: A photo wave keeps only images the source names for that card's place. A fix pack stays a draft until the SQL is run on purpose.
 - Status: NEW
+
+### 2026-12-13 · cursor (photo waves) · wave 156 photos — nothing new
