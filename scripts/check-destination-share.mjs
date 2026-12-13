@@ -57,6 +57,7 @@ const strip = (src) => src
 // STANDARD: page -> the file that renders its ShareButton, or file#Function when
 // a renderer module serves several pages (the button must be in THAT function).
 const STANDARD = {
+  "app/greenville-sc/page.js": "app/greenville-sc/page.js",
   // 2026-12-04: Florida head-to-head comparison hub and pages, own ShareButton.
   // 2026-12-10: Grand Openings hub and story pages, own ShareButton.
   "app/grand-openings/page.js": "app/grand-openings/page.js",
