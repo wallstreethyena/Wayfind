@@ -1,0 +1,461 @@
+{
+  "batch": "batch-2026-12-13-w150",
+  "note": "Wave 150, Dec 13 2026. Tampa Bay and Sarasota tour, charter, park and shopping center cards. Photos from each venue's own website or the page that documents the place, credited to that source. No Google photos. Never upscaled; native width at least 1000px.",
+  "places": {
+    "ChIJW1M7OiRCw4gR898F58mdnpU": {
+      "name": "Liquid Blue Outfitters",
+      "category": "attractions",
+      "locality": "Sarasota",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJW1M7OiRCw4gR898F58mdnpU/gv_bda2e111e19667ee.jpg",
+          "bytes": 203075,
+          "phash": "0856921c0f898d27",
+          "width": 1280,
+          "height": 960,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.liquidblueoutfitters.com/",
+          "author": "Liquid Blue Outfitters",
+          "title": "Liquid Blue Outfitters",
+          "storage_path": null,
+          "attribution_url": "https://www.liquidblueoutfitters.com/",
+          "attribution_text": "Photo: Liquid Blue Outfitters",
+          "original_url": "https://static.wixstatic.com/media/fc9d0d_dfa96e598bf64c52b15f49f8088fae0f~mv2.png",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJW1M7OiRCw4gR898F58mdnpU/gv_a9d66068bfb0d304.jpg",
+          "bytes": 202117,
+          "phash": "e868b1e3e2e3c383",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.liquidblueoutfitters.com/",
+          "author": "Liquid Blue Outfitters",
+          "title": "Liquid Blue Outfitters",
+          "storage_path": null,
+          "attribution_url": "https://www.liquidblueoutfitters.com/",
+          "attribution_text": "Photo: Liquid Blue Outfitters",
+          "original_url": "https://static.wixstatic.com/media/fc9d0d_f3cdfbf12c0c4a03bd7ae80ea3dcdb70~mv2.png",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJW1M7OiRCw4gR898F58mdnpU/gv_1b3d843065f7db50.jpg",
+          "bytes": 125399,
+          "phash": "0d8f5ed6e6f7d7f3",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.liquidblueoutfitters.com/",
+          "author": "Liquid Blue Outfitters",
+          "title": "Liquid Blue Outfitters",
+          "storage_path": null,
+          "attribution_url": "https://www.liquidblueoutfitters.com/",
+          "attribution_text": "Photo: Liquid Blue Outfitters",
+          "original_url": "https://static.wixstatic.com/media/fc9d0d_e105607cdf794abf8aa51b7294a535e6~mv2.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJW1M7OiRCw4gR898F58mdnpU/gv_88204d0c443e8930.jpg",
+          "bytes": 188235,
+          "phash": "033301030101110b",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.liquidblueoutfitters.com/",
+          "author": "Liquid Blue Outfitters",
+          "title": "Liquid Blue Outfitters",
+          "storage_path": null,
+          "attribution_url": "https://www.liquidblueoutfitters.com/",
+          "attribution_text": "Photo: Liquid Blue Outfitters",
+          "original_url": "https://static.wixstatic.com/media/fc9d0d_323e5e45667f45d697528419d3ab7325f000.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJbSEPG-44JQQRGCwVrS8OUaM": {
+      "name": "Tampa Bay Boating Adventures",
+      "category": "attractions",
+      "locality": "Tampa",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJbSEPG-44JQQRGCwVrS8OUaM/gv_1ff53875dcf969ff.jpg",
+          "bytes": 202150,
+          "phash": "206a7b2261390f3c",
+          "width": 1200,
+          "height": 900,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://tampabayboatingadventures.com/",
+          "author": "Tampa Bay Boating Adventures",
+          "title": "Tampa Bay Boating Adventures",
+          "storage_path": null,
+          "attribution_url": "https://tampabayboatingadventures.com/",
+          "attribution_text": "Photo: Tampa Bay Boating Adventures",
+          "original_url": "https://tampabayboatingadventures.com/city-of-tampa-boat-party.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJbSEPG-44JQQRGCwVrS8OUaM/gv_c161a8497b0f27cc.jpg",
+          "bytes": 185563,
+          "phash": "51373e3cbded2f2e",
+          "width": 1200,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://tampabayboatingadventures.com/",
+          "author": "Tampa Bay Boating Adventures",
+          "title": "Tampa Bay Boating Adventures",
+          "storage_path": null,
+          "attribution_url": "https://tampabayboatingadventures.com/",
+          "attribution_text": "Photo: Tampa Bay Boating Adventures",
+          "original_url": "https://tampabayboatingadventures.com/static/f8f26b1043a76a10130cf885953a98d8/52885/private-beach-with-water-slide-and-boats.webp",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJbSEPG-44JQQRGCwVrS8OUaM/gv_83be729f3115eac3.jpg",
+          "bytes": 119957,
+          "phash": "b0d04f4f87c15983",
+          "width": 1200,
+          "height": 560,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://tampabayboatingadventures.com/",
+          "author": "Tampa Bay Boating Adventures",
+          "title": "Tampa Bay Boating Adventures",
+          "storage_path": null,
+          "attribution_url": "https://tampabayboatingadventures.com/",
+          "attribution_text": "Photo: Tampa Bay Boating Adventures",
+          "original_url": "https://tampabayboatingadventures.com/static/05f1adf9c43174a1fb2d4021942eaedd/c4e83/beautiful-sunset-off-tampa-coast.webp",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJ85fcLTYQw4gR0KgEOq1Jk70": {
+      "name": "Fun Boat Dolphin Tours Anna Maria Island",
+      "category": "attractions",
+      "locality": "Holmes Beach",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ85fcLTYQw4gR0KgEOq1Jk70/gv_c646839771bed91b.jpg",
+          "bytes": 184157,
+          "phash": "ffd3d393b3f6f6f7",
+          "width": 1000,
+          "height": 660,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://funboattours.com/anna-maria-dolphin-tours/",
+          "author": "Fun Boat Tours",
+          "title": "Fun Boat Dolphin Tours Anna Maria Island",
+          "storage_path": null,
+          "attribution_url": "https://funboattours.com/anna-maria-dolphin-tours/",
+          "attribution_text": "Photo: Fun Boat Tours",
+          "original_url": "https://funboattours.com/wp-content/uploads/2022/11/dolphin1.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ85fcLTYQw4gR0KgEOq1Jk70/gv_9b2b834c064c0c0e.jpg",
+          "bytes": 199875,
+          "phash": "1f170e0f0d07070d",
+          "width": 1000,
+          "height": 660,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://funboattours.com/anna-maria-dolphin-tours/",
+          "author": "Fun Boat Tours",
+          "title": "Fun Boat Dolphin Tours Anna Maria Island",
+          "storage_path": null,
+          "attribution_url": "https://funboattours.com/anna-maria-dolphin-tours/",
+          "attribution_text": "Photo: Fun Boat Tours",
+          "original_url": "https://funboattours.com/wp-content/uploads/2022/11/dolphin2.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJ3Ur0irf3wogRA_A4Sh9C1Og": {
+      "name": "The Salty Mermaid Beach Boats, LLC",
+      "category": "beach",
+      "locality": "Clearwater",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ3Ur0irf3wogRA_A4Sh9C1Og/gv_1ef63c39f9db3c16.jpg",
+          "bytes": 199258,
+          "phash": "171ef8c2cedcdcf2",
+          "width": 1280,
+          "height": 721,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.gosaltymermaid.com/",
+          "author": "The Salty Mermaid Beach Boats",
+          "title": "The Salty Mermaid Beach Boats, LLC",
+          "storage_path": null,
+          "attribution_url": "https://www.gosaltymermaid.com/",
+          "attribution_text": "Photo: The Salty Mermaid Beach Boats",
+          "original_url": "https://static.wixstatic.com/media/fae643_c64ff35bd46249c09532d2f63ebf106f~mv2.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ3Ur0irf3wogRA_A4Sh9C1Og/gv_e7e7fa40fd54e95d.jpg",
+          "bytes": 120779,
+          "phash": "0000c41399818f5d",
+          "width": 1016,
+          "height": 762,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.gosaltymermaid.com/",
+          "author": "The Salty Mermaid Beach Boats",
+          "title": "The Salty Mermaid Beach Boats, LLC",
+          "storage_path": null,
+          "attribution_url": "https://www.gosaltymermaid.com/",
+          "attribution_text": "Photo: The Salty Mermaid Beach Boats",
+          "original_url": "https://static.wixstatic.com/media/fae643_4c849e30b9dd43508d4d7dd07084164e~mv2.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJx-U-VRFAw4gRN6l2lRd2gjw": {
+      "name": "Key Sailing Sarasota",
+      "category": "attractions",
+      "locality": "Sarasota",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJx-U-VRFAw4gRN6l2lRd2gjw/gv_68dcbd69474920db.jpg",
+          "bytes": 178110,
+          "phash": "7f2f676767676767",
+          "width": 1280,
+          "height": 649,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://siestakeysailing.com/",
+          "author": "Key Sailing",
+          "title": "Key Sailing Sarasota",
+          "storage_path": null,
+          "attribution_url": "https://siestakeysailing.com/",
+          "attribution_text": "Photo: Key Sailing",
+          "original_url": "https://siestakeysailing.com/images/home/hero-sunset-3200.webp",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJ2ZRw3ytfhw8RSU_u4CTxM8A": {
+      "name": "Best Coast Fishing Charters",
+      "category": "attractions",
+      "locality": "Sarasota",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ2ZRw3ytfhw8RSU_u4CTxM8A/gv_88a70384259ecf91.jpg",
+          "bytes": 193046,
+          "phash": "1f47071445e1f991",
+          "width": 1280,
+          "height": 643,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.bestcoastfloridafishing.com/",
+          "author": "Best Coast Fishing Charters",
+          "title": "Best Coast Fishing Charters",
+          "storage_path": null,
+          "attribution_url": "https://www.bestcoastfloridafishing.com/",
+          "attribution_text": "Photo: Best Coast Fishing Charters",
+          "original_url": "https://irp.cdn-website.com/493b02e8/dms3rep/multi/IMG_3480-1.jpeg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJ2ZRw3ytfhw8RSU_u4CTxM8A/gv_4700664b49a59231.jpg",
+          "bytes": 195701,
+          "phash": "e4ecccee4d85e4fe",
+          "width": 1280,
+          "height": 960,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://www.bestcoastfloridafishing.com/",
+          "author": "Best Coast Fishing Charters",
+          "title": "Best Coast Fishing Charters",
+          "storage_path": null,
+          "attribution_url": "https://www.bestcoastfloridafishing.com/",
+          "attribution_text": "Photo: Best Coast Fishing Charters",
+          "original_url": "https://lirp.cdn-website.com/493b02e8/dms3rep/multi/opt/IMG_1776-1920w.jpeg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJD4EjtSfhwogRTEhfxd2I83o": {
+      "name": "Cruisin' Tikis St. Pete",
+      "category": "attractions",
+      "locality": "St. Petersburg",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJD4EjtSfhwogRTEhfxd2I83o/gv_2cd3e33a9e76e581.jpg",
+          "bytes": 191289,
+          "phash": "2731203034c633e1",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://cruisintikis.com/st-petersburg/",
+          "author": "Cruisin Tikis St. Pete",
+          "title": "Cruisin' Tikis St. Pete",
+          "storage_path": null,
+          "attribution_url": "https://cruisintikis.com/st-petersburg/",
+          "attribution_text": "Photo: Cruisin Tikis St. Pete",
+          "original_url": "https://cms.cruisintikis.com/assets/7db5dd36-2cb1-4f70-895c-7b76a251c14b?width=1600&format=webp",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJER77R9NBw4gRoejJMxOV94k": {
+      "name": "Cruisin' Tikis Sarasota",
+      "category": "attractions",
+      "locality": "Sarasota",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJER77R9NBw4gRoejJMxOV94k/gv_548d479a2a8402a3.jpg",
+          "bytes": 192611,
+          "phash": "f0f670f9f0f8f870",
+          "width": 1280,
+          "height": 854,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://cruisintikis.com/sarasota/",
+          "author": "Cruisin Tikis Sarasota",
+          "title": "Cruisin' Tikis Sarasota",
+          "storage_path": null,
+          "attribution_url": "https://cruisintikis.com/sarasota/",
+          "attribution_text": "Photo: Cruisin Tikis Sarasota",
+          "original_url": "https://cms.cruisintikis.com/assets/8e49a1cb-54a6-42e5-a509-aa6696d0f077?width=1600&format=webp",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJnej4u9b2wogRdSsVH7rKllY": {
+      "name": "Shark Teeth and Shells",
+      "category": "attractions",
+      "locality": "Clearwater",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJnej4u9b2wogRdSsVH7rKllY/gv_93dfef688c9eca17.jpg",
+          "bytes": 142660,
+          "phash": "08869e9ec24363e0",
+          "width": 1280,
+          "height": 515,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://sharkteethandshells.com/",
+          "author": "Shark Teeth and Shells",
+          "title": "Shark Teeth and Shells",
+          "storage_path": null,
+          "attribution_url": "https://sharkteethandshells.com/",
+          "attribution_text": "Photo: Shark Teeth and Shells",
+          "original_url": "https://sharkteethandshells.com/holiday-assets/images/source/shark-teeth-boat-underway.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJw4r2w9DDwogRY0FdEj6viU8": {
+      "name": "Horizon Park Shopping Center",
+      "category": "shopping",
+      "locality": "Tampa",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJw4r2w9DDwogRY0FdEj6viU8/gv_1420e87181ecae01.jpg",
+          "bytes": 202088,
+          "phash": "12db253e03a3d0f1",
+          "width": 1280,
+          "height": 960,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://mgoldgroup.com/directory/horizon-park-shopping-center/",
+          "author": "M Gold Group",
+          "title": "Horizon Park Shopping Center",
+          "storage_path": null,
+          "attribution_url": "https://mgoldgroup.com/directory/horizon-park-shopping-center/",
+          "attribution_text": "Photo: M Gold Group",
+          "original_url": "https://mgoldgroup.com/wp-content/uploads/2021/04/6.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJw4r2w9DDwogRY0FdEj6viU8/gv_1e0d57d9e293cfc2.jpg",
+          "bytes": 198414,
+          "phash": "0a9657dfc4143a36",
+          "width": 1280,
+          "height": 960,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://mgoldgroup.com/directory/horizon-park-shopping-center/",
+          "author": "M Gold Group",
+          "title": "Horizon Park Shopping Center",
+          "storage_path": null,
+          "attribution_url": "https://mgoldgroup.com/directory/horizon-park-shopping-center/",
+          "attribution_text": "Photo: M Gold Group",
+          "original_url": "https://mgoldgroup.com/wp-content/uploads/2021/04/4.jpg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    },
+    "ChIJv4eUerjGwogR32yRVApR52c": {
+      "name": "Purity Springs Park",
+      "category": "attractions",
+      "locality": "Tampa",
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJv4eUerjGwogR32yRVApR52c/gv_1d27fa2939423579.jpg",
+          "bytes": 203234,
+          "phash": "2331252031879e15",
+          "width": 1280,
+          "height": 945,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://findaspring.org/spring/locations/north-america/usa/florida/purity-springs/",
+          "author": "Find a Spring",
+          "title": "Purity Springs Park",
+          "storage_path": null,
+          "attribution_url": "https://findaspring.org/spring/locations/north-america/usa/florida/purity-springs/",
+          "attribution_text": "Photo: Find a Spring",
+          "original_url": "https://findaspring.org/wp-content/uploads/2024/01/966C558B-D40D-4607-8BFE-EC357D4901D9.jpeg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-13-w150/ChIJv4eUerjGwogR32yRVApR52c/gv_e5d37c8316a6d03f.jpg",
+          "bytes": 202976,
+          "phash": "9387470433e1e1e1",
+          "width": 1280,
+          "height": 853,
+          "source": "venue_website_photo",
+          "license": "venue photo, used to promote the venue, owner directed Dec 4 2026",
+          "license_url": null,
+          "source_ref": "https://findaspring.org/spring/locations/north-america/usa/florida/purity-springs/",
+          "author": "Find a Spring",
+          "title": "Purity Springs Park",
+          "storage_path": null,
+          "attribution_url": "https://findaspring.org/spring/locations/north-america/usa/florida/purity-springs/",
+          "attribution_text": "Photo: Find a Spring",
+          "original_url": "https://findaspring.org/wp-content/uploads/2024/01/94F03EF5-0528-415F-88B0-1162F1A260A0.jpeg",
+          "rights_note": "Photo from the venue's own website page; use directed by owner Dec 4 2026"
+        }
+      ]
+    }
+  }
+}
