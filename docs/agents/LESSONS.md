@@ -394,4 +394,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the Wayfind Daily empty card recount came out at 12,643 sitewide versus 3,975 on Dec 4, because the older count used a different definition of empty.
 - Real cause: no shared written definition of an empty card for photo waves.
 - Rule or check that prevents it: photo wave PRs state the exact SQL definition used (no photos key, no photo_gallery key, empty photo_url, no active wf_place_photo row, no ready wf_google_photo_store row).
+||||||| parent of 7fb78421f (Honor Orlando outdoor weather closures on December 13)
+
+### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
+- What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
+- Real cause: A stored list could outrank the rechecked organizer dates.
+- Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
 - Status: NEW
