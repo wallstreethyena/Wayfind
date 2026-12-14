@@ -1,5 +1,6 @@
 "use client";
 
+import WayfindWordmark from "../../components/WayfindWordmark.js";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 
@@ -121,10 +122,7 @@ export default function OAuthConsentClient({ authorizationId }) {
   return (
     <main data-wf-own-theme="oauth" style={{ minHeight: "100dvh", background: C.bg, color: C.text, display: "grid", placeItems: "center", padding: "28px 18px", fontFamily: "var(--wf-sans)" }}>
       <section style={{ width: "100%", maxWidth: 520, background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: "26px 22px", boxShadow: "0 24px 70px rgba(0,0,0,.35)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 18 }}>
-          <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 999, background: C.accent, display: "inline-block" }} />
-          <strong style={{ fontSize: 18, letterSpacing: "-.02em" }}>wayfind</strong>
-        </div>
+        <WayfindWordmark width={122} style={{ marginBottom: 18 }} />
 
         {status === "loading" && <p style={{ color: C.muted, margin: 0 }}>Loading authorization request…</p>}
 

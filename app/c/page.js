@@ -2,6 +2,7 @@
 // gives the link a rich preview (the per-coupon image + who/how-much/when in the
 // description) and then bounces into the app's Coupons tab. Coupon data rides in
 // ?d= (base64url JSON) so the page is self-contained — no lookup needed.
+import WayfindWordmark from "../components/WayfindWordmark.js";
 import { decodeCouponShare } from "../../lib/couponShare.js";
 import ShareRedirect from "../ShareRedirect";
 import { SITE_URL } from "../../lib/site";
@@ -56,7 +57,7 @@ export default function CouponSharePage({ searchParams }) {
       <ShareRedirect to={to} />
       <div style={{ minHeight: "100vh", background: INK, color: WHITE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--wf-sans)", padding: "24px" }}>
         <div style={{ maxWidth: 440, width: "100%", textAlign: "center" }}>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>wayfind<span style={{ color: ORANGE }}>.</span></div>
+          <WayfindWordmark width={122} style={{ margin: "0 auto" }} />
           <div style={{ display: "inline-flex", marginTop: 20, background: ORANGE, color: INK, fontWeight: 800, fontSize: 14, padding: "8px 16px", borderRadius: 999 }}>🎟️ Coupon inside</div>
           <div style={{ fontSize: 13, fontWeight: 800, color: ORANGE, textTransform: "uppercase", letterSpacing: "0.6px", marginTop: 22 }}>{business}</div>
           <div style={{ fontSize: 30, fontWeight: 800, marginTop: 8, lineHeight: 1.15 }}>{deal}</div>

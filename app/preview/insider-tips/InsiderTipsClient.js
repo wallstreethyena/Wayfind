@@ -321,7 +321,7 @@ export default function InsiderTipsClient({ initial, quickPicks = [], tipCount =
         <header className="it-hero">
           <p className="it-eyebrow"><span className="it-dot" aria-hidden="true" />AI Local Decision Engine</p>
           <h1 className="it-h1">Things to do in Florida this weekend</h1>
-          <p className="it-sub">Picks the right thing to do near you in Sarasota and Tampa Bay.</p>
+          <p className="it-sub">Find local tips for your Florida town.</p>
         </header>
 
         {weekendTiles.length ? (

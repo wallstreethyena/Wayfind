@@ -126,7 +126,7 @@ const html = (props) => renderToStaticMarkup(createElement(Tile, props));
   ok(!/Photo unavailable/.test(a) && /data-tile-theme="food"/.test(a) && /radial-gradient/.test(a), "tile: full-size tile is the designed category art (no \"Photo unavailable\" text that reads as broken)");
   ok(/data-tile-theme="brand"/.test(html({ name: "x" })) && /data-tile-theme="christmas"/.test(html({ name: "x", category: "christmas" })), "tile: unknown category -> Wayfind brand theme; christmas -> christmas theme");
   const b = html({ name: "", compact: true });
-  ok(/aria-label="Photo not available"/.test(b) && !/Photo unavailable/.test(b) && /<svg/.test(b), "tile: no name -> generic label; compact -> no caption; unknown category -> brand pin");
+  ok(/aria-label="Photo not available"/.test(b) && !/Photo unavailable/.test(b) && b.includes("url(/icon-192.png)") && !/<svg/.test(b), "tile: generic label, no caption, and the official Wayfind icon for an unknown category");
   ok(/aria-label="Loading photo"/.test(html({ pending: true })) && /data-photo-fallback="pending"/.test(html({ pending: true })), "tile: pending variant is a labelled quiet tile");
   const d = html({ decorative: true, name: "x" });
   ok(/aria-hidden="true"/.test(d) && !/role="img"/.test(d), "tile: decorative variant is aria-hidden, not a nameless img");
