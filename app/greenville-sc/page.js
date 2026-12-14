@@ -1,7 +1,8 @@
 import ShareButton from "../components/ShareButton";
+import { socialMeta } from "../../lib/socialMeta";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry";
-import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleDirections } from "../../lib/greenvilleMarket";
+import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket";
 import styles from "./market.module.css";
 
 export const revalidate = 3600;
@@ -9,11 +10,17 @@ export const metadata = {
   title: { absolute: "Things to Do in Greenville, SC | GoWayfind" },
   description: "Explore Greenville and nearby towns within 30 miles. Find Christmas events, restaurants, cafés, live music, parks, family outings, shopping and stays.",
   alternates: { canonical: GREENVILLE_HREF },
+  ...socialMeta({
+    title: "Things to Do in Greenville, SC",
+    description: "Explore restaurants, parks, live music and family outings within 30 miles of downtown Greenville.",
+    url: pageShareUrl(GREENVILLE_HREF),
+  }),
 };
 
-function Pick({ pick }) {
+function Pick({ pick, anchor }) {
+  const maps = greenvilleGoogleMaps(pick);
   return (
-    <article className={styles.pick} id={pick.id}>
+    <article className={styles.pick} id={anchor}>
       {pick.price && <span className={styles.price}>{pick.price}</span>}
       <h3>{pick.name}</h3>
       {pick.schedule && <p className={styles.schedule}>{pick.schedule}</p>}
@@ -21,6 +28,7 @@ function Pick({ pick }) {
       {pick.address && <p className={styles.address}>{pick.address}</p>}
       <div className={styles.actions}>
         <a href={pick.href}>{pick.action}</a>
+        {maps && <a href={maps}>Google Maps<span className={styles.srOnly}> for {pick.name}</span></a>}
         {pick.address && <a href={greenvilleDirections(pick.address)}>Directions<span className={styles.srOnly}> to {pick.name}</span></a>}
       </div>
     </article>
@@ -52,7 +60,7 @@ export default function GreenvilleMarket() {
             <section key={id} id={id} className={styles.section} aria-labelledby={"title-" + id}>
               <h2 id={"title-" + id}>{label}</h2>
               <p className={styles.sectionNote}>{summary}</p>
-              <div className={styles.grid}>{picks.map((p) => <Pick key={p.id} pick={{ ...p, id: id + "-" + p.id }} />)}</div>
+              <div className={styles.grid}>{picks.map((p) => <Pick key={p.id} pick={p} anchor={id + "-" + p.id} />)}</div>
             </section>
           );
         })}

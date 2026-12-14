@@ -267,16 +267,20 @@ function CardActions({ row, item, shareSurface, sharePath }) {
 // the official source (row.sourceHref), and the secondary link is omitted so
 // the same page is never offered twice.
 export function TicketCard({
-  row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2,
+  row, chrome, priority = false, idPrefix = "xm-", headingLevel = 2, visitDate = null,
   surface = SURFACE, commerceSurface = surface, sharePath = "https://www.gowayfind.com/christmas-in-florida",
 }) {
   const { price, cta, secondaryCta } = row;
   const affiliate = !!cta && cta.kind === "affiliate";
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const saveItem = saveItemFor(row);
+  // A chosen night travels only on the visit links. Save, share, reminder
+  // and seller destinations keep their original URLs.
+  const eventHref = visitDate && /^\/florida-events\/[a-z0-9-]+$/.test(row.eventHref)
+    ? row.eventHref + "?date=" + encodeURIComponent(visitDate) : row.eventHref;
   const location = surface === SURFACE ? row.city : [row.venue, row.city].filter(Boolean).join(" · ");
   const fallback = !cta
-    ? (row.eventHref ? { href: row.eventHref, label: row.pageLabel || chrome.eventPage, external: false } : row.sourceHref ? { href: row.sourceHref, label: "Official site", external: true } : null)
+    ? (eventHref ? { href: eventHref, label: row.pageLabel || chrome.eventPage, external: false } : row.sourceHref ? { href: row.sourceHref, label: "Official site", external: true } : null)
     : null;
   const [photoState, setPhotoState] = useState(() => ({ ok: new Set(), bad: new Set() }));
   const onPhotoState = (src, ok) => setPhotoState((st) => {
@@ -309,7 +313,7 @@ export function TicketCard({
           {row.urgency && row.urgency.label ? <span className="xm-temporal" data-urgency={row.urgency.kind}>{row.urgency.label}</span>
             : row.temporalBadge ? <span className="xm-temporal" data-temporal-state={row.temporalState || undefined}>{row.temporalBadge}</span> : null}
         </div>
-        <Heading>{row.eventHref ? <a className="xm-title" href={row.eventHref}>{row.name}</a> : row.name}</Heading>
+        <Heading>{eventHref ? <a className="xm-title" href={eventHref}>{row.name}</a> : row.name}</Heading>
         {row.when ? (
           <p className="xm-line">
             <svg viewBox="0 0 16 16" {...ICON}><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.3 1.5" /></svg>
@@ -363,7 +367,7 @@ export function TicketCard({
             >{fallback.label}</a>
           ) : null}
           {price || cta || fallback ? priceEl : null}
-          {cta ? <p className="xm-via">{cta.via}{row.eventHref ? <>{" · "}<a className="xm-event" href={row.eventHref}>{chrome.eventPage}</a></> : null}</p> : null}
+          {cta ? <p className="xm-via">{cta.via}{eventHref ? <>{" · "}<a className="xm-event" href={eventHref}>{chrome.eventPage}</a></> : null}</p> : null}
           {secondaryTicketPrimaryMatches(cta, secondaryCta) ? (
             <p className="xm-via" data-secondary-resale="">
               <a href={secondaryCta.href} target="_blank" rel="sponsored nofollow noopener">

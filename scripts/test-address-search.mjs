@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { GREENVILLE_HREF, isGreenvilleArea } from '../lib/greenvilleEntry.js';
+import { GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea } from '../lib/greenvilleEntry.js';
 import { knownCityGeocode } from '../lib/knownCityGeocode.js';
 import { localCitySuggestions, createSearchAttempt } from '../lib/searchExperience.js';
 import { localityFromFormattedAddress, centerAgreesWithLabel } from '../lib/locationHonesty.js';
@@ -23,14 +23,14 @@ function visit(node) {
 visit(ast);
 const row = (extra = {}) => ({ id: 'known-cafe', displayName: {text:'Known Cafe'}, formattedAddress:'123 Main St, Orlando, FL 32801, USA', location:{latitude:28.54,longitude:-81.38}, exactMatch:true, ...extra });
 function harness(query, response = {status:'ok',places:[row()]}) {
-  const state = { query, suggestions: [], searchFeedback:'', calls:[], events:[], detail:{id:'old'}, hookDetail:{id:'old'} };
+  const state = { query, greenvilleEntry:0, suggestions: [], searchFeedback:'', calls:[], events:[], detail:{id:'old'}, hookDetail:{id:'old'} };
   const target = {
     setTimeout, clearTimeout,
     startTransition: fn => fn(), // INP 2026-10-27: React's startTransition runs its callback synchronously; the harness has no scheduler
     query, center:{lat:28.54,lng:-81.38}, deviceLoc:{lat:25.76,lng:-80.19}, locName:'Orlando, FL', screen:'suggested',
     manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
     searchInputRef:{current:{focus(){state.inputFocused=true;}}}, mainSearchAbortRef:{current:null}, mainSearchAttemptRef:{current:null}, detailOpenRequestRef:{current:0},
-    GREENVILLE_HREF, isGreenvilleArea,
+    GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea,
     localCitySuggestions, createSearchAttempt, themeParkIntent, localityFromFormattedAddress, centerAgreesWithLabel, attachOfficialScoreReceipt,
     geocodeCity: async q => knownCityGeocode(q), feelingToMoment:()=>null,
     resolveSearchIntent, cardComplete, searchEditorialCard,
@@ -74,8 +74,8 @@ function oneOutcome(state, expected) {
   assert.equal(searches[0].search_id,outcomes(state)[0].search_id);
 }
 // A destination search must work even when the user has manually selected a Florida city.
-for (const action of ['arrow', 'enter', 'suggestion']) {
- const {ctx,state}=harness('Greenville sc', {status:'empty',places:[]});
+async function checkGreenvilleFromParrish(query, action) {
+ const {ctx,state}=harness(query, {status:'empty',places:[]});
  ctx.locName='Parrish, FL';
  ctx.center=knownCityGeocode(ctx.locName);
  assert.ok(ctx.center?.lat && ctx.center?.lng, 'Parrish control has a real center');
@@ -85,10 +85,21 @@ for (const action of ['arrow', 'enter', 'suggestion']) {
    ctx.pickSuggestion(state.suggestions[0]);
  } else if (action==='arrow') await ctx.submitSearch({type:'click'});
  else await ctx.submitSearch();
- assert.equal(state.destination,'/greenville-sc', action);
+ assert.equal(state.destination,undefined, query + ' stays on home via ' + action);
+ assert.equal(ctx.locName,'Greenville, SC');
+ assert.deepEqual(ctx.center,{name:'Greenville, SC',...GREENVILLE_CENTER});
+ assert.equal(state.browseCat,null);
+ assert.equal(state.greenvilleEntry,1);
  assert.equal(state.calls.length,0,'no nearby venue lookup for an exact destination');
  assert.equal(state.searchFeedback,'');
  oneOutcome(state,'city_changed');
+}
+for (const query of ['Greenville sc', 'Greenville.SC', 'greenvile', 'greenvilel', 'greenv ile', 'Greenvilel, S.C., U.S.A.']) {
+ for (const action of ['arrow', 'enter', 'suggestion']) await checkGreenvilleFromParrish(query, action);
+}
+for (const query of ['Greenville, FL', 'greenvilel FL', 'Greenvile, NC', 'greenvilel zoo', 'Greenville Avenue']) {
+ assert.equal(isGreenvilleArea(query), false, query);
+ assert.deepEqual(localCitySuggestions(query), [], query);
 }
 {
  const {ctx,state}=harness('Known Cafe'); await ctx.submitSearch();

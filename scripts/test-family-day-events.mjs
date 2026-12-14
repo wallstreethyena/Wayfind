@@ -51,7 +51,13 @@ ok(composeFamilyDayEvents([event()], { ...ORIGIN, radiusMi: 25, filters: { logis
 
 const many = Array.from({ length: 15 }, (_, index) => event({ event_id: `event-${index}`, event_series_id: `event-${index}`, slug: `event-${index}`, editorial_score: index }));
 const capped = composeFamilyDayEvents(many, { ...ORIGIN, radiusMi: 50, now: NOW });
-ok(capped.events.length === 12 && capped.matched === 15 && capped.more === true, "payload is capped at 12 and reports omitted matches");
+ok(capped.events.length === 12 && capped.matched === 15 && capped.more === true, "first page preserves the 12-event window and reports more matches");
+const tail = composeFamilyDayEvents([...many].reverse(), { ...ORIGIN, radiusMi: 50, now: NOW, page: 1 });
+const windowIds = [...capped.events, ...tail.events].map((card) => card.id);
+ok(tail.events.length === 3 && tail.matched === 15 && tail.more === false, "second page serves remaining matches and ends pagination");
+ok(new Set(windowIds).size === 15, "all events are reachable with no duplicates when database order changes for tied dates and scores");
+const beyond = composeFamilyDayEvents(many, { ...ORIGIN, radiusMi: 50, now: NOW, page: 2 });
+ok(beyond.events.length === 0 && beyond.matched === 15 && beyond.more === false, "empty later page preserves the matched count");
 const imageFor = (overrides) => composeFamilyDayEvents([event(overrides)], { ...ORIGIN, radiusMi: 25, now: NOW }).events[0].image;
 ok(imageFor({ hero_image: "/events/exact-family-event.jpg" }) === "/events/exact-family-event.jpg", "event-specific photo takes precedence over venue fallback");
 ok(imageFor({ hero_image: "", place_id: "ChIJRyOEfAo5w4gR664aD_YYBLU" }).includes("ChIJRyOEfAo5w4gR664aD_YYBLU"), "missing event hero uses only the exact venue photo identity");
