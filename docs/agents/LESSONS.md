@@ -581,3 +581,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
+
+### 2026-12-14 · codex · Event schedules and visit planning
+- What happened: A multi-run display ended after its first run. Same-page shortcuts appeared to lead to the homepage in click reports.
+- Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
+- Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
+- Status: NEW
