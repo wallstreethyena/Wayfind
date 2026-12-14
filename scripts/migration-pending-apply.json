@@ -1,12 +1,5 @@
 [
   {
-    "file": "supabase/migrations/20261214014937_wf_inventory_south_palm_3natives_closed.sql",
-    "sha256": "22648652251d15e133bca382a585f710fb83cdcd9bc3d6c9bd9f2d9c28056c08",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3591 outstanding visitor fixes, codex/dec13-visitor-fixes",
-    "reason": "Gabriel requested the remaining South Palm closure on December 13. Apply the exact reviewed file after merge. Only the existing 3Natives at 46 S Palm Ave in Sarasota changes to CLOSED_PERMANENTLY and locked. Keep all other branches, saved references and photos."
-  },
-  {
     "file": "supabase/migrations/20261015180000_wf_inventory_wikidata_coords.sql",
     "sha256": "24a68c0493421925c5e503415ec45a15ad53f2b04dd23d814bd9e70388b9922c",
     "decision_owner": "wallstreethyena",
