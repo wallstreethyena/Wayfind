@@ -588,6 +588,38 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } 
   }
 }
 
+// With no verified stop the model can only choose a next question. Never
+// generate a new place, a time or an assertion that everything is closed.
+async function emptyOuting(parsed, date, tonight, limited) {
+  const city = parsed.destination.name;
+  const questions = tonight
+    ? { tomorrow: "Want me to check tomorrow?", indoors: "Try indoors, or check tomorrow?" }
+    : { weekend: "Want to try the weekend?", dinner: "Want me to narrow the search to dinner?" };
+  let focus = Object.keys(questions)[0];
+  let source = "deterministic";
+  let fallbackReason = "rate_limited";
+  if (!limited) {
+    const answer = await askPlannerModel({
+      system: 'No times were verified. Choose the most useful follow-up for this outing based on the forecast and preferences. Return JSON {"focus":"one supplied key"}.',
+      user: JSON.stringify({ city, date, forecast: parsed.forecast?.[date], interests: parsed.preferences?.interests, questions }),
+    }, { voice: "santa", maxTokens: 100 });
+    fallbackReason = answer.reason || "unusable_reply";
+    if (answer.ok) {
+      try {
+        const key = JSON.parse(answer.text).focus;
+        if (typeof key === "string" && Object.hasOwn(questions, key)) {
+          focus = key;
+          source = answer.source;
+        }
+      } catch { /* keep the safe question */ }
+    }
+  }
+  const lead = tonight ? `I couldn't verify any options near ${city} tonight.`
+    : `I couldn’t verify any visit times near ${city} for ${forecastDateLabel(date)}.`;
+  return { source, ...(source === "deterministic" ? { fallbackReason } : {}),
+    reply: `${lead} ${questions[focus]}`, followUps: outingNext(city, date, tonight, true, focus) };
+}
+
 async function planSameDay(parsed, window, candidates, { voice, req }) {
   const options = rankSameDayPlannerCandidates(parsed, window, candidates);
   const city = parsed.destination.name;
@@ -599,6 +631,7 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
       reply: `I couldn't verify any options near ${city} ${period}. Say “tomorrow” and I’ll check that date.`,
       metrics: { tripLength: 0, candidateCount: 0 },
       source: "deterministic",
+      ...(voice === "santa" && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req))) : {}),
     };
   }
 
@@ -1168,7 +1201,7 @@ export async function POST(req) {
   const contextCity = outing?.city || pageCity;
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
   const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload,
-    ...(santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
+    ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
       ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
 
@@ -1661,6 +1694,7 @@ export async function POST(req) {
         candidateCount: 0,
       },
       source: "deterministic",
+      ...(timing && parsed.dates.days.length === 1 ? await emptyOuting(parsed, parsed.dates.days[0], false, isRateLimited(clientIp(req))) : {}),
     });
   }
 
@@ -1799,6 +1833,7 @@ export async function POST(req) {
         candidateCount: candidates.length,
       },
       source: "deterministic",
+      ...(simpleDay && !shortPrompt ? await emptyOuting(parsed, parsed.dates.days[0], false, rateLimited) : {}),
     });
   }
 

@@ -285,7 +285,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     const tonight = await post({ voice: "santa", message: "What can we do tonight in Parrish?" }, isolatedRoute);
     const tomorrow = () => post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
       conversationHistory: [{ role: "assistant", text: tonight.json.reply }] }, isolatedRoute);
+    process.env.WAYFIND_GATE = "open";
+    resetCalls();
+    net.openaiReply = openAiReply(JSON.stringify({ focus: "dinner", reply: "Go to the tour office at noon" }));
     const empty = await tomorrow();
+    ok(empty.json.source === "openai" && empty.json.followUps?.[0]?.id === "dinner"
+      && !empty.json.reply.includes("tour office") && net.openai.length === 1,
+      "With no verified visit, OpenAI can select a next question but cannot invent a stop");
     ok(empty.status === 200 && empty.json.mode === "empty_inventory" && !empty.json.proposedPlan
       && /couldn.t verify any visit times near Parrish/i.test(empty.json.reply),
       "tomorrow in Parrish offers no timed itinerary for a shop-only museum, tour office, theater without a showtime, or cafe without hours");
