@@ -30557,8 +30557,8 @@
   "last_checked": "2026-12-13",
   "start_date": "2026-12-03",
   "end_date": "2026-12-31",
-  "schedule": "Nightly through December 31. Shows usually start on the quarter hour. December 17 and 31 follow special-event schedules.",
-  "times": "6 PM to 10 PM through December 30. New Year\u2019s Eve shows continue to midnight Eastern.",
+  "schedule": "Nightly December 3 through December 31. Shows usually start on the quarter hour. Check the special-event schedules for December 3, 10, 17 and 31.",
+  "times": "6 PM to 10 PM through December 30. On New Year\u2019s Eve, shows run from 8 PM to midnight Eastern.",
   "overnight": false,
   "timed_entry": false,
   "lat": 26.7116915,
@@ -30585,7 +30585,13 @@
   "coord_approx": false,
   "visitFacts": {
    "start_time": null,
-   "end_time": null
+   "end_time": null,
+   "occurrence_dates": [
+    "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09",
+    "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16",
+    "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23",
+    "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"
+   ]
   }
  },
  {

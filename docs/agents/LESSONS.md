@@ -491,3 +491,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
 - Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
 - Status: NEW
+
+### 2026-12-13 · codex · Sandi date filter
+- What happened: Sandi appeared in statewide browse but disappeared on ordinary December dates.
+- Real cause: The free-text date reader treated the special-show dates as the complete schedule.
+- Rule or check that prevents it: Store the city's verified nightly run as explicit occurrences. Check regular nights, special nights and the day after closing through the live date filter.
+- Status: NEW
