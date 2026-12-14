@@ -594,8 +594,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
 
-### 2026-12-14 · codex · Sarasota birthday reward
-- What happened: The verified Sarasota birthday Bundtlet aged out of the Gifts rail while the bakery still advertised it.
-- Real cause: The expired chain cohort needed one location rechecked, and old Birthday answers can survive a deploy.
-- Rule or check that prevents it: Reverify the exact location, test its own date and expiry, and rebuild the scoped Birthday cache before checking the live card.
+### 2026-12-14 · codex · Recheck the published performer and date window
+- What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
+- Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
+- Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
 - Status: NEW
