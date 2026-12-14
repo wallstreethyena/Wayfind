@@ -588,8 +588,38 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
 
+### 2026-12-14 · codex · Public Wayfind branding
+- What happened: Share handoffs, secondary screens and downloads used lookalike logos, while statewide pages still described two local markets.
+- Real cause: Individual templates drew or typed their own brand and copied a regional description.
+- Rule or check that prevents it: Use the shared vector and approved icon, test the small handoff views as well as the homepage, and source default descriptions from the brand entity.
+- Status: NEW
+
+### 2026-12-14 · codex · Santa Orlando itinerary
+- What happened: A nearby fixed screening disappeared, a late-opening dinner survived, and a free activity request admitted paid results.
+- Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
+- Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
+- Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
+
+### 2026-12-14 · codex · Recheck the published performer and date window
+- What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
+- Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
+- Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
+- Status: NEW
+
+### 2026-12-14 · codex · Recover verified Christmas Day coverage
+- What happened: Christmas Day browse fell from 104 to 83 listings after date filtering adopted reviewed visitor calendars.
+- Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
+- Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
+- Status: NEW
+
 ### 2026-12-14 · codex · File an event in its intended holiday rail
 - What happened: The Path to Christmas would have defaulted to Towns and Markets because its name only signals the season.
 - Real cause: The default name classifier does not distinguish guided outings from downtown walks.
 - Rule or check that prevents it: Assign an exact canonical rail for a verified outing. Test the full composer, its canonical action, and the roll-off date.
+- Status: NEW
+
+### 2026-12-14 · codex · Sarasota birthday reward
+- What happened: The verified Sarasota birthday Bundtlet aged out of the Gifts rail while the bakery still advertised it.
+- Real cause: The expired chain cohort needed one location rechecked, and old Birthday answers can survive a deploy.
+- Rule or check that prevents it: Reverify the exact location, test its own date and expiry, and rebuild the scoped Birthday cache before checking the live card.
 - Status: NEW
