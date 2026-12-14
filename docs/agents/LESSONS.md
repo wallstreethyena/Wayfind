@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · Multicolor New Year's Eve fireworks
+- What happened: The opening fireworks read mostly gold on both desktop and phone.
+- Real cause: The fixed amber glow dominated the accent colors, and every-other-particle drawing on phones could skip an entire accent.
+- Rule or check that prevents it: Check actual rendered colors at both viewport widths, then verify the show clears and reduced motion keeps it hidden.
+- Status: NEW
