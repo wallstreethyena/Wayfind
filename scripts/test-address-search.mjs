@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea } from '../lib/greenvilleEntry.js';
+import { GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea, isGreenvilleCenter } from '../lib/greenvilleEntry.js';
 import { knownCityGeocode } from '../lib/knownCityGeocode.js';
 import { localCitySuggestions, createSearchAttempt } from '../lib/searchExperience.js';
 import { localityFromFormattedAddress, centerAgreesWithLabel } from '../lib/locationHonesty.js';
@@ -30,7 +30,7 @@ function harness(query, response = {status:'ok',places:[row()]}) {
     query, center:{lat:28.54,lng:-81.38}, deviceLoc:{lat:25.76,lng:-80.19}, locName:'Orlando, FL', screen:'suggested',
     manualRef:{current:true}, debounceRef:{current:null}, suggestionRequestRef:{current:0}, searchRetryOptionsRef:{current:null},
     searchInputRef:{current:{focus(){state.inputFocused=true;}}}, mainSearchAbortRef:{current:null}, mainSearchAttemptRef:{current:null}, detailOpenRequestRef:{current:0},
-    GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea,
+    GREENVILLE_CENTER, GREENVILLE_HREF, isGreenvilleArea, isGreenvilleCenter,
     localCitySuggestions, createSearchAttempt, themeParkIntent, localityFromFormattedAddress, centerAgreesWithLabel, attachOfficialScoreReceipt,
     geocodeCity: async q => knownCityGeocode(q), feelingToMoment:()=>null,
     resolveSearchIntent, cardComplete, searchEditorialCard,
@@ -326,4 +326,16 @@ for (const [q, cityRx, expectedCat, expectedSub] of [
   ctx.screen = 'map';
   await ctx.submitSearch('Food + Beer', { keepMapScreen: true });
   assert.equal(state.calls.length, 1, 'Food + Beer falls through to /api/search rather than hijacking as city+category');
+}
+
+// The lazy Greenville typeahead must not replace a newer Florida city.
+{
+ const {ctx,state}=harness('Bisc');
+ let release;
+ const old=ctx.fetchSuggestions('Bisc',()=>new Promise(resolve=>release=resolve));
+ await ctx.fetchSuggestions('Tampa, FL');
+ release([{kind:'guide',text:'Biscuit Head',href:'/greenville-sc#food-biscuit-head'}]);
+ await old;
+ assert.equal(state.suggestions[0]?.text,'Tampa, FL');
+ assert.equal(state.calls.length,0);
 }
