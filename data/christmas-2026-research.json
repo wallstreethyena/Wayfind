@@ -6613,6 +6613,8 @@
   "coord_approx": false,
   "visitFacts": {
    "address": "3205 Thomasville Road, Tallahassee, FL 32308",
+   "official_event_url": "https://www.talgov.com/parks/winter_festival",
+   "source_url": "https://www.talgov.com/parks/winter_festival",
    "start_time": null,
    "end_time": null,
    "insider_tip": "On Christmas Day the lights run from 6 to 10 p.m. Eastern, weather permitting. Elf Night is a separate program on December 17 from 5:30 to 8 p.m. The drive-through closes during Elf Night, and Santa visits are first come, first served."
@@ -39920,7 +39922,7 @@
   "start_date": "2026-12-25",
   "end_date": "2026-12-25",
   "schedule": "Christmas Day, Friday, December 25.",
-  "times": "10:30 AM Eastern",
+  "times": "10:30 AM ET",
   "overnight": false,
   "timed_entry": false,
   "lat": 27.575685,

@@ -237,7 +237,9 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   const ovenId = "holiday-light-display-dorothy-b-oven-park-2026";
   const oven = { event_id: ovenId, slug: ovenId, event_name: "Holiday Light Display at Dorothy B. Oven Park",
     city: "Tallahassee", state: "FL", start_date: "2026-11-26", end_date: "2027-01-01",
-    event_status: "scheduled", source_tier: 1, verification_confidence: "high" };
+    event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+    official_event_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/",
+    source_url: "https://visittallahassee.com/events/holiday-light-display-at-dorothy-b-oven-park/" };
   const listings = christmasBrowseListings([oven], today);
   const onDate = (date) => filterChristmasBrowse(listings, parseChristmasBrowseQuery({ date }), today);
   const nightly = [
@@ -267,6 +269,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     && onDate("2027-01-01").some((card) => card.id === ovenId)
     && !onDate("2027-01-02").some((card) => card.id === ovenId),
   "the three nightly displays survive the holiday filters while four date-specific events appear only on Christmas Day");
+  ok(christmasEventPageRow(oven, ovenId)?.source_url === "https://www.talgov.com/parks/winter_festival",
+    "the existing Oven Park event links to the city's current schedule, including the separate rescheduled Elf Night");
+  ok(christmasEventPageRow(null, "parrish-cabrini-christmas-day-mass-2026")?.start_time === "10:30:00",
+    "the Parrish event retains the parish's published 10:30 AM start time");
   const researchOnly = filterChristmasBrowse(christmasBrowseListings([], today), parseChristmasBrowseQuery({ date: day }), today);
   ok(researchOnly.some((card) => card.id === "tallahassee-oven-park-lights-2026" && card.city === "Tallahassee"),
     "Oven Park retains its Christmas Day occurrence if the paired database listing is unavailable");
