@@ -179,7 +179,7 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     "wakulla-springs-christmas-cruise-2026", "williston-christmas-in-the-quarry-2026",
     "cape-san-blas-bayside-holiday-trail-of-lights-2026", "gulf-breeze-christmas-zoobilee-2026",
     "sopchoppy-charlie-brown-christmas-concert-2026", "graceville-christmas-fest-on-the-farm-2026",
-    "north-port-swim-with-santa-2026", "bradenton-robinson-preserve-holiday-light-festival-2026",
+    "north-port-swim-with-santa-2026", "melbourne-skydiving-saint-nicks-2026",
     "titusville-pritchard-house-victorian-christmas-2026", "fort-meade-flywheelers-christmas-in-the-village-2026",
     "little-torch-key-kikis-lighted-boat-parade-2026", "islamorada-deck-the-hulls-holiday-boat-parade-2026",
     "boca-raton-gumbo-limbo-aglow-2026", "babcock-ranch-holiday-lit-path-2026", "dunedin-christmas-cart-parade-2026",

@@ -75,8 +75,9 @@ export async function GET(request) {
     // nightly show must not reuse a cached payload from the prior research data.
     // v17 adds in-app playback eligibility to the compact creator credit.
     // v18 includes the reviewed December 12 Christmas in Cortez festival.
-    // v19 includes the December 13 statewide coverage and schedule review.
-    const key = `christmas-intents:v19:${today}:${geoCell(lat)}:${geoCell(lng)}`;
+    // v19 includes the verified December 20 Mixon Farms Holiday Market.
+    // v20 includes the December 13 statewide coverage and schedule review.
+    const key = `christmas-intents:v20:${today}:${geoCell(lat)}:${geoCell(lng)}`;
     // Viator Christmas light tours for the tile's own small rail (owner,
     // 2026-11-04). Read beside the rails, never inside the cached answer, so a
     // tour read can never mark the rails degraded; it never throws (snapshot
