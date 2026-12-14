@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · Check tonight even before the evening starts
+- What happened: An early request missed verified evening options in Fort Myers and Ocala. Other stops had disputed hours, event access or an early closure.
+- Real cause: An 8 pm threshold hid valid earlier visits. A general opening window also did not prove a scheduled experience. Free-form JSON allowed unknown selection codes.
+- Rule or check that prevents it: Test morning requests for tonight, family eligibility, branch-specific exceptions and the exact selection schema. Keep local fallback when a model or schedule cannot be verified.
+- Status: NEW

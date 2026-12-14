@@ -250,6 +250,41 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
     "A gallery visit is not a pottery class");
   ok(sameDaySlots({ ...late, name: "Broken Spoke Saloon", id: "other", primaryType: "bar" }, beforeMidnight).includes("11:30 PM"),
     "Seasonal restriction is specific to the Ormond Beach address");
+  // Dec 14 audit. Test with deliberately broad regular hours to ensure the
+  // schedule restrictions hold even when the usual weekly listing disagrees.
+  const tuesday = { date: "2026-12-15", earliestMinute: 0, strictFuture: true };
+  const louies = { ...late, id: "ChIJgw7NBdu20YgRE_2RzLU1mh0", name: "Louie's Backyard" };
+  const partyDay = sameDaySlots(louies, tuesday);
+  ok(partyDay.includes("12:30 PM") && !partyDay.includes("2:30 PM") && !partyDay.includes("5:00 PM"),
+    "Louie's Dec 15 closure keeps lunch and excludes visits extending past 3 pm");
+  ok(sameDaySlots(louies, monday).includes("5:00 PM"), "One private party cannot remove regular dinners on other dates");
+  eq(openStatusAt(louies, Date.parse("2026-12-15T17:00:00-05:00")), "unknown", "Party night does not report dinner open");
+  for (const [id, name, window, excluded, fits] of [
+    ["ChIJ-ycoc58n5IgRUUeUpEXnf18", "Cornerstone Cafe", tuesday, "3:30 PM", "2:30 PM"],
+    ["ChIJbWnt7-A53YgRNj4v3rHzv80", "Rogue Coffee", monday, "5:00 PM", "4:30 PM"],
+  ]) {
+    const cafe = { ...late, id, name, primaryType: "coffee_shop" };
+    const slots = sameDaySlots(cafe, window);
+    ok(slots.includes(fits) && !slots.includes(excluded), name + " uses overlapping service only");
+    ok(sameDaySlots({ ...cafe, id: "other" }, window).includes(excluded), name + " restriction stays local");
+  }
+  const nightGarden = { ...late, id: "ChIJvytMCoHJ2YgRuwMqrSNLgg8", name: "Fairchild's Night at the Garden Miami", primaryType: "tourist_attraction" };
+  eq(sameDaySlots(nightGarden, tuesday), [], "Fairchild day hours cannot prove a NightGarden session");
+  ok(sameDaySlots({ ...nightGarden, id: "garden", name: "Fairchild Tropical Botanic Garden" }, tuesday).includes("2:00 PM"),
+    "The regular garden remains eligible");
+  const lightShow = { ...nightGarden, itemType: "event", startDate: tuesday.date, endDate: tuesday.date, ticketed: true, startTime: "6:00 PM" };
+  eq(sameDaySlots(lightShow, tuesday), [], "Unconfirmed NightGarden inventory is not enough");
+  eq(sameDaySlots({ ...lightShow, ticketAvailabilityByDate: { [tuesday.date]: { "18:00": "available" } } }, tuesday),
+    ["6:00 PM"], "Dated, ticketed NightGarden event remains eligible");
+  for (const branch of [
+    { ...late, id: "gallery", city: "Sarasota", name: "Kira Lee Art Gallery", primaryType: "art_gallery" },
+    { ...late, id: "ChIJZbMITYmj6IgRo6-VG7gzDtQ", name: "Brewing Thoughts", primaryType: "coffee_shop" },
+  ]) {
+    eq(sameDaySlots(branch, tuesday), [], branch.name + " needs branch-specific evidence");
+    eq(openStatusAt(branch, Date.parse("2026-12-15T10:00:00-05:00")), "unknown", branch.name + " stays unconfirmed");
+    const verified = { ...branch, ownedHours: { ...branch.ownedHours, verifiedAt: "2026-12-14T16:00:00Z", source: "manual_verified" } };
+    ok(sameDaySlots(verified, tuesday).includes("10:00 AM"), branch.name + " accepts newer verified branch hours");
+  }
   const crepe = { ...late, id: "ChIJu9GIB14Rw4gRKqXGM50QgA4" };
   eq(sameDaySlots(crepe, monday), [], "Holmes Beach crêperie closes Monday");
   ok(sameDaySlots(crepe, sunday).includes("12:30 PM"), "Sunday lunch still fits the crêperie shift");
