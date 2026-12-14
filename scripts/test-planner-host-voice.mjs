@@ -296,6 +296,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       net.openaiReply = openAiReply(JSON.stringify({ title: "Museum tour", reply: "Visit the Florida Railroad Museum",
         days: [{ date: "2026-12-04", stops: [{ id: shop.id, slotLabel: "10:00 AM" }, { id: valid.id, slotLabel: "7:00 AM" }] }] }));
       const checked = await tomorrow();
+      ok(checked.json.followUps?.length === 3 && checked.json.followUps.every(x => x.text.includes("Parrish") && x.text.includes("2026-12-04")),
+        "Santa offers three follow-ups that preserve the new date and destination");
+      if (gate === "open") {
+        const choices = JSON.parse(net.openai[0].messages[1].content).options;
+        ok(choices.length === 1 && choices[0].id === valid.id && choices[0].times.length > 0,
+          "Only verified times and eligible activities reach the single-day model");
+      }
       const days = checked.json.proposedPlan?.days || [];
       const stops = days.flatMap(day => day.stops);
       ok(checked.status === 200 && checked.json.mode === "propose_trip" && days.length === 1 && days[0].date === "2026-12-04"

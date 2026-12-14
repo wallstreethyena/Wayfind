@@ -473,3 +473,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The route used the current clock to evaluate a record from a fixed-date test.
 - Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
 - Status: NEW
+
+### 2026-12-13 · codex · Santa outing hours
+- What happened: Santa treated office hours as tour departures and missed nearby venues.
+- Real cause: Same-day eligibility skipped activity checks and search ranked places before retaining usable hours.
+- Rule or check that prevents it: Test ordinary places, restricted venues and dated departures on both turns. Compare proposed times with operator calendars.
+- Status: NEW
