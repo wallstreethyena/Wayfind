@@ -558,6 +558,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
 - Status: NEW
 
+### 2026-12-14 · codex · Confirm live music at the exact restaurant
+- What happened: Forbici's officially scheduled Tampa set could not appear in a dated restaurant request.
+- Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
+- Rule or check that prevents it: Link dated calendar records to the exact owned venue. When a verified restaurant lacks ratings, surface the confirmed show card and count each restaurant once.
+- Status: NEW
+
 ### 2026-12-14 · codex · Keep each event recommendation tied to its destination and date
 - What happened: Nearby cards inherited the event city, and hotels could use a closure date or an unrelated activity date.
 - Real cause: A search origin was treated as the place's address and a season range as a visitor schedule.
