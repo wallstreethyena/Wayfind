@@ -17,6 +17,8 @@ const CSS = `
 .wf-nearby-picks{margin:4px 0 24px;min-width:0}
 .wf-nearby-picks h2{margin:0 0 4px;font-size:19px;line-height:1.3;font-weight:800;color:#FFFFFF}
 .wf-nearby-picks .wf-np-intro{margin:0 0 12px;font-size:14px;line-height:1.5;color:#C9D1D9}
+.wf-np-intro a{color:inherit;text-underline-offset:3px;font-weight:700}
+.wf-np-row .xm-card:target{scroll-margin-top:6rem;outline:2px solid currentColor;outline-offset:-2px}
 .wf-np-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .wf-np-row>div{scroll-snap-align:start;min-width:0;display:flex}
 .wf-np-row>div>.xm-card{width:100%}
@@ -26,12 +28,18 @@ const CSS = `
 export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top" }) {
   const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];
   if (!rows.length) return null;
+  const sameDay = rows.find((row) => row.sharedDate && row.distMi <= 15);
   return (
     <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})}>
       <TicketCardStyles />
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
       <h2 id="wf-nearby-picks-h">{EVENT_NEARBY_HEADING}</h2>
-      <p className="wf-np-intro">{eventNearbyIntro({ name: eventName, isFree })}</p>
+      <p className="wf-np-intro">
+        {eventNearbyIntro({ name: eventName, isFree })}
+        {sameDay ? <> Also on {sameDay.sharedDate}{" · "}
+          <a href={"#np-" + sameDay.id}>{sameDay.name}</a>. Check times before booking.
+        </> : null}
+      </p>
       <div className="wf-np-row" role="list">
         {rows.map((row) => (
           <div key={row.id} role="listitem">
