@@ -718,6 +718,9 @@ function verifiedPlannerTiming(parsed, today, nowMs) {
     applies,
     slots(candidate, date) {
       if (!candidate || candidate.sourceKind === "user_saved" || candidate.sourceKind === "seed") return [];
+      // A tomorrow handoff should not silently widen a local outing to a 58 km road trip.
+      if (parsed.dates.days.length === 1 && candidate.distFromCenterKm > 16
+        && candidate.city?.toLowerCase() !== parsed.destination?.name?.toLowerCase()) return [];
       const key = `${candidate.id}:${date}`;
       if (!checkedSlots.has(key)) {
         const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
