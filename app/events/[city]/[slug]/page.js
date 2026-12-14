@@ -26,6 +26,7 @@ import { easternEndMs } from "../../../../lib/feedbackQueue.js";
 import { FeedbackSlot } from "../../../components/FeedbackSlot.js";
 import { addressLine, appleDirectionsUrl, websiteUrl } from "../../../../lib/placeWhere.js";
 import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
+import { timeEventPairings } from "../../../../lib/eventOutingTiming.js";
 import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
 import EventWhere from "../../../components/EventWhere.js";
 import EventStory from "./EventStory.js";
@@ -459,14 +460,14 @@ export default async function EventPage({ params }) {
   // the picks below are BEFORE/AFTER this specific event (a symphony, a
   // ballgame, a kids' matinee), not a generic top-rated shelf near the point.
   const picks = Number.isFinite(lat) && Number.isFinite(lng)
-    ? (await eventPairings({ lat, lng, city: e.city, place_id: e.place_id || e.placeId, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre }, {}).catch(() => [])).map((p) => ({ ...p, href: pairingHref(p) }))
+    ? timeEventPairings(e, await eventPairings({ lat, lng, city: e.city, place_id: e.place_id || e.placeId, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre }, {}).catch(() => [])).map((p) => ({ ...p, href: pairingHref(p) }))
     : [];
   // Things to book nearby (owner 2026-12-11, every event page): up to three
   // picks from the approved ticket partners (lib/eventNearbyPicks.js). [] on
   // a failed read, a cancelled event or no point, and then no section.
   const eventDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
   const nearbyPicks = !cancelled && Number.isFinite(lat) && Number.isFinite(lng)
-    ? await loadEventNearbyPicks({ id: e.id, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
+    ? await loadEventNearbyPicks({ id: e.id, city: e.city, slug: params.slug, start_date: eventDay(e.date), end_date: eventDay(e.end_date || e.endDate) }, { lat, lng }, siteTodayStr())
     : [];
   const storyEvent = eventStoryEvidence(e);
   const initialStory = show ? {
@@ -563,7 +564,7 @@ export default async function EventPage({ params }) {
             lng={lng}
             picks={picks}
             location={eventLocationTrust(e)}
-            nearbyQuery={{ city: e.city, name: e.name, date: e.date, time: e.time, segment: e.segment, genre: e.genre, placeId: e.place_id || e.placeId }}
+            nearbyQuery={{ city: e.city, name: e.name, date: e.date, time: e.time, endDate: e.end_date || e.endDate, endTime: e.end_time || e.endTime, segment: e.segment, genre: e.genre, placeId: e.place_id || e.placeId }}
             stay={cancelled ? null : { surface: "event_page_stay", start: e.date, end: e.end_date || e.endDate || null, content: e.id }}
           />
         )}

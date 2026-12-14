@@ -23,6 +23,8 @@
 import { NextResponse } from "next/server";
 import { cachedEventPairings } from "../../../../lib/eventPairingsCache.js";
 import { pairingHref } from "../../../../lib/eventPairings.js";
+import { timeEventPairings } from "../../../../lib/eventOutingTiming.js";
+import { eligibleEventPlaces } from "../../../../lib/eventPlaceEligibility.js";
 import { cachedEventStays } from "../../../../lib/eventStaysCached.js";
 
 export const runtime = "nodejs";
@@ -60,7 +62,7 @@ export function parseVenueNearbyQuery(url) {
   const lng = roundCoord(rawLng);
   if (lat === 0 && lng === 0) return { ok: false, error: "lat and lng must not be 0,0" };
   const fields = { name: text(params, "name", MAX_NAME_CHARS) };
-  for (const key of ["city", "date", "time", "segment", "genre", "placeId"]) fields[key] = text(params, key, MAX_FIELD_CHARS);
+  for (const key of ["city", "date", "time", "endDate", "endTime", "segment", "genre", "placeId"]) fields[key] = text(params, key, MAX_FIELD_CHARS);
   const tooLong = Object.keys(fields).find((key) => fields[key] === null);
   if (tooLong) return { ok: false, error: `${tooLong} is too long` };
   // Data Cache key arguments are shape-checked so a script cannot mint cache
@@ -69,8 +71,8 @@ export function parseVenueNearbyQuery(url) {
   // error, so a legitimate page with an odd city still gets its answer.
   if (fields.placeId && !/^ChIJ[\w-]{10,120}$/.test(fields.placeId)) fields.placeId = "";
   if (fields.city && !/^[\p{L}\p{M} .'’-]{1,80}$/u.test(fields.city)) fields.city = "";
-  if (fields.date && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) fields.date = "";
-  if (fields.time && !/^\d{2}:\d{2}(:\d{2})?$/.test(fields.time)) fields.time = "";
+  for (const key of ["date", "endDate"]) if (!/^\d{4}-\d{2}-\d{2}$/.test(fields[key])) fields[key] = "";
+  for (const key of ["time", "endTime"]) if (!/^\d{2}:\d{2}(:\d{2})?$/.test(fields[key])) fields[key] = "";
   return { ok: true, query: { lat, lng, ...fields } };
 }
 
@@ -94,8 +96,8 @@ export function createHandler({ pairings = cachedEventPairings, stays = cachedEv
     const picksOk = !!pairingValue && !pairingValue.unavailable && Array.isArray(pairingValue.places);
     const staysOk = !!stayValue && !stayValue.unavailable && Array.isArray(stayValue.places);
     const body = {
-      picks: picksOk ? pairingValue.places.map((place) => ({ ...place, href: pairingHref(place) })) : [],
-      stays: staysOk ? stayValue.places : [],
+      picks: picksOk ? timeEventPairings(parsed.query, pairingValue.places).map((place) => ({ ...place, href: pairingHref(place) })) : [],
+      stays: staysOk ? eligibleEventPlaces(stayValue.places) : [],
       unavailable: { picks: !picksOk, stays: !staysOk },
       point: { lat, lng },
     };

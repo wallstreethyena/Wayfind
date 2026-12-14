@@ -122,6 +122,30 @@ const bradenton = eventNearbyPicks(listings, { event: manatee, at: manatee, toda
 ok(bradenton.some((p) => p.id === "van-wezel-nutcracker-magical-christmas-ballet-2026") && bradenton.every((p) => !bayIds.includes(p.id)),
   "Bradenton keeps the Sarasota ballet and never backfills across the bay");
 
+// Cross-destination tickets and tours can both be inside the old 45-mile
+// ring. Exercise real supplier rows at the points used by both templates.
+const fromCity = (city, lat, lng, rows = listings) => eventNearbyPicks(rows, {
+  at: { lat, lng }, event: { ...parade, city }, today: TODAY, dealsById, max: 99,
+});
+const hasPick = (rows, id) => rows.some((p) => p.id === id);
+const pensacola = "ballet-pensacola-nutcracker-2026";
+ok(hasPick(fromCity("Gulf Breeze", 30.368257, -87.173449), pensacola)
+  && !hasPick(fromCity("Destin", 30.3902005, -86.5007835), pensacola), "Pensacola's ballet belongs on the Gulf Breeze page, not Destin's");
+const jaxBeach = fromCity("Jacksonville Beach", 30.2902443, -81.3894926);
+ok(hasPick(jaxBeach, "firstcoastnutcracker-jaxsymphony-2026") && !jaxBeach.some((p) => p.id.startsWith("viator-tour-")),
+  "Jacksonville Beach keeps its Jacksonville ticket, without St. Augustine's tours 28 miles away");
+const sanford = fromCity("Sanford", 28.8126318, -81.2652814);
+ok(hasPick(sanford, "islands-adventure-grinchmas-2026") && !hasPick(fromCity("Titusville", 28.6111119, -80.8085836), "islands-adventure-grinchmas-2026"),
+  "Orlando tickets can reach Sanford within the same market but not the Space Coast");
+ok(hasPick(fromCity("Orlando", 28.6081452, -81.1926754), "wdw-holiday-season-2026"),
+  "Orlando keeps the neighboring Bay Lake destination even 27 miles from the east side");
+const zooMiami = "zoo-lights-miami-2026";
+ok(hasPick(fromCity("Miami", 25.957928, -80.238866), zooMiami) && !hasPick(fromCity("Ft Lauderdale", 26.166888, -80.117058), zooMiami)
+  && !hasPick(fromCity("Miami", 26.166888, -80.117058), zooMiami), "Miami retains its own zoo, but a distant point cannot pass by city label alone");
+const keyWest = "viator-tour-5395P15";
+ok(hasPick(fromCity("Key West", 24.5551, -81.78), keyWest) && !hasPick(fromCity("Little Torch Key", 24.6690519, -81.3873254), keyWest)
+  && !hasPick(fromCity("Islamorada", 24.984352, -80.543296), zooMiami), "Keys tours stay local, and the Upper Keys do not inherit Miami's zoo");
+
 // 2. Positive control for the partner filter: nearby organizer-only tickets exist and never become picks.
 const nearbyEvents = listings.filter((c) => c.kind !== "tour" && Number.isFinite(c.lat) && milesBetween(TAMPA, c) <= EVENT_NEARBY_MAX_MI);
 const nearbyRows = christmasTicketsModel(nearbyEvents, TODAY, { dealsById, max: nearbyEvents.length + 1 }).rows;
@@ -176,6 +200,7 @@ const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$
 for (const file of ["app/florida-events/[slug]/page.js", "app/events/[city]/[slug]/page.js"]) {
   const src = strip(readFileSync(REPO + file, "utf8"));
   ok(/await loadEventNearbyPicks\(/.test(src), file + " loads the nearby picks");
+  ok(/await loadEventNearbyPicks\(\{[^}]*\bcity:\s*e\.city\b/.test(src), file + " passes the event city for the same-city distance check");
   ok(/<EventNearbyPicks[\s/>]/.test(src) || /nearbyPicksSection\(/.test(src), file + " renders the section");
 }
 const fl = strip(readFileSync(REPO + "app/florida-events/[slug]/page.js", "utf8"));

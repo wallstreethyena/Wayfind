@@ -52,6 +52,7 @@ function page(file) {
  const code=ts.transpileModule(src,{compilerOptions:{jsx:ts.JsxEmit.React,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const exports={};
  const stubs={
+  timeEventPairings:(_event, places)=>places,
   notFound:()=>{throw new Error('NOT_FOUND');},headers:()=>({get:()=>null}),
   resolveEventById:async()=>event,idFromSlug:()=> 'fixture',isEventWindow:()=>false,
   // lib/venueAnchor.js (2026-10-22): the page anchors a resolved Ticketmaster row on an owned venue row; pass-through here.
@@ -267,6 +268,46 @@ today='2026-12-05';
  verify(await renderStay(ordinary,'2026-12-14'),'parade','2026-12-18','2026-12-19');
  verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Saturdays only'},'2026-12-14'),'parade','2026-12-19','2026-12-20');
  verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Select nights only'},'2026-12-14'),'parade',null,null);
+ const visit=async(id,first,last,day,checkin,checkout,fields={})=>{
+  const row={...ordinary,slug:id,event_id:id,start_date:first,end_date:last,...fields};
+  verify(await renderStay(row,day),id,checkin,checkout);
+ };
+ const garden='winter-wonderland-flamingo-gardens-davie-2026';
+ const note={schedule_note:'nightly; dark Nov 26, Dec 24 and Dec 25'};
+ await visit(garden,'2026-11-21','2026-12-30','2026-12-14','2026-12-14','2026-12-15',note);
+ await visit(garden,'2026-11-21','2026-12-30','2026-12-24','2026-12-26','2026-12-27',note);
+ await visit('mckee-jungle-lights-2026','2026-11-29','2027-01-02','2026-12-31','2027-01-02','2027-01-03');
+ await visit('baytowne-grinchmas-2026','2026-12-11','2026-12-18','2026-12-14','2026-12-18','2026-12-19');
+ await visit('flagler-museum-holiday-evening-tours-2026','2026-12-18','2026-12-27','2026-12-19','2026-12-19','2026-12-20');
+ await visit('florida-keys-latin-festival-2027','2027-03-20','2027-03-21','2026-12-14','2027-03-20','2027-03-21',{schedule_note:'Sat & Sun 11 AM–8 PM'});
+ for(const id of ['the-ben-winter-wonderland-2026','winter-wonderland-at-the-ben-west-palm-beach-2026']){
+  await visit(id,'2026-11-01','2027-01-03','2026-12-14','2026-12-16','2026-12-17');
+  await visit(id,'2026-11-01','2027-01-03','2026-12-21','2026-12-21','2026-12-22');
+ }
+ await visit('a-dickens-christmas-appleton-museum-2026','2026-11-07','2027-01-10','2026-12-14','2026-12-15','2026-12-16');
+ await visit('a-dickens-christmas-appleton-museum-2026','2026-11-07','2027-01-10','2026-12-25','2026-12-26','2026-12-27');
+ await visit('asolo-wonderful-life-2026','2026-12-02','2027-01-03','2026-12-14','2026-12-15','2026-12-16');
+ await visit('fst-deck-the-halls-2026','2026-11-28','2026-12-24','2026-12-21',null,null);
+ await visit('gainesville-hippodrome-christmas-carol-2026','2026-12-05','2026-12-20','2026-12-14',null,null);
+ const daily='cityplace-wpb-nightly-snowfall-2026';
+ const chosen={...stay,slug:daily,content:daily,...eventStaySchedule({slug:daily,start_date:'2026-11-14',end_date:'2026-12-31'},'2026-12-14')};
+ const dailyChoice=day=>stayNearby.selectedEventStayLink(chosen,new URL('https://www.gowayfind.com/florida-events/'+daily+'?date='+day),'2026-12-14').dates;
+ assert.deepEqual(dailyChoice('2026-12-20'),{checkin:'2026-12-20',checkout:'2026-12-21'});
+ assert.equal(dailyChoice('2027-01-01').checkin,'2026-12-14');
+ for(const id of ['grinch-musical-kravis-center-west-palm-beach-2026','colorful-christmas-crayola-experience-orlando-2026','christmas-palace-hialeah-gardens-2026']){
+  await visit(id,'2026-12-22','2026-12-27','2026-12-25','2026-12-26','2026-12-27');
+ }
+ await visit('orlando-phil-messiah-2026','2026-12-16','2026-12-17','2026-12-14','2026-12-16','2026-12-17');
+ await visit('orlando-phil-messiah-2026','2026-12-16','2026-12-17','2026-12-17',null,null);
+ await visit('cocoa-village-hot-cocoa-holidays-2026','2026-11-28','2026-12-31','2026-12-14','2026-12-18','2026-12-19');
+ await visit('wekiva-island-winter-wonderland-2026','2026-11-29','2026-12-25','2026-12-22','2026-12-24','2026-12-25');
+ await visit('homestead-winter-wonderland-2026','2026-11-21','2027-01-10','2026-12-14',null,null,{schedule_note:'daily style run with themed weekends'});
+ await visit('parade','2026-12-01','2026-12-31','2026-12-14','2026-12-26','2026-12-27',{
+  select_nights:true,visit_schedule:{weekdays:[6],closed_dates:['2026-12-19']},
+ });
+ const nye={start_time:'19:00',end_time:'01:00'};
+ await visit('nye','2026-12-31','2027-01-01','2026-12-31','2026-12-31','2027-01-01',nye);
+ await visit('nye','2026-12-31','2027-01-01','2027-01-01',null,null,nye);
  verify(await renderStay({...lane,season_undated:true},'2026-12-14'),slug,null,null);
  assert.equal(await renderStay({...lane,venue_pending:true},'2026-12-14'),'');
  console.log('event stay: verified selected and next open nights, Eastern midnight, no-date fallback, pending venue and ordinary event controls');

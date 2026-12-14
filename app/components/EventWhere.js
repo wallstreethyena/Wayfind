@@ -91,6 +91,7 @@ export { eventNearbyPlaces };
  *   },
  *   nearbyQuery?: {                // the event's own facts, sent with the corrected point when the browser's
  *     name?: string, date?: string, time?: string, segment?: string, genre?: string, placeId?: string,
+ *     endDate?: string, endTime?: string, // optional end for after-event timing
  *     city?: string,               // Apple check moves a "provider" point (app/components/EventNearbyReanchor.js)
  *   },
  *   stay?: {                       // EVENT PAGES ONLY (owner, 2026-12-04): the "Stay nearby" hotel box,
@@ -166,7 +167,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
             moves it by more than 300 m, this re-ranks the picks above, the stays
             below and the map pins from the corrected point. Verified points
             (curated rows, staples, place pages) never mount it. */}
-        {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
+        {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} endDate={nearbyQuery.endDate} endTime={nearbyQuery.endTime} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
         <ScheduledEventStay input={stayLink && stayInput.eligibleDates?.length ? stayInput : null}>
           {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} /> : null}
           {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} skipPlaceCardCss /></Suspense> : null}
