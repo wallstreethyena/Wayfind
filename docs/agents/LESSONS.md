@@ -612,6 +612,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
 - Status: NEW
 
+### 2026-12-14 · codex · Keep search answers tied to the right event
+- What happened: A Jacksonville ballet page opened with questions about the earlier Orange Park shows. A market with two opening times displayed one time across the entire run.
+- Real cause: The search description, visit details and saved answers could refer to different venues or schedules.
+- Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
+- Status: NEW
+
 ### 2026-12-14 · codex · Multicolor New Year's Eve fireworks
 - What happened: The opening fireworks read mostly gold on both desktop and phone.
 - Real cause: The fixed amber glow dominated the accent colors, and every-other-particle drawing on phones could skip an entire accent.
