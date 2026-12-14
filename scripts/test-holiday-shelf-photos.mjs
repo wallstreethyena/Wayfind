@@ -81,4 +81,23 @@ const HALL = "https://abcdefgh.supabase.co/storage/v1/object/public/place-photos
   ok(optimizeCardPhotoSrc("https://www.gowayfind.com" + local, { width: 384, quality: 60 }) === "/_next/image?url=" + encodeURIComponent(local) + "&w=384&q=60", "an absolute Wayfind photo URL uses the same local rendition");
 }
 
+{
+  const card = christmasEventCard(row("leslie-odom-jr-christmas-tour-sarasota-2026", {
+    hero_image: PROXY, event_name: "Leslie Odom, Jr.", venue: "Van Wezel Performing Arts Hall",
+  }), { today });
+  ok(String(card.image).includes("/batch-2026-12-14-holiday-shelf/leslie-odom-jr-christmas-tour-sarasota-2026/"), "Van Wezel uses the hosted hall photo");
+  ok(!String(card.image).startsWith("/api/photo"), "Van Wezel skips the photo proxy");
+}
+{
+  const card = christmasEventCard(row("mount-dora-tour-of-homes-2026", { venue: "Six area homes" }), { today });
+  ok(!card.image || !String(card.image).includes("holiday-shelf"), "a multi home tour does not get a filler photo");
+}
+{
+  const { christmasStaticPhotos } = await import("../lib/christmasPlacePhotos.js");
+  const shots = christmasStaticPhotos("dance-alive-nutcracker-gainesville-2026");
+  ok(shots.length > 0 && shots[0].src.includes("venue-2e52595b06f78144"), "the Gainesville dance listing uses the Phillips Center photo");
+  const pensacola = christmasStaticPhotos("white-tie-christmas-pensacola-2026");
+  ok(pensacola.length === 2 && pensacola[0].src !== pensacola[1].src, "Pensacola Bay Center has two different hosted angles");
+}
+
 console.log("test-holiday-shelf-photos: OK, " + checks + " assertions");
