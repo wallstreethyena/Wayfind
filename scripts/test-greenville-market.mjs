@@ -26,7 +26,6 @@ const citySwitch = home.split("function openGreenvilleMarket(attempt) {")[1]?.sp
 assert.match(citySwitch, /goToSearchCity\(\{ name: "Greenville, SC", \.\.\.GREENVILLE_CENTER \}, attempt\)/);
 assert.doesNotMatch(citySwitch, /window\.location|\/api\//);
 assert.match(citySwitch, /setGreenvilleEntry\(\(entry\) => entry \+ 1\)/);
-assert.match(home, /initialRail=\{greenvilleHome \? \(christmasLeads\(siteTodayStr\(\)\) \? "christmas" : "today"\) : initialRail\}/);
 assert.match(home, /if \(greenvilleHome \|\| \(gateStatus !== "unlock" && gateStatus !== "alert"\)\) return/);
 assert.equal(isGreenvilleCenter(GREENVILLE_CENTER), true);
 assert.equal(isGreenvilleCenter({ lat: 34.8526 + 29.9 / 69.09, lng: -82.394 }), true);
@@ -42,7 +41,9 @@ assert.deepEqual(generated.map(({ id, title, href }) => [id, title, href]), [["c
 assert.equal(generated[0].livePosterSrc, "/cards-v8/greenville-christmas.svg");
 const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
 assert.match(rail, /localMarket \? \(selRail && <GreenvilleHomePicks poster=\{selRail.id\} \/>/);
-assert.match(rail, /const href = localMarket \? null/);
+assert.match(rail, /const openingPosterId = localMarket \? \(christmasLeads\(siteDay\) \? "christmas" : "today"\)/);
+assert.match(rail, /const intentDoorway = !localMarket &&/);
+assert.match(rail, /const href = intentDoorway \|\| \(localMarket \? null/);
 const localPicks = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", import.meta.url), "utf8");
 assert.match(localPicks, /<RailCard key=\{pick.id\}/);
 assert.doesNotMatch(localPicks, /wfScore|rating|fetch\(/);

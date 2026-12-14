@@ -16,7 +16,6 @@ import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
 import { GREENVILLE_CENTER, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
-import { christmasLeads } from "../lib/dayparts.js";
 import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
@@ -9070,7 +9069,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (typeof window !== "undefined") window.removeEventListener("load", arm);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, wetTick, intent, greenvilleHome]);
+  }, [screen, center, wetTick, intent]);
 
   // v1.1: fetch a small "things to do" set for the home area so the Top 10 things
   // to do card shows real attractions, not the food feed. Cached ~24h per area,
@@ -11128,7 +11127,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // Coconut Grove sponsor tile — geo-gated (sponsorRailNear returns null
         // outside the 20mi gate), pinned to the front of the amazon rail, opens
         // the curated partner sheet on tap. Only when location has resolved.
-        sponsor={!greenvilleHome && locResolved && center ? sponsorRailNear(center.lat, center.lng) : null}
+        sponsor={locResolved && center ? sponsorRailNear(center.lat, center.lng) : null}
         // v8.69 — the PAID place card at the front of its own rail's drop.
         // Resolved in the sponsor effect above (geo gate + flight window +
         // live Wayfind Score), null for every reader outside the bought radius.
@@ -11149,7 +11148,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // lands exactly where they were: rail still open, scroll intact.
         // (The owner's "everything is gone when I go back" bug.)
         onOpenPlace={(p) => { try { openDetail(p, "rail_menu"); } catch (er) {} }}
-        initialRail={greenvilleHome ? (christmasLeads(siteTodayStr()) ? "christmas" : "today") : initialRail}
+        initialRail={initialRail}
         // v8.23 — the rail card's share goes through THE share function, not a
         // second one. shareLink() already solves the ordering that makes this
         // work on iOS (the native sheet must be the first activation-consuming

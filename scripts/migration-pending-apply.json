@@ -159,12 +159,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
-  },
-  {
-    "file": "supabase/migrations/20261214002625_wf_events_manatee_holiday_dec19_20.sql",
-    "sha256": "9ac3b79e7707fa38fc6186446c482ed1a033b47f2bd93e074da51ad124506fcb",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3076 (Manatee poster catalog workflow), codex/manatee-holiday-events-dec19-20",
-    "reason": "Owner approved the Robinson Preserve Light Festival and Mixon Farms Holiday Market additions on December 13. Apply these exact reviewed bytes after the release PR merges, then add the production receipt."
   }
 ]

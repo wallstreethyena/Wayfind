@@ -480,6 +480,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Check the merged offer against the organizer and review every placement of the same place ID on the serving city route.
 - Status: NEW
 
+### 2026-12-13 · codex · Santa outing hours
+- What happened: Santa treated office hours as tour departures and missed nearby venues.
+- Real cause: Same-day eligibility skipped activity checks and search ranked places before retaining usable hours.
+- Rule or check that prevents it: Test ordinary places, restricted venues and dated departures on both turns. Compare proposed times with operator calendars.
+- Status: NEW
+
 ### 2026-12-13 · codex · Keep curated markets in the native city flow
 - What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
 - Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.

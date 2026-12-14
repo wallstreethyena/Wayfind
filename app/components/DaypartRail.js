@@ -464,7 +464,7 @@ export default function DaypartRail({
   // home.js, which opens the curated partner sheet — the tile never navigates.
   // `sponsor` is the synthetic rail object itself (already geo-gated by home.js,
   // or null); `onOpenPartner` is the callback its tile fires.
-  sponsor = null,
+  sponsor: sponsorCandidate = null,
   // Synthetic live-event poster tiles (Sporting Events, Concerts), already
   // built and image-fitted by the caller, or an empty array. See
   // app/components/useLivePosterTiles.js.
@@ -486,6 +486,7 @@ export default function DaypartRail({
   // from their own location the moment geolocation resolves.
   initialRail = null,
 }) {
+  const sponsor = localMarket ? null : sponsorCandidate;
   const siteDay = useSiteToday(); // re-renders at midnight Eastern
   const newYear = useNewYearsPosterYear();
   const raysPoster = useRaysWorldSeriesPoster(siteDay);
@@ -592,9 +593,9 @@ export default function DaypartRail({
   const featuredPosterId = firstDropPosterId(visiblePosterIds, (id) => railById.get(id));
   const fallPosterLive = posterSeasonLive("augtober", siteDay);
   const initialPosterId = initialRail && railById.has(initialRail) && (initialRail !== "augtober" || fallPosterLive) ? initialRail : null;
-  const openingPosterId = initialPosterId || featuredPosterId;
+  const openingPosterId = localMarket ? (christmasLeads(siteDay) ? "christmas" : "today") : initialPosterId || featuredPosterId;
   const [selected, setSelected] = useState(openingPosterId);
-  const selectionPinned = useRef(Boolean(initialPosterId));
+  const selectionPinned = useRef(Boolean(localMarket || initialPosterId));
   const loggedDefault = useRef(null);
   const defaultLanding = useRef(Boolean(localMarket) || (!selectionPinned.current && Boolean(featuredPosterId)));
   const resumePoster = useRef(false);
@@ -640,7 +641,7 @@ export default function DaypartRail({
   }, []);
   useEffect(() => {
     try { if (landingSkipsDefaultPoster(window.location.search)) return; } catch { /* keep the saved poster */ }
-    if (initialRail || !["/", "/v8"].includes(window.location.pathname)) return;
+    if (localMarket || initialRail || !["/", "/v8"].includes(window.location.pathname)) return;
     try {
       const saved = JSON.parse(sessionStorage.getItem("wf_poster_position") || "null");
       if (saved && Date.now() - saved.ts < 30 * 60000 && railById.has(saved.id) && (saved.id !== "augtober" || fallPosterLive)) {
@@ -1238,14 +1239,14 @@ export default function DaypartRail({
 
   const openedShared = useRef(false);
   useEffect(() => {
-    if (openedShared.current) return;
+    if (localMarket || openedShared.current) return;
     if (!initialRail || !railById.has(initialRail)) return;
     openedShared.current = true;
     // v8.92 — a shared ?rail=datenight card opens the DROP, exactly like every
     // other shared rail card. The intent page is still one tap away (the tile's
     // own href) and is still what a crawler and a pasted /date-night link get.
     open(initialRail, "share_link");
-  }, [initialRail, railById, open]);
+  }, [initialRail, railById, open, localMarket]);
 
   // v8.92 — the effect that navigated away the moment the Date Night drop
   // opened is GONE. It was the belt to tileClick's braces: even a keyboard
@@ -1857,10 +1858,10 @@ export default function DaypartRail({
                 // become every restaurant, and Birthday / Creators Pick cannot
                 // become every thing to do. /r/<id> returns to /?rail=<id>,
                 // where this same drop re-ranks from the new reader's location.
-                const intentDoorway = ["breakfast", "break", "birthday", "locals"].includes(id)
+                const intentDoorway = !localMarket && ["breakfast", "break", "birthday", "locals"].includes(id)
                   ? railSharePath(id)
                   : null;
-                const href = localMarket ? null : intentDoorway || (id === "datenight" || id === "season" || id === "family"
+                const href = intentDoorway || (localMarket ? null : id === "datenight" || id === "season" || id === "family"
                   ? dateNightIntentHref({
                     href: railDest || (id === "family" ? "/family" : id === "season" ? "/summer-picks" : "/date-night"),
                     cityLabel: resolvedCityLabel || cityLabel,
