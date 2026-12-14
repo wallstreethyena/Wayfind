@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · Recheck the published performer and date window
+- What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
+- Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
+- Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
+- Status: NEW
