@@ -491,3 +491,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
 - Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
 - Status: NEW
+
+### 2026-12-13 · codex · Santa date handoff
+- What happened: After a rainy itinerary, tomorrow returned weather alone. Other one-day responses fell back on date mismatches.
+- Real cause: A weather note looked like a forecast conversation and the model had to repeat a date already fixed by the server.
+- Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
+- Status: NEW

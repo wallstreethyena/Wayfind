@@ -44,7 +44,7 @@ import {
   buildDraftRevisionClaudePrompt,
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
-import { dayPrompt, outingNext } from "../../../lib/plannerNext.js";
+import { bindDaySelection, dayPrompt, outingNext } from "../../../lib/plannerNext.js";
 import { hasRestrictedVisit, EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
 import {
   DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
@@ -1171,7 +1171,10 @@ export async function POST(req) {
     ? [...new Set(body.shown.filter((id) => typeof id === "string" && id.length >= 3 && id.length <= 200))].slice(-40)
     : [];
   const lastAnswer = conversationHistory.filter(turn => turn.role === "assistant").at(-1)?.text || "";
-  const isForecastReply = /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
+  // A weather note appended to an itinerary is not a forecast conversation.
+  // Preserve genuine weather follow-ups, including those with an open draft.
+  const planWithWeather = /lists hours that cover|is scheduled for|plan starts with/i.test(lastAnswer);
+  const isForecastReply = !planWithWeather && /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
   const requestedWeatherCity = lastAnswer === WEATHER_CITY_QUESTION &&
     message.split(/\s+/).length <= 5 && !isPlannerIntent(message) && parsePlannerCity(message);
   const priorWeatherQuestion = requestedWeatherCity && conversationHistory.filter(turn => turn.role === "user").at(-1)?.text;
@@ -1793,7 +1796,8 @@ export async function POST(req) {
       if (shortPrompt) {
         try { focus = JSON.parse(modelResult.text).focus; } catch { /* validator below */ }
       }
-      const validated = parseAndValidateClaudePlan(modelResult.text, parsed, candidates, { timing });
+      const planText = shortPrompt ? bindDaySelection(modelResult.text, shortPrompt, parsed.dates.days[0]) : modelResult.text;
+      const validated = parseAndValidateClaudePlan(planText, parsed, candidates, { timing });
       if (validated.ok) {
         proposedPlan = validated.plan;
         source = modelResult.source;
