@@ -599,3 +599,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A discovery photo reference counts as a stored photo, so the shelf included the place and then built a proxy URL. The static gallery was only read for event rows.
 - Rule or check that prevents it: When the place image is still a proxy, use a hosted gallery for that place id. Leave multi venue listings empty. test-holiday-shelf-photos checks a hosted hall and a multi home tour.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Santa chat event photos
+- What happened: The Santa chat deck showed the diagonal pin tile for Enchant Christmas St. Petersburg and the Mahaffey concert.
+- Real cause: Those chat cards dropped the event photo, so a non Google id painted the empty tile instead of a hosted file.
+- Rule or check that prevents it: Santa cards carry a hosted photo, and the visible chat card paints it through the image optimizer. An event proxy does not start a client lookup. test-santa-chat and test-santa-multi-part lock that.
+- Status: NEW
