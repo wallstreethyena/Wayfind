@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · Santa Orlando itinerary
+- What happened: A nearby fixed screening disappeared, a late-opening dinner survived, and a free activity request admitted paid results.
+- Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
+- Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
+- Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
