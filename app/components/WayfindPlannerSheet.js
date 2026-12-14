@@ -943,7 +943,9 @@ export default function WayfindPlannerSheet() {
       }
 
       const organizing = data.mode === "edit_trip" && Array.isArray(data.actions) && data.actions.some((a) => a && a.type === "OPTIMIZE_DAY" && a.organizeIntoDays);
-      if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found.", followUps: data.followUps }]);
+      if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found.",
+        ...(effVoice === "santa" && ["propose_trip", "empty_inventory"].includes(data.mode) && Array.isArray(data.followUps)
+          ? { outingPrompts: data.followUps.slice(0, 3) } : {}), }]);
 
       if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
         setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null, followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 6) : [] }]);
@@ -1536,16 +1538,16 @@ export default function WayfindPlannerSheet() {
                   picks he asks what is next and offers it as buttons. Only under the newest answer, never while he is busy. */}
               {(() => {
                 const last = messages[messages.length - 1];
-                if (busyNow || !last || !["recs", "assistant"].includes(last.role) || !Array.isArray(last.followUps) || !last.followUps.length) return null;
+                if (busyNow || !last || last.role !== "recs" || !Array.isArray(last.followUps) || !last.followUps.length) return null;
                 return (
                   <div data-wf-follow-ups={last.followUps.length}>
-                    {last.role === "recs" && <div className="wfp-row assistant gap last">
+                    <div className="wfp-row assistant gap last">
                       <HostFigure voice={host} />
                       <div className="wfp-msg assistant">
                         <BubbleTail fill="#26252A" />
                         {FOLLOW_UP_LINE}
                       </div>
-                    </div>}
+                    </div>
                     <div className="wfp-tool"><PlannerVibeChips items={last.followUps} label="What next" kind="follow-ups" disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} /></div>
                   </div>
                 );
@@ -1659,6 +1661,17 @@ export default function WayfindPlannerSheet() {
                   </div>
                 </div>
               )}
+
+              {/* Outing actions follow the itinerary. Pick cards own their own follow-ups above. */}
+              {(() => {
+                const last = messages[messages.length - 1];
+                if (busyNow || last?.role !== "assistant" || !last.outingPrompts?.length) return null;
+                return (
+                  <div className="wfp-tool" data-wf-follow-ups={last.outingPrompts.length}>
+                    <PlannerVibeChips items={last.outingPrompts} label="Adjust outing" kind="follow-ups" disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} />
+                  </div>
+                );
+              })()}
 
               {lastEditSummary && (
                 <div
