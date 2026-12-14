@@ -9,6 +9,7 @@ import IconicPlaceCard from "./IconicPlaceCard";
 import BookingCTA, { hasBookingCTA } from "./BookingCTA";
 import EventPlaceRail from "./EventPlaceRail";
 import { stayNightLabel } from "../../lib/stayNearby.js";
+import { useEventStayChoice } from "./StayNearbyBox.js";
 
 const DEFAULT_DESCRIPTION = "Top stays within 12 miles.";
 
@@ -18,6 +19,8 @@ export default function EventStayCards({ places, title = "Stay near this event",
   // list. The map pins are published below from whatever this rail displays,
   // so a stale list can never overwrite the re-anchored one.
   const eventPlaces = useEventMapPlaces();
+  const choice = useEventStayChoice();
+  if (choice) stayDates = choice.dates;
   const setStays = eventPlaces?.setStays;
   const reanchoredStays = eventPlaces?.reanchoredStays;
   const shown = Array.isArray(reanchoredStays) ? reanchoredStays : places;
