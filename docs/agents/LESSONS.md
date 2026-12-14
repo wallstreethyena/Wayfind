@@ -581,3 +581,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Christmas storm status notice
+- What happened: A requested noon end for the Tampa Bay tornado watch did not match the National Weather Service update or the Bay News 9 story checked the same afternoon.
+- Real cause: The brief was ahead of the sources. The watch was updated at 12:16 p.m. Eastern to last until 7 p.m., and Bay News 9 still said 6 p.m.
+- Rule or check that prevents it: Put only sentences that are on the cited page into the notice, and lock the Eastern hide date plus a town and a source on every item.
+- Status: NEW
