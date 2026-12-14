@@ -575,3 +575,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A search origin was treated as the place's address and a season range as a visitor schedule.
 - Rule or check that prevents it: Verify each card and link against the place's own city, keep full provider IDs, check regular hours before assigning a meal, and test the hotel link on open and closed nights.
 - Status: NEW
+
+### 2026-12-14 · codex · Check Greenville typing and rendered search
+- What happened: The local city switch worked, while place prefixes and unqualified breakfast did not. A successful guide response could also be hidden by the regional browse branch.
+- Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
+- Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
+- Status: NEW

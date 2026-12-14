@@ -50,7 +50,7 @@ assert.doesNotMatch(localPicks, /wfScore|rating|fetch\(/);
 assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket\(attempt\)/);
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
 import { GET as searchRoute } from "../app/api/search/route.js";
-import { greenvilleSearchResponse } from "../lib/greenvilleSearch.js";
+import { greenvilleSearchResponse, greenvilleSearchSuggestions } from "../lib/greenvilleSearch.js";
 import { searchEditorialCard } from "../lib/score.js";
 for (const query of ["Gree", "Greenville", "Greenville, S", "Greenville sc", "Greenville South Car"]) {
   assert.equal(localCitySuggestions(query)[0]?.text, "Greenville, SC", query);
@@ -111,3 +111,24 @@ for (const query of [
   "Holidays at the Zoo", "Christmas in Greenville SC", "free Greenville Zoo tickets", "", null,
 ]) assert.equal(find(query, GREENVILLE_CENTER), null, query);
 console.log("test-greenville-search: OK", venues.length, "venues, anchor links, exact and qualified names, out-of-market and seasonal controls");
+
+// A selected Greenville market uses existing guide records for both typeahead and submit.
+for (const query of ["Bisc", "Biscuit Head"]) {
+  assert.equal(find(query, GREENVILLE_CENTER).cards[0].name, "Biscuit Head");
+  assert.equal(greenvilleSearchSuggestions(query, GREENVILLE_CENTER)[0].href, "/greenville-sc#food-biscuit-head");
+}
+assert.deepEqual(find("breakfast", GREENVILLE_CENTER).cards.map(card => card.name),
+  ["Tandem Crêperie and Coffeehouse", "Biscuit Head"]);
+assert.equal(find("breakfast in Greenville", parrish).cards[0].href, "/greenville-sc#breakfast");
+assert.equal(find("Bisc", parrish), null);
+assert.equal(find("breakfast", parrish), null);
+assert.equal(find("Greenville, NC", GREENVILLE_CENTER), null);
+assert.equal(greenvilleSearchSuggestions("Bisc", parrish).length, 0);
+assert.equal(greenvilleSearchSuggestions("Heritage Park", parrish).length, 0);
+assert.equal(greenvilleSearchSuggestions("Greenville, NC", GREENVILLE_CENTER).length, 0);
+assert.equal(greenvilleSearchSuggestions("Greenville, SC", GREENVILLE_CENTER).length, 0);
+console.log("test-greenville-search: four-query baseline, local suggestions, and market isolation OK");
+const marketFeedStart = home.indexOf('if (greenvilleHome) return <>');
+const resultsFeedStart = home.indexOf('if (searchFeed && searchFeed.length) {');
+assert.ok(resultsFeedStart >= 0 && marketFeedStart > resultsFeedStart,
+  "submitted results must render before the Greenville browse posters");

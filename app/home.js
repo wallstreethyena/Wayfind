@@ -9305,6 +9305,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   function onQueryChange(v) {
     cancelMainSearch();
+    setSugIdx(-1);
     setSearchFeedback("");
     setSearchRecovery(false);
     setSearchMissing(false);
@@ -9315,7 +9316,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // list is derived work, so it renders as a transition and never blocks a keystroke.
     startTransition(() => { setSuggestions(localCitySuggestions(v)); });
     if (!v || v.trim().length < 2) return;
-    debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
+    const point = (manualRef.current && center) ? center : (deviceLoc || center);
+    const readLocalGuides = isGreenvilleCenter(point) || /\bgreenville\b/i.test(v)
+      ? () => import("../lib/greenvilleSearch.js").then(m => m.greenvilleSearchSuggestions(v.trim(), point))
+      : null;
+    debounceRef.current = setTimeout(() => fetchSuggestions(v.trim(), readLocalGuides), 250);
   }
 
   function clearCatalogSearchUrl() {
@@ -9438,12 +9443,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return "Search hit a snag. Give it another go, or try Maps.";
   }
 
-  async function fetchSuggestions(q) {
+  async function fetchSuggestions(q, readLocalGuides) {
     const request = ++suggestionRequestRef.current;
     const cities = localCitySuggestions(q);
+    // The optional owned guide loader is scoped by the selected city above.
+    // Ordinary city suggestions still work if its lazy chunk is unavailable.
+    if (readLocalGuides) {
+      try { cities.push(...await readLocalGuides()); } catch { /* Leave city choices intact. */ }
+    }
     if (request !== suggestionRequestRef.current) return;
-    // Cities stay in the dropdown so a reader can pick Parrish or Sarasota.
-    // Place, event, and guide hits render as cards on the page from submitSearch.
+    // City suggestions and local Greenville guide choices share the dropdown.
     // INP 2026-10-27: debounced suggestion result lands as a transition so it
     // cannot interrupt typing.
     startTransition(() => { setSuggestions(cities.slice(0, 8)); });
@@ -11729,24 +11738,25 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         {screen === "suggested" && (() => {
           // INP: direct /p/{id} landing: skip the whole feed subtree until released.
           if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
-          if (greenvilleHome) return <>
-          <h1 className="wf-sr-only">Explore Greenville, South Carolina</h1>
-          {railMenuBand}
-          {browseCat && <div ref={browseAnchorRef} className="wf-cols"><div className="wf-col-main"><GreenvilleHomePicks category={browseCat} sub={sub} /></div></div>}
-          </>;
           if (searchFeed && searchFeed.length) {
+            const greenvilleGuideHit = (p) => p.kind === "guide" && p.id.startsWith("guide:greenville-sc-") && isSafeSearchHref(p.href);
             return (
               <div className="wf-cols">
                 <div className="wf-col-main">
                   <div style={{ padding: "10px 2px 6px" }}>
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
+                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>{searchFeed.every(greenvilleGuideHit) ? "Wayfind guide picks" : "ranked by fit"}</span></div>
                       <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                    {searchFeed.map((p, i) => greenvilleGuideHit(p) ? (
+                      <RailCard key={p.id} title={p.name} href={p.href} eyebrow="Greenville guide"
+                        facts={[p.address].filter(Boolean)} take={p.line}
+                        cta={{ label: "See guide details", href: p.href }}
+                      />
+                    ) : p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
                       <RailCard key={p.id}
                         title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
                         facts={[p.address].filter(Boolean)}
@@ -11765,6 +11775,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               </div>
             );
           }
+          if (greenvilleHome) return <>
+          <h1 className="wf-sr-only">Explore Greenville, South Carolina</h1>
+          {railMenuBand}
+          {browseCat && <div ref={browseAnchorRef} className="wf-cols"><div className="wf-col-main"><GreenvilleHomePicks category={browseCat} sub={sub} /></div></div>}
+          </>;
           const { personalized, displayList } = suggestedView;
           const likeCount = Object.keys(liked).length;
           const h = siteHourFloat();
