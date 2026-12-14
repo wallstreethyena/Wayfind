@@ -272,7 +272,17 @@ async function buzzRowsFor(city) {
   try { return await buzzCatalogForCity(name); } catch { return []; }
 }
 
-async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null } = {}) {
+// A slow secondary catalog must not hold up the entire verified listing pool.
+async function withinBudget(promise, ms, fallback) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise(resolve => {
+      timer = setTimeout(() => resolve(fallback), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null, quick = false } = {}) {
   const origin = parsed.destination
     ? { lat: parsed.destination.lat, lng: parsed.destination.lng }
     : point;
@@ -291,7 +301,7 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim()
   );
 
-  const christmasPromise = wantsSeasonal && isFloridaDest
+  const christmasPromise = wantsSeasonal && isFloridaDest && (!quick || ints.has("christmas") || ints.has("lights"))
     ? (async () => {
         if (!hasSupabaseEnv) return getPublishedChristmasResearchRows();
         try {
@@ -322,22 +332,27 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     : Promise.resolve([]);
 
   const checkNearby = hasSupabaseEnv && isFloridaDest && !parsed.edit && parsed.dates?.days?.length === 1;
+  const supplement = promise => quick ? withinBudget(promise, 1100, []) : promise;
+  const includeNightlife = Boolean(sameDay?.tonight && !parsed.preferences?.kids && parsed.preferences?.partyType !== "family");
   const [searchLists, christmasCards, curatedRows, buzzRows, nearby] = await Promise.all([
-    Promise.all(searchPromises),
-    christmasPromise,
-    curatedPromise,
-    buzzRowsFor(parsed.destination && parsed.destination.name),
-    checkNearby ? import("../../../lib/plannerNearbyHours.js").then(({ nearbyPlannerHours }) => nearbyPlannerHours(origin)) : [],
+    Promise.all(searchPromises.map(supplement)),
+    supplement(christmasPromise),
+    supplement(curatedPromise),
+    supplement(buzzRowsFor(parsed.destination && parsed.destination.name)),
+    checkNearby ? import("../../../lib/plannerNearbyHours.js").then(({ nearbyPlannerHours }) => nearbyPlannerHours(origin, { includeNightlife })) : [],
   ]);
 
   const atlasPlaces = isFloridaDest ? getFirstPartyAtlasPlaces() : [];
 
   const curatedGroup = { sourceKind: "curated_events", items: curatedRows };
+  const late = quick && (!sameDay || (includeNightlife && sameDay.earliestMinute >= 20 * 60))
+    ? (await import("../../../lib/plannerLatePlaces.js")).latePlaces(origin, Date.now()) : [];
   const rawGroups = [
     ...(sameDay ? [curatedGroup] : []),
     { sourceKind: "christmas", items: christmasCards },
     // First occurrence wins on duplicate IDs. Preserve hours and exceptions before text cards.
     { sourceKind: "owned_search", items: nearby },
+    { sourceKind: "atlas_places", items: late.filter(c => sameDay || c.category === "food") },
     ...searchLists.map((items) => ({ sourceKind: "owned_search", items })),
     ...(!sameDay ? [curatedGroup] : []),
     { sourceKind: "atlas_places", items: atlasPlaces },
@@ -533,7 +548,20 @@ async function askOpenAiItinerary(promptObj, { json = true } = {}) {
   return { ok: true, text: result.text, source: "openai" };
 }
 
-async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } = {}) {
+// Only a simple, already verified outing has a local alternative. Stop a
+// slow selection at the request deadline, including the spend-ledger wait.
+async function selectOuting(prompt, options, deadline) {
+  if (!deadline) return askPlannerModel(prompt, options);
+  const remaining = Math.floor(deadline - performance.now());
+  const timedOut = { ok: false, reason: "outing_deadline" };
+  if (remaining < 350) return timedOut;
+  const controller = new AbortController();
+  try {
+    return await withinBudget(askPlannerModel(prompt, { ...options, signal: controller.signal }), remaining, timedOut);
+  } finally { controller.abort(); }
+}
+
+async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, signal } = {}) {
   if (voice !== "santa") {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
@@ -568,6 +596,7 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } 
     const res = await paidOpenAiRequest({
       apiKey,
       model: SANTA_PLANNER_MODEL,
+      signal,
       body: {
         messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }],
         reasoning_effort: maxTokens >= 1000 ? "medium" : "low",
@@ -595,7 +624,7 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } 
 
 // With no verified stop the model can only choose a next question. Never
 // generate a new place, a time or an assertion that everything is closed.
-async function emptyOuting(parsed, date, tonight, limited) {
+async function emptyOuting(parsed, date, tonight, limited, deadline) {
   const city = parsed.destination.name;
   const questions = tonight
     ? { tomorrow: "Want me to check tomorrow?", indoors: "Try indoors, or check tomorrow?" }
@@ -604,10 +633,10 @@ async function emptyOuting(parsed, date, tonight, limited) {
   let source = "deterministic";
   let fallbackReason = "rate_limited";
   if (!limited) {
-    const answer = await askPlannerModel({
+    const answer = await selectOuting({
       system: 'No times were verified. Choose the most useful follow-up for this outing based on the forecast and preferences. Return JSON {"focus":"one supplied key"}.',
       user: JSON.stringify({ city, date, forecast: parsed.forecast?.[date], interests: parsed.preferences?.interests, questions }),
-    }, { voice: "santa", maxTokens: 100 });
+    }, { voice: "santa", maxTokens: 100 }, deadline);
     fallbackReason = answer.reason || "unusable_reply";
     if (answer.ok) {
       try {
@@ -625,8 +654,11 @@ async function emptyOuting(parsed, date, tonight, limited) {
     reply: `${lead} ${questions[focus]}`, followUps: outingNext(city, date, tonight, true, focus) };
 }
 
-async function planSameDay(parsed, window, candidates, { voice, req }) {
-  const options = rankSameDayPlannerCandidates(parsed, window, candidates);
+async function planSameDay(parsed, window, candidates, { voice, req, deadline }) {
+  const ranked = rankSameDayPlannerCandidates(parsed, window, candidates);
+  // Keep branch-verified all-night diners as a last resort for broad outings.
+  const local = ranked.filter(({ candidate }) => !/^(wafflehouse|ihop):/.test(candidate.id));
+  const options = local.length ? local : ranked;
   const city = parsed.destination.name;
   if (!options.length) {
     const period = window.tonight ? "tonight" : "for the rest of today";
@@ -636,7 +668,7 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
       reply: `I couldn't verify any options near ${city} ${period}. Say “tomorrow” and I’ll check that date.`,
       metrics: { tripLength: 0, candidateCount: 0 },
       source: "deterministic",
-      ...(voice === "santa" && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req))) : {}),
+      ...(voice === "santa" && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req)), deadline) : {}),
     };
   }
 
@@ -645,7 +677,7 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
   let fallbackReason = options.length === 1 ? "not_needed" : "rate_limited";
   let focus;
   if ((options.length > 1 || voice === "santa") && !isRateLimited(clientIp(req))) {
-    const result = await askPlannerModel({
+    const result = await selectOuting({
       system: 'Pick the best option for the requested outing. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
       user: JSON.stringify({
         request: parsed.raw,
@@ -656,7 +688,7 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
           id: candidate.id, name: candidate.name, type: candidate.type, time: slotLabel,
         })),
       }),
-    }, { voice, maxTokens: 100 });
+    }, { voice, maxTokens: 100 }, deadline);
     let id;
     if (result.ok) {
       try { ({ id, focus } = JSON.parse(result.text)); } catch { /* invalid selection */ }
@@ -672,6 +704,13 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
 
   const proposedPlan = buildSameDayPlannerPlan(parsed, window, selected);
   if (voice === "santa") {
+    const place = selected.candidate;
+    if (place.city && place.city.toLowerCase() !== city.toLowerCase()) {
+      proposedPlan.explanation += ` It’s in nearby ${place.city}.`;
+    }
+    if (place.category === "nightlife" || ["bar", "pub", "night_club"].includes(place.primaryType)) {
+      proposedPlan.explanation += " Check age limits before heading out. Kitchen hours may differ.";
+    }
     const question = {
       dinner: "Hungry? Want me to scout dinner too?",
       indoors: "Rather stay indoors?",
@@ -1009,7 +1048,8 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
     .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
-    .map((c) => withVerifiedHours(c, nowMs));
+    .map((c) => withVerifiedHours(c, nowMs))
+    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, dayWindow).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
   const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
@@ -1195,6 +1235,7 @@ async function answerDinnerBudget({ message, amount, city, outing, nowMs, today,
 }
 
 export async function POST(req) {
+  const outingDeadline = performance.now() + 3200;
   const entitlement = checkPlannerEntitlement(null);
   if (!entitlement.allowed) {
     return jsonNoStore({ ok: false, code: "ENTITLEMENT_REQUIRED", entitlement }, 402);
@@ -1313,11 +1354,15 @@ export async function POST(req) {
   // A reference can itself contain a category word (e.g. "similar to the Tampa
   // Museum of Art"). Only the request's qualifiers are extra requirements.
   const topicText = reference ? requestText.replace(reference, "") : requestText;
-  const facets = catalogFacets(topicText);
+  // Search and planner coverage differ. Remove the planner's city before
+  // interpreting a place name like Delray Beach as a request for beaches.
+  const town = parsePlannerCity(topicText);
+  const subjectText = town ? topicText.toLowerCase().replace(town.name.toLowerCase(), "") : topicText;
+  const facets = catalogFacets(subjectText);
   const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(requestText, {
     plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }),
     catalogIntent: facets.length > 0,
-    subjectText: resolveSearchCity({ query: topicText }).text,
+    subjectText: resolveSearchCity({ query: subjectText }).text,
   });
   // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
   // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
@@ -1729,12 +1774,12 @@ export async function POST(req) {
   const sameDay = !parsed.edit && sameDayPlannerWindow({ ...parsed, raw: outing?.dayPart || message }, today, nowMs);
   if (sameDay) {
     const [candidates, dailyForecast] = await Promise.all([
-      gatherServerCandidates(parsed, { point, sameDay }),
+      gatherServerCandidates(parsed, { point, sameDay, quick: santaHost }),
       voice === "santa" ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
     ]);
     parsed.forecast = tripForecast(dailyForecast, [sameDay.date]);
     parsed = leanParsed(parsed, weatherLean(parsed.forecast, [sameDay.date]));
-    const result = await planSameDay(parsed, sameDay, voice === "santa" ? candidates.map(c => withVerifiedHours(c, nowMs)) : candidates, { voice, req });
+    const result = await planSameDay(parsed, sameDay, voice === "santa" ? candidates.map(c => withVerifiedHours(c, nowMs)) : candidates, { voice, req, deadline: santaHost ? outingDeadline : null });
     return okJson({ ...result, ...(replanningDate && !result.proposedPlan ? { resetDraft: true } : {}) });
   }
 
@@ -1753,10 +1798,13 @@ export async function POST(req) {
 
   // 2. Gather grounded candidates from Wayfind's real owned inventory + curated events
   const [inventory, dailyForecast] = await Promise.all([
-    gatherServerCandidates(parsed, { point, savedPlaces }),
+    gatherServerCandidates(parsed, { point, savedPlaces, quick: Boolean(timing && parsed.dates.days.length === 1) }),
     voice === "santa" && !parsed.edit ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
   ]);
-  const candidates = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
+  const enriched = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
+  const local = timing && parsed.dates.days.length === 1
+    ? enriched.filter(c => !/^(wafflehouse|ihop):/.test(c.id)) : enriched;
+  const candidates = local.length < enriched.length && local.some(c => timing.slots(c, parsed.dates.days[0]).length) ? local : enriched;
   parsed.forecast = tripForecast(dailyForecast, parsed.dates.days || []);
 
   if (candidates.length === 0) {
@@ -1771,7 +1819,7 @@ export async function POST(req) {
         candidateCount: 0,
       },
       source: "deterministic",
-      ...(timing && parsed.dates.days.length === 1 ? await emptyOuting(parsed, parsed.dates.days[0], false, isRateLimited(clientIp(req))) : {}),
+      ...(timing && parsed.dates.days.length === 1 ? await emptyOuting(parsed, parsed.dates.days[0], false, isRateLimited(clientIp(req)), outingDeadline) : {}),
     });
   }
 
@@ -1865,7 +1913,7 @@ export async function POST(req) {
     const promptObj = shortPrompt || buildPlannerClaudePrompt(parsed, candidates, {
       voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
     });
-    const modelResult = await askPlannerModel(promptObj, shortPrompt ? { voice, maxTokens: 500 } : { voice });
+    const modelResult = shortPrompt ? await selectOuting(promptObj, { voice, maxTokens: 500 }, outingDeadline) : await askPlannerModel(promptObj, { voice });
     if (modelResult.ok) {
       if (shortPrompt) {
         try { focus = JSON.parse(modelResult.text).focus; } catch { /* validator below */ }
@@ -1911,7 +1959,7 @@ export async function POST(req) {
         candidateCount: candidates.length,
       },
       source: "deterministic",
-      ...(simpleDay && !shortPrompt ? await emptyOuting(parsed, parsed.dates.days[0], false, rateLimited) : {}),
+      ...(simpleDay && !shortPrompt ? await emptyOuting(parsed, parsed.dates.days[0], false, rateLimited, outingDeadline) : {}),
     });
   }
 
