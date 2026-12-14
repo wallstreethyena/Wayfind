@@ -12112,7 +12112,7 @@
  },
  {
   "id_hint": "merry-main-street-defuniak-2026",
-  "event_name": "Merry Main Street",
+  "event_name": "Merry Main Street Mistletoe Market",
   "organizer": "Main Street DeFuniak Springs",
   "venue_name": "Historic downtown DeFuniak Springs",
   "city": "DeFuniak Springs",
@@ -12120,7 +12120,7 @@
   "region": "Panhandle",
   "categories": [
    "market",
-   "parade",
+   "downtown",
    "santa"
   ],
   "primary_rail": "towns-markets",
@@ -12129,11 +12129,11 @@
   "official_url": "https://mainstreetdfs.org/merry-main-street/",
   "official_url_is_2026": true,
   "other_sources": [],
-  "last_checked": "2026-10-13",
+  "last_checked": "2026-12-13",
   "start_date": "2026-11-28",
   "end_date": "2026-12-19",
-  "schedule": "Saturdays: weekly Mistletoe Market, Holiday Golf Cart Parade, visits with Santa (individual dates not read)",
-  "times": "unannounced",
+  "schedule": "Select dates: November 28 and December 5, 12 and 19. Santa and Mrs. Claus visit from 3 to 5 PM Central on December 19.",
+  "times": "3:00 PM to 9:00 PM CT",
   "overnight": false,
   "timed_entry": false,
   "lat": 30.7232897,
@@ -12148,13 +12148,23 @@
   "parking_access": "unannounced",
   "accessibility": "unannounced",
   "setting": "outdoor",
-  "why": "Merry Main Street, Saturdays in historic downtown DeFuniak Springs, alongside the Christmas Reflections lake light show. Shop the Mistletoe Market's 60-plus vendors, watch the holiday golf cart parade and visit Santa. A downtown day that runs right into the lights at night.",
+  "why": "Browse local makers and bakers on Baldwin Avenue, then walk to the lights around the lake after dark.",
   "missing": "",
-  "evidence_quote": "From Saturday, November 28, 2026, through Saturday, December 19, 2026 ... every Merry Main Street event is free to attend.",
-  "notes": "",
+  "evidence_quote": "",
+  "notes": "December 19 is the final listed market. The separate golf cart parade was December 12.",
   "id": "merry-main-street-defuniak-2026",
   "place_id": null,
-  "coord_approx": false
+  "coord_approx": false,
+  "address": "Baldwin Avenue between South 7th and South 8th Streets, DeFuniak Springs, FL 32435",
+  "visitFacts": {
+   "occurrence_dates": [
+    "2026-11-28",
+    "2026-12-05",
+    "2026-12-12",
+    "2026-12-19"
+   ],
+   "select_nights": true
+  }
  },
  {
   "id_hint": "panama-city-christmas-parade-2026",
@@ -39253,43 +39263,40 @@
   "why": "See Santa and the holiday market during the regular zoo visit. Go early for daylight and time to see the animals."
  },
  {
-  "id": "defuniak-springs-mistletoe-market-2026",
-  "event_name": "Merry Main Street Mistletoe Market",
-  "organizer": "Main Street DeFuniak Springs",
-  "venue_name": "Baldwin Avenue between South 7th and South 8th Streets",
-  "address": "Baldwin Avenue at South 7th Street, DeFuniak Springs, FL 32435",
-  "city": "DeFuniak Springs",
-  "county": "Walton",
-  "region": "Panhandle",
+  "id": "sopchoppy-charlie-brown-christmas-concert-2026",
+  "event_name": "A Charlie Brown Christmas Concert",
+  "organizer": "Sopchoppy Theater",
+  "venue_name": "Sopchoppy Theater & Conference Center",
+  "address": "164 Yellow Jacket Road, Sopchoppy, FL 32358",
+  "city": "Sopchoppy",
+  "county": "Wakulla",
+  "region": "North Florida & Big Bend",
   "state": "confirmed_dated",
   "last_checked": "2026-12-13",
-  "official_url": "https://mainstreetdfs.org/merry-main-street/",
+  "official_url": "https://www.sopchoppyevents.com/events/vince-guaraldis-a-charlie-brown-christmas-2026-12-19-19-00",
   "official_url_is_2026": true,
-  "primary_rail": "towns-markets",
+  "other_sources": [
+   "https://www.visitwakulla.com/event/vince-guaraldis-a-charlie-brown-christmas/"
+  ],
+  "primary_rail": "shows-outings",
   "categories": [
-   "market",
-   "downtown",
-   "santa"
+   "concert",
+   "family"
   ],
   "audience": "family",
-  "setting": "outdoor",
-  "start_date": "2026-11-28",
-  "end_date": "2026-12-19",
-  "schedule": "Select dates: November 28 and December 5, 12 and 19. Santa and Mrs. Claus visit from 3 to 5 PM Central on December 19.",
-  "times": "3:00 PM to 9:00 PM CT",
-  "price": "Free admission.",
-  "booking_required": "no",
-  "ticket_url": null,
-  "why": "Browse local makers and bakers on Baldwin Avenue, then walk to the lights around the lake after dark.",
-  "visitFacts": {
-   "occurrence_dates": [
-    "2026-11-28",
-    "2026-12-05",
-    "2026-12-12",
-    "2026-12-19"
-   ],
-   "select_nights": true
-  }
+  "setting": "indoor",
+  "start_date": "2026-12-19",
+  "end_date": "2026-12-20",
+  "schedule": "Saturday at 7 PM and Sunday at 2 PM Eastern.",
+  "times": null,
+  "price": "$20 adults and $10 children, plus tax and ticket fees.",
+  "booking_required": "yes",
+  "ticket_url": "https://www.sopchoppyevents.com/events/vince-guaraldis-a-charlie-brown-christmas-2026-12-19-19-00",
+  "why": "Hear Vince Guaraldi’s Christmas music performed live by Zach Bartholomew. Sunday has a matinee.",
+  "lat": 30.059872,
+  "lng": -84.485396,
+  "coord_kind": "city_approx",
+  "coord_source": "US Census 2023 Gazetteer city point (approximate)"
  },
  {
   "id": "graceville-christmas-fest-on-the-farm-2026",
