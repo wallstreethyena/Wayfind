@@ -528,6 +528,60 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Test destination-only prompts, activity-specific cutoffs and visits spanning midnight. Give single-day selection a deadline and preserve verified local alternatives.
 - Status: NEW
 
+### 2026-12-13 · codex · Check special-event admission separately from regular rates
+- What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
+- Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
+- Rule or check that prevents it: Verify special admission, departure points and hours against the event organizer; test the festival exception separately from ordinary winter visits. Source: https://www.gomanateefest.com/visit-three-sisters-springs/
+- Status: NEW
+
+### 2026-12-13 · codex · Keep curated markets in the native city flow
+- What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
+- Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
+- Rule or check that prevents it: Reuse the native city switch, give the selected market its own verified cards and artwork, and keep automatic paid enrichment off.
+- Status: NEW
+
+### 2026-12-13 · codex · Check seasonal attractions separately from the venue
+- What happened: The Valentine Snowcat Ridge card promised a December-only attraction.
+- Real cause: The long-running snow park shared a winter event row with Santa copy.
+- Rule or check that prevents it: Verify the dated attraction and keep the February card and schema aligned without changing the venue's winter listing or ticket route.
+- Status: NEW
+
+### 2026-12-14 · codex · Verify the activity and measure who answered
+- What happened: Santa offered a class twice without a session, a seasonal bar outside its confirmed dates, and a meal between services. Local fallbacks obscured slow model calls.
+- Real cause: General opening hours do not prove activity times. Copying long place IDs used time on a bounded selection.
+- Rule or check that prevents it: Require session evidence, filter service gaps, and measure visible OpenAI replies under four seconds across all requests. Keep the full model for complex plans.
+- Status: NEW
+
+### 2026-12-14 · codex · Wayfind chat bar
+- What happened: The New Year's and year-round chat buttons displayed the map's location pin.
+- Real cause: Both chat variants treated a map marker as a brand avatar.
+- Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
+- Status: NEW
+
+### 2026-12-14 · codex · Seven Christmas Day towns
+- What happened: The Dec 25 filter omitted two ongoing light displays before the seven-town update.
+- Real cause: Kickoff, market and Elf Night details in the service schedule overrode the displays’ verified nightly runs.
+- Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
+- Status: NEW
+
+### 2026-12-14 · codex · Confirm live music at the exact restaurant
+- What happened: Forbici's officially scheduled Tampa set could not appear in a dated restaurant request.
+- Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
+- Rule or check that prevents it: Link dated calendar records to the exact owned venue. When a verified restaurant lacks ratings, surface the confirmed show card and count each restaurant once.
+- Status: NEW
+
+### 2026-12-14 · codex · Keep each event recommendation tied to its destination and date
+- What happened: Nearby cards inherited the event city, and hotels could use a closure date or an unrelated activity date.
+- Real cause: A search origin was treated as the place's address and a season range as a visitor schedule.
+- Rule or check that prevents it: Verify each card and link against the place's own city, keep full provider IDs, check regular hours before assigning a meal, and test the hotel link on open and closed nights.
+- Status: NEW
+
+### 2026-12-14 · codex · Check Greenville typing and rendered search
+- What happened: The local city switch worked, while place prefixes and unqualified breakfast did not. A successful guide response could also be hidden by the regional browse branch.
+- Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
+- Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
+- Status: NEW
+
 ### 2026-12-13 · cursor (Wayfind lane) · Photo wave 185, Google Maps listing photos
 - What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 185 sources photos from each place's own Google Maps listing.
 - Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.

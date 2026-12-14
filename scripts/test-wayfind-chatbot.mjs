@@ -1,20 +1,20 @@
 // The year-round Wayfind chatbot switch.
 // Flag off: today's seasonal gate. Flag on and before 2026-12-26: still seasonal,
-// label "Chat with Santa". Flag on from 2026-12-26: pin, label "Chat with Wayfind",
+// label "Chat with Santa". Flag on from 2026-12-26: text-only label "Chat with Wayfind",
 // no season shutdown, dock paths only. Old API handlers stay the same functions.
 // Old hide keys still hide. No network.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   chatbotBrandFor,
   chatbotMounted,
-  chatbotUsesPin,
+  chatbotUsesWayfind,
   companionHidden,
-  CHATBOT_PIN_SRC,
   CHATBOT_SANTA_LABEL,
   CHATBOT_WAYFIND_LABEL,
   SANTA_HIDE_KEY,
@@ -30,16 +30,16 @@ const ok = (c, m) => { if (!c) { console.error("  FAIL: " + m); fails++; } };
 const DASH = /[-‐-―−]/;
 
 const santaBrand = { avatar: "santa", label: "Chat with Santa" };
-const wayfindBrand = { avatar: "pin", label: "Chat with Wayfind" };
+const wayfindBrand = { avatar: null, label: "Chat with Wayfind" };
 
 ok(JSON.stringify(chatbotBrandFor("2026-12-25")) === JSON.stringify(santaBrand), "Dec 25 2026 is Santa, label Chat with Santa");
-ok(JSON.stringify(chatbotBrandFor("2026-12-26")) === JSON.stringify(wayfindBrand), "Dec 26 2026 is the pin, label Chat with Wayfind");
-ok(JSON.stringify(chatbotBrandFor("2027-10-15")) === JSON.stringify(wayfindBrand), "Oct 15 2027 is the pin, label Chat with Wayfind");
+ok(JSON.stringify(chatbotBrandFor("2026-12-26")) === JSON.stringify(wayfindBrand), "Dec 26 2026 shows text-only Chat with Wayfind");
+ok(JSON.stringify(chatbotBrandFor("2027-10-15")) === JSON.stringify(wayfindBrand), "Oct 15 2027 shows text-only Chat with Wayfind");
 ok(chatbotBrandFor("2026-12-24").avatar === "santa" && chatbotBrandFor("2026-12-24").label === CHATBOT_SANTA_LABEL, "the day before Christmas is still Santa");
 ok(chatbotBrandFor("").avatar === "santa" && chatbotBrandFor(null).label === "Chat with Santa", "a missing date does not flip the brand early");
 ok(CHATBOT_SANTA_LABEL === "Chat with Santa" && CHATBOT_WAYFIND_LABEL === "Chat with Wayfind", "the two labels are exactly those strings");
 ok(!DASH.test(CHATBOT_SANTA_LABEL) && !DASH.test(CHATBOT_WAYFIND_LABEL), "neither label contains a dash");
-ok(chatbotUsesPin(false, "2026-12-26") === false && chatbotUsesPin(true, "2026-12-25") === false && chatbotUsesPin(true, "2026-12-26") === true, "the pin needs the flag and a date on or after Dec 26");
+ok(chatbotUsesWayfind(false, "2026-12-26") === false && chatbotUsesWayfind(true, "2026-12-25") === false && chatbotUsesWayfind(true, "2026-12-26") === true, "year-round Wayfind chat needs the flag and a date on or after Dec 26");
 
 const home = { path: "/", character: "santa" };
 ok(chatbotMounted({ flagOn: false, siteDate: "2026-12-25", ...home, hidden: false, reserved: false }) === true, "flag off, Dec 25, home: Santa season still shows the dock");
@@ -99,11 +99,12 @@ for (const route of ["/api/wayfind-chat", "/api/wayfind", "/api/wayfind-haunt", 
 const mod = await loadComponent(path.join(root, "app/components/SantaDock.js"), root);
 const action = mod.santaAction("/");
 const santaHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: null }));
-const pinHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: chatbotBrandFor("2026-12-26") }));
-ok(santaHtml.includes("Chat with Santa") && !santaHtml.includes("Chat with Wayfind") && !santaHtml.includes(CHATBOT_PIN_SRC), "with no brand the bar still says Chat with Santa and keeps the Santa art");
-ok(pinHtml.includes("Chat with Wayfind") && pinHtml.includes(CHATBOT_PIN_SRC) && !pinHtml.includes("Chat with Santa"), "from Dec 26 the bar says Chat with Wayfind and shows the pin");
-ok(pinHtml.includes('alt=""') || pinHtml.includes("alt=\"\""), "the pin image is decorative; the button text is the accessible name");
-ok(CHATBOT_PIN_SRC === "/brand/wayfind-pin.svg", "the pin is the existing transparent GoWayfind pin");
+const wayfindHtml = renderToStaticMarkup(createElement(mod.DockView, { action, brand: chatbotBrandFor("2026-12-26") }));
+const wayfindButton = JSDOM.fragment(wayfindHtml).querySelector(".wf-sd-chat");
+ok(santaHtml.includes("Chat with Santa") && !santaHtml.includes("Chat with Wayfind") && santaHtml.includes('class="wf-sd-av"'), "with no brand the bar still says Chat with Santa and keeps the Santa art");
+ok(wayfindButton?.textContent === "Chat with Wayfind" && !wayfindHtml.includes("Chat with Santa"), "from Dec 26 the bar says Chat with Wayfind");
+ok(wayfindButton?.getAttribute("aria-haspopup") === "dialog" && wayfindButton.childElementCount === 0, "the Wayfind button opens a dialog and contains only the label");
+ok(!wayfindHtml.includes("/brand/wayfind-pin.svg") && !wayfindHtml.includes('class="wf-sd-av"'), "no map pin or empty avatar tile in the Wayfind dock");
 
 if (fails) { console.error("test-wayfind-chatbot: " + fails + " failure(s)"); process.exit(1); }
 console.log("test-wayfind-chatbot: OK");
