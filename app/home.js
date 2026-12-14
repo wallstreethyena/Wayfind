@@ -414,6 +414,7 @@ import { ownedPlacePhotoSrc } from "../lib/placePhoto";
 import { sanitizeRestoredPosition } from "../lib/restorePosition.js";
 import { FEED_DEFERRAL_MAX_WAIT_MS, initialFeedReleased, isFeedDeferred, shouldReleaseFeed } from "../lib/feedDeferral.js";
 import { placePathWithName } from "../lib/placeLinkName.js";
+import { confirmedClosure } from "../lib/notPublicPlaces.js";
 
 const BUILD = "beta";
 
@@ -7455,6 +7456,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const listStr = params.get("list");
     const pathId = (window.location.pathname.match(/^\/p\/([^/]+)/) || [])[1];
     const placeId = params.get("place") || initialPlaceId || (pathId ? decodeURIComponent(pathId) : null);
+    // Legacy ?place= links can bypass /p. Never open a live sheet or run
+    // a saved action for a storefront with a confirmed closure notice.
+    if (!listStr && confirmedClosure(placeId)) {
+      window.location.replace("/places/" + encodeURIComponent(placeId));
+      return;
+    }
     const requestedAction = params.get("action") || initialPlaceAction;
     const placeAction = ["save", "like", "dislike"].includes(requestedAction) ? requestedAction : null;
     // automated (webdriver / crawler UA) -> no prompt, no write, no save event;

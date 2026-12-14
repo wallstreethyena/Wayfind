@@ -97,6 +97,31 @@ const STAUG = { lat: 29.8921, lng: -81.3110 };
 const staug = eventNearbyPicks(listings, { event: parade, at: STAUG, today: TODAY, dealsById });
 ok(staug.length === EVENT_NEARBY_MAX && staug.every((p) => p.distMi < 5), "St. Augustine gets the in town light tours, not a far ticket (" + staug.map((p) => Math.round(p.distMi)).join(",") + " mi)");
 
+// Tampa Bay: straight-line miles alone put both St. Petersburg tours on
+// Palma Sola's page. A dated Tampa ticket must not fill the gap, either.
+const palma = listings.find((c) => c.id === "palma-sola-winter-nights-2026");
+const selby = listings.find((c) => c.id === "selby-lights-in-bloom-2026");
+const pinellasTours = ["viator-tour-199944P18", "viator-tour-5597151P2"];
+const bayIds = [...pinellasTours, "viator-tour-404648P4", "viator-tour-199944P7", "zootampa-christmas-in-the-wild-2026"];
+const bayRows = listings.filter((c) => bayIds.includes(c.id));
+const bayPicks = (at) => eventNearbyPicks(bayRows, { at, event: palma, today: TODAY, dealsById, max: 99 });
+ok(palma && selby && bayRows.length === bayIds.length && bayRows.every((c) => milesBetween(palma, c) <= EVENT_NEARBY_MAX_MI),
+  "control: both cities' tours and a dated Tampa ticket are within the old Palma Sola radius");
+ok(!bayPicks(palma).length && !bayPicks(selby).length, "Bradenton and Sarasota exclude the across-bay tours and Tampa tickets");
+const gulfport = bayPicks({ lat: 27.741, lng: -82.705 });
+ok(gulfport.length === 2 && pinellasTours.every((id) => {
+  const pick = gulfport.find((p) => p.id === id);
+  const href = bayRows.find((c) => c.id === id)?.tourRow.cta.href;
+  return pick?.cta.provider === "viator" && pick.cta.href === withNearbySurface(href);
+}), "Gulfport keeps both St. Petersburg tours with their own attributed links");
+const riverview = bayPicks({ lat: 27.8661, lng: -82.3265 });
+ok(riverview.length === 3 && riverview.some((p) => p.id === zoo?.id) && riverview.every((p) => p.city.startsWith("Tampa ·")),
+  "Riverview keeps Tampa tours and dated tickets without the Pinellas detour");
+const manatee = listings.find((c) => c.id === "manatee-pac-ibf-nutcracker-2026");
+const bradenton = eventNearbyPicks(listings, { event: manatee, at: manatee, today: TODAY, dealsById });
+ok(bradenton.some((p) => p.id === "van-wezel-nutcracker-magical-christmas-ballet-2026") && bradenton.every((p) => !bayIds.includes(p.id)),
+  "Bradenton keeps the Sarasota ballet and never backfills across the bay");
+
 // 2. Positive control for the partner filter: nearby organizer-only tickets exist and never become picks.
 const nearbyEvents = listings.filter((c) => c.kind !== "tour" && Number.isFinite(c.lat) && milesBetween(TAMPA, c) <= EVENT_NEARBY_MAX_MI);
 const nearbyRows = christmasTicketsModel(nearbyEvents, TODAY, { dealsById, max: nearbyEvents.length + 1 }).rows;

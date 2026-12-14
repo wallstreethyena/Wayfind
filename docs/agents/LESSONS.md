@@ -497,3 +497,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The free-text date reader treated the special-show dates as the complete schedule.
 - Rule or check that prevents it: Store the city's verified nightly run as explicit occurrences. Check regular nights, special nights and the day after closing through the live date filter.
 - Status: NEW
+
+### 2026-12-13 · codex · Event visits and closed places
+- What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
+- Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
+- Rule or check that prevents it: Exercise selected, next open and undated visits on both hotel surfaces. Test both shores with local controls. Check old links, search and the exact inventory ID against still-open siblings.
+- Status: NEW

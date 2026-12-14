@@ -7,8 +7,9 @@
 // page-scraping bots lift; lib/redirectTrafficClass.js 2026-11-28), and the
 // click and the impression are recorded with the same surface the route sends
 // to Stay22 as its campaign.
-import { useEffect, useRef } from "react";
+import { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
+import { selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
 const CSS = `
@@ -23,7 +24,30 @@ const CSS = `
 @media (max-width:560px){.wf-staybox{margin:14px 10px 4px;padding:14px}.wf-staybox-btn{width:100%}}
 `;
 
+// The shared static page shows the next eligible night. After hydration a
+// date-filtered visit can select another confirmed night for BOTH hotel surfaces.
+const EventStayContext = createContext(null);
+export function ScheduledEventStay({ input, children }) {
+  const [choice, setChoice] = useState(null);
+  useEffect(() => {
+    if (!input) return;
+    // The hotel cards stream in a Suspense boundary. Let them hydrate before
+    // applying a visit choice so React can reuse the server markup.
+    const sync = () => startTransition(() => setChoice({ input, link: selectedEventStayLink(input, window.location) }));
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [input]);
+  return <EventStayContext.Provider value={choice && choice.input === input ? choice.link : null}>{children}</EventStayContext.Provider>;
+}
+export function useEventStayChoice() { return useContext(EventStayContext); }
+
 export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null }) {
+  const choice = useEventStayChoice();
+  if (choice) {
+    href = choice.href;
+    nights = stayNightLabel(choice.dates);
+  }
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
