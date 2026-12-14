@@ -159,12 +159,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
-  },
-  {
-    "file": "supabase/migrations/20261214205845_wf_events_forbici_tampa_december_correction.sql",
-    "sha256": "0578c6d5385bb04c4ff3e68bdd5d4c680ef256be046a34a9be018cc26458c584",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3612 follow-up: reconcile three verified Forbici Tampa shows",
-    "reason": "Retires the superseded December 14 Joe Hite show, publishes the verified Daniel B. Marshall replacement, and adds the December 30 and 31 sets. Apply the exact merged bytes after green guards and record the production receipt."
   }
 ]
