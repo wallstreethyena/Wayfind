@@ -206,6 +206,30 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const tonight = (date) => sameDaySlots(place, { date, earliestMinute: 17 * 60, tonight: true, timeZone: "America/New_York" });
   eq(tonight("2026-12-01").slice(0, 2), ["5:00 PM", "5:15 PM"], "an ordinary December evening has slots despite the blanket holiday note");
   eq(tonight("2026-12-25"), [], "Christmas Day still has none: holiday hours are not guessed");
+  // Dec 13 production audit: open doors did not imply a departure, room, or visitor pass.
+  for (const strictFuture of [false, true]) {
+    const window = { date: strictFuture ? "2026-12-14" : "2026-12-13", earliestMinute: 17 * 60, strictFuture };
+    for (const [name, primaryType] of [
+      ["Key West Ghost and Mysteries Tour", "tourist_attraction"],
+      ["Venture Outdoors", "hiking_area"],
+      ["Cloak & Dagger Escape Rooms & Axe Throwing", "amusement_center"],
+      ["Winston Family YMCA", "community_center"],
+      ["Bay Office", "boat_tour_agency"],
+    ]) eq(sameDaySlots({ ...place, name, primaryType }, window), [], name + " needs more than opening hours, " + window.date);
+    const tour = { ...place, name: "Ghost Tour", itemType: "event", startDate: window.date, endDate: window.date,
+      startTime: "7:00 PM", ticketed: true };
+    eq(sameDaySlots(tour, window), [], "tour without confirmed ticket inventory is skipped");
+    eq(sameDaySlots({ ...tour, ticketAvailabilityByDate: { [window.date]: { "19:00": "available" } } }, window),
+      ["7:00 PM"], "the dated, available tour may be offered at its actual departure");
+  }
+  const split = [{ open: { day: 1, hour: 10, minute: 1 }, close: { day: 1, hour: 11, minute: 10 } },
+    { open: { day: 1, hour: 17, minute: 2 }, close: { day: 1, hour: 21, minute: 0 } }];
+  const dining = { ...place, primaryType: "restaurant", tags: ["event_venue"],
+    ownedHours: { ...place.ownedHours, periods: split, expiresAt: "2026-12-14T22:46:00Z" } };
+  eq(sameDaySlots(dining, { date: "2026-12-14", earliestMinute: 0 }),
+    ["10:15 AM", "10:30 AM", "5:15 PM", "5:30 PM", "5:45 PM"],
+    "split shifts respect visit duration, quarter-hour rounding and evidence expiry");
+
 }
 
 // ---- 5e. the slot reads as words (live Dec 1: "Listed for 7:15 PM on 2026-12-01")
