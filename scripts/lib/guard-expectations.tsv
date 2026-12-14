@@ -1292,6 +1292,7 @@ scripts/test-santa-local-dates.mjs	0	RENDER	blocks-ci-and-deploy	1	-	42	0	0	d948
 scripts/test-santa-multi-part.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	25ff8a7621956e5550364104b098bc2d970851957cb1245cf1993e03b1d47628
 scripts/test-santa-one-thread.mjs	0	RENDER	blocks-ci-and-deploy	1	-	73	0	0	d73ad8b9e23485c78eb6cea7a196027f83ae819dc28bafff3dbeadda9d2cc397
 scripts/test-santa-openai-failover.mjs	0	CALL	blocks-ci-and-deploy	1	-	45	0	0	605555ec4a95596638a2e5cc95db1e3cd60ea7f8e45bf9c66af00826489e4873
+scripts/test-santa-orlando-planner.mjs	0	RENDER	blocks-ci-and-deploy	1	-	39	0	0	2c082c302a903d464a69c41df98b24578652f1d8b08b0d462a4a969206825dda
 scripts/test-santa-pick-voice.mjs	0	RENDER	blocks-ci-and-deploy	1	-	40	0	0	b6bdbbcc7aae194168e097cd130bc213555f3e2e7cedcfaeb7162e1e1f276ff8
 scripts/test-santa-right-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	42	0	0	4b7ee07ea710cdd651bc4644e6b3dbb469881cad5a936478cc84d34bbb76b4a6
 scripts/test-santa-smart-picks.mjs	0	CALL	blocks-ci-and-deploy	1	-	130	0	0	f55e1907bf750effa7ecfd8d512d61a1421232ea3f056da41257e917b3a0fe9d

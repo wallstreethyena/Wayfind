@@ -59,7 +59,7 @@ import { nearFoodRows } from "../../../lib/plannerNearFood.js";
 import { readAsk, askedWhen, asksToEditPlan, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, recommendPartsReply, partNoun, SUBJECTS, asksForMore, followUpPrompts, askedCraving } from "../../../lib/plannerRecommend.js";
 import { askedCount, saidWet, splitAsk, DEFAULT_PICKS } from "../../../lib/plannerAsk.js";
 import { similarExperienceReference } from "../../../lib/plannerAsk.js";
-import { experienceFacet, experienceFacetsForQuery } from "../../../lib/experienceCatalog.js";
+import { experienceFacet, experienceFacetsForQuery, matchesExperienceFacets } from "../../../lib/experienceCatalog.js";
 import { resolveSearchCity } from "../../../lib/searchIntent.js";
 import {
   fetchCurrentWeather, fetchForecast, fetchOutingForecast, forecastAnswer, forecastDateLabel, forecastForHour,
@@ -365,11 +365,17 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     { sourceKind: "user_saved", items: Array.isArray(savedPlaces) ? savedPlaces.slice(0, 24) : [] },
   ];
 
-  return buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
+  const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), {
     destination: parsed.destination,
     maxRadiusKm: sameDay ? 16 : 58,
     today: sameDay?.date || today,
   });
+  if (parsed.edit || !facets.includes("free")) return candidates;
+
+  // Free admission belongs to the activity; keep food for a separately requested meal.
+  const keepMeal = ["food", "breakfast", "brunch", "dinner"].some((interest) => ints.has(interest));
+  return candidates.filter((candidate) => matchesExperienceFacets(candidate.experienceProfile, ["free"])
+    || (keepMeal && candidate.itemType === "place" && candidate.experienceProfile?.category === "food"));
 }
 
 function buildSlimCatalog(proposedPlan, candidates, seedPlace = null, timing = null) {
@@ -786,16 +792,16 @@ function verifiedPlannerTiming(parsed, today, nowMs) {
   const checkedSlots = new Map();
   return {
     applies,
-    slots(candidate, date) {
+    slots(candidate, date, minVisitMinutes) {
       if (!candidate || candidate.sourceKind === "user_saved" || candidate.sourceKind === "seed") return [];
       // A tomorrow handoff should not silently widen a local outing to a 58 km road trip.
       if (parsed.dates.days.length === 1 && candidate.distFromCenterKm > 16
         && candidate.city?.toLowerCase() !== parsed.destination?.name?.toLowerCase()) return [];
-      const key = `${candidate.id}:${date}`;
+      const key = `${candidate.id}:${date}:${minVisitMinutes ?? ""}`;
       if (!checkedSlots.has(key)) {
         const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
         const earliestMinute = Math.max(remainingToday, evening ? EVENING_START : 0);
-        checkedSlots.set(key, sameDaySlots(candidate, { date, earliestMinute, timeZone, strictFuture: date > today }));
+        checkedSlots.set(key, sameDaySlots(candidate, { date, earliestMinute, timeZone, strictFuture: date > today, minVisitMinutes }));
       }
       return checkedSlots.get(key);
     },
