@@ -32,6 +32,8 @@ import { fileURLToPath } from "node:url";
 import { eventNearbyPlaces } from "../lib/eventNearbyPlaces.js";
 import { mergeEventMapPlaces } from "../lib/eventMapPlaces.js";
 import { eventPairings, pairingHref } from "../lib/eventPairings.js";
+import { storedPlaceHeader } from "../lib/locationHonesty.js";
+import { timeEventPairings } from "../lib/eventOutingTiming.js";
 import { classifyEvent, fillOutingSlots, outingCacheKey } from "../lib/eventOuting.js";
 import { parkOutingPolicy, parkOutingPosition } from "../lib/eventParkAccess.js";
 import {
@@ -61,6 +63,23 @@ const mkRow = (i, { dLat = 0.002, primaryType = "restaurant", types } = {}) => (
 // Only the "food" ring is fed, so a stub is enough; the other cats return [].
 const stub = (rows) => async (url) => ({ ok: true, json: async () => (String(url).includes("category=eq.food") ? rows : []) });
 const ORIGIN = { lat: 25.7272, lng: -80.2578, city: "Miami", place_id: "p2" };
+
+// Venue geography is a search origin. Each stop needs its own evidence.
+{
+  const rows = Array.from({ length: 8 }, (_, i) => mkRow(i + 1));
+  const run = fields => eventPairings(ORIGIN, { fetchImpl: stub(rows.map(p => ({ ...p, ...fields }))) });
+  const none = await run({});
+  const local = await run({ locality: "Coral Gables" });
+  const postal = await run({ postal_city: "South Miami", locality: "Coral Gables" });
+  const loc = p => new URL(pairingHref(p), "https://www.gowayfind.com").searchParams.get("loc");
+  const ids = picks => picks.map(p => p.id).join(",");
+  ok(none.length >= 3 && ids(none) === ids(local) && ids(local) === ids(postal), "correcting a city keeps place IDs and order");
+  ok(none.every(p => !p.city && !storedPlaceHeader(p) && !loc(p)), "missing place geography never inherits the venue city");
+  ok(local.every(p => storedPlaceHeader(p).startsWith("Coral Gables") && loc(p) === "Coral Gables"), "Census locality on both card and link");
+  ok(postal.every(p => storedPlaceHeader(p).startsWith("South Miami") && loc(p) === "South Miami"), "verified postal city wins on both card and link");
+  const [old, fresh] = timeEventPairings(ORIGIN, [{ ...none[0], city: ORIGIN.city }, postal[1]]);
+  ok(!loc(old) && !storedPlaceHeader(old) && loc(fresh) === "South Miami", "prior venue-only cities cannot leak while older rows age out");
+}
 
 const EPCOT_EVENT = { event_id: "epcot-festival-holidays-2026", place_id: "ChIJGzFs3q9_3YgRvZd1y2NSJOo", lat: 28.3747, lng: -81.5494, audience: ["families"] };
 const MICKEY_EVENT = { event_id: "mnsshp-2026", place_id: "ChIJgUulalN-3YgRGoTaWM2LawY", lat: 28.4177, lng: -81.5812, audience: ["families"], start_time: "19:00" };
@@ -174,6 +193,17 @@ const MICKEY_EVENT = { event_id: "mnsshp-2026", place_id: "ChIJgUulalN-3YgRGoTaW
   const withOpen = await eventPairings({ lat: 25.7272, lng: -80.2578, city: "Miami" }, { fetchImpl: stub([...set, { ...closed, status: "OPERATIONAL" }]) });
   ok(withOpen.some((p) => p.id === "p4"), "control: the same cafe is paired while it operates");
   ok(without.length >= 3 && !without.some((p) => p.id === "p4"), "a CLOSED_PERMANENTLY place is never paired with an event");
+  const open = { ...withOpen.find(p => p.id === "p4"), id: "open", href: "/p/open" };
+  const stale = [
+    { ...open, id: "old", status: "CLOSED_PERMANENTLY" },
+    { ...open, id: "temporary", status: "OPERATIONAL", businessStatus: "CLOSED_TEMPORARILY" },
+    { ...open, id: "excluded", excluded: true },
+    open,
+  ];
+  const remaining = (places) => places.length === 1 && places[0].id === open.id;
+  ok(remaining(fillOutingSlots(classifyEvent(ORIGIN), stale, { photoWorthy: false })), "explicit closures cannot occupy outing or overflow slots");
+  ok(remaining(eventNearbyPlaces(stale, true)), "cached and re-anchored nearby cards admit only the operating namesake");
+  ok(remaining(mergeEventMapPlaces(stale, [])), "map admission independently drops old closure rows");
 }
 
 // 3c. A dense downtown fills a real shelf: twelve by default, not eight.
@@ -379,7 +409,7 @@ const cacheCalls = [];
 const readCached = async (event) => { cacheCalls.push(event); return cacheResult; };
 const ordinaryResult = await pagePairings?.(ordinaryEvent, readCached);
 ok(ordinaryResult === cacheResult && cacheCalls.length === 1 && cacheCalls[0] === ordinaryEvent
-  && /pairingResult\.places\.map/.test(slug) && /pairingHref\(/.test(slug),
+  && /timeEventPairings\(e, pairingResult\.places\)\.map/.test(slug) && /href: pairingHref\(p\)/.test(slug),
   "the ordinary ISR event page fetches pairings through the cache boundary and links complete places");
 const parkResult = await pagePairings?.(parkEvent, readCached);
 ok(parkResult?.places?.length === 0 && parkResult.unavailable === false && cacheCalls.length === 1,

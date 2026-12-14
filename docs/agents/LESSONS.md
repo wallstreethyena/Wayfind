@@ -569,3 +569,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
 - Rule or check that prevents it: Link dated calendar records to the exact owned venue. When a verified restaurant lacks ratings, surface the confirmed show card and count each restaurant once.
 - Status: NEW
+
+### 2026-12-14 · codex · Keep each event recommendation tied to its destination and date
+- What happened: Nearby cards inherited the event city, and hotels could use a closure date or an unrelated activity date.
+- Real cause: A search origin was treated as the place's address and a season range as a visitor schedule.
+- Rule or check that prevents it: Verify each card and link against the place's own city, keep full provider IDs, check regular hours before assigning a meal, and test the hotel link on open and closed nights.
+- Status: NEW

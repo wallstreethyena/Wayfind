@@ -914,6 +914,18 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
       initial: { total: 1, cards: [lane] }, facets: facetsOf(), today: TODAY, initialQuery: query("2026-12-12"),
     }));
     ok(html.split('href="' + detailHref + '?date=2026-12-12"').length === 3, "an eligible browse date follows both internal event links");
+    const garden = "winter-wonderland-flamingo-gardens-davie-2026";
+    const gardenRows = christmasBrowseListings([{
+      event_id: garden, slug: garden, event_name: "Winter Wonderland", city: "Davie", state: "FL", venue: "Flamingo Gardens",
+      start_date: "2026-11-21", end_date: "2026-12-30", official_event_url: "https://flamingogardens.org/winter-wonderland/",
+      source_tier: 1, verification_confidence: "high", event_status: "scheduled",
+    }], TODAY).filter(c => c.id === garden);
+    const gardenOn = date => through(christmasBrowsePage(gardenRows, parseChristmasBrowseQuery({date}), TODAY).cards);
+    const [open] = gardenOn("2026-12-26");
+    ok(!gardenOn("2026-12-24").length && !gardenOn("2026-12-25").length, "dark nights cannot be selected as open dates");
+    ok(open && !open.occurrence_dates?.length && !open.visitDates && dated("2026-12-26", open).includes('/florida-events/' + garden + '?date=2026-12-26'),
+      "a reviewed calendar hands off only the requested day without an occurrence list");
+    ok(!dated("2026-12-24", open).includes(garden + "?date="), "a stale result cannot forward a different day");
     const [ticketed] = through([base({ id: "day-test", detailHref: "/florida-events/day-test", occurrence_dates: lane.occurrence_dates })]);
     const seller = dated("2026-12-12", ticketed);
     ok(seller.includes('href="' + ticketed.ticketRow.cta.href.replaceAll("&", "&amp;") + '"') &&
