@@ -56,6 +56,17 @@ globalThis.fetch = async (url, init) => {
     net.ledger.push(JSON.parse(init.body));
     return Response.json(net.ledgerGrant);
   }
+  if (net.musicEvents && /\/rest\/v1\/wf_events\?/.test(u)) {
+    const query = new URL(u).searchParams;
+    if (query.has("or") && query.has("start_date")) {
+      net.musicRead = { uncached: init?.cache === "no-store", through: query.get("start_date") };
+      return Response.json(net.musicEvents);
+    }
+  }
+  if (net.musicVenues && /\/rest\/v1\/wf_inventory\?/.test(u)) {
+    const ids = new URL(u).searchParams.get("place_id");
+    if (ids?.startsWith("in.(")) return Response.json(net.musicVenues.filter((place) => ids.slice(4, -1).split(",").includes(place.place_id)));
+  }
   return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
 };
 const claudeReply = (text) => () => Response.json({ content: [{ type: "text", text }] });
@@ -285,7 +296,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     const tonight = await post({ voice: "santa", message: "What can we do tonight in Parrish?" }, isolatedRoute);
     const tomorrow = () => post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
       conversationHistory: [{ role: "assistant", text: tonight.json.reply }] }, isolatedRoute);
+    process.env.WAYFIND_GATE = "open";
+    resetCalls();
+    net.openaiReply = openAiReply(JSON.stringify({ focus: "dinner", reply: "Go to the tour office at noon" }));
     const empty = await tomorrow();
+    ok(empty.json.source === "openai" && empty.json.followUps?.[0]?.id === "dinner"
+      && !empty.json.reply.includes("tour office") && net.openai.length === 1,
+      "With no verified visit, OpenAI can select a next question but cannot invent a stop");
     ok(empty.status === 200 && empty.json.mode === "empty_inventory" && !empty.json.proposedPlan
       && /couldn.t verify any visit times near Parrish/i.test(empty.json.reply),
       "tomorrow in Parrish offers no timed itinerary for a shop-only museum, tour office, theater without a showtime, or cafe without hours");
@@ -296,6 +313,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       net.openaiReply = openAiReply(JSON.stringify({ title: "Museum tour", reply: "Visit the Florida Railroad Museum",
         days: [{ date: "2026-12-04", stops: [{ id: shop.id, slotLabel: "10:00 AM" }, { id: valid.id, slotLabel: "7:00 AM" }] }] }));
       const checked = await tomorrow();
+      ok(checked.json.followUps?.length === 3 && checked.json.followUps.every(x => x.text.includes("Parrish") && x.text.includes("2026-12-04")),
+        "Santa offers three follow-ups that preserve the new date and destination");
+      if (gate === "open") {
+        const choices = JSON.parse(net.openai[0].messages[1].content).options;
+        ok(choices.length === 1 && choices[0].id === valid.id && choices[0].times.length > 0,
+          "Only verified times and eligible activities reach the single-day model");
+      }
       const days = checked.json.proposedPlan?.days || [];
       const stops = days.flatMap(day => day.stops);
       ok(checked.status === 200 && checked.json.mode === "propose_trip" && days.length === 1 && days[0].date === "2026-12-04"
@@ -304,6 +328,19 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         && unverified.every(place => !checked.json.reply.includes(place.name)),
         `tomorrow with the model gate ${gate} schedules only the verified gallery during its listed Friday hours (got ${checked.json.mode}/${checked.json.source}: ${JSON.stringify(stops.map(({ id, slotLabel }) => [id, slotLabel]))})`);
     }
+
+    resetCalls();
+    net.openaiReply = () => {
+      const { options } = JSON.parse(net.openai.at(-1).messages[1].content);
+      return openAiReply(JSON.stringify({ stops: [{ id: options[0].id, slotLabel: options[0].times[0] }] }))();
+    };
+    const rainy = await post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
+      proposedPlan: { city: "Parrish", days: [{ date: "2026-12-03", stops: [{ id: shop.id, slotLabel: "9:00 PM" }] }] },
+      conversationHistory: [{ role: "user", text: "What can we do tonight in Parrish?" },
+        { role: "assistant", text: "A cafe lists hours that cover 9:00 PM. Parrish, Thu, Dec 3: up to 76% chance of rain." }] }, isolatedRoute);
+    ok(rainy.json.source === "openai" && rainy.json.mode === "propose_trip"
+      && rainy.json.proposedPlan?.days[0]?.date === "2026-12-04" && rainy.json.proposedPlan.days[0].stops[0].id === valid.id,
+      "An itinerary with a forecast note still replans tomorrow, binding model picks to the requested local date");
 
     // Give the multi-day model contract a verified option on each date.
     const tampa = { city: "Tampa", lat: 27.95, lng: -82.46, businessStatus: "OPERATIONAL" };
@@ -336,6 +373,18 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
       && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
     "the existing model receives catalog evidence within its prompt budget");
+    // Delray Beach names the destination, not an instruction to visit a beach after dark.
+    Date.now = () => Date.parse("2026-12-14T04:00:00Z");
+    process.env.WAYFIND_GATE = "shut";
+    writeFileSync(fixture, JSON.stringify([{ ...location, lat: 26.46, lng: -80.07, city: "Delray Beach",
+      id: "beach-without-hours", name: "Beach Park", primaryType: "beach" }]));
+    const late = await post({ voice: "santa", message: "What can we do tonight in Delray Beach?" }, isolatedRoute);
+    const stop = late.json.proposedPlan?.days[0]?.stops[0];
+    ok(late.json.mode === "propose_trip" && late.json.outing?.city === "Delray Beach"
+      && stop?.id !== "beach-without-hours" && stop?.slotLabel === "11:15 PM" && !late.json.picks?.length,
+      "Late Delray Beach returns a verified local time, never an untimed park (" + late.json.mode + " " + late.json.reply + ")");
+    const explicit = await post({ voice: "santa", message: "Show me two beaches tonight in Delray Beach" }, isolatedRoute);
+    ok(!explicit.json.picks?.some(p => p.id === "beach-without-hours"), "An explicit beach request cannot revive an unverified park");
   } finally {
     process.env.WAYFIND_GATE = "open";
     Date.now = clock;
@@ -394,8 +443,11 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
     const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" });
     ok(liveDining.json.mode === "recommend" && liveDining.json.ask?.subject === "food"
-      && liveDining.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
-    "a live music restaurant request preserves the category and the vibe");
+      && liveDining.json.picks?.length === 0 && /couldn’t verify.*live music/i.test(liveDining.json.reply),
+    "a restaurant's evergreen live music tag cannot confirm a show for tomorrow");
+    const undatedMusic = await post({ message: "Give me two restaurants with live music in Tampa" });
+    ok(undatedMusic.json.mode === "recommend" && undatedMusic.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
+      "an undated request can still discover places tagged with live music");
     const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" });
     ok(liveMuseum.json.mode === "recommend" && liveMuseum.json.ask?.subject === "museums"
       && liveMuseum.json.picks?.length === 0, "a museum request with no music matches does not suggest restaurants or bars");
@@ -408,6 +460,67 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   } finally {
     delete process.env.WAYFIND_SEARCH_CARD_FIXTURE;
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// The recommendation joins a fresh, dated official listing to the exact owned venue. No model can pad the list.
+{
+  const realNow = Date.now;
+  const today = "2026-12-13";
+  const day = "2026-12-14";
+  const sourceUrl = "https://grill.test.example/events/acoustic-monday";
+  const point = { lat: 27.95, lng: -82.46 };
+  const restaurant = (id, name, type = "restaurant") => ({
+    place_id: id, name, ...point, locality: "Tampa", status: "OPERATIONAL",
+    primary_type: type, google_types: [type], category: type === "bar" ? "nightlife" : "food",
+    signals: { rating: 4.8, reviews: 100 },
+  });
+  const event = (id, name, venue, place_id, extra = {}) => ({
+    event_id: id, event_name: name, venue, place_id, slug: id, city: "Tampa", state: "FL",
+    ...point, category: "music", source_tier: 1, verification_confidence: "high", card_hook: "Official performance",
+    timezone: "America/New_York", start_date: day, end_date: day, start_time: "19:00", end_time: "21:00",
+    event_status: "scheduled", official_event_url: sourceUrl, ...extra,
+  });
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://stub.supabase.test";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-anon-stub-for-curated-reads-only";
+  net.musicVenues = [
+    restaurant("confirmed-place", "Acoustic Test Grill"), restaurant("wrong-date", "Wrong Day Restaurant"),
+    restaurant("confirmed-bar", "Music Test Bar", "bar"), restaurant("canceled-place", "Cancelled Theater Restaurant"),
+    restaurant("unlinked-place", "Acoustic Test Grill Branch"),
+  ];
+  net.musicEvents = [
+    event("monday-acoustic-show", "Monday Acoustic Show", "Acoustic Test Grill", "confirmed-place"),
+    event("monday-bar-show", "Monday Bar Concert", "Music Test Bar", "confirmed-bar"),
+    event("other-day-show", "Sunday Acoustic Show", "Wrong Day Restaurant", "wrong-date", { start_date: today, end_date: today }),
+    event("canceled-show", "Canceled Concert", "Cancelled Theater Restaurant", "canceled-place", { event_status: "cancelled" }),
+    event("set-without-an-venue", "Neighbor Concert", "Acoustic Test Grill Branch", "neighboring-venue"),
+    event("unverified-run", "Holiday Music Run", "Wrong Day Restaurant", "wrong-date", { start_date: today, end_date: "2026-12-22", select_nights: true }),
+  ];
+  Date.now = () => Date.parse(`${today}T20:00:00Z`);
+  resetCalls();
+  try {
+    const musicRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
+    const { json: found } = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" }, musicRoute);
+    const [pick] = found.picks || [];
+    ok(found.mode === "recommend" && found.answerKind === "confirmed_live_music" && found.ask?.subject === "food"
+      && found.picks?.length === 1 && pick?.id === "confirmed-place" && pick.liveMusicShow?.title === "Monday Acoustic Show"
+      && pick.liveMusicShow.date === day && pick.liveMusicShow.sourceUrl === sourceUrl && /7pm/i.test(pick.statusLabel)
+      && /only confirm 1 of the 2/i.test(found.reply), "the exact Tampa request returns one place with Monday proof and never pads it");
+    ok(net.musicRead?.uncached && net.musicRead.through === `lte.${day}`, "the read is fresh and bounded to the requested date");
+    const { json: standalone } = await post({ message: "Find live music in Tampa on December 14", voice: "wayfind" }, musicRoute);
+    ok(standalone.picks?.length > 0 && standalone.picks.every((p) => p.liveMusicShow?.date === day)
+      && standalone.picks.some((p) => p.id === "event:monday-bar-show"),
+    `standalone music returns actual shows, including non-restaurant venues (${standalone.mode}: ${standalone.reply})`);
+    const { json: missing } = await post({ message: "Give me two restaurants with live music in Tampa on December 16" }, musicRoute);
+    ok(missing.answerKind === "confirmed_live_music" && missing.picks?.length === 0 && /Dec 16/.test(missing.reply),
+      "a date with no occurrence answers honestly and keeps the requested date");
+    ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "confirmed show replies cannot be rewritten by an AI provider");
+  } finally {
+    Date.now = realNow;
+    delete net.musicEvents;
+    delete net.musicVenues;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   }
 }
 

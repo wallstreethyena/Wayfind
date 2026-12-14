@@ -442,6 +442,92 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when the only conflict is docs/agents/LESSONS.md, keep every entry from both sides, push a normal merge commit, and merge only through agent-merge.mjs after guards is green on that head.
 - Status: NEW
 
+
+### 2026-12-13 · codex · Scope Orlando weather cancellations to one date
+- What happened: A stale occurrence list still promoted Frontyard and Lake Eola on a night organizers canceled.
+- Real cause: A stored list could outrank the rechecked organizer dates.
+- Rule or check that prevents it: Correct the exact event identities at the shared occurrence reader and keep unaffected dates and venues in rotation.
+- Status: NEW
+
+
+### 2026-12-13 · codex · Launch a curated market without inventing inventory
+- What happened: Greenville needed a 30-mile discovery and Christmas entry, but the existing automatic market was not live.
+- Real cause: Only older neighboring inventory was present and Florida holiday data is a separate system.
+- Rule or check that prevents it: Give Greenville its own exact local entry and verified organizer links without changing Florida coverage, calling metered providers or labeling unmeasured native rails as live.
+- Status: NEW
+
+### 2026-12-13 · codex · Fuller New Year's fireworks
+- What happened: The New Year's opening needed more visible fireworks on desktop and phones.
+- Real cause: The animation rendered four bursts on desktop and three on mobile, with few sparks left late on phones.
+- Rule or check that prevents it: Count rendered bursts at phone and desktop widths and sample the finale, center of the canvas, and reduced-motion behavior.
+- Status: NEW
+
+### 2026-12-13 · codex · Greenville city search
+- What happened: The Greenville suggestion disappeared after a mistyped ending, and submitting from Parrish missed the destination.
+- Real cause: The city matcher accepted only correctly spelled prefixes and complete names.
+- Rule or check that prevents it: Exercise the same spelling variants through suggestion selection, Enter and the search arrow. Require the correct destination and reject other states and venue names.
+- Status: NEW
+
+### 2026-12-13 · codex · Quota simulation clock
+- What happened: The production build failed when a simulated venue's hours reached their 30-day expiry.
+- Real cause: The route used the current clock to evaluate a record from a fixed-date test.
+- Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
+- Status: NEW
+
+### 2026-12-13 · editorial · Florida holiday visit details
+- What happened: A free garden event still supplied a ticket link to search engines, and five local picks still described a closed citrus shop.
+- Real cause: The merged event inherited the older registration URL. One county venue appeared under several town and time combinations.
+- Rule or check that prevents it: Check the merged offer against the organizer and review every placement of the same place ID on the serving city route.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa outing hours
+- What happened: Santa treated office hours as tour departures and missed nearby venues.
+- Real cause: Same-day eligibility skipped activity checks and search ranked places before retaining usable hours.
+- Rule or check that prevents it: Test ordinary places, restricted venues and dated departures on both turns. Compare proposed times with operator calendars.
+- Status: NEW
+
+### 2026-12-13 · codex · Florida Christmas coverage
+- What happened: Smaller towns had confirmed Christmas events that were missing from the poster, and some older listings carried superseded dates.
+- Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
+- Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
+- Status: NEW
+
+### 2026-12-13 · codex · Date-aware event links
+- What happened: A nearby outing could end before the next listed night, and finished pages could omit published research-only alternatives.
+- Real cause: The date window started at the season boundary, and the finished page used only the database list.
+- Rule or check that prevents it: Test explicit shared dates, rendered targets, omitted dates, same-city eligibility, duplicate suppression and expiry in test-visit-planning.
+- Status: NEW
+
+### 2026-12-13 · codex · Sandi date filter
+- What happened: Sandi appeared in statewide browse but disappeared on ordinary December dates.
+- Real cause: The free-text date reader treated the special-show dates as the complete schedule.
+- Rule or check that prevents it: Store the city's verified nightly run as explicit occurrences. Check regular nights, special nights and the day after closing through the live date filter.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa date handoff
+- What happened: After a rainy itinerary, tomorrow returned weather alone. Other one-day responses fell back on date mismatches.
+- Real cause: A weather note looked like a forecast conversation and the model had to repeat a date already fixed by the server.
+- Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
+- Status: NEW
+
+### 2026-12-13 · codex · Restaurant similarity and dated live music
+- What happened: A restaurant list included food halls, and a dated music search suggested restaurants without a confirmed performance for that date.
+- Real cause: Takeaway metadata could override dining format, and venue-level music tags stood in for dated event evidence.
+- Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
+- Status: NEW
+
+### 2026-12-13 · codex · Event visits and closed places
+- What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
+- Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
+- Rule or check that prevents it: Exercise selected, next open and undated visits on both hotel surfaces. Test both shores with local controls. Check old links, search and the exact inventory ID against still-open siblings.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa late visits
+- What happened: Tonight in Delray Beach returned untimed beach parks. Other cities offered a closed kitchen, a Monday closure and an unverified group session.
+- Real cause: A destination doubled as an activity, optional searches delayed the selection, and ordinary business hours hid service restrictions.
+- Rule or check that prevents it: Test destination-only prompts, activity-specific cutoffs and visits spanning midnight. Give single-day selection a deadline and preserve verified local alternatives.
+- Status: NEW
+
 ### 2026-12-13 · cursor (Wayfind lane) · Photo wave 184, Google Maps listing photos
 - What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so wave 184 sources photos from each place's own Google Maps listing.
 - Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.

@@ -8,10 +8,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { register } from "node:module";
-import { notFound } from "next/navigation.js";
+import { notFound, redirect } from "next/navigation.js";
+import { placePath } from "../lib/placePaths.js";
+import { confirmedClosure } from "../lib/notPublicPlaces.js";
 import { isGooglePlaceId } from "../lib/placePhoto.js";
 register("./lib/placeDataNodeHook.mjs", import.meta.url);
-const { editorialSharePlaceName, trimDescriptionToLimit } = await import("../lib/placeData.js");
+const { editorialSharePlaceName, trimDescriptionToLimit, loadPlace, placePageMetadata } = await import("../lib/placeData.js");
 import { getInventoryIdentity } from "../lib/inventoryIdentity.js";
 
 const MUTATION=process.argv.includes("--mutation-control-child");
@@ -24,7 +26,7 @@ if(MUTATION){const recovery=/const identity = await getInventoryIdentity\(id, \{
 let durableUrl=null;const durableAsked=[];
 const builders = Function("getInventoryIdentity", "SITE_URL", "placeCanonical", "fallCardClass", "siteTodayStr", "durablePlaceUrl",
   "notFound", "isGooglePlaceId", "editorialSharePlaceName", "trimDescriptionToLimit", "headers", "retiredLunchLaunchTarget",
-  "homeShellData", "placeHeroPreloadSrc", "preload", "React", "Home",
+  "homeShellData", "placeHeroPreloadSrc", "preload", "React", "Home", "redirect", "placePath", "confirmedClosure",
   ts.transpileModule([declaration("s"), declaration("shareRouteId"), metadataSource, declaration("PlaceSharePage"),
     "return { metadata: generateMetadata, page: PlaceSharePage };"].join("\n"), {
     fileName: "share-page.tsx", compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, module: ts.ModuleKind.None },
@@ -32,7 +34,7 @@ const builders = Function("getInventoryIdentity", "SITE_URL", "placeCanonical", 
 )(getInventoryIdentity, "https://www.gowayfind.com", () => null, () => "", () => "2026-10-04",
   async id => { durableAsked.push(id); return durableUrl; }, notFound, isGooglePlaceId, editorialSharePlaceName, trimDescriptionToLimit,
   async () => new Headers(), () => null, async () => ({ railMenu: [], localEditGuides: [] }), async () => null, () => {},
-  { createElement: (_, props) => props }, "Home");
+  { createElement: (_, props) => props }, "Home", redirect, placePath, confirmedClosure);
 const metadata = builders.metadata;
 const originalFetch=globalThis.fetch,originalNow=Date.now;
 const keys=["SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","NEXT_PUBLIC_SUPABASE_URL","NEXT_PUBLIC_SUPABASE_ANON_KEY"];
@@ -92,6 +94,23 @@ try{
    }
  }
  eq(calls.length, beforeInvalid, "malformed routes return a framework 404 before lookup");
+ const southPalm="ChIJS3ph1cZBw4gRMN6aPhWyqWA";
+ const lakewood="ChIJS9Ojums5w4gR8Gy0JPXvBaA";
+ const beforeClosure=calls.length;
+ for (const operation of [()=>page(southPalm),()=>build({t:"Open today",hk:"Buy here"},southPalm)]) {
+   await assert.rejects(operation,err=>err.digest==="NEXT_REDIRECT;replace;"+placePath(southPalm)+";307;");
+   assertions++;
+ }
+ const notice=await loadPlace(southPalm);
+ eq(notice.businessStatus,"CLOSED_PERMANENTLY","South Palm has only a closure notice");
+ yes(notice.sourcingLabel.includes("Herald-Tribune") && !/before you go/i.test(notice.sourcingLabel));
+ const closedMeta=await placePageMetadata({params:Promise.resolve({id:southPalm})});
+ eq(closedMeta.robots.index,false,"the notice is not a live search result");
+ yes(closedMeta.description.includes("46 S Palm Ave") && /permanently closed/i.test(closedMeta.description));
+ eq(calls.length,beforeClosure,"closed share, durable page and metadata need no details or provider calls");
+ eq((await page(lakewood)).initialPlaceId,lakewood,"another 3Natives still opens normally");
+ const restricted="ChIJWSN54VZBw4gRJeqLPipSLEM";
+ eq(confirmedClosure(restricted),null,"restricted access alone is not a permanent closure");
  for (const id of ["wfadd_spirit_christmas_clearwater", "GhIJ-validExternalPlace001", "ChIJfixtureSharePlace0001"]) {
    eq((await page(id)).initialPlaceId, id, "native and external place links still open the requested place");
  }
