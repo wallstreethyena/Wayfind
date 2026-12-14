@@ -551,3 +551,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Both chat variants treated a map marker as a brand avatar.
 - Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
 - Status: NEW
+
+### 2026-12-14 · codex · Confirm live music at the exact restaurant
+- What happened: Forbici's officially scheduled Tampa set could not appear in a dated restaurant request.
+- Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
+- Rule or check that prevents it: Link dated calendar records to the exact owned venue. When a verified restaurant lacks ratings, surface the confirmed show card and count each restaurant once.
+- Status: NEW
