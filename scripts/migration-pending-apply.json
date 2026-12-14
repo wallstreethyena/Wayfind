@@ -164,7 +164,7 @@
     "file": "supabase/migrations/20261214205900_wf_events_path_to_christmas_lakewood_ranch.sql",
     "sha256": "c6d7f0244310a5f260da4a1686ff7a556f3ceb8356af9b5fbb41b5c554ba3219",
     "decision_owner": "wallstreethyena",
-    "tracking": "Dec 14 approved Parrish poster curation",
+    "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
   }
 ]
