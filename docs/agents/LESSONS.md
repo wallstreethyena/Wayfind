@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · holiday event shelf photos
+- What happened: Christmas shelf cards sat on the diagonal loading tile, and Next Generation Ballet's Nutcracker at the Straz Center never showed its photo.
+- Real cause: The card image was a /api/photo discovery URL. The browser waited for a client JSON lookup, then downloaded the full uncached venue original, even when a hosted file was already on the venue row or in the existing gallery.
+- Rule or check that prevents it: A holiday event card uses a hosted venue photo or its existing gallery before the photo proxy. test-holiday-shelf-photos locks that order and leaves the proxy in place when no hosted file exists.
+- Status: NEW
