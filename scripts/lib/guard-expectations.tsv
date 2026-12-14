@@ -76,7 +76,7 @@ scripts/check-christmas-photo-provenance.mjs	0	CALL	blocks-ci-and-deploy	1	-	0	0
 scripts/check-christmas-photo-rights-field.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	0c16e188d61aa809b99247f66599a39f9f0458fb0b95a5b52beb742139f153e1
 scripts/check-christmas-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	265	0	0	a475611447abb442bfd86e8fbc1d70b0d1ba08bb592c229c8969adc0065b949f
 scripts/check-christmas-rejected-photos.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	819c85fc14cdcf04b76f2bbd1946ff834bcda13de5d35d073aa7edea6bbd31ce
-scripts/check-christmas-research.mjs	0	CALL	blocks-ci-and-deploy	1	-	253	0	0	9fc88337fead8b64763a069e003f4146109901a0aeb695117dae91cd447f6875
+scripts/check-christmas-research.mjs	0	CALL	blocks-ci-and-deploy	1	-	264	0	0	7a798c4dbde11749a1bafc4c1f40e8055e86e107dc9dc6e12219f41660273729
 scripts/check-christmas-retired-redirects.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	2a11628d0cd415d33ed15417c0c49836e074f08e38df83da73c1f8c51e213b48
 scripts/check-christmas-static-gallery-rights.mjs	0	CALL	blocks-ci-and-deploy	1	-	10	0	0	8034aeecc1fae46c7c29699a51a43245bd5ecb3b553f6fe978116fe73179f170
 scripts/check-christmas-treats-rail.mjs	0	CALL	blocks-ci-and-deploy	1	-	18	0	0	8955551c1c731e4d2e06d94bd5850dcfc51eb239115115fbbd5d1e3a1813a9fd
@@ -1334,7 +1334,7 @@ scripts/test-seo-20261207-photos-robots.mjs	0	RENDER	blocks-ci-and-deploy	1	-	38
 scripts/test-seo-20261207-places-quality.mjs	0	RENDER	blocks-ci-and-deploy	1	-	121	0	0	36c6d990db517353ff65fd889863a7d1d6a9ee911188cb75b369fb80e644a6e0
 scripts/test-seo-20261207-sitemap-canon.mjs	0	RENDER	blocks-ci-and-deploy	1	-	56	0	0	b19e64084bf49dd81523bf304513cf8367e1cb6f2a87cfb480ad4cc129f76fca
 scripts/test-seo-audit-entity.mjs	0	CALL	blocks-ci-and-deploy	1	-	41	0	0	6ceccb6c3337090fb4fdc6ccf88add871950ae8419c7c61b74393f2032158759
-scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	62	0	0	a97234150c3267249de815f49448940ef1f498cb63d955e2bf742e456af78abe
+scripts/test-seo-event-page-fixes.mjs	0	RENDER	blocks-ci-and-deploy	1	-	64	0	0	a0251ed28e220d806d6024e1ea9e21bf71574ef4014e3ac111fd1cc71a39c110
 scripts/test-seo-loop-funnel.mjs	0	RENDER	blocks-ci-and-deploy	1	-	28	0	0	fe627fe578613e8d4c7e79f3b1678112d1db314e62694bda2be884e183b0747d
 scripts/test-seo-loop-lcp-report.mjs	0	RENDER	blocks-ci-and-deploy	1	-	49	0	0	d7258dcdb88ed09b9906c6cac75a09ae600665ced479719f04ddac83c69b7ce7
 scripts/test-seo-loop-q1-2027.mjs	0	RENDER	blocks-ci-and-deploy	1	-	76	0	0	d2e4df2700e2f3a57c68b88f69c30699c26a1e32b82395cc1f7dc18343c4d32f

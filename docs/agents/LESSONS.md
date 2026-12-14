@@ -557,3 +557,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Both chat variants treated a map marker as a brand avatar.
 - Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
 - Status: NEW
+
+### 2026-12-14 · codex · Seven Christmas Day towns
+- What happened: The Dec 25 filter omitted two ongoing light displays before the seven-town update.
+- Real cause: Kickoff, market and Elf Night details in the service schedule overrode the displays’ verified nightly runs.
+- Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
+- Status: NEW
