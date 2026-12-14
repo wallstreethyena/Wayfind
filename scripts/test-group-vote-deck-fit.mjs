@@ -34,8 +34,8 @@ const clientSrc = readFileSync(path.join(ROOT, "app/group-plans/GroupPlanClient.
 // The wrappers this test rebuilds must be the ones the page really uses.
 ok(/<div className="gp-shell">[\s\S]{0,200}<div className="gp-main">/.test(frameSrc), "page shell is .gp-shell > .gp-main");
 ok(/return <div className="gq">\s*\{orderedPicks\.length>0&&!checkingSeed&&<section className="gq-section"[^>]*>\s*<LineupDeck /.test(clientSrc), "the deck is a .gq-section inside .gq");
-ok(/<div className="gq-rail" role="list">/.test(clientSrc) && /className="gq-slot"><QuickCard /.test(clientSrc), "the spots rail is .gq-rail of .gq-slot cards inside .gq");
-ok(/className="gd-ai" role="status"/.test(clientSrc), "the AI note is a .gd-ai box inside .gq");
+ok(/<div className="gq-rail" ref=\{rail\} role="list">/.test(clientSrc) && /className="gq-slot"><QuickCard /.test(clientSrc), "the spots rail is .gq-rail of .gq-slot cards inside .gq");
+ok(/<section className="gd-ai gq-advisor" aria-label="Wayfind AI picks">/.test(clientSrc) && /className="gq-feedback" role="status"/.test(clientSrc), "the AI request is a .gd-ai box inside .gq and its result is a status");
 
 const { GROUP_PLAN_CSS } = await loadComponent(path.join(ROOT, "app/group-plans/GroupFrame.js"), ROOT);
 const { GROUP_DECK_CSS, LineupDeck, GroupDeckHero } = await loadComponent(path.join(ROOT, "app/group-plans/GroupVoteDeck.js"), ROOT);
