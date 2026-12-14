@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
 - Rule or check that prevents it: scripts/test-greenville-photos.mjs requires a local photo or a written skip for every Greenville card.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo second pass
+- What happened: Seven Greenville places and the Christmas listings were still empty, and the new card photos loaded the full JPEG.
+- Real cause: The first pass stopped when a page had no 1000 pixel room or facade. The card then pointed at that full file in a 96 pixel column.
+- Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
+- Status: NEW

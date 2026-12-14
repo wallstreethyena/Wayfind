@@ -42,8 +42,12 @@ for (const key of Object.keys(GREENVILLE_PHOTO_SKIPS)) assert.ok(ids.includes(ke
 assert.equal(ids.length, Object.keys(GREENVILLE_PHOTOS).length + Object.keys(GREENVILLE_PHOTO_SKIPS).length);
 
 const picks = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", import.meta.url), "utf8");
-assert.match(picks, /photo=\{cover \? cover\.src : undefined\}/);
+assert.match(picks, /photo=\{cover \? optimizeLocalPhotoSrc\(cover\.src, \{ width: 384, quality: 60 \}\) : undefined\}/);
+assert.match(picks, /photoFallback=\{cover \? cover\.src : undefined\}/);
 assert.match(picks, /photoSlides=\{slides\.length > 1 \? slides : undefined\}/);
+const slidesJs = readFileSync(new URL("../app/components/CardPhotoSlides.js", import.meta.url), "utf8");
+assert.match(slidesJs, /optimizeLocalPhotoSrc\(item\.src, page \? \{ width: 828, quality: 60 \} : \{ width: 384, quality: 60 \}\)/);
+assert.equal(slidesJs.includes("src={item.src}"), false);
 const page = readFileSync(new URL("../app/greenville-sc/page.js", import.meta.url), "utf8");
 assert.match(page, /<CardPhotoSlides slides=\{slides\} name=\{pick\.name\} layout="page" \/>/);
 assert.equal(JSON.stringify(GREENVILLE_PHOTOS).includes("photo_url"), false);

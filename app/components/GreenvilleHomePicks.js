@@ -4,6 +4,7 @@ import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks } from "../../lib/greenvilleMarket.js";
 import { greenvillePhotos } from "../../lib/greenvillePhotos.js";
+import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
 const POSTER_CATEGORIES = {
@@ -47,7 +48,8 @@ export default function GreenvilleHomePicks({ poster = null, category = null, su
           return (
             <RailCard key={pick.id} title={pick.name}
               eyebrow={holiday ? "Christmas" : "Greenville area"}
-              photo={cover ? cover.src : undefined}
+              photo={cover ? optimizeLocalPhotoSrc(cover.src, { width: 384, quality: 60 }) : undefined}
+              photoFallback={cover ? cover.src : undefined}
               photoAttr={slides.length === 1 ? credit : undefined}
               photoAttrHref={slides.length === 1 ? cover.href : undefined}
               photoSlides={slides.length > 1 ? slides : undefined}

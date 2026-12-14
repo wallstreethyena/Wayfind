@@ -588,27 +588,238 @@
           "cover": false
         }
       ]
+    },
+    "methodical": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/methodical/01.jpg",
+          "bytes": 110355,
+          "phash": "a0a0286958596161",
+          "width": 1280,
+          "height": 854,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.visitgreenvillesc.com/listing/methodical-coffee/8403/",
+          "source_ref": "https://www.visitgreenvillesc.com/listing/methodical-coffee/8403/",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.visitgreenvillesc.com/listing/methodical-coffee/8403/",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/simpleview/image/upload/crm/greenville/methodical_D2FA3B34-5056-A36F-23E1D9032CA3A9CD-d2fa3a445056a36_d2fa3bc4-5056-a36f-2382da16f7823f3f.jpg",
+          "rights_note": "Listing photo of the One City Plaza cafe, published by Visit Greenville SC.",
+          "cover": true
+        }
+      ]
+    },
+    "greer-park": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/greer-park/01.jpg",
+          "bytes": 181349,
+          "phash": "0fcb4f9f590a0a8e",
+          "width": 1280,
+          "height": 960,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.visitgreenvillesc.com/listing/greer-city-park/14340/",
+          "source_ref": "https://www.visitgreenvillesc.com/listing/greer-city-park/14340/",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.visitgreenvillesc.com/listing/greer-city-park/14340/",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/simpleview/image/upload/crm/greenville/Park-Promenade_30AA00EB-1350-42EA-921D7C012FC68C23_0b4156b8-1378-4071-9cdfb7aff4f8ac86.jpg",
+          "rights_note": "Listing photo of the Greer City Park promenade. The park name is on the banners.",
+          "cover": true
+        }
+      ]
+    },
+    "swamp-rabbits": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/swamp-rabbits/01.jpg",
+          "bytes": 193587,
+          "phash": "29170f8d0f0f1716",
+          "width": 1280,
+          "height": 748,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.visitgreenvillesc.com/things-to-do/spectator-sports/greenville-swamp-rabbits/",
+          "source_ref": "https://www.visitgreenvillesc.com/things-to-do/spectator-sports/greenville-swamp-rabbits/",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.visitgreenvillesc.com/things-to-do/spectator-sports/greenville-swamp-rabbits/",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/sv-greenville/image/upload/v1/cms_resources/clients/greenville/Bon_Secours_Wellness_Arena_Greenville_Swamp_Rabbits_Hockey_2_1600x935_d88d3b8c-edca-44a2-b161-7a4823d54d17.jpg",
+          "rights_note": "Hockey game on the ice at Bon Secours Wellness Arena, published by Visit Greenville SC.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/swamp-rabbits/02.jpg",
+          "bytes": 192258,
+          "phash": "6d7f3d78784a4958",
+          "width": 1280,
+          "height": 632,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "source_ref": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/simpleview/image/upload/crm/greenville/BonSecoursWellnessArenaExterior0_e6b15117-5056-a36f-23f6c99b89640f02.jpg",
+          "rights_note": "Exterior of Bon Secours Wellness Arena, the Swamp Rabbits home rink.",
+          "cover": false
+        }
+      ]
+    },
+    "ice-on-main": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/ice-on-main/01.jpg",
+          "bytes": 154914,
+          "phash": "5f09190f0c050d4f",
+          "width": 1280,
+          "height": 854,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.greenvillesc.gov/united-community-ice-on-main",
+          "source_ref": "https://www.greenvillesc.gov/united-community-ice-on-main",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.greenvillesc.gov/united-community-ice-on-main",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/simpleview/image/upload/crm/greenville/IMG_01550_e63e0c39-5056-a36f-23d9d6aa44881826.jpg",
+          "rights_note": "The outdoor rink at Village Green, published by Visit Greenville SC as United Community Ice on Main.",
+          "cover": true
+        }
+      ]
+    },
+    "christmas-market": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/christmas-market/01.jpg",
+          "bytes": 184975,
+          "phash": "01266c4f3b36163e",
+          "width": 1280,
+          "height": 720,
+          "source": "venue",
+          "license": null,
+          "license_url": "https://www.grandbohemiangreenville.com/",
+          "source_ref": "https://www.grandbohemiangreenville.com/",
+          "author": "Grand Bohemian Lodge Greenville",
+          "attribution_url": "https://www.grandbohemiangreenville.com/",
+          "attribution_text": "Photo: Grand Bohemian Lodge Greenville",
+          "original_url": "https://www.grandbohemiangreenville.com/",
+          "rights_note": "Host venue. The market is at Grand Bohemian Lodge. No stall photograph was published.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/christmas-market/02.jpg",
+          "bytes": 161535,
+          "phash": "83636b6b737369c4",
+          "width": 1280,
+          "height": 720,
+          "source": "venue",
+          "license": null,
+          "license_url": "https://www.grandbohemiangreenville.com/",
+          "source_ref": "https://www.grandbohemiangreenville.com/",
+          "author": "Grand Bohemian Lodge Greenville",
+          "attribution_url": "https://www.grandbohemiangreenville.com/",
+          "attribution_text": "Photo: Grand Bohemian Lodge Greenville",
+          "original_url": "https://www.grandbohemiangreenville.com/",
+          "rights_note": "Host venue. The market is at Grand Bohemian Lodge. No stall photograph was published.",
+          "cover": false
+        }
+      ]
+    },
+    "zoo-lights": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/zoo-lights/01.jpg",
+          "bytes": 184352,
+          "phash": "3132cec793d1cb4b",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "author": "Fireplace2022",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "attribution_text": "Photo: Fireplace2022",
+          "original_url": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "rights_note": "Host venue. No photograph of the light walk was published. This is the Greenville Zoo.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/zoo-lights/02.jpg",
+          "bytes": 165198,
+          "phash": "32267171f2aa2b21",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 2.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "author": "Tony Crescibene",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "attribution_text": "Photo: Tony Crescibene",
+          "original_url": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "rights_note": "Host venue. No photograph of the light walk was published. This is the Greenville Zoo.",
+          "cover": false
+        }
+      ]
+    },
+    "big-ice": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/big-ice/01.jpg",
+          "bytes": 192258,
+          "phash": "6d7f3d78784a4958",
+          "width": 1280,
+          "height": 632,
+          "source": "visit_greenville",
+          "license": null,
+          "license_url": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "source_ref": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "author": "Visit Greenville SC",
+          "attribution_url": "https://www.visitgreenvillesc.com/listing/bon-secours-wellness-arena/6496/",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/simpleview/image/upload/crm/greenville/BonSecoursWellnessArenaExterior0_e6b15117-5056-a36f-23f6c99b89640f02.jpg",
+          "rights_note": "Host venue. No photograph of the public skating sessions was published. The sessions are inside this arena.",
+          "cover": true
+        }
+      ]
+    },
+    "nutcracker": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/nutcracker/01.jpg",
+          "bytes": 164841,
+          "phash": "f09082e6764a4666",
+          "width": 1280,
+          "height": 750,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "author": "DXR",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "attribution_text": "Photo: DXR",
+          "original_url": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "rights_note": "Host venue. No photograph of this production was verified. The ballet is at the Peace Center.",
+          "cover": true
+        }
+      ]
     }
   },
   "skipped": {
-    "jianna": "The restaurant site exposed a pasta closeup and then stopped answering. No dining room or facade photo was verified.",
-    "methodical": "The downtown page publishes product shots, not the One City Plaza cafe.",
-    "biscuit-head": "The brand site's large image is a jam product stack, not the Greenville dining room.",
+    "jianna": "Visit Greenville SC's listing photo is a portrait of the chef at a pasta table. No dining room, terrace, or facade photo of at least 1000 pixels was verified.",
+    "biscuit-head": "The Visit Greenville SC listing image is 872 pixels wide. It was not enlarged, and it is not a view of the Greenville dining room.",
     "blues": "The club's own room photos are 960 pixels wide. They were not enlarged.",
-    "greer-park": "The city parks page did not publish a photograph of Greer City Park.",
-    "heritage": "The available Heritage Park photos carry a heavy vignette border and are not editorial grade.",
-    "swamp-rabbits": "The arena photograph on Wikimedia Commons is 928 pixels wide. It was not enlarged.",
+    "heritage": "The city railway page publishes a schedule graphic, not a photograph of Heritage Park. Earlier park photos carry a heavy vignette border.",
     "city-calendar": "This is the city calendar, not a place with its own photograph.",
     "greenlink": "This is the downtown trolley service, not one place. No trolley photograph met the bar.",
-    "christmas-market": "The market page did not publish a photograph of the stalls. The hotel exterior is a different card.",
-    "zoo-lights": "No photograph of the light walk was published. Daytime zoo animals are a different card.",
-    "ice-on-main": "The city skating page did not publish a photograph of the rink.",
     "upstate-lights": "The light show page did not publish a usable photograph of the drive through display.",
     "trees": "No photograph of the tree displays was verified. A poster was not used.",
-    "big-ice": "No photograph of the indoor skating sessions was verified.",
-    "nutcracker": "No photograph of this production was verified. A Peace Center audience photo is people, not the ballet.",
     "unicorns": "No photograph of the festival grounds was verified.",
-    "train": "No photograph of the holiday train without a heavy filter border was verified.",
+    "train": "The city page publishes a schedule graphic for the Jingle Bell Express, not a photograph of the train or the park.",
     "hollywild": "The ticket page did not publish a photograph of this light show.",
     "trailblazer": "The event listing did not publish a photograph of the market."
   }

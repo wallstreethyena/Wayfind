@@ -3,6 +3,7 @@
 import { useState } from "react";
 import PhotoCredit from "./PhotoCredit.js";
 import { useRailIndex } from "./PhotoRailIndicators.js";
+import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 
 // Cover is slides[0]. The rest sit in the same frame and scroll sideways.
 // The caller owns the frame size, so a place card stays the shared card size.
@@ -25,7 +26,11 @@ export default function CardPhotoSlides({ slides, name = "", layout = "card" }) 
       <div ref={setRail} data-card-photo-rail="" role="region" aria-label={(name || "Place") + " photos"} tabIndex={0} style={scroller}>
         {list.map((item, i) => (
           <div key={item.src} style={{ position: "relative", flex: "0 0 100%", width: "100%", height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always" }}>
-            <img src={item.src} alt={page && i === 0 ? name : ""} draggable={false}
+            <img src={optimizeLocalPhotoSrc(item.src, page ? { width: 828, quality: 60 } : { width: 384, quality: 60 })}
+              data-fallback={item.src} alt={page && i === 0 ? name : ""} draggable={false}
+              width={page ? 828 : 96} height={page ? 552 : 268}
+              loading={i === 0 ? "eager" : "lazy"} decoding="async"
+              onError={(e) => { const img = e.currentTarget; if (img.getAttribute("data-fallback") && img.src.includes("/_next/image")) img.src = item.src; }}
               style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: item.position || "50% 50%" }} />
             <PhotoCredit onPhoto credit={{ name: item.credit, license: item.license || "", uri: item.href, source: "licensed" }} />
           </div>
