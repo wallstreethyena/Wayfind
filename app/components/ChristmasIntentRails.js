@@ -153,7 +153,7 @@ export const ChristmasRailCard = memo(function ChristmasRailCard({ card, index, 
 
 function ChristmasRailSection({ rail, order = 0, lat, lng, onOpenPlace, onTrack, city, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const seedItems = useMemo(() => rail.cards || [], [rail]);
-  const params = useMemo(() => (lat != null && lng != null ? { lat, lng, rail: rail.id } : null), [lat, lng, rail.id]);
+  const params = useMemo(() => (lat != null && lng != null ? { lat, lng, rail: rail.id, v: "2" } : null), [lat, lng, rail.id]);
   const { items: pagedItems, total, sentinelIndex, sentinelRef, loading, loadingMore, error, fetchMore } = usePagedRail(
     "/api/events/christmas", params, { enabled: !!params, seedItems, seedTotal: Number.isFinite(rail.total) ? rail.total : (rail.cards || []).length, itemsKey: "cards" },
   );
@@ -306,7 +306,7 @@ export default function ChristmasIntentRails({
     let cancelled = false;
     const controller = new AbortController();
     const [queryLat, queryLng] = key.split("|");
-    const query = new URLSearchParams({ lat: queryLat, lng: queryLng, v: "1" });
+    const query = new URLSearchParams({ lat: queryLat, lng: queryLng, v: "2" });
     fetchRailJson("/api/events/christmas?" + query.toString(), { timeoutMs: CHRISTMAS_LOAD_TIMEOUT_MS, signal: controller.signal })
       .then((result) => {
         if (cancelled) return;
