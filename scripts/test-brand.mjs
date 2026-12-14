@@ -52,12 +52,31 @@ for (const [files, label] of [[RANKED_SHELL, "ranked shell"], [BEACH_SHELL, "bea
   ok(s.includes("/brand/wayfind-wordmark-original-v3.png") || s.includes("src={seasonalWordmark.png}"), label + " lost the transparent official wordmark (neither the raw path nor the seasonal resolver's `.png` field renders it)");
 }
 
+// Share handoffs, small headers and the invitation previously retyped the name
+// or drew a substitute pin. Keep these on the vault's approved transparent SVG.
+const source = (file) => readFileSync(new URL("../app/" + file, import.meta.url), "utf8");
+const wordmark = source("components/WayfindWordmark.js");
+ok(wordmark.includes('src="/brand/wayfind-official-white.svg"') && wordmark.includes('alt="Wayfind"') && wordmark.includes('height: "auto"'), "shared logo must use the approved vector at its natural aspect ratio");
+for (const file of [
+  "w/page.js", "s/[code]/page.js", "search/page.js", "r/[rail]/page.js", "c/page.js",
+  "l/[key]/page.js", "ask/AskClient.js", "oauth/consent/OAuthConsentClient.js",
+  "greenville-sc/page.js", "go/florida/page.js",
+]) {
+  ok(/<WayfindWordmark[\s/>]/.test(source(file)), file + " lost the shared wordmark");
+}
+const planner = source("components/WayfindPlannerSheet.js");
+ok(planner.includes('url("/icon-192.png")') && !/className="wfp-(av|host) wf"[^>]*>W</.test(planner), "Wayfind planner uses the official icon in both avatar sizes");
+ok(!source("components/AreaInsight.js").includes("wayfind-pin-transparent.png"), "the old pin should not return to the area panel");
+const eventsCardPath = /const _og = SITE_URL \+ "(\/api\/og\?t=Florida%20events[^"]+)"/.exec(source("florida-events/page.js"))?.[1];
+ok(eventsCardPath && readFileSync(new URL("../next.config.js", import.meta.url), "utf8").includes('destination: "' + eventsCardPath + '"') && !source("florida-events/page.js").includes("worth-leaving-home-v2.jpg"), "Florida Events shares use the official card renderer");
+
 // Raster logo only in OG routes (their dark #040810 band = the baked bg).
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith(".js") ? [p] : []; });
 const root = new URL("..", import.meta.url).pathname;
 for (const p of walk(join(root, "app"))) {
   if (p.includes("/api/og/") || p.endsWith("app/home.js")) continue; // sanctioned: OG dark bands + the header
   const s = readFileSync(p, "utf8");
+  ok(!/📍\s*WAYFIND|>wayfind<span[^>]*>\.<\/span>|>GoWayfind</.test(s), p.replace(root, "") + " uses a substitute logo");
   ok(!s.includes("brand/wayfind-logo"), p.replace(root, "") + " places the raster logo outside a sanctioned #040810 surface — banned (baked background mismatch)");
 }
 
