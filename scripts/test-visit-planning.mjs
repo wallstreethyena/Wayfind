@@ -71,3 +71,37 @@ for (const event_status of ["scheduled", "cancelled", "postponed", "rescheduled"
   assert.equal(nextLocalOuting({ ...bonita, event_status }, [], after), null);
 }
 console.log("PASS • same-city dated alternatives, duplicate avoidance, closed and non-holiday cases");
+
+const { christmasLiveEventPageRow } = await import("../lib/christmasEventPage.js");
+const acres = "plantation-baptist-christmas-lights-acres-2026";
+const listing = christmasLiveEventPageRow(null, acres, "2026-12-14");
+assert.ok(listing, "The first run is over, but later official runs must still be visible");
+const dates = [3,4,5,6,7,10,11,12,13,16,17,18,19,20,21,22,23,26,27].map(n => "2026-12-" + String(n).padStart(2,"0"));
+assert.deepEqual(listing.occurrence_dates, dates);
+assert.equal(listing.end_date, "2026-12-27");
+assert.equal(listing.official_event_url, "https://www.plantationbaptist.org/events/237949931");
+assert.equal(listing.source_url, "https://www.plantationbaptist.org/events/237950105");
+assert.deepEqual([listing.start_time, listing.end_time], ["18:00:00", "22:00:00"]);
+assert.equal(nearbyWindow(listing, "2026-12-14").from, "2026-12-16");
+assert.equal(nearbyWindow(listing, "2026-12-24").from, "2026-12-26");
+assert.equal(sharedOutingDate(listing, listing, "2026-12-25"), null);
+assert.equal(christmasEndedResearchPageRow(acres, "2026-12-27"), null);
+assert.equal(christmasEndedResearchPageRow(acres, "2026-12-28")?.event_status, "completed");
+assert.equal(christmasLiveEventPageRow(null, acres, "2026-12-28"), null);
+assert.equal(listing.is_free === true, false);
+console.log("PASS • Plantation schedule, dark nights and final expiry");
+
+const { regionalOuting } = await import("../lib/eventNextOuting.js");
+const cocoa = christmasEndedResearchPageRow("cocoa-village-boat-parade-2026", after);
+assert.equal(regionalOuting(cocoa, [], null, after)?.href, "/christmas-in-florida/daytona-space-coast");
+assert.equal(regionalOuting(cocoa, [{slug}], null, after), null);
+assert.equal(regionalOuting(cocoa, [{start_date:"2026-12-25"}], null, after), null);
+assert.equal(regionalOuting(cocoa, [{start_date:"2027-01-06"}], null, after), null);
+assert.equal(regionalOuting(cocoa, [{start_date:"2027-01-16"}], null, after)?.href, "/christmas-in-florida/daytona-space-coast");
+assert.equal(regionalOuting(cocoa, [{start_date:"2027-06-19"}], null, after)?.href, "/christmas-in-florida/daytona-space-coast");
+assert.equal(regionalOuting(cocoa, [], {href:"/local"}, after), null);
+assert.equal(regionalOuting(cocoa, [], null, "2027-01-07"), null);
+assert.equal(regionalOuting({...cocoa, region:"unknown"}, [], null, after), null);
+assert.equal(regionalOuting({...cocoa, event_status:"cancelled"}, [], null, after), null);
+assert.equal(regionalOuting({...cocoa, christmas_research_id:null}, [], null, after), null);
+console.log("PASS • regional fallback only for eligible archives without a local suggestion");

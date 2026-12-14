@@ -7,7 +7,7 @@
 // postponed one keeps minimal markup with its eventStatus (see below).
 import { dateRangeLabel, eventWebsiteUrl } from "../../../lib/curatedEvents";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { nextLocalOuting } from "../../../lib/eventNextOuting.js";
+import { nextLocalOuting, regionalOuting } from "../../../lib/eventNextOuting.js";
 import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
 
 const S = {
@@ -89,6 +89,7 @@ export function calledOffEventJsonLd(e, url) {
 
 export default function EndedEvent({ e, upcoming = [], signup = null }) {
   const outing = nextLocalOuting(e, upcoming);
+  const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
   const when = dateRangeLabel(e);
   const site = eventWebsiteUrl(e) || null;
@@ -111,6 +112,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
     <p style={S.p}>{word === "Cancelled" && e.cancellation_note ? e.cancellation_note : word === "Ended" ? "When the organizer announces the next dates, Wayfind lists them here." : "If the organizer sets new dates, Wayfind lists them here."}</p>
     <div style={S.btnRow}>
       {site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null}
+      {region ? <a href={region.href} style={S.btn} data-region-calendar="">{region.label}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
     </div>
