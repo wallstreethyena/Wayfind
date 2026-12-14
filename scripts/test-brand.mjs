@@ -67,7 +67,8 @@ for (const file of [
 const planner = source("components/WayfindPlannerSheet.js");
 ok(planner.includes('url("/icon-192.png")') && !/className="wfp-(av|host) wf"[^>]*>W</.test(planner), "Wayfind planner uses the official icon in both avatar sizes");
 ok(!source("components/AreaInsight.js").includes("wayfind-pin-transparent.png"), "the old pin should not return to the area panel");
-ok(source("florida-events/page.js").includes('"/api/og?"') && !source("florida-events/page.js").includes("worth-leaving-home-v2.jpg"), "Florida Events shares use the official card renderer");
+const eventsCardPath = /const _og = SITE_URL \+ "(\/api\/og\?t=Florida%20events[^"]+)"/.exec(source("florida-events/page.js"))?.[1];
+ok(eventsCardPath && readFileSync(new URL("../next.config.js", import.meta.url), "utf8").includes('destination: "' + eventsCardPath + '"') && !source("florida-events/page.js").includes("worth-leaving-home-v2.jpg"), "Florida Events shares use the official card renderer");
 
 // Raster logo only in OG routes (their dark #040810 band = the baked bg).
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith(".js") ? [p] : []; });

@@ -39,9 +39,7 @@ const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events
 const TITLE = "Florida Events 2026: Verified Dates & Festivals";
 const DESC = "Verified Florida events for 2026 and 2027, checked against official sources: holiday parades, light shows, New Year's Eve, Gasparilla, concerts and fairs.";
 // Use the same vault-backed card for both Open Graph and X.
-const _og = SITE_URL + "/api/og?" + new URLSearchParams({
-  t: "Florida events worth leaving home for", sub: "Dates actually checked", cta: "See the list",
-});
+const _og = SITE_URL + "/api/og?t=Florida%20events%20worth%20leaving%20home%20for&sub=Dates%20actually%20checked&cta=See%20the%20list";
 
 export const metadata = {
   title: TITLE + " | Wayfind",
