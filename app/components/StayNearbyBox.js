@@ -7,7 +7,7 @@
 // page-scraping bots lift; lib/redirectTrafficClass.js 2026-11-28), and the
 // click and the impression are recorded with the same surface the route sends
 // to Stay22 as its campaign.
-import { createContext, startTransition, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -28,19 +28,23 @@ const CSS = `
 // date-filtered visit can select another confirmed night for BOTH hotel surfaces.
 const EventStayContext = createContext(null);
 export function ScheduledEventStay({ input, children }) {
+  return <EventStayContext.Provider value={input}>{children}</EventStayContext.Provider>;
+}
+
+// The lower hotel cards stream in a separate Suspense boundary. Each consumer
+// must hydrate with its own server dates before applying the URL selection.
+export function useEventStayChoice() {
+  const input = useContext(EventStayContext);
   const [choice, setChoice] = useState(null);
   useEffect(() => {
     if (!input) return;
-    // The hotel cards stream in a Suspense boundary. Let them hydrate before
-    // applying a visit choice so React can reuse the server markup.
-    const sync = () => startTransition(() => setChoice({ input, link: selectedEventStayLink(input, window.location) }));
+    const sync = () => setChoice({ input, link: selectedEventStayLink(input, window.location) });
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [input]);
-  return <EventStayContext.Provider value={choice && choice.input === input ? choice.link : null}>{children}</EventStayContext.Provider>;
+  return choice && choice.input === input ? choice.link : null;
 }
-export function useEventStayChoice() { return useContext(EventStayContext); }
 
 export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null }) {
   const choice = useEventStayChoice();

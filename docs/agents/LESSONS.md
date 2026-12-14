@@ -498,6 +498,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Store the city's verified nightly run as explicit occurrences. Check regular nights, special nights and the day after closing through the live date filter.
 - Status: NEW
 
+### 2026-12-13 · codex · Santa date handoff
+- What happened: After a rainy itinerary, tomorrow returned weather alone. Other one-day responses fell back on date mismatches.
+- Real cause: A weather note looked like a forecast conversation and the model had to repeat a date already fixed by the server.
+- Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
+- Status: NEW
+
 ### 2026-12-13 · codex · Event visits and closed places
 - What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
 - Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
