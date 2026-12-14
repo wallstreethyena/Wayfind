@@ -546,6 +546,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Verify the dated attraction and keep the February card and schema aligned without changing the venue's winter listing or ticket route.
 - Status: NEW
 
+### 2026-12-14 · codex · Verify the activity and measure who answered
+- What happened: Santa offered a class twice without a session, a seasonal bar outside its confirmed dates, and a meal between services. Local fallbacks obscured slow model calls.
+- Real cause: General opening hours do not prove activity times. Copying long place IDs used time on a bounded selection.
+- Rule or check that prevents it: Require session evidence, filter service gaps, and measure visible OpenAI replies under four seconds across all requests. Keep the full model for complex plans.
+- Status: NEW
+
 ### 2026-12-14 · codex · Wayfind chat bar
 - What happened: The New Year's and year-round chat buttons displayed the map's location pin.
 - Real cause: Both chat variants treated a map marker as a brand avatar.
