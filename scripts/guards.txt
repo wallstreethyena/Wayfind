@@ -1331,6 +1331,7 @@ node scripts/check-hospitality-sign-photo-holds.mjs
 node scripts/check-christmas-venue-matches.mjs
 # Homepage Christmas cards read the venue row christmas_photo_gallery (exact event id/slug tags) before the Google venue photo.
 node scripts/test-christmas-card-gallery.mjs
+node scripts/test-holiday-shelf-photos.mjs
 # One distance per Christmas card: place cards get only RailCard device distance, events keep the server fact.
 node scripts/check-christmas-card-distance.mjs
 # Christmas hospitality cards: card_line is one short sentence and is the card take.

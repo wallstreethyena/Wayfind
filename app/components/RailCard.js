@@ -427,7 +427,7 @@ export default function RailCard({
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
   // lazy image there is a permanently blank one. Opt-out, default unchanged.
-  eagerMedia = false, mediaPriority = null,
+  eagerMedia = false, mediaPriority = null, photoWidth = 0, photoHeight = 0, photoSizes = "",
   saved, liked, disliked, onSave, onLike, onDislike, onShare,
   // v8.29.2 — the row this card is ABOUT. Without it the card has nothing to
   // like; with it, a caller that wires no handler still gets a working thumb
@@ -683,10 +683,13 @@ export default function RailCard({
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
           {shownPhoto && imgFailed !== shownPhoto
-            ? <CardPhoto
+            ?               <CardPhoto
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
                 alt=""
+                {...(photoWidth > 0 ? { width: photoWidth } : null)}
+                {...(photoHeight > 0 ? { height: photoHeight } : null)}
+                {...(photoSizes ? { sizes: photoSizes } : null)}
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}

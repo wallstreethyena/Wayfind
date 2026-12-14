@@ -78,7 +78,8 @@ export async function GET(request) {
     // v19 includes the verified December 20 Mixon Farms Holiday Market.
     // v20 includes the December 13 statewide coverage and schedule review.
     // v21 includes Sandi's verified nightly dates.
-    const key = `christmas-intents:v21:${today}:${geoCell(lat)}:${geoCell(lng)}`;
+    // v23 serves a hosted venue photo instead of the client /api/photo lookup.
+    const key = `christmas-intents:v23:${today}:${geoCell(lat)}:${geoCell(lng)}`;
     // Viator Christmas light tours for the tile's own small rail (owner,
     // 2026-11-04). Read beside the rails, never inside the cached answer, so a
     // tour read can never mark the rails degraded; it never throws (snapshot
