@@ -56,6 +56,17 @@ globalThis.fetch = async (url, init) => {
     net.ledger.push(JSON.parse(init.body));
     return Response.json(net.ledgerGrant);
   }
+  if (net.musicEvents && /\/rest\/v1\/wf_events\?/.test(u)) {
+    const query = new URL(u).searchParams;
+    if (query.has("or") && query.has("start_date")) {
+      net.musicRead = { uncached: init?.cache === "no-store", through: query.get("start_date") };
+      return Response.json(net.musicEvents);
+    }
+  }
+  if (net.musicVenues && /\/rest\/v1\/wf_inventory\?/.test(u)) {
+    const ids = new URL(u).searchParams.get("place_id");
+    if (ids?.startsWith("in.(")) return Response.json(net.musicVenues.filter((place) => ids.slice(4, -1).split(",").includes(place.place_id)));
+  }
   return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
 };
 const claudeReply = (text) => () => Response.json({ content: [{ type: "text", text }] });
@@ -420,8 +431,11 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     ok(food.json.mode === "recommend" && food.json.picks?.map((pick) => pick.id).join(",") === "roof-match", "a vibe and category request finds the evidence-backed match");
     const liveDining = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" });
     ok(liveDining.json.mode === "recommend" && liveDining.json.ask?.subject === "food"
-      && liveDining.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
-    "a live music restaurant request preserves the category and the vibe");
+      && liveDining.json.picks?.length === 0 && /couldn’t verify.*live music/i.test(liveDining.json.reply),
+    "a restaurant's evergreen live music tag cannot confirm a show for tomorrow");
+    const undatedMusic = await post({ message: "Give me two restaurants with live music in Tampa" });
+    ok(undatedMusic.json.mode === "recommend" && undatedMusic.json.picks?.map((pick) => pick.id).join(",") === "live-dining",
+      "an undated request can still discover places tagged with live music");
     const liveMuseum = await post({ message: "Give me two museums with live music in Tampa tomorrow" });
     ok(liveMuseum.json.mode === "recommend" && liveMuseum.json.ask?.subject === "museums"
       && liveMuseum.json.picks?.length === 0, "a museum request with no music matches does not suggest restaurants or bars");
@@ -434,6 +448,67 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   } finally {
     delete process.env.WAYFIND_SEARCH_CARD_FIXTURE;
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// The recommendation joins a fresh, dated official listing to the exact owned venue. No model can pad the list.
+{
+  const realNow = Date.now;
+  const today = "2026-12-13";
+  const day = "2026-12-14";
+  const sourceUrl = "https://grill.test.example/events/acoustic-monday";
+  const point = { lat: 27.95, lng: -82.46 };
+  const restaurant = (id, name, type = "restaurant") => ({
+    place_id: id, name, ...point, locality: "Tampa", status: "OPERATIONAL",
+    primary_type: type, google_types: [type], category: type === "bar" ? "nightlife" : "food",
+    signals: { rating: 4.8, reviews: 100 },
+  });
+  const event = (id, name, venue, place_id, extra = {}) => ({
+    event_id: id, event_name: name, venue, place_id, slug: id, city: "Tampa", state: "FL",
+    ...point, category: "music", source_tier: 1, verification_confidence: "high", card_hook: "Official performance",
+    timezone: "America/New_York", start_date: day, end_date: day, start_time: "19:00", end_time: "21:00",
+    event_status: "scheduled", official_event_url: sourceUrl, ...extra,
+  });
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://stub.supabase.test";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "public-anon-stub-for-curated-reads-only";
+  net.musicVenues = [
+    restaurant("confirmed-place", "Acoustic Test Grill"), restaurant("wrong-date", "Wrong Day Restaurant"),
+    restaurant("confirmed-bar", "Music Test Bar", "bar"), restaurant("canceled-place", "Cancelled Theater Restaurant"),
+    restaurant("unlinked-place", "Acoustic Test Grill Branch"),
+  ];
+  net.musicEvents = [
+    event("monday-acoustic-show", "Monday Acoustic Show", "Acoustic Test Grill", "confirmed-place"),
+    event("monday-bar-show", "Monday Bar Concert", "Music Test Bar", "confirmed-bar"),
+    event("other-day-show", "Sunday Acoustic Show", "Wrong Day Restaurant", "wrong-date", { start_date: today, end_date: today }),
+    event("canceled-show", "Canceled Concert", "Cancelled Theater Restaurant", "canceled-place", { event_status: "cancelled" }),
+    event("set-without-an-venue", "Neighbor Concert", "Acoustic Test Grill Branch", "neighboring-venue"),
+    event("unverified-run", "Holiday Music Run", "Wrong Day Restaurant", "wrong-date", { start_date: today, end_date: "2026-12-22", select_nights: true }),
+  ];
+  Date.now = () => Date.parse(`${today}T20:00:00Z`);
+  resetCalls();
+  try {
+    const musicRoute = await loadComponent(path.join(REPO, "app/api/planner/route.js"), REPO);
+    const { json: found } = await post({ message: "Give me two restaurants with live music in Tampa tomorrow" }, musicRoute);
+    const [pick] = found.picks || [];
+    ok(found.mode === "recommend" && found.answerKind === "confirmed_live_music" && found.ask?.subject === "food"
+      && found.picks?.length === 1 && pick?.id === "confirmed-place" && pick.liveMusicShow?.title === "Monday Acoustic Show"
+      && pick.liveMusicShow.date === day && pick.liveMusicShow.sourceUrl === sourceUrl && /7pm/i.test(pick.statusLabel)
+      && /only confirm 1 of the 2/i.test(found.reply), "the exact Tampa request returns one place with Monday proof and never pads it");
+    ok(net.musicRead?.uncached && net.musicRead.through === `lte.${day}`, "the read is fresh and bounded to the requested date");
+    const { json: standalone } = await post({ message: "Find live music in Tampa on December 14", voice: "wayfind" }, musicRoute);
+    ok(standalone.picks?.length > 0 && standalone.picks.every((p) => p.liveMusicShow?.date === day)
+      && standalone.picks.some((p) => p.id === "event:monday-bar-show"),
+    `standalone music returns actual shows, including non-restaurant venues (${standalone.mode}: ${standalone.reply})`);
+    const { json: missing } = await post({ message: "Give me two restaurants with live music in Tampa on December 16" }, musicRoute);
+    ok(missing.answerKind === "confirmed_live_music" && missing.picks?.length === 0 && /Dec 16/.test(missing.reply),
+      "a date with no occurrence answers honestly and keeps the requested date");
+    ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "confirmed show replies cannot be rewritten by an AI provider");
+  } finally {
+    Date.now = realNow;
+    delete net.musicEvents;
+    delete net.musicVenues;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   }
 }
 
