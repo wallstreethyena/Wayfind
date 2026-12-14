@@ -305,7 +305,7 @@ import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
-import { isMuseumRetailPlace } from "../lib/experienceCatalog";
+import { experienceProfile, isMuseumRetailPlace, similarExperienceScore } from "../lib/experienceCatalog";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -3472,9 +3472,15 @@ function similarPlaces(pool, seed, n, badgesOf) {
   // all of "Activities" together, which is how a park ended up as "more like"
   // a tiki cruise. Identity is the finer, trustworthy signal.
   const sId = Tags.resolveIdentity(Tags.placeIdentityTypes(seed.types || [], seed.primaryType || seed.primary_type));
+  const diningSeed = sCat === "Food" ? experienceProfile(seed) : null;
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
+    if (diningSeed?.identity === "dining") {
+      const score = similarExperienceScore(diningSeed, experienceProfile(c));
+      if (score > 0) scored.push({ p: c, score });
+      continue;
+    }
     if (sId === "museum" && isMuseumRetailPlace(c)) continue;
     const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;

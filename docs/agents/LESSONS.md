@@ -504,6 +504,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
 - Status: NEW
 
+### 2026-12-13 · codex · Restaurant similarity and dated live music
+- What happened: A restaurant list included food halls, and a dated music search suggested restaurants without a confirmed performance for that date.
+- Real cause: Takeaway metadata could override dining format, and venue-level music tags stood in for dated event evidence.
+- Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
+- Status: NEW
+
 ### 2026-12-13 · codex · Event visits and closed places
 - What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
 - Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
