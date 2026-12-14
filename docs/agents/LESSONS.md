@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A holiday menu, a take home pickup date, or a season title is not the same fact as open on that day.
 - Rule or check that prevents it: List a restaurant only when its own page names December 25, 2026, and keep the drop reason next to the source URL. scripts/test-christmas-day-dining-2026.mjs
 - Status: NEW
+
+### 2026-12-14 · cursor · Christmas Day dining hooks
+- What happened: Six confirmed Christmas Day rooms had an empty card hook.
+- Real cause: The open-on-that-day page is not the same source as a craft plus a room, patio, or view.
+- Rule or check that prevents it: Fill a hook only from the restaurant's own site or a named press credit, and leave it empty when either beat is missing. The dining test requires a surviving hook line and a source URL.
+- Status: NEW
