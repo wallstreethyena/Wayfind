@@ -114,7 +114,7 @@ export default async function OpenChristmasDayRestaurantsPage() {
     <p className="xt-updated">Plans come from each restaurant&apos;s own site. Call ahead, because holiday plans can change. Last checked December 2026.</p>
     {groups.map((group) => <section key={group.id} id={group.id} className="xt-region" aria-label={"Open on Christmas Day in " + group.label}>
       <h2>{group.label}</h2>
-      {group.places.length ? group.places.map((place, index) => {
+      {group.places.map((place, index) => {
         const hook = christmasDayDiningHook(place);
         return <article key={place.id} id={place.id} className="xt-place" data-christmas-day-place={place.id} data-town={group.id}>
           <GuidePlaceCard
@@ -131,9 +131,9 @@ export default async function OpenChristmasDayRestaurantsPage() {
           {place.note ? <p className="xt-facts">{place.note}</p> : null}
           <p className="xt-facts"><a href={place.sourceUrl}>Restaurant site</a></p>
         </article>;
-      }) : <p className="xt-empty">No {group.label} restaurant was confirmed open on December 25, 2026 from its own site on this check.</p>}
+      })}
     </section>)}
-    {tickets.hasAffiliate ? <div className="xm-foot"><GuideCommissionLine /></div> : null}
+    <div className="xm-foot" data-affiliate-disclosure=""><GuideCommissionLine /></div>
     <nav className="xt-panel" aria-label="More Christmas in Florida">
       <h2>More Christmas in Florida</h2>
       <ul className="xt-pills">

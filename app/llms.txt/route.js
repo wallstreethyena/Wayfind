@@ -86,7 +86,7 @@ earn commission are disclosed on the page that carries them.
 - [Florida Events Calendar](${SITE_URL}/florida-events): dated Florida events verified against organizer listings.
 - [Christmas in Florida](${SITE_URL}/christmas-in-florida): statewide directory of Florida holiday events, parades, lights, and shows.
 ${christmasHubs.join("\n")}
-- [${CHRISTMAS_DAY_DINING_PAGE.h1}](${SITE_URL}${CHRISTMAS_DAY_DINING_PATH}): restaurants open on Christmas Day 2026 in Tampa, St. Pete, Clearwater Beach, and Sarasota.
+- [${CHRISTMAS_DAY_DINING_PAGE.h1}](${SITE_URL}${CHRISTMAS_DAY_DINING_PATH}): restaurants open on Christmas Day 2026 in Tampa, St. Pete, and Sarasota.
 - [New Year's Eve in Florida](${SITE_URL}/new-years-in-florida): statewide directory of Florida New Year's Eve fireworks, events, and countdowns.
 
 ## Data reports

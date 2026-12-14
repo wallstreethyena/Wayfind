@@ -49,9 +49,9 @@ ok(!isFullStreetAddress("Tampa"), "negative control: a city alone is not a stree
 ok(christmasDayDiningHook({ hook: "", name: "Che Vita" }) === "", "negative control: an empty hook stays empty");
 
 const groups = christmasDayDiningGroups();
-ok(groups.map((g) => g.id).join(",") === "tampa,st-pete,clearwater-beach,sarasota", "towns are Tampa, St. Pete, Clearwater Beach, Sarasota");
+ok(groups.map((g) => g.id).join(",") === "tampa,st-pete,sarasota", "towns with rooms are Tampa, St. Pete, and Sarasota");
 ok(groups.reduce((n, g) => n + g.places.length, 0) === CHRISTMAS_DAY_PLACES.length, "every restaurant is in one town group");
-ok(groups.find((g) => g.id === "clearwater-beach").places.length === 0, "Clearwater Beach has no confirmed restaurant");
+ok(!groups.some((g) => g.id === "clearwater-beach"), "Clearwater Beach is not an empty section");
 const cirque = CHRISTMAS_DAY_PLACES.find((p) => p.id === "cirque-st-armands");
 ok(cirque && cirque.townId === "sarasota" && /St\. Armands/.test(cirque.area) && cirque.city === "Sarasota", "Cirque St. Armands is Sarasota");
 ok(CHRISTMAS_DAY_PLACES.filter((p) => p.townId === "tampa").every((p) => p.city === "Tampa"), "Tampa cards are Tampa");
@@ -69,8 +69,9 @@ ok(CHRISTMAS_DAY_DROPPED.some((d) => /Rusty Pelican/.test(d.name) && /Miami/.tes
 const gaps = christmasDayDiningPhotoGaps().map((p) => p.id).sort();
 ok(gaps.join(",") === "che-vita-tampa,cirque-st-armands", "photo gaps are Che Vita and Cirque only (" + gaps.join(",") + ")");
 const missing = christmasDayDiningMissingHooks().map((p) => p.id);
-ok(missing.includes("che-vita-tampa") && !missing.includes("luma-st-pete"), "LUMA has a hook and Che Vita does not");
+ok(missing.length === 0, "every confirmed room has a sourced hook (" + missing.join(",") + ")");
 ok(christmasDayDiningHook(CHRISTMAS_DAY_PLACES.find((p) => p.id === "luma-st-pete")).includes("dock"), "LUMA hook keeps the physical beat");
+ok(CHRISTMAS_DAY_PLACES.every((p) => /^https:\/\//.test(p.hookSource)), "every hook names a source URL");
 
 const copy = christmasDayDiningVisibleCopy().join("\n");
 ok(!/[\u2013\u2014]/.test(copy) && !/ - /.test(copy), "visible copy has no dashes");
@@ -81,6 +82,8 @@ ok(CHRISTMAS_DAY_DINING_PAGE.description.length <= 160, "description fits");
 const pageSrc = readFileSync(path.join(ROOT, "app/christmas-in-florida/open-christmas-day-restaurants/page.js"), "utf8");
 ok(/<GuidePlaceCard[\s/>]/.test(pageSrc) && /WF_PLACE_CARD_CSS/.test(pageSrc) && /hideMissingPhoto/.test(pageSrc), "the page uses the shared place card and its CSS");
 ok(!/Photo unavailable/i.test(pageSrc), "the page does not print Photo unavailable");
+ok(/<GuideCommissionLine\s*\/>/.test(pageSrc) && !/hasAffiliate/.test(pageSrc), "the affiliate disclosure is always on the page");
+ok(!/clearwater-beach/.test(pageSrc), "the page does not render an empty Clearwater Beach section");
 ok(/CHRISTMAS_DAY_DINING_PATH/.test(readFileSync(path.join(ROOT, "app/sitemap.js"), "utf8")), "sitemap lists the page the way sibling Christmas pages are listed");
 ok(/CHRISTMAS_DAY_DINING_PATH/.test(readFileSync(path.join(ROOT, "app/llms.txt/route.js"), "utf8")), "llms.txt names the page");
 
