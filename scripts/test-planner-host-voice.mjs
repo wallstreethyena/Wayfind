@@ -318,6 +318,19 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         `tomorrow with the model gate ${gate} schedules only the verified gallery during its listed Friday hours (got ${checked.json.mode}/${checked.json.source}: ${JSON.stringify(stops.map(({ id, slotLabel }) => [id, slotLabel]))})`);
     }
 
+    resetCalls();
+    net.openaiReply = () => {
+      const { options } = JSON.parse(net.openai.at(-1).messages[1].content);
+      return openAiReply(JSON.stringify({ stops: [{ id: options[0].id, slotLabel: options[0].times[0] }] }))();
+    };
+    const rainy = await post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
+      proposedPlan: { city: "Parrish", days: [{ date: "2026-12-03", stops: [{ id: shop.id, slotLabel: "9:00 PM" }] }] },
+      conversationHistory: [{ role: "user", text: "What can we do tonight in Parrish?" },
+        { role: "assistant", text: "A cafe lists hours that cover 9:00 PM. Parrish, Thu, Dec 3: up to 76% chance of rain." }] }, isolatedRoute);
+    ok(rainy.json.source === "openai" && rainy.json.mode === "propose_trip"
+      && rainy.json.proposedPlan?.days[0]?.date === "2026-12-04" && rainy.json.proposedPlan.days[0].stops[0].id === valid.id,
+      "An itinerary with a forecast note still replans tomorrow, binding model picks to the requested local date");
+
     // Give the multi-day model contract a verified option on each date.
     const tampa = { city: "Tampa", lat: 27.95, lng: -82.46, businessStatus: "OPERATIONAL" };
     const saturday = { ...ownedHours, periods: [{ open: { day: 6, hour: 11, minute: 0 }, close: { day: 6, hour: 18, minute: 0 } }] };
