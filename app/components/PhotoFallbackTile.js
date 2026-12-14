@@ -1,7 +1,7 @@
 // The ONE "no photo" look for every image slot (owner goal, 2026-10-14: every
 // slot ends in a verified relevant photo or a deliberate, polished fallback).
 //
-// Pure and presentational: no hooks, no network, no state. Sized by its
+// Pure and presentational: no hooks, no data fetching, no state. Sized by its
 // container (100% x 100%) with a min-height that is safe for a 58px rail
 // thumb and for a full card. HONEST by construction: it only ever shows
 // category / brand art, never anything that implies a photo of the venue.
@@ -105,10 +105,7 @@ export default function PhotoFallbackTile({ name, category, icon, compact = fals
         <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: disc, height: disc, maxWidth: "70%", maxHeight: "70%", aspectRatio: "1 / 1", borderRadius: "50%", flexShrink: 0, background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.24)", boxShadow: "0 8px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18)" }}>
           {glyph
             ? <span style={{ fontSize: size, lineHeight: 1 }}>{glyph}</span>
-            : <svg width={size + 2} height={size + 2} viewBox="0 0 24 24" fill="none" stroke="#FD5F00" strokeWidth="1.8" style={{ flexShrink: 0 }}>
-                <path d="M12 2.5C8.13 2.5 5 5.63 5 9.5c0 4.7 5.95 10.2 6.5 10.7a.74.74 0 0 0 1 0c.55-.5 6.5-6 6.5-10.7 0-3.87-3.13-7-7-7Z" />
-                <circle cx="12" cy="9.4" r="2.4" />
-              </svg>}
+            : <span style={{ width: "100%", height: "100%", borderRadius: "50%", background: "black url(/icon-192.png) center/contain no-repeat" }} />}
         </span>
       )}
       {!pending && !compact && caption ? <small style={{ fontSize: 10, lineHeight: 1.3, padding: "0 6px", color: "rgba(255,255,255,.72)" }}>{caption}</small> : null}
