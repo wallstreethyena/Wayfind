@@ -7864,9 +7864,9 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, []);
 
   useEffect(() => {
-    if (greenvilleHome || (screen === "suggested" && !browseCat)) return;
+    if (screen === "suggested" && !browseCat) return;
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
-    if (!q || searchMode) return;
+    if (greenvilleHome || !q || searchMode) return;
     let cancelled = false;
     // Debounce: rapid category/filter switching fires searches that still bill even
     // when abandoned. Wait 300ms so only the final selection actually searches.
@@ -8064,7 +8064,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, 300);
     return () => { cancelled = true; clearTimeout(_debTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, browseCat, cat, sub, vibe, center, searchRadius, searchMode, feedRetry, greenvilleHome]);
+  }, [screen, browseCat, cat, sub, vibe, center, searchRadius, searchMode, feedRetry]);
 
   useEffect(() => {
     if (!supabaseReady || !supabase || !places.length) return;
@@ -9081,7 +9081,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // to do card shows real attractions, not the food feed. Cached ~24h per area,
   // so it costs roughly one Google search per area per day.
   useEffect(() => {
-    if (screen !== "suggested" || !center || greenvilleHome || (!introOpen && !intent)) return;
+    if (screen !== "suggested" || !center || (!introOpen && !intent)) return;
+    if (greenvilleHome) return;
     let cancelled = false;
     (async () => {
       try {
@@ -9107,7 +9108,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, introOpen, intent, greenvilleHome]);
+  }, [screen, center, introOpen, intent]);
 
   // v1.3: make the browser/Safari back button (and swipe-back) close the detail
   // sheet instead of leaving the app. Push one history entry when it opens; all
