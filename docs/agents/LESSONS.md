@@ -552,6 +552,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
 - Status: NEW
 
+### 2026-12-14 · codex · Seven Christmas Day towns
+- What happened: The Dec 25 filter omitted two ongoing light displays before the seven-town update.
+- Real cause: Kickoff, market and Elf Night details in the service schedule overrode the displays’ verified nightly runs.
+- Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
+- Status: NEW
+
 ### 2026-12-14 · codex · Confirm live music at the exact restaurant
 - What happened: Forbici's officially scheduled Tampa set could not appear in a dated restaurant request.
 - Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
