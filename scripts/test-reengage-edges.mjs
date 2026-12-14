@@ -471,10 +471,23 @@ const bounce = (to, type = "Permanent") => ({ type: "email.bounced", created_at:
   // 401 with zero database calls: flipped byte, 301 s old, each missing header, wrong secret, junk
   const good = bounce([EMAIL]);
   world({ contacts: [contact()] });
+  // 301s ahead of a frozen clock. A live clock can cross a second before verifySvix
+  // reads Date.now(), and 301 then looks like 300, which the gate allows.
+  {
+    const frozen = Date.now();
+    const realNow = Date.now;
+    Date.now = () => frozen;
+    let ahead;
+    try {
+      ahead = await hook(signed(good, { ts: Math.floor(frozen / 1000) + 301 }));
+    } finally {
+      Date.now = realNow;
+    }
+    ok(ahead.status === 401 && calls.length === 0, `B14 a timestamp 301 s ahead was not 401 with zero calls: ${ahead.status} calls=${calls.length}`);
+  }
   const cases = [
     ["a flipped byte", signed(good, { tamper: true })],
     ["a 301 s old timestamp", signed(good, { ts: Math.floor(Date.now() / 1000) - 301 })],
-    ["a timestamp 301 s ahead", signed(good, { ts: Math.floor(Date.now() / 1000) + 301 })],
     ["the wrong secret", signed(good, { secret: "whsec_" + Buffer.from("not the secret").toString("base64") })],
   ];
   for (const h of ["svix-id", "svix-timestamp", "svix-signature"]) {
