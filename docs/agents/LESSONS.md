@@ -588,6 +588,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
 
+### 2026-12-14 · codex · Public Wayfind branding
+- What happened: Share handoffs, secondary screens and downloads used lookalike logos, while statewide pages still described two local markets.
+- Real cause: Individual templates drew or typed their own brand and copied a regional description.
+- Rule or check that prevents it: Use the shared vector and approved icon, test the small handoff views as well as the homepage, and source default descriptions from the brand entity.
+- Status: NEW
+
 ### 2026-12-14 · codex · Santa Orlando itinerary
 - What happened: A nearby fixed screening disappeared, a late-opening dinner survived, and a free activity request admitted paid results.
 - Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.

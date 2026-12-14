@@ -1,3 +1,4 @@
+import WayfindWordmark from "../components/WayfindWordmark.js";
 import ShareRedirect from "../ShareRedirect";
 import { SITE_URL } from "../../lib/site";
 
@@ -49,7 +50,7 @@ export default function WeatherSharePage() {
   return (
     <div className="wf-page-canvas" style={{ minHeight: "100dvh", background: "#0D1117", color: "#F1F5F9", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "var(--wf-sans)", textAlign: "center", padding: "24px" }}>
       <ShareRedirect to={target} />
-      <div style={{ fontSize: 28, fontWeight: 800, color: "#CBD5E1", letterSpacing: "1px", marginBottom: 14 }}>📍 WAYFIND</div>
+      <WayfindWordmark style={{ marginBottom: 14 }} />
       <div style={{ fontSize: 16, color: "#CBD5E1", marginBottom: 22 }}>Opening Wayfind…</div>
       <a href={target} style={{ display: "inline-block", padding: "12px 22px", borderRadius: 999, background: "#F97316", color: "#0D1117", fontWeight: 800, fontSize: 15, textDecoration: "none" }}>Open Wayfind</a>
     </div>
