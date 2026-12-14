@@ -635,3 +635,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `ChristmasIntentRails` (`OFFSCREEN_IDLE_FALLBACK_MS=25000`) and `SeasonalMoviesRail` (`25000ms` timer) still armed an unconditional 25s idle dump even after `IntersectionObserver` proved alive (`isIntersecting: false`), and used `root: null` so `.wf-scrollarea` clipped `rootMargin: "450px 0px"` to zero.
 - Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
 - Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs
+
+### 2026-12-13 · cursor (Wayfind lane) · Photo wave 203, Google Maps listing photos
+- What happened: venue websites were exhausted for the remaining empty cards in the four service counties, so second pass wave 203 retries the pass 1 leftovers from each place's own Google Maps listing.
+- Real cause: many small venues have no usable photos on their own sites, but their Maps listings carry owner and visitor photos.
+- Rule or check that prevents it: open the listing pinned to its place_id (Maps search link with query_place_id, never a bare name search), check title and address against the card, skip listings marked closed, prefer owner uploads, reject watermarked app shots (9Yaps), menus, flyers and people as the subject, credit the uploader, and never write photo_url.
+- Status: NEW
