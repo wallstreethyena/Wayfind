@@ -223,6 +223,10 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     && !liveSandi.some((card) => card.id === lightingId || card.id === "wpb-holiday-in-paradise-2026")
     && retiredChristmasEventTarget("wpb-holiday-in-paradise-2026") === nightlyId,
   "the active Sandi show keeps its own canonical page after the separate tree lighting ends");
+  const sandiOn = (date) => filterChristmasBrowse(liveSandi, parseChristmasBrowseQuery({ date }), today)
+    .filter((card) => card.id === nightlyId).length;
+  ok(Array.from({ length: 19 }, (_, i) => `2026-12-${13 + i}`).every((date) => sandiOn(date) === 1)
+    && sandiOn("2027-01-01") === 0, "Sandi appears every remaining December night and ends after December 31");
 }
 
 // ── 1. One card per experience ──────────────────────────────────────────────

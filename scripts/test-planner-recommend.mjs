@@ -16,6 +16,7 @@ import { parseCurrentWeather, currentWeatherUrl } from "../lib/plannerWeather.js
 import { resolveSearchArea, AREA_STALE_MS } from "../lib/santaArea.js";
 import { parsePlannerRequest } from "../lib/plannerParse.js";
 import { similarExperienceReference } from "../lib/plannerAsk.js";
+import { confirmedLiveMusicShows, liveMusicRestaurant, requestedLiveMusicDates, showMatchesPlace } from "../lib/plannerLiveMusic.js";
 
 let count = 0;
 const ok = (v, m) => { assert.ok(v, m); count += 1; };
@@ -57,6 +58,44 @@ eq(dayPart(8), "morning", "8 AM is morning"); eq(dayPart(13), "midday", "1 PM is
 eq(askedWhen("bars tonight", 14), { when: "tonight", hour: 19 }, "tonight asked at 2 PM checks hours at 7 PM");
 eq(askedWhen("bars tonight", 21).when, "now", "tonight asked at 9 PM is now");
 eq(askedWhen("brunch tomorrow", 10).when, "later", "tomorrow is later");
+
+// A dated music request uses the local calendar and a verified occurrence.
+const musicToday = "2026-12-13";
+const musicMonday = "2026-12-14";
+eq(requestedLiveMusicDates("restaurants with live music in Tampa tomorrow", musicToday), [musicMonday], "Tampa tomorrow is its own calendar day");
+eq(requestedLiveMusicDates("restaurants with live music next Friday", musicToday), ["2026-12-25"], "next weekday follows the shared planner calendar rule");
+eq(requestedLiveMusicDates("find live music the day after tomorrow", musicToday), ["2026-12-15"], "a two-day offset never degrades to tomorrow");
+eq(requestedLiveMusicDates("live music in Tampa on Christmas Eve", musicToday), null, "an unresolved named date requires clarification");
+eq(requestedLiveMusicDates("Tampa New Year’s Eve live music", musicToday), null, "named dates need clarification without a preposition too");
+eq(requestedLiveMusicDates("restaurants with live music in Tampa", musicToday), [], "an undated request still searches the catalog");
+eq(readAsk("find live music at restaurants in Tampa tonight").subject, "food", "the music must occur at the requested kind of venue");
+const musicEvent = {
+  event_id: "live-venue-2026", event_name: "Acoustic concert", venue: "The Grill", address: "100 Main St, Tampa, FL",
+  city: "Tampa", timezone: "America/New_York", category: "music", card_hook: "Official event",
+  start_date: musicMonday, end_date: musicMonday, start_time: "19:00", end_time: "21:00",
+  event_status: "scheduled", source_tier: 1, verification_confidence: "high", official_event_url: "https://grill.test.example/music",
+};
+const musicEvidence = (row, now = "2026-12-13T20:00:00Z", message = "live music") => confirmedLiveMusicShows([row], {
+  dates: [musicMonday], now: new Date(now), message,
+});
+const [grillShow] = musicEvidence(musicEvent);
+eq(grillShow?.evidence.time, "7pm", "show start comes from its official timed session");
+eq(musicEvidence({ ...musicEvent, event_status: "sold_out" }), [], "a sold-out show never yields a visit recommendation");
+eq(musicEvidence({ ...musicEvent, link_ok: false }), [], "a failed source link cannot confirm the show");
+eq(musicEvidence({ ...musicEvent, occurrence_dates: ["2026-12-15"], visit_schedule: { weekday_hours: { 1: [["19:00", "21:00"]] } } }),
+  [], "dated exceptions beat general weekday schedules");
+eq(musicEvidence(musicEvent, "2026-12-15T01:00:00Z", "live music right now").length, 1, "a current show still counts before it ends in local time");
+eq(musicEvidence(musicEvent, "2026-12-15T02:30:00Z", "live music right now"), [], "a finished show cannot satisfy today");
+ok(showMatchesPlace(grillShow, { id: "physical-venue", name: "The Grill", address: "100 Main St", city: "Tampa" })
+  && !showMatchesPlace(grillShow, { id: "other-venue", name: "The Grill", address: "102 Main St", city: "Tampa" }), "unlinked listings have to match the named venue and street address");
+ok(!showMatchesPlace({ row: { ...musicEvent, place_id: "physical-venue" } }, {
+  id: "another-branch", name: "The Grill", address: "100 Main St", city: "Tampa",
+}), "a linked show never moves to a differently identified venue");
+const dining = { itemType: "place", experienceProfile: { category: "food", identity: "dining" } };
+ok(liveMusicRestaurant({ ...dining, primaryType: "steak_house" })
+  && liveMusicRestaurant({ ...dining, primaryType: "bistro" })
+  && !liveMusicRestaurant({ ...dining, primaryType: "american_restaurant", name: "Harbor Food Hall" }),
+  "full-service types qualify and mixed food halls do not");
 
 // ---- 3. open or closed, from verified hours only ---------------------------------------------------------
 const NOW = Date.parse("2026-11-28T18:15:00Z"); // Saturday 1:15 PM Eastern

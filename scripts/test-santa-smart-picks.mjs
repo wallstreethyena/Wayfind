@@ -206,12 +206,23 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const tonight = (date) => sameDaySlots(place, { date, earliestMinute: 17 * 60, tonight: true, timeZone: "America/New_York" });
   eq(tonight("2026-12-01").slice(0, 2), ["5:00 PM", "5:15 PM"], "an ordinary December evening has slots despite the blanket holiday note");
   eq(tonight("2026-12-25"), [], "Christmas Day still has none: holiday hours are not guessed");
+  const { parsePlannerCity } = await import("../lib/plannerParse.js");
+  for (const city of ["Delray Beach", "Coral Gables"]) {
+    eq(parsePlannerCity("What can we do tonight in " + city + "?")?.name, city, "Planner keeps the requested town " + city);
+  }
+  const monday = { date: "2026-12-14", earliestMinute: 600, strictFuture: true };
+  const fresh = { ...place, ownedHours: { ...place.ownedHours, verifiedAt: "2026-12-10T15:00:00Z" } };
+  const meals = sameDaySlots({ ...fresh, id: "ChIJozcU6OzW2IgRhKNQIQPSOyI" }, monday);
+  ok(meals.includes("12:00 PM") && meals.includes("5:30 PM") && !meals.includes("3:30 PM"), "Bar service is not dining room service");
+  eq(sameDaySlots({ ...fresh, id: "ChIJCVywTNa30YgRQ_PtDEaS7AU" }, monday), [], "Conflicting Monday hours cannot establish a breakfast stop");
   // Dec 13 production audit: open doors did not imply a departure, room, or visitor pass.
   for (const strictFuture of [false, true]) {
     const window = { date: strictFuture ? "2026-12-14" : "2026-12-13", earliestMinute: 17 * 60, strictFuture };
     for (const [name, primaryType] of [
       ["Key West Ghost and Mysteries Tour", "tourist_attraction"],
       ["Venture Outdoors", "hiking_area"],
+      ["L W Med Spa Massage", "massage_spa"],
+      ["Activate Orlando (Pointe Orlando)", "adventure_sports_center"],
       ["Cloak & Dagger Escape Rooms & Axe Throwing", "amusement_center"],
       ["Winston Family YMCA", "community_center"],
       ["Bay Office", "boat_tour_agency"],

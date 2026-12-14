@@ -497,3 +497,21 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The date window started at the season boundary, and the finished page used only the database list.
 - Rule or check that prevents it: Test explicit shared dates, rendered targets, omitted dates, same-city eligibility, duplicate suppression and expiry in test-visit-planning.
 - Status: NEW
+
+### 2026-12-13 · codex · Sandi date filter
+- What happened: Sandi appeared in statewide browse but disappeared on ordinary December dates.
+- Real cause: The free-text date reader treated the special-show dates as the complete schedule.
+- Rule or check that prevents it: Store the city's verified nightly run as explicit occurrences. Check regular nights, special nights and the day after closing through the live date filter.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa date handoff
+- What happened: After a rainy itinerary, tomorrow returned weather alone. Other one-day responses fell back on date mismatches.
+- Real cause: A weather note looked like a forecast conversation and the model had to repeat a date already fixed by the server.
+- Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
+- Status: NEW
+
+### 2026-12-13 · codex · Restaurant similarity and dated live music
+- What happened: A restaurant list included food halls, and a dated music search suggested restaurants without a confirmed performance for that date.
+- Real cause: Takeaway metadata could override dining format, and venue-level music tags stood in for dated event evidence.
+- Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
+- Status: NEW
