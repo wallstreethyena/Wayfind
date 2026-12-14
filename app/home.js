@@ -305,7 +305,7 @@ import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
-import { isMuseumRetailPlace } from "../lib/experienceCatalog";
+import { experienceProfile, isMuseumRetailPlace, similarExperienceScore } from "../lib/experienceCatalog";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -3473,9 +3473,15 @@ function similarPlaces(pool, seed, n, badgesOf) {
   // all of "Activities" together, which is how a park ended up as "more like"
   // a tiki cruise. Identity is the finer, trustworthy signal.
   const sId = Tags.resolveIdentity(Tags.placeIdentityTypes(seed.types || [], seed.primaryType || seed.primary_type));
+  const diningSeed = sCat === "Food" ? experienceProfile(seed) : null;
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
+    if (diningSeed?.identity === "dining") {
+      const score = similarExperienceScore(diningSeed, experienceProfile(c));
+      if (score > 0) scored.push({ p: c, score });
+      continue;
+    }
     if (sId === "museum" && isMuseumRetailPlace(c)) continue;
     const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;
@@ -9785,7 +9791,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       .then(({ data }) => { if (!dead) setGateStatus(typeof data === "string" ? data : null); }, () => { if (!dead) setGateStatus(null); });
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, user, gateBump, supabaseReady, greenvilleHome]);
+  }, [screen, center, user, gateBump, supabaseReady]);
 
   // Auto-fill coverage for ANY uncovered location (owner: works for the user's
   // searched OR default location — no tap, signed in or not). When the gate says
@@ -11711,14 +11717,14 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             unlock RPC are intact (app/components/CityGate.js) for a future
             deliberate placement; it simply has no render site on "/" — the
             same treatment HomeAside and BestNearby received. */}
-        {screen === "suggested" && greenvilleHome && <>
+        {screen === "suggested" && (() => {
+          // INP: direct /p/{id} landing: skip the whole feed subtree until released.
+          if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
+          if (greenvilleHome) return <>
           <h1 className="wf-sr-only">Explore Greenville, South Carolina</h1>
           {railMenuBand}
           {browseCat && <div ref={browseAnchorRef} className="wf-cols"><div className="wf-col-main"><GreenvilleHomePicks category={browseCat} sub={sub} /></div></div>}
-        </>}
-        {screen === "suggested" && !greenvilleHome && (() => {
-          // INP: direct /p/{id} landing: skip the whole feed subtree until released.
-          if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
+          </>;
           if (searchFeed && searchFeed.length) {
             return (
               <div className="wf-cols">
