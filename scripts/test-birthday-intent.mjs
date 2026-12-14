@@ -14,7 +14,7 @@ import {
 } from "../lib/birthdayIntent.js";
 import { birthdayAttributesFor } from "../lib/birthdayAttributes.js";
 import { isBirthdayPlace } from "../lib/birthdayPlace.js";
-import { BIRTHDAY_REWARD_MAX_AGE_DAYS, BIRTHDAY_REWARD_PLACE_IDS, birthdayRewardFor } from "../lib/birthdayRewards.js";
+import { BIRTHDAY_REWARD_MAX_AGE_DAYS, BIRTHDAY_REWARD_PLACE_IDS, BIRTHDAY_REWARDS, birthdayRewardFor } from "../lib/birthdayRewards.js";
 
 let passed = 0;
 function ok(condition, message) {
@@ -76,9 +76,17 @@ ok(BIRTHDAY_REWARD_MAX_AGE_DAYS === 30, "reward freshness ceiling is locked at 3
 ok(BIRTHDAY_REWARD_PLACE_IDS.length === 25, "the exact-gift registry preserves all 25 offers with a stated item (18 chain terms + 7 owner-received 2026-09-01)");
 ok(birthdayRewardFor("ChIJbQc50hEWw4gRekS45lcFEFU", new Date("2026-08-31T00:00:00Z"), "Bradenton Donut Shop") === null, "a changed venue cannot inherit Duck Donuts' gift");
 ok(birthdayRewardFor("ChIJiVUwo8Y9w4gRyfRSxgrLTps", new Date("2026-08-31T00:00:00Z"), "Nick & Moes Bradenton 005") === null, "a changed venue cannot inherit Moe's burrito");
-// v8.52: every reward tells the reader HOW to get it (owner, 2026-09-01), and
-// the owner-received cohort ages on its own date, not the chains' 08-19.
-ok(BIRTHDAY_REWARD_PLACE_IDS.every((id) => typeof birthdayRewardFor(id, new Date("2026-09-02T00:00:00Z"), "").claim === "string" && birthdayRewardFor(id, new Date("2026-09-02T00:00:00Z"), "").claim.length > 20), "every reward carries a how-to-claim sentence");
+// Check how-to-claim text while each independently dated reward is fresh.
+ok(BIRTHDAY_REWARDS.every(({ placeId, verifiedAt }) => {
+  const claim = birthdayRewardFor(placeId, new Date(verifiedAt + "T00:00:00Z"))?.claim;
+  return typeof claim === "string" && claim.length > 20;
+}), "every reward carries a how-to-claim sentence");
+const sarasotaBundtId = "ChIJ2RTKm1tHw4gRK4xtJw-jqWI";
+const sarasotaBundt = birthdayRewardFor(sarasotaBundtId, new Date("2026-12-14T12:00:00Z"), "Nothing Bundt Cakes");
+ok(sarasotaBundt?.gift === "1 personal-size Bundtlet", "the verified Sarasota location has the birthday Bundtlet");
+ok(birthdayRewardFor(sarasotaBundtId, new Date("2026-12-14T12:00:00Z"), "Another Bakery") === null, "the Sarasota Bundtlet requires the exact brand");
+ok(birthdayRewardFor(sarasotaBundtId, new Date("2027-01-14T00:00:00Z"), "Nothing Bundt Cakes") === null, "the refreshed Sarasota reward still expires after 30 days");
+ok(birthdayRewardFor("ChIJCTw8qAE9w4gRV4bsIMbQ2H8", new Date("2026-12-14T12:00:00Z")) === null, "the Sarasota recheck does not reopen the other chain rewards");
 ok(birthdayRewardFor("ChIJz5Lpb5c_w4gRivPISVkQG3A", new Date("2026-09-20T00:00:00Z"), "Wahlburgers") !== null, "owner-received rewards stay fresh past the chains' 08-19 expiry");
 ok(birthdayRewardFor("ChIJz5Lpb5c_w4gRivPISVkQG3A", new Date("2026-10-05T00:00:00Z"), "Wahlburgers") === null, "owner-received rewards still fail closed after 30 days");
 ok(birthdayRewardFor("ChIJ80Omqfw7w4gRgrn1EifPaLI", new Date("2026-09-02T00:00:00Z"), "Wheat + Water Italian Kitchen") !== null, "brand guard accepts the real Wheat + Water name (punctuation normalised)");
