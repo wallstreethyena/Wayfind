@@ -45,8 +45,12 @@ const picks = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", i
 assert.match(picks, /photo=\{cover \? optimizeLocalPhotoSrc\(cover\.src, \{ width: 384, quality: 60 \}\) : undefined\}/);
 assert.match(picks, /photoFallback=\{cover \? cover\.src : undefined\}/);
 assert.match(picks, /photoSlides=\{slides\.length > 1 \? slides : undefined\}/);
+assert.match(picks, /eagerMedia=\{index < 2\}/);
 const slidesJs = readFileSync(new URL("../app/components/CardPhotoSlides.js", import.meta.url), "utf8");
 assert.match(slidesJs, /optimizeLocalPhotoSrc\(item\.src, page \? \{ width: 828, quality: 60 \} : \{ width: 384, quality: 60 \}\)/);
+assert.match(slidesJs, /loading=\{eager && i === 0 \? "eager" : "lazy"\}/);
+const rail = readFileSync(new URL("../app/components/RailCard.js", import.meta.url), "utf8");
+assert.match(rail, /<CardPhotoSlides slides=\{slideList\} name=\{title\} layout="card" eager=\{eagerMedia\} \/>/);
 assert.equal(slidesJs.includes("src={item.src}"), false);
 const page = readFileSync(new URL("../app/greenville-sc/page.js", import.meta.url), "utf8");
 assert.match(page, /<CardPhotoSlides slides=\{slides\} name=\{pick\.name\} layout="page" \/>/);

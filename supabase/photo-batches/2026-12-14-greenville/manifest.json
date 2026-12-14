@@ -807,13 +807,107 @@
           "cover": true
         }
       ]
+    },
+    "jianna": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/jianna/01.jpg",
+          "bytes": 168702,
+          "phash": "27038db973353467",
+          "width": 1280,
+          "height": 854,
+          "source": "venue",
+          "license": null,
+          "license_url": "https://mavinconstruction.com/project/jianna/",
+          "source_ref": "https://mavinconstruction.com/project/jianna/",
+          "author": "Mavin Construction",
+          "attribution_url": "https://mavinconstruction.com/project/jianna/",
+          "attribution_text": "Photo: Mavin Construction",
+          "original_url": "https://mavinconstruction.com/wp-content/uploads/2024/02/2017.03.13_JIANNA_Full-Set_Full-Size_DS-8-scaled.jpg",
+          "rights_note": "Dining room of Jianna, published by the contractor that built the Greenville restaurant.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/jianna/02.jpg",
+          "bytes": 108956,
+          "phash": "2761ccbcb2c8f0f1",
+          "width": 1280,
+          "height": 854,
+          "source": "venue",
+          "license": null,
+          "license_url": "https://mavinconstruction.com/project/jianna/",
+          "source_ref": "https://mavinconstruction.com/project/jianna/",
+          "author": "Mavin Construction",
+          "attribution_url": "https://mavinconstruction.com/project/jianna/",
+          "attribution_text": "Photo: Mavin Construction",
+          "original_url": "https://mavinconstruction.com/wp-content/uploads/2024/02/2017.03.13_JIANNA_Full-Set_Full-Size_DS-6-scaled.jpg",
+          "rights_note": "Banquette wall with the Jianna name, same project set.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/jianna/03.jpg",
+          "bytes": 183283,
+          "phash": "4f19676caae51536",
+          "width": 1280,
+          "height": 854,
+          "source": "venue",
+          "license": null,
+          "license_url": "https://mavinconstruction.com/project/jianna/",
+          "source_ref": "https://mavinconstruction.com/project/jianna/",
+          "author": "Mavin Construction",
+          "attribution_url": "https://mavinconstruction.com/project/jianna/",
+          "attribution_text": "Photo: Mavin Construction",
+          "original_url": "https://mavinconstruction.com/wp-content/uploads/2024/02/2017.03.13_JIANNA_Full-Set_Full-Size_DS-1-scaled.jpg",
+          "rights_note": "The bar at Jianna, same project set.",
+          "cover": false
+        }
+      ]
+    },
+    "biscuit-head": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/biscuit-head/01.jpg",
+          "bytes": 133252,
+          "phash": "25232c7bfed83828",
+          "width": 1280,
+          "height": 818,
+          "source": "google_listing",
+          "license": null,
+          "license_url": "https://biscuitheads.com/",
+          "source_ref": "https://biscuitheads.com/",
+          "author": "Biscuit Head",
+          "attribution_url": "https://biscuitheads.com/",
+          "attribution_text": "Photo: Biscuit Head",
+          "original_url": "https://www.google.com/maps/place/?q=place_id:ChIJl4xB-TEwWIgRz_8v_tciqUE",
+          "rights_note": "Google listing cover of the Greenville facade. The name is on the building.",
+          "cover": true
+        }
+      ]
+    },
+    "heritage": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/heritage/01.jpg",
+          "bytes": 192624,
+          "phash": "1b1f0b033e0f1713",
+          "width": 1280,
+          "height": 960,
+          "source": "google_listing",
+          "license": null,
+          "license_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "source_ref": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "author": "Google Maps",
+          "attribution_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "attribution_text": "Photo: Google Maps",
+          "original_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "rights_note": "Google listing photo of the playground at Heritage Park, 861 SE Main St, Simpsonville.",
+          "cover": true
+        }
+      ]
     }
   },
   "skipped": {
-    "jianna": "Visit Greenville SC's listing photo is a portrait of the chef at a pasta table. No dining room, terrace, or facade photo of at least 1000 pixels was verified.",
-    "biscuit-head": "The Visit Greenville SC listing image is 872 pixels wide. It was not enlarged, and it is not a view of the Greenville dining room.",
-    "blues": "The club's own room photos are 960 pixels wide. They were not enlarged.",
-    "heritage": "The city railway page publishes a schedule graphic, not a photograph of Heritage Park. Earlier park photos carry a heavy vignette border.",
+    "blues": "The Google listing cover is a saxophone closeup, and the club's own room photos are 960 pixels wide. Neither shows the room at 1000 pixels.",
     "city-calendar": "This is the city calendar, not a place with its own photograph.",
     "greenlink": "This is the downtown trolley service, not one place. No trolley photograph met the bar.",
     "upstate-lights": "The light show page did not publish a usable photograph of the drive through display.",

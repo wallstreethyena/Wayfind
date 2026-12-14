@@ -593,3 +593,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The first pass stopped when a page had no 1000 pixel room or facade. The card then pointed at that full file in a 96 pixel column.
 - Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
+- What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
+- Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
+- Rule or check that prevents it: A listing cover is usable when it shows the place and is at least 1000 pixels. A musician closeup and a blurry light arch are not.
+- Status: NEW

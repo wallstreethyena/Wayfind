@@ -685,7 +685,7 @@ export default function RailCard({
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
           {slideList.length > 1
-            ? <CardPhotoSlides slides={slideList} name={title} layout="card" />
+            ? <CardPhotoSlides slides={slideList} name={title} layout="card" eager={eagerMedia} />
             : shownPhoto && imgFailed !== shownPhoto
             ? <CardPhoto
                 src={displayedPhoto}

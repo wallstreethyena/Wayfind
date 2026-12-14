@@ -7,7 +7,7 @@ import { optimizeLocalPhotoSrc } from "../../lib/startImageUrl.js";
 
 // Cover is slides[0]. The rest sit in the same frame and scroll sideways.
 // The caller owns the frame size, so a place card stays the shared card size.
-export default function CardPhotoSlides({ slides, name = "", layout = "card" }) {
+export default function CardPhotoSlides({ slides, name = "", layout = "card", eager = false }) {
   const list = Array.isArray(slides) ? slides.filter((s) => s && s.src) : [];
   const [rail, setRail] = useState(null);
   const page = layout === "page";
@@ -29,7 +29,7 @@ export default function CardPhotoSlides({ slides, name = "", layout = "card" }) 
             <img src={optimizeLocalPhotoSrc(item.src, page ? { width: 828, quality: 60 } : { width: 384, quality: 60 })}
               data-fallback={item.src} alt={page && i === 0 ? name : ""} draggable={false}
               width={page ? 828 : 96} height={page ? 552 : 268}
-              loading={i === 0 ? "eager" : "lazy"} decoding="async"
+              loading={eager && i === 0 ? "eager" : "lazy"} decoding="async"
               onError={(e) => { const img = e.currentTarget; if (img.getAttribute("data-fallback") && img.src.includes("/_next/image")) img.src = item.src; }}
               style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: item.position || "50% 50%" }} />
             <PhotoCredit onPhoto credit={{ name: item.credit, license: item.license || "", uri: item.href, source: "licensed" }} />

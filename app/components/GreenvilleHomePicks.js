@@ -41,7 +41,7 @@ export default function GreenvilleHomePicks({ poster = null, category = null, su
     </RailHeading>
     {!rows.length ? <p>No verified picks for this filter near Greenville yet.</p> : <>
       <div className="wf-rail" data-rail={railId} role="region" aria-label={title} tabIndex={0}>
-        {rows.map((pick) => {
+        {rows.map((pick, index) => {
           const slides = greenvillePhotos(pick.id);
           const cover = slides[0] || null;
           const credit = cover ? [cover.credit, cover.license].filter(Boolean).join(", ") : undefined;
@@ -53,6 +53,7 @@ export default function GreenvilleHomePicks({ poster = null, category = null, su
               photoAttr={slides.length === 1 ? credit : undefined}
               photoAttrHref={slides.length === 1 ? cover.href : undefined}
               photoSlides={slides.length > 1 ? slides : undefined}
+              eagerMedia={index < 2}
               photoFallbackCategory={holiday ? "christmas" : pick.categories[0]}
               when={holiday ? pick.schedule : null}
               facts={holiday ? [pick.address, pick.price] : [pick.address]}
