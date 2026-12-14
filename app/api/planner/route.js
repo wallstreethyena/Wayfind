@@ -106,6 +106,8 @@ export const dynamic = "force-dynamic";
 
 const MODEL = "claude-haiku-5-5";
 const SANTA_PLANNER_MODEL = "gpt-6.2-sol";
+// Only for choosing from the server's verified times or follow-up questions.
+const SANTA_SELECTOR_MODEL = "gpt-5.4-mini";
 const SANTA_PLANNER_SKU = "openai_santa_planner";
 // The paid feature stays within the configured OpenAI request limit and a
 // separate 1,000-call ceiling. A turn sends at most 16 KiB and gets 2,000 tokens.
@@ -557,11 +559,11 @@ async function selectOuting(prompt, options, deadline) {
   if (remaining < 350) return timedOut;
   const controller = new AbortController();
   try {
-    return await withinBudget(askPlannerModel(prompt, { ...options, signal: controller.signal }), remaining, timedOut);
+    return await withinBudget(askPlannerModel(prompt, { ...options, selector: true, signal: controller.signal }), remaining, timedOut);
   } finally { controller.abort(); }
 }
 
-async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, signal } = {}) {
+async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, selector = false, signal } = {}) {
   if (voice !== "santa") {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
@@ -595,11 +597,11 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, s
   try {
     const res = await paidOpenAiRequest({
       apiKey,
-      model: SANTA_PLANNER_MODEL,
+      model: selector ? SANTA_SELECTOR_MODEL : SANTA_PLANNER_MODEL,
       signal,
       body: {
         messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }],
-        reasoning_effort: maxTokens >= 1000 ? "medium" : "low",
+        reasoning_effort: selector ? "none" : maxTokens >= 1000 ? "medium" : "low",
         max_completion_tokens: maxTokens >= 1000 ? 2000 : 512,
         ...(json ? { response_format: { type: "json_object" } } : {}),
       },
@@ -678,14 +680,15 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
   let focus;
   if ((options.length > 1 || voice === "santa") && !isRateLimited(clientIp(req))) {
     const result = await selectOuting({
-      system: 'Pick the best option for the requested outing. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
+      system: 'Pick the best local option for the requested outing. Prefer short trips and sheltered activities in rain. Avoid sending visitors out of town if a comparable option is closer. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
       user: JSON.stringify({
-        request: parsed.raw,
+        request: parsed.raw, city,
         interests: parsed.preferences?.interests,
         date: window.date,
         forecast: parsed.forecast?.[window.date],
         options: options.slice(0, 12).map(({ candidate, slotLabel }) => ({
           id: candidate.id, name: candidate.name, type: candidate.type, time: slotLabel,
+          km: candidate.distFromCenterKm, city: candidate.city,
         })),
       }),
     }, { voice, maxTokens: 100 }, deadline);

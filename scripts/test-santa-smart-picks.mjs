@@ -226,6 +226,30 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   eq(nightSlots({ specialHours: [{ date: "2026-12-14", closed: true }] }), [], "Midnight closure rules out a visit spilling into Monday");
   eq(nightSlots({ expiresAt: "2026-12-14T00:04:00-05:00" }), [], "Hours must remain fresh through the overnight visit");
   eq(nightSlots({ periods: [{ open: { day: 0, hour: 18, minute: 0 }, close: { day: 1, hour: 0, minute: 10 } }] }), ["11:30 PM"], "Only visits completed before the overnight closing time fit");
+  const kitchen = { ...late, id: "ChIJ8Z4uFAof2YgRNQ3POV23gps", name: "Narbona" };
+  const mealTimes = sameDaySlots(kitchen, monday);
+  ok(mealTimes.includes("1:45 PM") && !mealTimes.includes("2:00 PM") && !mealTimes.includes("3:30 PM")
+    && !mealTimes.includes("4:00 PM") && mealTimes.includes("4:15 PM"), "Boca Raton meal visits must fit around coffee service");
+  eq(openStatusAt(kitchen, Date.parse("2026-12-14T15:30:00-05:00")), "unknown", "A coffee break does not confirm a meal");
+  ok(sameDaySlots({ ...kitchen, id: "other-branch" }, monday).includes("3:30 PM"), "Do not apply the Boca gap to another branch");
+  for (const [id, name, primaryType] of [
+    ["ChIJEWL8Xny42YgRk5gpLxCPgB4", "Anhinga Clay Studios, Inc.", "educational_institution"],
+    ["studio", "Harbor Pottery Studio", "store"],
+    ["class", "Ceramics Class", "educational_institution"],
+    ["ChIJF8vI3TDD5ogRw0hoMr-TCYQ", "Broken Spoke Saloon", "bar"],
+  ]) {
+    const venue = { ...late, id, name, primaryType };
+    eq(sameDaySlots(venue, monday), [], name + " needs dated activity evidence");
+    eq(sameDaySlots(venue, beforeMidnight), [], name + " cannot use generic late hours");
+    eq(openStatusAt(venue, Date.parse("2026-12-14T16:30:00-05:00")), "unknown", name + " cannot claim an open session");
+    const event = { ...venue, itemType: "event", startDate: monday.date, endDate: monday.date,
+      startTime: "4:30 PM", ticketed: true, ticketAvailabilityByDate: { [monday.date]: { "16:30": "available" } } };
+    eq(sameDaySlots(event, monday), ["4:30 PM"], name + " still accepts a confirmed dated session");
+  }
+  ok(sameDaySlots({ ...late, name: "Clay Art Gallery", primaryType: "art_gallery" }, monday).includes("4:30 PM"),
+    "A gallery visit is not a pottery class");
+  ok(sameDaySlots({ ...late, name: "Broken Spoke Saloon", id: "other", primaryType: "bar" }, beforeMidnight).includes("11:30 PM"),
+    "Seasonal restriction is specific to the Ormond Beach address");
   const crepe = { ...late, id: "ChIJu9GIB14Rw4gRKqXGM50QgA4" };
   eq(sameDaySlots(crepe, monday), [], "Holmes Beach crêperie closes Monday");
   ok(sameDaySlots(crepe, sunday).includes("12:30 PM"), "Sunday lunch still fits the crêperie shift");

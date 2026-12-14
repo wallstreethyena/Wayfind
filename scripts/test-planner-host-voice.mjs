@@ -317,7 +317,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         "Santa offers three follow-ups that preserve the new date and destination");
       if (gate === "open") {
         const choices = JSON.parse(net.openai[0].messages[1].content).options;
-        ok(choices.length === 1 && choices[0].id === valid.id && choices[0].times.length > 0,
+        ok(choices.length === 1 && choices[0].name === valid.name && Object.keys(choices[0].slots).length > 0,
           "Only verified times and eligible activities reach the single-day model");
       }
       const days = checked.json.proposedPlan?.days || [];
@@ -332,7 +332,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     resetCalls();
     net.openaiReply = () => {
       const { options } = JSON.parse(net.openai.at(-1).messages[1].content);
-      return openAiReply(JSON.stringify({ stops: [{ id: options[0].id, slotLabel: options[0].times[0] }] }))();
+      return openAiReply(JSON.stringify({ codes: [Object.keys(options[0].slots)[0]] }))();
     };
     const rainy = await post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
       proposedPlan: { city: "Parrish", days: [{ date: "2026-12-03", stops: [{ id: shop.id, slotLabel: "9:00 PM" }] }] },
@@ -342,6 +342,14 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       && rainy.json.proposedPlan?.days[0]?.date === "2026-12-04" && rainy.json.proposedPlan.days[0].stops[0].id === valid.id,
       "An itinerary with a forecast note still replans tomorrow, binding model picks to the requested local date");
 
+    ok(net.openai.length === 1 && net.openai[0].model === "gpt-5.4-mini" && net.openai[0].reasoning_effort === "none",
+      "Verified one-day options use one fast OpenAI selection");
+    const { bindDaySelection } = await import("../lib/plannerNext.js");
+    const lookup = new Map([["A0", { id: valid.id, slotLabel: "12:00 PM" }]]);
+    for (const codes of [["ZZ"], ["A0","A0"], ["A0","A1"]]) {
+      ok(!JSON.parse(bindDaySelection(JSON.stringify({ codes }), { lookup }, "2026-12-04")).days,
+        "Unlisted or repeated codes do not become stops");
+    }
     // Give the multi-day model contract a verified option on each date.
     const tampa = { city: "Tampa", lat: 27.95, lng: -82.46, businessStatus: "OPERATIONAL" };
     const saturday = { ...ownedHours, periods: [{ open: { day: 6, hour: 11, minute: 0 }, close: { day: 6, hour: 18, minute: 0 } }] };
@@ -364,7 +372,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     };
     const r = await post({ message: "Plan December 4 to 5 in Tampa with Christmas lights and food", voice: "santa" }, isolatedRoute);
     ok(r.json.source === "openai" && r.json.mode === "propose_trip" && net.openai.length === 1
-      && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
+      && net.openai[0]?.model === "gpt-6.2-sol" && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
       "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
     ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
       "the model cannot describe an unsupported stop or show an invented title in the finished plan");
