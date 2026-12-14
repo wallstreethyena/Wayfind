@@ -22,6 +22,7 @@
 // audit (July 2026) has already been round this loop once with unbounded
 // query-space URLs canonicalising to "/". The <a> below is a real link, so the
 // crawl equity flows on to the rail's own route instead of stopping here.
+import WayfindWordmark from "../../components/WayfindWordmark.js";
 import ShareRedirect from "../../ShareRedirect";
 import { SITE_URL } from "../../../lib/site";
 import { RAIL_IDS, railById } from "../../../lib/rails";
@@ -62,7 +63,6 @@ const S = {
     fontFamily: "var(--wf-sans)", display: "flex", alignItems: "center",
     justifyContent: "center", padding: "48px 22px", textAlign: "center" },
   wrap: { maxWidth: 520 },
-  eyebrow: { fontSize: 12, fontWeight: 700, letterSpacing: 1.6, textTransform: "uppercase", color: "#FF8A3D", margin: 0 },
   h1: { fontSize: 30, lineHeight: 1.18, fontWeight: 700, margin: "12px 0 10px" },
   sub: { fontSize: 16, lineHeight: 1.5, color: "#A9B5CD", margin: "0 0 26px" },
   cta: { display: "inline-flex", alignItems: "center", padding: "14px 26px", borderRadius: 999,
@@ -85,7 +85,7 @@ export default function Page({ params }) {
           with real links, not a spinner: a doorway that renders nothing is a
           doorway that looks broken for the 50ms it exists. */}
       <div style={S.wrap}>
-        <p style={S.eyebrow}>Wayfind</p>
+        <WayfindWordmark width={122} style={{ margin: "0 auto" }} />
         <h1 style={S.h1}>{r.title}</h1>
         <p style={S.sub}>{r.short}. {r.sub} — ranked from wherever you open it.</p>
         <a style={S.cta} href={"/?rail=" + encodeURIComponent(r.id)}>{r.cta}</a>

@@ -44,7 +44,6 @@ const CONTAIN = /object-fit\s*:\s*contain|objectFit\s*:[^,;}\n]{0,80}?["'`]conta
 const ALLOW = {
   "app/api/og/card.jsx": [1, "OG share image: the full frame credit layout draws on a transparent canvas over the brand ink, not a card slot"],
   "app/command-center/command-center.module.css": [1, "internal command center brand logo"],
-  "app/components/AreaInsight.js": [1, "27x35 Wayfind map pin icon"],
   "app/components/BooCompanion.js": [1, "Boo mascot pose art"],
   "app/components/CardPhoto.js": [1, "PhotoViewer dialog: height auto, the whole photo at its own aspect, no fixed slot"],
   "app/components/CollectionHero.js": [1, "seasonal Wayfind wordmark"],
