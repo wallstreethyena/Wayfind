@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · cursor · rebase #3478 #3483 #3585 #3587
+- What happened: Four open pull requests conflicted with current main, and guards shard 3 failed on the Greenville Reels and the Group Vote advisor.
+- Real cause: The Greenville work lived inside merge commits, two new Instagram posts had no embed verdict, and the deck layout guard still required the old AI note markup.
+- Rule or check that prevents it: Replay the net change onto current main, run the Instagram classifier for every new shortcode, and update the deck guard to the advisor panel without dropping the layout checks.
+- Status: NEW
