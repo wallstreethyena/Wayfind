@@ -66,6 +66,7 @@ globalThis.fetch = async (url, init) => {
   if (net.musicVenues && /\/rest\/v1\/wf_inventory\?/.test(u)) {
     const ids = new URL(u).searchParams.get("place_id");
     if (ids?.startsWith("in.(")) return Response.json(net.musicVenues.filter((place) => ids.slice(4, -1).split(",").includes(place.place_id)));
+    if (ids?.startsWith("eq.")) return Response.json(net.musicVenues.filter((place) => place.place_id === ids.slice(3)));
   }
   return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
 };
@@ -317,7 +318,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
         "Santa offers three follow-ups that preserve the new date and destination");
       if (gate === "open") {
         const choices = JSON.parse(net.openai[0].messages[1].content).options;
-        ok(choices.length === 1 && choices[0].id === valid.id && choices[0].times.length > 0,
+        ok(choices.length === 1 && choices[0].name === valid.name && Object.keys(choices[0].slots).length > 0,
           "Only verified times and eligible activities reach the single-day model");
       }
       const days = checked.json.proposedPlan?.days || [];
@@ -332,7 +333,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     resetCalls();
     net.openaiReply = () => {
       const { options } = JSON.parse(net.openai.at(-1).messages[1].content);
-      return openAiReply(JSON.stringify({ stops: [{ id: options[0].id, slotLabel: options[0].times[0] }] }))();
+      return openAiReply(JSON.stringify({ codes: [Object.keys(options[0].slots)[0]] }))();
     };
     const rainy = await post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
       proposedPlan: { city: "Parrish", days: [{ date: "2026-12-03", stops: [{ id: shop.id, slotLabel: "9:00 PM" }] }] },
@@ -342,6 +343,14 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       && rainy.json.proposedPlan?.days[0]?.date === "2026-12-04" && rainy.json.proposedPlan.days[0].stops[0].id === valid.id,
       "An itinerary with a forecast note still replans tomorrow, binding model picks to the requested local date");
 
+    ok(net.openai.length === 1 && net.openai[0].model === "gpt-5.4-mini" && net.openai[0].reasoning_effort === "none",
+      "Verified one-day options use one fast OpenAI selection");
+    const { bindDaySelection } = await import("../lib/plannerNext.js");
+    const lookup = new Map([["A0", { id: valid.id, slotLabel: "12:00 PM" }]]);
+    for (const codes of [["ZZ"], ["A0","A0"], ["A0","A1"]]) {
+      ok(!JSON.parse(bindDaySelection(JSON.stringify({ codes }), { lookup }, "2026-12-04")).days,
+        "Unlisted or repeated codes do not become stops");
+    }
     // Give the multi-day model contract a verified option on each date.
     const tampa = { city: "Tampa", lat: 27.95, lng: -82.46, businessStatus: "OPERATIONAL" };
     const saturday = { ...ownedHours, periods: [{ open: { day: 6, hour: 11, minute: 0 }, close: { day: 6, hour: 18, minute: 0 } }] };
@@ -364,7 +373,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     };
     const r = await post({ message: "Plan December 4 to 5 in Tampa with Christmas lights and food", voice: "santa" }, isolatedRoute);
     ok(r.json.source === "openai" && r.json.mode === "propose_trip" && net.openai.length === 1
-      && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
+      && net.openai[0]?.model === "gpt-6.2-sol" && net.openai[0]?.reasoning_effort === "medium" && net.openai[0]?.response_format?.type === "json_object",
       "a two-day Santa plan uses one OpenAI GPT-6.2 Sol structured request with medium reasoning");
     ok(r.json.proposedPlan?.title === "Tampa Itinerary" && !r.json.reply.includes("Outside Catalog Grill"),
       "the model cannot describe an unsupported stop or show an invented title in the finished plan");
@@ -477,7 +486,7 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
   });
   const event = (id, name, venue, place_id, extra = {}) => ({
     event_id: id, event_name: name, venue, place_id, slug: id, city: "Tampa", state: "FL",
-    ...point, category: "music", source_tier: 1, verification_confidence: "high", card_hook: "Official performance",
+    ...point, category: "music", source_type: "official", source_tier: 1, verification_confidence: "high", card_hook: "Official performance",
     timezone: "America/New_York", start_date: day, end_date: day, start_time: "19:00", end_time: "21:00",
     event_status: "scheduled", official_event_url: sourceUrl, ...extra,
   });
@@ -514,6 +523,46 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     const { json: missing } = await post({ message: "Give me two restaurants with live music in Tampa on December 16" }, musicRoute);
     ok(missing.answerKind === "confirmed_live_music" && missing.picks?.length === 0 && /Dec 16/.test(missing.reply),
       "a date with no occurrence answers honestly and keeps the requested date");
+
+    const address = "123 Test Ave, Tampa, FL 33606";
+    const noRating = (id, name, overrides = {}) => ({
+      ...restaurant(id, name), refreshed_at: `${today}T19:00:00Z`,
+      signals: { official_address: address }, ...overrides,
+    });
+    net.musicVenues.push(
+      noRating("unrated-place", "Acoustic Bistro"),
+      noRating("wrong-branch", "Branch Bistro", { signals: { official_address: "456 Test Ave, Tampa, FL 33606" } }),
+      noRating("closed-bistro", "Closed Bistro", { status: "CLOSED_PERMANENTLY" }),
+      noRating("stale-bistro", "Stale Bistro", { refreshed_at: "2026-10-01T19:00:00Z" }),
+      noRating("private-bistro", "Excluded Bistro", { excluded: true }),
+      noRating("not-official", "Community Bistro"),
+      noRating("unrated-bar", "Unrated Bar", { primary_type: "bar", google_types: ["bar"], category: "nightlife" }),
+    );
+    net.musicEvents.push(
+      event("bistro-show", "Acoustic Set at the Bistro", "Acoustic Bistro", "unrated-place", { address }),
+      event("bistro-second-show", "A Second Acoustic Set", "Acoustic Bistro", "unrated-place", { address }),
+      event("wrong-branch-show", "Branch Concert", "Branch Bistro", "wrong-branch", { address }),
+      event("closed-bistro-show", "Closed Bistro Concert", "Closed Bistro", "closed-bistro", { address }),
+      event("stale-bistro-show", "Stale Bistro Concert", "Stale Bistro", "stale-bistro", { address }),
+      event("private-bistro-show", "Private Bistro Concert", "Excluded Bistro", "private-bistro", { address }),
+      event("unofficial-listing", "Community Café Concert", "Community Bistro", "not-official", { address, source_type: "community" }),
+      event("unrated-bar-show", "Neighborhood Bar Concert", "Unrated Bar", "unrated-bar", { address }),
+    );
+    const { json: fallback } = await post({ message: "Give me three restaurants with live music in Tampa on December 14, 2026" }, musicRoute);
+    const [ratedPick, eventPick] = fallback.picks || [];
+    ok(fallback.picks?.length === 2 && ratedPick?.id === "confirmed-place" && ratedPick.score > 0
+      && eventPick?.id === "event:bistro-show" && eventPick.href === "/florida-events/bistro-show" && eventPick.score === null
+      && eventPick.venuePlaceId === "unrated-place"
+      && eventPick.liveMusicShow?.venue === "Acoustic Bistro" && eventPick.cta?.href === sourceUrl && /only confirm 2 of the 3/i.test(fallback.reply),
+      "the exact unrated restaurant supplies one official event card after ranked restaurants, with its source and no place score");
+    const { json: cuisine } = await post({ message: "Give me two Mexican restaurants with live music in Tampa on December 14, 2026" }, musicRoute);
+    ok(cuisine.picks?.length === 0, "an unrated restaurant's event cannot fill a request with an unconfirmed extra facet");
+    net.musicVenues.push(noRating("restricted-bistro", "Members Only Bistro"));
+    net.musicEvents.push(event("restricted-show", "A Members Lounge Concert", "Members Only Bistro", "restricted-bistro", { address }));
+    const { json: santaMusic } = await post({ message: "Give me four restaurants with live music in Tampa on December 14, 2026", voice: "santa" }, musicRoute);
+    ok(santaMusic.answerKind === "confirmed_live_music" && santaMusic.picks?.length === 2
+      && !santaMusic.picks.some((candidate) => candidate.venuePlaceId === "restricted-bistro"),
+      "Santa checks the restaurant's restrictions before offering its confirmed show");
     ok(net.openai.length === 0 && net.anthropic === 0 && net.ledger.length === 0, "confirmed show replies cannot be rewritten by an AI provider");
   } finally {
     Date.now = realNow;

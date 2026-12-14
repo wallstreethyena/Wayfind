@@ -10,6 +10,7 @@ import BookingCTA, { hasBookingCTA } from "./BookingCTA";
 import EventPlaceRail from "./EventPlaceRail";
 import { stayNightLabel } from "../../lib/stayNearby.js";
 import { useEventStayChoice } from "./StayNearbyBox.js";
+import { eligibleEventPlaces } from "../../lib/eventPlaceEligibility.js";
 
 const DEFAULT_DESCRIPTION = "Top stays within 12 miles.";
 
@@ -24,7 +25,7 @@ export default function EventStayCards({ places, title = "Stay near this event",
   const setStays = eventPlaces?.setStays;
   const reanchoredStays = eventPlaces?.reanchoredStays;
   const shown = Array.isArray(reanchoredStays) ? reanchoredStays : places;
-  const orderedPlaces = useMemo(() => orderPlaceRecommendations(shown), [shown]);
+  const orderedPlaces = useMemo(() => eligibleEventPlaces(orderPlaceRecommendations(shown)), [shown]);
   const hookCandidates = useMemo(() => orderedPlaces.filter((p) => !p.mapsOnly), [orderedPlaces]);
   const hooks = useEditorialHooks(hookCandidates);
   const nightText = stayDates ? stayNightLabel(stayDates) : "";

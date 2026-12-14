@@ -245,6 +245,7 @@ for (const path of ["/new-years-in-florida", "/new-years-in-florida/tampa-bay/"]
   ok(action.kind === "link" && action.label === "See top New Year's picks" && action.href === "/new-years-in-florida#nye-ticket-heading", "top picks still links directly to the listings");
   const dock = JSDOM.fragment(renderToStaticMarkup(React.createElement(DockView, { action, msg: santaMessage(path, true) }))).querySelector("aside");
   ok(dock.querySelector(".wf-sd-chat").textContent === "Chat with Wayfind" && dock.textContent.includes("December 31") && !/Santa|nice list|Christmas|sleigh/i.test(dock.textContent + santaQuips(path)), "the phone dock uses Wayfind from the first visit");
+  ok(!dock.querySelector(".wf-sd-chat :is(.wf-sd-av, img, svg)") && dock.querySelector(".wf-sd-cta .wf-sd-s").textContent === "Top picks", "Wayfind chat has no map pin or empty avatar tile beside Top picks");
   const today = "2026-12-12";
   const detail = newYearsPlannerDetail(path, today);
   const arrival = collectPlannerArrival({ detail, today });

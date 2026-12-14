@@ -24,7 +24,7 @@ const HIDDEN = { position: "absolute", width: 1, height: 1, margin: -1, padding:
 const MAX_NAME_CHARS = 120;
 const MAX_FIELD_CHARS = 80;
 
-export function venueNearbyUrl({ point, city, name, date, time, segment, genre, placeId }) {
+export function venueNearbyUrl({ point, city, name, date, time, endDate, endTime, segment, genre, placeId }) {
   const params = new URLSearchParams();
   params.set("lat", String(point.lat));
   params.set("lng", String(point.lng));
@@ -36,6 +36,8 @@ export function venueNearbyUrl({ point, city, name, date, time, segment, genre, 
   add("city", city, MAX_FIELD_CHARS);
   add("date", date, MAX_FIELD_CHARS);
   add("time", time, MAX_FIELD_CHARS);
+  add("endDate", endDate, MAX_FIELD_CHARS);
+  add("endTime", endTime, MAX_FIELD_CHARS);
   add("segment", segment, MAX_FIELD_CHARS);
   add("genre", genre, MAX_FIELD_CHARS);
   add("placeId", placeId, MAX_FIELD_CHARS);
@@ -45,12 +47,12 @@ export function venueNearbyUrl({ point, city, name, date, time, segment, genre, 
 /**
  * @param {{
  *   venue: {name: string, lat: number, lng: number}, // the PROVIDER venue exactly as the map got it
- *   city?: string, name?: string, date?: string, time?: string,
+ *   city?: string, name?: string, date?: string, time?: string, endDate?: string, endTime?: string,
  *   segment?: string, genre?: string, placeId?: string, // the event's own facts (they pick before/after slots)
  *   hasNearby?: boolean, // the server rendered a nearby shelf; the picks swap only where cards and pins exist
  * }} props
  */
-export default function EventNearbyReanchor({ venue, city, name, date, time, segment, genre, placeId, hasNearby = true }) {
+export default function EventNearbyReanchor({ venue, city, name, date, time, endDate, endTime, segment, genre, placeId, hasNearby = true }) {
   const { corrected, point } = useResolvedVenuePoint(venue || {});
   const applyReanchor = useEventMapPlaces()?.applyReanchor;
   const [swapped, setSwapped] = useState(false);
@@ -61,7 +63,7 @@ export default function EventNearbyReanchor({ venue, city, name, date, time, seg
     if (!corrected || typeof applyReanchor !== "function" || typeof fetch !== "function") return undefined;
     let current = true;
     const controller = typeof AbortController === "function" ? new AbortController() : null;
-    const url = venueNearbyUrl({ point: { lat, lng }, city, name, date, time, segment, genre, placeId });
+    const url = venueNearbyUrl({ point: { lat, lng }, city, name, date, time, endDate, endTime, segment, genre, placeId });
     (async () => {
       try {
         const response = await fetch(url, { signal: controller ? controller.signal : undefined, headers: { accept: "application/json" } });
@@ -82,7 +84,7 @@ export default function EventNearbyReanchor({ venue, city, name, date, time, seg
       }
     })();
     return () => { current = false; if (controller) controller.abort(); };
-  }, [corrected, lat, lng, city, name, date, time, segment, genre, placeId, hasNearby, applyReanchor]);
+  }, [corrected, lat, lng, city, name, date, time, endDate, endTime, segment, genre, placeId, hasNearby, applyReanchor]);
 
   if (!corrected) return null;
   return <p role="status" style={HIDDEN}>{swapped ? "Updated nearby picks for the verified venue location." : ""}</p>;

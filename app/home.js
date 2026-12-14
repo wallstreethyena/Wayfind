@@ -15,7 +15,7 @@ import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
-import { GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
+import { GREENVILLE_CENTER, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
@@ -338,6 +338,8 @@ import PlaceCardSkeleton from "./components/PlaceCardSkeleton";
 import { PLACE_CARD_HEIGHT_PX } from "../lib/placeCardStandard.js";
 import { WF_RAIL_MENU_CSS } from "./components/railMenuCss";
 import { RAILS } from "../lib/rails";
+const GREENVILLE_POSTERS = greenvilleHomePosters(RAILS);
+const GreenvilleHomePicks = nextDynamic(() => import("./components/GreenvilleHomePicks.js"), { ssr: false });
 // v8.3: the category tabs resolve their city segment through the SAME builder
 // the rail tiles use, so neither can emit a bare segmented route.
 import { railHref } from "../lib/dayparts";
@@ -3890,7 +3892,7 @@ function MoreSpotsButton({ onClick }) {
   );
 }
 
-function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, planFriendsSlot = null, groupVoteEnabled = false }) {
+function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu: serverRailMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, planFriendsSlot = null, groupVoteEnabled = false }) {
   const [supabaseReady, setSupabaseReady] = useState(false);
   // PERF 2026-09-08 + BM3: Supabase is not part of the homepage eager graph.
   // Signed-in users (sb-*-auth-token), OAuth callbacks, and /p/{id} deep links
@@ -4184,6 +4186,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [rollHistory, setRollHistory] = useState([]); // session-only history of dice rolls
   const [lunchAttemptsUsed, setLunchAttemptsUsed] = useState(0);
   const [center, setCenter] = useState(null);
+  const greenvilleHome = isGreenvilleCenter(center);
+  const [greenvilleEntry, setGreenvilleEntry] = useState(0);
   const [deviceLoc, setDeviceLoc] = useState(null);
   const [savedRecentLocation, setSavedRecentLocation] = useState(null);
   const manualRef = useRef(false);
@@ -7870,6 +7874,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     if (screen === "suggested" && !browseCat) return;
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
     if (!q || searchMode) return;
+    if (greenvilleHome) return;
     let cancelled = false;
     // Debounce: rapid category/filter switching fires searches that still bill even
     // when abandoned. Wait 300ms so only the final selection actually searches.
@@ -8262,7 +8267,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // Only All owns this broad city prefetch. A narrower submenu must let the
     // rail issue its one chip-specific fallback when the cache is empty;
     // treating the broad parent lane as owned there would suppress that call.
-    if ((browseCat !== "attractions" && browseCat !== "family") || (sub && sub !== "all") || !center) { setBrowseTours(null); return; }
+    if (greenvilleHome || (browseCat !== "attractions" && browseCat !== "family") || (sub && sub !== "all") || !center) { setBrowseTours(null); return; }
     let cancelled = false;
     (async () => {
       try {
@@ -8278,7 +8283,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [browseCat, sub, locName, center && center.lat, center && center.lng]);
+  }, [browseCat, sub, locName, center && center.lat, center && center.lng, greenvilleHome]);
 
   // v6.14 — bookable Viator experiences for the Events tab's "Tours" chip
   // (the tab's default view). City-based, same verified-product source as
@@ -8887,7 +8892,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // gate re-ranks defensively, removes duplicate/dead identities and keeps the
   // top 30. Requesting 60 leaves enough headroom for that validation.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return undefined;
+    if (screen !== "suggested" || !center || greenvilleHome) return undefined;
     let cancelled = false;
     const key = String(center.lat) + "," + String(center.lng);
     if (homeAffiliateCenter.current !== key) {
@@ -8979,7 +8984,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // signals we honestly have now: time of day, today's weather, and what you
   // have saved. It gets smarter as more signals come online.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center || greenvilleHome) return;
     let cancelled = false;
     let idleTimer = null;
     const run = async () => {
@@ -9085,6 +9090,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // so it costs roughly one Google search per area per day.
   useEffect(() => {
     if (screen !== "suggested" || !center || (!introOpen && !intent)) return;
+    if (greenvilleHome) return;
     let cancelled = false;
     (async () => {
       try {
@@ -9230,7 +9236,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Lightweight events strip for the For You screen. Fail-soft: any error just
   // hides the strip and never blocks the picks.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center || greenvilleHome) return;
     setForyouEventsFailed(false);
     setForyouEvents(null);
     // #219 primer consume: an inline script in app/layout.js starts this exact
@@ -9299,6 +9305,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   function onQueryChange(v) {
     cancelMainSearch();
+    setSugIdx(-1);
     setSearchFeedback("");
     setSearchRecovery(false);
     setSearchMissing(false);
@@ -9309,7 +9316,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // list is derived work, so it renders as a transition and never blocks a keystroke.
     startTransition(() => { setSuggestions(localCitySuggestions(v)); });
     if (!v || v.trim().length < 2) return;
-    debounceRef.current = setTimeout(() => fetchSuggestions(v.trim()), 250);
+    const point = (manualRef.current && center) ? center : (deviceLoc || center);
+    const readLocalGuides = isGreenvilleCenter(point) || /\bgreenville\b/i.test(v)
+      ? () => import("../lib/greenvilleSearch.js").then(m => m.greenvilleSearchSuggestions(v.trim(), point))
+      : null;
+    debounceRef.current = setTimeout(() => fetchSuggestions(v.trim(), readLocalGuides), 250);
   }
 
   function clearCatalogSearchUrl() {
@@ -9432,12 +9443,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return "Search hit a snag. Give it another go, or try Maps.";
   }
 
-  async function fetchSuggestions(q) {
+  async function fetchSuggestions(q, readLocalGuides) {
     const request = ++suggestionRequestRef.current;
     const cities = localCitySuggestions(q);
+    // The optional owned guide loader is scoped by the selected city above.
+    // Ordinary city suggestions still work if its lazy chunk is unavailable.
+    if (readLocalGuides) {
+      try { cities.push(...await readLocalGuides()); } catch { /* Leave city choices intact. */ }
+    }
     if (request !== suggestionRequestRef.current) return;
-    // Cities stay in the dropdown so a reader can pick Parrish or Sarasota.
-    // Place, event, and guide hits render as cards on the page from submitSearch.
+    // City suggestions and local Greenville guide choices share the dropdown.
     // INP 2026-10-27: debounced suggestion result lands as a transition so it
     // cannot interrupt typing.
     startTransition(() => { setSuggestions(cities.slice(0, 8)); });
@@ -9480,8 +9495,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   function openGreenvilleMarket(attempt) {
-    attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
-    window.location.assign(GREENVILLE_HREF);
+    goToSearchCity({ name: "Greenville, SC", ...GREENVILLE_CENTER }, attempt);
+    searchInputRef.current?.blur?.();
+    setScreen("suggested");
+    setBrowseCat(null);
+    setNavOpenCat(null);
+    setGreenvilleEntry((entry) => entry + 1);
   }
 
   function goToSearchCity(g, attempt) {
@@ -9784,7 +9803,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Coverage gate: ask the server whether this location is live / unlock / alert.
   // One RPC; the result drives whether the feed or the CityGate door renders.
   useEffect(() => {
-    if (screen !== "suggested" || !center || !supabase) { setGateStatus(null); return; }
+    if (screen !== "suggested" || !center || !supabase || greenvilleHome) { setGateStatus(null); return; }
     let dead = false;
     supabase.rpc("wf_gate_status", { p_lat: center.lat, p_lng: center.lng, p_user_id: (user && user.id) || null })
       .then(({ data }) => { if (!dead) setGateStatus(typeof data === "string" ? data : null); }, () => { if (!dead) setGateStatus(null); });
@@ -9801,7 +9820,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const autoUnlockRef = useRef(new Set());
   useEffect(() => {
     if (screen !== "suggested" || !center) return;
-    if (gateStatus !== "unlock" && gateStatus !== "alert") return;
+    if (greenvilleHome || (gateStatus !== "unlock" && gateStatus !== "alert")) return;
     const cell = center.lat.toFixed(2) + "," + center.lng.toFixed(2);
     if (autoUnlockRef.current.has(cell)) return; // one attempt per location per session
     autoUnlockRef.current.add(cell);
@@ -9819,7 +9838,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, gateStatus]);
+  }, [screen, center, gateStatus, greenvilleHome]);
 
 
   async function submitSearch(qOverride, opts) {
@@ -10831,7 +10850,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // auth + password-recovery sheets
     authOpen, authMode, setAuthMode, isStandalone, signInWithProvider, authEmail, setAuthEmail, authPassword, setAuthPassword, passwordAuth, authSending, resetSending, sendPasswordReset, recoveryOpen, setRecoveryOpen, newPw, setNewPw, newPw2, setNewPw2, pwSaving, saveNewPassword, authReady,
     // detail sheet (G3)
-    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides: railMenu && Array.isArray(railMenu.guides) ? railMenu.guides : null, placeKind, isBeach, beachSignals, isSharedPlaceArrival: !!initialPlaceId, isOnTrip, addToItinerary,
+    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides: serverRailMenu && Array.isArray(serverRailMenu.guides) ? serverRailMenu.guides : null, placeKind, isBeach, beachSignals, isSharedPlaceArrival: !!initialPlaceId, isOnTrip, addToItinerary,
     // social find sheet (v6.93) — the "bookshelf" of curated creator-video
     // places: the place+video the user tapped in from, every other nearby
     // find (for the "more near you" strip), and the region-availability list
@@ -11087,7 +11106,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // ordinary poster rail below at the same size as every other poster, and
   // read ONLY the canonical active location that the location selector
   // drives -- no separate location state, no independent geolocation.
-  const livePosterTiles = useLivePosterTiles({ center: railCenter || center, city: locName });
+  const livePosterTiles = useLivePosterTiles({ center: greenvilleHome ? null : (railCenter || center), city: greenvilleHome ? "" : locName });
 
   const suggestedView = useMemo(() => {
     const list = suggested || [];
@@ -11104,11 +11123,19 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return { personalized, displayList };
   }, [suggested, signals, personalize, tasteVecState]);
 
+  // Location selects a bundled deck; neither this nor the server deck waits on a client feed.
+  const railMenu = greenvilleHome ? {
+    ...serverRailMenu, key: "greenville-" + greenvilleEntry, localMarket: "greenville",
+    rails: GREENVILLE_POSTERS, places: {}, thin: [], guides: [], region: "sc",
+    citySlug: "greenville-sc", cityLabel: "Greenville, SC",
+  } : serverRailMenu;
   const railMenuBand = railMenu ? (
     <div className="wf-fullbleed">
       <DaypartRail
-        rails={RAILS}
-        livePosters={livePosterTiles}
+        key={railMenu.key}
+        rails={railMenu.rails || RAILS}
+        localMarket={railMenu.localMarket}
+        livePosters={greenvilleHome ? [] : livePosterTiles}
         places={railMenu.places}
         thin={railMenu.thin}
         guides={railMenu.guides}
@@ -11712,18 +11739,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           // INP: direct /p/{id} landing: skip the whole feed subtree until released.
           if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
           if (searchFeed && searchFeed.length) {
+            const greenvilleGuideHit = (p) => p.kind === "guide" && p.id.startsWith("guide:greenville-sc-") && isSafeSearchHref(p.href);
             return (
               <div className="wf-cols">
                 <div className="wf-col-main">
                   <div style={{ padding: "10px 2px 6px" }}>
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
+                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>{searchFeed.every(greenvilleGuideHit) ? "Wayfind guide picks" : "ranked by fit"}</span></div>
                       <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                    {searchFeed.map((p, i) => greenvilleGuideHit(p) ? (
+                      <RailCard key={p.id} title={p.name} href={p.href} eyebrow="Greenville guide"
+                        facts={[p.address].filter(Boolean)} take={p.line}
+                        cta={{ label: "See guide details", href: p.href }}
+                      />
+                    ) : p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
                       <RailCard key={p.id}
                         title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
                         facts={[p.address].filter(Boolean)}
@@ -11742,6 +11775,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               </div>
             );
           }
+          if (greenvilleHome) return <>
+          <h1 className="wf-sr-only">Explore Greenville, South Carolina</h1>
+          {railMenuBand}
+          {browseCat && <div ref={browseAnchorRef} className="wf-cols"><div className="wf-col-main"><GreenvilleHomePicks category={browseCat} sub={sub} /></div></div>}
+          </>;
           const { personalized, displayList } = suggestedView;
           const likeCount = Object.keys(liked).length;
           const h = siteHourFloat();

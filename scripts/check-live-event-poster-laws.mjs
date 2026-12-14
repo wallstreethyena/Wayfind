@@ -31,8 +31,8 @@ function git(cmd) {
   const hook = strip(readFileSync("app/components/useLivePosterTiles.js", "utf8"));
   const staticOnly = (rows) => rows.length > 0 && rows.every((r) => !/^live-/.test(r.id) && !["sports", "concerts"].includes(r.id)
     && !["livePosterSrc", "livePosterType", "livePosterEventId"].some((key) => key in r));
-  const canonical = (source) => /const livePosterTiles = useLivePosterTiles\(\{ center: railCenter \|\| center, city: locName \}\);/.test(source);
-  const handoff = (source) => /<DaypartRail\s+rails=\{RAILS\}\s+livePosters=\{livePosterTiles\}/.test(source);
+  const canonical = (source) => /const livePosterTiles = useLivePosterTiles\(\{ center: greenvilleHome \? null : \(railCenter \|\| center\), city: greenvilleHome \? "" : locName \}\);/.test(source);
+  const handoff = (source) => /<DaypartRail[\s\S]{0,350}rails=\{railMenu\.rails \|\| RAILS\}\s+localMarket=\{railMenu\.localMarket\}\s+livePosters=\{greenvilleHome \? \[\] : livePosterTiles\}/.test(source);
   const sharedFeed = (source) => /usePosterEvents\(\{ active: !!config, center, city, mode: config\?\.mode \}\)/.test(source);
   const indexed = (source) => /new Map\(\[\.\.\.\(livePosters \|\| \[\]\), \.\.\.withSponsor\]\.map/.test(source);
   const ordered = (source) => /const live = \(livePosters \|\| \[\]\)\.map\(\(r\) => r\.id\);/.test(source)
@@ -46,8 +46,8 @@ function git(cmd) {
   check(ordered(menu), "synthetic live IDs enter the displayed poster order");
   check(!staticOnly([...RAILS, { id: "live-sports" }]), "negative control rejects a live registry ID");
   check(!staticOnly([...RAILS, { id: "renamed", livePosterSrc: "/poster" }]), "negative control rejects renamed live metadata");
-  check(!canonical(home.replace("center: railCenter || center, city: locName", "center: otherCenter, city: locName")), "negative control rejects divergent live location");
-  check(!handoff(home.replace("rails={RAILS}", "rails={otherRails}")), "negative control rejects a swapped static registry");
+  check(!canonical(home.replace("greenvilleHome ? null : (railCenter || center)", "otherCenter")), "negative control rejects divergent live location");
+  check(!handoff(home.replace("railMenu.rails || RAILS", "railMenu.rails || otherRails")), "negative control rejects a swapped static registry");
   check(!sharedFeed(hook.replace("usePosterEvents({", "useIndependentEvents({")), "negative control rejects an independent poster feed");
   check(!indexed(menu.replace("new Map([...(livePosters || []), ...withSponsor]", "new Map([...withSponsor]")), "negative control rejects missing live lookup entries");
   check(!ordered(menu.replace("...withSponsor.slice(0, AT), ...live, ...withSponsor.slice(AT)", "...withSponsor")), "negative control rejects missing live menu entries");

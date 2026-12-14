@@ -131,39 +131,37 @@ export function companionHidden(storage, character) {
 }
 
 // Eastern site date "YYYY-MM-DD". Through Christmas Day 2026 the bar is Santa.
-// From Dec 26 the pin and the Wayfind label take over, and (when the flag is
+// From Dec 26 the text-only Wayfind label takes over, and (when the flag is
 // on) the dock no longer shuts down for the season. The flag lives in
 // lib/chatbotFlags.js; this function is only the date.
-export const CHATBOT_PIN_DATE = "2026-12-26";
+export const CHATBOT_WAYFIND_DATE = "2026-12-26";
 export const CHATBOT_SANTA_LABEL = "Chat with Santa";
 export const CHATBOT_WAYFIND_LABEL = "Chat with Wayfind";
-// Transparent GoWayfind pin (public/brand/wayfind-pin.svg). Same mark as the
-// map pin, no black tile, so it sits in the dock's existing icon slot.
-export const CHATBOT_PIN_SRC = "/brand/wayfind-pin.svg";
+export const WAYFIND_CHAT_BRAND = Object.freeze({ avatar: null, label: CHATBOT_WAYFIND_LABEL });
 
 export function chatbotBrandFor(siteDate) {
   const day = String(siteDate || "").slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= CHATBOT_PIN_DATE) {
-    return { avatar: "pin", label: CHATBOT_WAYFIND_LABEL };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= CHATBOT_WAYFIND_DATE) {
+    return WAYFIND_CHAT_BRAND;
   }
   return { avatar: "santa", label: CHATBOT_SANTA_LABEL };
 }
 
 /** Flag off, or still before Dec 26: the date switch has not happened. */
-export function chatbotUsesPin(flagOn, siteDate) {
-  return !!flagOn && chatbotBrandFor(siteDate).avatar === "pin";
+export function chatbotUsesWayfind(flagOn, siteDate) {
+  return !!flagOn && chatbotBrandFor(siteDate) === WAYFIND_CHAT_BRAND;
 }
 
 /**
  * Whether the chatbot may mount.
- * Before the pin date, or with the flag off: the seasonal gate (seasonOpenFor)
+ * Before the switch, or with the flag off: the seasonal gate (seasonOpenFor)
  * plus Santa's path rules. From Dec 26 with the flag on: no season gate.
  * Dock paths stay date-independent either way. A manual hide or a reserved
  * path always wins.
  */
 export function chatbotMounted({ flagOn, siteDate, path, character, hidden, reserved }) {
   if (hidden || reserved) return false;
-  if (chatbotUsesPin(flagOn, siteDate)) return santaDockOnPath(path);
+  if (chatbotUsesWayfind(flagOn, siteDate)) return santaDockOnPath(path);
   if (!seasonOpenFor(character, siteDate)) return false;
   if (character === "santa" && (santaOffPath(path) || !santaDockOnPath(path))) return false;
   return true;

@@ -129,7 +129,7 @@ export function browseRowFor(card, today = "") {
 
 export function ChristmasBrowseCard({ card, rank = 0, today, date }) {
   const visitDate = card.kind === "event" && !card.season_undated && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    date >= today && Array.isArray(card.occurrence_dates) && card.occurrence_dates.includes(date) ? date : null;
+    date >= today && (date === card.visitDate || (Array.isArray(card.occurrence_dates) && card.occurrence_dates.includes(date))) ? date : null;
   return <TicketCard row={browseRowFor(card, today)} visitDate={visitDate} chrome={CHROME} idPrefix="xb-" headingLevel={3} priority={false} />;
 }
 

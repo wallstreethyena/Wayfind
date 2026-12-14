@@ -28,6 +28,7 @@ import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateR
 import {
   buildGroundedCandidatePool,
   isEntityInDestinationMetro,
+  normalizeGroundedCandidate,
   plannerInventoryQueries,
   buildDeterministicPlan,
   candidateQualityScore,
@@ -75,7 +76,10 @@ import {
   confirmedLiveMusicShows, datedLiveMusicReply, liveMusicRestaurant, pickWithLiveMusicShow,
   requestedLiveMusicDates, showMatchesPlace,
 } from "../../../lib/plannerLiveMusic.js";
-import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
+import { invRowToPlace, serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
+import { getInventoryIdentity } from "../../../lib/inventoryIdentity.js";
+import { isNotPublicPlace } from "../../../lib/notPublicPlaces.js";
+import { safeUrl } from "../../../lib/links.js";
 import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
 import { withGrokBuzzCatalog } from "../../../lib/planMyDay.js";
 import { executePlannerActionBatch } from "../../../lib/plannerActions.js";
@@ -106,6 +110,8 @@ export const dynamic = "force-dynamic";
 
 const MODEL = "claude-haiku-5-5";
 const SANTA_PLANNER_MODEL = "gpt-6.2-sol";
+// Only for choosing from the server's verified times or follow-up questions.
+const SANTA_SELECTOR_MODEL = "gpt-5.4-mini";
 const SANTA_PLANNER_SKU = "openai_santa_planner";
 // The paid feature stays within the configured OpenAI request limit and a
 // separate 1,000-call ceiling. A turn sends at most 16 KiB and gets 2,000 tokens.
@@ -557,11 +563,11 @@ async function selectOuting(prompt, options, deadline) {
   if (remaining < 350) return timedOut;
   const controller = new AbortController();
   try {
-    return await withinBudget(askPlannerModel(prompt, { ...options, signal: controller.signal }), remaining, timedOut);
+    return await withinBudget(askPlannerModel(prompt, { ...options, selector: true, signal: controller.signal }), remaining, timedOut);
   } finally { controller.abort(); }
 }
 
-async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, signal } = {}) {
+async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, selector = false, signal } = {}) {
   if (voice !== "santa") {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
@@ -595,11 +601,11 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, s
   try {
     const res = await paidOpenAiRequest({
       apiKey,
-      model: SANTA_PLANNER_MODEL,
+      model: selector ? SANTA_SELECTOR_MODEL : SANTA_PLANNER_MODEL,
       signal,
       body: {
         messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }],
-        reasoning_effort: maxTokens >= 1000 ? "medium" : "low",
+        reasoning_effort: selector ? "none" : maxTokens >= 1000 ? "medium" : "low",
         max_completion_tokens: maxTokens >= 1000 ? 2000 : 512,
         ...(json ? { response_format: { type: "json_object" } } : {}),
       },
@@ -678,14 +684,15 @@ async function planSameDay(parsed, window, candidates, { voice, req, deadline })
   let focus;
   if ((options.length > 1 || voice === "santa") && !isRateLimited(clientIp(req))) {
     const result = await selectOuting({
-      system: 'Pick the best option for the requested outing. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
+      system: 'Pick the best local option for the requested outing. Prefer short trips and sheltered activities in rain. Avoid sending visitors out of town if a comparable option is closer. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
       user: JSON.stringify({
-        request: parsed.raw,
+        request: parsed.raw, city,
         interests: parsed.preferences?.interests,
         date: window.date,
         forecast: parsed.forecast?.[window.date],
         options: options.slice(0, 12).map(({ candidate, slotLabel }) => ({
           id: candidate.id, name: candidate.name, type: candidate.type, time: slotLabel,
+          km: candidate.distFromCenterKm, city: candidate.city,
         })),
       }),
     }, { voice, maxTokens: 100 }, deadline);
@@ -899,6 +906,42 @@ function ticketCtaOf(card) {
   return { href, label, rel: href.startsWith("/") ? "nofollow" : "noopener noreferrer sponsored" };
 }
 
+function liveMusicEventCandidates(shows, area, localDate) {
+  const items = shows.map(({ row }) => ({ ...row, id: `event:${row.event_id}` }));
+  return buildGroundedCandidatePool([{ sourceKind: "curated_events", items }], {
+    destination: area, maxRadiusKm: 40, today: localDate,
+  });
+}
+
+// A confirmed show can still be displayed as an event if its exact restaurant
+// has no eligible rating. The restaurant supplies identity, never a place card.
+async function unratedRestaurantShows(shows, { ranked, exclude, area, now, unrestricted }) {
+  const unavailable = new Set([...(exclude || []), ...ranked.map(({ id }) => id)]);
+  for (const { row } of shows) {
+    if (unavailable.has(`event:${row.event_id}`)) unavailable.add(row.place_id);
+  }
+
+  const byVenue = new Map();
+  for (const show of shows) {
+    const { row, evidence } = show;
+    if (!row.place_id || unavailable.has(row.place_id) || isNotPublicPlace(row.place_id) || !row.slug
+      || row.source_type !== "official" || row.source_tier !== 1 || row.verification_confidence !== "high"
+      || safeUrl(row.official_event_url) !== evidence.sourceUrl) continue;
+    if (!byVenue.has(row.place_id)) byVenue.set(row.place_id, []);
+    byVenue.get(row.place_id).push(show);
+  }
+
+  const verified = await Promise.all([...byVenue].slice(0, 10).map(async ([id, venueShows]) => {
+    const row = await getInventoryIdentity(id, { freshOnly: true, now: now.getTime() });
+    if (!row || row.status !== "OPERATIONAL" || row.category?.toLowerCase() !== "food"
+      || !Number.isFinite(row.lat) || !Number.isFinite(row.lng) || row.signals.rating > 0) return null;
+    const place = normalizeGroundedCandidate({ ...invRowToPlace(row), category: row.category }, "owned_search");
+    if (!place || !liveMusicRestaurant(place) || !unrestricted(place) || !isEntityInDestinationMetro(place, area, 40)) return null;
+    return venueShows.find((show) => showMatchesPlace(show, place, { requireAddress: true })) || null;
+  }));
+  return verified.filter(Boolean);
+}
+
 async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area, origin, now, localDate, facets, similar, mods, exclude }) {
   const rows = await fetchCuratedEvents({
     fresh: true, upcomingFrom: dates[0], startsThrough: dates.at(-1), signal: AbortSignal.timeout(2500),
@@ -908,9 +951,8 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
   let matching = new Map();
   let candidates = [];
   if (wantsShow) {
-    const items = shows.map(({ row }) => ({ ...row, id: `event:${row.event_id}` }));
     matching = new Map(shows.slice().reverse().map((show) => [`event:${show.row.event_id}`, show]));
-    candidates = buildGroundedCandidatePool([{ sourceKind: "curated_events", items }], { destination: area, maxRadiusKm: 40, today: localDate });
+    candidates = liveMusicEventCandidates(shows, area, localDate);
   } else if (shows.length) {
     const unlinkedNames = [...new Set(shows.filter(({ row }) => !row.place_id && row.address).map(({ row }) => row.venue))].slice(0, 8);
     const [places, ...byVenue] = await Promise.all([
@@ -927,13 +969,29 @@ async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area
       if (show) matching.set(place.id, show);
     }
   }
-  const { picks: ranked } = rankRecommendations(candidates.filter((c) => matching.has(c.id)
-    && (voice !== "santa" || !hasRestrictedVisit(c))), {
-    subject: wantsShow ? "events" : subject.key, count: ask.count, nowMs: now.getTime(),
+  const unrestricted = (c) => voice !== "santa" || !hasRestrictedVisit(c);
+  const options = {
+    count: ask.count, nowMs: now.getTime(),
     when: { when: "later" }, origin, facets: facets.filter((id) => id !== "livemusic"),
     similar, near: mods.near, cheap: mods.cheap, exclude,
+  };
+  const { picks: ranked } = rankRecommendations(candidates.filter((c) => matching.has(c.id) && unrestricted(c)), {
+    ...options, subject: wantsShow ? "events" : subject.key,
   });
   const picks = ranked.map((pick) => pickWithLiveMusicShow(pick, matching.get(pick.id)));
+  if (subject.key === "food" && picks.length < ask.count && !similar && !mods.cheap
+    && !options.facets.length && !askedCraving(whole)) {
+    const fallbackShows = await unratedRestaurantShows(shows, { ranked, exclude, area, now, unrestricted });
+    const fallbackById = new Map(fallbackShows.map((show) => [`event:${show.row.event_id}`, show]));
+    const { picks: eventPicks } = rankRecommendations(
+      liveMusicEventCandidates(fallbackShows, area, localDate).filter(unrestricted),
+      { ...options, subject: "events", count: ask.count - picks.length },
+    );
+    picks.push(...eventPicks.map((pick) => {
+      const show = fallbackById.get(pick.id);
+      return { ...pickWithLiveMusicShow(pick, show), venuePlaceId: show.row.place_id };
+    }));
+  }
   return {
     mode: "recommend", answerKind: "confirmed_live_music", voice, picks,
     reply: datedLiveMusicReply({
