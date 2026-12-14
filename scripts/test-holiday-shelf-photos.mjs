@@ -4,6 +4,7 @@
 // The Google proxy stays when the venue has no hosted file. photo_url is not written.
 import assert from "node:assert/strict";
 import { christmasEventCard } from "../lib/christmasCards.js";
+import { christmasStaticPhotos } from "../lib/christmasPlacePhotos.js";
 import { optimizeCardPhotoSrc } from "../lib/startImageUrl.js";
 
 let checks = 0;
@@ -98,6 +99,12 @@ const HALL = "https://abcdefgh.supabase.co/storage/v1/object/public/place-photos
   ok(shots.length > 0 && shots[0].src.includes("venue-2e52595b06f78144"), "the Gainesville dance listing uses the Phillips Center photo");
   const pensacola = christmasStaticPhotos("white-tie-christmas-pensacola-2026");
   ok(pensacola.length === 2 && pensacola[0].src !== pensacola[1].src, "Pensacola Bay Center has two different hosted angles");
+}
+
+{
+  const shots = christmasStaticPhotos("enchant-st-petersburg-2026", "Enchant Christmas St. Petersburg");
+  ok(shots.length === 2 && shots[0].src.includes("hs_ad05bb3e93ffd7f8") && shots[1].src.includes("hs_0f465d954b05c3e3") && shots[0].src !== shots[1].src, "Enchant St. Petersburg has the maze cover and a different angle in the rail");
+  ok(shots.every((p) => p.src.startsWith("/place-photos/") && !p.src.startsWith("/api/photo")), "Enchant photos are hosted files");
 }
 
 console.log("test-holiday-shelf-photos: OK, " + checks + " assertions");
