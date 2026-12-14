@@ -7866,7 +7866,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   useEffect(() => {
     if (screen === "suggested" && !browseCat) return;
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
-    if (greenvilleHome || !q || searchMode) return;
+    if (!q || searchMode) return;
+    if (greenvilleHome) return;
     let cancelled = false;
     // Debounce: rapid category/filter switching fires searches that still bill even
     // when abandoned. Wait 300ms so only the final selection actually searches.
