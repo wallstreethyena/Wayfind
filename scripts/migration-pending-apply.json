@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
+  },
+  {
+    "file": "supabase/migrations/20261214205845_wf_events_forbici_tampa_december_correction.sql",
+    "sha256": "0578c6d5385bb04c4ff3e68bdd5d4c680ef256be046a34a9be018cc26458c584",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3612 follow-up: reconcile three verified Forbici Tampa shows",
+    "reason": "Retires the superseded December 14 Joe Hite show, publishes the verified Daniel B. Marshall replacement, and adds the December 30 and 31 sets. Apply the exact merged bytes after green guards and record the production receipt."
   }
 ]
