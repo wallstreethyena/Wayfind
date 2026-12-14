@@ -15,7 +15,8 @@ import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
-import { GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
+import { GREENVILLE_CENTER, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
+import { christmasLeads } from "../lib/dayparts.js";
 import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
@@ -338,6 +339,8 @@ import PlaceCardSkeleton from "./components/PlaceCardSkeleton";
 import { PLACE_CARD_HEIGHT_PX } from "../lib/placeCardStandard.js";
 import { WF_RAIL_MENU_CSS } from "./components/railMenuCss";
 import { RAILS } from "../lib/rails";
+const GREENVILLE_POSTERS = greenvilleHomePosters(RAILS);
+const GreenvilleHomePicks = nextDynamic(() => import("./components/GreenvilleHomePicks.js"), { ssr: false });
 // v8.3: the category tabs resolve their city segment through the SAME builder
 // the rail tiles use, so neither can emit a bare segmented route.
 import { railHref } from "../lib/dayparts";
@@ -4177,6 +4180,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const [rollHistory, setRollHistory] = useState([]); // session-only history of dice rolls
   const [lunchAttemptsUsed, setLunchAttemptsUsed] = useState(0);
   const [center, setCenter] = useState(null);
+  const greenvilleHome = isGreenvilleCenter(center);
+  const [greenvilleEntry, setGreenvilleEntry] = useState(0);
   const [deviceLoc, setDeviceLoc] = useState(null);
   const [savedRecentLocation, setSavedRecentLocation] = useState(null);
   const manualRef = useRef(false);
@@ -7854,7 +7859,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }, []);
 
   useEffect(() => {
-    if (screen === "suggested" && !browseCat) return;
+    if (greenvilleHome || (screen === "suggested" && !browseCat)) return;
     const q = nearMeQuery({ cat, sub, vibe, center, radiusM: searchRadius || DEFAULT_RADIUS_M });
     if (!q || searchMode) return;
     let cancelled = false;
@@ -8054,7 +8059,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     }, 300);
     return () => { cancelled = true; clearTimeout(_debTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, browseCat, cat, sub, vibe, center, searchRadius, searchMode, feedRetry]);
+  }, [screen, browseCat, cat, sub, vibe, center, searchRadius, searchMode, feedRetry, greenvilleHome]);
 
   useEffect(() => {
     if (!supabaseReady || !supabase || !places.length) return;
@@ -8249,7 +8254,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // Only All owns this broad city prefetch. A narrower submenu must let the
     // rail issue its one chip-specific fallback when the cache is empty;
     // treating the broad parent lane as owned there would suppress that call.
-    if ((browseCat !== "attractions" && browseCat !== "family") || (sub && sub !== "all") || !center) { setBrowseTours(null); return; }
+    if (greenvilleHome || (browseCat !== "attractions" && browseCat !== "family") || (sub && sub !== "all") || !center) { setBrowseTours(null); return; }
     let cancelled = false;
     (async () => {
       try {
@@ -8265,7 +8270,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [browseCat, sub, locName, center && center.lat, center && center.lng]);
+  }, [browseCat, sub, locName, center && center.lat, center && center.lng, greenvilleHome]);
 
   // v6.14 — bookable Viator experiences for the Events tab's "Tours" chip
   // (the tab's default view). City-based, same verified-product source as
@@ -8874,7 +8879,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // gate re-ranks defensively, removes duplicate/dead identities and keeps the
   // top 30. Requesting 60 leaves enough headroom for that validation.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return undefined;
+    if (screen !== "suggested" || !center || greenvilleHome) return undefined;
     let cancelled = false;
     const key = String(center.lat) + "," + String(center.lng);
     if (homeAffiliateCenter.current !== key) {
@@ -8899,7 +8904,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     else belowFoldWaitersRef.current.push(load);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center]);
+  }, [screen, center, greenvilleHome]);
 
   // Live local weather from the free, keyless Open-Meteo API. Drives the
   // greeting chip and nudges the Suggested feed. Fails soft to no weather.
@@ -8966,7 +8971,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // signals we honestly have now: time of day, today's weather, and what you
   // have saved. It gets smarter as more signals come online.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center || greenvilleHome) return;
     let cancelled = false;
     let idleTimer = null;
     const run = async () => {
@@ -9065,13 +9070,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (typeof window !== "undefined") window.removeEventListener("load", arm);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, wetTick, intent]);
+  }, [screen, center, wetTick, intent, greenvilleHome]);
 
   // v1.1: fetch a small "things to do" set for the home area so the Top 10 things
   // to do card shows real attractions, not the food feed. Cached ~24h per area,
   // so it costs roughly one Google search per area per day.
   useEffect(() => {
-    if (screen !== "suggested" || !center || (!introOpen && !intent)) return;
+    if (screen !== "suggested" || !center || greenvilleHome || (!introOpen && !intent)) return;
     let cancelled = false;
     (async () => {
       try {
@@ -9097,7 +9102,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, introOpen, intent]);
+  }, [screen, center, introOpen, intent, greenvilleHome]);
 
   // v1.3: make the browser/Safari back button (and swipe-back) close the detail
   // sheet instead of leaving the app. Push one history entry when it opens; all
@@ -9217,7 +9222,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Lightweight events strip for the For You screen. Fail-soft: any error just
   // hides the strip and never blocks the picks.
   useEffect(() => {
-    if (screen !== "suggested" || !center) return;
+    if (screen !== "suggested" || !center || greenvilleHome) return;
     setForyouEventsFailed(false);
     setForyouEvents(null);
     // #219 primer consume: an inline script in app/layout.js starts this exact
@@ -9467,8 +9472,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   }
 
   function openGreenvilleMarket(attempt) {
-    attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
-    window.location.assign(GREENVILLE_HREF);
+    goToSearchCity({ name: "Greenville, SC", ...GREENVILLE_CENTER }, attempt);
+    setScreen("suggested");
+    setBrowseCat(null);
+    setNavOpenCat(null);
+    setGreenvilleEntry((entry) => entry + 1);
   }
 
   function goToSearchCity(g, attempt) {
@@ -9771,13 +9779,13 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // Coverage gate: ask the server whether this location is live / unlock / alert.
   // One RPC; the result drives whether the feed or the CityGate door renders.
   useEffect(() => {
-    if (screen !== "suggested" || !center || !supabase) { setGateStatus(null); return; }
+    if (screen !== "suggested" || !center || !supabase || greenvilleHome) { setGateStatus(null); return; }
     let dead = false;
     supabase.rpc("wf_gate_status", { p_lat: center.lat, p_lng: center.lng, p_user_id: (user && user.id) || null })
       .then(({ data }) => { if (!dead) setGateStatus(typeof data === "string" ? data : null); }, () => { if (!dead) setGateStatus(null); });
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, user, gateBump, supabaseReady]);
+  }, [screen, center, user, gateBump, supabaseReady, greenvilleHome]);
 
   // Auto-fill coverage for ANY uncovered location (owner: works for the user's
   // searched OR default location — no tap, signed in or not). When the gate says
@@ -9788,7 +9796,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const autoUnlockRef = useRef(new Set());
   useEffect(() => {
     if (screen !== "suggested" || !center) return;
-    if (gateStatus !== "unlock" && gateStatus !== "alert") return;
+    if (greenvilleHome || (gateStatus !== "unlock" && gateStatus !== "alert")) return;
     const cell = center.lat.toFixed(2) + "," + center.lng.toFixed(2);
     if (autoUnlockRef.current.has(cell)) return; // one attempt per location per session
     autoUnlockRef.current.add(cell);
@@ -9806,7 +9814,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, gateStatus]);
+  }, [screen, center, gateStatus, greenvilleHome]);
 
 
   async function submitSearch(qOverride, opts) {
@@ -11074,7 +11082,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   // ordinary poster rail below at the same size as every other poster, and
   // read ONLY the canonical active location that the location selector
   // drives -- no separate location state, no independent geolocation.
-  const livePosterTiles = useLivePosterTiles({ center: railCenter || center, city: locName });
+  const livePosterTiles = useLivePosterTiles({ center: greenvilleHome ? null : (railCenter || center), city: greenvilleHome ? "" : locName });
 
   const suggestedView = useMemo(() => {
     const list = suggested || [];
@@ -11094,14 +11102,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
   const railMenuBand = railMenu ? (
     <div className="wf-fullbleed">
       <DaypartRail
-        rails={RAILS}
-        livePosters={livePosterTiles}
-        places={railMenu.places}
-        thin={railMenu.thin}
-        guides={railMenu.guides}
-        region={railMenu.region}
-        citySlug={railMenu.citySlug}
-        cityLabel={railMenu.cityLabel}
+        key={greenvilleHome ? "greenville-" + greenvilleEntry : "regional"}
+        rails={greenvilleHome ? GREENVILLE_POSTERS : RAILS}
+        localMarket={greenvilleHome ? "greenville" : null}
+        livePosters={greenvilleHome ? [] : livePosterTiles}
+        places={greenvilleHome ? undefined : railMenu.places}
+        thin={greenvilleHome ? undefined : railMenu.thin}
+        guides={greenvilleHome ? undefined : railMenu.guides}
+        region={greenvilleHome ? "sc" : railMenu.region}
+        citySlug={greenvilleHome ? "greenville-sc" : railMenu.citySlug}
+        cityLabel={greenvilleHome ? "Greenville, SC" : railMenu.cityLabel}
         lat={railMenu.lat}
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
@@ -11117,11 +11127,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // Coconut Grove sponsor tile — geo-gated (sponsorRailNear returns null
         // outside the 20mi gate), pinned to the front of the amazon rail, opens
         // the curated partner sheet on tap. Only when location has resolved.
-        sponsor={locResolved && center ? sponsorRailNear(center.lat, center.lng) : null}
+        sponsor={!greenvilleHome && locResolved && center ? sponsorRailNear(center.lat, center.lng) : null}
         // v8.69 — the PAID place card at the front of its own rail's drop.
         // Resolved in the sponsor effect above (geo gate + flight window +
         // live Wayfind Score), null for every reader outside the bought radius.
-        sponsorCard={railSponsorCard}
+        sponsorCard={greenvilleHome ? null : railSponsorCard}
         onOpenPartner={(pid) => { const c = partnerCollectionById(pid); if (c) openPartnerCollection(c); }}
         onCoverage={setRailsCoverage}
         // Night Out requests the dated inventory as ten exclusive buckets;
@@ -11138,7 +11148,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // lands exactly where they were: rail still open, scroll intact.
         // (The owner's "everything is gone when I go back" bug.)
         onOpenPlace={(p) => { try { openDetail(p, "rail_menu"); } catch (er) {} }}
-        initialRail={initialRail}
+        initialRail={greenvilleHome ? (christmasLeads(siteTodayStr()) ? "christmas" : "today") : initialRail}
         // v8.23 — the rail card's share goes through THE share function, not a
         // second one. shareLink() already solves the ordering that makes this
         // work on iOS (the native sheet must be the first activation-consuming
@@ -11695,7 +11705,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
             unlock RPC are intact (app/components/CityGate.js) for a future
             deliberate placement; it simply has no render site on "/" — the
             same treatment HomeAside and BestNearby received. */}
-        {screen === "suggested" && (() => {
+        {screen === "suggested" && greenvilleHome && <>
+          <h1 className="wf-sr-only">Explore Greenville, South Carolina</h1>
+          {railMenuBand}
+          {browseCat && <div ref={browseAnchorRef} className="wf-cols"><div className="wf-col-main"><GreenvilleHomePicks category={browseCat} sub={sub} /></div></div>}
+        </>}
+        {screen === "suggested" && !greenvilleHome && (() => {
           // INP: direct /p/{id} landing: skip the whole feed subtree until released.
           if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
           if (searchFeed && searchFeed.length) {

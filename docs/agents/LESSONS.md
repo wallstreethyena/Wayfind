@@ -473,3 +473,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The route used the current clock to evaluate a record from a fixed-date test.
 - Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
 - Status: NEW
+
+
+### 2026-12-13 · codex · Keep curated markets in the native city flow
+- What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
+- Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
+- Rule or check that prevents it: Reuse the native city switch, give the selected market its own verified cards and artwork, and keep automatic paid enrichment off.
+- Status: NEW

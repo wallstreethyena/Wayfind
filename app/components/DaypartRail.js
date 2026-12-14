@@ -95,6 +95,7 @@ const LunchBreakRails = dynamic(() => import("./LunchBreakRails"), { ssr: false 
 const TodayDiscoveryRails = dynamic(() => import("./TodayDiscoveryRails"), { ssr: false, loading: ComposedRailFallback });
 const FallIntentRails = dynamic(() => import("./FallIntentRails"), { ssr: false, loading: ComposedRailFallback });
 const ChristmasIntentRails = dynamic(() => import("./ChristmasIntentRails"), { ssr: false, loading: ComposedRailFallback });
+const GreenvilleHomePicks = dynamic(() => import("./GreenvilleHomePicks.js"), { ssr: false, loading: ComposedRailFallback });
 // Grand Openings (owner 2026-12-10): the same lazy in-place drop as Christmas.
 const GrandOpeningRails = dynamic(() => import("./GrandOpeningRails"), { ssr: false, loading: ComposedRailFallback });
 const SummerIntentRails = dynamic(() => import("./SummerIntentRails"), { ssr: false, loading: ComposedRailFallback });
@@ -348,6 +349,7 @@ function useScrollEnds(ref, deps) {
 
 export default function DaypartRail({
   rails = [],
+  localMarket = null,
   places = {},
   guides = [],
   thin = [],
@@ -594,7 +596,7 @@ export default function DaypartRail({
   const [selected, setSelected] = useState(openingPosterId);
   const selectionPinned = useRef(Boolean(initialPosterId));
   const loggedDefault = useRef(null);
-  const defaultLanding = useRef(!selectionPinned.current && Boolean(featuredPosterId));
+  const defaultLanding = useRef(Boolean(localMarket) || (!selectionPinned.current && Boolean(featuredPosterId)));
   const resumePoster = useRef(false);
   const posterReturn = useRef(null);
   // True once the visitor chose or used the open poster (owner, 2026-11-16: the
@@ -618,7 +620,7 @@ export default function DaypartRail({
     // A /?q= or /?intent= landing owns the page. The seasonal poster (Christmas
     // from Nov through Jan) must not open over an empty search box.
     try {
-      if (!landingSkipsDefaultPoster(window.location.search)) return;
+      if (localMarket || !landingSkipsDefaultPoster(window.location.search)) return;
     } catch { return; }
     selectionPinned.current = true;
     defaultLanding.current = false;
@@ -859,6 +861,7 @@ export default function DaypartRail({
   const resolveCitySlug = useCallback((la, ln) => nearestCoveredCity(COVERED_CITIES, la, ln, COVERAGE_MI), []);
   const lastPointRef = useRef(null);
   useEffect(() => {
+    if (localMarket) return undefined;
     if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) {
       // A CALLER THAT ALREADY NAMED THE CITY. /v8?city=orlando ranks on the
       // server for a city IT chose and hands the result down in `places` plus
@@ -1020,7 +1023,7 @@ export default function DaypartRail({
       apply(res.data);
     });
     return () => { cancelled = true; };
-  }, [center && center.lat, center && center.lng, lat, lng, daypart, initialDaypart, retryNonce, resolveCitySlug]);
+  }, [center && center.lat, center && center.lng, lat, lng, daypart, initialDaypart, retryNonce, resolveCitySlug, localMarket]);
 
   // Birthday is the only heavy composed poster that was still completely
   // cold until the tap. Warm its exact two-decimal cell during browser idle,
@@ -1029,6 +1032,7 @@ export default function DaypartRail({
   // BirthdayRails, so the later tap gets the browser/CDN/runtime-cache answer.
   useEffect(() => {
     if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) return undefined;
+    if (localMarket) return undefined;
     const cell = `${center.lat.toFixed(2)}|${center.lng.toFixed(2)}`;
     const storageKey = `wf_birthday_warm:${cell}`;
     try { if (sessionStorage.getItem(storageKey)) return undefined; } catch (_) {}
@@ -1055,7 +1059,7 @@ export default function DaypartRail({
       if (timer !== null) clearTimeout(timer);
       if (typeof window !== "undefined") window.removeEventListener("load", arm);
     };
-  }, [center && center.lat, center && center.lng]);
+  }, [center && center.lat, center && center.lng, localMarket]);
 
   // Armed off railLoad alone, on purpose. Re-running the load effect sets
   // LOAD_PENDING again, but React bails out on an identical value, so this
@@ -1288,7 +1292,7 @@ export default function DaypartRail({
     if (pcRef.current) pcRef.current.scrollLeft = 0;
     syncPc();
     return cancel;
-  }, [selected, syncPc]);
+  }, [selected, syncPc, localMarket]);
 
   useEffect(() => {
     if (!selected) return undefined;
@@ -1856,7 +1860,7 @@ export default function DaypartRail({
                 const intentDoorway = ["breakfast", "break", "birthday", "locals"].includes(id)
                   ? railSharePath(id)
                   : null;
-                const href = intentDoorway || (id === "datenight" || id === "season" || id === "family"
+                const href = localMarket ? null : intentDoorway || (id === "datenight" || id === "season" || id === "family"
                   ? dateNightIntentHref({
                     href: railDest || (id === "family" ? "/family" : id === "season" ? "/summer-picks" : "/date-night"),
                     cityLabel: resolvedCityLabel || cityLabel,
@@ -1945,7 +1949,7 @@ export default function DaypartRail({
                       : <button type="button" className="wf8-tlink" aria-label={label} onClick={(e) => tileClick(e, id)}>{art}</button>}
                     {/* A sponsor tile is a paid unit, not a shareable list —
                         it has no route to share, so it shows no share control. */}
-                    {r.sponsor ? null : (
+                    {r.sponsor || localMarket ? null : (
                       <button
                         type="button"
                         className="wf8-tshare"
@@ -1987,6 +1991,7 @@ export default function DaypartRail({
               venue inventory together. Its ten rails are mutually exclusive;
               a dated event leads its shelf and an ordinary venue can never
               stand in for a scheduled happening. */}
+          {localMarket ? (selRail && <GreenvilleHomePicks poster={selRail.id} />) : <>
           {selRail && selRail.id === "tonight" ? (
             <NightOutRails
               active
@@ -2632,6 +2637,7 @@ export default function DaypartRail({
           {selected === "drive" && center && Number.isFinite(center.lat) && Number.isFinite(center.lng)
             ? <ExtraMilesTail lat={center.lat} lng={center.lng} />
             : null}
+          </>}
         </div>
       </section>
     </div>

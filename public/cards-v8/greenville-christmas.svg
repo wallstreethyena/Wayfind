@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 520" role="img" aria-labelledby="t">
+<title id="t">Greenville Christmas</title>
+<defs><radialGradient id="sky" cx=".5" cy=".35" r=".75"><stop stop-color="#7e2030"/><stop offset="1" stop-color="#300915"/></radialGradient><radialGradient id="orb" cx=".32" cy=".26"><stop stop-color="#fff1bd"/><stop offset=".42" stop-color="#d4a960"/><stop offset="1" stop-color="#815027"/></radialGradient></defs>
+<path fill="url(#sky)" d="M0 0h300v520H0z"/><rect x="15" y="15" width="270" height="490" rx="8" fill="none" stroke="#d2a463" stroke-opacity=".66"/>
+<path d="M150 17v88m-9 10 9-19 9 19" stroke="#e4bd7e" fill="none" stroke-width="2"/>
+<circle cx="150" cy="176" r="66" fill="url(#orb)"/>
+<g stroke="#fff1c4" fill="none" opacity=".9"><path d="M150 129v94m-41-70 82 46m-82 0 82-46" stroke-width="2"/><circle cx="150" cy="176" r="27"/><circle cx="150" cy="176" r="51" opacity=".56"/><path d="M71 137v18m-9-9h18m152 52v22m-11-11h22M63 232v13m-7-7h14m164-113v14m-7-7h14"/></g>
+<g fill="#fff0cc" text-anchor="middle"><text x="150" y="338" font-size="19" letter-spacing="4" font-family="sans-serif">GREENVILLE</text><text x="150" y="387" font-size="41" font-family="Georgia,serif">Christmas</text><text x="150" y="434" font-size="12" letter-spacing="2" font-family="sans-serif">SOUTH CAROLINA</text></g>
+</svg>
