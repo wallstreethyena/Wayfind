@@ -611,3 +611,15 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
 - Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
 - Status: NEW
+
+### 2026-12-14 · codex · File an event in its intended holiday rail
+- What happened: The Path to Christmas would have defaulted to Towns and Markets because its name only signals the season.
+- Real cause: The default name classifier does not distinguish guided outings from downtown walks.
+- Rule or check that prevents it: Assign an exact canonical rail for a verified outing. Test the full composer, its canonical action, and the roll-off date.
+- Status: NEW
+
+### 2026-12-14 · codex · Sarasota birthday reward
+- What happened: The verified Sarasota birthday Bundtlet aged out of the Gifts rail while the bakery still advertised it.
+- Real cause: The expired chain cohort needed one location rechecked, and old Birthday answers can survive a deploy.
+- Rule or check that prevents it: Reverify the exact location, test its own date and expiry, and rebuild the scoped Birthday cache before checking the live card.
+- Status: NEW
