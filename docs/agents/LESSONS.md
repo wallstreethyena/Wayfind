@@ -491,3 +491,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
 - Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
 - Status: NEW
+
+### 2026-12-13 · codex · Date-aware event links
+- What happened: A nearby outing could end before the next listed night, and finished pages could omit published research-only alternatives.
+- Real cause: The date window started at the season boundary, and the finished page used only the database list.
+- Rule or check that prevents it: Test explicit shared dates, rendered targets, omitted dates, same-city eligibility, duplicate suppression and expiry in test-visit-planning.
+- Status: NEW
