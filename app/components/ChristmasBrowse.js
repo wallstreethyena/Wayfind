@@ -127,8 +127,10 @@ export function browseRowFor(card, today = "") {
   };
 }
 
-export function ChristmasBrowseCard({ card, rank = 0, today }) {
-  return <TicketCard row={browseRowFor(card, today)} chrome={CHROME} idPrefix="xb-" headingLevel={3} priority={false} />;
+export function ChristmasBrowseCard({ card, rank = 0, today, date }) {
+  const visitDate = card.kind === "event" && !card.season_undated && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    date >= today && Array.isArray(card.occurrence_dates) && card.occurrence_dates.includes(date) ? date : null;
+  return <TicketCard row={browseRowFor(card, today)} visitDate={visitDate} chrome={CHROME} idPrefix="xb-" headingLevel={3} priority={false} />;
 }
 
 // The page is one cached copy for every visitor, so filters in a shared link
@@ -287,7 +289,7 @@ export default function ChristmasBrowse({ initial, facets, today, initialQuery =
     <style dangerouslySetInnerHTML={styleHtml(MAP_CSS)} />
     {mapOpen ? <div id="xm-map-panel" data-boo-clear=""><ChristmasMap query={query} /></div> : null}
     <div className="xm-grid" data-browse-total={data.total} data-browse-shown={shownCards}>
-      {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} />)}
+      {cards.map((card, i) => <ChristmasBrowseCard key={card.id} card={card} rank={i + 1} today={today} date={query.date} />)}
     </div>
     {!loading && !failed && !cards.length ? <p className="xm-empty">No Christmas events match this filter right now. Try another experience or region.</p> : null}
     {data.hasMore ? <button type="button" className="xm-more" onClick={more} disabled={loading}>{loading ? "Loading…" : "Show more"}</button> : null}

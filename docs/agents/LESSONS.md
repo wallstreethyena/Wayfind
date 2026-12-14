@@ -510,6 +510,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
 - Status: NEW
 
+### 2026-12-13 · codex · Event visits and closed places
+- What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
+- Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
+- Rule or check that prevents it: Exercise selected, next open and undated visits on both hotel surfaces. Test both shores with local controls. Check old links, search and the exact inventory ID against still-open siblings.
+- Status: NEW
+
 ### 2026-12-13 · codex · Keep curated markets in the native city flow
 - What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
 - Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
