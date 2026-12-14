@@ -473,3 +473,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The route used the current clock to evaluate a record from a fixed-date test.
 - Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
 - Status: NEW
+
+### 2026-12-13 · codex · Florida Christmas coverage
+- What happened: Smaller towns had confirmed Christmas events that were missing from the poster, and some older listings carried superseded dates.
+- Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
+- Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
+- Status: NEW
