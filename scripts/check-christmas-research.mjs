@@ -32,6 +32,7 @@ import { composeChristmasIntentRails, christmasEventRail, CHRISTMAS_LOCAL_ONLY_R
 import { christmasEventCard } from "../lib/christmasCards.js";
 import { CHRISTMAS_CARD_LABELS, christmasHonestyChips, christmasCardChips, christmasWhenBadge, christmasCopy, CHRISTMAS_DASH_RX, CHRISTMAS_SEASON_UNDATED_TEXT, CHRISTMAS_PRICE_UNKNOWN_TEXT } from "../lib/christmasCardCopy.js";
 import { christmasBrowseListings, christmasBrowsePage, parseChristmasBrowseQuery, filterChristmasBrowse, sortChristmasBrowse, distanceBand, ratingRank, paidTier, christmasWatchlist, CHRISTMAS_BROWSE_DATES, christmasBrowseCached, CHRISTMAS_BROWSE_TTL_MS } from "../lib/christmasBrowse.js";
+import { christmasRegionLinks, christmasTopicCards } from "../lib/christmasTopicPages.js";
 import { christmasAwareEventBySlug, christmasPageRow, christmasEventPageRow, retiredChristmasEventTarget, CHRISTMAS_WATCHLIST_PAGE_LINE } from "../lib/christmasEventPage.js";
 import { attachBrowseTickets } from "../lib/christmasTickets.js";
 import { enrichChristmasEvent } from "../lib/christmasPool.js";
@@ -166,11 +167,63 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 879, `the research file holds the 879 researched rows (got ${RAW.length})`);
+ok(RAW.length === 897, `the research file holds the 897 researched rows (got ${RAW.length})`);
 ok(byId.get("redingtons-holiday-boat-parade-2026")?.state === "excluded", "the canceled Redingtons boat parade is not promoted");
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
 ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/photo|places\/[A-Za-z0-9_-]+\/photos\//.test(JSON.stringify(r))), "the data stores no Google photo name or URL (PR #1697)");
+
+{
+  const today = "2026-12-13";
+  const ids = [
+    "wakulla-springs-christmas-cruise-2026", "williston-christmas-in-the-quarry-2026",
+    "cape-san-blas-bayside-holiday-trail-of-lights-2026", "gulf-breeze-christmas-zoobilee-2026",
+    "sopchoppy-charlie-brown-christmas-concert-2026", "graceville-christmas-fest-on-the-farm-2026",
+    "north-port-swim-with-santa-2026", "melbourne-skydiving-saint-nicks-2026",
+    "titusville-pritchard-house-victorian-christmas-2026", "fort-meade-flywheelers-christmas-in-the-village-2026",
+    "little-torch-key-kikis-lighted-boat-parade-2026", "islamorada-deck-the-hulls-holiday-boat-parade-2026",
+    "boca-raton-gumbo-limbo-aglow-2026", "babcock-ranch-holiday-lit-path-2026", "dunedin-christmas-cart-parade-2026",
+    "newberry-spirit-of-the-horse-christmas-show-2026", "alva-sanctuary-christmas-magic-and-smores-2026",
+    "fernandina-how-the-big-band-stole-christmas-2026",
+  ];
+  const current = christmasBrowseListings([], today);
+  const regionalNav = christmasRegionLinks(today);
+  const sitemap = new Set(christmasResearchSitemapRows("https://www.gowayfind.com", today).map((row) => row.url));
+  for (const id of ids) {
+    const found = current.filter((card) => card.id === id);
+    const card = found[0];
+    const row = christmasResearchEventBySlug(id);
+    const href = `/florida-events/${id}`;
+    const region = regionalNav.find((link) => link.region === card?.region);
+    const regionalCards = region ? christmasTopicCards(current, region.href.split("/").at(-1), today) : [];
+    const poster = row ? composeChristmasIntentRails([christmasEventCard(row, { today })], [], { lat: row.lat, lng: row.lng, today }) : { rails: [] };
+    ok(found.length === 1 && card?.detailHref === href && /^https:\/\//.test(row?.official_event_url || "")
+      && sitemap.has(`https://www.gowayfind.com${href}`) && regionalCards.some((item) => item.id === id)
+      && poster.rails.some((rail) => rail.id === row?.christmas_rail && rail.cards.some((item) => item.id === id)),
+    `${id}: one current local poster card, an official source, and a crawlable event and region link`);
+  }
+  ok(new Set(current.filter((card) => ids.includes(card.id)).map((card) => card.region)).size === regionalNav.length,
+    "the December 13 additions reach every Florida Christmas region");
+  const onDate = (slug, day) => filterChristmasBrowse(current, parseChristmasBrowseQuery({ date: day }), today)
+    .some((card) => card.id === slug);
+  ok(!onDate("white-springs-festival-of-lights-2026", "2026-12-13")
+    && onDate("white-springs-festival-of-lights-2026", "2026-12-14"), "the White Springs weather closure removes just that night");
+  ok(!onDate("dazzlingnights-leu-2026", "2026-12-13") && !onDate("dazzlingnights-leu-2026", "2026-12-14")
+    && onDate("dazzlingnights-leu-2026", "2026-12-15"), "Dazzling Nights omits both weather closures and resumes Tuesday");
+  ok(!onDate("lakes-park-holiday-express-2026", "2026-12-25")
+    && onDate("lakes-park-holiday-express-2026", "2026-12-26")
+    && onDate("alva-sanctuary-christmas-magic-and-smores-2026", "2026-12-25"), "Christmas Day hides the closed train and keeps the confirmed Alva outing");
+  const nightlyId = "sandis-music-and-light-shows-west-palm-beach-2026";
+  const lightingId = "holiday-in-paradise-tree-lighting-2026";
+  const liveSandi = christmasBrowseListings([{
+    event_id: nightlyId, slug: nightlyId, event_name: "Sandi's Music & Light Shows", city: "West Palm Beach", state: "FL",
+    start_date: "2026-12-03", end_date: "2026-12-31", event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+  }], today);
+  ok(liveSandi.some((card) => card.detailHref === `/florida-events/${nightlyId}` && card.christmasRail === "lights")
+    && !liveSandi.some((card) => card.id === lightingId || card.id === "wpb-holiday-in-paradise-2026")
+    && retiredChristmasEventTarget("wpb-holiday-in-paradise-2026") === nightlyId,
+  "the active Sandi show keeps its own canonical page after the separate tree lighting ends");
+}
 
 // ── 1. One card per experience ──────────────────────────────────────────────
 {

@@ -485,3 +485,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Same-day eligibility skipped activity checks and search ranked places before retaining usable hours.
 - Rule or check that prevents it: Test ordinary places, restricted venues and dated departures on both turns. Compare proposed times with operator calendars.
 - Status: NEW
+
+### 2026-12-13 · codex · Florida Christmas coverage
+- What happened: Smaller towns had confirmed Christmas events that were missing from the poster, and some older listings carried superseded dates.
+- Real cause: The watchlist and existing calendar rows had been checked before organizers posted final dates and weather changes.
+- Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
+- Status: NEW
