@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · File an event in its intended holiday rail
+- What happened: The Path to Christmas would have defaulted to Towns and Markets because its name only signals the season.
+- Real cause: The default name classifier does not distinguish guided outings from downtown walks.
+- Rule or check that prevents it: Assign an exact canonical rail for a verified outing. Test the full composer, its canonical action, and the roll-off date.
+- Status: NEW
