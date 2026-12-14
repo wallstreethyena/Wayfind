@@ -527,3 +527,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A destination doubled as an activity, optional searches delayed the selection, and ordinary business hours hid service restrictions.
 - Rule or check that prevents it: Test destination-only prompts, activity-specific cutoffs and visits spanning midnight. Give single-day selection a deadline and preserve verified local alternatives.
 - Status: NEW
+
+### 2026-12-13 · codex · Check special-event admission separately from regular rates
+- What happened: The Crystal River weekend plan applied ordinary winter boardwalk fees and shuttle directions to the festival’s free open house.
+- Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
+- Rule or check that prevents it: Verify special admission, departure points and hours against the event organizer; test the festival exception separately from ordinary winter visits. Source: https://www.gomanateefest.com/visit-three-sisters-springs/
+- Status: NEW
