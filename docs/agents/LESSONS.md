@@ -581,3 +581,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Greenville card photos
+- What happened: Greenville place cards rendered with no picture.
+- Real cause: The curated Greenville market draws its cards with no photo and no place id, so inventory and the Google photo resolver never run. It is the only market that does this.
+- Rule or check that prevents it: scripts/test-greenville-photos.mjs requires a local photo or a written skip for every Greenville card.
+- Status: NEW
