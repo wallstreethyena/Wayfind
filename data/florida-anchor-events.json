@@ -1124,7 +1124,7 @@
       "name": "Sarasota Film Festival",
       "region": "Tampa Bay",
       "city": "Sarasota",
-      "venue": "New College of Florida, Mildred Sainer Pavilion",
+      "venue": "Sarasota, screening venues to be announced",
       "official_domain": "sarasotafilmfestival.com",
       "category": "film",
       "tags": [
@@ -1142,8 +1142,8 @@
         "year": 2027,
         "state": "confirmed_dated",
         "event_id": "sarasota-film-festival-2027",
-        "last_checked": "2026-10-14",
-        "source_url": null,
+        "last_checked": "2026-12-13",
+        "source_url": "https://www.sarasotafilmfestival.com/",
         "event_series_id": "sarasota-film-festival"
       }
     },
