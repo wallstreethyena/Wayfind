@@ -39,6 +39,7 @@ import { nyePageModel } from "../../../lib/newYearsEveData.js";
 import { eventPhotos } from "../../../lib/eventPhotos";
 import { eventVenueImageSrc, withTampaPassFacts } from "../../../lib/eventPageImage.js";
 import { eventDatesLabel, occurrenceDatesFor } from "../../../lib/eventOccurrences.js";
+import { eventStaySchedule } from "../../../lib/eventStaySchedule.js";
 import { reminderFactsFor } from "../../../lib/eventReminderFacts.js";
 import RemindMe from "../../components/RemindMe.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere";
@@ -832,7 +833,10 @@ export default async function CuratedEventPage({ params }) {
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
-        stay={soldOut || e.venue_pending ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
+        stay={soldOut || e.venue_pending ? null : {
+          surface: "florida_event_stay", content: e.event_id || params.slug, slug: params.slug,
+          ...eventStaySchedule(e, siteTodayStr()),
+        }}
       />
       )}
       afterWhere={<>

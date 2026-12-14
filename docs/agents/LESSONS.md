@@ -509,3 +509,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Takeaway metadata could override dining format, and venue-level music tags stood in for dated event evidence.
 - Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
 - Status: NEW
+
+### 2026-12-13 · codex · Event visits and closed places
+- What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
+- Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
+- Rule or check that prevents it: Exercise selected, next open and undated visits on both hotel surfaces. Test both shores with local controls. Check old links, search and the exact inventory ID against still-open siblings.
+- Status: NEW

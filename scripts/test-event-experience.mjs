@@ -11,7 +11,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as eventOverview from '../lib/eventOverviewCopy.js';
 // REAL, not stubbed: the venue-photo rung is the thing under test below.
 import { eventVenueImageSrc, withTampaPassFacts } from '../lib/eventPageImage.js';
-import { eventDatesLabel } from '../lib/eventOccurrences.js';
+import { eventDatesLabel, occurrenceDatesFor } from '../lib/eventOccurrences.js';
+import { ticketPrice } from '../lib/christmasTickets.js';
+import { christmasEventPageRow } from '../lib/christmasEventPage.js';
+import * as stayNearby from '../lib/stayNearby.js';
+import { siteTodayStr } from '../lib/siteTime.js';
+import { eventStaySchedule } from '../lib/eventStaySchedule.js';
 import { FALL_EVENT_IMAGE_HOLDS } from '../lib/fallEventImage.js';
 import { FALL_DISCOVERIES_2026 } from '../lib/fallDiscoveries2026.js';
 import { orderPlaceRecommendations } from '../lib/placeRecommendationOrder.js';
@@ -27,6 +32,7 @@ import * as videoEmbed from '../lib/videoEmbed.js';
 import * as editorialStandardLib from '../lib/editorialStandard.js';
 const ticketFile=path.resolve('app/events/[city]/[slug]/TicketButton.js');
 const TicketButton=(await loadComponent(ticketFile,process.cwd())).default;
+const stayBox=await loadComponent(path.resolve('app/components/StayNearbyBox.js'),process.cwd());
 const { providerEventStoryCopy } = eventOverview;
 let event, curated, photographs, social = [];
 let mapPicks, nearbyPicks;
@@ -58,7 +64,7 @@ function page(file) {
   // 2026-12-12: the page reads through the live wrapper; an ended research row is the ended page's.
   christmasLiveEventPageRow:(row)=>row,christmasEndedResearchPageRow:()=>null,
   eventJsonLd:()=>null,dateRangeLabel:()=> 'September 18',eventWebsiteUrl:()=>null,
-  eventPhotos:()=>photographs,eventVenueImageSrc,withTampaPassFacts,eventDatesLabel,addressLine:()=> '123 Test St, Sarasota, FL',
+  eventPhotos:()=>photographs,eventVenueImageSrc,withTampaPassFacts,eventDatesLabel,occurrenceDatesFor,ticketPrice,addressLine:e=>e.address||'123 Test St, Sarasota, FL',
   directionsUrl:()=> 'https://www.google.com/maps/dir/?api=1&destination=test',
   appleDirectionsUrl:()=> 'https://maps.apple.com/?daddr=27.3,-82.5&dirflg=d',
   websiteUrl:()=> 'https://www.universalorlando.com',websiteHost:()=> 'universalorlando.com',safeUrl:()=>null,SITE_URL:'https://www.gowayfind.com',
@@ -76,6 +82,10 @@ function page(file) {
  };
  const require=(spec)=>{
   if(spec==='react')return React;
+  if(spec.includes('StayNearbyBox'))return stayBox;
+  if(spec.endsWith('lib/stayNearby.js'))return {...stayNearby,stayNearbyLink:input=>stayNearby.stayNearbyLink({today,...input})};
+  if(spec.endsWith('lib/siteTime.js'))return {siteTodayStr:()=>today};
+  if(spec.endsWith('lib/eventStaySchedule.js'))return {eventStaySchedule};
   if(spec.includes('forrestFrank2027'))return {
    forrestFrankShow:e=>forrestFrank.forrestFrankShow(e,today),
    forrestFrankSaleWeekShows:()=>forrestFrank.forrestFrankSaleWeekShows(today),
@@ -214,6 +224,54 @@ for(const date of ['2026-12-04','2026-12-05','2026-12-11','2026-12-12']){
  checks+=3;
 }
 today='2026-12-05';
+// Read the actual server-rendered link. No requests, click IDs, provider or login.
+{
+ const slug='christmas-lane-plant-city-2026';
+ const lane=christmasEventPageRow({event_id:slug,slug,event_name:'Christmas Lane',venue:'Florida Strawberry Festival Grounds',address:'2508 West Oak Ave, Plant City, FL 33563',city:'Plant City',state:'FL',start_date:'2026-11-27',end_date:'2026-12-24'},slug);
+ const renderStay=async(row,day)=>{
+  today=day;
+  curated=row;
+  const html=renderToStaticMarkup(await local({params:{slug:row.slug}}));
+  return html.match(/<aside [^>]*data-wf-stay-nearby="1"[\s\S]*?<\/aside>/)?.[0]||'';
+ };
+ const verify=(html,id,start,end)=>{
+  const href=html.match(/<a [^>]*href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
+  assert.ok(href?.startsWith('/api/hotels/go?'),id+' has a local area link');
+  const q=new URL(href,'https://www.gowayfind.com').searchParams;
+  assert.equal(q.get('mode'),'area');
+  assert.equal(q.get('surface'),'florida_event_stay');
+  assert.equal(q.get('content'),id);
+  assert.equal(q.has('click_id'),false);
+  assert.equal(q.get('checkin'),start);
+  assert.equal(q.get('checkout'),end);
+  assert.equal(html.includes('with your dates filled in'),!!start);
+  assert.equal(html.includes('Compare hotels and rentals near'),!start);
+  assert.match(html,/We may earn a commission/);
+  if(start)assert.ok(html.includes(stayNearby.stayNightLabel({checkin:start,checkout:end})));
+ };
+ for(const [day,start,end] of [['2026-12-07','2026-12-10','2026-12-11'],['2026-12-14','2026-12-17','2026-12-18'],['2026-12-21','2026-12-21','2026-12-22'],['2026-12-25',null,null]]){
+  verify(await renderStay(lane,day),slug,start,end);
+ }
+ const stay={surface:'florida_event_stay',content:slug,slug,address:lane.address,...eventStaySchedule(lane,'2026-12-07')};
+ const selected=renderToStaticMarkup(React.createElement(page('app/components/EventWhere.js'),{
+  address:lane.address,venue:lane.venue,stay:{...stay,selectedDate:'2026-12-12'},
+ }));
+ verify(selected,slug,'2026-12-12','2026-12-13');
+ const location=new URL('https://www.gowayfind.com/florida-events/'+slug+'?date=2026-12-13');
+ const checkinAt=iso=>stayNearby.selectedEventStayLink(stay,location,siteTodayStr(new Date(iso))).dates?.checkin;
+ assert.equal(checkinAt('2026-12-14T04:59:59Z'),'2026-12-13');
+ assert.equal(checkinAt('2026-12-14T05:00:00Z'),'2026-12-17');
+ assert.equal(checkinAt('2026-12-25T05:00:00Z'),undefined);
+ assert.equal(stayNearby.selectedEventStayLink({...stay,slug:'other-event'},location,'2026-12-07'),null);
+ const ordinary={slug:'parade',event_id:'parade',event_name:'Parade',venue:'Downtown',city:'Sarasota',state:'FL',start_date:'2026-12-18'};
+ verify(await renderStay(ordinary,'2026-12-14'),'parade','2026-12-18','2026-12-19');
+ verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Saturdays only'},'2026-12-14'),'parade','2026-12-19','2026-12-20');
+ verify(await renderStay({...ordinary,start_date:'2026-12-01',end_date:'2026-12-31',schedule_note:'Select nights only'},'2026-12-14'),'parade',null,null);
+ verify(await renderStay({...lane,season_undated:true},'2026-12-14'),slug,null,null);
+ assert.equal(await renderStay({...lane,venue_pending:true},'2026-12-14'),'');
+ console.log('event stay: verified selected and next open nights, Eastern midnight, no-date fallback, pending venue and ordinary event controls');
+ today='2026-12-05';curated=undefined;
+}
 // EventWhere's admission and displayed-score order are real, not a null leaf.
 // The provider/map leaves record the ONE array sent to both card and pin views.
 const where=page('app/components/EventWhere.js');
