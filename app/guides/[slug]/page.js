@@ -800,6 +800,8 @@ export default async function GuidePage({ params }) {
   let liveIndoor = [];
 
   const today = siteTodayStr();
+  const nav = g.faqNavigation;
+  const faqJump = g.faq?.length && nav && (!nav.through || today <= nav.through) ? nav : null;
   // The canonical guide URL, built server-side from SITE_URL — the same string
   // generateMetadata canonicalises to, so what gets shared and what gets
   // indexed can never disagree.
@@ -1071,8 +1073,8 @@ export default async function GuidePage({ params }) {
               ))}</div>
             </section>
           ) : null}
-        jumpHref={g.faqNavigation ? "#" + g.faqNavigation.id : "#guide"}
-        jumpLabel={g.faqNavigation?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
+        jumpHref={faqJump ? "#" + faqJump.id : "#guide"}
+        jumpLabel={faqJump?.label || (params.slug === "fall-events-orlando-2026" ? "Explore the events" : "Explore the guide")}
         introduction={g.dek || g.description}
         actions={<ShareButton
           url={shareUrl}
@@ -1383,7 +1385,7 @@ export default async function GuidePage({ params }) {
             <div key={f.q}>
               <p style={S.faqQ}>{f.q}</p>
               <p style={S.faqA}>{mentioned(f.a)}</p>
-              {f.link ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
+              {f.link && (!f.link.through || today <= f.link.through) ? <p><a href={f.link.href} style={S.footerLink}>{f.link.label}</a></p> : null}
             </div>
           ))}
         </section>
@@ -1430,7 +1432,7 @@ export default async function GuidePage({ params }) {
         slug={params.slug}
         region={g.region || "Orlando"}
         cta={primaryCta}
-        fallbackNote={g.faqNavigation ? "The event links above have the current schedule and registration details for each celebration." : undefined}
+        fallbackNote={faqJump ? faqJump.fallbackNote || "The event links above have the current schedule and registration details for each celebration." : undefined}
         primaryPromoted={dayAction?.promoted === true}
         next={chrome.keepExploring ? continueTo : null}
         social={social}

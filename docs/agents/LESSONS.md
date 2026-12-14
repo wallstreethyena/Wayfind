@@ -492,6 +492,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Check organizer calendars and existing event identities, then verify that each new listing appears on the poster, regional page and sitemap within its date window.
 - Status: NEW
 
+### 2026-12-13 · codex · Date-aware event links
+- What happened: A nearby outing could end before the next listed night, and finished pages could omit published research-only alternatives.
+- Real cause: The date window started at the season boundary, and the finished page used only the database list.
+- Rule or check that prevents it: Test explicit shared dates, rendered targets, omitted dates, same-city eligibility, duplicate suppression and expiry in test-visit-planning.
+- Status: NEW
+
 ### 2026-12-13 · codex · Sandi date filter
 - What happened: Sandi appeared in statewide browse but disappeared on ordinary December dates.
 - Real cause: The free-text date reader treated the special-show dates as the complete schedule.
@@ -514,6 +520,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Christmas Lane hotel links could choose closed nights, Bradenton offered tours across Tampa Bay, and old links could reopen a closed Sarasota storefront.
 - Real cause: The hotel links used a season range, the offers used straight-line distance, and the catalog did not share the editorial closure.
 - Rule or check that prevents it: Exercise selected, next open and undated visits on both hotel surfaces. Test both shores with local controls. Check old links, search and the exact inventory ID against still-open siblings.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa late visits
+- What happened: Tonight in Delray Beach returned untimed beach parks. Other cities offered a closed kitchen, a Monday closure and an unverified group session.
+- Real cause: A destination doubled as an activity, optional searches delayed the selection, and ordinary business hours hid service restrictions.
+- Rule or check that prevents it: Test destination-only prompts, activity-specific cutoffs and visits spanning midnight. Give single-day selection a deadline and preserve verified local alternatives.
 - Status: NEW
 
 ### 2026-12-13 · codex · Keep curated markets in the native city flow
