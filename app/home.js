@@ -9473,6 +9473,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
 
   function openGreenvilleMarket(attempt) {
     goToSearchCity({ name: "Greenville, SC", ...GREENVILLE_CENTER }, attempt);
+    searchInputRef.current?.blur?.();
     setScreen("suggested");
     setBrowseCat(null);
     setNavOpenCat(null);

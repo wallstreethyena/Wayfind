@@ -474,6 +474,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
 - Status: NEW
 
+### 2026-12-13 · editorial · Florida holiday visit details
+- What happened: A free garden event still supplied a ticket link to search engines, and five local picks still described a closed citrus shop.
+- Real cause: The merged event inherited the older registration URL. One county venue appeared under several town and time combinations.
+- Rule or check that prevents it: Check the merged offer against the organizer and review every placement of the same place ID on the serving city route.
+- Status: NEW
 
 ### 2026-12-13 · codex · Keep curated markets in the native city flow
 - What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
