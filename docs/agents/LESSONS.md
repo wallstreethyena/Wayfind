@@ -539,3 +539,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
 - Rule or check that prevents it: Reuse the native city switch, give the selected market its own verified cards and artwork, and keep automatic paid enrichment off.
 - Status: NEW
+
+### 2026-12-13 · codex · Check seasonal attractions separately from the venue
+- What happened: The Valentine Snowcat Ridge card promised a December-only attraction.
+- Real cause: The long-running snow park shared a winter event row with Santa copy.
+- Rule or check that prevents it: Verify the dated attraction and keep the February card and schema aligned without changing the venue's winter listing or ticket route.
+- Status: NEW
