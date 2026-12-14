@@ -503,3 +503,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A weather note looked like a forecast conversation and the model had to repeat a date already fixed by the server.
 - Rule or check that prevents it: Exercise tomorrow against a rainy draft and bind the selected times to the verified date.
 - Status: NEW
+
+### 2026-12-13 · codex · Restaurant similarity and dated live music
+- What happened: A restaurant list included food halls, and a dated music search suggested restaurants without a confirmed performance for that date.
+- Real cause: Takeaway metadata could override dining format, and venue-level music tags stood in for dated event evidence.
+- Rule or check that prevents it: Check restaurant format and cuisine in similarity results, and require a trusted show occurrence at the exact venue for a dated music recommendation.
+- Status: NEW
