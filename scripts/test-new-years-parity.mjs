@@ -101,6 +101,12 @@ const utc = familyRows.find((row) => row.id === "utc-nye-2026");
 ok(waterside?.time === "19:00" && matchesNyeWhen(waterside, "evening") && matchesNyeWhen(waterside, "late")
   && /midnight drone show/.test(waterside.pitch),
   "Waterside appears in Family plus Midnight and keeps its 7 p.m. start and midnight drone show");
+const sarasotaFamilyMidnight = familyRows.filter((row) => row.regionId === "sarasota-bradenton" && matchesNyeWhen(row, "late"));
+const sarasotaFamilyMidnightPins = sarasotaFamilyMidnight.map(exactFloridaPin).filter(Boolean);
+ok(sarasotaFamilyMidnight.filter((row) => row.id === "waterside-place-nye-2026").length === 1
+  && sarasotaFamilyMidnightPins.filter((pin) => pin.id === "waterside-place-nye-2026").length === 1
+  && exactFloridaPin(waterside)?.lat === 27.3649666 && exactFloridaPin(waterside)?.lng === -82.4174189,
+  "Sarasota/Bradenton Family plus Midnight has one Waterside listing and one pin at the published venue coordinates");
 ok(utc?.time === "19:00" && matchesNyeWhen(utc, "evening") && !matchesNyeWhen(utc, "late")
   && /9 p\.m\. fireworks countdown/.test(utc.pitch),
   "UTC stays in Family plus Evening with its 9 p.m. fireworks and stays out of Midnight");

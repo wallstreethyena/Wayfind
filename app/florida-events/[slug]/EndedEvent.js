@@ -7,6 +7,7 @@
 // postponed one keeps minimal markup with its eventStatus (see below).
 import { dateRangeLabel, eventWebsiteUrl } from "../../../lib/curatedEvents";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
+import { nextLocalOuting } from "../../../lib/eventNextOuting.js";
 import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
 
 const S = {
@@ -87,6 +88,7 @@ export function calledOffEventJsonLd(e, url) {
 }
 
 export default function EndedEvent({ e, upcoming = [], signup = null }) {
+  const outing = nextLocalOuting(e, upcoming);
   const name = eventTitleWithYear(e.event_name, e.year);
   const when = dateRangeLabel(e);
   const site = eventWebsiteUrl(e) || null;
@@ -112,6 +114,10 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
     </div>
+    {outing ? <p style={S.p} data-next-local-outing="">
+      Also in {e.city} on {outing.day}{" · "}
+      <a href={outing.href} style={{ ...S.itemLink, textDecoration: "underline", textUnderlineOffset: 3 }}>{outing.name}</a>
+    </p> : null}
     {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
         by page.js preset to this event's area. */}
     {signup}
