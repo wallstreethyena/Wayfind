@@ -28,3 +28,20 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+.feature { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 32px); align-items: center; }
+.feature > :only-child { grid-column: 1 / -1; }
+.feature a { color: inherit; text-underline-offset: 3px; }
+.feature .heroAction { color: #12211a; }
+.scenic { position: relative; margin: 0; min-width: 0; }
+.scenic img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.scenic figcaption, .scenic figcaption a { font: var(--wf-photo-credit-font); color: inherit; }
+.scenic figcaption { position: absolute; left: 12px; bottom: 10px; right: 12px; color: rgba(255,255,255,.6); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.scenic figcaption a:focus-visible, .scenic figcaption a:hover { color: white; }
+.trips { margin-bottom: 20px; }
+.trips .eyebrow { margin: 0 0 10px; color: #e2c787; }
+@media (max-width: 760px) {
+  .feature { grid-template-columns: minmax(0, 1fr); }
+  .hero .feature { margin-top: 12px; }
+  .hero .eyebrow { margin-top: 10px; }
+}
