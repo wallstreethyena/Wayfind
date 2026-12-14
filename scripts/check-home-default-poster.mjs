@@ -162,7 +162,7 @@ function runSelection(body, id, day) {
   const state = { selected: "before", removed: false, cancelled: false };
   const saved = { id, ts: NativeDate.now(), returnPosition: { top: 120 } };
   const scope = {
-    initialRail: null, selected: id, id, src: "fixture", event: { detail: { poster: saved } },
+    initialRail: null, localMarket: null, selected: id, id, src: "fixture", event: { detail: { poster: saved } },
     fallPosterLive: posterSeasonLive("augtober", day), railById: byId,
     window: { location: { pathname: "/", search: "" } },
     sessionStorage: { getItem: () => JSON.stringify(saved), removeItem: () => { state.removed = true; } },

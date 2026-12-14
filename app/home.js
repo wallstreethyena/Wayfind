@@ -3885,7 +3885,7 @@ function MoreSpotsButton({ onClick }) {
   );
 }
 
-function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, planFriendsSlot = null, groupVoteEnabled = false }) {
+function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvents = null, thisWeekGuide = null, railMenu: serverRailMenu = null, initialPlaceId = null, initialPlaceAction = null, heading = null, cityLinks = null, newsletterSlot = null, planFriendsSlot = null, groupVoteEnabled = false }) {
   const [supabaseReady, setSupabaseReady] = useState(false);
   // PERF 2026-09-08 + BM3: Supabase is not part of the homepage eager graph.
   // Signed-in users (sb-*-auth-token), OAuth callbacks, and /p/{id} deep links
@@ -8903,7 +8903,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     else belowFoldWaitersRef.current.push(load);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen, center, greenvilleHome]);
+  }, [screen, center]);
 
   // Live local weather from the free, keyless Open-Meteo API. Drives the
   // greeting chip and nudges the Suggested feed. Fails soft to no weather.
@@ -10826,7 +10826,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     // auth + password-recovery sheets
     authOpen, authMode, setAuthMode, isStandalone, signInWithProvider, authEmail, setAuthEmail, authPassword, setAuthPassword, passwordAuth, authSending, resetSending, sendPasswordReset, recoveryOpen, setRecoveryOpen, newPw, setNewPw, newPw2, setNewPw2, pwSaving, saveNewPassword, authReady,
     // detail sheet (G3)
-    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides: railMenu && Array.isArray(railMenu.guides) ? railMenu.guides : null, placeKind, isBeach, beachSignals, isSharedPlaceArrival: !!initialPlaceId, isOnTrip, addToItinerary,
+    detail, setDetail, detailExtra, setLightbox, reviewsOpen, setReviewsOpen, hoursOpen, setHoursOpen, venueEvents, venueEventsLoading, venueEventsOpen, setVenueEventsOpen, videos, videosLoading, beachCond, beachCondLoading, insight, insightLoading, insightFull, insightFullLoading, showMore, viaTours, debugOn, placeComments, setPlaceComments, commentType, setCommentType, placePosts, setPlacePosts, confirmDel, setConfirmDel, taInfo, insider, detailContext, myVotes, communityVotes, galleryRef, noteRef, scrollGallery, loadFullInsight, addReservation, handleVote, loadVenueEvents, placeShareUrl, FeaturedTag, curatedNote, curatedFor, wayfindNotes, betterAlternatives, similarPlaces, relatedPicks, detailGuides: serverRailMenu && Array.isArray(serverRailMenu.guides) ? serverRailMenu.guides : null, placeKind, isBeach, beachSignals, isSharedPlaceArrival: !!initialPlaceId, isOnTrip, addToItinerary,
     // social find sheet (v6.93) — the "bookshelf" of curated creator-video
     // places: the place+video the user tapped in from, every other nearby
     // find (for the "more near you" strip), and the region-availability list
@@ -11099,19 +11099,25 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     return { personalized, displayList };
   }, [suggested, signals, personalize, tasteVecState]);
 
+  // Location selects a bundled deck; neither this nor the server deck waits on a client feed.
+  const railMenu = greenvilleHome ? {
+    ...serverRailMenu, key: "greenville-" + greenvilleEntry, localMarket: "greenville",
+    rails: GREENVILLE_POSTERS, places: {}, thin: [], guides: [], region: "sc",
+    citySlug: "greenville-sc", cityLabel: "Greenville, SC",
+  } : serverRailMenu;
   const railMenuBand = railMenu ? (
     <div className="wf-fullbleed">
       <DaypartRail
-        key={greenvilleHome ? "greenville-" + greenvilleEntry : "regional"}
-        rails={greenvilleHome ? GREENVILLE_POSTERS : RAILS}
-        localMarket={greenvilleHome ? "greenville" : null}
+        key={railMenu.key}
+        rails={railMenu.rails || RAILS}
+        localMarket={railMenu.localMarket}
         livePosters={greenvilleHome ? [] : livePosterTiles}
-        places={greenvilleHome ? undefined : railMenu.places}
-        thin={greenvilleHome ? undefined : railMenu.thin}
-        guides={greenvilleHome ? undefined : railMenu.guides}
-        region={greenvilleHome ? "sc" : railMenu.region}
-        citySlug={greenvilleHome ? "greenville-sc" : railMenu.citySlug}
-        cityLabel={greenvilleHome ? "Greenville, SC" : railMenu.cityLabel}
+        places={railMenu.places}
+        thin={railMenu.thin}
+        guides={railMenu.guides}
+        region={railMenu.region}
+        citySlug={railMenu.citySlug}
+        cityLabel={railMenu.cityLabel}
         lat={railMenu.lat}
         lng={railMenu.lng}
         initialDaypart={railMenu.daypart}
@@ -11131,7 +11137,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
         // v8.69 — the PAID place card at the front of its own rail's drop.
         // Resolved in the sponsor effect above (geo gate + flight window +
         // live Wayfind Score), null for every reader outside the bought radius.
-        sponsorCard={greenvilleHome ? null : railSponsorCard}
+        sponsorCard={railSponsorCard}
         onOpenPartner={(pid) => { const c = partnerCollectionById(pid); if (c) openPartnerCollection(c); }}
         onCoverage={setRailsCoverage}
         // Night Out requests the dated inventory as ten exclusive buckets;
