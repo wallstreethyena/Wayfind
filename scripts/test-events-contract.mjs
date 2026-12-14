@@ -64,6 +64,13 @@ const run = (events, provider = "Ticketmaster") => processEvents([{ provider, co
   const tm = resolveDestination(base());
   if (!tm || tm.destKind !== "internal" || !tm.dest.startsWith("/events/bradenton/test-concert--tm_X1")) fail("TM event should prefer the internal detail page: " + JSON.stringify(tm));
   if (idFromSlug(tm.slug) !== "tm_X1") fail("slug should round-trip the provider id: " + tm.slug);
+  // Both internal and trailing double hyphens occur in live provider IDs.
+  // A 60-character title can also truncate immediately after a hyphen.
+  for (const id of ["tm_1AtZk8xGkdQM--p", "tm_Z7r9jZ1AAv---", "tm_A--tm_B"]) {
+    const event = base({ name: "a".repeat(59) + " game", id });
+    if (idFromSlug(resolveDestination(event).slug) !== id) fail("event lost its original venue/date ID: " + id);
+  }
+  if (idFromSlug("invalid") !== null || idFromSlug("broken--tm_%ZZ") !== null) fail("malformed event slugs should still fail closed");
   const sg = resolveDestination(base({ id: "sg_9", source: "SeatGeek", url: "https://seatgeek.com/e/9" }));
   if (!sg || sg.destKind !== "ticket" || sg.dest !== "https://seatgeek.com/e/9") fail("unresolvable provider should fall back to its validated ticket URL: " + JSON.stringify(sg));
   if (!isFabricatedSearchUrl("https://www.google.com/search?q=x")) fail("google search URL not flagged as fabricated");

@@ -66,6 +66,7 @@ const { eventNearbyPlaces, default: EventWhere } = require("../app/components/Ev
 const EventNearbyCards = require("../app/components/EventNearbyCards.js").default;
 const EventStayCards = require("../app/components/EventStayCards.js").default;
 const { chooseEventPlanPlaces } = require("../app/events/[city]/[slug]/EventPlan.js");
+const { timeEventPairings } = require("../lib/eventOutingTiming.js");
 const { selectEventStays, venueStayRank } = require("../lib/eventStays.js");
 const ids = (rows) => rows.map((row) => row.id);
 const htmlIds = (html) => [...html.matchAll(/data-place-id="([^"]+)"/g)].map((match) => match[1]);
@@ -141,6 +142,59 @@ assert.ok(!/\d+(?:\.\d+)? mi\b/.test(nearbyHtml), "no current device fix means n
 const directNearbyHtml = renderToStaticMarkup(React.createElement(EventNearbyCards, { places: nearby }));
 assert.deepEqual(htmlIds(directNearbyHtml), ids(orderedNearby), "a direct nearby renderer also repairs an old unordered cache list");
 
+// Exact branch, local wall time. The cafe closes at 5 p.m. on every
+// regular weekday. A known daypart conflict changes the label only.
+const fosko = row(101, 90, {
+  id: "ChIJmRhPha7AkIgRd9rULPdEb98", name: "Fosko Coffee Barre",
+  outing: { slotKey: "dessert_cafe_after", slotLabel: "Dessert cafe after", timing: "after" },
+  rankingNote: "Dessert cafe after · 0.4 mi from the venue · Photo by fixture",
+});
+const show = { start_date: "2026-12-19", start_time: "19:30:00" };
+const timed = timeEventPairings(show, [fosko, nearby[0]]);
+assert.deepEqual(ids(timed), [fosko.id, nearby[0].id]);
+assert.equal(timed[0].rankingNote, "Nearby place · 0.4 mi from the venue · Photo by fixture");
+assert.equal(timed[0].outing.timing, null);
+assert.equal(timed[1].rankingNote, nearby[0].rankingNote, "unaffected suggestions retain their role");
+const timedHtml = renderToStaticMarkup(React.createElement(EventWhere, { venue: "Pensacola fixture", lat: 30.41, lng: -87.21, picks: timed }));
+assert.ok(timedHtml.includes("Nearby place") && timedHtml.includes("Photo by fixture") && !timedHtml.includes("Dessert cafe after"));
+assert.equal(nearbyPins.find(p => p.id === fosko.id)?.outing.slotLabel, "Nearby place", "the map and the visible rail use the same label");
+const matinee = { date: show.start_date, time: "13:00", endTime: "16:15" };
+assert.equal(timeEventPairings(matinee, [fosko])[0], fosko, "a real afternoon window preserves the original card");
+assert.equal(timeEventPairings({ ...matinee, endTime: "16:16" }, [fosko])[0].outing.timing, null, "allow transfer plus time at the stop");
+const unknownCafe = { ...fosko, id: "unverified-cafe" };
+assert.equal(timeEventPairings(show, [unknownCafe])[0].outing.timing, null, "an unverified cafe is not a promised evening stop");
+assert.equal(timeEventPairings(matinee, [unknownCafe])[0], unknownCafe, "unknown hours do not prove closure");
+const lunch = { ...fosko, outing: { timing: "before", slotKey: "lunch_before", slotLabel: "Lunch before" } };
+assert.equal(timeEventPairings({ date: show.start_date, time: "10:00" }, [lunch])[0].outing.timing, null, "no lunch before the 10 a.m. event");
+assert.equal(timeEventPairings(matinee, [lunch])[0], lunch, "lunch can fit before a matinee");
+
+// A single role spans the whole event. A weekend opening cannot stand in
+// for a weekday closure, and a closed day outside the schedule is irrelevant.
+const dinner = { ...lunch, id: "ChIJH9758boB2YgRrs8O7f55ATA", name: "Café Bastille Fort Lauderdale",
+  outing: { timing: "before", slotKey: "dinner_before", slotLabel: "Dinner before" } };
+const stranahan = { slug: "stranahan-victorian-christmas-2026", start_date: "2026-12-16", end_date: "2026-12-20", start_time: "17:00", end_time: "20:00" };
+const role = (event, place) => timeEventPairings(event, [place])[0].outing.slotLabel;
+assert.equal(role(stranahan, dinner), "Nearby place", "Wednesday 4 p.m. closing rules out dinner before the 5 p.m. tour");
+assert.equal(role({ ...stranahan, occurrence_dates: ["2026-12-19", "2026-12-20"] }, dinner), "Dinner before", "only scheduled weekend dates need to fit");
+const pinery = { ...lunch, id: "ChIJwQne8wd754gRvBfDab1krMk", name: "The Pinery" };
+const stage = { slug: "charlie-brown-christmas-orlando-family-stage-2026", start_date: "2026-11-23", end_date: "2026-12-27" };
+assert.equal(role(stage, pinery), "Nearby place", "a Monday 4 p.m. opening cannot support lunch throughout the run");
+assert.equal(role({ ...stage, visit_schedule: { weekdays: [0] } }, pinery), "Lunch before", "a Sunday-only matinee can use Sunday lunch service");
+const museum = { ...fosko, id: "ChIJlcJ_05B654gRLlHWvJUolWg", name: "Mennello Museum of American Art",
+  outing: { timing: "after", slotKey: "explore_after", slotLabel: "Make a day of it" } };
+const fringe = { slug: "orlando-international-fringe-theatre-festival-2027", start_date: "2027-05-18", end_date: "2027-05-31", occurrence_dates: ["2027-05-18", "2027-05-30", "2027-05-31"] };
+assert.equal(role(fringe, museum), "Nearby place", "the museum closes on the Monday of the festival");
+assert.equal(role({ ...fringe, closed_dates: ["2027-05-31"] }, museum), "Make a day of it", "skip a removed Monday");
+const dated = { ...stranahan, visit_schedule: { dates_only: true, date_hours: { "2026-12-19": [["13:00", "14:00"], ["15:00", "18:00"]] } } };
+assert.equal(role(dated, fosko), "Nearby place", "a late second session cannot borrow the matinee's cafe hours");
+for (const [slotKey, slotLabel, type] of [["ice_cream_after", "Something sweet after", "bakery"], ["dessert_after", "Dessert after", "cafe"]]) {
+  const sweet = { ...unknownCafe, primaryType: type, outing: { slotKey, slotLabel, timing: "after" } };
+  assert.equal(role(show, sweet), "Nearby place", "a dessert label does not verify evening cafe or bakery service");
+  assert.equal(role(matinee, sweet), slotLabel, "keep an earlier dessert suggestion");
+  assert.equal(role(show, { ...sweet, primaryType: "ice_cream_shop", types: ["ice_cream_shop", type] }), slotLabel, "a dedicated ice cream shop is a separate type");
+  assert.equal(role(show, { ...sweet, primaryType: null, types: [type] }), "Nearby place", "use the known types if primary is absent");
+}
+
 // The shared hotel renderer serves events, destination posters and Fall hotel
 // recommendations. Its actual publish effect must send the displayed order.
 const hotelHtml = renderToStaticMarkup(React.createElement(EventStayCards, { places: hotels }));
@@ -150,6 +204,14 @@ assert.deepEqual(htmlBadgeScores(hotelHtml), [9, 9, 8.3, 7.8], "the shared hotel
 assert.deepEqual(ids(stayPins), htmlIds(hotelHtml), "the real hotel publish effect keeps map/card identity and rank parity");
 assert.deepEqual(stayPins.map((p) => p.mapRank), [1, 2, 3, 4], "hotel pins carry the displayed ranks after sorting");
 assertDescending(stayPins);
+const unavailable = [
+  row(52, 99, { ...lodging, status: "CLOSED_PERMANENTLY" }),
+  row(53, 99, { ...lodging, businessStatus: "CLOSED_TEMPORARILY" }),
+  row(54, 99, { ...lodging, excluded: true }),
+];
+const refreshed = renderToStaticMarkup(React.createElement(EventStayCards, { places: [...unavailable, ...hotels] }));
+assert.deepEqual(htmlIds(refreshed), ids(orderedHotels), "closed properties cannot reappear in cached or re-anchored hotel cards");
+assert.deepEqual(ids(stayPins), htmlIds(refreshed), "map pins follow the filtered stay cards");
 const origin = { lat: 27.945, lng: -82.47 };
 const practical = [row(31, 83, { types: ["hotel"], distMi: 0.2 }), row(32, 92, { types: ["hotel"], distMi: 6 })];
 assert.deepEqual(ids(venueStayRank(practical, 1)), [practical[0].id], "a bounded practical stay selection still favors the room close to the event");
@@ -165,6 +227,7 @@ assert.deepEqual(ids(orderPlaceRecommendations(equallyScoredHotels)), ids(equall
 const plan = chooseEventPlanPlaces([governed, stored, formula, row(36, 100, { name: "Event Hall" }), row(37, 100), row(38, 100, { lat: 28.9 })], origin, "Event Hall", new Set(["ChIJRecommendationFixture37"]), 8);
 assert.deepEqual(ids(plan), ids([formula, stored, governed]), "the live-event plan preserves exclusions/radius and follows its own rendered badges");
 assertDescending(plan);
+assert.deepEqual(ids(chooseEventPlanPlaces([...unavailable, formula], origin, "Event Hall", new Set(), 1)), [formula.id], "closed businesses cannot take the one available live plan slot");
 const legacy = chooseEventPlanPlaces([{ id: "legacy", displayName: { text: "Legacy Hotel" }, score: 95, rating: 4.7, userRatingCount: 3000 }], origin, "");
 assert.equal(legacy[0].name, "Legacy Hotel", "raw display names remain usable");
 assert.equal(placeRecommendationDisplayScore(legacy[0]), 9.5, "the legacy score field is normalized onto the same displayed contract");

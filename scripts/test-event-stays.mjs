@@ -5,6 +5,13 @@ import { eventStays, selectEventStays, venueStayProximity } from "../lib/eventSt
 const origin = { lat: 28.475, lng: -81.467 };
 const hotel = (id, extra = {}) => ({ id, name: "Test Hotel", types: ["hotel", "lodging"], lat: 28.48, lng: -81.47, wfScore: 92, ...extra });
 const good = hotel("near");
+{
+  const key = "wfh-community-miracle-resort-27052";
+  const held = hotel(key, { name: "Community Miracle Resort", googlePlaceId: null });
+  const verified = { ...held, id: "other-property", googlePlaceId: "another-location" };
+  assert.deepEqual(selectEventStays([held, verified], origin).map(p => p.id), ["another-location"],
+    "a conflicting maps-only destination stays off event recommendations without hiding a namesake");
+}
 const selected = selectEventStays([good, good, hotel("far", { lat: 27.3, lng: -82.5 }), hotel("cafe", { types: ["cafe"] }), hotel("better", { wfScore: 96 }), hotel("bad", { lat: null })], origin);
 assert.deepEqual(selected.map((p) => p.id), ["better", "near"]);
 assert.ok(selected.every((p) => p.distMi < 12));
@@ -15,6 +22,17 @@ assert.equal(canonicalOwned.detailHref, "/p/ChIJ-test");
 assert.match(selectEventStays([hotel("wfh-owned")], origin)[0].detailHref, /^https:\/\/maps.apple.com\//);
 assert.equal(selectEventStays([hotel("wfh-owned")], origin)[0].mapsOnly, true);
 assert.deepEqual(selectEventStays([good], { lat: 0, lng: 0 }), []);
+{
+  const closed = { id: "property", displayName: { text: "Test Hotel" }, location: { latitude: 28.48, longitude: -81.47 },
+    businessStatus: "CLOSED_PERMANENTLY", rating: 5, userRatingCount: 3400, types: ["hotel"] };
+  const sibling = { ...closed, id: "operating", businessStatus: "OPERATIONAL" };
+  const owned = hotel("wfh-old", { googlePlaceId: closed.id, wfScore: 99 });
+  const readInventory = async () => [closed, sibling];
+  for (const local of [[], [owned]]) {
+    const answer = await eventStays(origin, { readInventory, readOwned: async () => local });
+    assert.deepEqual(answer.places.map(p => p.id), [sibling.id], "an explicit inventory closure vetoes a stale alias of the same hotel, never its namesake");
+  }
+}
 // #1595. Real identities and coordinates from the two Clearwater source
 // pools. Eligibility must run before the nearest rooms claim the six slots.
 {

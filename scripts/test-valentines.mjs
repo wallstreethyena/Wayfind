@@ -49,8 +49,19 @@ const c = m.events.find((x) => x.id === "vd-test-2027");
 ok(c.region === "tampa-bay" && c.badge.top === "Feb 13" && c.badge.bottom === "to Feb 14", "Gulfport maps to Tampa Bay; the badge shows the run");
 ok(c.price === null && m.events[0].price === "Free", "Free only from is_free, no price when unknown");
 ok(c.detailHref === "/florida-events/vd-test-2027" && c.jsonLd && c.jsonLd["@type"] === "Event", "each event links its page and carries Event schema");
-const season = valentinesModel([row({ event_id: "snow", slug: "snow", start_date: "2026-11-14", end_date: "2027-02-28" })], TODAY, { now: NOW }).events[0];
-ok(season && season.badge.top === "Feb 12" && season.badge.bottom === "open", "a season that opened in November shows as open on the weekend, not as a November start");
+const winterHook = "Real snow, a 400 foot tubing hill and Santa, 45 minutes from Tampa.";
+const winter = row({ event_id: "snowcat-ridge-2026", slug: "snowcat-ridge-alpine-snow-park-2026",
+  start_date: "2026-11-14", end_date: "2027-02-28", city: "Dade City", card_hook: winterHook, editorial_summary: winterHook,
+  official_event_url: "https://snowcatridge.com/", official_ticket_url: "https://snowcatridge.com/tickets/",
+});
+const controls = valentinesModel([winter, { ...winter, event_id: "different-park", slug: "different-park" }], TODAY, { now: NOW }).events;
+const season = controls.find((event) => event.id === winter.event_id);
+ok(season && season.badge.top === "Feb 12" && season.badge.bottom === "open"
+  && season.hook.includes("February 14") && season.hook.includes("10 a.m. to 8 p.m.")
+  && !/Santa/.test(season.hook) && season.jsonLd?.description === season.hook
+  && season.ticket?.href === "https://snowcatridge.com/tickets/" && season.price === null
+  && winter.card_hook === winterHook && controls.find((event) => event.id === "different-park")?.hook === winterHook,
+"the same winter season still books normally, but its Valentine card and schema no longer promise Santa or a weekend-wide price");
 ok(JSON.stringify(m).match(/sold out/i) === null, "nothing is labeled sold out");
 
 // Experiences: real product codes, routed by code, never a partner URL.

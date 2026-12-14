@@ -6,6 +6,7 @@ import IconicPlaceCard from "../../../components/IconicPlaceCard.js";
 import BookingCTA, { hasBookingCTA } from "../../../components/BookingCTA.js";
 import { WF_PLACE_CARD_CSS } from "../../../components/css";
 import { orderPlaceRecommendations } from "../../../../lib/placeRecommendationOrder.js";
+import { eligibleEventPlaces } from "../../../../lib/eventPlaceEligibility.js";
 import { hookTextOf } from "../../../../lib/editorialHook.js";
 import { placeCardDetailHref } from "../../../../lib/placeCardRoute.js";
 import { fetchJsonWithDeadline } from "../../../../lib/clientJson";
@@ -22,8 +23,8 @@ import { openWayfindPlanner } from "../../../../lib/plannerCompanionBridge.js";
 export const EVENT_PLAN_VENUE_WAIT_MS = 8000;
 
 const EVENT_PLAN_RAILS = [
-  { kind: "food", title: "Eat nearby", deck: "Great meals that fit before showtime.", benefit: "A strong meal before the event" },
-  { kind: "after", title: "Keep the night going", deck: "The best next stops nearby.", benefit: "A well-rated next stop close by" },
+  { kind: "food", title: "Eat nearby", deck: "Check meal service hours for your visit.", benefit: "A nearby meal" },
+  { kind: "after", title: "Keep the night going", deck: "Check closing times before choosing your next stop.", benefit: "A well-rated next stop close by" },
   { kind: "stay", title: "Stay nearby", deck: "Top stays for an easier night.", benefit: "A top-rated nearby base" },
 ];
 
@@ -57,8 +58,8 @@ function milesBetween(a, b) {
 
 export function chooseEventPlanPlaces(rows, origin, venueName, excluded = new Set(), limit = 8) {
   const venue = String(venueName || "").toLowerCase();
-  const admitted = (rows || [])
-    .filter((p) => p && p.id && !excluded.has(p.id) && textName(p) && textName(p).toLowerCase() !== venue)
+  const admitted = eligibleEventPlaces(rows)
+    .filter((p) => !excluded.has(p.id) && textName(p) && textName(p).toLowerCase() !== venue)
     .map((p) => ({ ...p, name: textName(p), rating: rating(p), reviews: reviews(p),
       photo: p.photo || (!p.photoNoSpend && (p.photoUrl || p.photo_url || p.image)) || null,
       wfScore: p.wfScore ?? p.score, _miles: milesBetween(origin, point(p)) }))

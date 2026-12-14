@@ -103,6 +103,12 @@ eq(picks.map((p) => p.id), ["ChIJgood2", "ChIJgood1", "ChIJgood3"], "dinner: thr
 ok(picks.every((p) => p.detailHref === "/p/" + encodeURIComponent(p.id) && p.category === "food"), "dinner: cards open the Wayfind place page");
 eq(selectDinnerPicks([], A), [], "dinner: nothing in, nothing out");
 
+// The festival open house is an exception to ordinary winter boardwalk admission.
+const manateeWeekend = weekendItinerary("manatees-crystal-river");
+ok(/boardwalk and shuttle are free/.test(manateeWeekend.quickPlan.access), "festival weekend does not require a boardwalk ticket");
+ok(/Downtown festival admission and Kings Bay tours are separate/.test(manateeWeekend.quickPlan.access), "free boardwalk does not imply free downtown festival or tours");
+ok(manateeWeekend.days.some(day => day.items.some(item => /5th Street/.test(item.text))), "festival weekend uses the organizer's 5th Street shuttle stop");
+
 // ---- tours ----
 const tour = weekendTourCard({ product_code: "7336P2", title: "Manatee Snorkel", from_price: 76, rating: 4.9, reviews: 2637, duration_min: 180, image: "https://media-cdn.tripadvisor.com/media/attractions-splice-spp-400x400/11/5d/72/67.jpg", link_ok: true }, "manatees-crystal-river");
 ok(tour && tour.href.startsWith("/api/commerce/go?") && tour.href.includes("provider=viator") && tour.href.includes("surface=weekend_itinerary"), "tour: books through our commerce redirect");

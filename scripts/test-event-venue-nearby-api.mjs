@@ -82,6 +82,31 @@ const call = async (handler, qs, init) => {
   ok(JSON.stringify(r.body.unavailable) === JSON.stringify({ picks: false, stays: false }), "nothing unavailable on a complete answer");
 }
 
+// Re-anchoring cannot restore a meal label rejected on the initial page, or
+// a non-operational business from an older cached list.
+{
+  const cafe = { ...pickRow("ChIJmRhPha7AkIgRd9rULPdEb98"), name: "Fosko Coffee Barre",
+    outing: { slotKey: "dessert_cafe_after", timing: "after", slotLabel: "Dessert cafe after" },
+    rankingNote: "Dessert cafe after · 0.4 mi from the venue" };
+  const { handler } = fakes({
+    pairings: async () => ({ places: [cafe, { ...pickRow("closed"), status: "CLOSED_PERMANENTLY" }, pickRow("control")] }),
+    stays: async () => ({ places: [{ ...stayRow("down"), businessStatus: "CLOSED_TEMPORARILY" }, stayRow("up")] }),
+  });
+  const { body } = await call(handler, GOOD);
+  ok(body.picks.length === 2 && body.picks[0].id === cafe.id && body.picks[1].id === "control", "re-anchored recommendations exclude explicit closures");
+  ok(body.stays.length === 1 && body.stays[0].id === "up", "re-anchored hotels exclude explicit closures");
+  ok(body.picks[0].outing.timing === null && body.picks[0].rankingNote === "Nearby place · 0.4 mi from the venue", "an evening re-anchor cannot recommend the 5 p.m. cafe as an after stop");
+  ok(!JSON.stringify(body).includes("weekdayDescriptions"), "no hours payload is sent to the client");
+  const early = GOOD.replace("19:05", "13:00");
+  ok((await call(handler, early)).body.picks[0].outing.timing === "after", "the regular afternoon hours fit a short early show");
+  ok((await call(handler, early + "&endTime=18:00&endDate=2026-10-25")).body.picks[0].outing.timing === null, "a later verified finish takes precedence over the start");
+  const checkReaders = fakes();
+  await call(checkReaders.handler, early + "&endTime=18:00&endDate=2026-10-25");
+  ok(!("endDate" in checkReaders.log.pairings[0]) && !("endTime" in checkReaders.log.pairings[0]), "additional timing facts never change cached reader arguments");
+  const invalid = parseVenueNearbyQuery(url(early + "&endDate=tomorrow&endTime=bad")).query;
+  ok(!invalid.endDate && !invalid.endTime, "invalid optional timing facts are discarded");
+}
+
 // 2. ROUNDING: 4 decimals, both signs, nothing finer survives.
 {
   const { handler, log } = fakes();
@@ -177,7 +202,7 @@ const PAID = /(^|\/)(google[^/]*|serpapi[^/]*|foursquare[^/]*|fsq[^/]*)(\.[mc]?j
 const paidIn = (code) => specifiers(code).filter((spec) => PAID.test(spec));
 ok(paidIn('import a from "../../../../lib/googlePlaces.js"; import b from "./serpapiClient.js"; const c = await import("./foursquare.js");').length === 3, "probe control: the paid-import probe flags google / serpapi / foursquare specifiers in a synthetic source");
 ok(paidIn(routeCode).length === 0, `the route file imports nothing from lib/google*, lib/serpapi* or lib/foursquare* (found ${JSON.stringify(paidIn(routeCode))})`);
-ok(JSON.stringify(specifiers(routeCode).sort()) === JSON.stringify(["../../../../lib/eventPairings.js", "../../../../lib/eventPairingsCache.js", "../../../../lib/eventStaysCached.js", "next/server"].sort()), `the route's imports are exactly the cached pairings reader, pairingHref, the cached stays reader and NextResponse (got ${JSON.stringify(specifiers(routeCode))})`);
+ok(JSON.stringify(specifiers(routeCode).sort()) === JSON.stringify(["../../../../lib/eventPairings.js", "../../../../lib/eventPairingsCache.js", "../../../../lib/eventStaysCached.js", "../../../../lib/eventOutingTiming.js", "../../../../lib/eventPlaceEligibility.js", "next/server"].sort()), `the route's imports are exactly the cached readers, pairingHref, local eligibility and timing, and NextResponse (got ${JSON.stringify(specifiers(routeCode))})`);
 ok(/createHandler\(\{\s*pairings\s*=\s*cachedEventPairings,\s*stays\s*=\s*cachedEventStays\s*\}\s*=\s*\{\}\)/.test(routeCode) && /export const GET = createHandler\(\)/.test(routeCode), "the shipped GET is createHandler() wired to cachedEventPairings and cachedEventStays");
 ok(!/\beventPairings\s*\(/.test(routeCode) && !/\beventStays\s*\(/.test(routeCode), "the route never calls eventPairings() or eventStays() directly: only the cached readers");
 function reachable(entryRel) {
@@ -197,6 +222,7 @@ function reachable(entryRel) {
 }
 const graph = reachable("app/api/events/venue-nearby/route.js");
 ok(graph.includes("lib/eventStays.js") && graph.includes("lib/eventPairings.js") && graph.includes("lib/eventPairingsCache.js") && graph.includes("lib/nearbyPool.js") && graph.length > 20, `probe control: the walk reaches the real readers (${graph.length} modules, incl. eventStays, eventPairings, nearbyPool)`);
+ok(["lib/eventOutingTiming.js", "lib/eventPlaceEligibility.js", "lib/ownedHoursVerifiedData.js"].every(file => graph.includes(file)), "the no-provider audit includes the local timing and eligibility checks");
 const paidReached = graph.filter((rel) => PAID.test(rel));
 ok(paidReached.length === 0, `no module reachable from the route is a google / serpapi / foursquare module (found ${JSON.stringify(paidReached)})`);
 

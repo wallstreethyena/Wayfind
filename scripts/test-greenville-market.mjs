@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { localCitySuggestions } from "../lib/searchExperience.js";
-import { GREENVILLE_CENTER, GREENVILLE_RADIUS_MI, GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
+import { GREENVILLE_CENTER, GREENVILLE_RADIUS_MI, GREENVILLE_HREF, greenvilleHomePosters, isGreenvilleArea, isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { GREENVILLE_PLACE_IDS, greenvilleGoogleMaps, GREENVILLE_CATEGORIES, GREENVILLE_PLACES, GREENVILLE_CHRISTMAS, greenvilleDate, greenvilleDirections, greenvilleHolidayPicks } from "../lib/greenvilleMarket.js";
 assert.equal(GREENVILLE_RADIUS_MI, 30);
 for (const q of ["Greenville", "Greenville, SC", "Greenville South Carolina", "Greenville, SC, USA"]) {
@@ -22,11 +22,35 @@ assert.equal(greenvilleDate(new Date("2026-12-14T02:00:00Z")), "2026-12-13");
 assert.match(greenvilleDirections("206 S Main St, Greenville"), /^https:\/\/maps\.apple\.com\//);
 assert.ok([...GREENVILLE_PLACES, ...GREENVILLE_CHRISTMAS].every(p => new URL(p.href).protocol === "https:"));
 const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
-assert.match(home, /function openGreenvilleMarket[\s\S]{0,260}window\.location\.assign\(GREENVILLE_HREF\)/);
+const citySwitch = home.split("function openGreenvilleMarket(attempt) {")[1]?.split("\n  function goToSearchCity")[0] || "";
+assert.match(citySwitch, /goToSearchCity\(\{ name: "Greenville, SC", \.\.\.GREENVILLE_CENTER \}, attempt\)/);
+assert.doesNotMatch(citySwitch, /window\.location|\/api\//);
+assert.match(citySwitch, /setGreenvilleEntry\(\(entry\) => entry \+ 1\)/);
+assert.match(home, /if \(greenvilleHome \|\| \(gateStatus !== "unlock" && gateStatus !== "alert"\)\) return/);
+assert.equal(isGreenvilleCenter(GREENVILLE_CENTER), true);
+assert.equal(isGreenvilleCenter({ lat: 34.8526 + 29.9 / 69.09, lng: -82.394 }), true);
+assert.equal(isGreenvilleCenter({ lat: 34.8526 + 30.1 / 69.09, lng: -82.394 }), false);
+assert.equal(isGreenvilleCenter({ lat: 27.5859, lng: -82.4254 }), false);
+assert.equal(isGreenvilleCenter(null), false);
+const generated = greenvilleHomePosters([
+  { id: "christmas", title: "Florida Christmas", href: "/christmas-in-florida" },
+  { id: "breakfast", title: "Breakfast" },
+  { id: "newyear", title: "New Year in Florida" },
+]);
+assert.deepEqual(generated.map(({ id, title, href }) => [id, title, href]), [["christmas", "Greenville Christmas", null], ["breakfast", "Breakfast Picks", null]]);
+assert.equal(generated[0].livePosterSrc, "/cards-v8/greenville-christmas.svg");
+const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
+assert.match(rail, /localMarket \? \(selRail && <GreenvilleHomePicks poster=\{selRail.id\} \/>/);
+assert.match(rail, /const openingPosterId = localMarket \? \(christmasLeads\(siteDay\) \? "christmas" : "today"\)/);
+assert.match(rail, /const intentDoorway = !localMarket &&/);
+assert.match(rail, /const href = intentDoorway \|\| \(localMarket \? null/);
+const localPicks = readFileSync(new URL("../app/components/GreenvilleHomePicks.js", import.meta.url), "utf8");
+assert.match(localPicks, /<RailCard key=\{pick.id\}/);
+assert.doesNotMatch(localPicks, /wfScore|rating|fetch\(/);
 assert.match(home, /curatedMarketHref === GREENVILLE_HREF\) openGreenvilleMarket\(attempt\)/);
 assert.match(home, /!onMapScreen && isGreenvilleArea\(q\)/);
 import { GET as searchRoute } from "../app/api/search/route.js";
-import { greenvilleSearchResponse } from "../lib/greenvilleSearch.js";
+import { greenvilleSearchResponse, greenvilleSearchSuggestions } from "../lib/greenvilleSearch.js";
 import { searchEditorialCard } from "../lib/score.js";
 for (const query of ["Gree", "Greenville", "Greenville, S", "Greenville sc", "Greenville South Car"]) {
   assert.equal(localCitySuggestions(query)[0]?.text, "Greenville, SC", query);
@@ -87,3 +111,24 @@ for (const query of [
   "Holidays at the Zoo", "Christmas in Greenville SC", "free Greenville Zoo tickets", "", null,
 ]) assert.equal(find(query, GREENVILLE_CENTER), null, query);
 console.log("test-greenville-search: OK", venues.length, "venues, anchor links, exact and qualified names, out-of-market and seasonal controls");
+
+// A selected Greenville market uses existing guide records for both typeahead and submit.
+for (const query of ["Bisc", "Biscuit Head"]) {
+  assert.equal(find(query, GREENVILLE_CENTER).cards[0].name, "Biscuit Head");
+  assert.equal(greenvilleSearchSuggestions(query, GREENVILLE_CENTER)[0].href, "/greenville-sc#food-biscuit-head");
+}
+assert.deepEqual(find("breakfast", GREENVILLE_CENTER).cards.map(card => card.name),
+  ["Tandem Crêperie and Coffeehouse", "Biscuit Head"]);
+assert.equal(find("breakfast in Greenville", parrish).cards[0].href, "/greenville-sc#breakfast");
+assert.equal(find("Bisc", parrish), null);
+assert.equal(find("breakfast", parrish), null);
+assert.equal(find("Greenville, NC", GREENVILLE_CENTER), null);
+assert.equal(greenvilleSearchSuggestions("Bisc", parrish).length, 0);
+assert.equal(greenvilleSearchSuggestions("Heritage Park", parrish).length, 0);
+assert.equal(greenvilleSearchSuggestions("Greenville, NC", GREENVILLE_CENTER).length, 0);
+assert.equal(greenvilleSearchSuggestions("Greenville, SC", GREENVILLE_CENTER).length, 0);
+console.log("test-greenville-search: four-query baseline, local suggestions, and market isolation OK");
+const marketFeedStart = home.indexOf('if (greenvilleHome) return <>');
+const resultsFeedStart = home.indexOf('if (searchFeed && searchFeed.length) {');
+assert.ok(resultsFeedStart >= 0 && marketFeedStart > resultsFeedStart,
+  "submitted results must render before the Greenville browse posters");

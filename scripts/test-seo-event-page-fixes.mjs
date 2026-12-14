@@ -120,13 +120,19 @@ for (const slug of ["apopka-tree-lighting-2026", "bok-tower-holidays-2026", "utc
 ok(/const ld = e\.season_undated \|\| !e\.start_date \? null : eventJsonLd\(e/.test(page), "the page still emits Event JSON-LD only with a real start date");
 
 // 3. OPEN ENDED RUNS GET NO endDate ─────────────────────────────────────────
-for (const slug of ["blue-acres-christmas-tree-farm-2026", "santas-christmas-tree-forest-eustis-2026", "lickety-split-holiday-desserts-2026", "pensacola-downtown-first-city-lights-2026"]) {
+for (const slug of ["blue-acres-christmas-tree-farm-2026", "santas-christmas-tree-forest-eustis-2026", "lickety-split-holiday-desserts-2026"]) {
   const row = christmasEventPageRow(null, slug);
   const ld = row && eventJsonLd(row, {});
   ok(row && row.closing_unannounced === true && !row.end_date && /closing date not announced/.test(row.when_label), `${slug}: the page says the closing date is not announced`);
   ok(ld && String(ld.startDate).startsWith(row.start_date) && !("endDate" in JSON.parse(JSON.stringify(ld))), `${slug}: Event JSON-LD keeps startDate and omits endDate (never the start day)`);
 }
 {
+  const pensacola = christmasEventPageRow(null, "pensacola-downtown-first-city-lights-2026");
+  const pensacolaLd = eventJsonLd(pensacola, {});
+  ok(pensacola.closing_unannounced === false && pensacola.end_date === "2027-01-16"
+    && pensacola.when_label === "Nov 5, 2026 to Jan 16, 2027", "Pensacola shows the tourism bureau’s confirmed First City Lights season");
+  ok(pensacolaLd.startDate === "2026-11-05" && pensacolaLd.endDate === "2027-01-16",
+    "Pensacola event JSON-LD uses the published display dates without inventing nightly clock times");
   const blue = eventJsonLd(christmasEventPageRow(null, "blue-acres-christmas-tree-farm-2026"), {});
   ok(blue.startDate === "2026-11-20T09:00:00-05:00", "the shown opening time stays on startDate only");
   // An open run note on a plain wf_events row counts too.
