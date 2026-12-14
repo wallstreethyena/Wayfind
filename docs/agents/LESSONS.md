@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-13 · codex · Group Vote alternatives
+- What happened: A nearby theater appeared as a substitute for a parade cruise.
+- Real cause: A broad category filled the candidate list before the event or organizer could influence it.
+- Rule or check that prevents it: Test which rows reach the model, allow zero choices and replay a manual edit during a refresh.
+- Status: NEW

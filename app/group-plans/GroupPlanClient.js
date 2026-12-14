@@ -524,6 +524,9 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   // Applied only to what the organizer has not touched yet.
   const [title,setTitle]=useState(""),[why,setWhy]=useState({}),[aiNote,setAiNote]=useState(""),[aiSource,setAiSource]=useState("");
   const touched=useRef({picks:false,times:false,title:false});
+  const [preference,setPreference]=useState(""),[refining,setRefining]=useState(false);
+  const automatic=useRef(new Set()),dismissed=useRef(new Set()),revision=useRef(0);
+  const rail=useRef(null);
   const eventDay=/^\d{4}-\d{2}-\d{2}$/.test(String(context?.when||""))?context.when:"";
   const selectedSeed=seedState?.id===placeId?seedState:null;
   const checkingSeed=!demo&&!!placeId&&(!selectedSeed||selectedSeed.status==="checking");
@@ -531,6 +534,7 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
   useEffect(()=>{setZone(Intl.DateTimeFormat().resolvedOptions().timeZone||"America/New_York");setTimes([usableLocalTime(eventDay,"18:00")||localDefault(3,18)]);},[]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
     if(demo||!placeId||!session?.access_token)return;
+    const start=++revision.current;setRefining(false);
     let alive=true;setLoading(true);setSeedState((prev)=>prev?.id===placeId&&prev.status==="verified"?prev:{id:placeId,status:"checking"});
     // Two calls at once (owner report 2026-12-12: "taking a long time to load").
     // "suggest" reads only our own tables and answers quickly: it verifies the
@@ -551,23 +555,29 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
       setSeedState({id:placeId,status:"verified"});
     };
     const applySetup=(res)=>{
-      if(!alive)return;
+      if(!alive||start!==revision.current||res?.seed?.id!==placeId)return;
       const setup=res?.setup&&typeof res.setup==="object"?res.setup:null;
       if(!setup)return;
       const more=others(res);
       const picks=Array.isArray(setup.pickIds)?setup.pickIds.map((id)=>more.find((m)=>m.id===id)).filter(Boolean).slice(0,3):[];
-      if(selectedSeed?.status!=="verified"&&!touched.current.picks&&picks.length)setSelected((prev)=>{
-        const base=[...prev];
-        for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
-        return base.slice(0,5);
-      });
+      if(!touched.current.picks&&selectedSeed?.status!=="verified"){
+        setPool([res.seed,...more]);
+        automatic.current=new Set(picks.map((p)=>p.id));
+        if(picks.length)setSelected((prev)=>{
+          const base=[...prev];
+          for(const p of picks)if(!base.some((b)=>b.id===p.id))base.push(p);
+          return base.slice(0,5);
+        });
+      }
       const lines={};for(const [id,line] of Object.entries(setup.why||{}))if(typeof line==="string"&&line.trim())lines[id]=line.trim().slice(0,80);
       setWhy(lines);setAiNote(typeof setup.note==="string"?setup.note.slice(0,160):"");setAiSource(setup.source==="ai"?"ai":"fallback");
       if(!touched.current.title&&typeof setup.title==="string")setTitle(setup.title.slice(0,48));
       const when=usableLocalTime(eventDay||setup.day,setup.time);
       if(!touched.current.times&&when)setTimes([when]);
     };
-    const quick=Promise.resolve().then(()=>request("/api/group-plans",{action:"suggest",placeId},session)).then(showPick).catch((e)=>{errors.push(e);});
+    const quick=Promise.resolve().then(()=>context?.event
+      ? request("/api/group-plans",{action:"suggest",placeId,eventName:context.event},session)
+      : request("/api/group-plans",{action:"suggest",placeId},session)).then(showPick).catch((e)=>{errors.push(e);});
     const smart=Promise.resolve().then(()=>request("/api/group-plans",ask,session)).then((res)=>{showPick(res);applySetup(res);}).catch((e)=>{errors.push(e);});
     Promise.all([quick,smart]).then(()=>{
       if(!alive)return;
@@ -577,7 +587,60 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
     return ()=>{alive=false;};
   },[placeId,session?.access_token,seedRetry]);
   const isOn=(item)=>selected.some((p)=>p.id===item.id);
-  const toggle=(item)=>{touched.current.picks=true;setError("");setSelected((prev)=>prev.some((p)=>p.id===item.id)?prev.filter((p)=>p.id!==item.id):prev.length>=5?prev:[...prev,item]);};
+  const toggle=(item)=>{
+    touched.current.picks=true;
+    revision.current++;
+    setRefining(false);
+    setAiNote("");
+    setError("");
+    automatic.current.delete(item.id);
+    if(isOn(item)) dismissed.current.add(item.id);
+    else dismissed.current.delete(item.id);
+    setSelected((prev)=>prev.some((p)=>p.id===item.id)?prev.filter((p)=>p.id!==item.id):prev.length>=5?prev:[...prev,item]);
+  };
+  const keep=selected.filter((item)=>!automatic.current.has(item.id));
+  const refine=async()=>{
+    if(refining||busy||keep.length>=5)return;
+    const current=++revision.current;
+    const skip=[...new Set([...selected.map((p)=>p.id),...Array.from(dismissed.current).reverse()])].slice(0,24);
+    touched.current.picks=true;
+    setRefining(true);
+    setAiSource("");
+    setAiNote("");
+    try{
+      const res=await request("/api/group-plans",{
+        action:"ai_setup",placeId,eventDay,eventName:context?.event||"",
+        preference:preference.trim(),excludeIds:skip,
+      },session);
+      if(current!==revision.current||inFlight.current)return;
+      const setup=res?.setup;
+      if(res?.seed?.id!==placeId||!setup)throw new Error();
+      if(setup.source==="fallback") {
+        setAiNote("AI is unavailable right now. Your picks are unchanged.");
+        return;
+      }
+      const choices=[...(res.places||[]),...(res.experiences||[])];
+      const ids=[...new Set(setup.pickIds||[])].filter((id)=>!skip.includes(id)&&id!==placeId);
+      const picks=ids.map((id)=>choices.find((p)=>p.id===id)).filter(Boolean).slice(0,Math.min(3,5-keep.length));
+      if(!picks.length){
+        setAiNote("No new matches. Your picks are safe. Try fewer details or add a spot.");
+        return;
+      }
+      for(const id of automatic.current)dismissed.current.add(id);
+      automatic.current=new Set(picks.map((p)=>p.id));
+      const updated=[...keep,...picks];
+      setSelected(updated);
+      setPool([...new Map([...picks,...keep,res.seed,...choices].map((p)=>[p.id,p])).values()]);
+      setWhy(setup.why||{});
+      setAiSource("ai");
+      setAiNote("Added "+picks.map((p)=>p.name).join(", ")+".");
+      if(rail.current)rail.current.scrollLeft=0;
+    }catch{
+      if(current===revision.current)setAiNote("AI couldn’t finish. Your picks are unchanged. Try again.");
+    }finally{
+      if(current===revision.current)setRefining(false);
+    }
+  };
   const runAdd=async()=>{
     const q=addQuery.trim();if(!q||addBusy)return;setAddBusy(true);setError("");
     try{const a=selected[0]||pool[0];let near=a&&Number.isFinite(a.lat)&&Number.isFinite(a.lng)?{lat:a.lat,lng:a.lng}:null;if(!near){const origin=await pickerPoint();near={lat:origin.lat,lng:origin.lng};}setAddResults(await searchWayfindAll(q,near,session,request));}
@@ -634,14 +697,29 @@ export function GroupQuickCreate({placeId,placeName="",session,request=groupRequ
     {orderedPicks.length>0&&!checkingSeed&&<section className="gq-section" aria-label="Your group's choices">
       <LineupDeck items={orderedPicks} placeId={placeId} why={why}/>
     </section>}
-    {(aiNote||loading)&&!checkingSeed&&<div className="gd-ai" role="status"><span className="gd-ai-mark" aria-hidden="true">✦</span><div><strong>{aiSource==="ai"?"Wayfind AI picks":"Similar spots"}</strong>{loading?"Finding real spots like this one nearby…":aiNote}</div></div>}
+    {!demo&&selectedSeed?.status==="verified"&&<section className="gd-ai gq-advisor" aria-label="Wayfind AI picks">
+      <strong><span aria-hidden="true">✦ </span>{aiSource==="ai"?"Wayfind AI picks":"Ask Wayfind AI"}</strong>
+      <label htmlFor="gq-preference">What would your group love?</label>
+      <input id="gq-preference" value={preference} maxLength={140} autoComplete="off" enterKeyHint="go"
+        placeholder="A sunset cruise, no party boats" disabled={refining||busy}
+        onChange={(e)=>setPreference(e.target.value)}
+        onKeyDown={(e)=>{if(e.key==="Enter"&&!e.nativeEvent?.isComposing){e.preventDefault();refine();}}}/>
+      <div className="gq-prompts">{["Within 3 miles","Family friendly","Waterfront"].map((cue)=>
+        <button key={cue} type="button" disabled={refining||busy} aria-pressed={preference===cue} onClick={()=>setPreference(preference===cue?"":cue)}>{cue}</button>
+      )}</div>
+      <button type="button" className="gp-button" disabled={refining||busy||keep.length>=5} onClick={refine}>
+        {refining?"Finding new picks…":preference.trim()?"Find matches with AI":"Try new AI picks"}
+      </button>
+      <p className="gq-feedback" role="status">{keep.length>=5?"Remove a spot to make room.":refining?"Comparing nearby choices…":loading&&!aiNote?"Finding real spots like this one nearby…":aiNote}</p>
+      <small>Only suggestions change. Your own picks stay.</small>
+    </section>}
     <section className="gq-section" aria-label="Spots to vote on">
       <div className="gq-head"><h2>Pick the spots</h2><span className="gq-count">{checkingSeed?"Checking pick":`${selected.length} of 5`}</span></div>
       <p className="gp-note gq-sub">Tap to add or remove. Your group votes on these.</p>
       {checkingSeed&&<p className="gp-note" role="status">Checking your pick: <strong>{placeName||"Your shared place"}</strong></p>}
       {selectedSeed?.status==="retry"&&<div><p className="gp-note" role="status">Your pick is still <strong>{placeName||"your shared place"}</strong>. We couldn’t check it yet.</p><button type="button" className="gp-button" onClick={()=>setSeedRetry((n)=>n+1)}>Retry your pick</button></div>}
       {selectedSeed?.status==="unavailable"&&<p className="gp-note" role="status"><strong>{placeName||"Your shared place"}</strong> isn’t available for this vote. You can choose another place.</p>}
-      <div className="gq-rail" role="list">
+      <div className="gq-rail" ref={rail} role="list">
         {railItems.map((item)=><div role="listitem" key={item.id} className="gq-slot"><QuickCard item={item} on={isOn(item)} disabled={selected.length>=5} onToggle={toggle} original={item.id===placeId} why={why[item.id]}/></div>)}
         {loading&&<div role="listitem" className="gq-slot"><div className="gq-card gq-loading" aria-label="Loading similar spots"><span className="gq-photo"/><span className="gq-body"><strong>Finding great picks…</strong></span></div></div>}
         <div role="listitem" className="gq-slot gq-slot-add"><button type="button" className="gq-add" aria-expanded={addOpen} disabled={checkingSeed} onClick={()=>setAddOpen((v)=>!v)}><span aria-hidden="true">+</span>Add a place</button></div>
