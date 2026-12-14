@@ -599,3 +599,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
 - Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
 - Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
+
+### 2026-12-14 · codex · Recheck the published performer and date window
+- What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
+- Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
+- Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
+- Status: NEW
