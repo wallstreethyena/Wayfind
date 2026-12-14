@@ -49,6 +49,7 @@ import { eventVisitStatus } from "../../lib/eventVisitFacts.js";
 import { compactWhen } from "../../lib/whenCompact.js";
 import { useEffect, useRef, useState } from "react";
 import CardPhoto from "./CardPhoto";
+import CardPhotoSlides from "./CardPhotoSlides.js";
 import PlaceCardPhotoFallback, { placeInitials } from "./PlaceCardPhotoFallback.js";
 import { cardPhotoRequest } from "../../lib/cardPhotoRequest.js";
 // v8.29.2 — the same fallback hands IconicPlaceCard grew in v8.29. RailCard's
@@ -422,7 +423,7 @@ export function RailDots({ railId, count, layoutKey = 0 }) {
  *   pending or failed photo (e.g. "christmas"); art only, never the image.
  */
 export default function RailCard({
-  photo, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
+  photo, photoSlides = null, photoFallback, photoAttr, photoAttrHref, photoPosition = "50% 50%", visitFacts = null, spooky = false, placeholder = null, photoFallbackCategory, title, eyebrow, onEyebrow, rank, score, when, facts, award, chips, badge, cta, ctaNode, take,
   onOpen, href, external, ariaLabel, className, creatorVideos = null,
   // v8.70 — see the IconicPlaceCard note: inside .wf8-pcrail (the rail's
   // tap-expanded horizontal scroller) `loading="lazy"` never resolves, so a
@@ -609,6 +610,7 @@ export default function RailCard({
       setFallbackPhoto({ primary: shownPhoto, src: fallback });
     } else setImgFailed(shownPhoto);
   };
+  const slideList = Array.isArray(photoSlides) ? photoSlides.filter((item) => item && item.src) : [];
   if (!title || liveWhen?.expired) return null;
   // A wired handler always wins; the store is what an unwired card falls back
   // to, so no surface can ship a thumb that does nothing.
@@ -682,7 +684,9 @@ export default function RailCard({
               which left the fully-sized media box painting nothing. Keyed
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
-          {shownPhoto && imgFailed !== shownPhoto
+          {slideList.length > 1
+            ? <CardPhotoSlides slides={slideList} name={title} layout="card" />
+            : shownPhoto && imgFailed !== shownPhoto
             ? <CardPhoto
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
@@ -702,7 +706,7 @@ export default function RailCard({
           {/* CC-license credit for the free permanent photo lane. A tiny line
               on the photo, bottom left. The full credit stays on title and
               aria-label. Renders only when a caller passes photoAttr. */}
-          {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto
+          {photoAttr && shownPhoto && !creditedLane && imgFailed !== shownPhoto && slideList.length < 2
             ? (photoAttrHref
                 ? <a
                     className="wf-place-card-photo-attr"

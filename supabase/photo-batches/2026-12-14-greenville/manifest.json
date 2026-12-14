@@ -1,0 +1,615 @@
+{
+  "batch": "batch-2026-12-14-greenville",
+  "note": "Greenville SC curated cards. These places are not wf_inventory rows, so there is no apply.sql. Photos are wired in lib/greenvillePhotos.js. photo_url is not set. The Google photo fallback is unchanged.",
+  "places": {
+    "falls": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/falls/01.jpg",
+          "bytes": 164682,
+          "phash": "1bfb79033d4f4208",
+          "width": 1280,
+          "height": 1600,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_1.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_1.jpg",
+          "author": "DXR",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_1.jpg",
+          "attribution_text": "Photo: DXR",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Liberty_Bridge%2C_Falls_Park_on_the_Reedy%2C_Greenville_SC_20160701_1.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/falls/02.jpg",
+          "bytes": 176146,
+          "phash": "f0f3f3364c4c1f37",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_2.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_2.jpg",
+          "author": "DXR",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Liberty_Bridge,_Falls_Park_on_the_Reedy,_Greenville_SC_20160701_2.jpg",
+          "attribution_text": "Photo: DXR",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Liberty_Bridge%2C_Falls_Park_on_the_Reedy%2C_Greenville_SC_20160701_2.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/falls/03.jpg",
+          "bytes": 174673,
+          "phash": "dfd1d62f4c590221",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Gardens,_Reedy_River_Falls_Park.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Gardens,_Reedy_River_Falls_Park.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Gardens,_Reedy_River_Falls_Park.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Greenville_-_Gardens%2C_Reedy_River_Falls_Park.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "peace": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/peace/01.jpg",
+          "bytes": 164841,
+          "phash": "f09082e6764a4666",
+          "width": 1280,
+          "height": 750,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "author": "DXR",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Peace_Center,_Greenville_SC,_Southwest_view_20160701_1.jpg",
+          "attribution_text": "Photo: DXR",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Peace_Center%2C_Greenville_SC%2C_Southwest_view_20160701_1.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/peace/02.jpg",
+          "bytes": 167129,
+          "phash": "5f4fcf4eca6767e0",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Huguenot_Mill_at_the_Peace_Center.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Huguenot_Mill_at_the_Peace_Center.jpg",
+          "author": "Peace Center Greenville",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Huguenot_Mill_at_the_Peace_Center.jpg",
+          "attribution_text": "Photo: Peace Center Greenville",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Huguenot_Mill_at_the_Peace_Center.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/peace/03.jpg",
+          "bytes": 196042,
+          "phash": "c667e7f72753c4e5",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:TD_Stage_at_the_Peace_Center.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:TD_Stage_at_the_Peace_Center.jpg",
+          "author": "Peace Center Greenville",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:TD_Stage_at_the_Peace_Center.jpg",
+          "attribution_text": "Photo: Peace Center Greenville",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/8/81/TD_Stage_at_the_Peace_Center.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "westin": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/westin/01.jpg",
+          "bytes": 196112,
+          "phash": "9d53466666676e99",
+          "width": 1200,
+          "height": 1770,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Westin_Poinsett_Hotel.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Westin_Poinsett_Hotel.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Westin_Poinsett_Hotel.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Greenville_-_Westin_Poinsett_Hotel.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/westin/02.jpg",
+          "bytes": 199625,
+          "phash": "2b232b2f3df3dbdb",
+          "width": 1280,
+          "height": 1040,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Entrance,_Poinsett_Hotel.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Entrance,_Poinsett_Hotel.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Entrance,_Poinsett_Hotel.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Greenville_-_Entrance%2C_Poinsett_Hotel.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/westin/03.jpg",
+          "bytes": 191252,
+          "phash": "04021899393e160e",
+          "width": 1280,
+          "height": 970,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fountain,_Westin_Poinsett_Hotel.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fountain,_Westin_Poinsett_Hotel.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fountain,_Westin_Poinsett_Hotel.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Greenville_-_Fountain%2C_Westin_Poinsett_Hotel.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "unity": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/unity/01.jpg",
+          "bytes": 198959,
+          "phash": "095766e1db73bf1f",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_04.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_04.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_04.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Greenville_-_Unity_Park_04.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/unity/02.jpg",
+          "bytes": 185837,
+          "phash": "3f9f6767670d1fbf",
+          "width": 1280,
+          "height": 1924,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_05.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_05.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_05.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Greenville_-_Unity_Park_05.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/unity/03.jpg",
+          "bytes": 179341,
+          "phash": "0107212128210705",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_02.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_02.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Unity_Park_02.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Greenville_-_Unity_Park_02.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "zoo": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/zoo/01.jpg",
+          "bytes": 184352,
+          "phash": "3132cec793d1cb4b",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "author": "Fireplace2022",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenvillezoo_giraffes.jpg",
+          "attribution_text": "Photo: Fireplace2022",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Greenvillezoo_giraffes.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/zoo/02.jpg",
+          "bytes": 165198,
+          "phash": "32267171f2aa2b21",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 2.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "author": "Tony Crescibene",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Elephant_at_the_Greenville_Zoo.jpg",
+          "attribution_text": "Photo: Tony Crescibene",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Elephant_at_the_Greenville_Zoo.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "paris-mountain": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/paris-mountain/01.jpg",
+          "bytes": 170093,
+          "phash": "0307868e0f070f0e",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Lake_Placid,_Paris_Mountain_State_Park_June_2019.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Lake_Placid,_Paris_Mountain_State_Park_June_2019.jpg",
+          "author": "Thomson200",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Lake_Placid,_Paris_Mountain_State_Park_June_2019.jpg",
+          "attribution_text": "Photo: Thomson200",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Lake_Placid%2C_Paris_Mountain_State_Park_June_2019.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/paris-mountain/02.jpg",
+          "bytes": 186578,
+          "phash": "4c4d47332b230382",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Trail_in_Paris_Mountain_State_Park,_June_2019.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Trail_in_Paris_Mountain_State_Park,_June_2019.jpg",
+          "author": "Thomson200",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Trail_in_Paris_Mountain_State_Park,_June_2019.jpg",
+          "attribution_text": "Photo: Thomson200",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Trail_in_Paris_Mountain_State_Park%2C_June_2019.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/paris-mountain/03.jpg",
+          "bytes": 170271,
+          "phash": "1b1bba3858470707",
+          "width": 1280,
+          "height": 854,
+          "source": "wikimedia_commons",
+          "license": "CC0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Wooden_pedestrian_bridge,_Paris_Mountain_State_Park_June_2019.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Wooden_pedestrian_bridge,_Paris_Mountain_State_Park_June_2019.jpg",
+          "author": "Thomson200",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Wooden_pedestrian_bridge,_Paris_Mountain_State_Park_June_2019.jpg",
+          "attribution_text": "Photo: Thomson200",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Wooden_pedestrian_bridge%2C_Paris_Mountain_State_Park_June_2019.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "art": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/art/01.jpg",
+          "bytes": 189939,
+          "phash": "0b1f26262617b3ab",
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_01.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_01.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_01.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Greenville_-_Greenville_County_Museum_of_Art_building_01.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/art/02.jpg",
+          "bytes": 194446,
+          "phash": "2f4f0f0d2c6c2c0f",
+          "width": 1280,
+          "height": 920,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_04.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_04.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Greenville_County_Museum_of_Art_building_04.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/2/24/Greenville_-_Greenville_County_Museum_of_Art_building_04.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": false
+        }
+      ]
+    },
+    "children": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/children/01.jpg",
+          "bytes": 168380,
+          "phash": "c7c66672212749fe",
+          "width": 1280,
+          "height": 960,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Children%27s_Museum_of_the_Upstate_2017.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Children%27s_Museum_of_the_Upstate_2017.jpg",
+          "author": "Antony 22",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Children%27s_Museum_of_the_Upstate_2017.jpg",
+          "attribution_text": "Photo: Antony 22",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Children%27s_Museum_of_the_Upstate_2017.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        }
+      ]
+    },
+    "fluor": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/fluor/01.jpg",
+          "bytes": 164247,
+          "phash": "26666666562f377e",
+          "width": 1280,
+          "height": 936,
+          "source": "wikimedia_commons",
+          "license": "CC BY 4.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fluor_Field_01.jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fluor_Field_01.jpg",
+          "author": "P. Hughes",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Greenville_-_Fluor_Field_01.jpg",
+          "attribution_text": "Photo: P. Hughes",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Greenville_-_Fluor_Field_01.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        }
+      ]
+    },
+    "haywood": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/haywood/01.jpg",
+          "bytes": 164972,
+          "phash": "10b0b0406c482672",
+          "width": 1280,
+          "height": 764,
+          "source": "wikimedia_commons",
+          "license": "CC BY SA 2.0",
+          "license_url": "https://commons.wikimedia.org/wiki/File:Haywood_Mall_(8118201226).jpg",
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Haywood_Mall_(8118201226).jpg",
+          "author": "Mike Kalasnik",
+          "attribution_url": "https://commons.wikimedia.org/wiki/File:Haywood_Mall_(8118201226).jpg",
+          "attribution_text": "Photo: Mike Kalasnik",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Haywood_Mall_%288118201226%29.jpg",
+          "rights_note": "Wikimedia Commons file inspected for this place. License is named on the file page.",
+          "cover": true
+        }
+      ]
+    },
+    "sobys": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/sobys/01.jpg",
+          "bytes": 170365,
+          "phash": "080c2d8d0319914d",
+          "width": 1280,
+          "height": 534,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://sobys.com/",
+          "source_ref": "https://sobys.com/",
+          "author": "Soby's New South Cuisine",
+          "attribution_url": "https://sobys.com/",
+          "attribution_text": "Photo: Soby's New South Cuisine",
+          "original_url": "https://sobys.com/wp-content/uploads/2026/10/sobysheader.1920x800.master.testlarge-v2.sobysdining.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/sobys/02.jpg",
+          "bytes": 188861,
+          "phash": "981113131d12262c",
+          "width": 1280,
+          "height": 854,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://sobys.com/",
+          "source_ref": "https://sobys.com/",
+          "author": "Soby's New South Cuisine",
+          "attribution_url": "https://sobys.com/",
+          "attribution_text": "Photo: Soby's New South Cuisine",
+          "original_url": "https://sobys.com/wp-content/uploads/2026/06/sobys.winecellar2.july31.2025-scaled.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": false
+        }
+      ]
+    },
+    "tandem": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/tandem/01.jpg",
+          "bytes": 155286,
+          "phash": "7f7e36076b4feb7d",
+          "width": 1280,
+          "height": 854,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.tandemcc.com/",
+          "source_ref": "https://www.tandemcc.com/",
+          "author": "Tandem Creperie and Coffeehouse",
+          "attribution_url": "https://www.tandemcc.com/",
+          "attribution_text": "Photo: Tandem Creperie and Coffeehouse",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/53122074e4b05440097da858/1475809967798-HKR11YXBJU86K81JQW2T/IMG_8981.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/tandem/02.jpg",
+          "bytes": 123653,
+          "phash": "4c86a2a32322864c",
+          "width": 1280,
+          "height": 854,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.tandemcc.com/",
+          "source_ref": "https://www.tandemcc.com/",
+          "author": "Tandem Creperie and Coffeehouse",
+          "attribution_url": "https://www.tandemcc.com/",
+          "attribution_text": "Photo: Tandem Creperie and Coffeehouse",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/53122074e4b05440097da858/1475713388799-EB9L3B5Y54FNLIE1W293/IMG_8760.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": false
+        }
+      ]
+    },
+    "hatcher": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/hatcher/01.jpg",
+          "bytes": 199027,
+          "phash": "45450d0f8d0c191f",
+          "width": 1280,
+          "height": 852,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.hatchergarden.org/",
+          "source_ref": "https://www.hatchergarden.org/",
+          "author": "Hatcher Garden and Woodland Preserve",
+          "attribution_url": "https://www.hatchergarden.org/",
+          "attribution_text": "Photo: Hatcher Garden and Woodland Preserve",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/5cf6796cf5a2f10001a0a16f/1565880545716-NTEPJZ9DSTLQ2TT6EL8F/DSC_1956.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/hatcher/02.jpg",
+          "bytes": 175525,
+          "phash": "3c0e5f7693994c4e",
+          "width": 1280,
+          "height": 854,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.hatchergarden.org/",
+          "source_ref": "https://www.hatchergarden.org/",
+          "author": "Hatcher Garden and Woodland Preserve",
+          "attribution_url": "https://www.hatchergarden.org/",
+          "attribution_text": "Photo: Hatcher Garden and Woodland Preserve",
+          "original_url": "https://images.squarespace-cdn.com/content/v1/5cf6796cf5a2f10001a0a16f/1564593618926-EDZOJCCRNRHWKALGA7SF/B95I0098.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": false
+        }
+      ]
+    },
+    "domestique": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/domestique/01.jpg",
+          "bytes": 68760,
+          "phash": "1fd9de23a065695c",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://hoteldomestique.com/",
+          "source_ref": "https://hoteldomestique.com/",
+          "author": "Hotel Domestique",
+          "attribution_url": "https://hoteldomestique.com/",
+          "attribution_text": "Photo: Hotel Domestique",
+          "original_url": "https://hoteldomestique.com/wp-content/uploads/2021/02/Hotel-Domestique-Sunrise-Social-Short_Moment.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": true
+        }
+      ]
+    },
+    "bohemian": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/bohemian/01.jpg",
+          "bytes": 184975,
+          "phash": "01266c4f3b36163e",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.grandbohemiangreenville.com/",
+          "source_ref": "https://www.grandbohemiangreenville.com/",
+          "author": "Grand Bohemian Lodge Greenville",
+          "attribution_url": "https://www.grandbohemiangreenville.com/",
+          "attribution_text": "Photo: Grand Bohemian Lodge Greenville",
+          "original_url": "https://marriott.cdn.tambourine.com/plus_kessler/media/grandbohemiangreenville-homepage-gallery-01-682b48ee3ca79.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": true
+        },
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/bohemian/02.jpg",
+          "bytes": 161535,
+          "phash": "83636b6b737369c4",
+          "width": 1280,
+          "height": 720,
+          "source": "venue_website_photo",
+          "license": null,
+          "license_url": "https://www.grandbohemiangreenville.com/",
+          "source_ref": "https://www.grandbohemiangreenville.com/",
+          "author": "Grand Bohemian Lodge Greenville",
+          "attribution_url": "https://www.grandbohemiangreenville.com/",
+          "attribution_text": "Photo: Grand Bohemian Lodge Greenville",
+          "original_url": "https://marriott.cdn.tambourine.com/plus_kessler/media/grandbohemiangreenville-homepage-gallery-02-682b48f041b52.jpg",
+          "rights_note": "Photograph published on the venue's own website and inspected before it was attached to the existing card.",
+          "cover": false
+        }
+      ]
+    }
+  },
+  "skipped": {
+    "jianna": "The restaurant site exposed a pasta closeup and then stopped answering. No dining room or facade photo was verified.",
+    "methodical": "The downtown page publishes product shots, not the One City Plaza cafe.",
+    "biscuit-head": "The brand site's large image is a jam product stack, not the Greenville dining room.",
+    "blues": "The club's own room photos are 960 pixels wide. They were not enlarged.",
+    "greer-park": "The city parks page did not publish a photograph of Greer City Park.",
+    "heritage": "The available Heritage Park photos carry a heavy vignette border and are not editorial grade.",
+    "swamp-rabbits": "The arena photograph on Wikimedia Commons is 928 pixels wide. It was not enlarged.",
+    "city-calendar": "This is the city calendar, not a place with its own photograph.",
+    "greenlink": "This is the downtown trolley service, not one place. No trolley photograph met the bar.",
+    "christmas-market": "The market page did not publish a photograph of the stalls. The hotel exterior is a different card.",
+    "zoo-lights": "No photograph of the light walk was published. Daytime zoo animals are a different card.",
+    "ice-on-main": "The city skating page did not publish a photograph of the rink.",
+    "upstate-lights": "The light show page did not publish a usable photograph of the drive through display.",
+    "trees": "No photograph of the tree displays was verified. A poster was not used.",
+    "big-ice": "No photograph of the indoor skating sessions was verified.",
+    "nutcracker": "No photograph of this production was verified. A Peace Center audience photo is people, not the ballet.",
+    "unicorns": "No photograph of the festival grounds was verified.",
+    "train": "No photograph of the holiday train without a heavy filter border was verified.",
+    "hollywild": "The ticket page did not publish a photograph of this light show.",
+    "trailblazer": "The event listing did not publish a photograph of the market."
+  }
+}

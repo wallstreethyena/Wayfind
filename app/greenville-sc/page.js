@@ -3,6 +3,8 @@ import { socialMeta } from "../../lib/socialMeta";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket";
+import { greenvillePhotos } from "../../lib/greenvillePhotos";
+import CardPhotoSlides from "../components/CardPhotoSlides";
 import styles from "./market.module.css";
 
 export const revalidate = 3600;
@@ -19,8 +21,10 @@ export const metadata = {
 
 function Pick({ pick, anchor }) {
   const maps = greenvilleGoogleMaps(pick);
+  const slides = greenvillePhotos(pick.id);
   return (
     <article className={styles.pick} id={anchor}>
+      {slides.length ? <div className={styles.photo}><CardPhotoSlides slides={slides} name={pick.name} layout="page" /></div> : null}
       {pick.price && <span className={styles.price}>{pick.price}</span>}
       <h3>{pick.name}</h3>
       {pick.schedule && <p className={styles.schedule}>{pick.schedule}</p>}

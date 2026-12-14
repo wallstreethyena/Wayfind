@@ -3,6 +3,7 @@
 import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks } from "../../lib/greenvilleMarket.js";
+import { greenvillePhotos } from "../../lib/greenvillePhotos.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
 const POSTER_CATEGORIES = {
@@ -39,19 +40,30 @@ export default function GreenvilleHomePicks({ poster = null, category = null, su
     </RailHeading>
     {!rows.length ? <p>No verified picks for this filter near Greenville yet.</p> : <>
       <div className="wf-rail" data-rail={railId} role="region" aria-label={title} tabIndex={0}>
-        {rows.map((pick) => <RailCard key={pick.id} title={pick.name}
-          eyebrow={holiday ? "Christmas" : "Greenville area"}
-          photoFallbackCategory={holiday ? "christmas" : pick.categories[0]}
-          when={holiday ? pick.schedule : null}
-          facts={holiday ? [pick.address, pick.price] : [pick.address]}
-          take={pick.description}
-          href={pick.href} external
-          cta={{ label: pick.action, href: pick.href, external: true }}
-          actionItem={{
-            id: "greenville:" + pick.id, type: holiday ? "event" : "place",
-            title: pick.name, url: pick.href, provider: "organizer",
-          }}
-        />)}
+        {rows.map((pick) => {
+          const slides = greenvillePhotos(pick.id);
+          const cover = slides[0] || null;
+          const credit = cover ? [cover.credit, cover.license].filter(Boolean).join(", ") : undefined;
+          return (
+            <RailCard key={pick.id} title={pick.name}
+              eyebrow={holiday ? "Christmas" : "Greenville area"}
+              photo={cover ? cover.src : undefined}
+              photoAttr={slides.length === 1 ? credit : undefined}
+              photoAttrHref={slides.length === 1 ? cover.href : undefined}
+              photoSlides={slides.length > 1 ? slides : undefined}
+              photoFallbackCategory={holiday ? "christmas" : pick.categories[0]}
+              when={holiday ? pick.schedule : null}
+              facts={holiday ? [pick.address, pick.price] : [pick.address]}
+              take={pick.description}
+              href={pick.href} external
+              cta={{ label: pick.action, href: pick.href, external: true }}
+              actionItem={{
+                id: "greenville:" + pick.id, type: holiday ? "event" : "place",
+                title: pick.name, url: pick.href, provider: "organizer",
+              }}
+            />
+          );
+        })}
       </div>
       {rows.length > 1 ? <RailDots railId={railId} count={rows.length} /> : null}
     </>}
