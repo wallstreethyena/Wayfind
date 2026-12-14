@@ -24,10 +24,15 @@ import {
   fetchCuratedEvents,
   fetchCuratedEventBySlug,
   eventJsonLd,
+  eventDetailTicketAction,
   floridaEventsHubPageModel,
   FLORIDA_EVENTS_HUB_EMPTY_COPY,
   buildRail,
 } from "../lib/curatedEvents.js";
+
+import { appleDirectionsUrl } from "../lib/placeWhere.js";
+import { springBreakModel } from "../lib/springBreak.js";
+import { seafoodFestivalStop } from "../lib/sarasotaFestivals2027.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -128,6 +133,56 @@ await okAsync("list and detail reads preserve sold-out ticket status from the se
   const detail = await fetchCuratedEventBySlug(howl.slug, { db: mockEventsDb({ slugRow: soldOut, projectColumns: true }) });
   assert.equal(rows[0].ticket_status, "sold_out");
   assert.equal(detail.ticket_status, "sold_out");
+});
+await okAsync("the 2027 film festival keeps its dates and pass page without routing visitors to a 2026 theater", async () => {
+  const slug = "sarasota-film-festival-2027";
+  const film = ev({
+    event_id: slug, slug, event_name: "Sarasota Film Festival", city: "Sarasota", state: "FL",
+    start_date: "2027-04-09", end_date: "2027-04-18", official_ticket_url: "https://www.sarasotafilmfestival.com/box-office",
+    venue: "New College of Florida, Mildred Sainer Pavilion", address: "5313 Bay Shore Rd", place_id: "old-pavilion",
+    card_hook: "Five venues", parking_tip: "Cocoanut Avenue box office", insider_tip: "Book Sainer Pavilion",
+  });
+  const list = await fetchCuratedEvents({ db: mockEventsDb({ pages: [[film]], projectColumns: true }) });
+  const detail = await fetchCuratedEventBySlug(slug, { db: mockEventsDb({ slugRow: film, projectColumns: true }) });
+  const [card] = springBreakModel(list, "2026-12-13", { now: NOW }).all;
+  assert.deepEqual(detail, list[0]);
+  assert.equal(appleDirectionsUrl(detail), null);
+  assert.equal(detail.venue_pending, true);
+  assert.equal(detail.place_id, null);
+  assert.equal(card.venue, null);
+  assert.equal(card.jsonLd.location.geo, undefined);
+  assert.equal(card.jsonLd.location.name, "Sarasota");
+  assert.deepEqual([card.jsonLd.startDate, card.jsonLd.endDate], [film.start_date, film.end_date]);
+  assert.doesNotMatch(JSON.stringify([card, detail]), /Sainer|Cocoanut|5313 Bay Shore|Five venues/);
+  assert.match(card.hook, /not yet announced.*screening locations or schedule/);
+  assert.equal(card.ticket.href, film.official_ticket_url);
+  assert.equal(card.ticket.label, "Passes and memberships ↗");
+  assert.equal(eventDetailTicketAction({ ...detail, link_ok: false }, { today: "2026-12-13" }), null);
+  const other = { ...film, event_id: "other-film", slug: "other-film" };
+  assert.equal(eventDetailTicketAction(other, { today: "2026-12-13" }).label, "Get tickets ↗");
+});
+
+await okAsync("Sarasota seafood hours vary by day and both credited breakfast stops precede Saturday’s opening", async () => {
+  const slug = "sarasota-seafood-music-festival-2027";
+  const original = ev({
+    event_id: "sarasota-seafood-music-2027", slug, event_name: "Sarasota Seafood & Music Festival",
+    city: "Sarasota", state: "FL", venue: "Sarasota Fairgrounds", start_date: "2027-01-08", end_date: "2027-01-10",
+    editorial_summary: "Free parking", why_go: "Free to park", wayfind_verdict: "Do not plan it for a Friday.",
+  });
+  const detail = await fetchCuratedEventBySlug(slug, { db: mockEventsDb({ slugRow: original, projectColumns: true }) });
+  assert.equal(detail.is_free, true);
+  assert.equal(new URL(appleDirectionsUrl(detail)).searchParams.get("daddr"), "3000 Ringling Blvd, Sarasota, FL 34237");
+  assert.match(detail.schedule_note, /Friday.*4:30 to 10 p.m.*Saturday.*11 a.m. to 10 p.m.*Sunday.*11 a.m. to 6 p.m.*Eastern/);
+  assert.doesNotMatch(JSON.stringify(detail), /free parking|free to park|do not plan it for a Friday/i);
+  for (const id of ["ChIJww1nz5VBw4gRl0xv985c9E4", "ChIJ7R-BEwBBw4gRPxw9nzLE4l0"]) {
+    const picked = { id, rankingNote: "Coffee after · Featured in creator posts", creator: "cindy.selects", outing: { timing: "after" } };
+    const result = seafoodFestivalStop(detail, picked);
+    assert.match(result.rankingNote, /^Saturday .*before 11 a.m. · Featured in creator posts$/);
+    assert.equal(result.creator, picked.creator);
+    assert.equal(result.outing.timing, "before");
+    assert.equal(seafoodFestivalStop(howl, picked), picked);
+    assert.equal(picked.outing.timing, "after");
+  }
 });
 await okAsync("Raprager's regular Santa visit stays free when the detail reads the old registration note", async () => {
   const slug = "raprager-farms-christmas-on-the-farm-2026";
