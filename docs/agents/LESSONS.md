@@ -462,6 +462,30 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Count rendered bursts at phone and desktop widths and sample the finale, center of the canvas, and reduced-motion behavior.
 - Status: NEW
 
+### 2026-12-13 · codex · Greenville city search
+- What happened: The Greenville suggestion disappeared after a mistyped ending, and submitting from Parrish missed the destination.
+- Real cause: The city matcher accepted only correctly spelled prefixes and complete names.
+- Rule or check that prevents it: Exercise the same spelling variants through suggestion selection, Enter and the search arrow. Require the correct destination and reject other states and venue names.
+- Status: NEW
+
+### 2026-12-13 · codex · Quota simulation clock
+- What happened: The production build failed when a simulated venue's hours reached their 30-day expiry.
+- Real cause: The route used the current clock to evaluate a record from a fixed-date test.
+- Rule or check that prevents it: Build simulated route hours at test time and keep the fixed record for expiry assertions. Run the simulation on both sides of the old expiry.
+- Status: NEW
+
+### 2026-12-13 · editorial · Florida holiday visit details
+- What happened: A free garden event still supplied a ticket link to search engines, and five local picks still described a closed citrus shop.
+- Real cause: The merged event inherited the older registration URL. One county venue appeared under several town and time combinations.
+- Rule or check that prevents it: Check the merged offer against the organizer and review every placement of the same place ID on the serving city route.
+- Status: NEW
+
+### 2026-12-13 · codex · Santa outing hours
+- What happened: Santa treated office hours as tour departures and missed nearby venues.
+- Real cause: Same-day eligibility skipped activity checks and search ranked places before retaining usable hours.
+- Rule or check that prevents it: Test ordinary places, restricted venues and dated departures on both turns. Compare proposed times with operator calendars.
+- Status: NEW
+
 ### 2026-12-13 · codex · Check seasonal attractions separately from the venue
 - What happened: The Valentine Snowcat Ridge card promised a December-only attraction.
 - Real cause: The long-running snow park shared a winter event row with Santa copy.
