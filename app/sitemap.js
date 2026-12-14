@@ -15,6 +15,7 @@ import { GREENVILLE_HREF } from "../lib/greenvilleEntry.js";
 import { CROWN_PATH, CROWN_PUBLISHED } from "../lib/crownCampaign.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch";
 import { CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../lib/christmasTopicPages.js";
+import { CHRISTMAS_DAY_DINING_PATH } from "../lib/christmasDayDining2026.js";
 import { compareSitemapRows } from "../lib/comparePages.js";
 import { grandOpeningsSitemapRows } from "../lib/grandOpenings.js";
 import { LANDING_CITIES, landingPaths } from "../lib/landing";
@@ -181,7 +182,10 @@ export default async function sitemap() {
   let valentines = [];
   try { valentines = valentinesRegionPageIds(valentinesModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + valentinesRegionPath(id), ...valentinesLastModified })); } catch { valentines = []; }
   // Christmas overview pages (owner, 2026-11-25): parades, light shows, zoo lights, Nutcracker.
-  const christmasTopics = CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) }));
+  const christmasTopics = [
+    ...CHRISTMAS_TOPIC_SLUGS.map((slug) => ({ url: SITE_URL + christmasTopicPath(slug) })),
+    { url: SITE_URL + CHRISTMAS_DAY_DINING_PATH },
+  ];
   // Head-to-head comparison pages (owner 2026-12-04), hub first.
   const compare = compareSitemapRows(SITE_URL);
   // Grand Openings (owner 2026-12-10): the hub and every opening still showing today.

@@ -17,6 +17,7 @@ import { COMPARE_PAGES, comparePath, COMPARE_HUB_PATH } from "../../lib/compareP
 import { FLORIDA_WEEKEND_PATH } from "../../lib/floridaWeekend.js";
 import { WEEKEND_HUB_PATH } from "../../lib/weekendItineraries.js";
 import { CHRISTMAS_TOPIC_PAGES, CHRISTMAS_TOPIC_SLUGS, christmasTopicPath } from "../../lib/christmasTopicPages.js";
+import { CHRISTMAS_DAY_DINING_PATH, CHRISTMAS_DAY_DINING_PAGE } from "../../lib/christmasDayDining2026.js";
 import { isSeoRedirectedPath } from "../../lib/seoRedirects.js";
 import { PRESS_PATH, REPORTS_PATH } from "../../lib/pressResource.js";
 import { HOLIDAY_REPORT_CSV_PATH, HOLIDAY_REPORT_JSON_PATH } from "../../lib/holidayReport.js";
@@ -85,6 +86,7 @@ earn commission are disclosed on the page that carries them.
 - [Florida Events Calendar](${SITE_URL}/florida-events): dated Florida events verified against organizer listings.
 - [Christmas in Florida](${SITE_URL}/christmas-in-florida): statewide directory of Florida holiday events, parades, lights, and shows.
 ${christmasHubs.join("\n")}
+- [${CHRISTMAS_DAY_DINING_PAGE.h1}](${SITE_URL}${CHRISTMAS_DAY_DINING_PATH}): restaurants open on Christmas Day 2026 in Tampa, St. Pete, Clearwater Beach, and Sarasota.
 - [New Year's Eve in Florida](${SITE_URL}/new-years-in-florida): statewide directory of Florida New Year's Eve fireworks, events, and countdowns.
 
 ## Data reports

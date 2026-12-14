@@ -581,3 +581,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
+
+### 2026-12-14 · cursor · Christmas Day dining 2026
+- What happened: A Christmas menu page and a Christmas brunch page did not say the dining room was open on December 25, 2026.
+- Real cause: A holiday menu, a take home pickup date, or a season title is not the same fact as open on that day.
+- Rule or check that prevents it: List a restaurant only when its own page names December 25, 2026, and keep the drop reason next to the source URL. scripts/test-christmas-day-dining-2026.mjs
+- Status: NEW

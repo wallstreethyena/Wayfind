@@ -39,7 +39,7 @@ const read = (k, fallback) => {
 };
 const write = (k, v) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-export default function GuidePlaceCard({ place, rank, editorial }) {
+export default function GuidePlaceCard({ place, rank, editorial, href, hideMissingPhoto = false }) {
   // Mount-only. The server render must not read localStorage — it would
   // hydrate-mismatch, and these pages are prerendered.
   const [saved, setSaved] = useState(false);
@@ -104,7 +104,8 @@ export default function GuidePlaceCard({ place, rank, editorial }) {
     <IconicPlaceCard
       place={place}
       rank={rank}
-      href={placeCardDetailHref(place.id)}
+      href={href || placeCardDetailHref(place.id)}
+      hideMissingPhoto={hideMissingPhoto}
       editorial={editorial || null}
       saved={saved}
       inTrip={inTrip}
