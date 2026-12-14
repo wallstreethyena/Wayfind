@@ -581,3 +581,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The guide matcher only accepted full names and explicitly qualified topics, the dropdown contained cities only, and Greenville browse rendered before search results.
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
+
+### 2026-12-14 · cursor · Lights of Lake Park Estates facts
+- What happened: The holiday lights entry named four neighborhoods, including Lake Seminole Village, and had no parking note or intersection for directions.
+- Real cause: The row is watchlist research, not a database listing. The FAQ already says Largo and gives an intersection, but those facts were never copied onto the row. A census geocode of that intersection matched a different street.
+- Rule or check that prevents it: Keep the town, parking words, and directions address on the research row, and refuse a guessed pin when the geocoder matches the wrong streets.
+- Status: NEW
