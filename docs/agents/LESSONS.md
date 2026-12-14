@@ -551,3 +551,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: General opening hours do not prove activity times. Copying long place IDs used time on a bounded selection.
 - Rule or check that prevents it: Require session evidence, filter service gaps, and measure visible OpenAI replies under four seconds across all requests. Keep the full model for complex plans.
 - Status: NEW
+
+### 2026-12-14 · codex · Wayfind chat bar
+- What happened: The New Year's and year-round chat buttons displayed the map's location pin.
+- Real cause: Both chat variants treated a map marker as a brand avatar.
+- Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
+- Status: NEW
