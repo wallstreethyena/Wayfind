@@ -593,3 +593,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The card image was a /api/photo discovery URL. The browser waited for a client JSON lookup, then downloaded the full uncached venue original, even when a hosted file was already on the venue row or in the existing gallery.
 - Rule or check that prevents it: A holiday event card uses a hosted venue photo or its existing gallery before the photo proxy. test-holiday-shelf-photos locks that order and leaves the proxy in place when no hosted file exists.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · holiday shelf hosted covers
+- What happened: After the proxy fallback, many holiday cards still waited on the client lookup, and place cards on the same rails ignored the static gallery.
+- Real cause: A discovery photo reference counts as a stored photo, so the shelf included the place and then built a proxy URL. The static gallery was only read for event rows.
+- Rule or check that prevents it: When the place image is still a proxy, use a hosted gallery for that place id. Leave multi venue listings empty. test-holiday-shelf-photos checks a hosted hall and a multi home tour.
+- Status: NEW
