@@ -145,10 +145,10 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   ok(/sessionStorage/.test(dock) && /SAID_KEY/.test(dock) && /said < SAID_MAX/.test(dock), "the unsolicited line cap is kept in the tab session, so it survives navigation");
   ok(/track\("santa_dock_cta_click"/.test(dock) && /track\("santa_dock_open"/.test(dock) && /captureOrQueue\(window/.test(dock) && !/track\("santa_dock_[a-z_]+", \{[^}]*\b(?:act|blink|antic)\b\s*[:,}]/.test(dock) && !/track\([^)]*doAct|doAct\([^)]*track/.test(dock), "engagement goes through the site's one capture path; animation cycles are never tracked");
   const boo = strip(read("app/components/BooCompanion.js"));
-  ok(/const roam = eligible && !santa && !pinEra;/.test(boo), "BooCompanion's roaming machinery is Boo only, and it stays off once the pin replaces him");
+  ok(/const roam = eligible && !santa && !yearRoundChat;/.test(boo), "BooCompanion's roaming machinery is Boo only, and it stays off during year-round Wayfind chat");
   ok(/const drifting = roam && !reduced/.test(boo) && !/const drifting = eligible/.test(boo), "the roaming animation loop never runs for Santa");
   // 2026-11-14: the shared chat is the one iMessage Santa thread (planning + tables); the dock's button carries its prompt into it.
-  ok(/\{\(santa \|\| pinEra\) \? \(\s*<SantaDock/.test(boo) && /brand=\{pinEra \? chatbotBrandFor\(siteTodayStr\(\)\) : null\}/.test(boo) && /onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo) && /if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "for Santa BooCompanion renders the dock, which opens the shared chat; the pin brand is passed only in the pin era");
+  ok(/\{\(santa \|\| yearRoundChat\) \? \(\s*<SantaDock/.test(boo) && /brand=\{yearRoundChat \? chatbotBrandFor\(siteTodayStr\(\)\) : null\}/.test(boo) && /onAsk=\{\(prompt, src\) => \{ openSheet\(src \|\| "dock-cta", prompt\); \}\}/.test(boo) && /if \(santaNow\(\)\) \{[\s\S]{0,260}openWayfindPlanner\(/.test(boo), "for Santa BooCompanion renders the dock, which opens the shared chat; the Wayfind label is passed only in year-round mode");
   const sheet = strip(read("app/components/WayfindPlannerSheet.js"));
   {
     const audioRx = /Hear Santa|Stop audio|wfp-santa-hear|santa-audio|dock-hear|speechSynthesis|SpeechSynthesisUtterance|santaSpeech/;
@@ -189,6 +189,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
   const browser = await launchRequiredChromium();
   const page = await browser.newPage();
   const fixtures = [
+    { name: "new-year", width: 320, props: { action: santaAction("/new-years-in-florida"), showContext: true }, expect: { chat: "Chat with Wayfind", cta: "Top picks" } },
     { name: "home", width: 390, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
     { name: "home", width: 1280, props: { action: santaAction("/"), msg: HOST_LINE, showContext: true }, expect: { cta: "See Christmas" } },
     { name: "christmas", width: 390, props: { action: santaAction("/christmas-in-florida"), msg: HOST_LINE, showContext: false }, expect: { solo: true } },
@@ -225,7 +226,7 @@ function fsExists(rel) { try { readFileSync(path.join(root, rel)); return true; 
       const label = fixture.name + " @ " + fixture.width;
       const sameLine = (a, b) => a && b && Math.abs((a.t + a.b) / 2 - (b.t + b.b) / 2) < 3;
       const fits = (el) => el && el.display !== "none" && el.sw <= el.cw + 2 && el.sh <= el.ch + 2;
-      ok(box.chat && box.chat.text.includes("Chat with Santa") && fits(box.chat), label + ": Chat with Santa is one line (" + JSON.stringify(box.chat) + ")");
+      ok(box.chat && box.chat.text === (fixture.expect.chat || "Chat with Santa") && fits(box.chat), label + ": chat label is one line (" + JSON.stringify(box.chat) + ")");
       ok(box.msg && box.msg.w <= 2 && box.msg.h <= 2, label + ": the caption is clipped out of the row (" + JSON.stringify(box.msg) + ")");
       ok(!box.chat.text.includes("nice list") && !(box.cta && box.cta.text.includes("nice list")), label + ": the host line is not painted in the label or the button");
       ok(box.row && box.row.sw <= box.row.cw + 2, label + ": the row does not overflow (" + JSON.stringify(box.row) + ")");

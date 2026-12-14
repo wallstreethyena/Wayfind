@@ -26,7 +26,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { SantaSvg } from "./santaArt.js";
 import { SANTA_TICKET_PROMPT } from "./santaCopy.js";
-import { CHRISTMAS_PATH, CHATBOT_PIN_SRC, CHATBOT_WAYFIND_LABEL, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
+import { CHRISTMAS_PATH, CHATBOT_SANTA_LABEL, WAYFIND_CHAT_BRAND, isChristmasPath, isNewYearsPath } from "./companionCharacter.js";
 import { DOCK_H, DOCK_H_WIDE } from "./santaDockMetrics.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { captureOrQueue } from "../../lib/browserAnalytics.js";
@@ -74,7 +74,7 @@ export function santaAction(path, guideTitle) {
     const href = "/new-years-in-florida#nye-ticket-heading";
     return {
       kind: "link", label: "See top New Year's picks", short: "Top picks", href, dest: href,
-      brand: { avatar: "pin", label: CHATBOT_WAYFIND_LABEL },
+      brand: WAYFIND_CHAT_BRAND,
     };
   }
   if (isGuidePath(path)) {
@@ -202,6 +202,7 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 .wf-sd-chat:focus-visible{outline:2px solid #F97316;outline-offset:2px}
 /* On the Christmas hub there is no second destination, so this control is the one button. */
 .wf-sd.is-solo .wf-sd-chat{background:#F97316;color:#111827;font-weight:700;padding:3px 16px 3px 3px}
+.wf-sd.is-solo .wf-sd-chat.is-text{padding-inline:16px}
 .wf-sd.is-solo .wf-sd-chat:hover{background:#F97316;filter:brightness(1.06)}
 .wf-sd-av{display:block;flex:0 0 auto;position:relative;width:36px;height:36px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12)}
 .wf-sd-fig{position:absolute;left:50%;bottom:-1px;width:28px;height:36px;margin-left:-14px;transform-origin:50% 100%}
@@ -267,7 +268,6 @@ html.wf-has-bottom-nav .wf-sd{--wf-santa-lift:78px}
 }
 @media(max-width:380px){.wf-sd-in{gap:6px}.wf-sd-chat{font-size:13.5px;gap:6px}.wf-sd-cta{padding:0 12px;font-size:13px}}
 @media(max-width:330px){.wf-sd-chat{font-size:13px}.wf-sd-cta{padding:0 10px}}
-.wf-sd-pin{display:block;width:100%;height:100%;object-fit:contain}
 @media(prefers-reduced-motion:reduce){.wf-sd.is-in,.wf-sd-fig,.wf-sd-fig *,.wf-sd-msg span{animation:none!important}}
 `;
 
@@ -460,33 +460,33 @@ export function DockView({ action, msg, quip = "", tight = false, act, face = "h
       <span className="wf-sd-s">{action.short}</span>
     </>
   );
-  // The New Year's route uses Wayfind even before the sitewide pin switch.
+  // The New Year's route uses text-only Wayfind chat before the year-round switch.
   const chatBrand = action?.brand || brand;
-  const pin = chatBrand?.avatar === "pin";
-  const chatLabel = pin ? chatBrand.label : "Chat with Santa";
+  const wayfind = chatBrand?.avatar === null;
+  const chatLabel = wayfind ? chatBrand.label : CHATBOT_SANTA_LABEL;
   return (
     <>
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showContext ? "" : " is-solo")} aria-label={pin ? chatLabel : "Santa, Wayfind's holiday host"} data-santa-dock="">
+      <aside className={"wf-sd" + (rise && !reduced ? " is-in" : "") + (yielded ? " is-yield" : "") + (showContext ? "" : " is-solo")} aria-label={wayfind ? chatLabel : "Santa, Wayfind's holiday host"} data-santa-dock="">
         <div className="wf-sd-in">
-          <button type="button" className="wf-sd-chat" onClick={onChat} aria-haspopup="dialog">
-            <span className="wf-sd-av" aria-hidden="true">
-              <span className={"wf-sd-fig" + (pin || reduced ? "" : " wf-sd-live")} data-act={pin ? undefined : (act || undefined)}>
-                {pin
-                  ? <img className="wf-sd-pin" src={CHATBOT_PIN_SRC} alt="" width="28" height="36" />
-                  : <SantaSvg face={face} arm={arm} glow={false} />}
+          <button type="button" className={wayfind ? "wf-sd-chat is-text" : "wf-sd-chat"} onClick={onChat} aria-haspopup="dialog">
+            {!wayfind && (
+              <span className="wf-sd-av" aria-hidden="true">
+                <span className={"wf-sd-fig" + (reduced ? "" : " wf-sd-live")} data-act={act || undefined}>
+                  <SantaSvg face={face} arm={arm} glow={false} />
+                </span>
               </span>
-            </span>
+            )}
             {chatLabel}
           </button>
           <p className={"wf-sd-msg" + (msg ? " is-said" : "")} role="status" aria-live={msg ? "polite" : "off"}>
             {msg
               ? <span key={msg}>{msg}</span>
               : quip
-                ? <span>{tight ? null : <><b>{pin ? "Wayfind" : "Santa"}:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
+                ? <span>{tight ? null : <><b>{wayfind ? "Wayfind" : "Santa"}:</b> </>}<span className="wf-sd-q" key={quip}>{quip}</span></span>
                 : <span>Wayfind&apos;s holiday host</span>}
           </p>
-          {msg ? <button type="button" className="wf-sd-x" aria-label={pin ? "Dismiss Wayfind message" : "Dismiss Santa's message"} onClick={onDismiss}>{"×"}</button> : null}
+          {msg ? <button type="button" className="wf-sd-x" aria-label={wayfind ? "Dismiss Wayfind message" : "Dismiss Santa's message"} onClick={onDismiss}>{"×"}</button> : null}
           {showContext && (action.kind === "link"
             ? <a className="wf-sd-cta wf-sd-context" href={action.href} onClick={onCta} title={action.label}>{label}</a>
             : <button type="button" className="wf-sd-cta wf-sd-context" onClick={onCta} aria-haspopup="dialog" title={action.label}>{label}</button>)}
