@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-14 · codex · Public Wayfind branding
+- What happened: Share handoffs, secondary screens and downloads used lookalike logos, while statewide pages still described two local markets.
+- Real cause: Individual templates drew or typed their own brand and copied a regional description.
+- Rule or check that prevents it: Use the shared vector and approved icon, test the small handoff views as well as the homepage, and source default descriptions from the brand entity.
+- Status: NEW
