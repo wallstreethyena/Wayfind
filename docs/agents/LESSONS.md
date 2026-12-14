@@ -557,3 +557,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Kickoff, market and Elf Night details in the service schedule overrode the displays’ verified nightly runs.
 - Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
 - Status: NEW
+
+### 2026-12-14 · codex · Confirm live music at the exact restaurant
+- What happened: Forbici's officially scheduled Tampa set could not appear in a dated restaurant request.
+- Real cause: The Tampa branch was absent from owned inventory, and the catalog had no dated show or verified rating for that branch.
+- Rule or check that prevents it: Link dated calendar records to the exact owned venue. When a verified restaurant lacks ratings, surface the confirmed show card and count each restaurant once.
+- Status: NEW
