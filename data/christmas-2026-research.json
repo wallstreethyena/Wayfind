@@ -7283,7 +7283,9 @@
     "2026-12-23",
     "2026-12-24"
    ],
-   "select_nights": true
+   "select_nights": true,
+   "source_url": "https://www.stephenfostercso.org/Festival-of-Lights",
+   "official_event_url": "https://www.stephenfostercso.org/Festival-of-Lights"
   }
  },
  {
@@ -30547,10 +30549,10 @@
   "primary_rail": "lights",
   "state": "confirmed_dated",
   "exclusion_reason": null,
-  "official_url": "https://www.wpb.org/Residents/Community-Events/Events/Holiday-in-Paradise/Schedule-of-Holiday-Events",
+  "official_url": "https://www.wpb.org/Residents/Community-Events/Events/Holiday-in-Paradise/Sandis-Music-Light-Shows",
   "official_url_is_2026": true,
   "other_sources": [
-   "https://www.wpb.org/Residents/Community-Events/Events/Holiday-in-Paradise"
+   "https://www.wpb.org/Residents/Community-Events/Events/Holiday-in-Paradise/Schedule-of-Holiday-Events"
   ],
   "last_checked": "2026-12-13",
   "start_date": "2026-12-03",

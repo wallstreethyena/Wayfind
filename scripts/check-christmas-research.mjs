@@ -213,6 +213,16 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
   ok(!onDate("lakes-park-holiday-express-2026", "2026-12-25")
     && onDate("lakes-park-holiday-express-2026", "2026-12-26")
     && onDate("alva-sanctuary-christmas-magic-and-smores-2026", "2026-12-25"), "Christmas Day hides the closed train and keeps the confirmed Alva outing");
+  const nightlyId = "sandis-music-and-light-shows-west-palm-beach-2026";
+  const lightingId = "holiday-in-paradise-tree-lighting-2026";
+  const liveSandi = christmasBrowseListings([{
+    event_id: nightlyId, slug: nightlyId, event_name: "Sandi's Music & Light Shows", city: "West Palm Beach", state: "FL",
+    start_date: "2026-12-03", end_date: "2026-12-31", event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+  }], today);
+  ok(liveSandi.some((card) => card.detailHref === `/florida-events/${nightlyId}` && card.christmasRail === "lights")
+    && !liveSandi.some((card) => card.id === lightingId || card.id === "wpb-holiday-in-paradise-2026")
+    && retiredChristmasEventTarget("wpb-holiday-in-paradise-2026") === nightlyId,
+  "the active Sandi show keeps its own canonical page after the separate tree lighting ends");
 }
 
 // ── 1. One card per experience ──────────────────────────────────────────────
