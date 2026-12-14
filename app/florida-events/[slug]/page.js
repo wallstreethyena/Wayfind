@@ -64,6 +64,7 @@ import ReturnToWayfind from "../../components/ReturnToWayfind.js";
 import EventSignIn from "../../components/EventSignIn.js";
 import { seafoodFestivalStop } from "../../../lib/sarasotaFestivals2027.js";
 import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
+import { timeEventPairings } from "../../../lib/eventOutingTiming.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
 import { weekendForSeries, weekendPath } from "../../../lib/weekendItineraries.js";
@@ -502,7 +503,7 @@ export default async function CuratedEventPage({ params }) {
   const pairingResult = e.christmas_park_admission_note
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
-  const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => {
+  const pairings = selbyOutingCopy(e, timeEventPairings(e, pairingResult.places).map((p) => {
     const pick = seafoodFestivalStop(e, { ...p, href: pairingHref(p) });
     // The café closes at 2 p.m. Saturday, before the Manatee parade.
     if (params.slug !== "manatee-river-boat-parade-2026" || pick.id !== "ChIJPfVM-xIXw4gRiT1_XuUakks") return pick;
@@ -522,6 +523,7 @@ export default async function CuratedEventPage({ params }) {
   // first and shows them after Where. A failed read shows nothing.
   const nearbyPicks = mapPoint
     ? await loadEventNearbyPicks({
+      city: e.city,
       id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
       start_date: e.season_undated ? null : e.start_date, end_date: e.season_undated ? null : e.end_date,
       occurrence_dates: e.occurrence_dates,

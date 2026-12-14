@@ -59,7 +59,7 @@ const e = React.createElement;
 // ---- fixtures -------------------------------------------------------------
 const PROVIDER = { name: "Tropicana Field", lat: 27.7373, lng: -82.6461 };
 const CORRECTED = { lat: 27.7682, lng: -82.6534 };
-const EVENT = { city: "St. Petersburg", name: "Rays vs Yankees", date: "2026-10-25", time: "19:05", segment: "Sports", genre: "Baseball", placeId: "ChIJtropicana" };
+const EVENT = { city: "St. Petersburg", name: "Rays vs Yankees", date: "2026-10-25", time: "19:05", endDate: "2026-10-25", endTime: "22:05", segment: "Sports", genre: "Baseball", placeId: "ChIJtropicana" };
 const pick = (prefix, i, extra = {}) => ({ id: `${prefix}${i}`, name: `${prefix} Kitchen ${i}`, href: `/p/${prefix}${i}`, lat: 27.7 + i / 100, lng: -82.6, distMi: i / 10, wfScore: 95 - i, governed_score: 95 - i, rating: 4.6, reviews: 500 + i, types: ["restaurant"], primaryType: "restaurant", cat: "Restaurant", category: "Restaurant", ...extra });
 const stay = (prefix, i) => ({ id: `${prefix}${i}`, name: `${prefix} Hotel ${i}`, detailHref: `/p/${prefix}${i}`, lat: 27.71 + i / 100, lng: -82.64, distMi: i / 10, wfScore: 94 - i, governed_score: 94 - i, rating: 4.5, reviews: 800 + i, types: ["lodging", "hotel"], primaryType: "hotel", category: "hotels" });
 const SERVER_PICKS = [1, 2, 3].map((i) => pick("srv", i));
@@ -184,6 +184,7 @@ try {
   const foodRail = host.querySelector('[data-rail="event-plan-food"]');
   const afterRail = host.querySelector('[data-rail="event-plan-after"]');
   const stayRail = host.querySelector('[data-rail="event-plan-stay"]');
+  ok(!host.textContent.includes("fit before showtime") && host.textContent.includes("Check closing times"), "the live plan cannot promise a meal window or an open after-event stop without hours");
   eq(foodRail?.querySelector(".wf-place-card-take")?.textContent, PLAN_FOOD_LINE, "food cards show the existing write-up by exact place id");
   ok(foodRail?.textContent.includes("4.6★"), "the original review rating remains visible with the Wayfind score");
   eq(foodRail?.querySelector(".wf-place-card-media img")?.getAttribute("src"), PLAN_FOOD.photo_url, "the shared card retains an existing search photo");
@@ -227,6 +228,7 @@ try {
   eq(nearbyCalls().length, 1, "corrected: exactly one venue-nearby request");
   const sent = new URL(nearbyCalls()[0].url, "https://www.gowayfind.com");
   eq(sent.pathname, "/api/events/venue-nearby", "corrected: the request goes to the same-origin route");
+  eq([sent.searchParams.get("endDate"), sent.searchParams.get("endTime")], [EVENT.endDate, EVENT.endTime], "corrected: preserve the event's end for after-stop timing");
   eq([Number(sent.searchParams.get("lat")), Number(sent.searchParams.get("lng"))], [CORRECTED.lat, CORRECTED.lng], "corrected: the request carries Apple's point, not the provider's");
   eq(Object.fromEntries(["name", "city", "date", "time", "segment", "genre", "placeId"].map((k) => [k, sent.searchParams.get(k)])), { name: EVENT.name, city: EVENT.city, date: EVENT.date, time: EVENT.time, segment: EVENT.segment, genre: EVENT.genre, placeId: EVENT.placeId }, "corrected: the request carries the event's own facts so before/after slots stay event-specific");
   eq(ids("#near-a"), API_PICKS.map((p) => p.id), "corrected: the nearby cards are the picks ranked from the corrected point");
