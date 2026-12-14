@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readAsk, askedModifiers, normalizeAskText, rankRecommendations, recommendReply, qualityOutOfTen, isQuickPick, choosePicks, STATUS_LABEL } from "../lib/plannerRecommend.js";
 import { nearFoodIdentity, nearFoodRow, nearFoodRows } from "../lib/plannerNearFood.js";
-import { sameDaySlots } from "../lib/plannerSameDay.js";
+import { openStatusAt, sameDaySlots } from "../lib/plannerSameDay.js";
 import { buildGroundedCandidatePool, normalizeGroundedCandidate } from "../lib/wayfindPlanner.js";
 
 let count = 0;
@@ -215,6 +215,32 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
   const meals = sameDaySlots({ ...fresh, id: "ChIJozcU6OzW2IgRhKNQIQPSOyI" }, monday);
   ok(meals.includes("12:00 PM") && meals.includes("5:30 PM") && !meals.includes("3:30 PM"), "Bar service is not dining room service");
   eq(sameDaySlots({ ...fresh, id: "ChIJCVywTNa30YgRQ_PtDEaS7AU" }, monday), [], "Conflicting Monday hours cannot establish a breakfast stop");
+  const sunday = { date: "2026-12-13", earliestMinute: 600 };
+  const late = { ...fresh, primaryType: "restaurant", ownedHours: { ...fresh.ownedHours, periods: [{ open: { day: 0, hour: 0, minute: 0 } }] } };
+  const beforeMidnight = { ...sunday, earliestMinute: 23 * 60 + 30, tonight: true };
+  const nightSlots = override => sameDaySlots({ ...late, ownedHours: { ...late.ownedHours, ...override } }, beforeMidnight);
+  eq(nightSlots({}), ["11:30 PM", "11:45 PM"], "24-hour restaurant permits a visit past midnight but never tomorrow's start");
+  const adjacent = [0, 1].map(day => ({ open: { day, hour: 0, minute: 0 }, close: { day: day + 1, hour: 0, minute: 0 } }));
+  eq(nightSlots({ periods: adjacent }), ["11:30 PM", "11:45 PM"], "Adjacent midnight shifts also represent continuous service");
+  eq(nightSlots({ periods: adjacent.slice(0, 1) }), [], "A midnight close with no next shift blocks an overnight visit");
+  eq(nightSlots({ specialHours: [{ date: "2026-12-14", closed: true }] }), [], "Midnight closure rules out a visit spilling into Monday");
+  eq(nightSlots({ expiresAt: "2026-12-14T00:04:00-05:00" }), [], "Hours must remain fresh through the overnight visit");
+  eq(nightSlots({ periods: [{ open: { day: 0, hour: 18, minute: 0 }, close: { day: 1, hour: 0, minute: 10 } }] }), ["11:30 PM"], "Only visits completed before the overnight closing time fit");
+  const crepe = { ...late, id: "ChIJu9GIB14Rw4gRKqXGM50QgA4" };
+  eq(sameDaySlots(crepe, monday), [], "Holmes Beach crêperie closes Monday");
+  ok(sameDaySlots(crepe, sunday).includes("12:30 PM"), "Sunday lunch still fits the crêperie shift");
+  const top = { ...late, id: "ChIJ2-LhlIyj6IgRQ8m7dbD2M2I" };
+  const dinner = sameDaySlots(top, sunday);
+  ok(dinner.includes("4:00 PM") && dinner.includes("9:15 PM") && !dinner.includes("9:30 PM") && !dinner.includes("10:15 PM"),
+    "The TOP needs time for dinner before the limited bar menu starts at 10 pm");
+  ok(openStatusAt(top, Date.parse("2026-12-14T03:15:00Z")) !== "open", "Late bar hours cannot confirm dinner");
+  for (const id of ["ChIJvdiEJyfi2IgR6_uH8RDc-54", "ChIJ6z7GtMbZ2IgR6cX0X7pWpxw"]) {
+    const park = { ...late, id, name: "Beach Park", primaryType: "park", lat: 26.4, lng: -80.07 };
+    const visits = sameDaySlots(park, sunday);
+    ok(visits.includes("12:00 PM") && !visits.includes("5:30 PM") && !visits.includes("10:00 PM"),
+      "Beach park visits end by local sunset even if the pier stays open: " + id);
+    ok(openStatusAt(park, Date.parse("2026-12-14T03:15:00Z")) !== "open", "Pier hours do not verify the beach after dark");
+  }
   // Dec 13 production audit: open doors did not imply a departure, room, or visitor pass.
   for (const strictFuture of [false, true]) {
     const window = { date: strictFuture ? "2026-12-14" : "2026-12-13", earliestMinute: 17 * 60, strictFuture };
@@ -222,6 +248,7 @@ eq((await nearFoodRows({ lat: 1, lng: 2 }, { fetchPool: async (lat, lng, o) => (
       ["Key West Ghost and Mysteries Tour", "tourist_attraction"],
       ["Venture Outdoors", "hiking_area"],
       ["L W Med Spa Massage", "massage_spa"],
+      ["Game Show Battle Rooms - Orlando (The Pointe)", "amusement_center"],
       ["Activate Orlando (Pointe Orlando)", "adventure_sports_center"],
       ["Cloak & Dagger Escape Rooms & Axe Throwing", "amusement_center"],
       ["Winston Family YMCA", "community_center"],
