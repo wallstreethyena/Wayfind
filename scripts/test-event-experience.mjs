@@ -290,6 +290,14 @@ today='2026-12-05';
  await visit('fst-deck-the-halls-2026','2026-11-28','2026-12-24','2026-12-21',null,null);
  await visit('gainesville-hippodrome-christmas-carol-2026','2026-12-05','2026-12-20','2026-12-14',null,null);
  const daily='cityplace-wpb-nightly-snowfall-2026';
+ for(const [id,start,end] of [
+  ['st-andrews-oaks-by-the-bay-lighting-2026','2026-11-27','2027-01-02'],
+  ['pensacola-downtown-first-city-lights-2026','2026-11-05','2027-01-16'],
+ ]){
+  const input={...stay,slug:id,content:id,...eventStaySchedule({slug:id,start_date:start,end_date:end},'2026-12-14')};
+  const link=stayNearby.selectedEventStayLink(input,new URL('https://www.gowayfind.com/florida-events/'+id+'?date=2026-12-25'),'2026-12-14');
+  assert.deepEqual(link?.dates,{checkin:'2026-12-25',checkout:'2026-12-26'},'the Christmas Day lights selection survives the trip to '+id);
+ }
  const chosen={...stay,slug:daily,content:daily,...eventStaySchedule({slug:daily,start_date:'2026-11-14',end_date:'2026-12-31'},'2026-12-14')};
  const dailyChoice=day=>stayNearby.selectedEventStayLink(chosen,new URL('https://www.gowayfind.com/florida-events/'+daily+'?date='+day),'2026-12-14').dates;
  assert.deepEqual(dailyChoice('2026-12-20'),{checkin:'2026-12-20',checkout:'2026-12-21'});
