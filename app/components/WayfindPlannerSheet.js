@@ -943,7 +943,9 @@ export default function WayfindPlannerSheet() {
       }
 
       const organizing = data.mode === "edit_trip" && Array.isArray(data.actions) && data.actions.some((a) => a && a.type === "OPTIMIZE_DAY" && a.organizeIntoDays);
-      if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found." }]);
+      if (!organizing) setMessages((prev) => [...prev, { role: "assistant", text: data.reply || "Here is what I found.",
+        ...(effVoice === "santa" && ["propose_trip", "empty_inventory"].includes(data.mode) && Array.isArray(data.followUps)
+          ? { outingPrompts: data.followUps.slice(0, 3) } : {}), }]);
 
       if ((data.mode === "recommend" || data.answerKind === "weather" || data.answerKind === "budget") && Array.isArray(data.picks) && data.picks.length) {
         setMessages((prev) => [...prev, { role: "recs", k: Date.now(), picks: data.picks, planPrompt: data.planPrompt || null, followUps: Array.isArray(data.followUps) ? data.followUps.slice(0, 6) : [] }]);
@@ -1659,6 +1661,17 @@ export default function WayfindPlannerSheet() {
                   </div>
                 </div>
               )}
+
+              {/* Outing actions follow the itinerary. Pick cards own their own follow-ups above. */}
+              {(() => {
+                const last = messages[messages.length - 1];
+                if (busyNow || last?.role !== "assistant" || !last.outingPrompts?.length) return null;
+                return (
+                  <div className="wfp-tool" data-wf-follow-ups={last.outingPrompts.length}>
+                    <PlannerVibeChips items={last.outingPrompts} label="Adjust outing" kind="follow-ups" disabled={busyNow} onPick={(text) => submitPlannerPrompt(text)} />
+                  </div>
+                );
+              })()}
 
               {lastEditSummary && (
                 <div

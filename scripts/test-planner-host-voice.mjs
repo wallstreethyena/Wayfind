@@ -285,7 +285,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     const tonight = await post({ voice: "santa", message: "What can we do tonight in Parrish?" }, isolatedRoute);
     const tomorrow = () => post({ voice: "santa", message: "tomorrow", outing: tonight.json.outing,
       conversationHistory: [{ role: "assistant", text: tonight.json.reply }] }, isolatedRoute);
+    process.env.WAYFIND_GATE = "open";
+    resetCalls();
+    net.openaiReply = openAiReply(JSON.stringify({ focus: "dinner", reply: "Go to the tour office at noon" }));
     const empty = await tomorrow();
+    ok(empty.json.source === "openai" && empty.json.followUps?.[0]?.id === "dinner"
+      && !empty.json.reply.includes("tour office") && net.openai.length === 1,
+      "With no verified visit, OpenAI can select a next question but cannot invent a stop");
     ok(empty.status === 200 && empty.json.mode === "empty_inventory" && !empty.json.proposedPlan
       && /couldn.t verify any visit times near Parrish/i.test(empty.json.reply),
       "tomorrow in Parrish offers no timed itinerary for a shop-only museum, tour office, theater without a showtime, or cafe without hours");
@@ -296,6 +302,13 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
       net.openaiReply = openAiReply(JSON.stringify({ title: "Museum tour", reply: "Visit the Florida Railroad Museum",
         days: [{ date: "2026-12-04", stops: [{ id: shop.id, slotLabel: "10:00 AM" }, { id: valid.id, slotLabel: "7:00 AM" }] }] }));
       const checked = await tomorrow();
+      ok(checked.json.followUps?.length === 3 && checked.json.followUps.every(x => x.text.includes("Parrish") && x.text.includes("2026-12-04")),
+        "Santa offers three follow-ups that preserve the new date and destination");
+      if (gate === "open") {
+        const choices = JSON.parse(net.openai[0].messages[1].content).options;
+        ok(choices.length === 1 && choices[0].id === valid.id && choices[0].times.length > 0,
+          "Only verified times and eligible activities reach the single-day model");
+      }
       const days = checked.json.proposedPlan?.days || [];
       const stops = days.flatMap(day => day.stops);
       ok(checked.status === 200 && checked.json.mode === "propose_trip" && days.length === 1 && days[0].date === "2026-12-04"
