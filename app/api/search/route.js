@@ -1,6 +1,7 @@
 // Owned search: place names stay on the free inventory matcher. Pages, guides,
 // events, and coupons come from the library index. The optional Gemini filter
 // is inside searchLibrary and stays off unless WAYFIND_SEARCH_UNDERSTAND=on.
+import { greenvilleSearchResponse } from "../../../lib/greenvilleSearch.js";
 import { searchOwnedPlaces } from "../../../lib/directSearch.js";
 import { resolveSearchIntent } from "../../../lib/searchIntent.js";
 import { searchLibrary } from "../../../lib/unifiedSearch.js";
@@ -40,6 +41,10 @@ export async function GET(request, context) {
     }
     return Response.json(discovery, { status: 200, headers: NO_STORE });
   }
+  const destination = greenvilleSearchResponse({
+    query: params.get("q"), lat: params.get("lat"), lng: params.get("lng"),
+  });
+  if (destination) return Response.json(destination, { status: 200, headers: NO_STORE });
   const includeTrace = params.get("trace") === "1";
   let result;
   try {

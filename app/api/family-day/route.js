@@ -14,8 +14,9 @@ export async function GET(req) {
   const rail = canonicalFamilyRailId(q.get("rail"));
   const page = q.get("page");
   const size = q.get("size");
+  const eventsOnly = q.get("view") === "events";
   const indoorOnly = q.get("indoorOnly") === "1";
-  if (!validFamilyOrigin(lat, lng) || ![10, 25, 50].includes(radiusMi) || !rail) {
+  if (!validFamilyOrigin(lat, lng) || ![10, 25, 50].includes(radiusMi) || !rail || (eventsOnly && rail !== "culture")) {
     return Response.json({ error: "Choose a Florida location, a family rail, and a supported distance." }, { status: 400, headers });
   }
   let filters = {};
@@ -31,7 +32,11 @@ export async function GET(req) {
     const options = { lat, lng, radiusMi, rail, filters, page, size, indoorOnly };
     // Events and places read concurrently; an event outage must not erase the
     // healthy permanent cultural places, nor masquerade as zero family events.
-    const eventOptions = indoorOnly ? { ...options, filters: { ...filters, weather: "indoor" } } : options;
+    const eventOptions = { lat, lng, radiusMi, filters: indoorOnly ? { ...filters, weather: "indoor" } : filters };
+    if (eventsOnly) {
+      const result = await getFamilyDayEvents({ ...eventOptions, page });
+      return Response.json({ events: result.events, total: result.matched, hasMore: result.more }, { headers });
+    }
     const events = rail === "culture" ? getFamilyDayEvents(eventOptions).then((value) => ({
       events: value.events, eventMatched: value.matched, eventsTruncated: value.more,
     })).catch(() => ({ eventsFailed: true, eventsError: "Family events are temporarily unavailable." })) : Promise.resolve({});

@@ -14,6 +14,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mergePlacePage } from "../lib/atlasPlaceAllowlist.js";
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
 
 let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) { bad++; console.error("  - " + m); } };
@@ -48,5 +50,32 @@ ok(placePageSrc.includes('const closedLabel = p.businessStatus === "CLOSED_TEMPO
 ok(/"Permanently closed"/.test(placePageSrc), "positive control: the permanently closed page still exists");
 ok(!/: "Permanently closed"\}/.test(placePageSrc), "no fall-through maps an unknown status to Permanently closed");
 
-console.log(`test-closed-place-pages: ${bad ? "FAIL" : "OK"} — ${n} assertions`);
+// Run the reviewed change on a disposable database. Matching by brand
+// would close the second store too, and a replay must leave both intact.
+const closureSql = readFileSync(join(root, "supabase/migrations/20261214014937_wf_inventory_south_palm_3natives_closed.sql"), "utf8");
+const db = new PGlite();
+try {
+  await db.exec(`create table public.wf_inventory (
+    place_id text primary key, name text, metro text, locality text, lat float8,
+    lng float8, status text, locked boolean, excluded boolean, exclusion_reason text
+  );
+  insert into public.wf_inventory values
+    ('ChIJS3ph1cZBw4gRMN6aPhWyqWA','3Natives','manatee-sarasota','Sarasota',27.3348147,-82.5431691,'OPERATIONAL',false,false,null),
+    ('other','3Natives','manatee-sarasota','Lakewood Ranch',27.4342678,-82.4262965,'OPERATIONAL',false,false,null);`);
+  const rows = async () => (await db.query("select * from public.wf_inventory order by place_id")).rows;
+  const [original, other] = await rows();
+  await db.exec("begin; update public.wf_inventory set locked=true;");
+  await assert.rejects(db.exec(closureSql), /Expected exactly one unlocked South Palm record/);
+  await db.exec("rollback");
+  await db.exec(closureSql);
+  const [closed, sibling] = await rows();
+  assert.deepEqual(closed, { ...original, status:"CLOSED_PERMANENTLY", locked:true,
+    exclusion_reason:"closed_permanently:sarasota_herald_tribune_2026-11-30_south_palm" });
+  assert.deepEqual(sibling, other);
+  await db.exec(closureSql);
+  assert.deepEqual(await rows(), [closed, other]);
+} finally {
+  await db.close();
+}
+console.log(`test-closed-place-pages: ${bad ? "FAIL" : "OK"} — ${n} page assertions and a local closure migration with lock, sibling and replay controls`);
 if (bad) process.exit(1);

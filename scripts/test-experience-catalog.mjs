@@ -110,6 +110,16 @@ assert.ok(similarExperienceScore(seafood, otherSeafood) > 0);
 const wineBar = experienceProfile({ place_id: "wine", name: "Jazz Wine Bar", primary_type: "wine_bar", category: "nightlife", tags: ["livemusic"] });
 const dinner = experienceProfile({ place_id: "dinner", name: "Jazz Dinner Club", primary_type: "restaurant", category: "food", tags: ["livemusic"] });
 assert.ok(similarExperienceScore(wineBar, dinner) > 0);
+assert.equal(similarExperienceScore(dinner, wineBar), 0, "a restaurant's similar results stay in restaurant dining");
+const marketHall = experienceProfile({ id: "market-hall", name: "Armature Works", primaryType: "american_restaurant", cuisine: "American", tags: ["datenight"] });
+assert.equal(marketHall.category, "food", "hall venues remain discoverable for food");
+assert.equal(marketHall.subtype, "food court");
+assert.ok(!matchesExperienceFacets(marketHall, ["cuisine:american"]));
+assert.ok(!matchesExperienceFacets(marketHall, ["datenight"]));
+const marketTenant = experienceProfile({ id: "food-hall-tenant", name: "Creekside Grill at Central Food Hall", primaryType: "american_restaurant", types: ["food_court", "restaurant"] });
+assert.equal(marketTenant.subtype, "american restaurant", "a restaurant inside a hall keeps its own restaurant identity");
+const pureTakeout = experienceProfile({ id: "takeout", primaryType: "meal_takeaway", types: ["cuban_restaurant", "meal_takeaway"] });
+assert.equal(pureTakeout.subcategory, "quickbites");
 assert.ok(similarExperienceScore(holidayProfile, experienceProfile({ ...holiday, event_id: "lights-2" })) > 0);
 assert.deepEqual(experienceProfile({ id: "bare", name: "Corner Place" }), { id: "bare", kind: "place", category: null, subcategory: null, subtype: null, identity: "unknown", facets: [] });
 

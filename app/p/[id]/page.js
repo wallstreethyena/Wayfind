@@ -27,6 +27,8 @@ import { siteTodayStr } from "../../../lib/siteTime";
 import { getInventoryIdentity } from "../../../lib/inventoryIdentity.js";
 import { durablePlaceUrl, editorialSharePlaceName, trimDescriptionToLimit } from "../../../lib/placeData";
 import { isGooglePlaceId } from "../../../lib/placePhoto.js";
+import { confirmedClosure } from "../../../lib/notPublicPlaces.js";
+import { placePath } from "../../../lib/placePaths.js";
 
 function s(v) {
   if (Array.isArray(v)) return v[0] || "";
@@ -37,6 +39,9 @@ function shareRouteId(params) {
   const id = s(params?.id);
   if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id) ||
       !(isGooglePlaceId(id) || /^wfadd_[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id))) notFound();
+  // Old shares can contain stale titles and actions. Show the closed place
+  // page before either the share preview or the interactive sheet loads.
+  if (confirmedClosure(id)) redirect(placePath(id));
   return id;
 }
 

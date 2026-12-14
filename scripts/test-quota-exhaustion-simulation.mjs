@@ -103,14 +103,14 @@ try {
   eq(parseOsmOpeningHours("May-Sep Mo-Fr 09:00-18:00"), null, "OSM parser conservatively rejects month-conditional schedules");
 
   const t0 = Date.parse("2026-11-13T23:30:00Z"); // Friday 6:30 PM EST / 5:30 PM CST
-  const googleRec = buildOwnedHoursRecord({
+  const googleHoursInput = {
     periods: parsedLines.periods,
     weekdayDescriptions: parsedLines.weekdayDescriptions,
     lat: 27.95,
     lng: -82.45, // Tampa -> America/New_York
     source: "google_places",
-    verifiedAt: new Date(t0).toISOString(),
-  });
+  };
+  const googleRec = buildOwnedHoursRecord({ ...googleHoursInput, verifiedAt: new Date(t0).toISOString() });
   eq(googleRec.timezone, "America/New_York", "Tampa resolves to America/New_York");
   ok(googleRec.expiresAt === new Date(t0 + 30 * DAY_MS).toISOString(), "google_places owned_hours enforces strict +30d expiresAt");
   eq(isUsableOwnedHours(googleRec, t0 + 29 * DAY_MS), true, "google_places usable at day 29");
@@ -226,6 +226,9 @@ try {
   resetDetailTelemetryForTests();
   if (globalThis.__wfServerCacheMem) globalThis.__wfServerCacheMem.clear();
 
+  // The detail route checks freshness against today's clock. Build its
+  // simulated record now, separate from the fixed-date expiry tests above.
+  const detailHours = buildOwnedHoursRecord(googleHoursInput);
   const simDb = {
     inventory: new Map([
       [
@@ -239,7 +242,7 @@ try {
           status: "OPERATIONAL",
           editorial: "Surrealist masterworks on the St. Pete waterfront.",
           signals: {
-            owned_hours: googleRec,
+            owned_hours: detailHours,
             website: "https://thedali.org",
             photo_url: "https://cdn.gowayfind.test/dali.jpg",
           },
@@ -256,7 +259,7 @@ try {
           status: "OPERATIONAL",
           editorial: null,
           signals: {
-            owned_hours: googleRec,
+            owned_hours: detailHours,
             photo_url: "https://cdn.gowayfind.test/mazzaros.jpg",
           },
         },

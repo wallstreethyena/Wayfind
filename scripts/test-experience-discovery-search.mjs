@@ -58,6 +58,34 @@ assert.ok(!freePlaces.cards.some((c) => /paid-activities|free-tier-only/.test(c.
 
 const related = await searchExperienceCatalogCards({ ...fixture, query: "seed-seafood", similar: "seed-seafood" });
 assert.deepEqual(related.cards.map((c) => c.id), ["related-seafood"]);
+const restaurant = (id, name, primary_type, options = {}) => place(id, {
+  name, primary_type, google_types: [primary_type, "restaurant", "food"], ...options,
+});
+const columbia = restaurant("columbia", "Columbia Restaurant", "spanish_restaurant", {
+  google_types: ["spanish_restaurant", "cuban_restaurant", "gift_shop", "meal_takeaway", "restaurant"],
+  cuisines: ["spanish", "cuban"], tags: ["quickbites"],
+});
+const cuban = restaurant("cuban", "Cuban Table", "cuban_restaurant", {
+  google_types: ["cuban_restaurant", "meal_takeaway", "restaurant"],
+});
+const foodHall = restaurant("armature", "Armature Works", "american_restaurant", { tags: ["waterfront"] });
+const ulele = restaurant("ulele", "Ulele", "american_restaurant", { tags: ["waterfront"] });
+const grill = restaurant("grill", "Waterfront Grill", "american_restaurant");
+const campus = restaurant("campus", "Ultimate Dining", "food_court", { cuisines: ["cuban", "american"] });
+const cubanFastFood = restaurant("quick", "Quick Cuban Food", "fast_food_restaurant", { cuisines: ["cuban"] });
+const restaurantFixture = { nowMs, events: [], places: [columbia, cuban, foodHall, ulele, grill, campus, cubanFastFood] };
+const similarColumbia = await searchExperienceCatalogCards({ ...restaurantFixture, query: columbia.name, similar: columbia.place_id });
+assert.deepEqual(similarColumbia.cards.map((c) => c.id), ["cuban"], "Columbia matches sit-down cuisine and excludes halls and quick service");
+assert.equal(similarColumbia.cards[0].experienceProfile.subcategory, "dinner");
+const similarUlele = await searchExperienceCatalogCards({ ...restaurantFixture, query: ulele.name, similar: ulele.place_id });
+assert.deepEqual(similarUlele.cards.map((c) => c.id), ["grill"], "a food hall labeled American restaurant cannot match Ulele");
+const rexley = restaurant("rexley", "Sushi Sho Rexley", "sushi_restaurant");
+const sushi = restaurant("casual", "Sushi Stop", "sushi_restaurant", { tags: ["datenight", "romantic"], signals: { rating: 4.9, reviews: 1300 } });
+const omakase = restaurant("noble", "Noble Rice", "sushi_restaurant");
+const fineDiningSushi = restaurant("kosen", "Kōsen", "fine_dining_restaurant", { cuisines: ["japanese"] });
+const japanese = restaurant("ramen", "Japanese Noodle House", "japanese_restaurant", { tags: ["datenight", "romantic"] });
+const similarRexley = await searchExperienceCatalogCards({ nowMs, query: rexley.name, similar: rexley.place_id, events: [], places: [sushi, japanese, omakase, fineDiningSushi, rexley] });
+assert.deepEqual(similarRexley.cards.map((c) => c.id), ["noble", "kosen", "casual"], "verified omakase outranks broad sushi matches and unrelated Japanese meals stay out");
 const artMuseum = { category: "attractions", primary_type: "art_museum", google_types: ["art_museum", "museum", "gift_shop"] };
 const similarMuseums = await searchExperienceCatalogCards({
   nowMs, query: "The Dalí Museum", similar: "dali", events: [],
