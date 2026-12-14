@@ -93,6 +93,7 @@ import {
   ensureSignedOutTripIsolation,
 } from "../lib/itinerarySync.js";
 import { displayedWfScore } from "../lib/creatorBoost.js";
+import { nearbyPlannerHours } from "../lib/plannerNearbyHours.js";
 import { getFirstPartyAtlasPlaces } from "../lib/plannerLocalInventory.js";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
@@ -363,6 +364,45 @@ delete process.env.OPENAI_API_KEY;
 delete process.env.SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// A venue missing from the text results must retain its dated closures, and
+// availability cannot be inferred from a stale or missing hours snapshot.
+{
+  const origin = { lat: 27.95, lng: -82.46 };
+  const nowMs = Date.parse("2026-12-13T22:00:00Z");
+  const env = { url: "https://invalid.example", key: "offline" };
+  const hours = {
+    verifiedAt: new Date(nowMs).toISOString(),
+    periods: [{ open: { day: 0, hour: 10, minute: 0 }, close: { day: 0, hour: 22, minute: 0 } }],
+    specialHours: [{ date: "2026-12-14", closed: true }],
+  };
+  const row = { ...origin, name: "Example Grill", locality: "Tampa", status: "OPERATIONAL", place_id: "local",
+    category: "food", primary_type: "restaurant", signals: { rating: 4.5, reviews: 72, owned_hours: hours } };
+  const read = async (_, url) => {
+    ok(url.includes("signals->owned_hours=not.is.null") && url.includes("&lat=gte."), "Nearby supplement is scoped to local inventory with hours");
+    ok(!url.includes("nightlife"), "Daytime and family inventory defaults to food and attractions");
+    return Response.json([row, { ...row, place_id: "duplicate-town", lat: 28.9 },
+      { ...row, place_id: "hidden", excluded: true },
+      { ...row, place_id: "closed", status: "CLOSED_PERMANENTLY" },
+      { ...row, place_id: "expired", signals: { ...row.signals, owned_hours: { ...hours, expiresAt: hours.verifiedAt } } },
+      { ...row, place_id: "missing", signals: { rating: 4.5 } }]);
+  };
+  const places = await nearbyPlannerHours(origin, { env, read, nowMs });
+  ok(places.length === 1 && places[0].id === "local" && places[0].city === "Tampa", "Only servable local places with usable hours supplement text search");
+  const pool = buildGroundedCandidatePool([{ sourceKind: "owned_search", items: places }]);
+  ok(pool[0]?.ownedHours?.specialHours?.[0].closed === true, "A dated closure survives candidate normalization");
+  const late = await nearbyPlannerHours(origin, { env, nowMs, includeNightlife: true, read: async (_, url) => {
+    ok(url.includes("category=in.(food,attractions,nightlife)") && url.includes("signals->owned_hours=not.is.null"),
+      "Evening inventory includes nightlife with hours in the same read");
+    const pub = { ...row, place_id: "pub", category: "nightlife", primary_type: "pub" };
+    return Response.json([pub, { ...pub, place_id: "restricted", primary_type: "adult_entertainment" },
+      { ...pub, place_id: "distant", lat: 28.9 }, { ...pub, place_id: "unknown", signals: { rating: 4.5 } }]);
+  } });
+  ok(late.length === 1 && late[0].id === "pub" && late[0].ownedHours.specialHours[0].closed,
+    "Only nearby public nightlife with documented hours qualifies, keeping dated closures");
+  const degraded = await nearbyPlannerHours(origin, { env, nowMs, read: async () => Response.error() });
+  ok(!degraded.length, "Supplemental inventory failure contributes no unverified places");
+}
 
 // Pin the daily forecast so the planner contract stays independent of the network.
 let forecastDates = [];
