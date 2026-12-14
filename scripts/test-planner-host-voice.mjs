@@ -373,6 +373,18 @@ net.anthropicReply = claudeReply("Boo! Which city and when?");
     ok(prompt.CANDIDATES?.some((candidate) => candidate.experienceFacets?.includes("christmas"))
       && Buffer.byteLength(system.content + "\n" + user.content, "utf8") <= 16_384,
     "the existing model receives catalog evidence within its prompt budget");
+    // Delray Beach names the destination, not an instruction to visit a beach after dark.
+    Date.now = () => Date.parse("2026-12-14T04:00:00Z");
+    process.env.WAYFIND_GATE = "shut";
+    writeFileSync(fixture, JSON.stringify([{ ...location, lat: 26.46, lng: -80.07, city: "Delray Beach",
+      id: "beach-without-hours", name: "Beach Park", primaryType: "beach" }]));
+    const late = await post({ voice: "santa", message: "What can we do tonight in Delray Beach?" }, isolatedRoute);
+    const stop = late.json.proposedPlan?.days[0]?.stops[0];
+    ok(late.json.mode === "propose_trip" && late.json.outing?.city === "Delray Beach"
+      && stop?.id !== "beach-without-hours" && stop?.slotLabel === "11:15 PM" && !late.json.picks?.length,
+      "Late Delray Beach returns a verified local time, never an untimed park (" + late.json.mode + " " + late.json.reply + ")");
+    const explicit = await post({ voice: "santa", message: "Show me two beaches tonight in Delray Beach" }, isolatedRoute);
+    ok(!explicit.json.picks?.some(p => p.id === "beach-without-hours"), "An explicit beach request cannot revive an unverified park");
   } finally {
     process.env.WAYFIND_GATE = "open";
     Date.now = clock;
