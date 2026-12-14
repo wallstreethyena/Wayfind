@@ -21,7 +21,7 @@ import { NO_EXACT_AFFILIATE_PRODUCT } from "../lib/eventTicketDeals.js";
 import { CHRISTMAS_KNOWN_DUPLICATE_IDS, CHRISTMAS_EVENT_VENUE_PLACE_IDS, enrichChristmasEvent, christmasCityCentre, CHRISTMAS_PLACE_RAIL, christmasEventTicket, CHRISTMAS_TICKET_DEAL_IDS } from "../lib/christmasPool.js";
 import { CHRISTMAS_EVENT_RAIL, CHRISTMAS_CITY_POINTS } from "../lib/christmasDiscoveries2026.js";
 import { CHRISTMAS_HEADLINER_RESEARCH_IDS, CHRISTMAS_RESEARCH_CANONICAL, CHRISTMAS_PUBLISHED_RESEARCH, mergeChristmasResearch } from "../lib/christmasResearch.js";
-import { isTrusted } from "../lib/curatedEvents.js";
+import { eventJsonLd, isTrusted } from "../lib/curatedEvents.js";
 import { christmasEventPageRow } from "../lib/christmasEventPage.js";
 import { eventPlaceholder } from "../lib/eventPlaceholder.js";
 import { christmasRailGuide, withChristmasGuides } from "../lib/christmasGuides.js";
@@ -260,6 +260,17 @@ ok(composeChristmasIntentRails(events, placeFixture(), { today: TODAY }).rails.l
   ok(statusPage?.christmas_watchlist === true && !statusPage?.start_date && !statusPage?.start_time && !statusPage?.official_ticket_url && !/\$25/.test(statusPage?.christmas_price_line || ""), "the old Bradenton drive-through URL stays useful without publishing old dates, hours, or prices");
   const ownerPool = [...CHRISTMAS_PUBLISHED_RESEARCH, snowcat];
   ok(!ownerPool.some((row) => row.event_id === unconfirmedId), "unconfirmed Bradenton drive-through stays out of current poster picks");
+  const palmId = "palma-sola-winter-nights-2026";
+  const palm = christmasEventPageRow({
+    event_id: palmId, slug: palmId, event_status: "scheduled", event_name: "Winter Nights Under the Lights",
+    venue: "Palma Sola Botanical Park", city: "Bradenton", state: "FL", start_date: "2026-12-17", end_date: "2026-12-20",
+    official_ticket_url: "https://example.org/old-tickets",
+  }, palmId);
+  const offer = eventJsonLd(palm).offers;
+  ok(palm.is_free && !palm.official_ticket_url && offer?.price === "0" && !offer.availability && offer.url === "https://palmasolabp.org/winter-nights-under-the-lights-dec-17-20-26/", "free Palma Sola admission points to the park without claiming ticket stock");
+  const full = eventJsonLd({ ...palm, event_status: "sold_out", ticket_status: "free" }).offers;
+  ok(full?.price === "0" && full.availability === "https://schema.org/SoldOut", "explicit sold-out status survives on a free event");
+  ok(palm.address === "9800 17th Avenue NW, Bradenton, FL 34209" && palm.start_time === "18:00:00" && palm.end_time === "21:00:00" && /handbell.*6 p\.m\..*7:45 p\.m\./.test(palm.insider_tip), "Palma Sola shows the park address, evening hours and Friday music times");
   for (const [label, at] of [["Parrish", { lat: 27.5689, lng: -82.4393 }], ["Tampa", { lat: 27.9506, lng: -82.4572 }], ["Sarasota", SARASOTA]]) {
     const out = composeChristmasIntentRails(ownerPool, [], { ...at, today: TODAY });
     const ids = new Set(out.rails.flatMap((r) => r.cards.map((c) => c.id)));

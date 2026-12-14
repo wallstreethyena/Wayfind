@@ -7,6 +7,7 @@
 // postponed one keeps minimal markup with its eventStatus (see below).
 import { dateRangeLabel, eventWebsiteUrl } from "../../../lib/curatedEvents";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
+import { nextLocalOuting } from "../../../lib/eventNextOuting.js";
 import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
 
 const S = {
@@ -23,6 +24,21 @@ const S = {
   item: { padding: "10px 0", borderBottom: "1px solid #1d2630" },
   itemLink: { color: "#fff", fontWeight: 700, textDecoration: "none" },
   itemMeta: { display: "block", fontSize: 13.5, color: "#8B949E" },
+};
+
+// Completed rows bypass the live Christmas overrides. Keep the 2026 archive
+// factual without reopening directions, tickets or after-event suggestions.
+const PARADE_ARCHIVES = {
+  "sarasota-holiday-boat-parade-of-lights-2026": {
+    venue: "Sarasota Bay",
+    summary: "The city listed the 40th annual parade from 6 to 9 p.m. Eastern. Bayfront Island Park, 5 Bayfront Drive, Sarasota, FL 34236, was a free viewing spot. Dinner reservations at Marina Jack were separate.",
+  },
+  "brandon-parade-of-lights-2026": {
+    summary: "The scheduled start was 5:30 p.m. Eastern at Oakfield Drive and South Lakewood Drive. The route crossed Kings Avenue and ended at Oakfield and Vonderburg. The organizer listed closures on South Lakewood from State Road 60 to Brandon Parkway from 2 to 7 p.m., and on Oakfield from South Lakewood to Vonderburg and from Vonderburg to Parsons from 4 to 8:30 p.m. Reopening times were estimates.",
+  },
+  "manatee-river-boat-parade-2026": {
+    summary: "Public viewing was free at the Green Bridge and Palmetto Pier. The organizer listed a sundown departure, with 5:30 p.m. staging and a 6 p.m. Eastern roll call for captains. The organizer gave no exact passage time for either public spot. Private viewing parties were separate.",
+  },
 };
 
 // 2026-12-05 (SEO engine): the same page also serves an event the organizer
@@ -72,12 +88,15 @@ export function calledOffEventJsonLd(e, url) {
 }
 
 export default function EndedEvent({ e, upcoming = [], signup = null }) {
+  const outing = nextLocalOuting(e, upcoming);
   const name = eventTitleWithYear(e.event_name, e.year);
   const when = dateRangeLabel(e);
   const site = eventWebsiteUrl(e) || null;
   const topic = christmasTopicForEvent(e);
-  const where = [e.venue && e.venue !== e.city ? e.venue : null, e.city].filter(Boolean).join(", ");
-  const summary = e.editorial_summary || e.card_hook || "";
+  const archive = e.event_status === "completed" ? PARADE_ARCHIVES[e.slug] : null;
+  const venue = archive?.venue || e.venue;
+  const where = [venue && venue !== e.city ? venue : null, e.city].filter(Boolean).join(", ");
+  const summary = archive?.summary || e.editorial_summary || e.card_hook || "";
   const word = endedStatusWord(e);
   const ld = calledOffEventJsonLd(e, `https://www.gowayfind.com/florida-events/${e.slug}`);
   return <main style={S.page} data-ended-event={e.slug} data-event-status={word.toLowerCase()}>
@@ -95,6 +114,10 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
     </div>
+    {outing ? <p style={S.p} data-next-local-outing="">
+      Also in {e.city} on {outing.day}{" · "}
+      <a href={outing.href} style={{ ...S.itemLink, textDecoration: "underline", textUnderlineOffset: 3 }}>{outing.name}</a>
+    </p> : null}
     {/* Weekly picks sign-up (owner 2026-12-11, free traffic plan), handed in
         by page.js preset to this event's area. */}
     {signup}

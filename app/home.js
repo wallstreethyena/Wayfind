@@ -15,6 +15,7 @@ import { normName, betterPlace, dedupePlaces, makePhysicalPlaceIdentity } from "
 import { comparatorFor, sortPlacesBy, nearestBranch } from "../lib/sortModes";
 import { openBrowseHistory } from "../lib/browseHistory";
 import { localCitySuggestions, createSearchAttempt } from "../lib/searchExperience.js";
+import { GREENVILLE_HREF, isGreenvilleArea } from "../lib/greenvilleEntry.js";
 import { RON_DUPRAT_TOP7, chefHookCard, chefPickPlaces } from "../lib/chefPicks";
 import { fallCardClass, fallShareLine } from "../lib/fallSkin.js";
 import { spookyOverFall } from "../lib/spookySkin.js";
@@ -304,7 +305,7 @@ import * as Cats from "../lib/categories";
 import * as Dining from "../lib/dining";
 import { arrangeChips, mealKeyFromTags } from "../lib/cardChips";
 import { cardExperienceFacet, eventDiscoveryChips, experienceDiscoveryHref, experienceDiscoveryNear } from "../lib/experienceDiscoveryHref";
-import { isMuseumRetailPlace } from "../lib/experienceCatalog";
+import { experienceProfile, isMuseumRetailPlace, similarExperienceScore } from "../lib/experienceCatalog";
 import { CURATED } from "../lib/curated";
 import { INV_CAT_FOR_TILE, sameIdSet, tileAdmits } from "../lib/curatedLibrary";
 import { orderExploreMenu, EXPLORE_TILES, EXPLORE_ORDER_DEFAULT } from "../lib/exploreMenu";
@@ -413,6 +414,7 @@ import { ownedPlacePhotoSrc } from "../lib/placePhoto";
 import { sanitizeRestoredPosition } from "../lib/restorePosition.js";
 import { FEED_DEFERRAL_MAX_WAIT_MS, initialFeedReleased, isFeedDeferred, shouldReleaseFeed } from "../lib/feedDeferral.js";
 import { placePathWithName } from "../lib/placeLinkName.js";
+import { confirmedClosure } from "../lib/notPublicPlaces.js";
 
 const BUILD = "beta";
 
@@ -3470,9 +3472,15 @@ function similarPlaces(pool, seed, n, badgesOf) {
   // all of "Activities" together, which is how a park ended up as "more like"
   // a tiki cruise. Identity is the finer, trustworthy signal.
   const sId = Tags.resolveIdentity(Tags.placeIdentityTypes(seed.types || [], seed.primaryType || seed.primary_type));
+  const diningSeed = sCat === "Food" ? experienceProfile(seed) : null;
   for (const c of (pool || [])) {
     if (!c || c.id === seed.id) continue;
     if (primaryCategory(c) !== sCat) continue;
+    if (diningSeed?.identity === "dining") {
+      const score = similarExperienceScore(diningSeed, experienceProfile(c));
+      if (score > 0) scored.push({ p: c, score });
+      continue;
+    }
     if (sId === "museum" && isMuseumRetailPlace(c)) continue;
     const cId = Tags.resolveIdentity(Tags.placeIdentityTypes(c.types || [], c.primaryType || c.primary_type));
     if (sId !== cId && (sId === "tour" || cId === "tour" || sId === "park" || cId === "park" || sId === "spa" || cId === "spa")) continue;
@@ -7454,6 +7462,12 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     const listStr = params.get("list");
     const pathId = (window.location.pathname.match(/^\/p\/([^/]+)/) || [])[1];
     const placeId = params.get("place") || initialPlaceId || (pathId ? decodeURIComponent(pathId) : null);
+    // Legacy ?place= links can bypass /p. Never open a live sheet or run
+    // a saved action for a storefront with a confirmed closure notice.
+    if (!listStr && confirmedClosure(placeId)) {
+      window.location.replace("/places/" + encodeURIComponent(placeId));
+      return;
+    }
     const requestedAction = params.get("action") || initialPlaceAction;
     const placeAction = ["save", "like", "dislike"].includes(requestedAction) ? requestedAction : null;
     // automated (webdriver / crawler UA) -> no prompt, no write, no save event;
@@ -9465,6 +9479,11 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     setMenuSheet(null);
   }
 
+  function openGreenvilleMarket(attempt) {
+    attempt.finish("city_changed", { status: "ok", count: 1, city: "Greenville, SC", result_source: "curated-market" });
+    window.location.assign(GREENVILLE_HREF);
+  }
+
   function goToSearchCity(g, attempt) {
     manualRef.current = true;
     setCenter(g);
@@ -9523,7 +9542,8 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     mainSearchAttemptRef.current = attempt;
     setSugIdx(-1);
     try {
-      if (item.kind === "area" && item.city) goToSearchCity(item.city, attempt);
+      if (item.kind === "area" && item.city?.curatedMarketHref === GREENVILLE_HREF) openGreenvilleMarket(attempt);
+      else if (item.kind === "area" && item.city) goToSearchCity(item.city, attempt);
       else if (item.kind === "place" && item.place) openSearchPlace(item.place, attempt, item.context || "search");
       else if ((item.kind === "event" || item.kind === "guide" || item.kind === "page" || item.kind === "coupon") && isSafeSearchHref(item.href)) {
         setQuery("");
@@ -9839,6 +9859,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       if (!q) {
         setSearchFeedback("Type a place, city, or street address to search.");
         attempt.finish("empty", { status: "empty", count: 0, reason: "empty_query" });
+        return;
+      }
+      if (!catalog && !options.placeIntent && !onMapScreen && isGreenvilleArea(q)) {
+        openGreenvilleMarket(attempt);
         return;
       }
       if (catalog) {

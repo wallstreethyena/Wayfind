@@ -27,8 +27,10 @@ import { parsePlannerRequest, parsePlannerDates, resolveTargetDayInTrip, isPlann
 import { applyPlannerOuting, isPlannerOutingDateCorrection, isPlannerOutingDateReply, sanitizePlannerOuting, updatePlannerOuting } from "../../../lib/plannerOuting.js";
 import {
   buildGroundedCandidatePool,
+  isEntityInDestinationMetro,
   plannerInventoryQueries,
   buildDeterministicPlan,
+  candidateQualityScore,
   rankSameDayPlannerCandidates,
   buildSameDayPlannerPlan,
   resolveDeterministicEditActions,
@@ -43,7 +45,8 @@ import {
   buildDraftRevisionClaudePrompt,
   parseAndValidateClaudeDraftRevision,
 } from "../../../lib/wayfindPlanner.js";
-import { EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
+import { bindDaySelection, dayPrompt, outingNext } from "../../../lib/plannerNext.js";
+import { hasRestrictedVisit, EVENING_START, sameDayPlannerWindow, sameDaySlots } from "../../../lib/plannerSameDay.js";
 import {
   DINNER_BUDGET_QUESTION, dinnerBudgetPrice, dinnerDollars, dinnerMenuEvidenceUrl, dinnerMenuIds,
   dinnerPriceReason, draftDinnerCandidate, readDinnerBudgetTurn,
@@ -68,6 +71,10 @@ import {
 import { isUsableOwnedHours, resolveOwnedHoursSnapshot } from "../../../lib/ownedHours.js";
 import { siteHourFloat, siteDayOfWeek, tzForPoint } from "../../../lib/nowContext.js";
 import { eventLocalClock } from "../../../lib/eventVisitFacts.js";
+import {
+  confirmedLiveMusicShows, datedLiveMusicReply, liveMusicRestaurant, pickWithLiveMusicShow,
+  requestedLiveMusicDates, showMatchesPlace,
+} from "../../../lib/plannerLiveMusic.js";
 import { serveInventoryByPlaceIds } from "../../../lib/inventoryServe.js";
 import { buzzCatalogForCity } from "../../../lib/grokBuzzCatalog.js";
 import { withGrokBuzzCatalog } from "../../../lib/planMyDay.js";
@@ -265,7 +272,17 @@ async function buzzRowsFor(city) {
   try { return await buzzCatalogForCity(name); } catch { return []; }
 }
 
-async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null } = {}) {
+// A slow secondary catalog must not hold up the entire verified listing pool.
+async function withinBudget(promise, ms, fallback) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise(resolve => {
+      timer = setTimeout(() => resolve(fallback), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], sameDay = null, quick = false } = {}) {
   const origin = parsed.destination
     ? { lat: parsed.destination.lat, lng: parsed.destination.lng }
     : point;
@@ -284,7 +301,7 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim()
   );
 
-  const christmasPromise = wantsSeasonal && isFloridaDest
+  const christmasPromise = wantsSeasonal && isFloridaDest && (!quick || ints.has("christmas") || ints.has("lights"))
     ? (async () => {
         if (!hasSupabaseEnv) return getPublishedChristmasResearchRows();
         try {
@@ -314,19 +331,28 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
     ? fetchCuratedEvents({ signal: AbortSignal.timeout(2500) }).catch(() => [])
     : Promise.resolve([]);
 
-  const [searchLists, christmasCards, curatedRows, buzzRows] = await Promise.all([
-    Promise.all(searchPromises),
-    christmasPromise,
-    curatedPromise,
-    buzzRowsFor(parsed.destination && parsed.destination.name),
+  const checkNearby = hasSupabaseEnv && isFloridaDest && !parsed.edit && parsed.dates?.days?.length === 1;
+  const supplement = promise => quick ? withinBudget(promise, 1100, []) : promise;
+  const includeNightlife = Boolean(sameDay?.tonight && !parsed.preferences?.kids && parsed.preferences?.partyType !== "family");
+  const [searchLists, christmasCards, curatedRows, buzzRows, nearby] = await Promise.all([
+    Promise.all(searchPromises.map(supplement)),
+    supplement(christmasPromise),
+    supplement(curatedPromise),
+    supplement(buzzRowsFor(parsed.destination && parsed.destination.name)),
+    checkNearby ? import("../../../lib/plannerNearbyHours.js").then(({ nearbyPlannerHours }) => nearbyPlannerHours(origin, { includeNightlife })) : [],
   ]);
 
   const atlasPlaces = isFloridaDest ? getFirstPartyAtlasPlaces() : [];
 
   const curatedGroup = { sourceKind: "curated_events", items: curatedRows };
+  const late = quick && (!sameDay || (includeNightlife && sameDay.earliestMinute >= 20 * 60))
+    ? (await import("../../../lib/plannerLatePlaces.js")).latePlaces(origin, Date.now()) : [];
   const rawGroups = [
     ...(sameDay ? [curatedGroup] : []),
     { sourceKind: "christmas", items: christmasCards },
+    // First occurrence wins on duplicate IDs. Preserve hours and exceptions before text cards.
+    { sourceKind: "owned_search", items: nearby },
+    { sourceKind: "atlas_places", items: late.filter(c => sameDay || c.category === "food") },
     ...searchLists.map((items) => ({ sourceKind: "owned_search", items })),
     ...(!sameDay ? [curatedGroup] : []),
     { sourceKind: "atlas_places", items: atlasPlaces },
@@ -522,7 +548,20 @@ async function askOpenAiItinerary(promptObj, { json = true } = {}) {
   return { ok: true, text: result.text, source: "openai" };
 }
 
-async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } = {}) {
+// Only a simple, already verified outing has a local alternative. Stop a
+// slow selection at the request deadline, including the spend-ledger wait.
+async function selectOuting(prompt, options, deadline) {
+  if (!deadline) return askPlannerModel(prompt, options);
+  const remaining = Math.floor(deadline - performance.now());
+  const timedOut = { ok: false, reason: "outing_deadline" };
+  if (remaining < 350) return timedOut;
+  const controller = new AbortController();
+  try {
+    return await withinBudget(askPlannerModel(prompt, { ...options, signal: controller.signal }), remaining, timedOut);
+  } finally { controller.abort(); }
+}
+
+async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true, signal } = {}) {
   if (voice !== "santa") {
     const result = await askOpenAiItinerary(prompt, { json });
     // Optional second look. Off unless WAYFIND_PLANNER_CLAUDE_CHECK=on.
@@ -557,6 +596,7 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } 
     const res = await paidOpenAiRequest({
       apiKey,
       model: SANTA_PLANNER_MODEL,
+      signal,
       body: {
         messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }],
         reasoning_effort: maxTokens >= 1000 ? "medium" : "low",
@@ -582,8 +622,43 @@ async function askPlannerModel(prompt, { voice, maxTokens = 1400, json = true } 
   }
 }
 
-async function planSameDay(parsed, window, candidates, { voice, req }) {
-  const options = rankSameDayPlannerCandidates(parsed, window, candidates);
+// With no verified stop the model can only choose a next question. Never
+// generate a new place, a time or an assertion that everything is closed.
+async function emptyOuting(parsed, date, tonight, limited, deadline) {
+  const city = parsed.destination.name;
+  const questions = tonight
+    ? { tomorrow: "Want me to check tomorrow?", indoors: "Try indoors, or check tomorrow?" }
+    : { weekend: "Want to try the weekend?", dinner: "Want me to narrow the search to dinner?" };
+  let focus = Object.keys(questions)[0];
+  let source = "deterministic";
+  let fallbackReason = "rate_limited";
+  if (!limited) {
+    const answer = await selectOuting({
+      system: 'No times were verified. Choose the most useful follow-up for this outing based on the forecast and preferences. Return JSON {"focus":"one supplied key"}.',
+      user: JSON.stringify({ city, date, forecast: parsed.forecast?.[date], interests: parsed.preferences?.interests, questions }),
+    }, { voice: "santa", maxTokens: 100 }, deadline);
+    fallbackReason = answer.reason || "unusable_reply";
+    if (answer.ok) {
+      try {
+        const key = JSON.parse(answer.text).focus;
+        if (typeof key === "string" && Object.hasOwn(questions, key)) {
+          focus = key;
+          source = answer.source;
+        }
+      } catch { /* keep the safe question */ }
+    }
+  }
+  const lead = tonight ? `I couldn't verify any options near ${city} tonight.`
+    : `I couldn’t verify any visit times near ${city} for ${forecastDateLabel(date)}.`;
+  return { source, ...(source === "deterministic" ? { fallbackReason } : {}),
+    reply: `${lead} ${questions[focus]}`, followUps: outingNext(city, date, tonight, true, focus) };
+}
+
+async function planSameDay(parsed, window, candidates, { voice, req, deadline }) {
+  const ranked = rankSameDayPlannerCandidates(parsed, window, candidates);
+  // Keep branch-verified all-night diners as a last resort for broad outings.
+  const local = ranked.filter(({ candidate }) => !/^(wafflehouse|ihop):/.test(candidate.id));
+  const options = local.length ? local : ranked;
   const city = parsed.destination.name;
   if (!options.length) {
     const period = window.tonight ? "tonight" : "for the rest of today";
@@ -593,15 +668,17 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
       reply: `I couldn't verify any options near ${city} ${period}. Say “tomorrow” and I’ll check that date.`,
       metrics: { tripLength: 0, candidateCount: 0 },
       source: "deterministic",
+      ...(voice === "santa" && window.tonight ? await emptyOuting(parsed, window.date, true, isRateLimited(clientIp(req)), deadline) : {}),
     };
   }
 
   let selected = options[0];
   let source = "deterministic";
   let fallbackReason = options.length === 1 ? "not_needed" : "rate_limited";
-  if (options.length > 1 && !isRateLimited(clientIp(req))) {
-    const result = await askPlannerModel({
-      system: 'Pick the best option for the requested outing. Return JSON with exactly {"id":"an option ID"}. Use the provided options only.',
+  let focus;
+  if ((options.length > 1 || voice === "santa") && !isRateLimited(clientIp(req))) {
+    const result = await selectOuting({
+      system: 'Pick the best option for the requested outing. Return JSON with exactly {"id":"an option ID","focus":"weather|dinner|indoors|tomorrow"} choosing the most useful follow-up for this outing. Use the provided options only.',
       user: JSON.stringify({
         request: parsed.raw,
         interests: parsed.preferences?.interests,
@@ -611,10 +688,10 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
           id: candidate.id, name: candidate.name, type: candidate.type, time: slotLabel,
         })),
       }),
-    }, { voice, maxTokens: 100 });
+    }, { voice, maxTokens: 100 }, deadline);
     let id;
     if (result.ok) {
-      try { id = JSON.parse(result.text).id; } catch { /* invalid selection */ }
+      try { ({ id, focus } = JSON.parse(result.text)); } catch { /* invalid selection */ }
     }
     const match = options.slice(0, 12).find((option) => option.candidate.id === id);
     if (match) {
@@ -626,11 +703,30 @@ async function planSameDay(parsed, window, candidates, { voice, req }) {
   }
 
   const proposedPlan = buildSameDayPlannerPlan(parsed, window, selected);
+  if (voice === "santa") {
+    const place = selected.candidate;
+    if (place.city && place.city.toLowerCase() !== city.toLowerCase()) {
+      proposedPlan.explanation += ` It’s in nearby ${place.city}.`;
+    }
+    if (place.category === "nightlife" || ["bar", "pub", "night_club"].includes(place.primaryType)) {
+      proposedPlan.explanation += " Check age limits before heading out. Kitchen hours may differ.";
+    }
+    const question = {
+      dinner: "Hungry? Want me to scout dinner too?",
+      indoors: "Rather stay indoors?",
+      tomorrow: "Want a peek at tomorrow too?",
+      weather: "Want the forecast before you head out?",
+    }[focus];
+    if (typeof question === "string") proposedPlan.explanation += " " + question;
+    const lean = weatherLean(parsed.forecast, [window.date]);
+    if (lean?.lean) proposedPlan.explanation += " " + forecastAnswer(city, [window.date], parsed.forecast);
+  }
   return {
     mode: "propose_trip",
     voice,
     reply: proposedPlan.explanation,
     proposedPlan,
+    ...(voice === "santa" ? { followUps: outingNext(city, window.date, window.tonight, false, focus) } : {}),
     candidateCatalog: { [selected.candidate.id]: selected.candidate },
     confidenceSummary: proposedPlan.confidenceSummary,
     metrics: { tripLength: 1, candidateCount: options.length, proposedStopCount: 1 },
@@ -666,6 +762,9 @@ function verifiedPlannerTiming(parsed, today, nowMs) {
     applies,
     slots(candidate, date) {
       if (!candidate || candidate.sourceKind === "user_saved" || candidate.sourceKind === "seed") return [];
+      // A tomorrow handoff should not silently widen a local outing to a 58 km road trip.
+      if (parsed.dates.days.length === 1 && candidate.distFromCenterKm > 16
+        && candidate.city?.toLowerCase() !== parsed.destination?.name?.toLowerCase()) return [];
       const key = `${candidate.id}:${date}`;
       if (!checkedSlots.has(key)) {
         const remainingToday = clock?.day === date ? clock.minute + 10 : 0;
@@ -800,6 +899,55 @@ function ticketCtaOf(card) {
   return { href, label, rel: href.startsWith("/") ? "nofollow" : "noopener noreferrer sponsored" };
 }
 
+async function recommendDatedLiveMusic({ dates, whole, subject, ask, voice, area, origin, now, localDate, facets, similar, mods, exclude }) {
+  const rows = await fetchCuratedEvents({
+    fresh: true, upcomingFrom: dates[0], startsThrough: dates.at(-1), signal: AbortSignal.timeout(2500),
+  }).catch(() => []);
+  const shows = confirmedLiveMusicShows(rows.filter((row) => isEntityInDestinationMetro(row, area, 40)), { dates, now, message: whole });
+  const wantsShow = ["live_music", "events", "fun"].includes(subject.key) && !similar;
+  let matching = new Map();
+  let candidates = [];
+  if (wantsShow) {
+    const items = shows.map(({ row }) => ({ ...row, id: `event:${row.event_id}` }));
+    matching = new Map(shows.slice().reverse().map((show) => [`event:${show.row.event_id}`, show]));
+    candidates = buildGroundedCandidatePool([{ sourceKind: "curated_events", items }], { destination: area, maxRadiusKm: 40, today: localDate });
+  } else if (shows.length) {
+    const unlinkedNames = [...new Set(shows.filter(({ row }) => !row.place_id && row.address).map(({ row }) => row.venue))].slice(0, 8);
+    const [places, ...byVenue] = await Promise.all([
+      serveInventoryByPlaceIds(shows.map(({ row }) => row.place_id).filter(Boolean), area.lat, area.lng, 40_000),
+      ...unlinkedNames.map((name) => runOwnedSearchQuery(name, area)),
+    ]);
+    const similarRows = similar ? await searchExperienceCatalog(area, { similar, facets: [] }) : [];
+    const groups = similar ? [{ sourceKind: "owned_search", items: similarRows }]
+      : [{ sourceKind: "owned_search", items: [...places, ...byVenue.flat()] }];
+    candidates = buildGroundedCandidatePool(groups, { destination: area, maxRadiusKm: 40, today: localDate });
+    for (const place of candidates) {
+      if (place.itemType !== "place" || (subject.food && !liveMusicRestaurant(place))) continue;
+      const show = shows.find((entry) => showMatchesPlace(entry, place));
+      if (show) matching.set(place.id, show);
+    }
+  }
+  const { picks: ranked } = rankRecommendations(candidates.filter((c) => matching.has(c.id)
+    && (voice !== "santa" || !hasRestrictedVisit(c))), {
+    subject: wantsShow ? "events" : subject.key, count: ask.count, nowMs: now.getTime(),
+    when: { when: "later" }, origin, facets: facets.filter((id) => id !== "livemusic"),
+    similar, near: mods.near, cheap: mods.cheap, exclude,
+  });
+  const picks = ranked.map((pick) => pickWithLiveMusicShow(pick, matching.get(pick.id)));
+  return {
+    mode: "recommend", answerKind: "confirmed_live_music", voice, picks,
+    reply: datedLiveMusicReply({
+      dates, picks, count: ask.countGiven ? ask.count : picks.length,
+      noun: wantsShow ? null : subject.noun[1], area: area.name,
+    }),
+    ask: { count: ask.count, countGiven: ask.countGiven, subject: subject.key },
+    area: { name: area.name, lat: area.lat, lng: area.lng },
+    context: { when: "later", planDate: dates[0], dateLabel: forecastDateLabel(dates[0]), liveMusicDates: dates },
+    planPrompt: null,
+    source: "deterministic",
+  };
+}
+
 async function recommendPicks({ message, fullMessage = null, anchor = null, ask, voice, contextCity, homeCity, point, nowMs, outing, facets, reference, seedPlace, shown = [] }) {
   // A part of a many-part ask reads its own words for what and how (cheap, quick), and the whole message for where,
   // when and the weather, which every part shares.
@@ -830,6 +978,19 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   const now = new Date(nowMs);
   const timeZone = tzForPoint(area.lat, area.lng);
   const localDate = eventLocalClock({ timezone: timeZone }, now)?.day || siteTodayStr(now);
+  // The live show, not a place's generic music tag, is the evidence for a dated recommendation.
+  const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
+  if (facets.includes("livemusic")) {
+    const musicDates = requestedLiveMusicDates(whole, localDate, outing);
+    if (musicDates === null) return {
+      mode: "clarify", answerKind: "confirmed_live_music", voice, source: "deterministic",
+      reply: "What calendar date should I check for a live show?", picks: [],
+    };
+    if (musicDates.length) return recommendDatedLiveMusic({
+      dates: musicDates, whole, subject, ask, voice, area, origin, now, localDate,
+      facets, similar, mods: { ...mods, near: near || Boolean(anchor) }, exclude: asksForMore(whole) ? shown : null,
+    });
+  }
   const localHour = siteHourFloat(now, timeZone);
   const dayIndex = siteDayOfWeek(now, timeZone);
   const requestedDates = parsePlannerDates(whole, localDate).days || [];
@@ -886,9 +1047,10 @@ async function recommendPicks({ message, fullMessage = null, anchor = null, ask,
   // more, so a place gets its open or closed answer from there when the result had none. Unverified hours stay unknown.
   const buzzRows = similar ? [] : await buzzRowsFor(area.name);
   const candidates = buildGroundedCandidatePool(withGrokBuzzCatalog(rawGroups, buzzRows), { destination: area, maxRadiusKm: 40, today: localDate })
-    .map((c) => withVerifiedHours(c, nowMs));
+    .filter(c => voice !== "santa" || !hasRestrictedVisit(c))
+    .map((c) => withVerifiedHours(c, nowMs))
+    .filter(c => voice !== "santa" || !saidDayPart || !dayWindow || sameDaySlots(c, dayWindow).length > 0);
   // A later part of a many-part ask looks near the first part's top pick, so the evening does not zigzag.
-  const origin = anchor && Number.isFinite(anchor.lat) ? { ...anchor, name: anchor.name } : area;
   const rankedRaw = rankRecommendations(candidates, { count: ask.count, subject: subject.key, nowMs, localHour, weather: future ? { wet: weather?.lean === "rain" || saidWet(whole) } : weather, origin, when, targetDate, indoors, dayWindow, dayWindowStrict: Boolean(saidDayPart), dates, facets, similar, exclude: asksForMore(whole) ? shown : null, near: near || Boolean(anchor), cheap: mods.cheap, late: mods.late, craving });
   const ranked = { ...rankedRaw, picks: rankedRaw.picks.map((pick) => (ctaById.has(pick.id) ? { ...pick, cta: ctaById.get(pick.id) } : pick)) };
   const reply = recommendReply({ picks: ranked.picks, count: ask.count, countGiven: ask.countGiven, subject: subject.key, areaLabel: area.name, localHour: future ? null : localHour, dayIndex, weather: future ? null : weather, when, facets, similar, near, cheap: mods.cheap, closedSkipped: ranked.closedSkipped, hoursFallback: ranked.hoursFallback, craving });
@@ -944,20 +1106,24 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
   };
   const ctx = first.context || {};
   const wet = results.some((r) => r.context?.weather?.wet) ? (results.find((r) => r.context?.weather?.wet)?.context.weather) : ctx.weather;
+  const music = results.filter((r) => r.answerKind === "confirmed_live_music");
+  const otherSteps = steps.filter((_, index) => results[index].answerKind !== "confirmed_live_music");
+  const otherReply = otherSteps.length ? recommendPartsReply({
+    parts: otherSteps, areaLabel: first.area?.name, dateLabel: ctx.dateLabel,
+    localHour: ctx.when === "later" ? null : ctx.localHour, dayIndex: ctx.dayIndex,
+    weather: ctx.when === "later" ? null : wet, when: { when: ctx.when || "now" },
+  }) : "";
   return {
     mode: "recommend",
     voice,
-    reply: recommendPartsReply({
-      parts: steps, areaLabel: first.area?.name, dateLabel: ctx.dateLabel,
-      localHour: ctx.when === "later" ? null : ctx.localHour, dayIndex: ctx.dayIndex,
-      weather: ctx.when === "later" ? null : wet, when: { when: ctx.when || "now" },
-    }),
+    ...(music.length ? { answerKind: "confirmed_live_music" } : {}),
+    reply: [otherReply, ...music.map((r) => r.reply)].filter(Boolean).join(" "),
     picks: steps.flatMap((step) => step.picks.map((pick) => ({ ...pick, group: label(step) }))),
     parts: steps.map((step) => ({ subject: step.subject, label: label(step), count: step.picks.length })),
     ask: { count: steps.reduce((n, s) => n + s.picks.length, 0), countGiven: false, subject: "parts" },
     area: first.area,
     context: { ...ctx, weather: wet },
-    planPrompt: first.area?.name && ctx.planDate ? `Plan my day ${ctx.planDate} in ${first.area.name} around ${steps.map((step) => partNoun(step)).join(" then ")}` : null,
+    planPrompt: !music.length && first.area?.name && ctx.planDate ? `Plan my day ${ctx.planDate} in ${first.area.name} around ${steps.map((step) => partNoun(step)).join(" then ")}` : null,
     metrics: { parts: steps.length, candidateCount: results.reduce((n, r) => n + (r.metrics?.candidateCount || 0), 0) },
     source: "deterministic",
   };
@@ -970,7 +1136,8 @@ async function recommendParts({ message, parts, voice, contextCity, homeCity, po
 // a failed check) keeps the plain hand written reply, labelled, so a recommendation never fails because of the words.
 async function voiceRecommendation(result, { message, voice, history = [], limited = () => false, nowMs }) {
   const strip = (payload) => (Array.isArray(payload?.picks) ? { ...payload, picks: applyPickVoice(payload.picks) } : payload);
-  if (!result || result.mode !== "recommend" || !Array.isArray(result.picks) || !result.picks.length) return strip(result);
+  if (!result || result.mode !== "recommend" || result.answerKind === "confirmed_live_music"
+    || !Array.isArray(result.picks) || !result.picks.length) return strip(result);
   if (limited()) return { ...strip(result), fallbackReason: "rate_limited" };
   let clock = "";
   try {
@@ -1068,6 +1235,7 @@ async function answerDinnerBudget({ message, amount, city, outing, nowMs, today,
 }
 
 export async function POST(req) {
+  const outingDeadline = performance.now() + 3200;
   const entitlement = checkPlannerEntitlement(null);
   if (!entitlement.allowed) {
     return jsonNoStore({ ok: false, code: "ENTITLEMENT_REQUIRED", entitlement }, 402);
@@ -1118,7 +1286,10 @@ export async function POST(req) {
     ? [...new Set(body.shown.filter((id) => typeof id === "string" && id.length >= 3 && id.length <= 200))].slice(-40)
     : [];
   const lastAnswer = conversationHistory.filter(turn => turn.role === "assistant").at(-1)?.text || "";
-  const isForecastReply = /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
+  // A weather note appended to an itinerary is not a forecast conversation.
+  // Preserve genuine weather follow-ups, including those with an open draft.
+  const planWithWeather = /lists hours that cover|is scheduled for|plan starts with/i.test(lastAnswer);
+  const isForecastReply = !planWithWeather && /(?:% chance of rain|feels.like (?:high|\d)|possible thunderstorms|don[’']t have (?:an hourly|a) forecast)/i.test(lastAnswer);
   const requestedWeatherCity = lastAnswer === WEATHER_CITY_QUESTION &&
     message.split(/\s+/).length <= 5 && !isPlannerIntent(message) && parsePlannerCity(message);
   const priorWeatherQuestion = requestedWeatherCity && conversationHistory.filter(turn => turn.role === "user").at(-1)?.text;
@@ -1147,7 +1318,9 @@ export async function POST(req) {
   });
   const contextCity = outing?.city || pageCity;
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
-  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload, ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
+  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload,
+    ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
+      ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
 
   if (voice === "santa" && isForecastReply && /^(?:yes|yeah|yep|sure|ok(?:ay)?|sounds good)[.! ]*$/i.test(message)) {
@@ -1181,11 +1354,15 @@ export async function POST(req) {
   // A reference can itself contain a category word (e.g. "similar to the Tampa
   // Museum of Art"). Only the request's qualifiers are extra requirements.
   const topicText = reference ? requestText.replace(reference, "") : requestText;
-  const facets = catalogFacets(topicText);
+  // Search and planner coverage differ. Remove the planner's city before
+  // interpreting a place name like Delray Beach as a request for beaches.
+  const town = parsePlannerCity(topicText);
+  const subjectText = town ? topicText.toLowerCase().replace(town.name.toLowerCase(), "") : topicText;
+  const facets = catalogFacets(subjectText);
   const ask = routed.kind === "reserve" ? { kind: "other" } : readAsk(requestText, {
     plannerIntent: routed.kind === "plan" || isPlannerIntent(message, { hasActiveTrip: Boolean(activeTrip) }),
     catalogIntent: facets.length > 0,
-    subjectText: resolveSearchCity({ query: topicText }).text,
+    subjectText: resolveSearchCity({ query: subjectText }).text,
   });
   // While a plan draft or a saved trip is open, only edit words ("add", "swap", "to my plan") go to the plan editor
   // below. A plain ask for places gets picks and leaves the open plan as it is (live check 2026-11-28: "give me one
@@ -1597,12 +1774,12 @@ export async function POST(req) {
   const sameDay = !parsed.edit && sameDayPlannerWindow({ ...parsed, raw: outing?.dayPart || message }, today, nowMs);
   if (sameDay) {
     const [candidates, dailyForecast] = await Promise.all([
-      gatherServerCandidates(parsed, { point, sameDay }),
+      gatherServerCandidates(parsed, { point, sameDay, quick: santaHost }),
       voice === "santa" ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
     ]);
     parsed.forecast = tripForecast(dailyForecast, [sameDay.date]);
     parsed = leanParsed(parsed, weatherLean(parsed.forecast, [sameDay.date]));
-    const result = await planSameDay(parsed, sameDay, candidates, { voice, req });
+    const result = await planSameDay(parsed, sameDay, voice === "santa" ? candidates.map(c => withVerifiedHours(c, nowMs)) : candidates, { voice, req, deadline: santaHost ? outingDeadline : null });
     return okJson({ ...result, ...(replanningDate && !result.proposedPlan ? { resetDraft: true } : {}) });
   }
 
@@ -1621,10 +1798,13 @@ export async function POST(req) {
 
   // 2. Gather grounded candidates from Wayfind's real owned inventory + curated events
   const [inventory, dailyForecast] = await Promise.all([
-    gatherServerCandidates(parsed, { point, savedPlaces }),
+    gatherServerCandidates(parsed, { point, savedPlaces, quick: Boolean(timing && parsed.dates.days.length === 1) }),
     voice === "santa" && !parsed.edit ? fetchForecast(parsed.destination, undefined, 1800) : Promise.resolve({}),
   ]);
-  const candidates = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
+  const enriched = timing ? inventory.map((candidate) => candidate.sourceKind === "user_saved" ? candidate : withVerifiedHours(candidate, nowMs)) : inventory;
+  const local = timing && parsed.dates.days.length === 1
+    ? enriched.filter(c => !/^(wafflehouse|ihop):/.test(c.id)) : enriched;
+  const candidates = local.length < enriched.length && local.some(c => timing.slots(c, parsed.dates.days[0]).length) ? local : enriched;
   parsed.forecast = tripForecast(dailyForecast, parsed.dates.days || []);
 
   if (candidates.length === 0) {
@@ -1639,6 +1819,7 @@ export async function POST(req) {
         candidateCount: 0,
       },
       source: "deterministic",
+      ...(timing && parsed.dates.days.length === 1 ? await emptyOuting(parsed, parsed.dates.days[0], false, isRateLimited(clientIp(req)), outingDeadline) : {}),
     });
   }
 
@@ -1725,13 +1906,20 @@ export async function POST(req) {
   let source = "deterministic";
   let fallbackReason = rateLimited ? "rate_limited" : null;
 
-  if (!rateLimited) {
-    const promptObj = buildPlannerClaudePrompt(parsed, candidates, {
+  const simpleDay = timing && parsed.dates.days.length === 1 && !seedPlace && !savedPlaces.length && !parsed.edit;
+  const shortPrompt = !rateLimited && simpleDay && dayPrompt(parsed, candidates, timing, candidateQualityScore);
+  let focus;
+  if (!rateLimited && (!simpleDay || shortPrompt)) {
+    const promptObj = shortPrompt || buildPlannerClaudePrompt(parsed, candidates, {
       voice, maxPromptBytes: voice === "santa" ? SANTA_PLANNER_MAX_PROMPT_BYTES : null,
     });
-    const modelResult = await askPlannerModel(promptObj, { voice });
+    const modelResult = shortPrompt ? await selectOuting(promptObj, { voice, maxTokens: 500 }, outingDeadline) : await askPlannerModel(promptObj, { voice });
     if (modelResult.ok) {
-      const validated = parseAndValidateClaudePlan(modelResult.text, parsed, candidates, { timing });
+      if (shortPrompt) {
+        try { focus = JSON.parse(modelResult.text).focus; } catch { /* validator below */ }
+      }
+      const planText = shortPrompt ? bindDaySelection(modelResult.text, shortPrompt, parsed.dates.days[0]) : modelResult.text;
+      const validated = parseAndValidateClaudePlan(planText, parsed, candidates, { timing });
       if (validated.ok) {
         proposedPlan = validated.plan;
         source = modelResult.source;
@@ -1771,6 +1959,7 @@ export async function POST(req) {
         candidateCount: candidates.length,
       },
       source: "deterministic",
+      ...(simpleDay && !shortPrompt ? await emptyOuting(parsed, parsed.dates.days[0], false, rateLimited, outingDeadline) : {}),
     });
   }
 
@@ -1791,6 +1980,7 @@ export async function POST(req) {
     reply: proposedPlan.explanation,
     proposedPlan,
     candidateCatalog: slimCatalog,
+    ...(simpleDay ? { followUps: outingNext(proposedPlan.city, proposedPlan.days[0].date, false, false, focus) } : {}),
     confidenceSummary: proposedPlan.confidenceSummary,
     metrics: {
       tripLength: proposedPlan.days.length,

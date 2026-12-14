@@ -897,6 +897,78 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;|&apos;/g, "'").replace(/\s+/g, " ");
   const through = (cards, dealsById = new Map()) => attachBrowseTickets({ cards: cards.map(christmasBrowseCardJson) }, cards, TODAY, dealsById).cards;
 
+  {
+    const slug = "christmas-lane-plant-city-2026", detailHref = "/florida-events/" + slug;
+    const rows = christmasBrowseListings([{
+      event_id: slug, slug, event_name: "Christmas Lane", city: "Plant City", state: "FL", venue: "Florida Strawberry Festival Grounds",
+      start_date: "2026-11-27", end_date: "2026-12-24", official_event_url: "https://christmaslane.com/",
+      source_tier: 1, verification_confidence: "high", event_status: "scheduled",
+    }], TODAY);
+    const query = date => parseChristmasBrowseQuery({date, q: "Christmas Lane", sort: "tickets"});
+    const result = date => christmasBrowsePage(rows, query(date), TODAY).cards;
+    const [lane] = through(result("2026-12-12"));
+    ok(lane.detailHref === detailHref && lane.occurrence_dates.length === 19, "the verified Christmas Lane schedule reaches the event detail link");
+    ok(["2026-12-07", "2026-12-14", "2026-12-15", "2026-12-16"].every(day => !result(day).some(c => c.id === slug)), "closed nights stay out of the date-filtered listing");
+    const dated = (date, card = lane) => renderToStaticMarkup(createElement(ChristmasBrowseCard, { today: TODAY, card, date }));
+    const html = renderToStaticMarkup(createElement(ChristmasBrowse, {
+      initial: { total: 1, cards: [lane] }, facets: facetsOf(), today: TODAY, initialQuery: query("2026-12-12"),
+    }));
+    ok(html.split('href="' + detailHref + '?date=2026-12-12"').length === 3, "an eligible browse date follows both internal event links");
+    const [ticketed] = through([base({ id: "day-test", detailHref: "/florida-events/day-test", occurrence_dates: lane.occurrence_dates })]);
+    const seller = dated("2026-12-12", ticketed);
+    ok(seller.includes('href="' + ticketed.ticketRow.cta.href.replaceAll("&", "&amp;") + '"') &&
+      seller.includes('href="/florida-events/day-test?date=2026-12-12"'), "only internal visit links carry the date when the card has a seller");
+    ok([dated("2026-12-07"), dated("2026-12-12", { ...lane, occurrence_dates: [] }), dated("2026-12-12", { ...lane, season_undated: true })]
+      .every(text => text.includes('href="' + detailHref + '"') && !text.includes(detailHref + "?")), "closed, unlisted and undated visits keep the ordinary event link");
+
+    // Hydrate the same signed-out visit without following a link or loading any
+    // map, inventory, tracking or booking service. Keep both real date consumers.
+    const { mock } = await import("node:test");
+    const { JSDOM } = await import("jsdom");
+    const { hydrateRoot } = await import("react-dom/client");
+    const { renderToString } = await import("react-dom/server");
+    const { eventStaySchedule } = await import("../lib/eventStaySchedule.js");
+    const { default: Where } = await loadComponent(path.join(root, "app/components/EventWhere.js"), root, {
+      sourceOverrides: new Map(Object.entries({
+        EventVenueMapLoader: "export default function Map(){return null}",
+        EventStays: 'import Cards from "./EventStayCards.js"; export default function Stays({stayDates}){return <Cards places={[{id:"fixture"}]} stayDates={stayDates}/>}',
+        EventPlaceRail: 'export default function Rail({description,children}){return <div data-rail-label={description}>{children}</div>}',
+        useEditorialHooks: "export default function useHooks(){return {}}",
+        IconicPlaceCard: "export default function Card({cta}){return <li>{cta}</li>}",
+        BookingCTA: "export const hasBookingCTA=()=>true; export default function CTA({stayDates}){return <span data-rate-day={stayDates?.checkin}/>}",
+      }).map(([file, source]) => [path.join(root, "app/components/" + file + ".js"), source])),
+    });
+    const stay = { surface: "florida_event_stay", content: slug, slug, ...eventStaySchedule(lane, "2026-12-07") };
+    const props = {stay, venue: lane.venue, address: "2508 West Oak Ave, Plant City, FL 33563", lat: 28.018, lng: -82.147};
+    const element = createElement(Where, props);
+    const href = html.match(/class="xm-title" href="([^"]+)"/)[1];
+    const dom = new JSDOM('<div id="visit">' + renderToString(element) + '</div>', { url: "https://www.gowayfind.com" + href });
+    const prior = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+    Object.assign(globalThis, {window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true});
+    const hotel = () => new URL(document.querySelector(".wf-staybox-btn").href).searchParams;
+    const sameNight = (day, label) => hotel().get("checkin") === day && document.querySelector("[data-rate-day]")?.dataset.rateDay === day &&
+      document.querySelector(".wf-staybox-d").textContent.includes(label) && document.querySelector("[data-rail-label]").dataset.railLabel.includes(label);
+    let mounted;
+    mock.timers.enable({apis:["Date"], now: new Date("2026-12-07T16:00:00Z")});
+    try {
+      ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11"), "the static page uses the next open night on both hotel surfaces");
+      const errors = [];
+      await act(async () => { mounted = hydrateRoot(document.getElementById("visit"), element, { onRecoverableError: error => errors.push(error.message) }); });
+      ok(!errors.length, "the streamed hotel cards hydrate without replacing the server markup: " + errors.join(", "));
+      ok(sameNight("2026-12-12", "Sat, Dec 12 to Sun, Dec 13") && hotel().get("checkout") === "2026-12-13", "the selected date reaches the box and the hotel cards after hydration");
+      for (const search of ["?date=2026-12-15", "?date=2026-12-12&date=2026-12-17", "?date=2026-12-06", "?date=invalid&lat=1&surface=other&click_id=fake"]) {
+        window.history.replaceState({}, "", detailHref + search);
+        await act(async () => window.dispatchEvent(new window.PopStateEvent("popstate")));
+        ok(sameNight("2026-12-10", "Thu, Dec 10 to Fri, Dec 11") && hotel().get("lat") === "28.01800" && hotel().get("surface") === stay.surface && !hotel().has("click_id"), "invalid selection cannot alter the night, destination or attribution: " + search);
+      }
+    } finally {
+      if (mounted) await act(async () => mounted.unmount());
+      mock.timers.reset();
+      dom.window.close();
+      Object.assign(globalThis, prior);
+    }
+  }
+
   for (const fixture of resalePerformances) {
     const event = base({ ...fixture, state: "FL", event_status: "scheduled", official_event_url: fixture.official_ticket_url });
     const card = through([event])[0];
