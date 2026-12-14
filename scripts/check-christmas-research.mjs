@@ -167,7 +167,7 @@ const eligible = merged.filter((e) => isTrusted(e) && christmasEventRail(e)).map
 const cards = eligible.map((e) => christmasEventCard(e, { today: TODAY }));
 
 // ── 0. The data itself ───────────────────────────────────────────────────────
-ok(RAW.length === 897, `the research file holds the 897 researched rows (got ${RAW.length})`);
+ok(RAW.length === 901, `the research file holds the 901 researched rows (got ${RAW.length})`);
 ok(byId.get("redingtons-holiday-boat-parade-2026")?.state === "excluded", "the canceled Redingtons boat parade is not promoted");
 ok(new Set(RAW.map((r) => r.id)).size === RAW.length, "research ids are unique");
 ok(RAW.every((r) => ["confirmed_dated", "confirmed_season_undated", "recurring_unconfirmed", "excluded"].includes(r.state)), "every row carries one of the four states");
@@ -227,6 +227,49 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     .filter((card) => card.id === nightlyId).length;
   ok(Array.from({ length: 19 }, (_, i) => `2026-12-${13 + i}`).every((date) => sandiOn(date) === 1)
     && sandiOn("2027-01-01") === 0, "Sandi appears every remaining December night and ends after December 31");
+}
+
+// Christmas Day coverage must come from the light display itself, not its
+// kickoff or a separate Elf Night, and single-day picks stay on their own date.
+{
+  const today = "2026-12-14";
+  const day = "2026-12-25";
+  const ovenId = "holiday-light-display-dorothy-b-oven-park-2026";
+  const oven = { event_id: ovenId, slug: ovenId, event_name: "Holiday Light Display at Dorothy B. Oven Park",
+    city: "Tallahassee", state: "FL", start_date: "2026-11-26", end_date: "2027-01-01",
+    event_status: "scheduled", source_tier: 1, verification_confidence: "high" };
+  const listings = christmasBrowseListings([oven], today);
+  const onDate = (date) => filterChristmasBrowse(listings, parseChristmasBrowseQuery({ date }), today);
+  const nightly = [
+    ["pensacola-downtown-first-city-lights-2026", "Pensacola", "https://www.visitpensacola.com/events/signature-events/"],
+    ["st-andrews-oaks-by-the-bay-lighting-2026", "Panama City", "https://www.panamacity.gov/Calendar.aspx?EID=7733"],
+    [ovenId, "Tallahassee", "https://www.talgov.com/parks/winter_festival"],
+  ];
+  const dayOnly = [
+    ["carson-springs-christmas-walk-ride-tour-2026", "Gainesville", "https://www.carsonspringswildlife.org/tours/christmas-walk-or-ride-tour/"],
+    ["palm-bay-shack-christmas-day-2026", "Palm Bay", "https://www.theshackpb.com/events/"],
+    ["bradenton-pier-22-christmas-day-2026", "Bradenton", "https://www.pier22.com/events/christmas-day-at-pier-22"],
+    ["parrish-cabrini-christmas-day-mass-2026", "Parrish", "https://container.parishesonline.com/bulletins/16/0037/20261206B.pdf#page=4"],
+  ];
+  const christmasDay = onDate(day);
+  for (const [id, city, source] of [...nightly, ...dayOnly]) {
+    const matches = christmasDay.filter((card) => card.id === id && card.city === city);
+    const detail = christmasEventPageRow(id === ovenId ? oven : null, id);
+    ok(matches.length === 1 && matches[0].detailHref === `/florida-events/${id}`
+      && detail?.official_event_url === source && detail.address,
+    `${city}: one Christmas Day card with the right town, event page, address and official source`);
+  }
+  const before = onDate("2026-12-24");
+  const after = onDate("2026-12-26");
+  ok(nightly.every(([id]) => before.some((card) => card.id === id) && after.some((card) => card.id === id))
+    && dayOnly.every(([id]) => !before.some((card) => card.id === id) && !after.some((card) => card.id === id))
+    && onDate("2026-12-17").filter((card) => card.id === ovenId).length === 1
+    && onDate("2027-01-01").some((card) => card.id === ovenId)
+    && !onDate("2027-01-02").some((card) => card.id === ovenId),
+  "the three nightly displays survive the holiday filters while four date-specific events appear only on Christmas Day");
+  const researchOnly = filterChristmasBrowse(christmasBrowseListings([], today), parseChristmasBrowseQuery({ date: day }), today);
+  ok(researchOnly.some((card) => card.id === "tallahassee-oven-park-lights-2026" && card.city === "Tallahassee"),
+    "Oven Park retains its Christmas Day occurrence if the paired database listing is unavailable");
 }
 
 // ── 1. One card per experience ──────────────────────────────────────────────

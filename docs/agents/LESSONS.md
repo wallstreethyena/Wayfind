@@ -545,3 +545,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The long-running snow park shared a winter event row with Santa copy.
 - Rule or check that prevents it: Verify the dated attraction and keep the February card and schema aligned without changing the venue's winter listing or ticket route.
 - Status: NEW
+
+### 2026-12-14 · codex · Seven Christmas Day towns
+- What happened: The Dec 25 filter omitted two ongoing light displays before the seven-town update.
+- Real cause: Kickoff, market and Elf Night details in the service schedule overrode the displays’ verified nightly runs.
+- Rule or check that prevents it: Keep one-off program details in visitor guidance and exercise the canonical listings on Dec 25 and neighboring dates.
+- Status: NEW
