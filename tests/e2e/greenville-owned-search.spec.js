@@ -71,20 +71,23 @@ test("signed-out Greenville typing, submit, and neighboring market isolation", a
   await feed.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("greenville-mobile-breakfast.png"), animations: "disabled" });
 
-  await box.fill("Greenville, NC");
-  await expect(page.getByRole("option", { name: /Greenville, SC/ })).toHaveCount(0);
-  await box.fill("Bisc");
-  await expect(choice).toBeVisible();
-  await box.press("ArrowDown");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/\/greenville-sc#food-biscuit-head$/);
-
-  await page.goto("/");
   await box.fill("Tampa, FL");
   await box.press("Enter");
   await expect(page.getByRole("button", { name: /Location: Tampa/i })).toBeVisible();
   await box.fill("Bisc");
   await expect(page.getByRole("option", { name: /Biscuit Head/ })).toHaveCount(0);
+  await box.fill("Greenville, SC");
+  await box.press("Enter");
+  await expect(page.getByRole("button", { name: /Location: Greenville/i })).toBeVisible();
+  await box.fill("Greenville, NC");
+  await expect(page.getByRole("option", { name: /Greenville, SC/ })).toHaveCount(0);
+  await box.fill("Bisc");
+  await expect(choice).toBeVisible();
+  await box.press("ArrowDown");
+  await expect(choice).toHaveAttribute("aria-selected", "true");
+  await Promise.all([page.waitForURL(/\/greenville-sc#food-biscuit-head$/, { timeout: 15000 }), box.press("Enter")]);
+  await expect(page.locator("#food-biscuit-head")).toBeVisible();
+
   expect(attemptedProvider).toEqual([]);
   expect(searchRequests).toEqual(["breakfast in Greenville", "Bisc", "Biscuit Head", "breakfast"]);
 });

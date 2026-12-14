@@ -11739,18 +11739,24 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           // INP: direct /p/{id} landing: skip the whole feed subtree until released.
           if (feedDeferred) return <div data-wf-feed-deferred="1" aria-hidden="true" style={{ minHeight: "70vh" }} />;
           if (searchFeed && searchFeed.length) {
+            const greenvilleGuideHit = (p) => p.kind === "guide" && p.id.startsWith("guide:greenville-sc-") && isSafeSearchHref(p.href);
             return (
               <div className="wf-cols">
                 <div className="wf-col-main">
                   <div style={{ padding: "10px 2px 6px" }}>
                     <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.3px" }}>{searchFeedQuery}</div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>ranked by fit</span></div>
+                      <div style={{ fontSize: 12.5, color: C.muted }}>{searchFeed.length} result{searchFeed.length === 1 ? "" : "s"} · <span style={{ color: C.accent, fontWeight: 700 }}>{searchFeed.every(greenvilleGuideHit) ? "Wayfind guide picks" : "ranked by fit"}</span></div>
                       <button type="button" onClick={() => { clearCatalogSearchUrl(); setSearchFeed(null); setSearchFeedQuery(""); }} style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>Clear ×</button>
                     </div>
                   </div>
                   <div className="wf-place-card-list" data-search-feed="1">
-                    {searchFeed.map((p, i) => p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
+                    {searchFeed.map((p, i) => greenvilleGuideHit(p) ? (
+                      <RailCard key={p.id} title={p.name} href={p.href} eyebrow="Greenville guide"
+                        facts={[p.address].filter(Boolean)} take={p.line}
+                        cta={{ label: "See guide details", href: p.href }}
+                      />
+                    ) : p.kind === "event" && p.event_id && isSafeSearchHref(p.href) ? (
                       <RailCard key={p.id}
                         title={p.event_name || p.name} photo={p.photo} href={p.href} visitFacts={p}
                         facts={[p.address].filter(Boolean)}
