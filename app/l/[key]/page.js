@@ -1,3 +1,4 @@
+import WayfindWordmark from "../../components/WayfindWordmark.js";
 import { cache } from "react";
 import ShareRedirect from "../../ShareRedirect";
 import { SITE_URL } from "../../../lib/site";
@@ -102,10 +103,7 @@ function ListView({ snap, shownV, listKey }) {
           </div>
         ) : null}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 9, margin: "26px 0 18px" }}>
-          <svg width="20" height="20" viewBox="0 0 24 24"><path fill={ORANGE} d="M12 2C7.58 2 4 5.58 4 10c0 5.25 6.94 11.4 7.24 11.66a1.15 1.15 0 0 0 1.52 0C13.06 21.4 20 15.25 20 10c0-4.42-3.58-8-8-8Z" /><circle cx="12" cy="10" r="3" fill={INK} /></svg>
-          <span style={{ fontWeight: 800, letterSpacing: 2.4, fontSize: 14, color: WHITE }}>WAYFIND</span>
-        </div>
+        <WayfindWordmark width={122} style={{ margin: "26px 0 18px" }} />
 
         <h1 style={{ fontSize: 34, lineHeight: 1.12, fontWeight: 800, letterSpacing: "-0.5px", margin: "0 0 10px" }}>{headline}</h1>
         {list.subhead ? <p style={{ fontSize: 16, color: SOFT, lineHeight: 1.5, margin: "0 0 22px" }}>{list.subhead}</p> : null}
