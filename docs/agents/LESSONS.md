@@ -545,3 +545,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The long-running snow park shared a winter event row with Santa copy.
 - Rule or check that prevents it: Verify the dated attraction and keep the February card and schema aligned without changing the venue's winter listing or ticket route.
 - Status: NEW
+
+### 2026-12-14 · codex · Wayfind chat bar
+- What happened: The New Year's and year-round chat buttons displayed the map's location pin.
+- Real cause: Both chat variants treated a map marker as a brand avatar.
+- Rule or check that prevents it: Render both variants and require text-only Wayfind chat with no pin or empty tile. Keep Santa art on the seasonal button.
+- Status: NEW
