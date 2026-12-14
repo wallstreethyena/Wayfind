@@ -14,7 +14,7 @@ import ThemeParkRail from "./ThemeParkRail";
 import IntentPartnerPick from "./IntentPartnerPick";
 import { usePagedRail } from "./usePagedRail";
 import { BackControl } from "../best-beaches/[metro]/parts";
-import { FAMILY_DAY_RAILS, matchesFamilyFilters } from "../../lib/familyDayTaxonomy";
+import { FAMILY_DAY_RAILS, FAMILY_EVENT_PAGE_SIZE, matchesFamilyFilters } from "../../lib/familyDayTaxonomy";
 import { familyFilterFacts } from "../../lib/familyDayEvidence";
 import { resolveLocationContext, milesBetween } from "../../lib/locationHonesty";
 import { nowContext } from "../../lib/nowContext";
@@ -194,6 +194,10 @@ function FamilyRail({ rail, loc, radiusMi, filters, weatherSettled, weatherPause
   });
   const cards = useCuratedRows(paging.items, { ranked: true }); // owner picks before render (lib/curatorPicks.js)
   const ready = !weatherPaused && weatherSettled && state.status === "ready";
+  const eventPaging = usePagedRail("/api/family-day", { ...pageParams, view: "events" }, {
+    enabled: rail.id === "culture" && ready && state.eventsAvailable === true && state.events.length > 0,
+    seedItems: state.events, seedTotal: state.eventMatched, itemsKey: "events", size: FAMILY_EVENT_PAGE_SIZE, timeoutMs: 12000,
+  });
   useEffect(() => {
     paging.sentinelRef(ready ? cardRailRef.current?.children[paging.sentinelIndex] : null);
     return () => paging.sentinelRef(null);
@@ -259,9 +263,11 @@ function FamilyRail({ rail, loc, radiusMi, filters, weatherSettled, weatherPause
           {state.eventsAvailable === true && state.events.length ? (
             <>
               <ol className="wf-family-event-rail wf-rail wf-rail-exploding" tabIndex="0" aria-label="Family events, horizontal list">
-                {state.events.map((event) => <FamilyEventCard key={event.id} event={event} />)}
+                {eventPaging.items.map((event) => <FamilyEventCard key={event.id} event={event} />)}
               </ol>
-              {state.eventsTruncated ? <p className="wf-family-note">More matching family events are available.</p> : null}
+              {eventPaging.loadingMore ? <p role="status" className="wf-family-note">Loading more events…</p> : null}
+              {eventPaging.hasMore ? <button type="button" className="wf-family-clear" disabled={eventPaging.loadingMore}
+                onClick={eventPaging.fetchMore}>{eventPaging.error ? "Try loading more events" : "Load more events"}</button> : null}
             </>
           ) : null}
         </div>
