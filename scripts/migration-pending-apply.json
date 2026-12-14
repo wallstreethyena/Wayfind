@@ -159,12 +159,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3514",
     "reason": "NOT APPLIED YET. Additive private inter-agent message board table public.wf_agent_board with two indexes, RLS enabled, zero RLS policies, and all privileges revoked from public, anon, and authenticated (service_role only). Merged in #3514 (bae546981) without an applied receipt or pending declaration, leaving main red on check-migration-receipts.mjs. Rollback = drop table if exists public.wf_agent_board. Owner applies via scripts/apply-migration.mjs and replaces this pending entry with an applied receipt."
-  },
-  {
-    "file": "supabase/migrations/20261214113200_wf_events_forbici_tampa_live_music_dec2026.sql",
-    "sha256": "3320b5dea2378e91284be3dbe7096eae0da4beefdee7691c663fe3540e505c7e",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3600 follow-up: verified Forbici Tampa live music",
-    "reason": "Additive catalog intake: one exact Forbici Tampa restaurant identity and 20 source-dated live music bookings for December 14–29, 2026. Apply the exact merged bytes after green guards and record the production receipt. The file header describes a scoped reversal."
   }
 ]
