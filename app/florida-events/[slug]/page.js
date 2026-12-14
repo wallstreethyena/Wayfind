@@ -61,6 +61,7 @@ import CrownOutbound from "../../components/CrownOutbound.js";
 import { CROWN_EVENT_SLUGS } from "../../../lib/crownCampaign.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind.js";
 import EventSignIn from "../../components/EventSignIn.js";
+import { seafoodFestivalStop } from "../../../lib/sarasotaFestivals2027.js";
 import { selbyOutingCopy } from "../../../lib/selbyOutingCopy.js";
 import { pairingHref } from "../../../lib/eventPairings";
 import { seriesHubFor } from "../../../lib/eventSeriesHubs.js";
@@ -501,7 +502,7 @@ export default async function CuratedEventPage({ params }) {
     ? { places: [], unavailable: false }
     : await cachedEventPairings(e);
   const pairings = selbyOutingCopy(e, pairingResult.places.map((p) => {
-    const pick = { ...p, href: pairingHref(p) };
+    const pick = seafoodFestivalStop(e, { ...p, href: pairingHref(p) });
     // The café closes at 2 p.m. Saturday, before the Manatee parade.
     if (params.slug !== "manatee-river-boat-parade-2026" || pick.id !== "ChIJPfVM-xIXw4gRiT1_XuUakks") return pick;
     const slotLabel = "Coffee before the parade · Closes at 2 p.m. Saturday";
@@ -546,7 +547,7 @@ export default async function CuratedEventPage({ params }) {
     verifiedDay: e.start_time ? String(e.last_checked || e.last_verified_at || "").slice(0, 10) : "",
     multiDay: !!(e.end_date && e.start_date && e.end_date > e.start_date),
     when: e.christmas_watchlist || e.season_undated || !e.start_date ? null : whenLine,
-    where: faqWhere || null,
+    where: e.faq_where || faqWhere || null,
     isFree: e.is_free === true,
     cost: e.christmas_price_line || eventCostSummary(e),
     parking: tampaRnb ? "Stadium lots open at 3 p.m. ET both nights. Use the parking link for the same date as your ticket." : e.parking_tip,
@@ -831,7 +832,7 @@ export default async function CuratedEventPage({ params }) {
         ticketLink={crownTracked}
         location={{ trust: "verified" }}
         placeId={isSnowcatTicketPage({ event_id: e.event_id, slug: params.slug }) ? SNOWCAT_PLACE_ID : ""}
-        stay={soldOut ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
+        stay={soldOut || e.venue_pending ? null : { surface: "florida_event_stay", start: e.season_undated ? null : e.start_date, end: e.season_undated ? null : e.end_date, content: e.event_id || params.slug }}
       />
       )}
       afterWhere={<>
@@ -920,7 +921,7 @@ export default async function CuratedEventPage({ params }) {
       {site ? (
         <p style={S.p}>
           <a style={S.link} href={site} rel="nofollow noopener" target="_blank" {...(crownTracked ? { "data-wf-ticket": "1" } : {})}>
-            Official site: confirm dates and tickets before you travel
+            {e.is_free && e.ticket_status === "free" ? "Check the official event schedule" : "Official site: confirm dates and tickets before you travel"}
           </a>
         </p>
       ) : null}
