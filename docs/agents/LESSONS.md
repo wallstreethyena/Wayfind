@@ -533,3 +533,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The itinerary’s date-specific visit text did not distinguish the organizer’s separate shuttle and admission.
 - Rule or check that prevents it: Verify special admission, departure points and hours against the event organizer; test the festival exception separately from ordinary winter visits. Source: https://www.gomanateefest.com/visit-three-sisters-springs/
 - Status: NEW
+
+### 2026-12-13 · codex · Keep curated markets in the native city flow
+- What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
+- Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
+- Rule or check that prevents it: Reuse the native city switch, give the selected market its own verified cards and artwork, and keep automatic paid enrichment off.
+- Status: NEW

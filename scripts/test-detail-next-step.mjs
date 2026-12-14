@@ -136,7 +136,7 @@ ok(ui.includes("DETAIL_NEXT_STEP_SHOWN") && ui.includes("DETAIL_NEXT_STEP_OPEN")
 ok((ui.match(/<FallbackImg src=\{railPhotoSrc\(p\)\}/g) || []).length === 3, "the closer does not add a fourth photo row");
 ok(/data-detail-next-step[\s\S]{0,900}WhereToGoNextRow[\s\S]{0,400}partner=\{null\}/.test(ui),
   "a similar closer reuses WhereToGoNextRow with no second ticket button");
-ok(home.includes("detailGuides: railMenu && Array.isArray(railMenu.guides) ? railMenu.guides : null"),
+ok(home.includes("railMenu: serverRailMenu = null") && home.includes("detailGuides: serverRailMenu && Array.isArray(serverRailMenu.guides) ? serverRailMenu.guides : null"),
   "the sheet receives the guide index the shell already loaded, or null when that index is absent");
 ok(ui.includes("placeHeaderLabel(detail)"),
   "the closer uses the same city header the sheet already shows under the name");
