@@ -534,6 +534,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Verify special admission, departure points and hours against the event organizer; test the festival exception separately from ordinary winter visits. Source: https://www.gomanateefest.com/visit-three-sisters-springs/
 - Status: NEW
 
+### 2026-12-13 · codex · Keep curated markets in the native city flow
+- What happened: Selecting Greenville sent readers to a guide rather than updating the homepage and its posters.
+- Real cause: The city shortcut was wired to navigation, not the shared location switch and poster shelf.
+- Rule or check that prevents it: Reuse the native city switch, give the selected market its own verified cards and artwork, and keep automatic paid enrichment off.
+- Status: NEW
+
 ### 2026-12-13 · codex · Check seasonal attractions separately from the venue
 - What happened: The Valentine Snowcat Ridge card promised a December-only attraction.
 - Real cause: The long-running snow park shared a winter event row with Santa copy.
