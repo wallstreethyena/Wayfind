@@ -3152,6 +3152,8 @@ node scripts/test-www-links-no-hop.mjs
 
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
+# Greenville poster rails match the other cities and stay off without vault photos.
+node scripts/test-greenville-poster-rails.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
 # 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
