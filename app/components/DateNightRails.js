@@ -60,7 +60,7 @@ import { fetchPosterJson as fetchJsonWithDeadline } from "../../lib/posterJson.j
 import { topPickAward } from "../../lib/topPickAward.js";
 import { coarseCat } from "../../lib/ranking.js";
 import { priceLabel } from "../../lib/price.js";
-import { cardImageSrc } from "../../lib/placePhoto.js";
+import { shelfCardPhoto } from "../../lib/placePhoto.js";
 import { usePagedRail } from "./usePagedRail.js";
 import PosterEventCard from "./PosterEventCard.js";
 import { usePosterEvents } from "./usePosterEvents.js";
@@ -84,7 +84,7 @@ const prettyType = (t) => {
 // 0); scrolling past the 8th card fetches page 1 of THIS rail over the same
 // contract lib/railPage.js defines for every other poster/rail endpoint. This
 // replaces the old "Load every ranked option" button.
-function DateNightRailSection({ rail, lat, lng, city, hour, eventCards = [], eventsPending = false, eventsFailed = false, isFirstNightOut, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
+function DateNightRailSection({ rail, lead = false, lat, lng, city, hour, eventCards = [], eventsPending = false, eventsFailed = false, isFirstNightOut, onOpenPlace, isSaved, liked, disliked, isLiked, isDisliked, onSave, onLike, onDislike, onShare }) {
   const seedItems = useMemo(() => rail.places || [], [rail]);
   const seedTotal = Number.isFinite(rail.total) ? rail.total : (rail.places || []).length;
   const params = useMemo(() => ({ lat, lng, city, hour: hour == null ? "" : hour, rail: rail.id }), [lat, lng, city, hour, rail.id]);
@@ -150,7 +150,9 @@ function DateNightRailSection({ rail, lat, lng, city, hour, eventCards = [], eve
               key={p.id}
               className="wf-exploding-primary"
               domRef={i === sentinelIndex ? sentinelRef : undefined}
-              photo={cardImageSrc(p, 640) || null}
+              photo={shelfCardPhoto(p) || null}
+              eagerMedia={lead && i < 2}
+              mediaPriority={lead && i === 0 ? "high" : "low"}
               place={p}
               title={p.name}
               eyebrow={type}
@@ -345,8 +347,8 @@ export default function DateNightRails({
           Concerts are ready, but we could not reach the venue collection.
         </p>
       ) : null}
-      <GuideRailCollection rails={rails} collectionId="date-night">{rails.map((rail) => (
-        <DateNightRailSection key={rail.id} rail={rail} lat={lat} lng={lng} city={city} hour={hour}
+      <GuideRailCollection rails={rails} collectionId="date-night">{rails.map((rail, railIndex) => (
+        <DateNightRailSection key={rail.id} rail={rail} lead={railIndex === 0} lat={lat} lng={lng} city={city} hour={hour}
           eventCards={rail.id === "livemusic" ? liveMusicEvents : []} isFirstNightOut={rail.id === firstNightOutId} onOpenPlace={onOpenPlace}
           eventsPending={rail.id === "livemusic" && !!eventSurface?.pending} eventsFailed={rail.id === "livemusic" && !!eventSurface?.failed}
           isSaved={isSaved} liked={liked} disliked={disliked} isLiked={isLiked} isDisliked={isDisliked}
