@@ -659,3 +659,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: most remaining listing images are logos, text flyers, or performer portraits, and a nearby or similarly named place is not the venue.
 - Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep grounds
+- What happened: The German American Society grounds photograph was the one new picture that was clearly that venue. The ranch site published a collage and festival posters.
+- Real cause: an official page can be the right place and still only offer a flyer.
+- Rule or check that prevents it: keep a photograph of the venue and leave a poster off the card. Locked by scripts/test-card-photo-fallback.mjs. The local guard suite was green, 1432 of 1432.
+- Status: NEW
