@@ -506,8 +506,12 @@ export default async function CuratedEventPage({ params }) {
   const pairings = selbyOutingCopy(e, timeEventPairings(e, pairingResult.places).map((p) => {
     const pick = seafoodFestivalStop(e, { ...p, href: pairingHref(p) });
     // The café closes at 2 p.m. Saturday, before the Manatee parade.
-    if (params.slug !== "manatee-river-boat-parade-2026" || pick.id !== "ChIJPfVM-xIXw4gRiT1_XuUakks") return pick;
-    const slotLabel = "Coffee before the parade · Closes at 2 p.m. Saturday";
+    const coffee = params.slug === "manatee-river-boat-parade-2026" && pick.id === "ChIJPfVM-xIXw4gRiT1_XuUakks";
+    // The Madeira Beach shop has no verified hours after midnight fireworks.
+    const sweets = params.slug === "nye-fireworks-on-treasure-island-2026"
+      && pick.id === "ChIJB2kDVVT8wogRpYSdhNdtzN0" && pick.outing?.timing === "after";
+    if (!coffee && !sweets) return pick;
+    const slotLabel = coffee ? "Coffee before the parade · Closes at 2 p.m. Saturday" : "Nearby · Check holiday hours";
     const note = pick.rankingNote || "";
     const suffix = note.indexOf(" · ");
     return {
@@ -536,7 +540,7 @@ export default async function CuratedEventPage({ params }) {
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
   const ld = e.season_undated || !e.start_date ? null : eventJsonLd(e, { siteUrl: SITE_URL });
-  const whenLine = tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`;
+  const whenLine = e.visitAnswer?.when || (tampaRnb ? "Fri, Dec 11 and Sat, Dec 12, 2026" : `${datesLabel}${dateYearSuffix}${clockLabel(e.start_time) ? ` · ${clockLabel(e.start_time)}${clockLabel(e.end_time) ? (e.christmas_research_id ? " to " : "–") + clockLabel(e.end_time) : ""}` : ""}`);
   // Event page standards (owner 2026-12-04): a FAQ on every event page, the
   // questions people search answered only from verified data (researched
   // items in wf_event_faqs first, then this row's own fields), and Save to
@@ -563,7 +567,11 @@ export default async function CuratedEventPage({ params }) {
     verdict: e.wayfind_verdict,
     skipIf: e.skip_if,
     soldOut,
-  }, storedFaq);
+  // These stored questions include a different production in Orange Park.
+  // Use the verified UNF fields for both the visible answers and their schema.
+  }, e.visitAnswer && e.slug === "florida-ballet-nutcracker-2026"
+    ? storedFaq.filter(({ q, a }) => !/Thrasher|Orange Park|December 12|Dec 12/i.test(q + " " + a))
+    : storedFaq);
   const crumbs = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
@@ -730,7 +738,7 @@ export default async function CuratedEventPage({ params }) {
 
       {/* Get alerts (owner 2026-12-04, the event page standard): an email only
           when tickets, dates or availability really change. */}
-      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} />
+      <EventAlertSignup slug={e.slug || params.slug} path={"/florida-events/" + (e.slug || params.slug)} snapshot={curatedSnapshot(e, { noSale: noSaleKind(e), ticket })} region={regionForEvent(e)} name={e.event_name} hasAdmissionDetails={e.hasAdmissionDetails} />
 
         </>}
         note={e.is_free ? "Confirm dates and availability on the official listing." : "Confirm availability and booking terms with the ticket provider before paying."}

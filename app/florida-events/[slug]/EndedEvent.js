@@ -7,7 +7,7 @@
 // postponed one keeps minimal markup with its eventStatus (see below).
 import { dateRangeLabel, eventWebsiteUrl } from "../../../lib/curatedEvents";
 import { eventTitleWithYear } from "../../../lib/eventTitle.js";
-import { nextLocalOuting } from "../../../lib/eventNextOuting.js";
+import { nextLocalOuting, regionalOuting } from "../../../lib/eventNextOuting.js";
 import { christmasTopicForEvent, christmasTopicPath } from "../../../lib/christmasTopicPages.js";
 import { addressLine, appleDirectionsUrl } from "../../../lib/placeWhere.js";
 import { safeUrl } from "../../../lib/links.js";
@@ -117,6 +117,7 @@ function paradePlace(item) {
 
 export default function EndedEvent({ e, upcoming = [], signup = null }) {
   const outing = nextLocalOuting(e, upcoming);
+  const region = regionalOuting(e, upcoming, outing);
   const name = eventTitleWithYear(e.event_name, e.year);
   const when = dateRangeLabel(e);
   const site = eventWebsiteUrl(e) || null;
@@ -159,6 +160,7 @@ export default function EndedEvent({ e, upcoming = [], signup = null }) {
     </section> : null}
     <div style={S.btnRow}>
       {sources.length ? sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="nofollow noopener" style={S.btn}>{s.label}</a>) : (site ? <a href={site} target="_blank" rel="nofollow noopener" style={S.btn}>{word === "Ended" ? "Organizer's site for future dates ↗" : "Organizer's update ↗"}</a> : null)}
+      {region ? <a href={region.href} style={S.btn} data-region-calendar="">{region.label}</a> : null}
       {topic ? <a href={christmasTopicPath(topic.slug)} style={S.btn}>{topic.h1}</a> : null}
       <a href="/florida-events" style={S.btn}>Upcoming Florida events</a>
     </div>

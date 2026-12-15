@@ -192,6 +192,12 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
+    remotePatterns: [
+      { protocol: "https", hostname: "dynamic-media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media.tacdn.com" },
+      { protocol: "https", hostname: "*.supabase.co" },
+    ],
   },
   // v6.08 (PR-C): opt into Next's scroll-position restoration across real route
   // changes. NOTE: the home app opens places in client-side sheets, not route
@@ -311,6 +317,12 @@ const nextConfig = {
       { source: "/eat", destination: "/restaurants", permanent: true },
       { source: "/go-out", destination: "/nightlife", permanent: true },
       { source: "/shows", destination: "/florida-events", permanent: true },
+      // Existing shares can still request the retired card with the reversed logo.
+      {
+        source: "/og/florida-events-2026-worth-leaving-home-v2.jpg",
+        destination: "/api/og?t=Florida%20events%20worth%20leaving%20home%20for&sub=Dates%20actually%20checked&cta=See%20the%20list",
+        permanent: false,
+      },
       { source: "/concerts", destination: "/florida-events", permanent: true },
       // 2026-11-04 audit: /christmas 404s; the hub is /christmas-in-florida.
       // Temporary (307): a seasonal hub URL may become its own page later.

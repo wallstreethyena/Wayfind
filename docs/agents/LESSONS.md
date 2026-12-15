@@ -593,3 +593,45 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A guard also needs a line in scripts/lib/guard-expectations.tsv. The manifest check does not cover that file.
 - Rule or check that prevents it: Run node scripts/check-guard-registry.mjs before pushing a new guard.
 - Status: NEW
+
+### 2026-12-14 · codex · Event schedules and visit planning
+- What happened: A multi-run display ended after its first run. Same-page shortcuts appeared to lead to the homepage in click reports.
+- Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
+- Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
+- Status: NEW
+
+### 2026-12-14 · codex · Public Wayfind branding
+- What happened: Share handoffs, secondary screens and downloads used lookalike logos, while statewide pages still described two local markets.
+- Real cause: Individual templates drew or typed their own brand and copied a regional description.
+- Rule or check that prevents it: Use the shared vector and approved icon, test the small handoff views as well as the homepage, and source default descriptions from the brand entity.
+- Status: NEW
+
+### 2026-12-14 · codex · Santa Orlando itinerary
+- What happened: A nearby fixed screening disappeared, a late-opening dinner survived, and a free activity request admitted paid results.
+- Real cause: The planner used fixed start gaps instead of event ends and travel, checked dinner without its requested order, and missed singular free activity wording.
+- Rule or check that prevents it: Run the Orlando regression through the recommendation route, plan button, verified scheduler, and save flow with outbound fetch blocked.
+- Status: PROMOTED → scripts/test-santa-orlando-planner.mjs
+
+### 2026-12-14 · codex · Recheck the published performer and date window
+- What happened: Forbici changed the December 14 performer and its first calendar page omitted the final two December shows.
+- Real cause: A dated booking snapshot needed a fresh review and the full calendar continued past its first page.
+- Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
+- Status: NEW
+
+### 2026-12-14 · codex · Recover verified Christmas Day coverage
+- What happened: Christmas Day browse fell from 104 to 83 listings after date filtering adopted reviewed visitor calendars.
+- Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
+- Rule or check that prevents it: Recheck the operator calendar before restoring each listing and test both confirmed holiday service and adjacent dates around a closure.
+- Status: NEW
+
+### 2026-12-14 · codex · Keep search answers tied to the right event
+- What happened: A Jacksonville ballet page opened with questions about the earlier Orange Park shows. A market with two opening times displayed one time across the entire run.
+- Real cause: The search description, visit details and saved answers could refer to different venues or schedules.
+- Rule or check that prevents it: Verify the city, date range and sale status before applying a dated answer. Test changed dates and unavailable tickets, then compare the rendered questions with the structured data in both viewports.
+- Status: NEW
+
+### 2026-12-14 · speed · /?app=1 TBT, inner scrollport landing, and partner thumbnail optimization
+- What happened: Live `/?app=1` had `~2.5-3.0s` TBT (`10.5s` `styleLayout`, `14,182` DOM nodes), `scrollIntoView()` spilled onto `document` booting GA4/Meta early, and external TripAdvisor/Supabase card thumbnails wasted `329 KiB`.
+- Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
+- Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
+- Status: PROMOTED → scripts/test-bm3-tbt.mjs

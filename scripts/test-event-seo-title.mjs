@@ -4,6 +4,9 @@
 import { readFileSync } from "node:fs";
 import { eventSeoTitle, eventSeoDates, eventIsFree, eventSeoTime, eventSearchLead, eventSearchName, eventDocumentTitle, eventOneDayWhen, eventOneDaySentence, eventSeoDescription, fitSnippet } from "../lib/eventSeoTitle.js";
 
+import { EVENT_VISIT_ANSWERS } from "../lib/eventVisitAnswers.js";
+import { eventOverviewCopy, withVerifiedEventFacts } from "../lib/eventOverviewCopy.js";
+
 let pass = 0; const fail = [];
 const ok = (c, m) => { if (c) pass++; else fail.push(m); };
 
@@ -123,6 +126,38 @@ const bowlDesc = eventSeoDescription(bowl, { datedFacts: bowlLead, hook: "Colleg
 ok(!/\. kickoff/.test(bowlDesc) && !/\. [a-z]/.test(bowlDesc) && bowlDesc.startsWith(bowlLead), "a p.m. inside a hook never leaves a lower case fragment sentence (got " + bowlDesc + ")");
 ok(eventSeoDescription({ city: "Ocala" }, { datedFacts: "Ocala Parade 2026 is Saturday, Dec 12.", hook: "Starts at 5 p.m. downtown. Bring chairs." }) === "Ocala Parade 2026 is Saturday, Dec 12. Starts at 5 p.m. downtown. Bring chairs.", "a hook with p.m. mid sentence stays whole and its real sentence ends still split");
 ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for everyone. " + "word ".repeat(20)).includes("close late tonight for everyone."), "the snippet cut never stops at p.m. in the middle of a sentence");
+
+// Searchers should see the same edition in the Google result and the page.
+const entries = Object.entries(EVENT_VISIT_ANSWERS);
+ok(entries.length === 20, "all reviewed event editions have visitor answers");
+const visitRows = new Map();
+for (const [slug, answer] of entries) {
+  const row = { slug, event_name: slug, city: answer.city, start_date: answer.start,
+    end_date: answer.end, event_status: "scheduled", year: answer.start.slice(0, 4) };
+  const e = withVerifiedEventFacts(row);
+  visitRows.set(slug, e);
+  const title = eventDocumentTitle(e);
+  ok(title.includes(answer.title) && title.length <= 60, "full mobile title for " + slug + ": " + title);
+  ok(eventSeoDescription(e) === answer.description && fitSnippet(answer.description) === answer.description, "complete description for " + slug);
+  const overview = eventOverviewCopy(e, "A stale summary");
+  ok(overview.hook === answer.hook && overview.reason === answer.reason && !overview.aiReason, "verified copy replaces generic answer for " + slug);
+  for (const change of [{ city: "Other" }, { start_date: "2031-12-25" }, { end_date: "2031-12-26" },
+    { event_status: "cancelled" }, { ticket_status: "sold_out" }, { christmas_watchlist: true }, { season_undated: true }]) {
+    const other = { ...row, ...change };
+    ok(withVerifiedEventFacts(other) === other, "no stale answer for " + slug + JSON.stringify(change));
+  }
+}
+ok(new Set([...visitRows.values()].map(eventDocumentTitle)).size === entries.length, "each reviewed page has a distinct title");
+ok(visitRows.get("suwannee-lights-2026").address === "3076 95th Drive, Live Oak, FL 32060", "use the park's published address");
+ok(visitRows.get("san-marco-luminaria-2026").start_time === "18:00:00", "San Marco has a confirmed start");
+ok(eventIsFree(visitRows.get("clewiston-sugar-festival-2027")), "free Sugar Festival gate");
+ok(visitRows.get("weirsdale-cottom-farm-christmas-village-2026").city === "Lady Lake", "use the farm's mailing city");
+ok(/3 to 9.+11 a.m. to 9/.test(visitRows.get("pensacola-christmas-market-2026").visitAnswer.when), "Pensacola's two schedules stay distinct");
+const oldTrain = { slug: "seminolegulf-northpolenoir-fortmyers-2026", city: "Fort Myers", start_date: "2026-11-18", end_date: "2026-12-23",
+  event_status: "scheduled", price_note: "$129 Wed", minimum_age: 18, audience: "adults-only" };
+const train = withVerifiedEventFacts(oldTrain);
+ok(train.minimum_age === 8 && !train.audience && train.price_note.includes("$140 Saturday") && !train.price_note.includes("$129"), "train age and fare");
+ok(withVerifiedEventFacts({ ...oldTrain, price_note: "New fare" }).price_note === "New fare", "updated railway prices take precedence");
 
 const page = readFileSync(new URL("../app/florida-events/[slug]/page.js", import.meta.url), "utf8");
 ok(/eventOneDaySentence\(e\) \|\|/.test(page) && /description: fitSnippet\(desc\)/.test(page) && !/desc\.slice\(0, 155\)/.test(page), "the event page opens one day snippets with the answer and cuts at a word (static)");

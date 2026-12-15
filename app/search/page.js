@@ -1,3 +1,4 @@
+import WayfindWordmark from "../components/WayfindWordmark.js";
 import ShareRedirect from "../ShareRedirect";
 import { searchAppTarget, searchShareState } from "../../lib/searchShareUrl";
 
@@ -45,9 +46,7 @@ export default async function SearchPage({ searchParams }) {
       }}
     >
       <ShareRedirect to={target} />
-      <div style={{ fontSize: 28, fontWeight: 800, color: "#CBD5E1", letterSpacing: "1px", marginBottom: 14 }}>
-        📍 WAYFIND
-      </div>
+      <WayfindWordmark style={{ marginBottom: 14 }} />
       <h1 style={{ fontSize: 20, fontWeight: 800, color: "#F1F5F9", margin: "0 0 8px" }}>
         {label ? `Searching for “${label}”` : "Search Wayfind"}
       </h1>

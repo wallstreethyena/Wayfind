@@ -248,7 +248,7 @@ export function RailNav({ railId, count, unit, total, loaded }) {
       onMeasure: (rail) => {
         const kids = [];
         for (const k of rail.children) {
-          if (k.firstElementChild && !k.classList?.contains?.("wf-place-card") && getComputedStyle(k).display === "contents") {
+          if (k.firstElementChild && k.classList?.contains?.("wf-rail-guide-slot")) {
             kids.push(...k.children);
           } else kids.push(k);
         }
@@ -471,6 +471,7 @@ export default function RailCard({
   // photo and the designed tile alike (the caller styles it, so the banner's
   // styles stay out of the home bundle). Omitted (every other card) adds nothing.
   photoRibbon = null,
+  optimizePartner = false,
 }) {
   const distanceLabel = formatDistanceMiles(usePlaceDistance(place));
   // Reservation entry (lib/reserveCapability.js): fills the money-action slot ONLY when the caller left it empty
@@ -689,6 +690,7 @@ export default function RailCard({
                 alt=""
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
+                optimizePartner={optimizePartner}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 onError={handleImageError}
                 fallbackCategory={photoFallbackCategory}
