@@ -38,7 +38,7 @@ const generated = greenvilleHomePosters([
   { id: "newyear", title: "New Year in Florida" },
 ]);
 assert.deepEqual(generated.map(({ id, title, href }) => [id, title, href]), [["christmas", "Greenville Christmas", null], ["breakfast", "Breakfast Picks", null]]);
-assert.equal(generated[0].livePosterSrc, "/cards-v8/greenville-christmas.svg");
+assert.equal(generated[0].livePosterSrc, "/cards-v8/greenville-christmas.webp");
 const rail = readFileSync(new URL("../app/components/DaypartRail.js", import.meta.url), "utf8");
 assert.match(rail, /localMarket \? \(selRail && <GreenvilleHomePicks poster=\{selRail.id\} \/>/);
 assert.match(rail, /const openingPosterId = localMarket \? \(christmasLeads\(siteDay\) \? "christmas" : "today"\)/);

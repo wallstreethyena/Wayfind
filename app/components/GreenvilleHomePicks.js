@@ -2,7 +2,7 @@
 
 import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
-import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks } from "../../lib/greenvilleMarket.js";
+import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
 const POSTER_CATEGORIES = {
@@ -14,6 +14,50 @@ const POSTER_CATEGORIES = {
   datenight: ["food", "nightlife"],
   events: ["events"],
 };
+
+function pickCard(pick, { holiday, anchor }) {
+  const maps = greenvilleGoogleMaps(pick);
+  const chips = [];
+  if (maps) chips.push({ key: "maps", label: "Google Maps", href: maps });
+  if (pick.address) chips.push({ key: "directions", label: "Directions", href: greenvilleDirections(pick.address) });
+  return (
+    <div key={pick.id} id={anchor} className="wf-place-card-slot">
+      <RailCard key={pick.id} title={pick.name}
+        eyebrow={holiday ? "Christmas" : "Greenville area"}
+        photoFallbackCategory={holiday ? "christmas" : (pick.categories && pick.categories[0])}
+        when={holiday ? pick.schedule : null}
+        facts={holiday ? [pick.address, pick.price].filter(Boolean) : [pick.address].filter(Boolean)}
+        take={pick.description}
+        href={pick.href} external
+        chips={chips}
+        cta={{ label: pick.action, href: pick.href, external: true }}
+        actionItem={{
+          id: "greenville:" + pick.id, type: holiday ? "event" : "place",
+          title: pick.name, url: pick.href, provider: "organizer",
+        }}
+      />
+    </div>
+  );
+}
+
+// The same horizontal rail Florida uses: heading, count, snap scroll, dots, and the shared card.
+export function GreenvilleRails({ sections }) {
+  return sections.map((section) => {
+    const railId = "greenville-" + section.id;
+    const count = section.picks.length;
+    return (
+      <section key={section.id} id={section.id} aria-label={section.title} style={{ marginTop: 22 }}>
+        <RailHeading title={section.title} description={section.summary || null} id={"title-" + section.id}>
+          {count > 1 ? <RailNav railId={railId} count={count} unit={count === 1 ? "place" : "places"} /> : null}
+        </RailHeading>
+        <div className="wf-rail wf-rail-exploding" data-rail={railId} role="region" aria-label={section.title} tabIndex={0}>
+          {section.picks.map((pick) => pickCard(pick, { holiday: !!section.holiday, anchor: section.id + "-" + pick.id }))}
+        </div>
+        {count > 1 ? <RailDots railId={railId} count={count} /> : null}
+      </section>
+    );
+  });
+}
 
 export default function GreenvilleHomePicks({ poster = null, category = null, sub = "all" }) {
   const today = useSiteToday();
@@ -31,29 +75,17 @@ export default function GreenvilleHomePicks({ poster = null, category = null, su
   const title = holiday ? "Christmas near Greenville" : category
     ? (GREENVILLE_CATEGORIES.find(([key]) => key === categoryKey)?.[1] || "Local picks") + " near Greenville"
     : "Greenville, SC picks";
-  const railId = "greenville-home-" + (poster || category || "places");
+  const sectionId = poster || category || "places";
 
-  return <section aria-label={title} data-greenville-home-picks={poster || category}>
-    <RailHeading title={title} description={rows.length ? "Local picks within 30 miles of downtown Greenville." : null}>
-      {rows.length > 1 ? <RailNav railId={railId} count={rows.length} unit="places" /> : null}
-    </RailHeading>
-    {!rows.length ? <p>No verified picks for this filter near Greenville yet.</p> : <>
-      <div className="wf-rail" data-rail={railId} role="region" aria-label={title} tabIndex={0}>
-        {rows.map((pick) => <RailCard key={pick.id} title={pick.name}
-          eyebrow={holiday ? "Christmas" : "Greenville area"}
-          photoFallbackCategory={holiday ? "christmas" : pick.categories[0]}
-          when={holiday ? pick.schedule : null}
-          facts={holiday ? [pick.address, pick.price] : [pick.address]}
-          take={pick.description}
-          href={pick.href} external
-          cta={{ label: pick.action, href: pick.href, external: true }}
-          actionItem={{
-            id: "greenville:" + pick.id, type: holiday ? "event" : "place",
-            title: pick.name, url: pick.href, provider: "organizer",
-          }}
-        />)}
-      </div>
-      {rows.length > 1 ? <RailDots railId={railId} count={rows.length} /> : null}
-    </>}
-  </section>;
+  return <div data-greenville-home-picks={poster || category}>
+    {!rows.length ? <p>No verified picks for this filter near Greenville yet.</p> : (
+      <GreenvilleRails sections={[{
+        id: sectionId,
+        title,
+        summary: "Local picks within 30 miles of downtown Greenville.",
+        holiday,
+        picks: rows,
+      }]} />
+    )}
+  </div>;
 }

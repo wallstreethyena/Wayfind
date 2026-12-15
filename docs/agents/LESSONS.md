@@ -647,3 +647,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-15 · cursor · Greenville rails and Christmas poster
+- What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
+- Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
+- Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
+- Status: NEW
