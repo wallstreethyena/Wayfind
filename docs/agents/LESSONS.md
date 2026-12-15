@@ -587,3 +587,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · North Carolina card photos
+- What happened: The North Carolina trips and Charlotte bars on the Greenville page had section scenery and no card photograph.
+- Real cause: Only three scenic files were attached. The cards themselves had no image lookup.
+- Rule or check that prevents it: test-nc-charlotte-photos requires a local photo or a written skip for every trip and bar card.
+- Status: NEW
