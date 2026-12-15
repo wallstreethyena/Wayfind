@@ -647,3 +647,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a rendering of that project was missing, and a brand photo was left off unless it was labeled as not the place.
 - Rule or check that prevents it: photo.brand prints "Brand photo, not this place", and the license says not this location. A rendering of that project does not get the brand label. Locked in scripts/test-grand-openings.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings guard floor
+- What happened: the openings photo checks made the guard registry fail on the Grand Openings pull request.
+- Real cause: scripts/test-grand-openings.mjs grew from 69 recorded checks to 81, and the recorded line was not updated with it.
+- Rule or check that prevents it: raise the floor in scripts/lib/guard-expectations.tsv in the same change. check-guard-registry.mjs.
+- Status: NEW
