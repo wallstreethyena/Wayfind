@@ -5,15 +5,19 @@
 //
 // Every card opens its own story page on Wayfind (/grand-openings/<slug>):
 // what it is, the opening day and ceremony, the background, and the sources.
+// A card photo comes from the place id on the entry, or from a safe name and
+// town match (/api/openings/places). The existing photo route serves a vault
+// photo when one exists and does not buy a Google photo. No match, or no
+// photo yet, keeps the chalkboard tile.
 // A place that is not open yet carries the yellow COMING SOON banner across
 // its picture and an "Opens <date>" badge in the corner where a score sits.
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { captureOrQueue } from "../../lib/browserAnalytics";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
+import { openingPhotoSrc } from "../../lib/openingPlaceMatch.js";
 import {
   GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingTake, openingTile, openingWhen,
 } from "../../lib/grandOpenings.js";
@@ -26,7 +30,7 @@ const RIBBON_STYLE = {
   lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
 };
 
-function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack }) {
+function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack, placeBySlug }) {
   if (!entries.length) return null;
   const railId = "openings-" + id;
   return (
@@ -38,11 +42,14 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
         {entries.map((entry, index) => {
           const href = openingPath(entry.slug);
           const soon = state === "soon";
+          const matched = placeBySlug && typeof placeBySlug[entry.slug] === "string" ? placeBySlug[entry.slug] : "";
+          const placeId = matched || entry.placeId || "";
+          const photoSrc = entry.photo ? entry.photo.src : openingPhotoSrc(placeId);
           return (
             <RailCard
               key={entry.slug}
               className="wf-exploding-primary"
-              photo={entry.photo ? entry.photo.src : entry.placeId ? ownedPlacePhotoSrc(entry.placeId, 640, true) : null}
+              photo={photoSrc || null}
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
@@ -55,7 +62,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               cta={{ label: soon ? "See the opening plan" : "Read the opening story", href }}
               href={href}
               ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
-              actionItem={{ id: "opening:" + entry.slug, placeId: entry.placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !entry.photo }}
+              actionItem={{ id: "opening:" + entry.slug, placeId: placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !photoSrc }}
               eagerMedia={index < 3}
               onOpen={() => {
                 if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
@@ -72,6 +79,17 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
 
 export default function GrandOpeningRails({ center = null, city = "" }) {
   const onTrack = (name, props) => { try { captureOrQueue(window, name, props || {}); } catch (e) {} };
+  const [placeBySlug, setPlaceBySlug] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/openings/places", { headers: { accept: "application/json" } })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((body) => {
+        if (live && body && body.places && typeof body.places === "object") setPlaceBySlug(body.places);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   const siteDay = useSiteToday();
   const today = siteDay || siteTodayStr();
   const lat = center && Number.isFinite(Number(center.lat)) ? Number(center.lat) : null;
@@ -87,9 +105,9 @@ export default function GrandOpeningRails({ center = null, city = "" }) {
   return (
     <div data-grand-openings="" style={{ color: COLORS.text }}>
       <OpeningShelf id="open" title="Just opened" deck={"New doors you can walk through today." + near}
-        entries={shelves.open} state="open" today={today} city={city} onTrack={onTrack} />
+        entries={shelves.open} state="open" today={today} city={city} onTrack={onTrack} placeBySlug={placeBySlug} />
       <OpeningShelf id="soon" title="Coming soon" deck={"Announced and on the way. Tap a card for the opening date and the story." + near}
-        entries={shelves.soon} state="soon" today={today} city={city} onTrack={onTrack} />
+        entries={shelves.soon} state="soon" today={today} city={city} onTrack={onTrack} placeBySlug={placeBySlug} />
       <p style={{ margin: "16px 0 4px", fontSize: 13.5 }}>
         <a href={GRAND_OPENINGS_PATH} style={{ color: "#FDBA74", fontWeight: 800, textDecoration: "none" }}>See every new opening in Florida →</a>
       </p>

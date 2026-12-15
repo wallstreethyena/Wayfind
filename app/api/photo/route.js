@@ -436,12 +436,18 @@ async function handlePhotoGet(req) {
   // so a miss like Mika Cafe cannot vanish merely because the sampled monitor
   // did not happen to probe it. This write is bounded and fail-soft, spends
   // nothing at Google, and deliberately ignores global gate/config outages.
+  // queue=1 is the Just opened rail. nospend already made this a probe, and a
+  // probe is not queued, so a new opening with no vault photo never reached
+  // Picture Scrapper. Ask for the same free repair row a normal card miss
+  // gets, without buying a Google photo. The monitor probe header still skips
+  // the queue. The visible answer is unchanged.
+  const askRepair = searchParams.get("queue") === "1" && req.headers.get("x-wayfind-photo-probe") !== "1";
   await recordReaderPhotoMiss({
     placeId: recoveryPlaceId,
     // Never a Google photo name: only the place ID may be kept.
     currentRef: "",
-    result,
-    probe,
+    result: askRepair ? { type: "empty", reason: "no-photo" } : result,
+    probe: askRepair ? false : probe,
   });
 
   const refusal = result.reason === "spend-denied" ? ledgerOutcomeClass(result.ledgerReason) : result.upstream;
