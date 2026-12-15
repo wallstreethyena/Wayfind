@@ -641,3 +641,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: town center coordinates are not the business. A nearby listing with the same name is a different address, so it cannot fill the card.
 - Rule or check that prevents it: a place id is set only when the Google listing street matches the opening, and that listing already has a photo. The Florida page uses the same ladder. Locked in scripts/test-grand-openings.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos
+- What happened: Coming soon cards stayed on the chalkboard after the exact listings were filled, including chains that publish their own press photos.
+- Real cause: a rendering of that project was missing, and a brand photo was left off unless it was labeled as not the place.
+- Rule or check that prevents it: photo.brand prints "Brand photo, not this place", and the license says not this location. A rendering of that project does not get the brand label. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
