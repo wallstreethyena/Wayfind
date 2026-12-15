@@ -48,7 +48,6 @@ export const LIMITS = {
 
 const API_HOSTS = new Set([
   "maps.googleapis.com",
-  "places.googleapis.com",
   "api.viator.com",
   "api.anthropic.com",
   "api.openai.com",
