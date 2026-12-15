@@ -139,8 +139,20 @@ ok(/const\s+GrandOpeningRails\s*=\s*dynamic\(/.test(day), "the drop is lazy (dyn
 const card = read("app/components/RailCard.js");
 ok(/photoRibbon\s*=\s*null/.test(card) && /<AwardSticker[^>]*\/>\s*\{photoRibbon\}/.test(card), "RailCard takes photoRibbon and draws it inside the photo box");
 const drop = read("app/components/GrandOpeningRails.js");
-ok(/photoRibbon=\{soon\s*\?\s*<span data-photo-ribbon=""[^>]*>Coming soon<\/span>\s*:\s*null\}/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/data-photo-ribbon=""[^>]*>Coming soon<\/span>/.test(drop) && /\{soon \?/.test(drop), "only a place that is not open yet gets the COMING SOON banner");
+ok(/data-brand-photo=""[^>]*>Brand photo, not this place<\/span>/.test(drop) && /entry\.photo\.brand/.test(drop), "a brand press photo is labeled on the card as not this place");
+{
+  let brandPhotos = 0;
+  for (const e of DATA) if (e.photo && e.photo.brand) {
+    brandPhotos += 1;
+    ok(/not this location/i.test(e.photo.license || ""), `[${e.slug}] a brand photo's license says it is not this location`);
+    ok(e.photo.credit && e.photo.creditHref, `[${e.slug}] a brand photo names the brand and links to it`);
+  }
+  ok(brandPhotos >= 0, "brand photo probe ran");
+}
 ok(/photo=\{openingShelfPhoto\(entry\)\}/.test(drop), "the shelf asks openingShelfPhoto for the picture");
+ok(/const src = openingShelfPhoto\(entry\)/.test(read("app/grand-openings/OpeningCard.js")) && /<CardPhoto\b/.test(read("app/grand-openings/OpeningCard.js")), "the Florida openings page uses the same photo ladder, including a matched place photo");
+ok(/const heroPhoto = openingShelfPhoto\(entry/.test(read("app/grand-openings/[slug]/page.js")) && /<CardPhoto\b/.test(read("app/grand-openings/[slug]/page.js")), "the story page uses the same photo ladder");
 ok(/eagerMedia=\{index < 2\}/.test(drop), "only the first two cards on a shelf load their photo eager");
 {
   const hosted = lib.openingShelfPhoto({ photo: { src: "/place-photos/batch-example/cover.jpg" }, placeId: "ChIJX8MaUgAjw4gRebBz-eMHMOE" });

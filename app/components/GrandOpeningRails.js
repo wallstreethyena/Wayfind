@@ -24,6 +24,12 @@ const RIBBON_STYLE = {
   background: "#FACC15", color: "#111", fontSize: 10.5, fontWeight: 900, letterSpacing: ".09em", textTransform: "uppercase",
   lineHeight: 1.15, pointerEvents: "none", boxShadow: "0 -2px 10px rgba(0,0,0,.35)",
 };
+// A brand press photo is not a picture of this project. Say so on the photo.
+const BRAND_STYLE = {
+  position: "absolute", left: 8, top: 8, zIndex: 4, maxWidth: "68%", padding: "4px 7px",
+  background: "rgba(4,8,15,.88)", color: "#fff", fontSize: 10, fontWeight: 800, letterSpacing: ".03em",
+  textTransform: "uppercase", lineHeight: 1.2, pointerEvents: "none", borderRadius: 6,
+};
 
 function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack }) {
   if (!entries.length) return null;
@@ -37,6 +43,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
         {entries.map((entry, index) => {
           const href = openingPath(entry.slug);
           const soon = state === "soon";
+          const brand = !!(entry.photo && entry.photo.brand);
           return (
             <RailCard
               key={entry.slug}
@@ -45,7 +52,10 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
-              photoRibbon={soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              photoRibbon={(soon || brand) ? <>
+                {brand ? <span data-brand-photo="" style={BRAND_STYLE}>Brand photo, not this place</span> : null}
+                {soon ? <span data-photo-ribbon="" style={RIBBON_STYLE}>Coming soon</span> : null}
+              </> : null}
               title={entry.name}
               eyebrow={openingCategory(entry).label}
               when={openingWhen(entry, today)}
