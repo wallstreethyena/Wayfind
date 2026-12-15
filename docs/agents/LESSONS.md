@@ -629,3 +629,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: those shelves stopped at the photo field. An empty string never asked /api/photo for that place id, and a photoFallback only ran after an image error.
 - Rule or check that prevents it: shelf and listing cards go through shelfCardPhoto and listingCardPhoto. A Google place id with no picture still requests that place. A slug with no picture stays empty. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep fill
+- What happened: Three home shelf cards with no free stored photo received a verified photograph of that exact place. Fifteen others stayed empty, and a fall paging fixture threw because it stubbed only the old photo export.
+- Real cause: a no spend photo read can return nothing even when the venue has published a picture, and a test double that lists exports by hand breaks the moment a card calls a new one.
+- Rule or check that prevents it: a photo wave keeps the image the source names for that card, leaves a one line reason when it does not, and a render fixture that stubs lib/placePhoto.js exports shelfCardPhoto and listingCardPhoto too.
+- Status: NEW
