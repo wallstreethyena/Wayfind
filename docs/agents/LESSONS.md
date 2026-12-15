@@ -653,3 +653,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: scripts/test-grand-openings.mjs grew from 69 recorded checks to 81, and the recorded line was not updated with it.
 - Rule or check that prevents it: raise the floor in scripts/lib/guard-expectations.tsv in the same change. check-guard-registry.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos, third pass
+- What happened: Starbucks, Nordstrom Rack, Hermes, and Cousin Vinny's were still on the chalkboard after two photo passes.
+- Real cause: a rendering of those exact places was not available, and a brand press photo had not been saved yet.
+- Rule or check that prevents it: a brand press photo sets photo.brand, the card prints "Brand photo, not this place", and the license says not this location. A named other store is not used. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
