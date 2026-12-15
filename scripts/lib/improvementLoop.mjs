@@ -22,7 +22,7 @@ export const CATEGORIES = [
   "conversion_friction",
 ];
 
-export const STATUSES = ["open", "shipped", "measured", "dropped"];
+export const STATUSES = ["open", "shipped", "measured", "dropped", "needs_gabe"];
 export const SOURCES = ["scan", "analytics", "guards", "complaint"];
 
 // Starting point for Learn. The scan does not change these.
@@ -130,37 +130,89 @@ export function decodeEntities(value) {
     .replace(/&gt;/gi, ">");
 }
 
-export function visibleText(html) {
+function excerptAround(text, re) {
+  const at = text.search(re);
+  if (at < 0) return "";
+  const start = Math.max(0, at - 60);
+  const end = Math.min(text.length, at + 80);
+  return text.slice(start, end).trim();
+}
+
+export function bodyText(html) {
+  const dom = stripStyleScript(html).replace(/<head[\s\S]*?<\/head>/i, " ");
+  return decodeEntities(dom.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+}
+
+/** Title, meta title, and meta description. These affect search traffic. */
+export function searchCopyText(html) {
   const dom = stripStyleScript(html);
   const bits = [];
   const title = dom.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   if (title) bits.push(title[1]);
   for (const meta of dom.matchAll(/<meta\b[^>]*>/gi)) {
     const tag = meta[0];
-    if (!/name="description"|property="og:description"|name="twitter:description"/i.test(tag)) continue;
+    if (!/name="description"|property="og:description"|name="twitter:description"|property="og:title"|name="twitter:title"/i.test(tag)) continue;
     const content = tag.match(/content="([^"]*)"/i);
     if (content) bits.push(content[1]);
   }
-  const body = dom.replace(/<head[\s\S]*?<\/head>/i, " ").replace(/<[^>]+>/g, " ");
-  bits.push(body);
   return decodeEntities(bits.join(" ")).replace(/\s+/g, " ").trim();
 }
 
-export function copyHits(html) {
+export function visibleText(html) {
+  return [searchCopyText(html), bodyText(html)].filter(Boolean).join(" ");
+}
+
+const BEST_WORD = /\bbest\b/i;
+
+export function bestUrlFinding(url) {
+  if (!pathContainsBest(url)) return null;
+  const path = new URL(url, ORIGIN).pathname;
+  return {
+    ruleKey: "copy-best-search",
+    page: url,
+    copyCount: 1,
+    excerpt: path,
+    hasTitle: false,
+    ownPath: path,
+    needsGabe: true,
+  };
+}
+
+export function pathContainsBest(value) {
+  let path = "";
+  try { path = decodeURIComponent(new URL(value, ORIGIN).pathname); } catch { path = String(value || ""); }
+  return BEST_WORD.test(path);
+}
+
+export function copyHits(html, pageUrl = "") {
+  const hits = [];
   const text = visibleText(html);
   const rules = [
-    ["copy-best", /\bbest\b/gi],
     ["copy-real-time", /\breal[\s-]?time\b/gi],
     ["copy-right-now", /\bright now\b/gi],
     ["copy-no-ads", /no ads[.,]?\s+no paid placements?/gi],
   ];
-  const hits = [];
   for (const [ruleKey, re] of rules) {
     const found = text.match(re);
     if (!found) continue;
-    const at = text.search(re);
-    const excerpt = text.slice(Math.max(0, at - 60), Math.min(text.length, at + 80)).trim();
-    hits.push({ ruleKey, count: found.length, excerpt });
+    hits.push({ ruleKey, count: found.length, excerpt: excerptAround(text, re) });
+  }
+  const body = bodyText(html);
+  if (BEST_WORD.test(body)) {
+    hits.push({ ruleKey: "copy-best", count: (body.match(/\bbest\b/gi) || []).length, excerpt: excerptAround(body, BEST_WORD) });
+  }
+  const search = searchCopyText(html);
+  const hasTitle = BEST_WORD.test(search);
+  const ownPath = pageUrl && pathContainsBest(pageUrl) ? new URL(pageUrl, ORIGIN).pathname : "";
+  if (hasTitle || ownPath) {
+    hits.push({
+      ruleKey: "copy-best-search",
+      count: 1,
+      excerpt: hasTitle ? excerptAround(search, BEST_WORD) : ownPath,
+      hasTitle,
+      ownPath,
+      needsGabe: true,
+    });
   }
   return hits;
 }
@@ -548,9 +600,16 @@ const FIX = {
   },
   "copy-best": {
     category: "copy_rule_violation",
-    proposedFix: "Remove the word from visible copy. Say what is true about the place. Rankings are on merit, and rankings are never for sale.",
-    expectedMetric: "pages whose visible text contains the word",
-    expectedEffect: "Visible text on these pages no longer contains the word.",
+    proposedFix: "Remove the word from body copy. Say what is true about the place. Rankings are on merit, and rankings are never for sale. Leave titles, meta descriptions, and URLs for Gabe.",
+    expectedMetric: "pages whose body copy contains the word",
+    expectedEffect: "Body copy on these pages no longer contains the word.",
+    scoreInputs: { impact: 2, confidence: 0.9, effort: 2 },
+  },
+  "copy-best-search": {
+    category: "copy_rule_violation",
+    proposedFix: "Do not change this in the loop. A title, a meta description, or a URL that contains the word can change search traffic. Gabe decides.",
+    expectedMetric: "pages with the word in a title or meta description, and URLs that contain it",
+    expectedEffect: "Unchanged until Gabe decides.",
     scoreInputs: { impact: 2, confidence: 0.9, effort: 2 },
   },
   "copy-real-time": {
@@ -593,6 +652,7 @@ function draft(ruleKey, scope, page, problem, extra = {}) {
     evidence: extra.evidence || "",
   };
   if (extra.blockedBy) item.blockedBy = extra.blockedBy;
+  if (extra.needsGabe) item.needsGabe = true;
   return item;
 }
 
@@ -638,10 +698,17 @@ export function analyzePage({ url, status, html, durationMs, today }) {
       blockedBy,
     }));
   }
-  for (const hit of copyHits(html)) {
-    findings.push(draft(hit.ruleKey, page, page, "", { evidence: hit.excerpt, scoreInputs: { impact: FIX[hit.ruleKey].scoreInputs.impact, confidence: 0.9, effort: 1 } }));
-    findings[findings.length - 1].copyCount = hit.count;
-    findings[findings.length - 1].excerpt = hit.excerpt;
+  for (const hit of copyHits(html, page)) {
+    findings.push(draft(hit.ruleKey, page, page, "", {
+      evidence: hit.excerpt,
+      needsGabe: hit.needsGabe,
+      scoreInputs: { impact: FIX[hit.ruleKey].scoreInputs.impact, confidence: 0.9, effort: 1 },
+    }));
+    const last = findings[findings.length - 1];
+    last.copyCount = hit.count;
+    last.excerpt = hit.excerpt;
+    last.hasTitle = !!hit.hasTitle;
+    last.ownPath = hit.ownPath || "";
   }
   return findings;
 }
@@ -670,19 +737,37 @@ export function finalizeFindings(list) {
     bucket.push(item);
     copy.set(item.ruleKey, bucket);
   }
-  for (const [ruleKey, rows] of copy) {
+  for (const [ruleKey, rawRows] of copy) {
+    const byPage = new Map();
+    for (const row of rawRows) {
+      const prev = byPage.get(row.page);
+      if (!prev) { byPage.set(row.page, { ...row }); continue; }
+      prev.hasTitle = prev.hasTitle || row.hasTitle;
+      prev.ownPath = prev.ownPath || row.ownPath;
+      prev.copyCount = Math.max(prev.copyCount || 0, row.copyCount || 0);
+      if ((row.hasTitle && row.excerpt) || !prev.excerpt) prev.excerpt = row.excerpt || prev.excerpt;
+    }
+    const rows = [...byPage.values()];
     rows.sort((a, b) => (b.copyCount || 0) - (a.copyCount || 0) || a.page.localeCompare(b.page));
     const pages = rows.length;
     const examples = rows.slice(0, 8).map((row) => row.page).join(", ");
     const excerpt = rows[0].excerpt || rows[0].evidence || "";
     const effort = pages === 1 ? 1 : 2;
     const spec = FIX[ruleKey];
-    const phrase = ruleKey === "copy-best" ? "the word best"
+    const phrase = ruleKey === "copy-best" ? "the word best in body copy"
+      : ruleKey === "copy-best-search" ? "the word best in a title, a meta description, or the page URL"
       : ruleKey === "copy-real-time" ? "real time"
       : ruleKey === "copy-right-now" ? "right now"
       : "the ads sentence";
-    out.push(draft(ruleKey, `site:${ruleKey}`, rows[0].page, `${pages} page${pages === 1 ? "" : "s"} show ${phrase} in visible text. Examples: ${examples}. Excerpt: ${excerpt}`, {
+    const where = ruleKey === "copy-best" ? "" : ruleKey === "copy-best-search" ? "" : " in visible text";
+    const urls = [...new Set(rows.map((row) => row.ownPath).filter(Boolean))];
+    const titlePages = rows.filter((row) => row.hasTitle).length;
+    const searchDetail = ruleKey === "copy-best-search"
+      ? ` ${titlePages} of them use it in a title or meta description. ${urls.length} URL${urls.length === 1 ? "" : "s"} contain it${urls.length ? `: ${urls.slice(0, 8).join(", ")}` : ""}.`
+      : "";
+    out.push(draft(ruleKey, `site:${ruleKey}`, rows[0].page, `${pages} page${pages === 1 ? "" : "s"} show ${phrase}${where}. Examples: ${examples}. Excerpt: ${excerpt}.${searchDetail}`, {
       evidence: excerpt,
+      needsGabe: ruleKey === "copy-best-search",
       scoreInputs: { impact: spec.scoreInputs.impact, confidence: spec.scoreInputs.confidence, effort },
     }));
   }
@@ -722,7 +807,7 @@ export function toCandidate(finding, today) {
     scoreInputs: finding.scoreInputs,
     category: finding.category,
     ruleKey: finding.ruleKey,
-    status: "open",
+    status: finding.needsGabe ? "needs_gabe" : "open",
     pr: null,
     foundAt: today,
     lastSeen: today,
@@ -748,7 +833,8 @@ export function mergeFindings(backlog, findings, today) {
       added += 1;
       continue;
     }
-    if (prev.status !== "open") continue;
+    if (prev.status !== "open" && prev.status !== "needs_gabe") continue;
+    if (prev.status === "needs_gabe") candidate.status = "needs_gabe";
     prev.problem = candidate.problem;
     prev.proposedFix = candidate.proposedFix;
     prev.expectedMetric = candidate.expectedMetric;
@@ -763,9 +849,13 @@ export function mergeFindings(backlog, findings, today) {
   return { backlog: next, added, updated };
 }
 
+export function isPickable(row) {
+  return !!row && row.status === "open" && !row.blockedBy && row.status !== "needs_gabe";
+}
+
 export function rankCandidates(candidates, weights) {
   return candidates
-    .filter((row) => row.status === "open" && !row.blockedBy)
+    .filter(isPickable)
     .map((row) => ({ row, score: scoreCandidate(row, weights) }))
     .sort((a, b) => b.score - a.score || b.row.scoreInputs.impact - a.row.scoreInputs.impact || a.row.id.localeCompare(b.row.id));
 }
@@ -850,7 +940,7 @@ export function validateBacklog(data) {
     }
     if (!CATEGORIES.includes(row.category)) errors.push(`${where} category is not allowed`);
     if (typeof row.ruleKey !== "string" || !row.ruleKey) errors.push(`${where} needs a ruleKey`);
-    if (!STATUSES.includes(row.status)) errors.push(`${where} status must be open, shipped, measured, or dropped`);
+    if (!STATUSES.includes(row.status)) errors.push(`${where} status must be open, shipped, measured, dropped, or needs_gabe`);
     if (!(row.pr == null || typeof row.pr === "string")) errors.push(`${where} pr must be a string or null`);
     checkScoreInputs(row.scoreInputs, errors, where);
     for (const key of ["foundAt", "lastSeen", "shippedOn", "measuredOn"]) {

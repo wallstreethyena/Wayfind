@@ -31,7 +31,7 @@ It flags:
 - events still listed on a current list whose end date is before today, US Eastern
 - Viator links that do not use partner id `P00320881` (`P00308545` is retired)
 - outbound links that return 404, 410, or 5xx, from a small sample
-- visible text that says "best", "real time", "right now", or "No ads. No paid placements."
+- visible body copy that says "best", "real time", "right now", or "No ads. No paid placements." A title, a meta description, or a URL that contains "best" is recorded too, with status `needs_gabe`, because changing it can change search traffic. Gabe decides those. The picker skips them.
 - market pages that do not render the shared rail Florida uses (`wf-rail`, `wf-rail-heading`, and `data-rail`), the pattern Greenville is taking in pull request 3639
 
 Today is US Eastern, from `lib/siteTime.js`, never a UTC date slice.
@@ -51,7 +51,7 @@ node scripts/improvement-pick.mjs --record
 
 This scores every open row that is not blocked, sorts high score first, and prints at most 3 briefs a coding agent can paste. `--top 10` prints more, but `--record` still writes only the daily 3.
 
-A blocked row (Greenville's rails, owned by pull request 3639) stays in the backlog and is not a pick.
+A blocked row (Greenville's rails, owned by pull request 3639) stays in the backlog and is not a pick. A `needs_gabe` row is not a pick either. The command lists those rows so Gabe can see them.
 
 `--record` appends that day's picks to `ledger.md` once. Run it once, after the scan. A second run the same day does not append again.
 
@@ -107,7 +107,7 @@ Use the measurement to move that category's weight in `weights.json`:
 | expectedEffect | what should be true after the fix |
 | scoreInputs | `impact`, `confidence` (0 to 1), `effort` (greater than 0) |
 | category | one of the weight keys |
-| status | `open`, `shipped`, `measured`, or `dropped` |
+| status | `open`, `shipped`, `measured`, `dropped`, or `needs_gabe` |
 | pr | pull request URL, or null |
 
 `page` or `place` must be set. Optional: `foundAt`, `lastSeen`, `shippedOn`, `measuredOn`, `measuredEffect`, `lesson`, `blockedBy`, `ruleKey`.

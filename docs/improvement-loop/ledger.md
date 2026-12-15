@@ -18,9 +18,9 @@ Picks:
 
 2. `copy-best-5b0e19ecc63a` score 0.900
    Page: https://www.gowayfind.com/things-to-do/orlando
-   Problem: 377 pages show the word best in visible text. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/things-to-do/cortez, https://www.gowayfind.com/things-to-do/palmetto, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/restaurants/miami, https://www.gowayfind.com/restaurants/venice. Excerpt: Best Things to Do in Orlando, FL (2026) | Real Reviews Best things to do in Orla
-   Expected metric: pages whose visible text contains the word
-   Expected effect: Visible text on these pages no longer contains the word.
+   Problem: 377 pages show the word best in body copy. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/guides, https://www.gowayfind.com/things-to-do/cortez, https://www.gowayfind.com/things-to-do/palmetto, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/restaurants/miami. Excerpt: The best things to do in Orlando, FL.
+   Expected metric: pages whose body copy contains the word
+   Expected effect: Body copy on these pages no longer contains the word.
    PR: (not shipped yet)
 
 3. `rails-098329c41d11` score 0.450
@@ -29,5 +29,10 @@ Picks:
    Expected metric: market pages whose HTML renders the shared rail markers
    Expected effect: This page renders wf-rail, wf-rail-heading, and data-rail.
    PR: (not shipped yet)
+
+Needs Gabe (not a pick):
+- `copy-best-search-0a1a4e5f44ae` status needs_gabe
+  Page: https://www.gowayfind.com/beaches/anna-maria-island
+  Problem: 83 pages show the word best in a title, a meta description, or the page URL. 81 of them use it in a title or meta description. 7 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /guides/best-cuban-sandwich-tampa, /guides/best-hotels-near-magic-kingdom, /guides/best-restaurants-disney-springs, /why-locals-go/best-restaurants-tampa. Example title: Best Beaches in Anna Maria Island, FL (2026).
 
 Measure when a shipped fix is 3 to 7 days old. Append the measured effect and the lesson under a new heading. Do not rewrite this section.

@@ -10,7 +10,10 @@ import {
   VIATOR_PID,
   analyzePage,
   collectImageUrls,
+  bestUrlFinding,
   copyHits,
+  isPickable,
+  toCandidate,
   daysBetween,
   finalizeFindings,
   isMarketPage,
@@ -127,6 +130,21 @@ ok(hits.some((hit) => hit.ruleKey === "copy-right-now"), "visible right now is f
 ok(!hits.some((hit) => hit.ruleKey === "copy-real-time"), "real time hidden in a script is not visible copy");
 ok(copyHits(`<p>No ads. No paid placements.</p>`).some((hit) => hit.ruleKey === "copy-no-ads"), "the ads sentence is found");
 ok(copyHits(`<p>Rankings are never for sale. Chosen on merit.</p>`).length === 0, "the merit wording is not a violation");
+const titleOnly = `<head><title>Best Things to Do in Orlando, FL (2026)</title><meta name="description" content="Best things to do in Orlando."></head><p>A calm afternoon on the water.</p>`;
+const titleHits = copyHits(titleOnly, "https://www.gowayfind.com/things-to-do/orlando");
+ok(titleHits.some((hit) => hit.ruleKey === "copy-best-search" && hit.needsGabe), "a page title is a search finding for Gabe");
+ok(!titleHits.some((hit) => hit.ruleKey === "copy-best"), "a page title is not body copy");
+const bodyHits = copyHits(`<title>About Wayfind</title><p>The best table is by the window.</p>`, "https://www.gowayfind.com/about");
+ok(bodyHits.some((hit) => hit.ruleKey === "copy-best" && !hit.needsGabe), "body copy stays a normal fix");
+ok(!bodyHits.some((hit) => hit.ruleKey === "copy-best-search"), "body copy does not become a search finding");
+const urlHit = bestUrlFinding("https://www.gowayfind.com/guides/best-restaurants-disney-springs");
+ok(urlHit && urlHit.needsGabe && urlHit.ownPath.includes("best-restaurants"), "a URL that contains the word is a search finding");
+const searchRow = finalizeFindings([urlHit, {
+  ruleKey: "copy-best-search", page: "https://www.gowayfind.com/things-to-do/orlando", excerpt: "Best Things to Do in Orlando, FL (2026)", hasTitle: true, ownPath: "", copyCount: 2, needsGabe: true,
+}])[0];
+ok(searchRow.needsGabe && /title or meta description/.test(searchRow.problem), "the search row names titles and URLs");
+ok(toCandidate(searchRow, TODAY).status === "needs_gabe", "the search row is status needs_gabe");
+ok(!isPickable({ status: "needs_gabe", blockedBy: "" }) && isPickable({ status: "open" }), "the picker skips needs_gabe and keeps an open row");
 
 const badViator = viatorProblems(`
   <a href="https://www.viator.com/tours/Orlando/X/d663-1?pid=P00308545">Retired</a>
@@ -200,8 +218,9 @@ const ranked = rankCandidates([
   open,
   { ...open, id: "blocked", blockedBy: "https://github.com/wallstreethyena/Wayfind/pull/3639", scoreInputs: { impact: 10, confidence: 1, effort: 0.1 } },
   { ...open, id: "dropped", status: "dropped" },
+  { ...open, id: "gabe", status: "needs_gabe", scoreInputs: { impact: 10, confidence: 1, effort: 0.1 } },
 ], weights);
-ok(ranked.length === 1 && ranked[0].row.id === "past-1", "blocked and dropped rows are not picks");
+ok(ranked.length === 1 && ranked[0].row.id === "past-1", "blocked, dropped, and needs_gabe rows are not picks");
 
 const badStatus = validateBacklog({ version: 1, updatedAt: null, candidates: [{ ...open, status: "pending" }] });
 ok(badStatus.some((error) => /status/.test(error)), "POSITIVE CONTROL: status pending is rejected");
