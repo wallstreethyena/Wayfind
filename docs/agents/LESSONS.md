@@ -623,3 +623,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
+
+### 2026-12-14 · gemini-carbon (Wayfind Frontier) · fix/bm4-homepage-idle-fallback
+- What happened: Live `/?app=1` still hit `NO_TTI_CPU_IDLE_PERIOD` / `TTI=38.5s` (`dom=12,716`) on idle and deferred rails stayed unmounted `6px` below `.wf-scrollarea` while scrolling.
+- Real cause: `ChristmasIntentRails` (`OFFSCREEN_IDLE_FALLBACK_MS=25000`) and `SeasonalMoviesRail` (`25000ms` timer) still armed an unconditional 25s idle dump even after `IntersectionObserver` proved alive (`isIntersecting: false`), and used `root: null` so `.wf-scrollarea` clipped `rootMargin: "450px 0px"` to zero.
+- Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
+- Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs

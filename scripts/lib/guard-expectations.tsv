@@ -605,6 +605,7 @@ scripts/test-bm3-taps.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	39	0	0	3246
 scripts/test-bm3-tbt.mjs	0	RENDER	blocks-ci-and-deploy	1	-	25	0	0	55b2fe7efc548c5770b78f74787402d79a07e5e1d5c8ba98c8b79e1889fcdc2b
 scripts/test-bm3-trust-org-claims.mjs	0	CALL	blocks-ci-and-deploy	1	-	24	0	0	549f0b46e61a3a2666f6d869ece738785a2d459b4b49cc37f9490cde9034eca2
 scripts/test-bm3-trust.mjs	0	RENDER	blocks-ci-and-deploy	1	-	80	0	0	294936e05edac25507544e3ec85d4a46692502f66f1d983c8b21c5ccd377f118
+scripts/test-bm4-idle-fallback.mjs	0	RENDER	blocks-ci-and-deploy	1	-	15	0	0	54909e51355d50cc843e3a3ed9f8c7bc0263202ebeaa99c6375e1ab697a8d659
 scripts/test-book-it-venues.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	67df6aa4d0d6feca85b3d3f4bd06f5a0cde901f423125488f992455d7d3a7b2d
 scripts/test-book-it.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	30	0	0	57c3bcb7443d8e4457792b6ce9d7063bd836d34f5fe46f8352f19401bcef54bd
 scripts/test-bookable-highlights-30.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	54	0	0	a041e7aeae4f1bb84d67243fffe81ae1c82e40195e05e8aa2fbc94bd740957f4
