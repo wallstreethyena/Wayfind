@@ -623,3 +623,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
+- Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.
+- Rule or check that prevents it: Strip style and script before looking for a component, keep a yearless date in this year only for the last 45 days, and ignore `data-artwork="illustration"`. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
