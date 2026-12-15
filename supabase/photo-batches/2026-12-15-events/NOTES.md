@@ -24,6 +24,8 @@ Forks and Corks at The Ringling uses the existing Ringling museum place, which a
 
 Flagler Credit Union Stadium in Boca Raton uses a night photograph of that bowl, with ATLANTIC on the field. Quintin Soloviev, CC BY 4.0. Commons file FAU Stadium (Boca Raton, FL).jpg. The Mizner Park street photograph was not the amphitheater, so it was left off. Pioneer Museum files on Commons are the Florida City museum, not the Dade City museum.
 
+German American Society of Tampa Bay, Pinellas Park. Their own evening photograph of the grounds, with the society sign on the maypole. The Florida Sand Music Ranch site published a collage and festival posters, which were left off.
+
 Listing pages that published only a logo, a text flyer, a banner of type, or a performer portrait were not used. England Brothers Park, Waterfront Park in Clermont, and Rolling Waves Brewing still have no free stored photo and no official photograph that cleared the size bar.
 
 ## Hotel Ranola
