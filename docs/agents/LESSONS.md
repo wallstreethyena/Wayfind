@@ -629,3 +629,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: most entries had no place id, and the ones that did forced a no spend lookup, so a Google photo reference never painted. The Florida page only paints a hosted file stored on the entry, and every entry's photo was empty.
 - Rule or check that prevents it: openingShelfPhoto uses a hosted file at card size first, then that place's own photo ladder, and the openings page uses the same hosted file. Locked in scripts/test-grand-openings.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings second photo pass
+- What happened: The first pass left most Just opened cards and every Coming soon card on the chalkboard, and the Florida page still ignored a matched place photo.
+- Real cause: new stores were not linked to their own place id, and a Coming soon project with no rendering had no allowed picture until a brand press photo could be labeled as not the location.
+- Rule or check that prevents it: a brand press photo sets photo.brand and the card prints "Brand photo, not this place". A matched place id uses the same ladder on the overlay and on /grand-openings. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
