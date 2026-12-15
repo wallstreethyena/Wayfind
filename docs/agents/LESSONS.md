@@ -600,6 +600,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: The shared Greenville rail reads lib/greenvillePhotos.js by card id. A host venue reuses that file.
 - Status: NEW
 
+### 2026-12-15 · cursor (Wayfind lane) · Larger originals for the last empty Greenville cards
+- What happened: A harder search of press pages, Visit Greenville, local news, and the Trailblazer market set did not clear the six empty Christmas and jazz cards.
+- Real cause: Frames that show the place are under 1000 pixels, blurry, portraits, or a two panel collage. A news gallery of Hollywild is not freely downloadable.
+- Rule or check that prevents it: Keep the written skip. Do not enlarge a small original.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
 - What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
 - Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
