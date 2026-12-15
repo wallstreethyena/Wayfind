@@ -597,5 +597,5 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 ### 2026-12-15 · cursor (Wayfind lane) · Larger originals for the empty North Carolina cards
 - What happened: Eleven more cards now have a photograph of the place. Two bars still do not.
 - Real cause: Official and Commons originals of the house, ballpark, speedway stands, WinterFest, the railroad, the roundhouse, Kersey Valley, the lanterns, WinterLights, DeepCuts, and the Goodyear House were 1200 pixels or wider. Hermanita and The Lost Plot published portraits, drinks, or graphics.
-- Rule or check that prevents it: test-nc-charlotte-photos still requires a local file of at least 1000 pixels or a written skip.
+- Rule or check that prevents it: test-nc-charlotte-photos still requires a local file of at least 1000 pixels or a written skip. A new public/greenville file that pushes that folder over 2 MB must be excluded from /api/og/movie, and a raw img on the Greenville page must be named on the photo surface registry.
 - Status: NEW
