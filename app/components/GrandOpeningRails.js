@@ -13,9 +13,8 @@ import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 import { siteTodayStr } from "../../lib/siteTime.js";
-import { ownedPlacePhotoSrc } from "../../lib/placePhoto.js";
 import {
-  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingTake, openingTile, openingWhen,
+  GRAND_OPENINGS_PATH, grandOpeningShelves, openingCategory, openingFacts, openingPath, openingShelfPhoto, openingTake, openingTile, openingWhen,
 } from "../../lib/grandOpenings.js";
 
 const COLORS = { text: "#F1F5F9", muted: "#8b93a1" };
@@ -42,7 +41,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
             <RailCard
               key={entry.slug}
               className="wf-exploding-primary"
-              photo={entry.photo ? entry.photo.src : entry.placeId ? ownedPlacePhotoSrc(entry.placeId, 640, true) : null}
+              photo={openingShelfPhoto(entry)}
               photoAttr={entry.photo ? entry.photo.credit : null}
               photoAttrHref={entry.photo ? entry.photo.creditHref : null}
               placeholder={openingTile(entry, state)}
@@ -56,7 +55,7 @@ function OpeningShelf({ id, title, deck, entries, state, today, city, onTrack })
               href={href}
               ariaLabel={"Read about " + entry.name + (soon ? ", coming soon to " : ", now open in ") + entry.city}
               actionItem={{ id: "opening:" + entry.slug, placeId: entry.placeId || "", type: "guide", title: entry.name, url: href, omitPhoto: !entry.photo }}
-              eagerMedia={index < 3}
+              eagerMedia={index < 2}
               onOpen={() => {
                 if (onTrack) onTrack("grand_opening_open", { slug: entry.slug, state, position: index + 1, city: city || "" });
                 if (typeof window !== "undefined") window.location.assign(href);

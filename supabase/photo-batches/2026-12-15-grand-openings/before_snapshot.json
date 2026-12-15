@@ -1,0 +1,14 @@
+{
+  "readAt": "2026-12-15",
+  "applied": false,
+  "definition": "no photos key, no photo_gallery key, empty photo_url, no active wf_place_photo row, no ready wf_google_photo_store row",
+  "places": {
+    "ChIJiWn7iMgjw4gRvwbc5_iy5TQ": {
+      "name": "Texas Roadhouse",
+      "hosted": false,
+      "photo_ref": true,
+      "google_state": null,
+      "free_photos": 0
+    }
+  }
+}

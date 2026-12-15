@@ -9,7 +9,7 @@ import OpeningCard from "../OpeningCard.js";
 import { OPENINGS_CSS } from "../openingsCss.js";
 import {
   GRAND_OPENINGS_PATH, GRAND_OPENING_SLUGS, OPENING_AREAS, grandOpening, grandOpeningShelves, longDay,
-  openedDay, openedLong, openingCategory, openingHeadline, openingPath, openingState, openingTile, openSinceLine,
+  openedDay, openedLong, openingCategory, openingHeadline, openingPath, openingShelfPhoto, openingState, openingTile, openSinceLine,
 } from "../../../lib/grandOpenings.js";
 import {
   grandOpeningCityHubLinks, grandOpeningMetaDescription, grandOpeningSearchTitle, grandOpeningStorySchemas,
@@ -83,7 +83,7 @@ export default function GrandOpeningStory({ params }) {
     </div>
     <div className="go-hero" style={{ background: tile.tint }}>
       {entry.photo
-        ? <img src={entry.photo.src} alt={entry.photo.alt || entry.name} />
+        ? <img src={openingShelfPhoto(entry, { width: 1080, quality: 60 })} alt={entry.photo.alt || entry.name} />
         : <><span className="go-pic-icon" aria-hidden="true">{tile.icon}</span><span className="go-pic-label" aria-hidden="true">{tile.label}</span></>}
       {state === "soon" ? <span className="go-ribbon">Coming soon</span> : null}
     </div>
