@@ -624,6 +624,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
 
+### 2026-12-14 · swarm · Self-claimed Christmas ids left `-christmas` twins as 404s, and an answer key was keyed on a 308 slug
+- What happened: 42 `<id>-christmas` twin URLs, including `venice-holiday-parade-2026-christmas` and `siesta-key-holiday-parade-2026-christmas` (both in Search Console), returned a soft 404 instead of a 308. The Oven Park visit answer was first keyed on `tallahassee-oven-park-lights-2026`, which 308s to the real `holiday-light-display-dorothy-b-oven-park-2026` row.
+- Real cause: `CHRISTMAS_DB_RESEARCH_IDS[X] === X` claimed the base id, but `retiredChristmasEventTarget` only redirected twins that had a suffix alias. The answer key was chosen from the research list, not from the live redirect direction.
+- Rule or check that prevents it: `retiredChristmasEventTarget` sends `X-christmas` to `X` for every self-claimed id (`scripts/test-christmas-twins.mjs`, `scripts/check-christmas-retired-redirects.mjs`). Curl the live status and `Location` before keying `EVENT_VISIT_ANSWERS`, and key on the slug that answers 200 (`scripts/test-event-seo-title.mjs`).
+- Status: PROMOTED → scripts/test-christmas-twins.mjs
+
 ### 2026-12-14 · gemini-carbon (Wayfind Frontier) · fix/bm4-homepage-idle-fallback
 - What happened: Live `/?app=1` still hit `NO_TTI_CPU_IDLE_PERIOD` / `TTI=38.5s` (`dom=12,716`) on idle and deferred rails stayed unmounted `6px` below `.wf-scrollarea` while scrolling.
 - Real cause: `ChristmasIntentRails` (`OFFSCREEN_IDLE_FALLBACK_MS=25000`) and `SeasonalMoviesRail` (`25000ms` timer) still armed an unconditional 25s idle dump even after `IntersectionObserver` proved alive (`isIntersecting: false`), and used `root: null` so `.wf-scrollarea` clipped `rootMargin: "450px 0px"` to zero.

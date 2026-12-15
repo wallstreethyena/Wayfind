@@ -207,6 +207,25 @@ export default async function FloridaEventsHub() {
           without this the rest were linked from the sitemap alone. */}
       {model.skipped ? null : <FloridaEventsDirectory events={model.eligible} today={siteTodayStr(now)} />}
 
+      {/* 2026-12-15 (SEO engine, RSI iter 1): crawlable links to two Q1 2027 festivals
+          that had no static link from this hub. Server rendered anchors, no client JS.
+          Each drops out after its last day. Dates are from the organisers' own sites. */}
+      {(() => {
+        const upcoming2027 = [
+          { href: "/florida-events/fellsmere-frog-leg-festival-2027", label: "Fellsmere Frog Leg Festival 2027", when: "Jan. 21 to 24, free entry and parking", last: "2027-01-24" },
+          { href: "/florida-events/clewiston-sugar-festival-2027", label: "Clewiston Sugar Festival 2027", when: "March 12 to 13, free and family friendly", last: "2027-03-13" },
+        ].filter((f) => today <= f.last);
+        if (!upcoming2027.length) return null;
+        return (
+          <section aria-label="Upcoming 2027 Florida festivals" data-florida-events-2027-links="">
+            <h2 style={S.railTitle}>Upcoming 2027 Florida festivals</h2>
+            <ul style={{ margin: "0 0 6px", paddingLeft: 20 }}>
+              {upcoming2027.map((f) => <li key={f.href}><a style={S.link} href={f.href}>{f.label}</a>: {f.when}</li>)}
+            </ul>
+          </section>
+        );
+      })()}
+
       <p style={S.foot} data-florida-events-links="">
         Planning around one of these? Explore{" "}
         {showNewYear ? <><a style={S.link} href={NYE_HUB_PATH}>New Year&rsquo;s Eve in Florida 2026</a>, </> : null}
