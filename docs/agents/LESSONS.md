@@ -647,3 +647,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: an og:image is often a logo, a text flyer, or a performer portrait. Using it would put the wrong picture on the card.
 - Rule or check that prevents it: a hosted event photo is a photograph of that venue or that recurring event, with a credit, and a text flyer or a logo stays off the card. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep harness
+- What happened: The guard suite failed because browser photo harnesses load placePhoto.js and then abort before the test mounts.
+- Real cause: placePhoto.js now imports startImageUrl.js and eventGridVenuePhoto.js. Those harnesses only knew the old imports, so the page script threw while defining the mount function.
+- Rule or check that prevents it: a browser harness that compiles placePhoto.js also compiles those two modules. The assertion floors in scripts/lib/guard-expectations.tsv match the new tests.
+- Status: NEW
