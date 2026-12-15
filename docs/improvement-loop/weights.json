@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "updatedAt": null,
+  "note": "Weights scale user value inside the score. They start equal, and Learn moves them from measured results. They are not commission, and they never change Wayfind Score, organic rank, or a factual recommendation.",
+  "adjust": {
+    "step": 0.1,
+    "floor": 0.5,
+    "cap": 2
+  },
+  "categories": {
+    "broken_or_placeholder_image": {
+      "weight": 1,
+      "label": "Broken or placeholder image"
+    },
+    "dead_or_wrong_affiliate_link": {
+      "weight": 1,
+      "label": "Dead or wrong affiliate link"
+    },
+    "expired_or_past_event": {
+      "weight": 1,
+      "label": "Expired or past event"
+    },
+    "page_404_or_slow": {
+      "weight": 1,
+      "label": "404 or slow page"
+    },
+    "copy_rule_violation": {
+      "weight": 1,
+      "label": "Copy rule violation"
+    },
+    "layout_ux_inconsistency": {
+      "weight": 1,
+      "label": "Layout or UX inconsistency between markets"
+    },
+    "missing_content": {
+      "weight": 1,
+      "label": "Missing content"
+    },
+    "conversion_friction": {
+      "weight": 1,
+      "label": "Conversion friction"
+    }
+  }
+}

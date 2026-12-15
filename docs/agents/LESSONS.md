@@ -636,6 +636,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
 - Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs
 
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
+- Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.
+- Rule or check that prevents it: Strip style and script before looking for a component, keep a yearless date in this year only for the last 45 days, and ignore `data-artwork="illustration"`. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: A page title that says best was queued as an ordinary copy fix.
+- Real cause: The scan treated the title, the meta description, and the body as one string.
+- Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
 ### 2026-12-15 · cursor · Greenville rails and Christmas poster
 - What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
 - Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
