@@ -8,6 +8,7 @@ import { C } from "../kit";
 import { resolveMetro } from "../../../lib/culture";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { listingCardPhoto } from "../../../lib/placePhoto.js";
+import { eventGridVenueHosted } from "../../../lib/eventGridVenuePhoto.js";
 import { eventPriceFact } from "../../../lib/eventPriceFact.js";
 import { fallSkinLive } from "../../../lib/fallSkin.js";
 import { isSpookyCard, sayHalloween, withSpookyChip } from "../../../lib/spookySkin.js";
@@ -56,12 +57,15 @@ function EventCard({ e, onVenue, ctx }) {
   // shows its own image (organizer photo, or a labelled venue photo) or a
   // designed category tile from lib/eventPlaceholder.js.
   const image = (ctx.eventUseImage(e) || fall ? (e.thumb || e.image || "") : "") || listingCardPhoto(e);
+  const hosted = eventGridVenueHosted(e);
+  const hostedFile = hosted && hosted.src ? hosted.src.split("/").pop() : "";
+  const usingHosted = !!(hostedFile && image && image.includes(hostedFile));
   const placeholder = eventPlaceholder(ctx.eventBucket(e), e, siteTodayStr());
   const hasCta = !fall || !!e.ticketVia || !!e.ticketed;
   return <RailCard
     photo={image}
-    photoAttr={e.photoAttr}
-    photoAttrHref={e.photoAttrHref}
+    photoAttr={e.photoAttr || (usingHosted ? hosted.attr : undefined)}
+    photoAttrHref={e.photoAttrHref || (usingHosted ? hosted.href : undefined)}
     visitFacts={e.visitFacts || null}
     planningHref={internal && !fall ? e.dest : null}
     className={fallSkin ? "wf-fall-card" : undefined}

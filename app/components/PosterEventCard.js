@@ -10,6 +10,7 @@ import { eventWhenLabel } from "../../lib/eventTime.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { railClickContext, trackedEventTicketHref } from "../../lib/posterTickets.js";
 import { listingCardPhoto } from "../../lib/placePhoto.js";
+import { eventGridVenueHosted } from "../../lib/eventGridVenuePhoto.js";
 
 function dateLabel(event) {
   if (!event?.date) return "";
@@ -38,6 +39,9 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
     : null;
   const internal = event.destKind === "internal" || String(event.dest).startsWith("/");
   const image = listingCardPhoto(event) || null;
+  const hosted = eventGridVenueHosted(event);
+  const hostedFile = hosted && hosted.src ? hosted.src.split("/").pop() : "";
+  const usingHosted = !!(hostedFile && image && image.includes(hostedFile));
   const rawImage = event.thumb || event.image || "";
   const ticketOpts = { surface, offerId: event.id, contentId: event.id };
   // The card body keeps event.dest. That is the official page, and a guard
@@ -67,6 +71,8 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
   ];
   return <RailCard
     photo={image}
+    photoAttr={event.photoAttr || (usingHosted ? hosted.attr : undefined)}
+    photoAttrHref={event.photoAttrHref || (usingHosted ? hosted.href : undefined)}
     photoFallback={rawImage && image && rawImage !== image ? rawImage : null}
     visitFacts={event.visitFacts || null}
     title={event.name}

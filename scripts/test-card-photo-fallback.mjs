@@ -5,6 +5,7 @@
 // place's photo, never for a non-Google id.
 import { readFileSync } from "node:fs";
 import { ownedPlacePhotoSrc, cardImageSrc, isPlaceOwnedPhotoUrl, shelfCardPhoto, listingCardPhoto } from "../lib/placePhoto.js";
+import { eventGridVenuePlaceId, eventGridVenueHosted } from "../lib/eventGridVenuePhoto.js";
 import { isOwnedPhotoUrl } from "../lib/placePhotoServe.js";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,6 +26,16 @@ ok(shelfCardPhoto({ id: "not-a-place" }) === "", "a shelf slug does not invent a
 ok(listingCardPhoto({ name: "Parade", id: "boat-parade" }) === "", "an event with no venue id stays empty");
 ok(listingCardPhoto({ name: "Show", place_id: gid }) === ownedPlacePhotoSrc(gid, 384), "an event with no picture still uses its venue");
 ok(listingCardPhoto({ image: "/events/verified-science.webp", place_id: gid }).includes("verified-science.webp"), "a picture already on the card stays the cover");
+const vinoy = "ChIJESS-JgvhwogRnfB1lK46okc";
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", name: "Mainsail Art Fest" }) === vinoy, "Vinoy Park in St. Petersburg is the existing park, not a new row");
+ok(listingCardPhoto({ venue: "Williams Park", city: "St. Petersburg", name: "Beer Wine & Spirits Fest" }) === ownedPlacePhotoSrc("ChIJPcVLPpzhwogRfnFRIurhvxs", 384), "an empty event card uses the matched park photo");
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", name: "St. Pete Beach boat parade" }) === "", "a parade does not inherit a single park photo");
+ok(eventGridVenuePlaceId({ venue: "Vinoy Park", city: "St. Petersburg", christmas: true, name: "Holiday concert" }) === "", "a Christmas card stays out of this venue map");
+ok(eventGridVenuePlaceId({ venue: "Sims Park", city: "New Port Richey", name: "Chasco Fiesta" }) === "", "a splash pad inside a park is not the park");
+ok(listingCardPhoto({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla Bowl" }).includes("rjs_aerial.jpg"), "Raymond James uses the stadium photograph");
+ok(eventGridVenueHosted({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla Bowl" }).attr.includes("CC BY-SA 4.0"), "the stadium photograph keeps its credit");
+ok(listingCardPhoto({ venue: "Florida Railroad Museum", city: "Parrish", name: "scenic train ride" }).includes("frrm_yard.jpg"), "the Parrish museum uses its own locomotives");
+ok(listingCardPhoto({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla parade" }) === "", "a parade at the stadium stays on the tile");
 
 // Structural: inside PlaceCard, the place rung is computed from p.id and used as
 // both the primary-of-last-resort and the error fallback of the SAME <FallbackImg>.
