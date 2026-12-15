@@ -3151,3 +3151,4 @@ node scripts/test-www-links-no-hop.mjs
 
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
+node scripts/test-nc-charlotte-photos.mjs

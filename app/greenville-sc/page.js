@@ -5,6 +5,7 @@ import { GREENVILLE_HREF, GREENVILLE_RADIUS_MI } from "../../lib/greenvilleEntry
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleDate, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket";
 import { charlotteHolidayStops, charlotteReel, greenvilleTrips } from "../../lib/greenvilleTrips";
 import ScenicPhoto from "./ScenicPhoto";
+import { tripPhoto } from "../../lib/greenvilleTripPhotos";
 import styles from "./market.module.css";
 
 export const revalidate = 3600;
@@ -21,8 +22,11 @@ export const metadata = {
 
 function Pick({ pick, anchor, trip = false }) {
   const maps = trip ? null : greenvilleGoogleMaps(pick);
+  const shot = tripPhoto(pick.id);
   return (
     <article className={styles.pick} id={anchor || pick.id}>
+      {shot ? <img src={shot.src} alt="" width={shot.width} height={shot.height} style={{ width: "100%", height: "auto", borderRadius: 10 }} /> : null}
+      {shot ? <p className={styles.address}>Photo: <a href={shot.href}>{shot.credit}</a></p> : null}
       {pick.price && <span className={styles.price}>{pick.price}</span>}
       <h3>{pick.name}</h3>
       {pick.schedule && <p className={styles.schedule}>{pick.schedule}</p>}
