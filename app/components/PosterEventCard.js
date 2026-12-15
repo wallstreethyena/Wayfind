@@ -9,6 +9,7 @@ import RailCard from "./RailCard";
 import { eventWhenLabel } from "../../lib/eventTime.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
 import { railClickContext, trackedEventTicketHref } from "../../lib/posterTickets.js";
+import { listingCardPhoto } from "../../lib/placePhoto.js";
 
 function dateLabel(event) {
   if (!event?.date) return "";
@@ -36,7 +37,8 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
     ? { tone: /today|tonight|this morning|this afternoon/i.test(relative || "") ? "now" : relative === "Tomorrow" ? "soon" : "later", label: (relative || date).toUpperCase(), value: event.time || "" }
     : null;
   const internal = event.destKind === "internal" || String(event.dest).startsWith("/");
-  const image = event.thumb || event.image || null;
+  const image = listingCardPhoto(event) || null;
+  const rawImage = event.thumb || event.image || "";
   const ticketOpts = { surface, offerId: event.id, contentId: event.id };
   // The card body keeps event.dest. That is the official page, and a guard
   // locks the handoff. Only the Tickets control is a partner hop.
@@ -65,6 +67,7 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
   ];
   return <RailCard
     photo={image}
+    photoFallback={rawImage && image && rawImage !== image ? rawImage : null}
     visitFacts={event.visitFacts || null}
     title={event.name}
     eyebrow={segmentLabel(event)}

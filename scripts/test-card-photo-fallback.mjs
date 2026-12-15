@@ -4,7 +4,7 @@
 // place-scoped /api/photo?place=<id> rung landing cards use — never to another
 // place's photo, never for a non-Google id.
 import { readFileSync } from "node:fs";
-import { ownedPlacePhotoSrc, cardImageSrc, isPlaceOwnedPhotoUrl } from "../lib/placePhoto.js";
+import { ownedPlacePhotoSrc, cardImageSrc, isPlaceOwnedPhotoUrl, shelfCardPhoto, listingCardPhoto } from "../lib/placePhoto.js";
 import { isOwnedPhotoUrl } from "../lib/placePhotoServe.js";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,6 +19,12 @@ ok(ownedPlacePhotoSrc("fsq:4b5f0c2af964a520") === "", "Foursquare id never guess
 ok(ownedPlacePhotoSrc("some-internal-slug") === "", "internal slug never guesses a venue-photo URL");
 ok(ownedPlacePhotoSrc(null) === "" && ownedPlacePhotoSrc(undefined) === "", "missing id is empty, never 'undefined'");
 ok(cardImageSrc({ id: gid }) === ownedPlacePhotoSrc(gid), "the landing ladder and the home card agree on the place rung");
+ok(shelfCardPhoto({ id: gid }) === ownedPlacePhotoSrc(gid, 384), "a shelf with no photo string still asks for that place");
+ok(shelfCardPhoto({ id: gid, photoRef: "places/" + gid + "/photos/wfplacediscovery" }).includes("w=384"), "a shelf ref uses the small rendition");
+ok(shelfCardPhoto({ id: "not-a-place" }) === "", "a shelf slug does not invent a photo route");
+ok(listingCardPhoto({ name: "Parade", id: "boat-parade" }) === "", "an event with no venue id stays empty");
+ok(listingCardPhoto({ name: "Show", place_id: gid }) === ownedPlacePhotoSrc(gid, 384), "an event with no picture still uses its venue");
+ok(listingCardPhoto({ image: "/events/verified-science.webp", place_id: gid }).includes("verified-science.webp"), "a picture already on the card stays the cover");
 
 // Structural: inside PlaceCard, the place rung is computed from p.id and used as
 // both the primary-of-last-resort and the error fallback of the SAME <FallbackImg>.

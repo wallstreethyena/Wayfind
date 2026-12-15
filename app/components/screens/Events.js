@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { C } from "../kit";
 import { resolveMetro } from "../../../lib/culture";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
+import { listingCardPhoto } from "../../../lib/placePhoto.js";
 import { eventPriceFact } from "../../../lib/eventPriceFact.js";
 import { fallSkinLive } from "../../../lib/fallSkin.js";
 import { isSpookyCard, sayHalloween, withSpookyChip } from "../../../lib/spookySkin.js";
@@ -54,7 +55,7 @@ function EventCard({ e, onVenue, ctx }) {
   // No stock photography stands in for an event (owner, 2026-10-08): an event
   // shows its own image (organizer photo, or a labelled venue photo) or a
   // designed category tile from lib/eventPlaceholder.js.
-  const image = ctx.eventUseImage(e) || fall ? (e.thumb || e.image || "") : "";
+  const image = (ctx.eventUseImage(e) || fall ? (e.thumb || e.image || "") : "") || listingCardPhoto(e);
   const placeholder = eventPlaceholder(ctx.eventBucket(e), e, siteTodayStr());
   const hasCta = !fall || !!e.ticketVia || !!e.ticketed;
   return <RailCard
