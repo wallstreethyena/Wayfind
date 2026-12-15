@@ -470,7 +470,7 @@ scripts/check-seasonal-rail-depth.mjs	0	RENDER	blocks-ci-and-deploy	1	-	30	0	0	a
 scripts/check-seasonal-surfaces.mjs	0	RENDER	blocks-ci-and-deploy	1	-	117	0	0	17b1da4531ff76e3bc0ba01f57c75fde4fc19176634f9d72ce2c348ba7b36a91
 scripts/check-seo.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	86	1	0	435c1cfadfb0234e5bb93b7e0d79783fbfed1c760504e2e0cc41caff5d416c77
 scripts/check-share-card.mjs	0	CALL	blocks-ci-and-deploy	1	-	95	0	0	f041af98c06ba7e725b498f37489bc1ee6e3ed8d44b5b251a0fc693f70a1291c
-scripts/check-shell-decomposition.mjs	0	CALL	blocks-ci-and-deploy	1	-	14	0	0	bf98fac42ecfff2c7d1f1adce7f523d961372ca9c39876cf526b9592e55590e0
+scripts/check-shell-decomposition.mjs	0	CALL	blocks-ci-and-deploy	1	-	15	0	0	7aa4ba580cbb9cc9a62ea692e9f105be4e65389f22c1522aa1cbd48e6e816f57
 scripts/check-shell-routes.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	3	1	0	31c5df471508cd83960219c4624c3c2fd73821aded46a620b403026a0fde048d
 scripts/check-shell-scroll.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	8	1	0	a3a04aeda8da7cee009eb5ca746d197a5eae337429a366032cd28484f1d91247
 scripts/check-site-structure-copy.mjs	0	CALL	blocks-ci-and-deploy	1	-	12	0	0	50f866e3fa37c0287df07f175555413fd9c97790b7dc6356b2783dfa8c07abd0
@@ -638,7 +638,7 @@ scripts/test-cached-place-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	fd
 scripts/test-cafe-identity.mjs	0	CALL	blocks-ci-and-deploy	1	-	59	0	0	fd8c10f231431c8302c9202e716f88ed547138f950cc676d1da17d8fff5b65f2
 scripts/test-campaign-attribution.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	92	0	0	a3ebaed8e5c5c0934b2cba8673d3f8bd2fc09cadb9d3b1861af1f9911ae41736
 scripts/test-capture-hardening.mjs	0	CALL	blocks-ci-and-deploy	1	-	71	0	0	78af9bd6da39e65ccb0f52efef3dd66c78f1087bb46320c44ff1cd1bfd778765
-scripts/test-card-a11y.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	22	1	0	a77d7f5222a07735f8ee301caeb98796016fb15bdf5134ace7698da221302aae
+scripts/test-card-a11y.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	23	1	0	b5342444ee6a8c4dd650ef288b932776417739d803edeae0645a23221874c28d
 scripts/test-card-action-row.mjs	0	RENDER	blocks-ci-and-deploy	1	-	8	0	0	90695f2bcb19a8ff34c031999d31df2109a08fa68a65e20b3902f2feaea23ed5
 scripts/test-card-analytics.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	31	0	0	dca1e6742fbca17e4ed8c6fbc7c89a9406adf02a01d8b2982d66f6164020c30b
 scripts/test-card-booking.mjs	1	RENDER	blocks-ci-and-deploy	1	Revenue QA	31	0	0	eb00dc87b578e04078031a086f60b3765f96881ff54c4a063077536c1cafb056
