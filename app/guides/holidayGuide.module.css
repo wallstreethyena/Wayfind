@@ -1,0 +1,34 @@
+.stopFacts{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin:14px 0 20px;padding:16px 0;border-block:1px solid #24313c}
+.stopFacts dt{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#9cabb8}
+.stopFacts dd{margin:5px 0 0;font-size:14px;line-height:1.6}
+.summary{font-size:20px;line-height:1.65}
+.stopLinks{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:13px}
+.stopLinks a{display:inline-flex;align-items:center;min-height:44px}
+.plans{display:grid;gap:0}
+.plans>div, .plans>article{padding:25px 0;border-bottom:1px solid #293441}
+.plans>div>span{font-size:11px;color:#b1c3b7;letter-spacing:1.3px;text-transform:uppercase}
+.plans p{font-size:16px}
+.plans a{font-size:14px;display:inline-flex;align-items:center;min-height:44px}
+.body{font:400 17px/1.75 var(--wf-sans),Arial,sans-serif;color:#eef1f5}
+.body p{margin:0 0 18px}
+.body a{color:#ffc294;text-underline-offset:4px}
+.body a:focus-visible, .body button:focus-visible{outline:2px solid #ffc294;outline-offset:5px}
+.body h3{font:400 25px/1.3 var(--wf-display),Georgia,serif;margin:10px 0 16px}
+.answerTable{overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #2b3644;border-radius:12px}
+.answerTable table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;line-height:1.5;text-align:left}
+.answerTable th, .answerTable td{padding:11px 13px;border-bottom:1px solid #24313c;vertical-align:top}
+.answerTable thead th{background:#16202b;color:#c8d2de;font-size:12px;font-weight:700}
+.answerTable tbody tr:last-child>*{border-bottom:0}
+.answerTable tbody th{font-weight:650}
+.answerTable a{color:#ffc294;text-underline-offset:3px}
+@media(max-width:700px){
+.stopFacts{grid-template-columns:1fr;gap:14px}
+.summary{font-size:18px}}
+@media(max-width:600px){
+.answerTable table{min-width:0}
+.answerTable thead{display:none}
+.answerTable tr{display:block;padding:11px 13px;border-bottom:1px solid #24313c}
+.answerTable tbody tr:last-child{border-bottom:0}
+.answerTable th, .answerTable td{display:block;border:0!important;padding:2px 0}
+.answerTable tbody th{font-size:15px;margin-bottom:3px}
+.answerTable td::before{content:attr(data-label) ": ";color:#9cabb8}}
