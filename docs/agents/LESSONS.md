@@ -641,3 +641,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the photo ladder only runs for a place id the card already carries. A matching inventory place, or the venue's own photograph, was never consulted. A loose name match also attaches the wrong facility, such as a splash pad inside the park.
 - Rule or check that prevents it: eventGridVenuePlaceId attaches an existing inventory place only when the normalized venue and city match and the card is not a parade, crawl, or Christmas event. A hosted venue photo carries its credit. Locked by scripts/test-card-photo-fallback.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep listings
+- What happened: Empty event cards whose venues were not in inventory still had an official listing page, and most of those pages published a picture that was not a photograph of the venue.
+- Real cause: an og:image is often a logo, a text flyer, or a performer portrait. Using it would put the wrong picture on the card.
+- Rule or check that prevents it: a hosted event photo is a photograph of that venue or that recurring event, with a credit, and a text flyer or a logo stays off the card. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
