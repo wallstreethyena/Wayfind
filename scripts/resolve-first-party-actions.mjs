@@ -42,7 +42,7 @@ import { firstPartyActionsForPlace } from "../lib/firstPartyActionStore.js";
 import { resolveDetailCta } from "../lib/detailCta.js";
 import { placePartnerPick } from "../lib/placePartnerPicks.js";
 import { couponForPlace, couponIsLive } from "../lib/coupons.js";
-import { WAYFIND_NOTES } from "../app/components/curatedData.js";
+import { WAYFIND_NOTES } from "../app/components/sheets/curatedDetailNotes.js";
 import { cardToEditorial } from "../lib/atlasCards.js";
 import { mapWfEditorial } from "../lib/editorialRule.js";
 import { siteTodayStr } from "../lib/siteTime.js";
