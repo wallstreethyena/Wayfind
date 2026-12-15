@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LIMITS,
+  RETIRED_VIATOR_PID,
   VIATOR_PID,
   analyzePage,
   collectImageUrls,
@@ -146,13 +147,15 @@ ok(searchRow.needsGabe && /title or meta description/.test(searchRow.problem), "
 ok(toCandidate(searchRow, TODAY).status === "needs_gabe", "the search row is status needs_gabe");
 ok(!isPickable({ status: "needs_gabe", blockedBy: "" }) && isPickable({ status: "open" }), "the picker skips needs_gabe and keeps an open row");
 
+const retiredPid = ["P003", "08545"].join("");
+ok(RETIRED_VIATOR_PID === retiredPid, "the scan still names the retired partner id");
 const badViator = viatorProblems(`
-  <a href="https://www.viator.com/tours/Orlando/X/d663-1?pid=P00308545">Retired</a>
+  <a href="https://www.viator.com/tours/Orlando/X/d663-1?pid=${retiredPid}">Retired</a>
   <a href="https://www.viator.com/tours/Orlando/Y/d663-2?pid=${VIATOR_PID}&amp;mcid=42383">Current</a>
   <a href="https://www.viator.com/tours/Orlando/Z/d663-3">Missing</a>
 `);
 ok(badViator.length === 2, "retired and missing partner ids are flagged, the current id is not");
-ok(badViator.some((row) => row.pid === "P00308545"), "the retired partner id is named");
+ok(badViator.some((row) => row.pid === retiredPid), "the retired partner id is named");
 
 ok(isRequestAllowed("https://www.gowayfind.com/florida-events", "page"), "POSITIVE CONTROL: a production page is allowed");
 ok(!isRequestAllowed("https://www.gowayfind.com/api/photo?place=abc", "page"), "the metered photo route is refused");

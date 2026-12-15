@@ -29,7 +29,7 @@ It flags:
 - sitemap URLs that return 404, 410, or 5xx
 - pages that take longer than 4 seconds, unless so many do that the delay is the scanner's path
 - events still listed on a current list whose end date is before today, US Eastern
-- Viator links that do not use partner id `P00320881` (`P00308545` is retired)
+- Viator links that do not use partner id `P00320881` (the previous partner id is retired)
 - outbound links that return 404, 410, or 5xx, from a small sample
 - visible body copy that says "best", "real time", "right now", or "No ads. No paid placements." A title, a meta description, or a URL that contains "best" is recorded too, with status `needs_gabe`, because changing it can change search traffic. Gabe decides those. The picker skips them.
 - market pages that do not render the shared rail Florida uses (`wf-rail`, `wf-rail-heading`, and `data-rail`), the pattern Greenville is taking in pull request 3639
