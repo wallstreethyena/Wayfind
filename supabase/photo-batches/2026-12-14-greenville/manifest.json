@@ -925,16 +925,84 @@
           "cover": true
         }
       ]
+    },
+    "greenlink": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/greenlink/01.jpg",
+          "bytes": 196749,
+          "width": 1280,
+          "height": 934,
+          "source": "visit_greenville",
+          "license": null,
+          "source_ref": "https://www.visitgreenvillesc.com/travel-info/getting-around/downtown-trolley/",
+          "author": "Visit Greenville SC",
+          "attribution_text": "Photo: Visit Greenville SC",
+          "original_url": "https://assets.simpleviewinc.com/sv-greenville/image/upload/q_85/v1/cms_resources/clients/greenville-redesign/Downtown_TrolleyRGB_ae6d7965-b45e-4368-88f4-b5d0290f92b4.jpg",
+          "rights_note": "Visit Greenville photograph of the Greenlink trolley on Main Street. Original is 5760 pixels wide.",
+          "cover": true
+        }
+      ]
+    },
+    "city-calendar": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/city-calendar/01.jpg",
+          "bytes": 189398,
+          "width": 1280,
+          "height": 852,
+          "source": "wikimedia_commons",
+          "license": null,
+          "source_ref": "https://commons.wikimedia.org/wiki/File:Greenville_-_Main_Street_Bridge_and_Office_building.jpg",
+          "author": "Wikimedia Commons",
+          "attribution_text": "Photo: Wikimedia Commons",
+          "original_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Greenville_-_Main_Street_Bridge_and_Office_building.jpg",
+          "rights_note": "The Main Street Bridge in downtown Greenville, used for the city calendar card.",
+          "cover": true
+        }
+      ]
+    },
+    "hollywild": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/hollywild/01.jpg",
+          "bytes": 93482,
+          "width": 1280,
+          "height": 854,
+          "source": "organizer",
+          "license": null,
+          "source_ref": "https://magicoflights.com/locations/greenville-sc/",
+          "author": "Magic of Lights",
+          "attribution_text": "Photo: Magic of Lights",
+          "original_url": "https://magicoflights.com/wp-content/uploads/2024/07/0T2A0975-scaled.jpg",
+          "rights_note": "Drive through light display published on the Greenville Magic of Lights page. Portraits were not used.",
+          "cover": true
+        }
+      ]
+    },
+    "trees": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/trees/01.jpg",
+          "bytes": 171121,
+          "width": 1200,
+          "height": 522,
+          "source": "organizer",
+          "license": null,
+          "source_ref": "https://givebsmh.org/event/festival-of-trees-greenville-sc/",
+          "author": "Bon Secours Mercy Health Foundation",
+          "attribution_text": "Photo: Bon Secours Mercy Health Foundation",
+          "original_url": "https://givebsmh.org/wp-content/uploads/2023/09/festival-of-trees-bon-secours-greenville.png",
+          "rights_note": "The decorated trees in the hall, published by the organizer. Original is 1200 pixels wide.",
+          "cover": true
+        }
+      ]
     }
   },
   "skipped": {
-    "blues": "The Google listing cover is a saxophone closeup, and the club's own room photos are 960 pixels wide. Neither shows the room at 1000 pixels.",
-    "city-calendar": "This is the city calendar, not a place with its own photograph.",
-    "greenlink": "This is the downtown trolley service, not one place. No trolley photograph met the bar.",
-    "upstate-lights": "The light show page did not publish a usable photograph of the drive through display.",
-    "trees": "No photograph of the tree displays was verified. A poster was not used.",
-    "unicorns": "No photograph of the festival grounds was verified.",
-    "hollywild": "The ticket page did not publish a photograph of this light show.",
-    "trailblazer": "The event listing did not publish a photograph of the market."
+    "blues": "The club's own room photos are 800 pixels wide. The Greenville Journal feature image is 270 pixels. Neither was enlarged.",
+    "upstate-lights": "Published frames of the light arch are blurry, or they show people or stock art. No sharp photograph of the display cleared the bar.",
+    "unicorns": "The festival page published a logo banner, not a photograph of the farm or the event.",
+    "trailblazer": "The published market set is vendor portraits or a two panel collage. No single photograph of the park cleared the bar."
   }
 }

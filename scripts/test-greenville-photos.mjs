@@ -3,8 +3,21 @@
 // (cover first, 1000px wide or more, 200KB or less) or a written reason it
 // does not. Greenville, NC is not a market on this site.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
+
+// Header read, not ffprobe. The guard runner does not have ffprobe.
+function jpegSize(buf) {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 8 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  return null;
+}
 import { GREENVILLE_PLACES, GREENVILLE_CHRISTMAS } from "../lib/greenvilleMarket.js";
 import { GREENVILLE_PHOTOS, GREENVILLE_PHOTO_SKIPS, greenvillePhotos } from "../lib/greenvillePhotos.js";
 
@@ -23,11 +36,11 @@ for (const id of ids) {
     assert.ok(photo.src.startsWith("/place-photos/batch-2026-12-14-greenville/"), photo.src);
     seen.add(photo.src);
     const file = "public" + photo.src;
-    const bytes = statSync(file).size;
-    assert.ok(bytes > 20000 && bytes <= 200000, file + " " + bytes);
-    const dim = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file], { encoding: "utf8" }).trim();
-    const width = Number(dim.split(",")[0]);
-    assert.ok(width >= 1000 && width <= 1280, file + " " + dim);
+    const buf = readFileSync(file);
+    assert.ok(buf.length > 20000 && buf.length <= 200000, file + " " + buf.length);
+    assert.equal(statSync(file).size, buf.length);
+    const dim = jpegSize(buf);
+    assert.ok(dim && dim.w >= 1000 && dim.w <= 1280, file + " " + JSON.stringify(dim));
     assert.equal(photos[0].src.endsWith("/01.jpg"), true, id);
     for (const text of [photo.credit, photo.license].filter(Boolean)) {
       assert.equal(text.includes("-"), false, text);
