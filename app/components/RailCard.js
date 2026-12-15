@@ -574,6 +574,7 @@ export default function RailCard({
   const shownPhoto = photoSrcFilter(photo);
   const usingFallback = !!fallbackPhoto && fallbackPhoto.primary === shownPhoto;
   const displayedPhoto = usingFallback ? fallbackPhoto.src : shownPhoto;
+  const mediaBox = photoWidth > 0 ? { width: photoWidth, height: photoHeight || undefined, sizes: photoSizes || undefined } : null;
   // A caller that kept the default crop gets the reviewed focal point for this
   // place's own photo, if one exists (lib/placeCardPhotoPosition.js).
   const shownPhotoPosition = photoPosition === "50% 50%" && !usingFallback && place?.id
@@ -683,13 +684,11 @@ export default function RailCard({
               to the ORIGINAL `photo` prop, not the fallback src that just
               replaced it, so this still flips once the fallback also fails. */}
           {shownPhoto && imgFailed !== shownPhoto
-            ?               <CardPhoto
+            ? <CardPhoto
                 src={displayedPhoto}
                 data-fallback={usingFallback ? "" : resolvedPhotoFallback}
                 alt=""
-                {...(photoWidth > 0 ? { width: photoWidth } : null)}
-                {...(photoHeight > 0 ? { height: photoHeight } : null)}
-                {...(photoSizes ? { sizes: photoSizes } : null)}
+                {...mediaBox}
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
