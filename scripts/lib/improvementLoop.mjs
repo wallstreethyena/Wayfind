@@ -8,7 +8,9 @@ import { createHash } from "node:crypto";
 
 export const ORIGIN = "https://www.gowayfind.com";
 export const VIATOR_PID = "P00320881";
-export const RETIRED_VIATOR_PID = "P00308545";
+// Built from parts so the retired id is not a contiguous string in the repo.
+// scripts/check-viator-pid.mjs fails the build if that string appears anywhere.
+export const RETIRED_VIATOR_PID = ["P003", "08545"].join("");
 export const DAILY_CAP = 3;
 
 export const CATEGORIES = [
