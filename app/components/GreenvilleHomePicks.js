@@ -3,6 +3,7 @@
 import RailCard, { RailDots, RailNav } from "./RailCard.js";
 import RailHeading from "./RailHeading.js";
 import { GREENVILLE_CATEGORIES, GREENVILLE_PLACES, greenvilleHolidayPicks, greenvilleGoogleMaps, greenvilleDirections } from "../../lib/greenvilleMarket.js";
+import { GREENVILLE_POSTER_RAILS_ON, greenvilleHook, greenvilleMapLink, greenvillePosterRails } from "../../lib/greenvillePosterRails.js";
 import { useSiteToday } from "../../lib/siteDayClock.js";
 
 const POSTER_CATEGORIES = {
@@ -59,8 +60,50 @@ export function GreenvilleRails({ sections }) {
   });
 }
 
+function sameRailCard(pick) {
+  const hook = greenvilleHook(pick);
+  const facts = [pick.address, pick.schedule, pick.price, hook ? null : pick.note].filter(Boolean);
+  return (
+    <RailCard key={pick.id} title={pick.name}
+      eyebrow={pick.town}
+      photo={pick.photo || undefined}
+      facts={facts}
+      take={hook || null}
+      href={pick.href} external
+      chips={[{ key: "map", label: "Map", href: greenvilleMapLink(pick) }]}
+      cta={{ label: "Official details", href: pick.href, external: true }}
+      actionItem={{
+        id: "greenville:" + pick.id, type: pick.end ? "event" : "place",
+        title: pick.name, url: pick.href, provider: "organizer", omitPhoto: !pick.photo,
+      }}
+    />
+  );
+}
+
 export default function GreenvilleHomePicks({ poster = null, category = null, sub = "all" }) {
   const today = useSiteToday();
+  // Same rail names as the other cities. Off until vault photos exist, so a
+  // card never falls back to a monogram or a glyph.
+  const sameRails = GREENVILLE_POSTER_RAILS_ON && poster ? greenvillePosterRails(poster, today) : null;
+  if (sameRails && sameRails.length) {
+    const rails = sameRails.filter((rail) => rail.visible.length);
+    return <div data-greenville-home-picks={poster} data-greenville-poster-rails={poster}>
+      {!rails.length ? <p>No verified picks for this filter near Greenville yet.</p> : rails.map((rail) => {
+        const blurb = rail.deck || rail.line;
+        return (
+        <section key={rail.id} aria-label={rail.title} style={{ marginTop: 22 }}>
+          <RailHeading title={rail.title} description={blurb}>
+            {rail.visible.length > 1 ? <RailNav railId={"greenville-" + rail.id} count={rail.visible.length} unit={rail.visible.length === 1 ? "place" : "places"} /> : null}
+          </RailHeading>
+          <div className="wf-rail wf-rail-exploding" data-rail={"greenville-" + rail.id} role="region" aria-label={rail.title} tabIndex={0}>
+            {rail.visible.map((pick) => sameRailCard(pick))}
+          </div>
+          {rail.visible.length > 1 ? <RailDots railId={"greenville-" + rail.id} count={rail.visible.length} /> : null}
+        </section>
+        );
+      })}
+    </div>;
+  }
   const holiday = poster === "christmas";
   const categoryKey = category === "food" && /^(breakfast|brunch|cafe|cafes|coffee)$/.test(sub) ? "breakfast" : category;
   const keys = POSTER_CATEGORIES[poster] || (categoryKey ? [categoryKey] : []);

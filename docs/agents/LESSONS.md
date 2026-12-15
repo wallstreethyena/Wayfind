@@ -629,3 +629,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
 - Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
 - Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails
+- What happened: Choosing Greenville opened one mixed list under every poster, while Florida cities open a named set of rails.
+- Real cause: The Greenville homepage short circuit never called the poster rail definitions, and several of those definitions say Florida.
+- Rule or check that prevents it: Keep the rail names in lib/greenvillePosterRails.js locked to the canonical defs, hold any rail whose title or deck says Florida, and do not show a card until it has a place photos vault file.
+- Status: NEW
