@@ -653,3 +653,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: placePhoto.js now imports startImageUrl.js and eventGridVenuePhoto.js. Those harnesses only knew the old imports, so the page script threw while defining the mount function.
 - Rule or check that prevents it: a browser harness that compiles placePhoto.js also compiles those two modules. The assertion floors in scripts/lib/guard-expectations.tsv match the new tests.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · photos/sitewide-sweep another pass
+- What happened: Another pass over empty event cards and the fifteen home shelf places still without a photo found one new photograph of an exact stadium and no new shelf photograph.
+- Real cause: most remaining listing images are logos, text flyers, or performer portraits, and a nearby or similarly named place is not the venue.
+- Rule or check that prevents it: a hosted photo has to be that venue. Mizner Park's street and the Florida City pioneer museum were left off. Locked by scripts/test-card-photo-fallback.mjs.
+- Status: NEW
