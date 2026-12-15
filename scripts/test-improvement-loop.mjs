@@ -158,6 +158,7 @@ ok(isRequestAllowed("https://www.gowayfind.com/florida-events", "page"), "POSITI
 ok(!isRequestAllowed("https://www.gowayfind.com/api/photo?place=abc", "page"), "the metered photo route is refused");
 ok(!isRequestAllowed("https://www.gowayfind.com/api/viator/go?pid=1", "page"), "a click route is refused");
 ok(!isRequestAllowed("https://maps.googleapis.com/maps/api/place/photo?key=nope", "image"), "a paid maps photo URL is refused");
+ok(!isRequestAllowed("https://places.googleapis.com/v1/places", "outbound"), "the Places host is refused without calling it");
 ok(!isRequestAllowed("http://www.gowayfind.com/events", "page"), "plain http is refused");
 ok(!isRequestAllowed("https://abc.supabase.co/", "outbound"), "a database host is not an outbound page");
 ok(isMarketPage("/florida/parrish") && isMarketPage("/things-to-do/tampa") && isMarketPage("/greenville-sc"), "city and market homes are in the rail check");
