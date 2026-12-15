@@ -629,3 +629,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: `CHRISTMAS_DB_RESEARCH_IDS[X] === X` claimed the base id, but `retiredChristmasEventTarget` only redirected twins that had a suffix alias. The answer key was chosen from the research list, not from the live redirect direction.
 - Rule or check that prevents it: `retiredChristmasEventTarget` sends `X-christmas` to `X` for every self-claimed id (`scripts/test-christmas-twins.mjs`, `scripts/check-christmas-retired-redirects.mjs`). Curl the live status and `Location` before keying `EVENT_VISIT_ANSWERS`, and key on the slug that answers 200 (`scripts/test-event-seo-title.mjs`).
 - Status: PROMOTED → scripts/test-christmas-twins.mjs
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
+- Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.
+- Rule or check that prevents it: Strip style and script before looking for a component, keep a yearless date in this year only for the last 45 days, and ignore `data-artwork="illustration"`. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
