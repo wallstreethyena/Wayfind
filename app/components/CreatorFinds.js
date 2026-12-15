@@ -307,7 +307,7 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
             return (
               <RailCard
                 key={p.id}
-                photo={shelfCardPhoto(p) || null}
+                photo={p.photo || shelfCardPhoto(p) || null}
                 eagerMedia={i < 2}
                 mediaPriority={i === 0 ? "high" : "low"}
                 title={p.name}
@@ -356,7 +356,7 @@ export default function CreatorFinds({ items, byCity, center, excludePlaceIds, o
           return (
             <RailCard
               key={entry.key || i}
-              photo={shelfCardPhoto(h && h.id ? h : { id: s0.placeId, name: s0.name }) || null}
+              photo={(h && h.photo) || shelfCardPhoto(h && h.id ? h : { id: s0.placeId, name: s0.name }) || null}
               eagerMedia={i < 2}
               mediaPriority={i === 0 ? "high" : "low"}
               title={s0.name}

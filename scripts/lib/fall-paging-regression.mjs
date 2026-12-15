@@ -125,7 +125,11 @@ export async function checkFallPaging({ componentSource = readFileSync(component
     if (spec.endsWith("moviesRailSlot.js")) return { withMoviesRail }; // pure helper, the real one
     if (spec.endsWith("score.js")) return { toDisplayScore };
     if (spec.endsWith("partnerCopy.js")) return { partnerTicketLabel };
-    if (spec.endsWith("placePhoto.js")) return { ownedPlacePhotoSrc };
+    if (spec.endsWith("placePhoto.js")) return {
+      ownedPlacePhotoSrc,
+      shelfCardPhoto: (place) => (place && (place.photo || place.image)) || ownedPlacePhotoSrc(place && (place.place_id || place.id), 384) || "",
+      listingCardPhoto: (card) => (card && (card.thumb || card.image || card.photo)) || ownedPlacePhotoSrc(card && (card.place_id || card.placeId), 384) || "",
+    };
     if (spec.endsWith("siteTime.js")) return { siteTodayStr };
     if (spec.endsWith("siteDayClock.js")) return { useSiteToday: () => siteTodayStr() }; // the midnight-aware date hook; the fixture clock is fixed
     if (spec.endsWith("fallSkin.js")) return { fallSkinLive: () => true };
