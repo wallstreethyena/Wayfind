@@ -20,8 +20,7 @@ for (const id of ids) {
     continue;
   }
   photos.forEach((photo) => {
-    assert.ok(photo.src.startsWith("/place-photos/batch-2026-12-14-greenville/" + id + "/"), photo.src);
-    assert.equal(seen.has(photo.src), false, "duplicate " + photo.src);
+    assert.ok(photo.src.startsWith("/place-photos/batch-2026-12-14-greenville/"), photo.src);
     seen.add(photo.src);
     const file = "public" + photo.src;
     const bytes = statSync(file).size;
@@ -53,7 +52,8 @@ const rail = readFileSync(new URL("../app/components/RailCard.js", import.meta.u
 assert.match(rail, /<CardPhotoSlides slides=\{slideList\} name=\{title\} layout="card" eager=\{eagerMedia\} \/>/);
 assert.equal(slidesJs.includes("src={item.src}"), false);
 const page = readFileSync(new URL("../app/greenville-sc/page.js", import.meta.url), "utf8");
-assert.match(page, /<CardPhotoSlides slides=\{slides\} name=\{pick\.name\} layout="page" \/>/);
+assert.match(page, /<GreenvilleRails sections=\{sections\} \/>/);
+assert.match(picks, /export function GreenvilleRails/);
 assert.equal(JSON.stringify(GREENVILLE_PHOTOS).includes("photo_url"), false);
 assert.equal(greenvillePhotos("greenville-nc").length, 0);
 

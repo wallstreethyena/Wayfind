@@ -594,6 +594,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A Greenville card photo is a local file or a written skip, and the card asks the image optimizer for a 384 pixel rendition.
 - Status: NEW
 
+### 2026-12-15 · cursor (Wayfind lane) · Greenville rails photo lookup
+- What happened: The new Greenville rails draw the same 53 cards, but the shared card was not given a photo.
+- Real cause: The rail rewrite keeps the place ids and drops the photo lookup. A second copy of a host venue file is not a new photograph.
+- Rule or check that prevents it: The shared Greenville rail reads lib/greenvillePhotos.js by card id. A host venue reuses that file.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
 - What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
 - Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.

@@ -904,6 +904,27 @@
           "cover": true
         }
       ]
+    },
+    "train": {
+      "photos": [
+        {
+          "url": "https://www.gowayfind.com/place-photos/batch-2026-12-14-greenville/heritage/01.jpg",
+          "bytes": 192624,
+          "phash": "1b1f0b033e0f1713",
+          "width": 1280,
+          "height": 960,
+          "source": "google_listing",
+          "license": null,
+          "license_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "source_ref": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "author": "Google Maps",
+          "attribution_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "attribution_text": "Photo: Google Maps",
+          "original_url": "https://www.google.com/maps/place/?q=place_id:ChIJ1SYRbEEnWIgRX7qe2tUoB1o",
+          "rights_note": "Host venue. The holiday train boards at Heritage Park. This is the same playground file, not a second copy.",
+          "cover": true
+        }
+      ]
     }
   },
   "skipped": {
@@ -913,7 +934,6 @@
     "upstate-lights": "The light show page did not publish a usable photograph of the drive through display.",
     "trees": "No photograph of the tree displays was verified. A poster was not used.",
     "unicorns": "No photograph of the festival grounds was verified.",
-    "train": "The city page publishes a schedule graphic for the Jingle Bell Express, not a photograph of the train or the park.",
     "hollywild": "The ticket page did not publish a photograph of this light show.",
     "trailblazer": "The event listing did not publish a photograph of the market."
   }
