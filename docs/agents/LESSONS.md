@@ -606,6 +606,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Santa cards carry a hosted photo, and the visible chat card paints it through the image optimizer. An event proxy does not start a client lookup. test-santa-chat and test-santa-multi-part lock that.
 - Status: NEW
 
+### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
+- What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
+- Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
+- Rule or check that prevents it: Keep the photo tag's contract on one short spread, and run check-house-card, check-market-photo-honesty, and check-home-answer-first after any RailCard photo edit.
+- Status: NEW
+
 ### 2026-12-14 · codex · Public Wayfind branding
 - What happened: Share handoffs, secondary screens and downloads used lookalike logos, while statewide pages still described two local markets.
 - Real cause: Individual templates drew or typed their own brand and copied a regional description.
