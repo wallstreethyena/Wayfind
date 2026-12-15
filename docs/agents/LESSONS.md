@@ -606,6 +606,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Keep the written skip. Do not enlarge a small original.
 - Status: NEW
 
+### 2026-12-15 · cursor (Wayfind lane) · Trolley, calendar, lights, and trees
+- What happened: The Greenlink trolley, the city calendar, Magic of Lights, and Festival of Trees now have a photograph. Blues Boulevard, the Upstate light show, the unicorn festival, and the Trailblazer market stay empty. Bar Hermanita and The Lost Plot still have no room photograph.
+- Real cause: The usable frames were the tourism trolley on Main Street, the Main Street Bridge, the organizer drive through, and the organizer tree hall. The rest were portraits, logos, small files, or graphics.
+- Rule or check that prevents it: The Greenville photo test reads the JPEG header, because the guard runner has no ffprobe, and the test is named in the guard expectation registry.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · Greenville photo third pass
 - What happened: Jianna, Biscuit Head, and Heritage Park were still empty after the Visit Greenville listings.
 - Real cause: The useful photos were on the builder's project page and on the Google listing covers, not on the tourism page.
