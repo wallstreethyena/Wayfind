@@ -45,6 +45,8 @@ export function shellFiles() {
   // The category/Events local guide remains shell content after its renderer
   // moves behind a user-triggered chunk; copy and commerce guards still read it.
   if (existsSync(new URL("app/components/AreaInsight.js", root))) files.push("app/components/AreaInsight.js");
+  if (existsSync(new URL("app/components/HooksBanner.js", root))) files.push("app/components/HooksBanner.js");
+  if (existsSync(new URL("app/components/WeatherForecastPanel.js", root))) files.push("app/components/WeatherForecastPanel.js");
   // NOTE: app/components/BookingCTA.js is deliberately NOT in this set. The
   // booking CTA was extracted there so check-booking-cta.mjs can assert the raw
   // construction (Aff.ticketsUrl / experienceGoUrl) lives ONLY in that component
