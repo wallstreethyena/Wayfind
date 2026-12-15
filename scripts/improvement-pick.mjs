@@ -55,7 +55,7 @@ function brief(item, index, total) {
   return lines.join("\n");
 }
 
-function ledgerBlock(today, picks, due) {
+function ledgerBlock(today, picks, due, needsGabe = []) {
   const lines = [`## ${today}`, "", "Picks:"];
   if (!picks.length) lines.push("", "None. The open backlog had nothing eligible.");
   picks.forEach((item, index) => {
@@ -74,6 +74,12 @@ function ledgerBlock(today, picks, due) {
   if (due.length) {
     lines.push("", "Due to measure:");
     for (const row of due) lines.push(`- \`${row.id}\` shipped ${row.shippedOn} page ${row.page || row.place}`);
+  }
+  if (needsGabe.length) {
+    lines.push("", "Needs Gabe (not a pick):");
+    for (const row of needsGabe) {
+      lines.push(`- \`${row.id}\` status needs_gabe`, `  Page: ${row.page || row.place}`, `  Problem: ${row.problem}`);
+    }
   }
   lines.push("");
   return lines.join("\n");
@@ -99,9 +105,15 @@ function main() {
     console.log(brief(item, index + 1, shown.length));
     console.log("");
   });
+  const needsGabe = backlog.candidates.filter((row) => row.status === "needs_gabe");
   if (due.length) {
     console.log("Measure these shipped fixes (3 or more days old):");
     for (const row of due) console.log(`- ${row.id} shipped ${row.shippedOn} ${row.page || row.place}`);
+    console.log("");
+  }
+  if (needsGabe.length) {
+    console.log("Needs Gabe (not a pick; search titles, meta descriptions, and URLs):");
+    for (const row of needsGabe) console.log(`- ${row.id} ${row.page || row.place}`);
     console.log("");
   }
 
@@ -112,7 +124,7 @@ function main() {
     console.error(`improvement-pick: ${today} is already in the ledger. Not appended.`);
     return;
   }
-  appendFileSync(ledgerPath, ledgerBlock(today, picks, due));
+  appendFileSync(ledgerPath, ledgerBlock(today, picks, due, needsGabe));
   console.error(`improvement-pick: appended ${picks.length} pick(s) for ${today}.`);
 }
 

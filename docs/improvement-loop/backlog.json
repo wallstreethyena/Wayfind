@@ -718,27 +718,6 @@
       "lastSeen": "2026-12-14"
     },
     {
-      "id": "copy-best-5b0e19ecc63a",
-      "source": "scan",
-      "page": "https://www.gowayfind.com/things-to-do/orlando",
-      "place": "",
-      "problem": "377 pages show the word best in visible text. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/things-to-do/cortez, https://www.gowayfind.com/things-to-do/palmetto, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/restaurants/miami, https://www.gowayfind.com/restaurants/venice. Excerpt: Best Things to Do in Orlando, FL (2026) | Real Reviews Best things to do in Orla",
-      "proposedFix": "Remove the word from visible copy. Say what is true about the place. Rankings are on merit, and rankings are never for sale.",
-      "expectedMetric": "pages whose visible text contains the word",
-      "expectedEffect": "Visible text on these pages no longer contains the word.",
-      "scoreInputs": {
-        "impact": 2,
-        "confidence": 0.9,
-        "effort": 2
-      },
-      "category": "copy_rule_violation",
-      "ruleKey": "copy-best",
-      "status": "open",
-      "pr": null,
-      "foundAt": "2026-12-14",
-      "lastSeen": "2026-12-14"
-    },
-    {
       "id": "copy-right-now-4feeca13c6f2",
       "source": "scan",
       "page": "https://www.gowayfind.com/about",
@@ -754,6 +733,48 @@
       },
       "category": "copy_rule_violation",
       "ruleKey": "copy-right-now",
+      "status": "open",
+      "pr": null,
+      "foundAt": "2026-12-14",
+      "lastSeen": "2026-12-14"
+    },
+    {
+      "id": "copy-best-search-0a1a4e5f44ae",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/beaches/anna-maria-island",
+      "place": "",
+      "problem": "83 pages show the word best in a title, a meta description, or the page URL. Examples: https://www.gowayfind.com/beaches/anna-maria-island, https://www.gowayfind.com/beaches/bradenton, https://www.gowayfind.com/beaches/cortez, https://www.gowayfind.com/beaches/longboat-key, https://www.gowayfind.com/beaches/miami, https://www.gowayfind.com/beaches/palmetto, https://www.gowayfind.com/beaches/sarasota, https://www.gowayfind.com/beaches/siesta-key. Excerpt: Best Beaches in Anna Maria Island, FL (2026) | Real Reviews Best beaches in Anna. 81 of them use it in a title or meta description. 7 URLs contain it: /best-beaches/manatee-sarasota, /best-beaches/orlando, /best-beaches/tampa, /guides/best-cuban-sandwich-tampa, /guides/best-hotels-near-magic-kingdom, /guides/best-restaurants-disney-springs, /why-locals-go/best-restaurants-tampa.",
+      "proposedFix": "Do not change this in the loop. A title, a meta description, or a URL that contains the word can change search traffic. Gabe decides.",
+      "expectedMetric": "pages with the word in a title or meta description, and URLs that contain it",
+      "expectedEffect": "Unchanged until Gabe decides.",
+      "scoreInputs": {
+        "impact": 2,
+        "confidence": 0.9,
+        "effort": 2
+      },
+      "category": "copy_rule_violation",
+      "ruleKey": "copy-best-search",
+      "status": "needs_gabe",
+      "pr": null,
+      "foundAt": "2026-12-14",
+      "lastSeen": "2026-12-14"
+    },
+    {
+      "id": "copy-best-5b0e19ecc63a",
+      "source": "scan",
+      "page": "https://www.gowayfind.com/things-to-do/orlando",
+      "place": "",
+      "problem": "377 pages show the word best in body copy. Examples: https://www.gowayfind.com/things-to-do/orlando, https://www.gowayfind.com/things-to-do/tampa, https://www.gowayfind.com/things-to-do/anna-maria-island, https://www.gowayfind.com/guides, https://www.gowayfind.com/things-to-do/cortez, https://www.gowayfind.com/things-to-do/palmetto, https://www.gowayfind.com/restaurants/lakewood-ranch, https://www.gowayfind.com/restaurants/miami. Excerpt: The best things to do in Orlando, FL.",
+      "proposedFix": "Remove the word from body copy. Say what is true about the place. Rankings are on merit, and rankings are never for sale. Leave titles, meta descriptions, and URLs for Gabe.",
+      "expectedMetric": "pages whose body copy contains the word",
+      "expectedEffect": "Body copy on these pages no longer contains the word.",
+      "scoreInputs": {
+        "impact": 2,
+        "confidence": 0.9,
+        "effort": 2
+      },
+      "category": "copy_rule_violation",
+      "ruleKey": "copy-best",
       "status": "open",
       "pr": null,
       "foundAt": "2026-12-14",

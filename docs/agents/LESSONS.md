@@ -635,3 +635,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.
 - Rule or check that prevents it: Strip style and script before looking for a component, keep a yearless date in this year only for the last 45 days, and ignore `data-artwork="illustration"`. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: A page title that says best was queued as an ordinary copy fix.
+- Real cause: The scan treated the title, the meta description, and the body as one string.
+- Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW

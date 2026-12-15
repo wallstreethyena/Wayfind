@@ -15,6 +15,7 @@ import {
   ORIGIN,
   LIMITS,
   analyzePage,
+  bestUrlFinding,
   collectImageUrls,
   collectInternalLinks,
   collectOutboundUrls,
@@ -243,6 +244,11 @@ async function main() {
       findings.push(internal404Finding(item.page, item.url, res.status));
     }
   });
+
+  for (const url of sitemap) {
+    const hit = bestUrlFinding(url);
+    if (hit) findings.push(hit);
+  }
 
   const slowed = keepSlowFindings(findings, measured);
   const finalFindings = finalizeFindings(slowed.findings);
