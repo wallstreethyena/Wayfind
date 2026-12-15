@@ -3154,3 +3154,5 @@ node scripts/test-www-links-no-hop.mjs
 node scripts/test-greenville-market.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
+# Daily improvement loop: backlog, weights, and the latest production scan stay valid.
+node scripts/test-improvement-loop.mjs
