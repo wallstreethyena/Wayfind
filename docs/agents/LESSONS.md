@@ -635,3 +635,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The Greenville homepage short circuit never called the poster rail definitions, and several of those definitions say Florida.
 - Rule or check that prevents it: Keep the rail names in lib/greenvillePosterRails.js locked to the canonical defs, hold any rail whose title or deck says Florida, and do not show a card until it has a place photos vault file.
 - Status: NEW
+
+### 2026-12-15 · cursor · Greenville poster rails registry
+- What happened: The new Greenville poster rail guard was in scripts/guards.txt and still failed CI.
+- Real cause: scripts/lib/guard-expectations.tsv is a second registry. A guard with no row there fails check-guard-registry even when guards.txt lists it.
+- Rule or check that prevents it: Add the suggested expectation row in the same commit as a new guard, then run node scripts/check-guard-registry.mjs.
+- Status: NEW
