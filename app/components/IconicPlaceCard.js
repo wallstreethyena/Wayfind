@@ -622,6 +622,7 @@ function IconicPlaceCard({ place, rank, href, editorial, placeFact, editorialTie
                 alt=""
                 loading={eagerMedia ? "eager" : "lazy"}
                 decoding="async"
+                optimizePartner={surface === "theme_park_rail"}
                 {...(mediaPriority ? { fetchpriority: mediaPriority } : null)}
                 // A stale ref gets one identity-safe retry through /api/photo
                 // by the same place ID. If it fails, show the labelled fallback.

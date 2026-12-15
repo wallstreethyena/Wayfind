@@ -448,7 +448,7 @@ function _viatorCityParams(cityQ, center) {
 // and v8.x because check-version.mjs only asserts VERSION == BUILD_ID, not
 // that either moved — and the owner used the footer label to judge whether
 // production was stale. A version label that never changes is disinformation.
-const BUILD_ID = "v8.66.10";
+const BUILD_ID = "v8.66.11";
 // v6.27 killswitch: set NEXT_PUBLIC_SCORE_BADGE="off" in Vercel to restore the
 // pre-badge card layout. Inlined at build time.
 const SCORE_BADGE_OFF = process.env.NEXT_PUBLIC_SCORE_BADGE === "off";
@@ -8875,7 +8875,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
     };
     const arm = () => {
       if (cancelled || timerId !== null) return;
-      timerId = setTimeout(ready, 2500);
+      timerId = setTimeout(ready, 20000);
     };
     for (const ev of INTERACT) window.addEventListener(ev, ready, { once: true, passive: true, capture: true });
     if (typeof document !== "undefined" && document.readyState === "complete") arm();
@@ -9073,7 +9073,7 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
       void run();
       return () => { cancelled = true; };
     }
-    const arm = () => { if (!cancelled) idleTimer = setTimeout(() => { void run(); }, 4500); };
+    const arm = () => { if (!cancelled) idleTimer = setTimeout(() => { void run(); }, 22000); };
     if (typeof document !== "undefined" && document.readyState === "complete") arm();
     else if (typeof window !== "undefined") window.addEventListener("load", arm, { once: true });
     else arm();
