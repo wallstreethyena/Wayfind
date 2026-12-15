@@ -24,6 +24,8 @@ Still empty on the home shelves, and why:
 - Chickee Tiki Tours & Cruises: no verified photograph of this boat was saved.
 - Bonita Nature Place: the city homepage published a city hall image, not this park.
 
+A later pass checked venue sites, Commons, and the free place lookup again. No new photograph of these fifteen places cleared the bar. photo_url is still not written.
+
 Events with no image and no venue place id stay on the designed category tile. A photo without a place id would be a guess. Christmas empties stay with pull request 3629. Greenville stays with pull request 3621. Grand Openings stay with pull request 3638.
 
 Sarasota hotels with no photo and no place id keep the branded fallback: Hotel Ranola, La Palme Royale Bed and Breakfast, Baymont Inn & Suites Sarasota, Suntan Terrace Beach Resort, Wohlt House Bed & Breakfast, Sarasota Airport Hotel.

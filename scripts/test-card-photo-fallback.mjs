@@ -37,6 +37,7 @@ ok(eventGridVenueHosted({ venue: "Raymond James Stadium", city: "Tampa", name: "
 ok(listingCardPhoto({ venue: "Florida Railroad Museum", city: "Parrish", name: "scenic train ride" }).includes("frrm_yard.jpg"), "the Parrish museum uses its own locomotives");
 ok(listingCardPhoto({ venue: "Raymond James Stadium", city: "Tampa", name: "Gasparilla parade" }) === "", "a parade at the stadium stays on the tile");
 ok(listingCardPhoto({ venue: "Hard Rock Stadium", city: "Miami Gardens", name: "Orange Bowl" }).includes("hard-rock-stadium"), "Hard Rock Stadium uses the bowl photograph");
+ok(listingCardPhoto({ venue: "Flagler Credit Union Stadium (FAU)", city: "Boca Raton", name: "Boca Raton Bowl" }).includes("fau-stadium"), "the Boca Raton Bowl uses the FAU stadium photograph");
 ok(eventGridVenuePlaceId({ venue: "The Ringling (Grand Tasting)", city: "Sarasota", name: "Forks and Corks" }) === "ChIJ6y2dx9g_w4gRWoZIRhLk-JI", "Forks and Corks uses the existing Ringling museum row");
 ok(eventGridVenueHosted({ venue: "Roser Church Sanctuary parking lot", city: "Anna Maria", name: "Anna Maria Vintage Flea Market" }).attr === "Roser Church", "the flea market uses the church's own photograph, not the text flyer");
 
