@@ -635,3 +635,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: new stores were not linked to their own place id, and a Coming soon project with no rendering had no allowed picture until a brand press photo could be labeled as not the location.
 - Rule or check that prevents it: a brand press photo sets photo.brand and the card prints "Brand photo, not this place". A matched place id uses the same ladder on the overlay and on /grand-openings. Locked in scripts/test-grand-openings.mjs.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings exact listings
+- What happened: Most Just opened cards were still empty after the first photo pass because the place id on file was a different branch, or there was no place id at all.
+- Real cause: town center coordinates are not the business. A nearby listing with the same name is a different address, so it cannot fill the card.
+- Rule or check that prevents it: a place id is set only when the Google listing street matches the opening, and that listing already has a photo. The Florida page uses the same ladder. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
