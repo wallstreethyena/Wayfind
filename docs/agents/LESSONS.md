@@ -599,3 +599,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: Official and Commons originals of the house, ballpark, speedway stands, WinterFest, the railroad, the roundhouse, Kersey Valley, the lanterns, WinterLights, DeepCuts, and the Goodyear House were 1200 pixels or wider. Hermanita and The Lost Plot published portraits, drinks, or graphics.
 - Rule or check that prevents it: test-nc-charlotte-photos still requires a local file of at least 1000 pixels or a written skip. A new public/greenville file that pushes that folder over 2 MB must be excluded from /api/og/movie, and a raw img on the Greenville page must be named on the photo surface registry.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Register the North Carolina photo guard
+- What happened: The guard suite failed after the photo test itself was green. Bar Hermanita and The Lost Plot still have no honest room photograph.
+- Real cause: The new guard file had no row in the expectation registry.
+- Rule or check that prevents it: Add the suggested registry row in the same change as a new guard.
+- Status: NEW
