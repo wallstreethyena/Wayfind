@@ -623,3 +623,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: All 9 `ChristmasIntentRails` + `SeasonalMoviesRail` + `ChristmasSnow` + `Suggested` search timers fired during initial TTI, `landOnResults` called `Element.scrollIntoView()` inside `.wf-scrollarea`, and `RailCard` served raw external partner JPEGs.
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
+
+### 2026-12-15 · cursor · Greenville rails and Christmas poster
+- What happened: Greenville used a private card grid, and its Christmas poster was a flat ornament instead of the Florida poster.
+- Real cause: The market page drew its own cards, and the poster file redrew the ornament instead of reusing the Florida art.
+- Rule or check that prevents it: Render Greenville sections with the shared rail and card. Change only the place name on the existing Christmas poster.
+- Status: NEW

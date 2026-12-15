@@ -31,7 +31,7 @@ test("Greenville switches the signed-out homepage to local Christmas and breakfa
   await expect(page).toHaveURL(/\/$/);
   const holiday = page.locator('[data-greenville-home-picks="christmas"]');
   await expect(holiday.getByLabel("Greenville Christmas Market", { exact: true }).getByRole("link", { name: "Market details", exact: true })).toBeVisible();
-  await expect(page.locator('.wf8-tile.is-sel[data-id="christmas"] img')).toHaveAttribute("src", "/cards-v8/greenville-christmas.svg");
+  await expect(page.locator('.wf8-tile.is-sel[data-id="christmas"] img')).toHaveAttribute("src", "/cards-v8/greenville-christmas.webp");
   await expect(holiday.getByText("Greenville Christmas Market", { exact: true })).toBeInViewport({ timeout: 10000 });
   await expect(page.getByText(/Busch Gardens Christmas Town/)).toHaveCount(0);
   await page.getByRole("button", { name: /^Breakfast Picks/ }).click();
@@ -46,5 +46,5 @@ test("Greenville switches the signed-out homepage to local Christmas and breakfa
   await box.fill("Tampa, FL");
   await box.press("Enter");
   await expect(holiday).toHaveCount(0);
-  await expect(page.locator('.wf8-tile[data-id="christmas"] img')).not.toHaveAttribute("src", "/cards-v8/greenville-christmas.svg");
+  await expect(page.locator('.wf8-tile[data-id="christmas"] img')).not.toHaveAttribute("src", "/cards-v8/greenville-christmas.webp");
 });

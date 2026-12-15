@@ -9,22 +9,8 @@
 .heroAction { margin-top: 10px; background: #e2c787; color: #12211a; }
 .nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 10px; }
 .nav a { border: 1px solid #526960; color: #e4ece5; }
-.section { margin: 42px 0; scroll-margin-top: 18px; }
-.section h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); margin: 0; letter-spacing: -.03em; }
-.sectionNote, .footer { color: #becdc3; line-height: 1.55; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
-.pick { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: #162521; border: 1px solid #3a5148; padding: 17px; border-radius: 16px; }
-.pick h3, .pick p { margin: 0; }
-.pick h3 { font-size: 1.18rem; line-height: 1.25; }
-.pick p { color: #deebe2; line-height: 1.5; }
-.pick .address { color: #b4c6bb; font-size: .85rem; margin-bottom: 3px; }
-.pick .schedule { font-weight: 650; font-size: .92rem; }
-.price { color: #f0dca2; font-weight: 650; font-size: .84rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.actions a:first-child { background: #dceadf; color: #12211a; }
-.actions a + a { border: 1px solid #597168; color: #eff6f0; }
+.footer { color: #becdc3; line-height: 1.55; border-top: 1px solid #3a5148; padding-top: 20px; margin-top: 28px; }
 .root a:focus-visible { outline: 2px solid #f0cf81; outline-offset: 3px; }
-.footer { border-top: 1px solid #3a5148; padding-top: 20px; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
