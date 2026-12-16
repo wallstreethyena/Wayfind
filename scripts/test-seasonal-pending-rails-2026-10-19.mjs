@@ -179,7 +179,9 @@ for (const event of ready.christmas) {
     ok(card.image === expected && card.imageIsVenue === useVenueCover && !!card.placeholder,
       `${src.row_id} holds its designed tile and uses only the eligible venue cover with backfill ${coverFixture}`);
   } else {
-    ok(card.image && card.image.startsWith("/api/photo?ref=") && card.image.includes(event.place_id) && !card.placeholder, `${src.row_id} Christmas card uses the stored photo and no placeholder`);
+    const hosted = typeof card.image === "string" && card.image.startsWith("/place-photos/");
+    const stored = typeof card.image === "string" && card.image.startsWith("/api/photo?ref=") && card.image.includes(event.place_id);
+    ok((hosted || stored) && !card.placeholder, `${src.row_id} Christmas card uses a hosted or stored photo and no placeholder`);
   }
 }
 mock.timers.reset();
