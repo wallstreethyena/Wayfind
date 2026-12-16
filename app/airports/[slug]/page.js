@@ -5,6 +5,7 @@
 import { notFound } from "next/navigation";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
 import AirportRides from "../../components/AirportRides";
+import ShareButton from "../../components/ShareButton";
 import { AIRPORTS, AIRPORTS_CHECKED_ON, airportBySlug, airportGoHref, airportPath, nearestAirports, rideLabel } from "../../../lib/airports.js";
 import { stayNearbyLink } from "../../../lib/stayNearby.js";
 import { SITE_URL } from "../../../lib/site";
@@ -73,6 +74,7 @@ export default function Page({ params }) {
   if (!a) notFound();
   const today = siteTodayStr();
   const surface = "airport_page";
+  const shareUrl = SITE_URL + airportPath(a);
   const stay = stayNearbyLink({ surface: "airport_stay", lat: a.lat, lng: a.lng, address: `${a.name}, ${a.city}, FL`, content: "airport_" + a.code.toLowerCase() });
   const nearby = nearestAirports(a.lat, a.lng, { max: 3, withinMiles: 120 }).filter((x) => x.code !== a.code);
   const seasonal = [
@@ -106,6 +108,9 @@ export default function Page({ params }) {
         <p className="wf-apt-credit">Photo: <a href={a.photo.creditHref} rel="noopener" target="_blank">{a.photo.credit} on Unsplash</a></p>
       </div>
       <p className="wf-apt-lede">Flying into {a.serves}? Here is how to get going: rent a car, book a ride, or take the train or bus. Every detail below comes from the airport&apos;s own pages.</p>
+      <div style={{ margin: "4px 0 10px" }}>
+        <ShareButton url={shareUrl} title={heading(a)} text={`Landing at ${a.short} (${a.code})? Rental cars, rides and getting into town. On Wayfind.`} label="Share" tone="dark" event="page_share" meta={{ surface: "airport_page", airport: a.code, placement: "header" }} />
+      </div>
       {a.codeNote ? <p className="wf-apt-note">{a.codeNote}</p> : null}
 
       <div className="wf-apt-cards" aria-label="Ways to book">

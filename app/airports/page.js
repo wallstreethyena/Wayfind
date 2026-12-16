@@ -1,6 +1,8 @@
 // /airports — every Florida airport Wayfind covers: rental cars, rides and how
 // to get into town (owner, 2026-12-16). Data in lib/airports.js.
 import ReturnToWayfind from "../components/ReturnToWayfind";
+import ShareButton from "../components/ShareButton";
+import { pageShareUrl } from "../../lib/pageShareUrl";
 import { AIRPORTS, airportGoHref, airportPath } from "../../lib/airports.js";
 import { SITE_URL } from "../../lib/site";
 import { styleHtml } from "../../lib/styleHtml.js";
@@ -55,6 +57,9 @@ export default function Page() {
       <ReturnToWayfind style={{ display: "inline-block", fontSize: 13, fontWeight: 700, color: "#8b93a1", textDecoration: "none", marginBottom: 12 }} />
       <p className="wf-apx-k">Visiting Florida</p>
       <h1>{TITLE}</h1>
+      <div style={{ margin: "0 0 14px" }}>
+        <ShareButton url={pageShareUrl("/airports")} title={TITLE} text="Flying into Florida? Rental cars, airport rides and how to get into town for 14 airports. On Wayfind." label="Share" tone="dark" event="page_share" meta={{ surface: "airports_index", placement: "header" }} />
+      </div>
       <p className="wf-apx-lede">Pick the airport you fly into. Each page shows where to get your rental car, how to get a ride or a train into town, and hotels near the airport, all taken from the airport&apos;s own pages.</p>
       <ul className="wf-apx-grid">
         {AIRPORTS.map((a, i) => (
