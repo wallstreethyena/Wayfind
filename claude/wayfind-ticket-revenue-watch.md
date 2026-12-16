@@ -45,3 +45,30 @@ Palm Beach International Boat Show: no TicketSmarter or TicketNetwork per-date p
 Cosmic rows (4): no approved-partner per-performance page. Organizer lottery page still titled "The Only Way to Get Cosmic Baseball Ticket"; no lottery dates, prices, first pitch times or matchups shown.
 
 Nothing was added to Wayfind. No notification sent.
+
+## 2026-12-15 (one NEW finding: SIX Kravis Mar 9; the run after 2026-12-07 hit a usage limit and wrote nothing)
+
+Eligible rows read (wf_events, scheduled/sold_out, ticket_status lottery/not_yet_on_sale): 8.
+Approved partners per origin/main: TicketSmarter (lib/secondaryEventTickets.js), TicketNetwork, Viator, Tiqets, Klook, Undercover Tourist (lib/eventTicketDeals.js VIA_BY_PROVIDER), Ticketmaster is still not in VIA_BY_PROVIDER on main (only named as an official ticket URL in lib/secondaryEventTickets.js), so treated as not approved, same as earlier runs.
+
+### FINDING 1 (new): SIX, Kravis Center, West Palm Beach, Tue Mar 9 2027 7:30 PM
+- Partner: TicketSmarter (approved, resale)
+- Page: https://www.ticketsmarter.com/e/six-the-musical-tickets-west-palm-beach-3-9-2027-kravis-center-dreyfoos-concert-hall/3478113
+- Verified on page: Six - The Musical, Kravis Center Dreyfoos Concert Hall, 701 Okeechobee Blvd, West Palm Beach FL, Tue Mar 9 2027 7:30 PM, single performance page, 20+ listings visible (Balcony from US$96 each fees included up to Orchestra/Grand Tier ~US$166+). Page template also prints a "No tickets found / notify me" block; the listings table is populated.
+- Wayfind row six-kravis-center-west-palm-beach-2027 covers the whole run Mar 9 to 14 (8 shows), start_time null. Mar 9 7:30 PM matches the official Kravis showtime list.
+- ORGANIZER CONFLICT: kravis.org/events/six says individual tickets go on sale "at a future date" (subscribers first) and warns buyers against unauthorized ticket distributors and brokers. Resale listings exist before the public on sale, so these are likely speculative. Needs Gabe's call.
+- Other dates (Mar 10 to 14) were not checked on TicketSmarter this run.
+- Status: NOT approved, nothing added to Wayfind.
+
+### Organizer changes seen (for the event-truth sweep; not written to wf_events)
+- UFC 337, Kia Center Orlando, Feb 20 2027: Kia Center page says "Tickets on sale Friday, December 18"; start time TBA; ticket link coming soon. Recheck after Dec 18 for a TicketSmarter or TicketNetwork per-date page.
+- SIX Kravis: 8 showtimes: Tue Mar 9 7:30p, Wed Mar 10 2:00p and 7:30p, Thu Mar 11 7:30p, Fri Mar 12 8:00p, Sat Mar 13 2:00p and 8:00p, Sun Mar 14 2:00p. Runtime about 1h20, ages 10+.
+- Stuart Boat Show Jan 15 to 17 2027: hours Fri/Sat 10a to 6p, Sun 10a to 5p; $20 GA online (fees+tax), $17 veterans and $10 kids 12 and under at gate only, infants free; online GA "come back soon" (not yet on sale).
+- Cosmic Baseball: organizer lottery page still says the lottery is "the only way to get Cosmic Baseball tickets"; no dates, prices or first pitch times posted. Jumbo Shrimp release (2026-10-07) says dates and ticketing to be announced.
+
+### No finding (this run)
+- pop-tarts-bowl-orlando-2026 no longer matches the watch query (status changed), dropped from the list.
+- Cosmic Jacksonville Mar 19 and Mar 20, Miami Jul 24, Tropicana Aug 21: no approved-partner per-date page found (only unapproved viagogo category pages). Organizer says lottery only.
+- UFC 337: not on sale yet (Dec 18).
+- Stuart Boat Show: only unapproved resellers (Vivid Seats, Event Tickets Center); attraction partners not checked to have it.
+- Palm Beach International Boat Show (Mar 17 2027): no approved partner page; wf_events official_ticket_url is null (pbboatshow.com is the official site).
