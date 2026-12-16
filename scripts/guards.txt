@@ -283,6 +283,8 @@ node scripts/test-stay-nearby-box.mjs
 # 2026-12-16 (owner): every book button on an AI-made trip plan (/plan-my-day and
 # the chat planner) is a Wayfind tracked route that resolves to our partner id.
 node scripts/test-planner-book-actions.mjs
+# Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
+node scripts/test-airport-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs

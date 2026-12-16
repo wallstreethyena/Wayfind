@@ -24,6 +24,8 @@ import EventRouteJump from "./EventRouteJump.js";
 import EventNearbyCards from "./EventNearbyCards.js";
 import EventStays from "./EventStays.js";
 import StayNearbyBox, { ScheduledEventStay } from "./StayNearbyBox.js";
+import AirportRides from "./AirportRides.js";
+import { nearestAirports } from "../../lib/airports.js";
 import { stayNearbyLink, stayNightLabel } from "../../lib/stayNearby.js";
 import EventMapPlaces from "./EventMapPlaces.js";
 import EventNearbyReanchor from "./EventNearbyReanchor.js";
@@ -172,6 +174,9 @@ export default function EventWhere({ venue, address, drivingDestination, directi
           {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} /> : null}
           {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} skipPlaceCardCss /></Suspense> : null}
         </ScheduledEventStay>
+        {/* Flying in? (owner 2026-12-16): event pages only (they pass `stay`),
+            the nearest airports to the venue point, car rental and rides. */}
+        {stay && hasPoint && !approximate ? <AirportRides airports={nearestAirports(lat, lng)} surface="event_page_airports" title="Flying in for this?" sub="Rent a car or book your ride from the nearest airports before you fly." showAll /> : null}
       </div></EventMapPlaces>
     </section>
   );

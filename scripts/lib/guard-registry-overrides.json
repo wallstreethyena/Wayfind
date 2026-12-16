@@ -1489,10 +1489,18 @@
   "owner": "Revenue QA"
  },
  "scripts/test-bm3-taps-tourstrip-ui.mjs": {
-  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX ↗' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book ↗' when price is absent, zero, or invalid (never estimated).",
+  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX \u2197' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book \u2197' when price is absent, zero, or invalid (never estimated).",
   "blastRadius": {
    "category": "trust",
    "detail": "Showing an estimated, $0, or fabricated price on a booking CTA violates pricing honesty and erodes visitor trust at the moment of handoff."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-airport-pages.mjs": {
+  "protects": "Every Florida airport page and \"Flying in?\" box shows only facts sourced from the airport's own pages, and every car rental and airport ride button resolves to that program's own airport page and builds a tracked Awin or Travelpayouts link through /api/commerce/go; the box stays mounted on city, town, event and holiday pages.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A mis-registered or untracked airport offer sends visitors to the partner with no commission, or to the wrong airport; a dropped mount silently removes the car rental and ride buttons Gabe asked for on 2026-12-16."
   },
   "owner": "Revenue QA"
  },
