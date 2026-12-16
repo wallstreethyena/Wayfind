@@ -83,7 +83,7 @@ import { EventFieldArticle } from "../../components/FloridaFieldArticle";
 import { STRAWBERRY_FESTIVAL_ARTICLE } from "../../../lib/floridaFieldArticles.js";
 import SnowcatTicketExplainer from "../../components/SnowcatTicketExplainer.js";
 import { isSnowcatTicketPage, SNOWCAT_PLACE_ID } from "../../../lib/snowcatTickets.js";
-import NewsletterSignup from "../../components/NewsletterSignup";
+import NewsletterSignup, { weekendPicksHeading } from "../../components/NewsletterSignup";
 import { regionForEvent } from "../../../lib/newsletter.js";
 import EventFaq from "../../components/EventFaq.js";
 import SaveToCalendar from "../../components/SaveToCalendar.js";
@@ -830,6 +830,18 @@ export default async function CuratedEventPage({ params }) {
           </CreatorVideoRail>
         </section>
       ) : null}
+      {/* Weekly email signup (owner 2026-11-27), preset to this event's area.
+          2026-12-16 (owner, voice call: "yeah i love that", "whatever you
+          recommend"): moved up again, from after the map and nearby picks to
+          right under the ticket picks and the event's own buttons, before the
+          map. The Dec 12 spot sat several phone screens down and took no
+          sign-ups in four days. The card names the area ("Weekend picks for
+          Sarasota & Bradenton") and asks for the email only; the area is
+          already picked and can be changed. Source "event_top" so sign-ups
+          from this spot are counted apart from "event_mid". */}
+      <div style={{ maxWidth: 820, margin: "8px auto 34px" }} data-weekend-picks-slot="event">
+        <NewsletterSignup source="event_top" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading={weekendPicksHeading(regionForEvent(e))} style={{ padding: 0 }} />
+      </div>
       </>}
       where={(
       <EventWhere
@@ -858,16 +870,6 @@ export default async function CuratedEventPage({ params }) {
         </p>
       ) : null}
       {!nearbyPicksTop && nearbyPicks.length ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
-      {/* Weekly email signup (owner 2026-11-27), preset to this event's area.
-          2026-12-11 (owner, free traffic plan): moved up from the foot of the
-          page, under the FAQ and share row, to right after the map, nearby
-          picks and hotel box. Every ticket and partner block stays above it;
-          the reader who came for the date meets the offer before they leave.
-          Source "event_mid" so sign-ups from this spot are counted apart from
-          the old "event" spot. */}
-      <div style={{ maxWidth: 820, margin: "30px auto 0" }} data-weekend-picks-slot="event">
-        <NewsletterSignup source="event_mid" region={regionForEvent(e)} back={`/florida-events/${params.slug}`} heading="Get next weekend's picks too" style={{ padding: 0 }} />
-      </div>
       </>}
       contentId="event-planning"
       contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
