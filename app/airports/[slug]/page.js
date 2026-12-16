@@ -5,6 +5,7 @@
 import { notFound } from "next/navigation";
 import ReturnToWayfind from "../../components/ReturnToWayfind";
 import AirportRides from "../../components/AirportRides";
+import PhotoCreditLink from "../../components/PhotoCreditLink";
 import ShareButton from "../../components/ShareButton";
 import { AIRPORTS, AIRPORTS_CHECKED_ON, airportBySlug, airportGoHref, airportPath, nearestAirports, rideLabel } from "../../../lib/airports.js";
 import { stayNearbyLink } from "../../../lib/stayNearby.js";
@@ -105,7 +106,7 @@ export default function Page({ params }) {
           <p className="wf-apt-k">{a.name} · {a.code}</p>
           <h1>{heading(a)}</h1>
         </div>
-        <p className="wf-apt-credit">Photo: <a href={a.photo.creditHref} rel="noopener" target="_blank">{a.photo.credit} on Unsplash</a></p>
+        <p className="wf-apt-credit">Photo: <PhotoCreditLink href={a.photo.creditHref}>{a.photo.credit} on Unsplash</PhotoCreditLink></p>
       </div>
       <p className="wf-apt-lede">Flying into {a.serves}? Here is how to get going: rent a car, book a ride, or take the train or bus. Every detail below comes from the airport&apos;s own pages.</p>
       <div style={{ margin: "4px 0 10px" }}>
