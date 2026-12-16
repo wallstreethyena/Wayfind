@@ -582,6 +582,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
 
+### 2026-12-14 · cursor · Lights of Lake Park Estates facts
+- What happened: The holiday lights entry named four neighborhoods, including Lake Seminole Village, and had no parking note or intersection for directions.
+- Real cause: The row is watchlist research, not a database listing. The FAQ already says Largo and gives an intersection, but those facts were never copied onto the row. A census geocode of that intersection matched a different street.
+- Rule or check that prevents it: Keep the town, parking words, and directions address on the research row, and refuse a guessed pin when the geocoder matches the wrong streets.
+- Status: NEW
+
 ### 2026-12-14 · cursor · Redingtons parade status
 - What happened: The canceled Redingtons parade already had a status URL. The St. Pete Beach city page does not call the Horan Park viewing party free.
 - Real cause: An excluded research row with a cancellation note already renders the called-off page, so a second page would duplicate it. The city listing names beer, wine, and food and does not say admission is free.
