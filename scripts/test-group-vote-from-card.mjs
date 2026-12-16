@@ -61,7 +61,8 @@ ok(/date: \(actionItem && actionItem\.date\) \|\| ""/.test(rail) && /venue: \(ac
 for (const f of ["app/home.js", "app/components/PosterEventCard.js", "app/components/NewYearsEveRails.js", "app/components/screens/Events.js", "app/components/ChristmasIntentRails.js", "app/components/FallIntentRails.js", "app/components/FamilyDayPage.js", "app/components/sheets/ThanksgivingDetail.js", "app/components/ChristmasTicketCard.js"]) {
   ok(/\.\.\.eventActionFields\(/.test(src(f)), `${f}: event cards spread their Group Vote facts`);
 }
-ok(/placeId: entry\.placeId \|\| ""/.test(src("app/components/GrandOpeningRails.js")), "grand openings hand over their place");
+const openings = src("app/components/GrandOpeningRails.js");
+ok(/const placeId = matched \|\| entry\.placeId \|\| ""/.test(openings) && /placeId: placeId \|\| ""/.test(openings), "grand openings hand over their place, including a safe name and town match");
 const sheet = src("app/components/shareIntentSheet.js");
 ok(/const singleSubject = Boolean\(opt\.kind \|\| opt\.groupSearch \|\| eventDay\);/.test(sheet), "an event with a day is one subject");
 ok(/\{ when: eventDay, event: eventDay \? name : "", near: geoText, city: opt\.city \|\| "" \}/.test(sheet), "the sheet sends the card's day, event, spot and city to Group Vote");

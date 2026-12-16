@@ -659,3 +659,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Just opened vault photos
+- What happened: The Just opened rail drew the chalkboard tile on almost every card even when a vault photo already existed for that place.
+- Real cause: The card asks the photo route only when the entry already stores a place id, and a no spend request is treated as a probe so a miss is never queued for Picture Scrapper.
+- Rule or check that prevents it: Match a place id by the stored id or by one safe name and town hit, then ask the existing photo route. scripts/test-grand-openings.mjs locks the match and the repair flag.
+- Status: NEW
