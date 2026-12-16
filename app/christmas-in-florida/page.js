@@ -7,6 +7,7 @@ import ChristmasBrowse from "../components/ChristmasBrowse";
 import ChristmasCityGuides from "../components/ChristmasCityGuides";
 import ChristmasTickets from "../components/ChristmasTickets";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
+import ChristmasStormStatus from "../components/ChristmasStormStatus";
 import FieldVitals from "../components/FieldVitals";
 import ShareButton from "../components/ShareButton";
 import PlanWithFriends from "../components/PlanWithFriends";
@@ -206,6 +207,8 @@ export default async function Page() {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ticketsSchema).replace(/</g, "\\u003c") }} />
     <ChristmasTickets model={tickets} topPicks={topPicks} share={<ShareButton url={pageShareUrl("/christmas-in-florida")} title={title} text={description} tone="dark" label="Share" />} browse={<>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
+      {/* Plain storm notice in the existing honest type. It hides after December 16, 2026 Eastern. */}
+      <ChristmasStormStatus today={today} />
       {/* Plan this with friends (owner 2026-12-11): opens Group Vote. It sits
           above the listing cards and changes none of the standard pieces. */}
       <PlanWithFriends surface="christmas_in_florida" title="Going with friends? Let the group pick." sub="Pick a few Christmas spots, send one link to your group text, and everyone votes on the place and the night. Friends vote without an account." style={{ margin: "0 0 22px" }} />

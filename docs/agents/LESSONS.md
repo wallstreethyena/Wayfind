@@ -659,3 +659,10 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Christmas storm status notice
+- What happened: A requested noon end for the Tampa Bay tornado watch did not match the National Weather Service update or the Bay News 9 story checked the same afternoon.
+- Real cause: The brief was ahead of the sources. The watch was updated at 12:16 p.m. Eastern to last until 7 p.m., and Bay News 9 still said 6 p.m.
+- Rule or check that prevents it: Put only sentences that are on the cited page into the notice, and lock the Eastern hide date plus a town and a source on every item.
+- Status: NEW
+
