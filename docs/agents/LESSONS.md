@@ -762,4 +762,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The St. Pete Tacos and Tequila Festival moved from Vinoy Park to St. Petersburg Distillery. Clearing the database hero photo did not help: the page still showed a Vinoy Park "Venue photo" from the static gallery.
 - Real cause: Venue covers in `lib/christmasStaticGalleryAdditions.js` are keyed by event slug, not by venue, so a venue change leaves them in place.
 - Rule or check that prevents it: When an event moves venue, look for its slug in the static gallery and drop any venue-context photo of the old venue (here added to DROPPED_VENUE_COVERS in scripts/test-event-search-card-photos.mjs).
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever Florida catalog
+- What happened: a Fever program name such as "Candlelight: Christmas Classics" runs at many venues on the same night, so the Christmas twin detector read two different Fort Myers concerts as one event, and the name fallback would have filed every Candlelight carol under towns and markets.
+- Real cause: the Christmas classifier and twin detector key on the title, and a ticket seller's catalog reuses one title across venues; "Candlelight" also never matches the lights word.
+- Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
 - Status: NEW
