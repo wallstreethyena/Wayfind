@@ -804,3 +804,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
 - Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
 - Status: NEW
+
+### 2026-12-16 · claude (Wayfind lane) · Best of 2026 food awards
+- What happened: a first ranking for five new award categories (Mexican, seafood, sushi, pizza, steakhouse) matched places by words in their names and then by wf_inventory.cuisines; both crowned wrong places (Peruvian chicken spots as "sushi" and "steakhouse", a hibachi grill as a steakhouse, a fishing charter as seafood).
+- Real cause: wf_inventory.cuisines and google_types are loose multi labels, so a place carries many cuisines it only touches. Two #1s also failed a real check: one was a small plates lounge with unconfirmed open status, one a brewery kitchen with half a burger menu.
+- Rule or check that prevents it: an award category is decided by the place's primary_type (or a generic primary type whose own name states the category), an area needs 5+ eligible places with 100+ reviews, and every #1 is checked open and really that kind of place (official site plus one other source) before it is added to lib/wayfindAwards.js. Locked by scripts/test-wayfind-awards.mjs (set aside places wear nothing).
+- Status: NEW
