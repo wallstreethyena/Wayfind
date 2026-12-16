@@ -86,13 +86,13 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
   }, [surface, contentId, hasHomes, homesSurface]);
   if (!href) return null;
   const place = String(venue || "").trim() || "the venue";
-  const heading = title || `Stay near ${place}`;
+  const heading = title || (hasHomes ? `Hotels and homes near ${place}` : `Hotels near ${place}`);
   return (
     <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={heading} ref={ref}>
       {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staybox-k">{kicker}</p>
       <p className="wf-staybox-t">{heading}</p>
-      <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}, then book in a few taps.</>}</p>
+      <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}.</>}</p>
       <div className="wf-staybox-opts">
         <div className="wf-staybox-opt" data-wf-stay-option="hotels">
           <div className="wf-staybox-oh">
