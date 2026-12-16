@@ -792,3 +792,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Supabase connector's apply takes the SQL as one tool argument, and the largest file ever applied exactly through it was 69 KB, so files over about 60 KB are not safe to send that way; the single file was written without checking how it would reach production.
 - Rule or check that prevents it: split a large data migration into self-contained parts of about 40 KB before the first pull request, each with its own lock, conflict check, identity check and an md5 of its own document, so a bad copy raises instead of inserting.
 - Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog venue photos
+- What happened: 291 Fever rows got a venue hero `/api/photo?ref=places/<place_id>/photos/wfplacediscovery`, but only 16 of their 77 venues (59 rows) have a licensed or owned photo; 9 more (26 rows) show a stored Google copy, and the other 52 (206 rows) show the brand "Photo not available" tile, because the Google photo allowance was already at its monthly cap.
+- Real cause: a wfplacediscovery URL is only a pointer to the place. As a bare `<img>` it answers 404 unless the venue has an owned photo in wf_inventory.signals or an active wf_place_photo row; the event page asks the credited lane (`s=detail&fmt=json`), which adds a stored Google copy and, while the allowance lasts, a new paid Google photo. Clearing hero_image changes nothing, because the page then asks for the same place's photo. wf_place_photo needs a wf_inventory row for the place, so a venue with no inventory row cannot take a Commons photo through the free lane.
+- Rule or check that prevents it: before a catalog import ships venue heroes, check each place_id against wf_inventory (owned gallery), wf_place_photo (status active) and wf_google_photo_store (state ready), and list the venues with none so a photo wave can add a licensed photo before launch.
+- Status: NEW
