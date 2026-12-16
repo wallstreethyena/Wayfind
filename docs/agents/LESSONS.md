@@ -804,3 +804,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
 - Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
 - Status: NEW
+
+### 2026-12-16 · claude.exe · Greenville from the visitor homepage search
+- What happened: Typing Greenville in the visitor homepage's "Where are you headed?" box answered with statewide Florida tips, so the owner saw Greenville "not working" although the app already had its own Greenville home.
+- Real cause: Since Dec 7 a fresh arrival at "/" gets the selling homepage (/start), whose box only resolves Florida metros. The Greenville city switch lived only in the full app's search bar.
+- Rule or check that prevents it: A market the app unlocks outside Florida needs a door on /start too. `lib/startAreaHandoff.js` writes the same manual pin the app's city switch persists and opens the app; `scripts/test-start-area-handoff.mjs` locks Greenville in, Florida towns and other Greenvilles out.
+- Status: NEW
