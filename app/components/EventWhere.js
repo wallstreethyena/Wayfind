@@ -24,7 +24,9 @@ import EventRouteJump from "./EventRouteJump.js";
 import EventNearbyCards from "./EventNearbyCards.js";
 import EventStays from "./EventStays.js";
 import StayNearbyBox, { ScheduledEventStay } from "./StayNearbyBox.js";
-import { stayNearbyLink, stayNightLabel } from "../../lib/stayNearby.js";
+import { stayNearbyLink, stayNightLabel, vacationHomesLink, homesSurfaceFor } from "../../lib/stayNearby.js";
+import AirportRides from "./AirportRides.js";
+import { nearestAirports } from "../../lib/airports.js";
 import EventMapPlaces from "./EventMapPlaces.js";
 import EventNearbyReanchor from "./EventNearbyReanchor.js";
 import { WF_PLACE_CARD_CSS } from "./css.js";
@@ -112,6 +114,10 @@ export default function EventWhere({ venue, address, drivingDestination, directi
   // place exist, and then no box at all rather than a link to nowhere.
   const stayInput = stay ? { ...stay, lat: hasPoint ? lat : null, lng: hasPoint ? lng : null, address: [venue, address].filter(Boolean).join(", "), approximate } : null;
   const stayLink = stayInput ? stayNearbyLink(stayInput) : null;
+  // Vrbo whole homes beside the hotels (owner 2026-12-16), only where a
+  // verified market covers the venue (lib/stayNearby.vacationHomesLink).
+  const homesSurface = stay ? homesSurfaceFor(stay.surface) : null;
+  const homesLink = stayLink ? vacationHomesLink({ lat: stayInput.lat, lng: stayInput.lng, city: nearbyQuery.city || location.city, approximate, surface: homesSurface, content: stay.content }) : null;
   return (
     <section id="event-location" data-event-section="Map & directions" tabIndex={-1} className="wfw" aria-label="Where it is and how to get there">
       <style dangerouslySetInnerHTML={styleHtml(CSS + (skipPlaceCardCss ? "" : `${WF_PLACE_CARD_CSS}`))} />
@@ -169,9 +175,12 @@ export default function EventWhere({ venue, address, drivingDestination, directi
             (curated rows, staples, place pages) never mount it. */}
         {location.trust === "provider" && hasPoint ? <EventNearbyReanchor venue={{ name: venue || address, lat, lng }} city={nearbyQuery.city || location.city} name={nearbyQuery.name} date={nearbyQuery.date} time={nearbyQuery.time} endDate={nearbyQuery.endDate} endTime={nearbyQuery.endTime} segment={nearbyQuery.segment || location.segment} genre={nearbyQuery.genre} placeId={nearbyQuery.placeId} hasNearby={pins.length > 0} /> : null}
         <ScheduledEventStay input={stayLink && stayInput.eligibleDates?.length ? stayInput : null}>
-          {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} /> : null}
+          {stayLink ? <StayNearbyBox href={stayLink.href} venue={venue || address} nights={stayNightLabel(stayLink.dates)} surface={stay.surface} contentId={stay.content || null} homes={homesLink} homesSurface={homesSurface} /> : null}
           {hasPoint ? <Suspense fallback={null}><EventStays lat={lat} lng={lng} venue={venue} stayDates={stayLink?.dates || null} skipPlaceCardCss /></Suspense> : null}
         </ScheduledEventStay>
+        {/* Flying in? (owner 2026-12-16): event pages only (they pass `stay`),
+            the nearest airports to the venue point, car rental and rides. */}
+        {stay && hasPoint && !approximate ? <AirportRides airports={nearestAirports(lat, lng)} surface="event_page_airports" title="Flying in for this?" sub="Rent a car or book your ride from the nearest airports before you fly." showAll /> : null}
       </div></EventMapPlaces>
     </section>
   );

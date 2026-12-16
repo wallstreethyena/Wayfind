@@ -297,6 +297,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Count distinct network and original order references with dates. Report unidentified records, amendments and visitor links separately.
 - Status: NEW
 
+### 2026-12-11 · codex (Wayfind lane) · Public event corrections
+- What happened: Two pages sent spectators to different Gulfport addresses.
+- Real cause: The boat launch and the public viewing point were treated as the same place.
+- Rule or check that prevents it: Check both links against the public viewing location and preserve separate events if their dates disagree.
+- Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Offer visibility and Group Vote
+- What happened: A visit does not tell us whether a ticket button appeared on screen. Background refreshes can also look like invite openings.
+- Real cause: Loading data and seeing a choice are separate steps.
+- Rule or check that prevents it: Count each eligible visible link once. Count only the initial invite request and accepted state changes. Keep private links and personal details out of these counters. Test blocked storage and opt outs.
+- Status: NEW
+
 ### 2026-12-12 · codex · Search release
 - What happened: The time display regression check caught a change to the all-day fallback in the weekend branch.
 - Real cause: Extra schedule hints ran before the explicit all-day flag.
@@ -624,6 +636,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A hosted gallery lifts the image hold. The backfill empty-card test uses a held event that still has no gallery. Babel's semver stays on 6.3.2.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · #3478 and #3476 merges (a chunk sweep CI never runs)
+- What happened: #3478 was green on GitHub, but `check-christmas-research` failed on a local fresh build: a Gulfport `coord_source` note rode into client chunks because two client components imported two IDs from a module that also holds the reviewed viewing point.
+- Real cause: the guard's production chunk sweep only runs when a `.next` build exists. CI guard shards never build and the build job runs no guards, so the sweep is skipped on every pull request.
+- Rule or check that prevents it: before merging a change a client component imports, run `npx next build` and then `node scripts/run-guards.mjs` in that order on the same tree. Client components import IDs from a small IDs-only module (`lib/gulfportParadeIds.js`, like `lib/madeiraParadeIds.js`). Also: append-only notes at the end of this file clash with every other PR; an entry dated earlier goes with its own date.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
 - What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
 - Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
@@ -696,6 +714,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · trip planner book buttons
+- What happened: Both trip planners (/plan-my-day and the chat planner on /api/planner, which already uses OpenAI to pick stops) showed a day by day plan with no way to book: no hotel for the trip's nights, no rental car, and attraction stops with no button even when Wayfind has their exact Viator product.
+- Real cause: Each planner built its own stop shape and only passed through a ticket href that happened to ride on a Christmas card. There was no shared step that turned a planned stop into a tracked partner button.
+- Rule or check that prevents it: Buttons on an AI-made plan come only from `lib/plannerBookActions.js` (event ticket deals, the card's own tracked ticket, a place's one verified Viator product, Stay22 hotels for the exact nights, a live Rentcars airport offer). The model never writes a link. `scripts/test-planner-book-actions.mjs` resolves every button the way its route does and fails if one lacks Wayfind's partner id.
+- Status: PROMOTED → scripts/test-planner-book-actions.mjs
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
 - What happened: The holiday shelf photo test was in the guard list and still failed the registry.
 - Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.
@@ -707,3 +731,76 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A sitemap entry and one hub link were treated as enough for discovery, and the FAQ question wording never looked at whether the row had a start time.
 - Rule or check that prevents it: Check a new guide with Search Console URL Inspection, and put a dated guide people will search for soon in `FOOTER_GUIDE_LEADS` (`lib/footerGuides.js`). The FAQ asks for a time only when the answer has one. Locked by `scripts/test-seasonal-search.mjs` and `scripts/test-event-page-standards.mjs`.
 - Status: PROMOTED → scripts/test-event-page-standards.mjs
+
+## 2026-12-16 · claude (Wayfind lane) · Organizers sometimes sell their own ticket on Viator
+- What happened: Enchant Christmas St. Petersburg kept an "Official Tickets" button to the organizer, but Enchant Christmas LLC itself supplies the same admission ticket on Viator (5502830P10).
+- Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
+- Rule: when rechecking partners, look for the organizer as the Viator "Supplied by" name. A different operator's similar tour is never a match. Of 20 holiday events rechecked on Dec 16, only Enchant had one.
+
+### 2026-12-16 · claude.exe (Wayfind lane) · New Year's topic pages and booking box
+- What happened: The New Year's hub and area pages ranked for "new years eve <city>" but nothing answered the plan people search (fireworks, Noon Year's Eve, parties, cruises, drops), and theme park New Year's cards said "included with admission" with no way to buy admission.
+- Real cause: Holiday pages were built by area only, and organizer listings without their own ticket link never checked the reviewed partner deal registry.
+- Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
+- Status: NEW
+
+## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
+- What happened: the Dec 12 sign-up spot (after the map and 12 nearby picks) took no sign-ups in four days; 13 subscribers in all. Store and mall pages were found as "<store> hours" (one at spot 3.9, 4,277 impressions, no click) while their titles never said hours.
+- Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
+- Rule or check: event page sign-up closes the between slot (test-newsletter placement probe, source event_top, area named, email only when the area is known). A place title says "Hours & Directions" only when displayHourLines(p.hours) is not empty (test-seo-title-fit). Event titles were left alone: the SEO engine's SEO-RSI-2026-12-14-ITER1 test pins treated and control pages (docs/seo/rsi-experiment-ledger.md); a template change would contaminate it.
+### 2026-12-16 · claude.exe (Wayfind lane) · Featured spots for award winners
+- What happened: The owner wanted award winners offered a free featured month at the top of their city page, clearly labeled and never touching the score.
+- Real cause: The only paid surface (lib/sponsoredPlaces.js) is geo gated, home column only and labeled "Sponsored · Paid partner", which is untrue for a free month.
+- Rule or check that prevents it: Featured spots live in `lib/featuredSpots.js`, render above and outside the ranked list on /things-to-do and /restaurants city pages, stay off until `acceptedOn` and a dated run are filled in, and carry no score or rank. Locked by `scripts/check-featured-spots.mjs`.
+
+### 2026-12-16 · claude.exe (Wayfind lane) · airport pages and car rentals
+- What happened: Gabe saw no car rentals on the site although Rentcars (Awin) and the Kiwitaxi and Welcome Pickups transfer programs (Travelpayouts) were approved and tracking for months.
+- Real cause: the programs were wired as a few one-off offers (three airports on a "worth the drive" rail, two transfer home pages on place cards), with no page or template that a visitor flying in would ever reach.
+- Rule or check that prevents it: when a program is approved, place it on the templates where its customer is (here: airport pages, plus a "Flying in?" box on city, town, event and holiday pages), not only on one rail. A new guard file also needs its line in scripts/lib/guard-expectations.tsv and, when it protects money, an entry in scripts/lib/guard-registry-overrides.json. Locked by `scripts/test-airport-pages.mjs`.
+- Status: NEW
+
+### 2026-12-16 · claude (Wayfind lane) · Christmas research dates beat fresher verified dates
+- What happened: An owner-requested recheck found WEC Winter Wonderland now runs to Dec 27 and Pinecrest Nights of Lights to Dec 27. The database rows were fixed, but the event pages kept showing Dec 23, because `mergeChristmasResearch` prefers the research packet's dates over the wf_events row for every claimed listing.
+- Real cause: The research packet (`data/christmas-2026-research.json`) is a second source of event dates that the daily event-truth run never rechecks. 125 of its 286 upcoming listings were last checked on Oct 13.
+- Rule or check that prevents it: A date fix to a wf_events row that has a Christmas research twin must also land in the research overlay (this time `lib/christmasResearchRecheck20261216.js`). When rechecking events, recheck the published research listings too, not only wf_events.
+- Status: NEW
+
+### 2026-12-16 · claude (Wayfind lane) · ended event pages were dead ends
+- What happened: Kris Kringle Village (Bonita Springs, Dec 12 and 13) was the top Google page the week after it closed, and its ended page offered nothing to do or book. The live page's "Things to book nearby" builder returned nothing for an event that is over (its window ends at the event's last night).
+- Real cause: The ended page was built to keep the URL (owner, 2026-11-25), not to serve the visitor who still arrives. Nothing asked what an ended page should sell.
+- Rule or check that prevents it: "Still happening near you" (CLAUDE.md, owner rule 2026-12-16): every ended, called off or sold out page leads with live options near it, real photos, their own dates and ticket buttons (partner first, official page otherwise). One builder, `endedEventStillOn` in `lib/eventNearbyPicks.js`. Locked by `scripts/test-ended-event-still-on.mjs`, red-proved by turning off the official fallback and by hiding the section.
+- Status: PROMOTED → scripts/test-ended-event-still-on.mjs
+
+### 2026-12-16 · claude (Wayfind lane) · a moved event kept its old venue photo
+- What happened: The St. Pete Tacos and Tequila Festival moved from Vinoy Park to St. Petersburg Distillery. Clearing the database hero photo did not help: the page still showed a Vinoy Park "Venue photo" from the static gallery.
+- Real cause: Venue covers in `lib/christmasStaticGalleryAdditions.js` are keyed by event slug, not by venue, so a venue change leaves them in place.
+- Rule or check that prevents it: When an event moves venue, look for its slug in the static gallery and drop any venue-context photo of the old venue (here added to DROPPED_VENUE_COVERS in scripts/test-event-search-card-photos.mjs).
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever Florida catalog
+- What happened: a Fever program name such as "Candlelight: Christmas Classics" runs at many venues on the same night, so the Christmas twin detector read two different Fort Myers concerts as one event, and the name fallback would have filed every Candlelight carol under towns and markets.
+- Real cause: the Christmas classifier and twin detector key on the title, and a ticket seller's catalog reuses one title across venues; "Candlelight" also never matches the lights word.
+- Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · stay nearby everywhere (hotels and Vrbo)
+- What happened: The event page hotel box was the best converting hotel spot on the site (about one tap for every five views since Dec 6), yet Christmas, New Year's and city pages had no hotel option at all, and no page offered Vrbo homes next to hotels.
+- Real cause: The stay box was built as an event page standard only, and the Vrbo route existed for five verified markets with no way to match a venue point to them.
+- Rule or check that prevents it: lib/stayNearby.stayOptions gives hotels plus Vrbo (nearest verified market within 30 miles) for any place; event pages show it under the ticket button and after the map; city and holiday pages carry it. Server side PostHog counts most of the "hotel_booking" redirects from Beijing, Santa Clara, Singapore and Hong Kong datacenters as human, so judge hotel placements by US visitors and by florida_event_stay, not raw totals. Locked by scripts/test-stay-nearby-box.mjs.
+- Status: PROMOTED → scripts/test-stay-nearby-box.mjs
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog apply split
+- What happened: the merged Fever catalog migration (492,804 bytes, #3662) could not be applied, so it was replaced, before any apply, by 14 row parts of about 40 KB plus a separate ticket link file.
+- Real cause: the Supabase connector's apply takes the SQL as one tool argument, and the largest file ever applied exactly through it was 69 KB, so files over about 60 KB are not safe to send that way; the single file was written without checking how it would reach production.
+- Rule or check that prevents it: split a large data migration into self-contained parts of about 40 KB before the first pull request, each with its own lock, conflict check, identity check and an md5 of its own document, so a bad copy raises instead of inserting.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog venue photos
+- What happened: 291 Fever rows got a venue hero `/api/photo?ref=places/<place_id>/photos/wfplacediscovery`, but only 16 of their 77 venues (59 rows) have a licensed or owned photo; 9 more (26 rows) show a stored Google copy, and the other 52 (206 rows) show the brand "Photo not available" tile, because the Google photo allowance was already at its monthly cap.
+- Real cause: a wfplacediscovery URL is only a pointer to the place. As a bare `<img>` it answers 404 unless the venue has an owned photo in wf_inventory.signals or an active wf_place_photo row; the event page asks the credited lane (`s=detail&fmt=json`), which adds a stored Google copy and, while the allowance lasts, a new paid Google photo. Clearing hero_image changes nothing, because the page then asks for the same place's photo. wf_place_photo needs a wf_inventory row for the place, so a venue with no inventory row cannot take a Commons photo through the free lane.
+- Rule or check that prevents it: before a catalog import ships venue heroes, check each place_id against wf_inventory (owned gallery), wf_place_photo (status active) and wf_google_photo_store (state ready), and list the venues with none so a photo wave can add a licensed photo before launch.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · #3670 Fever venue Commons photos
+- What happened: the first push of a credited wf_place_photo migration failed the image publication gate with IMG_CREDIT_MISSING on every row, and the Commons credit page links were counted as extra images.
+- Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
+- Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
+- Status: NEW

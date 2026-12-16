@@ -61,6 +61,9 @@ const STANDARD = {
   // 2026-12-04: Florida head-to-head comparison hub and pages, own ShareButton.
   // 2026-12-10: Grand Openings hub and story pages, own ShareButton.
   "app/grand-openings/page.js": "app/grand-openings/page.js",
+  // 2026-12-16: Florida airport arrival hub and airport pages, own ShareButton.
+  "app/airports/page.js": "app/airports/page.js",
+  "app/airports/[slug]/page.js": "app/airports/[slug]/page.js",
   "app/grand-openings/[slug]/page.js": "app/grand-openings/[slug]/page.js",
   "app/compare/page.js": "app/compare/page.js",
   "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",
@@ -169,6 +172,7 @@ const EQUIVALENT = {
 // hand off (the item then opens inside the app shell, which has its own Share
 // on every card and sheet).
 const EXEMPT = {
+  "app/plan-my-trip/page.js": { kind: "shell", why: "a permanent redirect to /plan-my-day (the owner's name for the planner, 2026-12-16); it renders nothing, and /plan-my-day carries the standard share" },
   "app/start/page.js": { kind: "shell", why: "the selling homepage served at / to arriving visitors (lib/homeRouting.js); every weekend tile, tip card and Christmas card links to its own event or place page, which carries the standard share" },
   "app/preview/insider-tips/page.js": { kind: "internal", why: "noindex homepage mockup for the owner to review before anything ships; not a public destination, and each tip card links to its place page, which carries the standard share" },
   "app/bell-estates/page.js": { kind: "internal", why: "private signed-in resident portal for Bell Estates Condominium Association (noindex, not a Wayfind destination); nothing on it is meant to be shared" },

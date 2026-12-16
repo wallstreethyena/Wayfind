@@ -213,8 +213,9 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   void ids;
 }
 
-// Enchant keeps its official FIRST checkout. The Christmas guide temporarily
-// holds resale; other surfaces retain the reviewed dated resale choice.
+// Enchant's first button is the organizer's own ticket, sold on Viator by
+// Enchant Christmas LLC (5502830P10, reviewed 2026-12-16), never resale. The
+// Christmas guide holds resale; the resale helper keeps its dated listings.
 {
   const enchant = base({
     id: "enchant-stpete-2026", title: "Enchant Christmas St. Petersburg",
@@ -223,8 +224,9 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   });
   const m = christmasTicketsModel([enchant], "2026-11-20");
   const row = m.rows[0];
-  ok(row.cta.kind === "organizer" && row.cta.label === "Official Tickets" && row.cta.href === enchant.official_ticket_url,
-    "Enchant official ticket checkout remains primary");
+  ok(row.cta.kind === "affiliate" && row.cta.provider === "viator"
+    && new URL(row.cta.href, "https://www.gowayfind.com").searchParams.get("offer") === "5502830P10",
+    "Enchant's first button is the organizer-supplied Viator ticket, not resale");
   const secondary = secondaryEventTicketAction(enchant, { today: "2026-11-20" });
   ok(row.secondaryCta === null && secondary?.kind === "affiliate" && /^\/api\/commerce\/go\?/.test(secondary.href)
     && new URL(secondary.href, "https://www.gowayfind.com").searchParams.get("provider") === "ticketsmarter"
@@ -1005,8 +1007,8 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
   ok(enchantCard.ticketRow.secondaryCta === null && !enchantHtml.includes("data-secondary-resale"),
     "Enchant emits no Christmas secondary resale action or button");
   ok(!/ticketsmarter/i.test(enchantHtml), "Enchant renders no Christmas TicketSmarter destination");
-  ok(enchantHtml.includes('href="' + enchant.official_ticket_url + '"') && enchantHtml.includes("Official Tickets"),
-    "Enchant's real official checkout remains visible");
+  ok(enchantHtml.includes("/api/commerce/go?provider=viator&amp;offer=5502830P10") && !enchantHtml.includes('href="' + enchant.official_ticket_url + '"'),
+    "Enchant's real card sells the organizer-supplied Viator ticket through the tracked route");
   ok(enchantHtml.includes('href="' + enchant.detailHref + '"'), "Enchant keeps its event detail link unchanged");
   for (const [label, patch] of [
     ["free", { is_free: true }], ["sold out", { ticket_status: "sold_out" }],

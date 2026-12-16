@@ -280,6 +280,11 @@ node scripts/test-beaches-page.mjs
 # (Stay22 roam area link with the event point and dates); a new event template
 # that forgets it fails here.
 node scripts/test-stay-nearby-box.mjs
+# 2026-12-16 (owner): every book button on an AI-made trip plan (/plan-my-day and
+# the chat planner) is a Wayfind tracked route that resolves to our partner id.
+node scripts/test-planner-book-actions.mjs
+# Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
+node scripts/test-airport-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -2951,6 +2956,8 @@ node scripts/check-partner-deep-links.mjs
 node scripts/test-latest-reel.mjs
 node scripts/test-new-years-eve.mjs
 node scripts/test-new-years-parity.mjs
+# New Year's Eve topic pages + booking box (owner 2026-12-16): no collisions, listing-backed topics, partner buttons via /go routes.
+node scripts/test-new-years-topics.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
 node scripts/test-lights-index.mjs
@@ -3126,6 +3133,7 @@ node scripts/test-event-nearby-picks.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+node scripts/test-ended-event-still-on.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
 node scripts/test-opentable-links-dec11.mjs
 # 2026-12-11 GA4 loader guard: renders real GoogleTags + lib/analytics.js across env states — renders nothing when GA4+Ads absent (and zero G- config when only Ads active), uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim with zero hardcoded G- IDs and rejects malformed IDs, and loads after interactive (afterInteractive stub + lazyOnload deferred remote script, never beforeInteractive).
@@ -3161,3 +3169,7 @@ node scripts/test-bm3-tbt.mjs
 node scripts/test-bm4-idle-fallback.mjs
 # Daily improvement loop: backlog, weights, and the latest production scan stay valid.
 node scripts/test-improvement-loop.mjs
+# 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
+node scripts/test-fever-florida-catalog.mjs
+# 2026-12-16 Featured spots: a labeled "Featured" block a business can hold at the top of a city page. Off until a written yes and dated run, no score or rank in the block, above and outside the ranked list, and nothing that scores or orders places imports the registry.
+node scripts/check-featured-spots.mjs
