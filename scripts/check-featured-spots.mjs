@@ -61,7 +61,8 @@ ok(renderToStaticMarkup(React.createElement(Block, { spots: [] })) === "", "noth
 const html = renderToStaticMarkup(React.createElement(Block, { spots: [{ ...FEATURED_SPOTS[0], acceptedOn: "2026-12-18", startsOn: "2026-12-20", endsOn: "2027-01-18" }] }));
 ok(html.includes(">" + FEATURED_LABEL + "<"), "the Featured label renders on the block");
 ok(/not part of the ranking/i.test(html) && /never for sale/i.test(html), "the note renders under the block");
-ok(!/wf-score|\bscore\b|#\d|rank \d/i.test(html.replace(/ranking/gi, "")), "no score or rank number renders in the block");
+const textOnly = html.replace(/<[^>]*>/g, " ").replace(/ranking/gi, "");
+ok(!/wf-score|data-score|data-rank/i.test(html) && !/\bscore\b|#\d|\b\d+(\.\d)?\s*\/\s*10\b|\brank\b/i.test(textOnly), "no score or rank number renders in the block");
 ok(html.includes(FEATURED_SPOTS[0].town), "the business's own town renders");
 
 /* 4. The firewall: nothing that scores or orders places imports the registry. */
@@ -76,7 +77,7 @@ const page = read("lib/landingPage.js");
 const at = page.indexOf("<FeaturedSpot ");
 const listAt = page.indexOf('id="wayfind-shortlist"');
 ok(at > 0 && listAt > 0 && at < listAt, "the block renders above the ranked list");
-const mapAt = page.indexOf("topLevel.map(");
+const mapAt = page.indexOf("topLevel.map(", listAt);
 ok(mapAt > at && !page.slice(mapAt, mapAt + 6000).includes("FeaturedSpot"), "the block is not inside the ranked list");
 
 console.log(`check-featured-spots: ${passes} passed, ${fails} failed`);
