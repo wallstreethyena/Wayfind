@@ -636,6 +636,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A hosted gallery lifts the image hold. The backfill empty-card test uses a held event that still has no gallery. Babel's semver stays on 6.3.2.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · #3478 and #3476 merges (a chunk sweep CI never runs)
+- What happened: #3478 was green on GitHub, but `check-christmas-research` failed on a local fresh build: a Gulfport `coord_source` note rode into client chunks because two client components imported two IDs from a module that also holds the reviewed viewing point.
+- Real cause: the guard's production chunk sweep only runs when a `.next` build exists. CI guard shards never build and the build job runs no guards, so the sweep is skipped on every pull request.
+- Rule or check that prevents it: before merging a change a client component imports, run `npx next build` and then `node scripts/run-guards.mjs` in that order on the same tree. Client components import IDs from a small IDs-only module (`lib/gulfportParadeIds.js`, like `lib/madeiraParadeIds.js`). Also: append-only notes at the end of this file clash with every other PR; an entry dated earlier goes with its own date.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
 - What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
 - Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
@@ -708,6 +714,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · trip planner book buttons
+- What happened: Both trip planners (/plan-my-day and the chat planner on /api/planner, which already uses OpenAI to pick stops) showed a day by day plan with no way to book: no hotel for the trip's nights, no rental car, and attraction stops with no button even when Wayfind has their exact Viator product.
+- Real cause: Each planner built its own stop shape and only passed through a ticket href that happened to ride on a Christmas card. There was no shared step that turned a planned stop into a tracked partner button.
+- Rule or check that prevents it: Buttons on an AI-made plan come only from `lib/plannerBookActions.js` (event ticket deals, the card's own tracked ticket, a place's one verified Viator product, Stay22 hotels for the exact nights, a live Rentcars airport offer). The model never writes a link. `scripts/test-planner-book-actions.mjs` resolves every button the way its route does and fails if one lacks Wayfind's partner id.
+- Status: PROMOTED → scripts/test-planner-book-actions.mjs
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
 - What happened: The holiday shelf photo test was in the guard list and still failed the registry.
 - Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.
@@ -757,6 +769,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The ended page was built to keep the URL (owner, 2026-11-25), not to serve the visitor who still arrives. Nothing asked what an ended page should sell.
 - Rule or check that prevents it: "Still happening near you" (CLAUDE.md, owner rule 2026-12-16): every ended, called off or sold out page leads with live options near it, real photos, their own dates and ticket buttons (partner first, official page otherwise). One builder, `endedEventStillOn` in `lib/eventNearbyPicks.js`. Locked by `scripts/test-ended-event-still-on.mjs`, red-proved by turning off the official fallback and by hiding the section.
 - Status: PROMOTED → scripts/test-ended-event-still-on.mjs
+
+### 2026-12-16 · claude (Wayfind lane) · a moved event kept its old venue photo
+- What happened: The St. Pete Tacos and Tequila Festival moved from Vinoy Park to St. Petersburg Distillery. Clearing the database hero photo did not help: the page still showed a Vinoy Park "Venue photo" from the static gallery.
+- Real cause: Venue covers in `lib/christmasStaticGalleryAdditions.js` are keyed by event slug, not by venue, so a venue change leaves them in place.
+- Rule or check that prevents it: When an event moves venue, look for its slug in the static gallery and drop any venue-context photo of the old venue (here added to DROPPED_VENUE_COVERS in scripts/test-event-search-card-photos.mjs).
 
 ### 2026-12-16 · claude.exe (Wayfind lane) · Fever Florida catalog
 - What happened: a Fever program name such as "Candlelight: Christmas Classics" runs at many venues on the same night, so the Christmas twin detector read two different Fort Myers concerts as one event, and the name fallback would have filed every Candlelight carol under towns and markets.
