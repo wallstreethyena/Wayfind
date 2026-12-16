@@ -32,6 +32,7 @@ import { unstable_cache } from "next/cache";
 import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
 import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
+import { nyeLiveTopics } from "../lib/newYearsEveTopics.js";
 import { SPRING_BREAK_CONTENT_UPDATED, SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { VALENTINES_CONTENT_UPDATED, valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
 import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
@@ -174,7 +175,12 @@ export default async function sitemap() {
   // listings for a page, the same rule the route applies. A failed events read
   // above leaves eventRows empty, which only drops the curated half.
   let nyeRegions = [];
-  try { nyeRegions = nyeRegionPageIds(nyeModel(eventRows, christmasDay)).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })); } catch { nyeRegions = []; }
+  try {
+    const nye = nyeModel(eventRows, christmasDay);
+    // Topic pages (lib/newYearsEveTopics.js) with enough listings, while the season is live.
+    const topics = nyeLive ? nyeLiveTopics(nye).map((t) => ({ url: SITE_URL + t.path, ...nyeLastModified })) : [];
+    nyeRegions = [...nyeRegionPageIds(nye).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })), ...topics];
+  } catch { nyeRegions = []; }
   // Spring break 2027 (lib/springBreak.js): the hub, plus areas with enough listings.
   let springBreak = [];
   try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH, ...springBreakLastModified }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id), ...springBreakLastModified }))]; } catch { springBreak = []; }
