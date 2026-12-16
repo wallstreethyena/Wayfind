@@ -194,8 +194,12 @@ const nextConfig = {
     minimumCacheTTL: 2592000,
     // Holiday shelf cards fall back to the venue's vault original. The
     // optimizer resizes that file and keeps the rendition for minimumCacheTTL.
-    // Live Google photo URLs are not listed here.
+    // Live Google photo URLs are not listed here. Partner hosts stay too.
     remotePatterns: [
+      { protocol: "https", hostname: "dynamic-media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media-cdn.tripadvisor.com" },
+      { protocol: "https", hostname: "media.tacdn.com" },
+      { protocol: "https", hostname: "*.supabase.co" },
       {
         protocol: "https",
         hostname: "gbhtoehdxkzjsmmkisgu.supabase.co",

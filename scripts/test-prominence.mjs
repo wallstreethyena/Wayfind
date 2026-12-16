@@ -87,10 +87,11 @@ const s = readFileSync(new URL("../lib/sources.js", import.meta.url), "utf8");
 ok(/fp\.wfProm = prominenceScore\(/.test(s), "sources.js emits wfProm");
 ok(/fp\.wfScore = null; fp\.wfProm = null;/.test(s), "an unrated row gets NO prominence, not a fake 0");
 const h = readFileSync(new URL("../app/home.js", import.meta.url), "utf8");
+const hb = readFileSync(new URL("../app/components/HooksBanner.js", import.meta.url), "utf8");
 ok(/const promOf = \(p\) =>/.test(h), "home.js has a single promOf helper");
 ok(/wfProm != null \? p\.wfProm : \(p && p\.wfScore != null \? p\.wfScore : 0\)/.test(h),
   "promOf falls back to wfScore when a source has no prominence");
-ok((h.match(/sort\(\(a, b\) => promOf\(b\) - promOf\(a\)\)/g) || []).length >= 3,
+ok(((h + hb).match(/sort\(\(a, b\) => promOf\(b\) - promOf\(a\)\)/g) || []).length >= 3,
   "the top-of-city orderings sort by prominence");
 
 console.log(`test-prominence: OK — ${pass} assertions (quality != prominence, anchors rank first)`);
