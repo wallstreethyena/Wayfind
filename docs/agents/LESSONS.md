@@ -804,3 +804,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
 - Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
 - Status: NEW
+
+### 2026-12-16 · Claude (Duet thread) · #3677 Valentine's popular date ideas and romantic restaurants
+- What happened: the owner asked for the most popular Valentine's attractions and romantic restaurants on the Valentine's pages. Search volume tools were not on the plan (Ahrefs answered "Insufficient plan"), and wf_inventory locality is blank on many rows, so area picks could not come from a locality filter alone.
+- Real cause: no keyword volume source on this account; locality is not filled for many inventory rows.
+- Rule or check that prevents it: rank "most popular" bookable picks by real demand Wayfind already holds (Viator review counts), one per area, never commission. For restaurant picks on a seasonal page, keep only place ids in code, choose places with a ready wf_google_photo_store copy or an active wf_place_photo, place them by coordinates, and read name, status and rating live so a closed place drops off. The Keys, Space Coast and Panhandle had fewer than 3 romantic places with a stored photo, so they show no dinner rail until photos are added.
+- Status: NEW
