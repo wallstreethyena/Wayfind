@@ -133,11 +133,13 @@ for (const b of buttons) {
 const oneDay = tripBookActions({ city: "Orlando", dates: [day1], stops: [{ lat: 28.5, lng: -81.4 }] }, { surface: "planner_trip", today });
 assert.equal(oneDay.stay, null);
 assert.equal(oneDay.car, null);
-// A trip far from every live Rentcars airport gets no car button.
-const keys = tripBookActions({ city: "Key West", dates: [day1, day2], stops: [{ lat: 24.555, lng: -81.78 }] }, { surface: "planner_trip", today });
-assert.equal(keys.car, null, "Key West is not near MCO/TPA/SRQ");
-assert.ok(keys.stay, "but still gets hotels");
-assert.equal(PLANNER_CAR_AIRPORTS.length, 3);
+// A trip far from every airport with a car offer gets no car button.
+const gulf = tripBookActions({ city: "Gulf", dates: [day1, day2], stops: [{ lat: 25.0, lng: -84.5 }] }, { surface: "planner_trip", today });
+assert.equal(gulf.car, null, "no airport within 60 miles means no car button");
+assert.ok(PLANNER_CAR_AIRPORTS.length >= 3, "the car row reads Wayfind's airport list");
+const miami = tripBookActions({ city: "Miami", dates: [day1, day2], stops: [{ lat: 25.79, lng: -80.13 }] }, { surface: "planner_trip", today });
+assert.equal(miami.car && miami.car.airport, "MIA", "a Miami Beach trip gets the MIA rental car");
+assert.ok((await partnerIdCheck(miami.car.href)).ok, "MIA car button carries the Awin affiliate id");
 // Garbage in, nothing out.
 assert.equal(stopBookAction(null, {}), null);
 assert.equal(stopBookAction({ id: "x", itemType: "event", ticketUrl: "javascript:alert(1)" }, { surface: "planner_trip" }), null);
