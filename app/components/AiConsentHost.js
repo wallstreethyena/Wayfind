@@ -5,6 +5,7 @@
 // sent and to whom, one line on what is not, and two buttons.
 import { useEffect, useRef, useState } from "react";
 import { AI_CONSENT_EVENT, saveAiConsent } from "../../lib/aiConsent.js";
+import { captureOrQueue } from "../../lib/browserAnalytics.js";
 
 export default function AiConsentHost() {
   const [ask, setAsk] = useState(null);
@@ -23,7 +24,7 @@ export default function AiConsentHost() {
   if (!ask) return null;
   const answer = (yes) => {
     saveAiConsent(yes);
-    try { if (window.posthog && window.posthog.capture) window.posthog.capture("ai_consent_answer", { yes: !!yes, surface: String(ask.surface || "chat").slice(0, 40) }); } catch {}
+    try { captureOrQueue(window, "ai_consent_answer", { yes: !!yes, surface: String(ask.surface || "chat").slice(0, 40) }); } catch {}
     const r = ask.resolve; setAsk(null); r(yes);
   };
   return (
