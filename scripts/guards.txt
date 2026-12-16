@@ -3126,6 +3126,7 @@ node scripts/test-event-nearby-picks.mjs
 node scripts/test-visit-planning.mjs
 # Things to book nearby stays ISR safe (incident 2026-12-11): no no-store read inside /florida-events/[slug] renders.
 node scripts/test-event-nearby-isr-safe.mjs
+node scripts/test-ended-event-still-on.mjs
 # 2026-12-11: OpenTable links batch 1 (supabase/migrations/20261211210000_wf_reserve_platform_links_opentable_batch1.sql): 92 verified ids, unique, additive, idempotent, OPERATIONAL places only, robot allowlist untouched.
 node scripts/test-opentable-links-dec11.mjs
 # 2026-12-11 GA4 loader guard: renders real GoogleTags + lib/analytics.js across env states — renders nothing when GA4+Ads absent (and zero G- config when only Ads active), uses NEXT_PUBLIC_GA4_MEASUREMENT_ID verbatim with zero hardcoded G- IDs and rejects malformed IDs, and loads after interactive (afterInteractive stub + lazyOnload deferred remote script, never beforeInteractive).
@@ -3163,3 +3164,5 @@ node scripts/test-bm4-idle-fallback.mjs
 node scripts/test-improvement-loop.mjs
 # 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
 node scripts/test-fever-florida-catalog.mjs
+# 2026-12-16 Featured spots: a labeled "Featured" block a business can hold at the top of a city page. Off until a written yes and dated run, no score or rank in the block, above and outside the ranked list, and nothing that scores or orders places imports the registry.
+node scripts/check-featured-spots.mjs
