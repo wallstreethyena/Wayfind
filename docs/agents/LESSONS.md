@@ -728,6 +728,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: when a program is approved, place it on the templates where its customer is (here: airport pages, plus a "Flying in?" box on city, town, event and holiday pages), not only on one rail. A new guard file also needs its line in scripts/lib/guard-expectations.tsv and, when it protects money, an entry in scripts/lib/guard-registry-overrides.json. Locked by `scripts/test-airport-pages.mjs`.
 - Status: NEW
 
+### 2026-12-16 · claude (Wayfind lane) · Christmas research dates beat fresher verified dates
+- What happened: An owner-requested recheck found WEC Winter Wonderland now runs to Dec 27 and Pinecrest Nights of Lights to Dec 27. The database rows were fixed, but the event pages kept showing Dec 23, because `mergeChristmasResearch` prefers the research packet's dates over the wf_events row for every claimed listing.
+- Real cause: The research packet (`data/christmas-2026-research.json`) is a second source of event dates that the daily event-truth run never rechecks. 125 of its 286 upcoming listings were last checked on Oct 13.
+- Rule or check that prevents it: A date fix to a wf_events row that has a Christmas research twin must also land in the research overlay (this time `lib/christmasResearchRecheck20261216.js`). When rechecking events, recheck the published research listings too, not only wf_events.
+- Status: NEW
+
 ### 2026-12-16 · claude (Wayfind lane) · ended event pages were dead ends
 - What happened: Kris Kringle Village (Bonita Springs, Dec 12 and 13) was the top Google page the week after it closed, and its ended page offered nothing to do or book. The live page's "Things to book nearby" builder returned nothing for an event that is over (its window ends at the event's last night).
 - Real cause: The ended page was built to keep the URL (owner, 2026-11-25), not to serve the visitor who still arrives. Nothing asked what an ended page should sell.
