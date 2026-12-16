@@ -280,6 +280,8 @@ node scripts/test-beaches-page.mjs
 # (Stay22 roam area link with the event point and dates); a new event template
 # that forgets it fails here.
 node scripts/test-stay-nearby-box.mjs
+# Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
+node scripts/test-airport-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
