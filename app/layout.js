@@ -15,7 +15,7 @@ import { partnerTapGuardScript, PARTNER_TAP_CSS } from "../lib/partnerTapGuard.j
 import { chunkRecoveryScript } from "../lib/chunkRecovery";
 import { earlyPageviewScript } from "../lib/browserAnalytics";
 import { GUIDES } from "../lib/guides";
-import { currentGuides } from "../lib/guideLifecycle";
+import { footerGuides } from "../lib/footerGuides";
 import { RAILS_COLLAPSED_KEY, RAILS_COLLAPSED_ATTR, DEFAULT_COLLAPSED_RAILS, DEFAULT_COLLAPSED_RAILS_DESKTOP, RAILS_DESKTOP_MQ } from "../lib/railCollapse";
 import { homeShelfScript, HOME_SHELF_CSS } from "../lib/homeLanding.js";
 // v8.46.1 — the pairing law, interpolated into the pre-hydration events primer
@@ -399,8 +399,8 @@ export default function RootLayout({ children }) {
             <nav className="wf-footer-grid" aria-label="Explore Wayfind">
               <div className="wf-footer-guides">
                 <h2>Local guides</h2>
-                {Object.entries(currentGuides(GUIDES)).slice(0, 8).map(([k, guide]) => (
-                  <a key={k} href={"/guides/" + k}>{guide.title}</a>
+                {footerGuides(GUIDES).map((g) => (
+                  <a key={g.slug} href={"/guides/" + g.slug}>{g.label}</a>
                 ))}
                 <a className="wf-footer-all-guides" href="/guides">All guides <span aria-hidden="true">→</span></a>
               </div>

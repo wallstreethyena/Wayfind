@@ -130,7 +130,7 @@ ok(fitSnippet("x ".repeat(40) + "Gates open at 5 p.m. and close late tonight for
 
 // Searchers should see the same edition in the Google result and the page.
 const entries = Object.entries(EVENT_VISIT_ANSWERS);
-ok(entries.length === 22, "all reviewed event editions have visitor answers");
+ok(entries.length === 24, "all reviewed event editions have visitor answers");
 const visitRows = new Map();
 for (const [slug, answer] of entries) {
   const row = { slug, event_name: slug, city: answer.city, start_date: answer.start,
@@ -154,6 +154,11 @@ ok(visitRows.get("san-marco-luminaria-2026").start_time === "18:00:00", "San Mar
 ok(eventIsFree(visitRows.get("clewiston-sugar-festival-2027")), "free Sugar Festival gate");
 ok(visitRows.get("weirsdale-cottom-farm-christmas-village-2026").city === "Lady Lake", "use the farm's mailing city");
 ok(/3 to 9.+11 a.m. to 9/.test(visitRows.get("pensacola-christmas-market-2026").visitAnswer.when), "Pensacola's two schedules stay distinct");
+// 2026-12-16: the two Gasparilla Saturdays. Times and route from
+// gasparillapiratefest.com, read 2026-12-15. The two editions never share a time.
+const pirate = visitRows.get("gasparilla-pirate-fest-2027").visitAnswer, kids = visitRows.get("childrens-gasparilla-2027").visitAnswer;
+ok(/11:30 a\.m\./.test(pirate.when) && /2 to 6 p\.m\./.test(pirate.when) && !/3:30|January 23|Jan\.? 23/.test(JSON.stringify(pirate)), "Pirate Fest keeps its own day and times");
+ok(/3:30 to 6:15 p\.m\./.test(kids.when) && !/11:30|January 30|Jan\.? 30/.test(JSON.stringify(kids)), "Children's Gasparilla keeps its own day and times");
 // SEO-RSI-2026-12-14-ITER1 (docs/seo/rsi-experiment-ledger.md): five treated editions.
 // Every fact below was read from the organizer's own page on 2026-12-14 (or sits in
 // data/christmas-2026-research.json for WEC). A claim the organizer does not publish
