@@ -2962,6 +2962,7 @@ node scripts/test-new-years-parity.mjs
 # New Year's Eve topic pages + booking box (owner 2026-12-16): no collisions, listing-backed topics, partner buttons via /go routes.
 node scripts/test-new-years-topics.mjs
 node scripts/test-spring-break.mjs
+node scripts/test-spring-break-categories.mjs
 node scripts/test-holiday-report.mjs
 node scripts/test-lights-index.mjs
 node scripts/test-holiday-parade-programs.mjs
