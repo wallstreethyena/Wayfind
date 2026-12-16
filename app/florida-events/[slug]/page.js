@@ -554,6 +554,8 @@ export default async function CuratedEventPage({ params }) {
     verifiedDay: e.start_time ? String(e.last_checked || e.last_verified_at || "").slice(0, 10) : "",
     multiDay: !!(e.end_date && e.start_date && e.end_date > e.start_date),
     when: e.christmas_watchlist || e.season_undated || !e.start_date ? null : whenLine,
+    scheduleNote,
+    reviewed: e.visitAnswer?.faq,
     where: e.faq_where || faqWhere || null,
     isFree: e.is_free === true,
     cost: e.christmas_price_line || eventCostSummary(e),
