@@ -695,3 +695,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A hosted venue file was treated as owner clearance. The carol was already held on main, and the owner had not cleared it. Enchant was cleared because the owner approved that photo.
 - Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
 - Status: NEW
+
+### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
+- What happened: The holiday shelf photo test was in the guard list and still failed the registry.
+- Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.
+- Rule or check that prevents it: A new guard file gets its expectation line in the same commit. check-guard-registry.mjs prints the exact line.
+- Status: NEW
