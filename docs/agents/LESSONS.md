@@ -708,6 +708,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · trip planner book buttons
+- What happened: Both trip planners (/plan-my-day and the chat planner on /api/planner, which already uses OpenAI to pick stops) showed a day by day plan with no way to book: no hotel for the trip's nights, no rental car, and attraction stops with no button even when Wayfind has their exact Viator product.
+- Real cause: Each planner built its own stop shape and only passed through a ticket href that happened to ride on a Christmas card. There was no shared step that turned a planned stop into a tracked partner button.
+- Rule or check that prevents it: Buttons on an AI-made plan come only from `lib/plannerBookActions.js` (event ticket deals, the card's own tracked ticket, a place's one verified Viator product, Stay22 hotels for the exact nights, a live Rentcars airport offer). The model never writes a link. `scripts/test-planner-book-actions.mjs` resolves every button the way its route does and fails if one lacks Wayfind's partner id.
+- Status: PROMOTED → scripts/test-planner-book-actions.mjs
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
 - What happened: The holiday shelf photo test was in the guard list and still failed the registry.
 - Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.

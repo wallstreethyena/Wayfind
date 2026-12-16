@@ -16,6 +16,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-planner-book-actions.mjs": {
+  "protects": "Every book button on an AI-made trip plan (/plan-my-day itinerary builder and the /api/planner chat plan) is one of Wayfind's own tracked routes (/api/<partner>/go) and, resolved the way the route resolves it, carries Wayfind's partner id (Stay22 aid, Viator pid, Awin affiliate id for Rentcars, a tracked commerce provider); restaurants, free places and untracked official links get no button; a one day plan gets no hotel or car row; both surfaces render only tracked hrefs.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "Owner 2026-12-16: an AI recommendation's button that skips Wayfind's tracked route or loses the partner id converts and pays nothing, which no dashboard shows."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-viator-image-url.mjs": {
   "protects": "Viator card and ingest paths choose sharp landscape images without rewriting unsupported or unrelated image URLs.",
   "blastRadius": {
