@@ -29,6 +29,8 @@ import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
 import { timeEventPairings } from "../../../../lib/eventOutingTiming.js";
 import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
 import EventWhere from "../../../components/EventWhere.js";
+import StayNearbyStrip from "../../../components/StayNearbyStrip.js";
+import { stayOptions, homesSurfaceFor } from "../../../../lib/stayNearby.js";
 import EventStory from "./EventStory.js";
 import EventPlan from "./EventPlan.js";
 import EventActions from "./EventActions.js";
@@ -456,6 +458,13 @@ export default async function EventPage({ params }) {
   // nothing honestly nearby (lib/eventPairings.js), and then no shelf at all.
   const lat = e.lat == null || e.lat === "" ? NaN : Number(e.lat);
   const lng = e.lng == null || e.lng === "" ? NaN : Number(e.lng);
+  // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16).
+  const stayTop = cancelled ? null : stayOptions({
+    surface: "event_page_stay_top", homesSurface: homesSurfaceFor("event_page_stay_top"), content: e.id,
+    start: e.date, end: e.end_date || e.endDate || null,
+    lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null,
+    address: [e.venue || e.city || "", streetLine].filter(Boolean).join(", "), city: e.city,
+  });
   // name/date/time/segment/genre feed lib/eventOuting.js's classifyEvent so
   // the picks below are BEFORE/AFTER this specific event (a symphony, a
   // ballgame, a kids' matinee), not a generic top-rated shelf near the point.
@@ -540,6 +549,7 @@ export default async function EventPage({ params }) {
           ) : null}
           story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
+            {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="event_page_stay_top" homesSurface={homesSurfaceFor("event_page_stay_top")} contentId={e.id} place={e.venue || e.city || ""} /> : null}
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
             {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
             {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue. */}

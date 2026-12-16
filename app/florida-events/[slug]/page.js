@@ -60,6 +60,8 @@ import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
 import EventLogVisit from "../../components/EventLogVisit.js";
 import EventWhere from "../../components/EventWhere";
+import StayNearbyStrip from "../../components/StayNearbyStrip.js";
+import { stayOptions, homesSurfaceFor } from "../../../lib/stayNearby.js";
 import CrownOutbound from "../../components/CrownOutbound.js";
 import { CROWN_EVENT_SLUGS } from "../../../lib/crownCampaign.js";
 import ReturnToWayfind from "../../components/ReturnToWayfind.js";
@@ -457,6 +459,15 @@ export default async function CuratedEventPage({ params }) {
   // the page says so plainly with up to three events open nearby instead of
   // reading like a booking page (lib/eventAlternatives.js, relevance order only).
   const soldOut = ticketsUnavailable(e);
+  // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16). Same
+  // gates and inputs as the <EventWhere> stay box below.
+  const stayTop = soldOut || e.venue_pending ? null : stayOptions({
+    surface: "florida_event_stay_top", homesSurface: homesSurfaceFor("florida_event_stay_top"),
+    content: e.event_id || params.slug, ...eventStaySchedule(e, siteTodayStr()),
+    lat: mapPoint ? mapPoint.lat : null, lng: mapPoint ? mapPoint.lng : null,
+    address: [e.venue || e.event_name, where].filter(Boolean).join(", "),
+    approximate: isApproximateLocation(e), city: e.city,
+  });
   let availability = partnerAvailabilityNote(e.event_id);
   if (soldOut) {
     const today = siteTodayStr();
@@ -693,6 +704,7 @@ export default async function CuratedEventPage({ params }) {
         ) : null}
         actions={<>
       <EventOfferExposure key={params.slug} admission={eventIsFree(e) || e.admission_offer === "free_admission_paid_activities" ? "free" : e.is_free === false ? "paid" : "unknown"} />
+      {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="florida_event_stay_top" homesSurface={homesSurfaceFor("florida_event_stay_top")} contentId={e.event_id || params.slug} place={e.venue || e.city || ""} /> : null}
       {nearbyPicksTop ? nearbyPicksSection("top") : null}
       {availability ? (
         <div id="event-availability" style={S.availability} data-partner-availability="" {...(availability.soldOut ? { "data-sold-out": "" } : {})}>
