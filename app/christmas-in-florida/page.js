@@ -2,6 +2,8 @@ import NewsletterSignup from "../components/NewsletterSignup";
 import StayCityPicks from "../components/StayCityPicks.js";
 import { cityStayPicks } from "../../lib/stayCities.js";
 import { homesSurfaceFor } from "../../lib/stayNearby.js";
+import AirportRides from "../components/AirportRides";
+import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import { SITE_URL } from "../../lib/site";
 import { christmasCreatorPoster } from "../../lib/christmasCreatorPosters.js";
 import { creatorCoversFor } from "../../lib/creatorCovers.js";
@@ -223,6 +225,8 @@ export default async function Page() {
       <ChristmasLightsLinks today={today} />
       <ChristmasTopicNav today={today} />
       <ChristmasCityGuides today={today} />
+      {/* Flying in for the holidays (owner 2026-12-16). Below the listings; changes none of the standard pieces. */}
+      <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="christmas_airports" kicker="Flying in for Christmas?" title="Rent a car or book your airport ride" style={{ margin: "0 0 24px" }} />
       <NewsletterSignup source="christmas" theme="christmas" back="/christmas-in-florida" heading="Never miss a Christmas weekend" style={{ padding: 0, margin: "0 0 24px", maxWidth: "none" }} />
 
     </>} />
