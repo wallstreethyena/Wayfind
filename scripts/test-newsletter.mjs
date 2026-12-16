@@ -328,10 +328,10 @@ for (const [file, n] of [["app/page.js", 1], ["app/christmas-in-florida/page.js"
   ok(/heading=\{weekendPicksHeading\(regionForEvent\(e\)\)\}/.test(ev), "event page signup lost its area heading");
   const where = ev.indexOf("<EventWhere");
   ok(where > top && ev.indexOf("<EventFaq ") > top, "event page signup must come before the map and the FAQ");
-  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\} \/>/.test(ev), "finished event pages lost their weekly picks signup");
+  ok(/<NewsletterSignup source="event_ended" region=\{regionForEvent\(ended\)\}/.test(ev) && /<EndedEvent e=\{ended\} upcoming=\{upcoming\} signup=\{signup\}(?: stillOn=\{stillOn\})? \/>/.test(ev), "finished event pages lost their weekly picks signup");
   const endedSrc = strip(read("app/florida-events/[slug]/EndedEvent.js"));
   const sAt = endedSrc.indexOf("{signup}"), nextAt = endedSrc.indexOf("On next in");
-  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null \}\)/.test(endedSrc) && sAt > 0 && nextAt > sAt, "EndedEvent must render the signup above On next in");
+  ok(/function EndedEvent\(\{ e, upcoming = \[\], signup = null(?:, stillOn: \w+ = \[\])? \}\)/.test(endedSrc) && sAt > 0 && nextAt > sAt, "EndedEvent must render the signup above On next in");
   // Positive control: the probe rejects the Dec 12 spot after the map.
   const probe = 'between={<>x</>} where={(<EventWhere />)} afterWhere={<> <NewsletterSignup source="event_top" region={regionForEvent(e)} /> </>}';
   const pTop = probe.indexOf('<NewsletterSignup source="event_top"');

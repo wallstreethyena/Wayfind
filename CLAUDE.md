@@ -398,6 +398,18 @@ one production chunk was swept.
   unknown (`lib/eventCalendar.js`, `app/components/SaveToCalendar.js`, `/api/events/calendar`).
   New events get both automatically; the event coverage routines add researched FAQ rows for new
   events. Locked by `scripts/test-event-page-standards.mjs`.
+- **Still happening near you (owner rule 2026-12-16, global)**: a page people find for an event
+  that has ended, been cancelled or postponed (event truth system), or sold out (confirmed by the
+  authoritative source only; missing partner inventory is never "sold out") is never a dead end.
+  It keeps its URL live and indexable (no 404, no redirect away unless a newer edition exists),
+  says plainly that the event ended with its dates, and leads, above the fold, with live options
+  near it (same area first, next two weeks): real stored photos (no blank photo box), each
+  option's own dates, and its own ticket button, approved partner first through our `/go` route,
+  else the official page, else its Wayfind event page. Options, never orders: distance then name,
+  never commission; never a sold out or called off option. One builder for every template:
+  `endedEventStillOn` / `loadEndedEventStillOn` in `lib/eventNearbyPicks.js` (ISR safe reads),
+  drawn by `app/components/EventNearbyPicks.js` in `EndedEvent.js`; the sold out live page uses
+  the same heading. Locked by `scripts/test-ended-event-still-on.mjs`.
 - **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
   renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
   An alert email only goes out for a verified change read from the page's own data (on sale,

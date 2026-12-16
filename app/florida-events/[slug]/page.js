@@ -7,7 +7,7 @@ import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/e
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { loadEventNearbyPicks } from "../../../lib/eventNearbyPicks.js";
+import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, EVENT_ENDED_HEADING } from "../../../lib/eventNearbyPicks.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
@@ -295,17 +295,26 @@ async function endedEventPage(slug) {
   const next = await fetchNextEditionSlug(ended);
   if (next) permanentRedirect("/florida-events/" + next);
   let upcoming = [];
+  let rows = null;
+  const today = siteTodayStr();
   try {
-    const today = siteTodayStr();
+    rows = await fetchCuratedEvents();
     const city = String(ended.city || "").toLowerCase();
-    upcoming = city ? (await fetchCuratedEvents()).filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
+    upcoming = city ? rows.filter((u) => u && u.slug && String(u.city || "").toLowerCase() === city && (u.end_date || u.start_date || "") >= today)
       .sort((a, b) => String(a.start_date || "").localeCompare(String(b.start_date || ""))).slice(0, 6) : [];
   } catch { upcoming = []; }
+  // Still happening near you (owner rule 2026-12-16, global): live options
+  // near the finished, called off or sold out event, at the top of its page.
+  // ISR safe reads only; a failed read means no section, never a broken page.
+  const stillOn = await loadEndedEventStillOn({
+    city: ended.city, state: ended.state,
+    id: ended.event_id, event_id: ended.event_id, slug: ended.slug || slug, christmas_research_id: ended.christmas_research_id,
+  }, endedEventPoint(ended), today, { rows });
   // 2026-12-11 (owner, free traffic plan): a finished event's page keeps
   // drawing searches for days after the night itself. Its reader missed it,
   // so the page offers next weekend's picks, preset to the event's area.
   const signup = <NewsletterSignup source="event_ended" region={regionForEvent(ended)} back={`/florida-events/${ended.slug}`} heading={endedStatusWord(ended) === "Ended" ? "Missed it? Get next weekend's picks" : "Get next weekend's picks instead"} style={{ padding: 0, margin: "0 0 26px", maxWidth: "none" }} />;
-  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} />;
+  return <EndedEvent e={ended} upcoming={upcoming} signup={signup} stillOn={stillOn} />;
 }
 
 // A stored hero_image no photo lane can serve (a proxy URL naming no Google
@@ -546,7 +555,8 @@ export default async function CuratedEventPage({ params }) {
     : [];
   const nearbyPicksTop = !ticket && !tampaRnb;
   const nearbyPicksSection = (placement) => (
-    <EventNearbyPicks picks={nearbyPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement} />
+    <EventNearbyPicks picks={nearbyPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
+      {...(soldOut ? { heading: EVENT_ENDED_HEADING, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})} />
   );
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
