@@ -408,8 +408,8 @@ function contrastRatio(a, b) {
     const xmasImgs = [...hostC.querySelectorAll("[data-rail^='christmas-intent-'] img")];
     const localRailImgs = xmasImgs.filter((img) => (img.getAttribute("data-fallback") || "").startsWith("/place-photos/"));
     ok(localRailImgs.length >= 25, `ChristmasIntentRails rendered optimized local photos across rails + tours (got ${localRailImgs.length})`);
-    ok(localRailImgs.every((img) => img.getAttribute("src").startsWith("/_next/image?url=") && img.getAttribute("src").includes("&w=640&q=70")),
-      "every local static photo in ChristmasIntentRails & TourRail routes through /_next/image w=640 q=70 with raw data-fallback");
+    ok(localRailImgs.every((img) => img.getAttribute("src").startsWith("/_next/image?url=") && img.getAttribute("src").includes("&w=384&q=60")),
+      "every local static photo in ChristmasIntentRails & TourRail routes through /_next/image w=384 q=60 (the 96px shelf slot) with raw data-fallback");
     ok(!xmasImgs.some((img) => (img.getAttribute("src") || "").startsWith("/place-photos/")),
       "zero raw unoptimized /place-photos/*.jpg srcs remain in ChristmasIntentRails");
 

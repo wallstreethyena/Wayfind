@@ -546,6 +546,8 @@ node scripts/test-event-seo-title.mjs
 node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
+# Redingtons Holiday Boat Parade 2026 status page: canceled, not a second Indian Rocks listing.
+node scripts/test-redingtons-parade-status.mjs
 # Head-to-head /compare pages (owner 2026-12-04): ticket on both sides, no prices, credited photos, FAQ markup.
 node scripts/test-compare-pages.mjs
 node scripts/check-earning-integrations.mjs
@@ -1331,6 +1333,7 @@ node scripts/check-hospitality-sign-photo-holds.mjs
 node scripts/check-christmas-venue-matches.mjs
 # Homepage Christmas cards read the venue row christmas_photo_gallery (exact event id/slug tags) before the Google venue photo.
 node scripts/test-christmas-card-gallery.mjs
+node scripts/test-holiday-shelf-photos.mjs
 # One distance per Christmas card: place cards get only RailCard device distance, events keep the server fact.
 node scripts/check-christmas-card-distance.mjs
 # Christmas hospitality cards: card_line is one short sentence and is the card take.
@@ -3154,3 +3157,7 @@ node scripts/test-www-links-no-hop.mjs
 node scripts/test-greenville-market.mjs
 # 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
 node scripts/test-bm3-tbt.mjs
+# 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
+node scripts/test-bm4-idle-fallback.mjs
+# Daily improvement loop: backlog, weights, and the latest production scan stay valid.
+node scripts/test-improvement-loop.mjs

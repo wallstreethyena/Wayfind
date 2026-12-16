@@ -582,10 +582,52 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
 
+### 2026-12-14 · cursor · Redingtons parade status
+- What happened: The canceled Redingtons parade already had a status URL. The St. Pete Beach city page does not call the Horan Park viewing party free.
+- Real cause: An excluded research row with a cancellation note already renders the called-off page, so a second page would duplicate it. The city listing names beer, wine, and food and does not say admission is free.
+- Rule or check that prevents it: Update the existing slug. Do not call a viewing party free unless the official page says so.
+- Status: NEW
+
+### 2026-12-14 · cursor · Redingtons parade status
+- What happened: The new status test was listed in guards.txt and CI still failed.
+- Real cause: A guard also needs a line in scripts/lib/guard-expectations.tsv. The manifest check does not cover that file.
+- Rule or check that prevents it: Run node scripts/check-guard-registry.mjs before pushing a new guard.
+- Status: NEW
+
 ### 2026-12-14 · codex · Event schedules and visit planning
 - What happened: A multi-run display ended after its first run. Same-page shortcuts appeared to lead to the homepage in click reports.
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
 - Rule or check that prevents it: Test exact nights and gaps, expiry, archive alternatives and safe fragment attribution with test-visit-planning and test-browser-analytics.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · holiday event shelf photos
+- What happened: Christmas shelf cards sat on the diagonal loading tile, and Next Generation Ballet's Nutcracker at the Straz Center never showed its photo.
+- Real cause: The card image was a /api/photo discovery URL. The browser waited for a client JSON lookup, then downloaded the full uncached venue original, even when a hosted file was already on the venue row or in the existing gallery.
+- Rule or check that prevents it: A holiday event card uses a hosted venue photo or its existing gallery before the photo proxy. test-holiday-shelf-photos locks that order and leaves the proxy in place when no hosted file exists.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · holiday shelf hosted covers
+- What happened: After the proxy fallback, many holiday cards still waited on the client lookup, and place cards on the same rails ignored the static gallery.
+- Real cause: A discovery photo reference counts as a stored photo, so the shelf included the place and then built a proxy URL. The static gallery was only read for event rows.
+- Rule or check that prevents it: When the place image is still a proxy, use a hosted gallery for that place id. Leave multi venue listings empty. test-holiday-shelf-photos checks a hosted hall and a multi home tour.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · Santa chat event photos
+- What happened: The Santa chat deck showed the diagonal pin tile for Enchant Christmas St. Petersburg and the Mahaffey concert.
+- Real cause: Those chat cards dropped the event photo, so a non Google id painted the empty tile instead of a hosted file.
+- Rule or check that prevents it: Santa cards carry a hosted photo, and the visible chat card paints it through the image optimizer. An event proxy does not start a client lookup. test-santa-chat and test-santa-multi-part lock that.
+- Status: NEW
+
+### 2026-12-16 · cursor (Wayfind lane) · holiday photo guard failures
+- What happened: After main landed under the holiday photo branch, two Christmas photo tests and the dependency audit failed.
+- Real cause: Enchant and the Benchmark TSO card now have hosted photos, so the old empty-tile and stored-ref expectations no longer match. Babel still pinned a vulnerable semver 6.
+- Rule or check that prevents it: A hosted gallery lifts the image hold. The backfill empty-card test uses a held event that still has no gallery. Babel's semver stays on 6.3.2.
+- Status: NEW
+
+### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
+- What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
+- Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
+- Rule or check that prevents it: Keep the photo tag's contract on one short spread, and run check-house-card, check-market-photo-honesty, and check-home-answer-first after any RailCard photo edit.
 - Status: NEW
 
 ### 2026-12-14 · codex · Public Wayfind branding
@@ -624,6 +666,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Steer `.wf-scrollarea` via `sp.scrollTo` when present, defer offscreen below-fold rails with `IntersectionObserver`, route partner/vault card thumbs through `/_next/image` via opt-in `optimizePartner`, and keep fallback timers past initial TTI.
 - Status: PROMOTED → scripts/test-bm3-tbt.mjs
 
+### 2026-12-14 · swarm · Self-claimed Christmas ids left `-christmas` twins as 404s, and an answer key was keyed on a 308 slug
+- What happened: 42 `<id>-christmas` twin URLs, including `venice-holiday-parade-2026-christmas` and `siesta-key-holiday-parade-2026-christmas` (both in Search Console), returned a soft 404 instead of a 308. The Oven Park visit answer was first keyed on `tallahassee-oven-park-lights-2026`, which 308s to the real `holiday-light-display-dorothy-b-oven-park-2026` row.
+- Real cause: `CHRISTMAS_DB_RESEARCH_IDS[X] === X` claimed the base id, but `retiredChristmasEventTarget` only redirected twins that had a suffix alias. The answer key was chosen from the research list, not from the live redirect direction.
+- Rule or check that prevents it: `retiredChristmasEventTarget` sends `X-christmas` to `X` for every self-claimed id (`scripts/test-christmas-twins.mjs`, `scripts/check-christmas-retired-redirects.mjs`). Curl the live status and `Location` before keying `EVENT_VISIT_ANSWERS`, and key on the slug that answers 200 (`scripts/test-event-seo-title.mjs`).
+- Status: PROMOTED → scripts/test-christmas-twins.mjs
+
+### 2026-12-14 · gemini-carbon (Wayfind Frontier) · fix/bm4-homepage-idle-fallback
+- What happened: Live `/?app=1` still hit `NO_TTI_CPU_IDLE_PERIOD` / `TTI=38.5s` (`dom=12,716`) on idle and deferred rails stayed unmounted `6px` below `.wf-scrollarea` while scrolling.
+- Real cause: `ChristmasIntentRails` (`OFFSCREEN_IDLE_FALLBACK_MS=25000`) and `SeasonalMoviesRail` (`25000ms` timer) still armed an unconditional 25s idle dump even after `IntersectionObserver` proved alive (`isIntersecting: false`), and used `root: null` so `.wf-scrollarea` clipped `rootMargin: "450px 0px"` to zero.
+- Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
+- Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs
+
 ### 2026-12-15 · cursor (Wayfind lane) · Grand Openings photos
 - What happened: Just opened, Coming soon, and the Florida openings page painted the chalkboard for places that already had a photo, including Texas Roadhouse Parrish.
 - Real cause: most entries had no place id, and the ones that did forced a no spend lookup, so a Google photo reference never painted. The Florida page only paints a hosted file stored on the entry, and every entry's photo was empty.
@@ -658,4 +712,28 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: Starbucks, Nordstrom Rack, Hermes, and Cousin Vinny's were still on the chalkboard after two photo passes.
 - Real cause: a rendering of those exact places was not available, and a brand press photo had not been saved yet.
 - Rule or check that prevents it: a brand press photo sets photo.brand, the card prints "Brand photo, not this place", and the license says not this location. A named other store is not used. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
+- Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.
+- Rule or check that prevents it: Strip style and script before looking for a component, keep a yearless date in this year only for the last 45 days, and ignore `data-artwork="illustration"`. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · improvement loop
+- What happened: A page title that says best was queued as an ordinary copy fix.
+- Real cause: The scan treated the title, the meta description, and the body as one string.
+- Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
+- Status: NEW
+
+### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
+- What happened: The Seminole Heights carol was taken off the Christmas image hold because a daytime church file existed. Enchant stayed off the hold.
+- Real cause: A hosted venue file was treated as owner clearance. The carol was already held on main, and the owner had not cleared it. Enchant was cleared because the owner approved that photo.
+- Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
+- Status: NEW
+
+### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
+- What happened: The holiday shelf photo test was in the guard list and still failed the registry.
+- Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.
+- Rule or check that prevents it: A new guard file gets its expectation line in the same commit. check-guard-registry.mjs prints the exact line.
 - Status: NEW
