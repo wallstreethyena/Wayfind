@@ -23,6 +23,28 @@ import PlaceParkingMap from "../PlaceParkingMap.js";
 import useVenueNearby from "../useVenueNearby.js";
 import { C, sheetBg, sheet, SHEET_EASE, Grabber, directionsUrl, offerLabel, scoreLabel, stars, PlaceScoreChip, PriceBadge, TRENDING_POPULARITY_THRESHOLD } from "../kit";
 import { priceLevelOf } from "../../../lib/price";
+import { WAYFIND_NOTES, CURATED_NOTES } from "./curatedDetailNotes.js";
+
+const _wfNormNote = (s) => (s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+function _defaultWayfindNotes(name) {
+  const n = String(name || "").toLowerCase().trim();
+  if (!n) return null;
+  for (const k in WAYFIND_NOTES) { if (n.startsWith(k) || (n.length >= 8 && k.startsWith(n))) return WAYFIND_NOTES[k]; }
+  if (n.indexOf("disney") >= 0) return WAYFIND_NOTES["walt disney world"];
+  if (n.indexOf("universal") >= 0) return WAYFIND_NOTES["universal orlando resort"];
+  return null;
+}
+function _defaultCuratedNote(p) {
+  if (!p || !p.name) return null;
+  const note = CURATED_NOTES[_wfNormNote(p.name)];
+  if (!note) return null;
+  if (note.match && p.lat != null && p.lng != null) {
+    const dLat = p.lat - note.match.lat, dLng = p.lng - note.match.lng;
+    const approxMi = Math.sqrt(dLat * dLat + dLng * dLng) * 69;
+    if (approxMi > (note.match.radiusMi || 3)) return null;
+  }
+  return note;
+}
 // v8.82 — the season travels with the share (see lib/fallSkin.fallShareLine).
 import { fallShareLine } from "../../../lib/fallSkin.js";
 import { siteTodayStr } from "../../../lib/siteTime";
@@ -825,8 +847,10 @@ export default function DetailSheet({ ctx }) {
     return out.length ? out : null;
   })();
   const rawOpenState = (typeof liveOpen === "function" ? (liveOpen(hydratedDetail) ?? liveOpen(detail)) : (detail && detail.openNow != null ? detail.openNow : null));
-  const curatedNotesList = detail && !detail._event && typeof wayfindNotes === "function" ? wayfindNotes(detail.name) : null;
-  const curatedObj = detail && typeof curatedNote === "function" ? curatedNote(detail) : null;
+  const resolveWayfindNotes = typeof wayfindNotes === "function" ? wayfindNotes : _defaultWayfindNotes;
+  const resolveCuratedNote = typeof curatedNote === "function" ? curatedNote : _defaultCuratedNote;
+  const curatedNotesList = detail && !detail._event ? resolveWayfindNotes(detail.name) : null;
+  const curatedObj = detail ? resolveCuratedNote(detail) : null;
   const curatedNoteText = curatedObj && Array.isArray(curatedObj.items)
     ? curatedObj.items.map((it) => [it && it.head, it && it.body].filter(Boolean).join(": ")).filter(Boolean).join(" ")
     : null;
@@ -1674,7 +1698,7 @@ export default function DetailSheet({ ctx }) {
                   for. */}
               {editorial ? <WayfindTakeRail editorial={editorial} alreadyShown={whyWayfindPickedBody(insight) || whyWayfindPickedBody({ why_wayfind_picked_this: editorial?.why })} /> : null}
 
-              {(() => { const _wn = !detail._event ? wayfindNotes(detail.name) : null; if (!_wn) return null; return (
+              {(() => { const _wn = !detail._event ? resolveWayfindNotes(detail.name) : null; if (!_wn) return null; return (
                 <div style={{ marginBottom: 16, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "12px 14px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 7 }}>
                     <span style={{ fontSize: 10.5, fontWeight: 800, color: C.light, letterSpacing: "0.6px", textTransform: "uppercase" }}>Insider notes</span>
@@ -1753,7 +1777,7 @@ export default function DetailSheet({ ctx }) {
 
               <div style={{ marginBottom: 16 }}>
               {!detail._event && nearbyTourListAllowed(detail, pinQ) && ["museum", "wildlife", "entertainment", "scenic", "beach", "nature", "landmark", "waterfront"].includes(placeKind(detail)) && (() => {
-                const _hasNoteUrl = (() => { const _n = wayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
+                const _hasNoteUrl = (() => { const _n = resolveWayfindNotes(detail.name); return !!(_n && _n.some((x) => x && typeof x === "object" && x.url)); })();
                 // Affiliate leak closure (2026-10-22, The Ringling): a tickety
                 // place (museum/attraction) whose primary honestly cannot be
                 // a Book button — no verified product sells its admission —
@@ -2044,7 +2068,7 @@ export default function DetailSheet({ ctx }) {
               )}
 
               {/* v6.25: founder curated note, shown only for properties in CURATED_NOTES. Hand-written, leads the page. */}
-              {(() => { const cn = curatedNote(detail); if (!cn) return null; return (
+              {(() => { const cn = resolveCuratedNote(detail); if (!cn) return null; return (
                 <div style={{ background: `linear-gradient(135deg, ${C.adim} 0%, ${C.card} 55%)`, border: `1px solid ${C.border}55`, borderRadius: 14, padding: "14px 15px", marginBottom: 14 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: cn.intro ? 3 : 10 }}>
                     <span style={{ fontSize: 15 }}>📌</span>

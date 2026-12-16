@@ -20,7 +20,7 @@ import { siteTodayStr } from "../../lib/siteTime.js";
 import { emitRailDegraded, isRailCancelled, railDeveloperFailure } from "../../lib/railFailure.js";
 import { fetchClassifiedPosterJson as fetchRailJson } from "../../lib/posterJson.js";
 import { usePagedRail } from "./usePagedRail.js";
-import { enqueueMount, mountCommitted, useStagedCards } from "../../lib/stagedMount.js";
+import { enqueueMount, innerScrollportOf, mountCommitted, useStagedCards } from "../../lib/stagedMount.js";
 import { railRenderState, RAIL_RENDER_STATE } from "../../lib/railVisibility.js";
 import useEventClock from "./useEventClock.js";
 import { eventVisitStatus, eventRestrictionChips } from "../../lib/eventVisitFacts.js";
@@ -46,7 +46,9 @@ const RAIL_COUNT = 9;
 // loads, and every rail is on the page within about a second.
 export const STAGE_FIRST = 1;
 export const STAGE_MS = 140;
-function useStagedMount(order) {
+const OFFSCREEN_RAIL_ORDER = 1;
+const RAIL_INTERACT_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
+function useStagedMount(order, sectionRef) {
   const [ready, setReady] = useState(order < STAGE_FIRST);
   useEffect(() => {
     // Ready is in the DOM now (effects run after the commit): the shared queue may start its next job.
@@ -54,9 +56,63 @@ function useStagedMount(order) {
     // The timer says when a rail MAY mount; the shared queue (lib/stagedMount.js) makes sure only one
     // rail or card slice commits per task, so a backlog of expired timers never lands as one freeze.
     let cancel = null;
-    const timer = setTimeout(() => { cancel = enqueueMount(() => setReady(true)); }, (order - STAGE_FIRST + 1) * STAGE_MS);
-    return () => { clearTimeout(timer); if (cancel) cancel(); };
-  }, [ready, order]);
+    let timer = null;
+    let io = null;
+    let listening = false;
+    const detachInteract = () => {
+      if (!listening || typeof window === "undefined") return;
+      listening = false;
+      for (const ev of RAIL_INTERACT_EVENTS) window.removeEventListener(ev, onInteract, true);
+    };
+    const clearTimer = () => {
+      if (timer !== null) { clearTimeout(timer); timer = null; }
+    };
+    const enqueueNow = () => {
+      clearTimer();
+      detachInteract();
+      if (io) { try { io.disconnect(); } catch {} io = null; }
+      if (!cancel) cancel = enqueueMount(() => setReady(true));
+    };
+    const onInteract = () => {
+      detachInteract();
+      if (timer === null && !cancel) {
+        const delay = (order - OFFSCREEN_RAIL_ORDER + 1) * STAGE_MS;
+        timer = setTimeout(enqueueNow, delay);
+      }
+    };
+    const el = sectionRef?.current;
+    if (order >= OFFSCREEN_RAIL_ORDER && el && typeof IntersectionObserver === "function") {
+      // Root on the real vertical scrollport (e.g. .wf-scrollarea on /?app=1) so
+      // rootMargin actually pre-mounts rails 450px before scrolling into view;
+      // null falls back to the viewport on document-scrolled pages.
+      const scrollRoot = innerScrollportOf(el);
+      io = new IntersectionObserver((entries) => {
+        if (!entries || !entries.length) return;
+        // IO proved alive in a real layout engine: cancel the silent-stub fallback
+        // timer and rely on scroll intersection + user input instead of dumping all
+        // offscreen rails on an arbitrary idle timer.
+        clearTimer();
+        if (entries.some((entry) => entry.isIntersecting)) {
+          enqueueNow();
+          return;
+        }
+        if (!listening && typeof window !== "undefined") {
+          listening = true;
+          for (const ev of RAIL_INTERACT_EVENTS) window.addEventListener(ev, onInteract, { once: true, passive: true, capture: true });
+        }
+      }, { root: scrollRoot, rootMargin: "450px 0px" });
+      io.observe(el);
+    }
+    // Fallback for environments without IntersectionObserver or silent test stubs
+    // whose observe() never emits entries.
+    timer = setTimeout(enqueueNow, (order - STAGE_FIRST + 1) * STAGE_MS);
+    return () => {
+      clearTimer();
+      detachInteract();
+      if (io) { try { io.disconnect(); } catch {} io = null; }
+      if (cancel) cancel();
+    };
+  }, [ready, order, sectionRef]);
   return ready;
 }
 const compact = (value) => Number(value) >= 1000 ? Math.round(Number(value) / 100) / 10 + "k" : String(Number(value) || 0);
@@ -158,7 +214,8 @@ function ChristmasRailSection({ rail, order = 0, lat, lng, onOpenPlace, onTrack,
     "/api/events/christmas", params, { enabled: !!params, seedItems, seedTotal: Number.isFinite(rail.total) ? rail.total : (rail.cards || []).length, itemsKey: "cards" },
   );
   const curatorPicks = useCuratorPicks();
-  const staged = useStagedMount(order);
+  const sectionRef = useRef(null);
+  const staged = useStagedMount(order, sectionRef);
   const now = useEventClock();
   const nowStamp = now.getTime();
   const today = siteTodayStr(now);
@@ -183,16 +240,16 @@ function ChristmasRailSection({ rail, order = 0, lat, lng, onOpenPlace, onTrack,
   // per task, only while it is really drawing cards (never behind its skeleton).
   const shown = useStagedCards(items.length, staged && renderState === RAIL_RENDER_STATE.CONTENT);
   if (renderState === RAIL_RENDER_STATE.HIDDEN) return null;
-  if (renderState === RAIL_RENDER_STATE.LOADING || !staged) return <section aria-label={rail.title} style={{ marginTop: 22 }}>
+  if (renderState === RAIL_RENDER_STATE.LOADING || !staged) return <section ref={sectionRef} aria-label={rail.title} style={{ marginTop: 22 }}>
     <RailHeading title={rail.title} description={rail.deck} />
     <RailLoading label={`Loading ${rail.title}`} />
   </section>;
-  if (renderState === RAIL_RENDER_STATE.ERROR) return <section aria-label={rail.title} style={{ marginTop: 22 }}>
+  if (renderState === RAIL_RENDER_STATE.ERROR) return <section ref={sectionRef} aria-label={rail.title} style={{ marginTop: 22 }}>
     <RailHeading title={rail.title} description={rail.deck} />
     <p style={{ margin: "8px 0", fontSize: 13, color: COLORS.muted }}>We could not reach this rail&apos;s verified inventory.</p>
     <button type="button" disabled={loadingMore} onClick={fetchMore} style={{ border: "1px solid #7C2D12", borderRadius: 999, background: "#1C1014", color: COLORS.text, padding: "7px 12px", fontWeight: 800 }}>{loadingMore ? "Trying again…" : "Try again"}</button>
   </section>;
-  return <section aria-label={rail.title} style={{ marginTop: 22 }}>
+  return <section ref={sectionRef} aria-label={rail.title} style={{ marginTop: 22 }}>
     <RailHeading title={rail.title} description={rail.deck}>
       <RailNav railId={railId} count={cardCount} total={cardCount} loaded={items.length} unit={cardCount === 1 ? "ranked option" : "ranked options"} />
     </RailHeading>
@@ -232,7 +289,7 @@ const TourRailCard = memo(function TourRailCard({ card, index, onTrack }) {
   const optImage = optimizeLocalPhotoSrc(card.image, { width: 640, quality: 70 });
   const rawImageFallback = optImage && optImage !== card.image ? card.image : null;
   return <RailCard key={card.id} className="wf-exploding-primary"
-    photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" eagerMedia={false} mediaPriority="low"
+    photo={optImage || null} photoFallback={rawImageFallback} photoFallbackCategory="christmas" eagerMedia={false} mediaPriority="low" optimizePartner
     photoAttr={card.credit || null}
     title={card.title} eyebrow="Light tour" rank={index + 1} score={null}
     facts={[card.city || null, christmasDistanceLabel({ distMi: card.distMi, approxLocation: true }), card.price ? "from " + card.price : null].filter(Boolean)}
@@ -254,11 +311,12 @@ export function ChristmasTourRail({ tours, onTrack, order = 0, stagedCards = fal
   const trackRef = useRef(onTrack);
   trackRef.current = onTrack;
   const emitTrack = useCallback((...args) => (trackRef.current ? trackRef.current(...args) : undefined), []);
-  const staged = useStagedMount(order);
+  const sectionRef = useRef(null);
+  const staged = useStagedMount(order, sectionRef);
   const cards = Array.isArray(tours) ? tours.filter((t) => t && t.id && t.href && t.title) : [];
   const shown = useStagedCards(cards.length, staged, { enabled: stagedCards });
   if (!cards.length) return null;
-  return <section aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
+  return <section ref={sectionRef} aria-label={CHRISTMAS_TOUR_RAIL_TITLE} style={{ marginTop: 22 }}>
     <RailHeading title={CHRISTMAS_TOUR_RAIL_TITLE} description={CHRISTMAS_TOUR_RAIL_DECK}>
       {staged ? <RailNav railId={CHRISTMAS_TOUR_RAIL_ID} count={cards.length} total={cards.length} unit={cards.length === 1 ? "tour" : "tours"} /> : null}
     </RailHeading>

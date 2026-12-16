@@ -546,6 +546,8 @@ node scripts/test-event-seo-title.mjs
 node scripts/test-seo-title-fit.mjs
 # Christmas overview pages, hub title, ZooLights merge, ended event pages, topic links (2026-11-25).
 node scripts/test-christmas-topic-pages.mjs
+# Redingtons Holiday Boat Parade 2026 status page: canceled, not a second Indian Rocks listing.
+node scripts/test-redingtons-parade-status.mjs
 # Head-to-head /compare pages (owner 2026-12-04): ticket on both sides, no prices, credited photos, FAQ markup.
 node scripts/test-compare-pages.mjs
 node scripts/check-earning-integrations.mjs
@@ -2976,6 +2978,7 @@ node scripts/test-planner-right-now.mjs
 node scripts/test-planner-recommend.mjs
 node scripts/test-santa-smart-picks.mjs
 node scripts/test-santa-multi-part.mjs
+node scripts/test-santa-orlando-planner.mjs
 # 2026-12-11: the host writes the recommendation reply and a why line per card from each pick's own Wayfind facts; invented numbers, names and claims are thrown away.
 node scripts/test-santa-pick-voice.mjs
 # 2026-12-12: the host picks what was asked for: a named dish or cuisine is required of the picks, a kids ask is an activity, a counted ask is picks and never a plan, one weather reading per town.
@@ -3153,3 +3156,9 @@ node scripts/test-www-links-no-hop.mjs
 
 # Greenville: no paid bootstrap, truthful regional entry and holiday dates.
 node scripts/test-greenville-market.mjs
+# 2026-12-12 Benchmark #3 Wave 4 /?app=1 TBT & image delivery: direct inner-scrollport steering in lib/landOnResults.js, lean CARD_FIRST/CARD_CHUNK slices, IntersectionObserver offscreen deferral on ChristmasIntentRails & SeasonalMoviesRail, /_next/image optimization for TripAdvisor & Supabase thumbnails, RailNav .wf-rail-guide-slot lookup, and post-TTI passive fallback timers.
+node scripts/test-bm3-tbt.mjs
+# 2026-12-14 Benchmark #4 Job 1 homepage idle fallback: innerScrollportOf (.wf-scrollarea) IO root so 450px rootMargin works, no 25s unconditional idle dump when IO is active, ChristmasTourRail sectionRef wiring, and intact scroll/interaction/stub fallbacks.
+node scripts/test-bm4-idle-fallback.mjs
+# Daily improvement loop: backlog, weights, and the latest production scan stay valid.
+node scripts/test-improvement-loop.mjs

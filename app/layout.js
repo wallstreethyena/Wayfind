@@ -41,7 +41,7 @@ import { styleHtml } from "../lib/styleHtml.js";
 import WayfindPlannerLoader from "./components/WayfindPlannerLoader";
 import ChristmasSiteBackdrop from "./components/ChristmasSiteBackdrop";
 import { christmasBackdropActive, christmasBackdropBootScript } from "../lib/christmasBackdrop.js";
-import { siteGraph } from "../lib/brandEntity.js";
+import { SITE_DESCRIPTION, siteGraph } from "../lib/brandEntity.js";
 import { FLORIDA_HUB_LINKS, footerCultureKeys } from "../lib/floridaHubLinks.js";
 
 // Origin of the Supabase photo vault, for the preconnect hint below. Server-only
@@ -56,7 +56,7 @@ export const metadata = {
   // GOOGLE_SITE_VERIFICATION env var on Vercel — no code change needed.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
   title: "Wayfind | AI Local Decision Engine",
-  description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
+  description: SITE_DESCRIPTION,
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -74,7 +74,7 @@ export const metadata = {
   },
   openGraph: {
     title: "Wayfind | AI Local Decision Engine",
-    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
+    description: SITE_DESCRIPTION,
     url: SITE_URL,
     siteName: "Wayfind",
     type: "website",
@@ -83,14 +83,14 @@ export const metadata = {
         url: "/api/og",
         width: 1200,
         height: 630,
-        alt: "Wayfind. AI Local Decision Engine for Sarasota and Tampa Bay.",
+        alt: "Wayfind. AI Local Decision Engine for Florida.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Wayfind | AI Local Decision Engine",
-    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you. Rankings are never for sale.",
+    description: SITE_DESCRIPTION,
     images: ["/api/og"],
   },
 };
@@ -394,7 +394,7 @@ export default function RootLayout({ children }) {
         <FooterVeil>
         <footer className="wf-site-footer">
           <div className="wf-footer-inner">
-            <p className="wf-footer-tagline">AI Local Decision Engine for Sarasota and Tampa Bay. Picks the right thing to do near you.</p>
+            <p className="wf-footer-tagline">AI Local Decision Engine for Florida. Picks the right thing to do near you.</p>
             <SeasonalSearchNav />
             <nav className="wf-footer-grid" aria-label="Explore Wayfind">
               <div className="wf-footer-guides">
