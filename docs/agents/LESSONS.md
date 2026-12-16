@@ -297,6 +297,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Count distinct network and original order references with dates. Report unidentified records, amendments and visitor links separately.
 - Status: NEW
 
+### 2026-12-11 · codex (Wayfind lane) · Public event corrections
+- What happened: Two pages sent spectators to different Gulfport addresses.
+- Real cause: The boat launch and the public viewing point were treated as the same place.
+- Rule or check that prevents it: Check both links against the public viewing location and preserve separate events if their dates disagree.
+- Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Offer visibility and Group Vote
+- What happened: A visit does not tell us whether a ticket button appeared on screen. Background refreshes can also look like invite openings.
+- Real cause: Loading data and seeing a choice are separate steps.
+- Rule or check that prevents it: Count each eligible visible link once. Count only the initial invite request and accepted state changes. Keep private links and personal details out of these counters. Test blocked storage and opt outs.
+- Status: NEW
+
 ### 2026-12-12 · codex · Search release
 - What happened: The time display regression check caught a change to the all-day fallback in the weekend branch.
 - Real cause: Extra schedule hints ran before the explicit all-day flag.
