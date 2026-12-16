@@ -624,6 +624,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: A hosted gallery lifts the image hold. The backfill empty-card test uses a held event that still has no gallery. Babel's semver stays on 6.3.2.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · #3478 and #3476 merges (a chunk sweep CI never runs)
+- What happened: #3478 was green on GitHub, but `check-christmas-research` failed on a local fresh build: a Gulfport `coord_source` note rode into client chunks because two client components imported two IDs from a module that also holds the reviewed viewing point.
+- Real cause: the guard's production chunk sweep only runs when a `.next` build exists. CI guard shards never build and the build job runs no guards, so the sweep is skipped on every pull request.
+- Rule or check that prevents it: before merging a change a client component imports, run `npx next build` and then `node scripts/run-guards.mjs` in that order on the same tree. Client components import IDs from a small IDs-only module (`lib/gulfportParadeIds.js`, like `lib/madeiraParadeIds.js`). Also: append-only notes at the end of this file clash with every other PR; an entry dated earlier goes with its own date.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
 - What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
 - Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
