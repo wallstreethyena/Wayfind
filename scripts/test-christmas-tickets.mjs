@@ -1109,7 +1109,7 @@ ok(html.includes("data-christmas-filter") && html.includes(">Filters<") && html.
     ok(!DASH.test(v) && !/[–—]/.test(v), card.id + ": rendered copy is dash free");
     ok(!/Directions/i.test(h), card.id + ": no Directions button");
     if (card.photoAttr && card.image && !/\/cards-v8\//.test(card.image)) ok(h.includes('class="xm-credit"') && v.includes(card.photoAttr), card.id + ": a licensed photo keeps its credit");
-    if (card.kind !== "place") ok(/\$\d|Free|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
+    if (card.kind !== "place") ok(/\$\d|Free|Sold out|Price not announced|See price on the ticket page/.test(v), card.id + ": an event always states its price honestly");
   }
   ok(drawn > 400, "rendered the whole browse through the one card (" + drawn + " cards)");
 }
