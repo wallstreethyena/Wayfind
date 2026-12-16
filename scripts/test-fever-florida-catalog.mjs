@@ -3,9 +3,11 @@
 // Wayfind. And that the buttons work and make sure that you place these events in the
 // appropriate areas.").
 //
-// supabase/migrations/20261216190000_wf_events_fever_florida_catalog.sql carries one
-// wf_events row per Fever plan as a JSON document. This lock reads that document and
-// asserts, on the CALL of the real helpers where one exists:
+// The catalog is split across supabase/migrations/202612161900NN_wf_events_fever_florida_
+// catalog_partNN_of_14.sql (the reviewed single file was too large to apply exactly through
+// the Supabase connector), each carrying its wf_events rows as a JSON document with its own
+// md5, plus 20261216190015_wf_events_fever_florida_ticket_links.sql. This lock reads every
+// part and asserts, on the CALL of the real helpers where one exists:
 //   1. every row's ticket and event links are exactly https://feverup.com/m/<fever id>,
 //      and its event_id and slug end in that same id (the button opens the plan the row
 //      describes, never a city page);
@@ -24,6 +26,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
 import { FEVER_OCCURRENCES_2026_12 } from "../lib/eventOccurrencesFever202612.js";
@@ -37,7 +40,7 @@ import { findChristmasTwinCandidates } from "../lib/christmasTwins.js";
 import { checkImageRecord } from "../lib/imagePublicationGate.js";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const MIGRATION = process.argv[2] || "supabase/migrations/20261216190000_wf_events_fever_florida_catalog.sql";
+const MIGRATIONS = process.argv[2] || "supabase/migrations";
 const FLOOR = "2026-12-16";
 const DASH = /[‐-―−-]/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,20 +54,38 @@ const STATIC_PAST_OK = new Set(["301118"]);
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks += 1; };
 
-const sql = readFileSync(path.resolve(ROOT, MIGRATION), "utf8");
-const open = sql.indexOf("$fever_rows$");
-const close = sql.indexOf("$fever_rows$", open + 1);
-ok(open > 0 && close > open, "migration carries one $fever_rows$ document");
-const rows = JSON.parse(sql.slice(open + "$fever_rows$".length, close));
-const declared = Number((/expected constant integer := (\d+);/.exec(sql) || [])[1]);
-ok(Array.isArray(rows) && rows.length > 250, `document parses to the catalog (got ${rows.length})`);
-ok(declared === rows.length, `declared count ${declared} matches the document (${rows.length})`);
-ok(/LOCK TABLE public\.wf_events IN SHARE ROW EXCLUSIVE MODE NOWAIT/.test(sql), "statement 1 locks wf_events NOWAIT");
-ok(/ON CONFLICT \(event_id\) DO NOTHING/.test(sql), "insert is ON CONFLICT (event_id) DO NOTHING");
-ok(/RAISE EXCEPTION 'Conflicting catalog events/.test(sql) && /RAISE EXCEPTION 'Fever catalog identity mismatch/.test(sql), "conflict and identity checks raise");
-ok(/coalesce\(existing\.end_date, existing\.start_date\) >= DATE '2026-12-16'/.test(sql), "the link conflict check ignores rows that ended before the collection day");
-ok(/WHERE event_id = 'nightgarden-fairchild-2026'\s+AND official_ticket_url = 'https:\/\/thenightgarden\.co\/miami\/'/.test(sql), "NightGarden update is guarded on its old link");
-ok(/WHERE event_id = 'luminosa-jungle-island-miami-2026'\s+AND official_ticket_url IS NULL/.test(sql), "Luminosa update is guarded on an empty link");
+const PART = /^(\d{14})_wf_events_fever_florida_catalog_part(\d{2})_of_(\d{2})\.sql$/;
+const LINKS = "20261216190015_wf_events_fever_florida_ticket_links.sql";
+const migNames = readdirSync(path.resolve(ROOT, MIGRATIONS));
+ok(!migNames.some((n) => /_wf_events_fever_florida_catalog\.sql$/.test(n)), "the never-applied single catalog file is gone (its rows live only in the parts)");
+const partNames = migNames.filter((n) => PART.test(n)).sort();
+ok(partNames.length >= 2, `catalog parts found (${partNames.length}): probe works`);
+const rows = [];
+partNames.forEach((name, i) => {
+  const [, , num, of] = PART.exec(name);
+  ok(Number(num) === i + 1 && Number(of) === partNames.length, `${name}: part ${i + 1} of ${partNames.length}`);
+  const sql = readFileSync(path.resolve(ROOT, MIGRATIONS, name), "utf8");
+  ok(Buffer.byteLength(sql) <= 45000, `${name}: ${Buffer.byteLength(sql)} bytes, small enough to apply exactly through the connector`);
+  const open = sql.indexOf("$fever_rows$");
+  const close = sql.indexOf("$fever_rows$", open + 1);
+  ok(open > 0 && close > open && sql.indexOf("$fever_rows$", close + 1) === -1, `${name}: one $fever_rows$ document`);
+  const raw = sql.slice(open + "$fever_rows$".length, close);
+  const md5 = (/IF md5\(raw\) <> '([a-f0-9]{32})' THEN\s+RAISE EXCEPTION/.exec(sql) || [])[1];
+  ok(md5 === crypto.createHash("md5").update(raw, "utf8").digest("hex"), `${name}: the md5 the part checks before inserting is its own document's`);
+  const part = JSON.parse(raw);
+  const declared = Number((/expected constant integer := (\d+);/.exec(sql) || [])[1]);
+  ok(Array.isArray(part) && part.length > 0 && declared === part.length, `${name}: declared count ${declared} matches the document (${part.length})`);
+  ok(/LOCK TABLE public\.wf_events IN SHARE ROW EXCLUSIVE MODE NOWAIT/.test(sql), `${name}: locks wf_events NOWAIT`);
+  ok(/ON CONFLICT \(event_id\) DO NOTHING/.test(sql), `${name}: insert is ON CONFLICT (event_id) DO NOTHING`);
+  ok(/RAISE EXCEPTION 'Conflicting catalog events/.test(sql) && /RAISE EXCEPTION 'Fever catalog identity mismatch/.test(sql), `${name}: conflict and identity checks raise`);
+  ok(/coalesce\(existing\.end_date, existing\.start_date\) >= DATE '2026-12-16'/.test(sql), `${name}: the link conflict check ignores rows that ended before the collection day`);
+  ok(!/^\s*UPDATE\b/im.test(sql), `${name}: a catalog part only inserts`);
+  rows.push(...part);
+});
+ok(rows.length === 297, `the parts carry the reviewed catalog of 297 plans (got ${rows.length})`);
+const links = readFileSync(path.resolve(ROOT, MIGRATIONS, LINKS), "utf8");
+ok(/WHERE event_id = 'nightgarden-fairchild-2026'\s+AND official_ticket_url = 'https:\/\/thenightgarden\.co\/miami\/'/.test(links), "NightGarden update is guarded on its old link");
+ok(/WHERE event_id = 'luminosa-jungle-island-miami-2026'\s+AND official_ticket_url IS NULL/.test(links), "Luminosa update is guarded on an empty link");
 
 const registry = new Map(FEVER_OCCURRENCES_2026_12.map((r) => [r.event_id, r.occurrence_dates]));
 ok(registry.size === FEVER_OCCURRENCES_2026_12.length, "registry has one entry per event_id");
