@@ -718,3 +718,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
 - Rule or check: event page sign-up closes the between slot (test-newsletter placement probe, source event_top, area named, email only when the area is known). A place title says "Hours & Directions" only when displayHourLines(p.hours) is not empty (test-seo-title-fit). Event titles were left alone: the SEO engine's SEO-RSI-2026-12-14-ITER1 test pins treated and control pages (docs/seo/rsi-experiment-ledger.md); a template change would contaminate it.
 - Status: NEW
+
+### 2026-12-16 · claude (Wayfind lane) · ended event pages were dead ends
+- What happened: Kris Kringle Village (Bonita Springs, Dec 12 and 13) was the top Google page the week after it closed, and its ended page offered nothing to do or book. The live page's "Things to book nearby" builder returned nothing for an event that is over (its window ends at the event's last night).
+- Real cause: The ended page was built to keep the URL (owner, 2026-11-25), not to serve the visitor who still arrives. Nothing asked what an ended page should sell.
+- Rule or check that prevents it: "Still happening near you" (CLAUDE.md, owner rule 2026-12-16): every ended, called off or sold out page leads with live options near it, real photos, their own dates and ticket buttons (partner first, official page otherwise). One builder, `endedEventStillOn` in `lib/eventNearbyPicks.js`. Locked by `scripts/test-ended-event-still-on.mjs`, red-proved by turning off the official fallback and by hiding the section.
+- Status: PROMOTED → scripts/test-ended-event-still-on.mjs
