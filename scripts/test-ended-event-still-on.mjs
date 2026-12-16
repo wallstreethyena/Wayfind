@@ -89,6 +89,14 @@ ok(kkOpts.every((p, i) => i === 0 || kkOpts[i - 1].distMi <= p.distMi), "options
 const shuffled = endedEventStillOn({ listings: [...listings].reverse(), dealsById: liveDeals, rows: [], event: kkEvent, at: kkAt, today: TODAY });
 ok(JSON.stringify(shuffled.map((p) => p.id)) === JSON.stringify(kkOpts.map((p) => p.id)), "input order changes nothing (never ranked by partner)");
 
+// 1a. Orlando Phil Messiah (2026-12-16): its Thursday Kissimmee night sold out,
+// so the listing is the Orlando night only. On Dec 17 the page has ended and
+// leads with live options near Orlando, never a ticket button for that night.
+const mes = christmasEndedResearchPageRow("orlando-phil-messiah-2026", "2026-12-17");
+ok(mes && mes.event_status === "completed" && !christmasEndedResearchPageRow("orlando-phil-messiah-2026", TODAY), "Messiah: on sale on Dec 16, ended on Dec 17 (the Kissimmee night is sold out)");
+const mesOpts = mes ? endedEventStillOn({ listings: withChristmasTourListings(christmasBrowseListings([], "2026-12-17"), tours), dealsById: liveDeals, rows: [], event: { city: mes.city, id: mes.event_id, slug: mes.slug, christmas_research_id: mes.christmas_research_id }, at: endedEventPoint(mes), today: "2026-12-17" }) : [];
+ok(mesOpts.length >= 3, "Messiah's ended page leads with at least 3 live options near Orlando (" + mesOpts.length + ")");
+
 // 1b. A bare venue proxy photo is never trusted (live 2026-12-16: the Fever
 // Candlelight options drew "photo unavailable" on this page). The same option
 // with only a proxy photo is skipped; with a real photo after it, the proxy is

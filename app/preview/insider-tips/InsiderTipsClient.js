@@ -182,7 +182,7 @@ function SellTile({ t, index = 0, saved, onSave, onBroken, ticketSurface }) {
             data-commerce-owner={affiliate ? undefined : "InsiderTipsPreview"}
             onClick={affiliate ? undefined : () => organizerTap(t, ticketSurface)}
             aria-label={"Get tickets for " + t.title + " on " + partner + ", opens in a new tab"}>{Icon.ticket}Get tickets</a>
-          <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}{affiliate ? <><br />Wayfind may earn a commission.</> : null}</p>
+          <p className="it-tprice">{t.price ? <><b>{t.price}</b>{" · "}</> : null}on {partner}</p>
         </div>
       </article>
     </li>
