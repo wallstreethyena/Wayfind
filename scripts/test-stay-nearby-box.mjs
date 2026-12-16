@@ -138,13 +138,31 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   const { nearestVrboMarket } = await import(REPO + "lib/vrboMarkets.js");
   const { vacationHomesLink, homesSurfaceFor, stayOptions } = await import(REPO + "lib/stayNearby.js");
   const { cityStayPicks, STAY_CITY_BASES } = await import(REPO + "lib/stayCities.js");
-  ok(nearestVrboMarket(28.4177, -81.5812)?.offerId === "vrbo-orlando", "a Disney-area point maps to the Orlando market");
-  ok(nearestVrboMarket(27.7676, -82.6403)?.offerId === "vrbo-tampa", "St. Pete maps to the Tampa market (about 20 miles)");
+  ok(["vrbo-orlando", "vrbo-kissimmee"].includes(nearestVrboMarket(28.4177, -81.5812)?.offerId), "a Disney-area point maps to an Orlando-area market");
+  ok(nearestVrboMarket(27.7676, -82.6403)?.offerId === "vrbo-st-petersburg", "St. Pete uses its own market, not Tampa");
+  ok(nearestVrboMarket(27.9659, -82.8001)?.offerId === "vrbo-clearwater-beach", "Clearwater uses the Clearwater Beach market");
+  ok(nearestVrboMarket(26.1224, -80.1373)?.offerId === "vrbo-fort-lauderdale", "Fort Lauderdale uses its own market");
+  ok(nearestVrboMarket(26.142, -81.7948)?.offerId === "vrbo-naples" && nearestVrboMarket(26.6406, -81.8723)?.offerId === "vrbo-fort-myers" && nearestVrboMarket(30.3935, -86.4958)?.offerId === "vrbo-destin", "Naples, Fort Myers and Destin have markets");
+  ok(nearestVrboMarket(26.5629, -81.9495)?.offerId === "vrbo-fort-myers", "Cape Coral uses Fort Myers (about 7 miles)");
+  ok(nearestVrboMarket(27.5309, -82.734)?.offerId === "vrbo-anna-maria-island", "a point on Anna Maria Island uses the island market");
   ok(nearestVrboMarket(27.2678, -82.5459)?.offerId === "vrbo-siesta-key", "a point on Siesta Key uses the Siesta Key market");
-  ok(nearestVrboMarket(27.4989, -82.5748)?.offerId === "vrbo-sarasota", "Bradenton uses Sarasota, never Siesta Key");
+  ok(nearestVrboMarket(27.4989, -82.5748)?.offerId === "vrbo-bradenton", "Bradenton uses its own market, never an island one");
+  ok(nearestVrboMarket(27.4438, -82.3929)?.offerId === "vrbo-sarasota", "Lakewood Ranch keeps Sarasota");
+  ok(nearestVrboMarket(28.0395, -81.9498) === null, "Lakeland: no market close enough, no Vrbo button");
+  {
+    const { VRBO_MARKET_LIST, vrboMarketOfferId } = await import(REPO + "lib/vrboMarkets.js");
+    const { cjPartnerOfferById } = await import(REPO + "lib/cjPartners.js");
+    ok(VRBO_MARKET_LIST.length >= 26, `every verified market is listed (${VRBO_MARKET_LIST.length})`);
+    for (const m of VRBO_MARKET_LIST) {
+      const row = cjPartnerOfferById(m.offerId, "vrbo");
+      const u = row && new URL(row.destination);
+      ok(u && u.hostname === "www.vrbo.com" && /^\/vacation-rentals\/(?:[a-z-]+\/)?usa\/florida\//.test(u.pathname) && !u.search && /^\d{4}-\d{2}-\d{2}$/.test(row.verifiedOn || ""), `${m.offerId}: a dated Florida Vrbo page on the server (got ${row && row.destination})`);
+      ok(vrboMarketOfferId(m.label + ", FL") === m.offerId, `${m.label}: the written city finds the same market`);
+    }
+  }
   ok(nearestVrboMarket(30.4383, -84.2807) === null, "Tallahassee: no market covers it, no Vrbo button");
   ok(nearestVrboMarket(0, 0) === null && nearestVrboMarket(NaN, 1) === null, "no point, no market");
-  const h = vacationHomesLink({ lat: 28.4177, lng: -81.5812, surface: "florida_event_homes", content: "evt-1" });
+  const h = vacationHomesLink({ lat: 28.5384, lng: -81.3789, surface: "florida_event_homes", content: "evt-1" });
   const hu = h && new URL(h.href, "https://www.gowayfind.com");
   ok(hu && hu.pathname === "/api/commerce/go" && hu.searchParams.get("provider") === "vrbo" && hu.searchParams.get("offer") === "vrbo-orlando" && hu.searchParams.get("surface") === "florida_event_homes" && hu.searchParams.get("content") === "evt-1", `homes link goes through our commerce route with surface and event id (got ${h && h.href})`);
   ok(h && h.market === "Orlando", "the homes link names its market");
@@ -163,7 +181,9 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   const { nyeHotelLinks } = await import(REPO + "lib/newYearsEveBooking.js");
   const nye = nyeHotelLinks(["tampa-bay", "orlando", "panhandle"], { today: "2026-12-16", year: 2026 });
   ok(nye.find((h) => h.id === "tampa-bay")?.homes?.market === "Tampa" && nye.find((h) => h.id === "orlando")?.homes?.href.startsWith("/api/commerce/go?provider=vrbo"), "New Year's areas a Vrbo market covers offer homes");
-  ok(nye.find((h) => h.id === "panhandle") && !nye.find((h) => h.id === "panhandle").homes, "an area with no verified market offers hotels only");
+  ok(nye.find((h) => h.id === "panhandle")?.homes?.market === "Panama City Beach", "the Panhandle area offers Panama City Beach homes");
+  const nyeNc = nyeHotelLinks(["north-central"], { today: "2026-12-16", year: 2026 });
+  ok(nyeNc.find((h) => h.id === "north-central") && !nyeNc.find((h) => h.id === "north-central").homes, "an area with no verified market offers hotels only");
 }
 /* 7. the stay options are on every page type that plans a trip */
 {
