@@ -798,3 +798,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: a wfplacediscovery URL is only a pointer to the place. As a bare `<img>` it answers 404 unless the venue has an owned photo in wf_inventory.signals or an active wf_place_photo row; the event page asks the credited lane (`s=detail&fmt=json`), which adds a stored Google copy and, while the allowance lasts, a new paid Google photo. Clearing hero_image changes nothing, because the page then asks for the same place's photo. wf_place_photo needs a wf_inventory row for the place, so a venue with no inventory row cannot take a Commons photo through the free lane.
 - Rule or check that prevents it: before a catalog import ships venue heroes, check each place_id against wf_inventory (owned gallery), wf_place_photo (status active) and wf_google_photo_store (state ready), and list the venues with none so a photo wave can add a licensed photo before launch.
 - Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · #3670 Fever venue Commons photos
+- What happened: the first push of a credited wf_place_photo migration failed the image publication gate with IMG_CREDIT_MISSING on every row, and the Commons credit page links were counted as extra images.
+- Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
+- Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
+- Status: NEW

@@ -166,12 +166,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
-  },
-  {
-    "file": "supabase/migrations/20261216200000_wf_place_photo_fever_venues.sql",
-    "sha256": "9f154587b7703bc63df2ee9aa69ce5c5b8ac181359115ca6560c77009bab8a8d",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3670",
-    "reason": "NOT APPLIED. Adds 11 licensed Wikimedia Commons venue photos (wf_place_photo) for Fever event venues, each with a minimal excluded wf_inventory anchor row so it never ranks. Apply the exact merged bytes after green checks, verify the ledger hash and the 11 active rows, then record the receipt and remove this entry."
   }
 ]
