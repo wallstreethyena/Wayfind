@@ -810,3 +810,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The hub was built before the holiday page standard and only knew curated events; the iconic spring break categories (beaches, theme parks, springs, boat trips) are places, and almost none of the 2027 spring events had a licensed photo, so a card per event would have drawn empty photo boxes.
 - Rule or check that prevents it: lib/springBreakCategories.js builds the sections from places with a licensed photo of that exact place and from dated curated rows; an event with no reviewed photo gets an honestly labelled area photo of its own city, or is listed by name and date under the cards, never an empty card. The hub is now on the holiday standard (data-sb-hub). Keyword tools (Ahrefs, Semrush, Ubersuggest) had no credit that day, so the categories came from published spring break rankings; rerun them with search volumes in January. Locked by scripts/test-spring-break-categories.mjs.
 - Status: PROMOTED → scripts/test-spring-break-categories.mjs
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Guest stay guide /stay/[area]
+- What happened: a new route that renders IconicPlaceCard failed check-photo-surface-registry and check-guard-registry on first run.
+- Real cause: every place-photo surface must be listed in lib/photoSurfaces.js (so the photo crawl reaches it), and every new guard needs its reviewed row in scripts/lib/guard-expectations.tsv.
+- Rule or check that prevents it: when adding a route that shows place cards, add its PHOTO_SURFACES entry and the guard's --suggest row in the same commit. A guest page for rental partners must never import lodging code (StayNearbyBox, Stay22, Vrbo); check-guest-stay-page.mjs locks that.
+- Status: NEW

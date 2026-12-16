@@ -3174,3 +3174,5 @@ node scripts/test-improvement-loop.mjs
 node scripts/test-fever-florida-catalog.mjs
 # 2026-12-16 Featured spots: a labeled "Featured" block a business can hold at the top of a city page. Off until a written yes and dated run, no score or rank in the block, above and outside the ranked list, and nothing that scores or orders places imports the registry.
 node scripts/check-featured-spots.mjs
+# 2026-12-16 Guest stay guide (/stay/[area]) for vacation rental QR cards: never shows hotels or other rentals, noindex, credited hero photos, ?home= sanitized.
+node scripts/check-guest-stay-page.mjs
