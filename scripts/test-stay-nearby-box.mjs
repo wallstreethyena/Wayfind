@@ -133,6 +133,56 @@ const box = strip(readFileSync(REPO + "app/components/StayNearbyBox.js", "utf8")
 ok(!/noreferrer/.test(box), "the box link keeps its same-origin Referer (the redirect gate's click proof)");
 ok(/We may earn a commission/.test(box), "the box carries its partner disclosure");
 
+/* 6. Vrbo homes beside the hotels (owner 2026-12-16) */
+{
+  const { nearestVrboMarket } = await import(REPO + "lib/vrboMarkets.js");
+  const { vacationHomesLink, homesSurfaceFor, stayOptions } = await import(REPO + "lib/stayNearby.js");
+  const { cityStayPicks, STAY_CITY_BASES } = await import(REPO + "lib/stayCities.js");
+  ok(nearestVrboMarket(28.4177, -81.5812)?.offerId === "vrbo-orlando", "a Disney-area point maps to the Orlando market");
+  ok(nearestVrboMarket(27.7676, -82.6403)?.offerId === "vrbo-tampa", "St. Pete maps to the Tampa market (about 20 miles)");
+  ok(nearestVrboMarket(27.2678, -82.5459)?.offerId === "vrbo-siesta-key", "a point on Siesta Key uses the Siesta Key market");
+  ok(nearestVrboMarket(27.4989, -82.5748)?.offerId === "vrbo-sarasota", "Bradenton uses Sarasota, never Siesta Key");
+  ok(nearestVrboMarket(30.4383, -84.2807) === null, "Tallahassee: no market covers it, no Vrbo button");
+  ok(nearestVrboMarket(0, 0) === null && nearestVrboMarket(NaN, 1) === null, "no point, no market");
+  const h = vacationHomesLink({ lat: 28.4177, lng: -81.5812, surface: "florida_event_homes", content: "evt-1" });
+  const hu = h && new URL(h.href, "https://www.gowayfind.com");
+  ok(hu && hu.pathname === "/api/commerce/go" && hu.searchParams.get("provider") === "vrbo" && hu.searchParams.get("offer") === "vrbo-orlando" && hu.searchParams.get("surface") === "florida_event_homes" && hu.searchParams.get("content") === "evt-1", `homes link goes through our commerce route with surface and event id (got ${h && h.href})`);
+  ok(h && h.market === "Orlando", "the homes link names its market");
+  ok(!/vrbo\.com|dpbolvw/.test(h.href), "no partner URL in the page HTML");
+  ok(vacationHomesLink({ city: "Tampa", surface: "x_homes" })?.market === "Tampa", "no point: the written city still finds its market");
+  ok(vacationHomesLink({ lat: 28.4177, lng: -81.5812, approximate: true, surface: "x_homes" }) === null, "an approximate point never guesses a market");
+  ok(vacationHomesLink({ lat: 28.4, lng: -81.5 }) === null, "no surface, no link");
+  ok(homesSurfaceFor("florida_event_stay") === "florida_event_homes" && homesSurfaceFor("event_page_stay_top") === "event_page_stay_top_homes", "homes surfaces are derived and dash-free");
+  const o = stayOptions({ lat: 27.9506, lng: -82.4572, address: "Tampa, FL", surface: "city_page_stay", homesSurface: "city_page_homes" });
+  ok(o && o.hotels.href.startsWith("/api/hotels/go?") && o.homes && o.homes.href.startsWith("/api/commerce/go?"), "stayOptions gives both links");
+  ok(stayOptions({ surface: "city_page_stay" }) === null, "stayOptions: no place, no options");
+  const picks = cityStayPicks({ surface: "nye_hub_stay", start: "2026-12-31", today: "2026-12-16" });
+  ok(picks.length === STAY_CITY_BASES.length && picks.length >= 4, "every trip base gets options");
+  ok(picks.every((p) => new URL(p.hotels.href, "https://x.test").searchParams.get("checkin") === "2026-12-31"), "New Year's picks prefill Dec 31");
+  ok(picks.filter((p) => p.homes).length >= 4, "most trip bases also offer Vrbo homes");
+}
+/* 7. the stay options are on every page type that plans a trip */
+{
+  const box2 = strip(readFileSync(REPO + "app/components/StayNearbyBox.js", "utf8"));
+  ok(/data-wf-stay-option="vacation_homes"/.test(box2) && /provider: "vrbo"|"vrbo"/.test(box2), "the box draws the Vrbo option and tracks it as vrbo");
+  ok(/\bvacationHomesLink\(/.test(where) && /\bhomes=\{homesLink\}/.test(where), "EventWhere passes Vrbo homes to the box");
+  const wants = [
+    ["app/florida-events/[slug]/page.js", /<StayNearbyStrip[\s/>]/],
+    ["app/events/[city]/[slug]/page.js", /<StayNearbyStrip[\s/>]/],
+    ["app/christmas-in-florida/page.js", /<StayCityPicks[\s/>]/],
+    ["app/new-years-in-florida/page.js", /<StayCityPicks[\s/>]/],
+    ["lib/landingPage.js", /<StayNearbyBox[\s/>]/],
+  ];
+  for (const [f, rx] of wants) ok(rx.test(strip(readFileSync(REPO + f, "utf8"))), `${f} renders its stay options`);
+  for (const f of ["app/components/StayNearbyStrip.js", "app/components/StayCityPicks.js"]) {
+    const src = strip(readFileSync(REPO + f, "utf8"));
+    ok(/We may earn a commission/.test(src) || f.endsWith("Strip.js"), `${f} carries its partner disclosure`);
+    ok(!/position:\s*(?:fixed|sticky)/.test(src), `${f} is never sticky or fixed`);
+    ok(!/noreferrer/.test(src), `${f} keeps its same-origin Referer`);
+    ok(!/https?:\/\/(?:www\.)?(?:stay22|vrbo|booking|expedia)\./.test(src), `${f} builds no partner URL in the browser`);
+  }
+}
+
 globalThis.fetch = realFetch;
 if (fail.length) {
   console.error(`test-stay-nearby-box: ${fail.length} FAILED, ${pass} passed`);

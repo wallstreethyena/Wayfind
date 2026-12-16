@@ -381,6 +381,11 @@ one production chunk was swept.
   <venue>" box (`app/components/StayNearbyBox.js`): an area link through `/api/hotels/go?mode=area`
   to Stay22 Allez roam with the event point and night prefilled (`lib/stayNearby.js`). No place
   known means no box, never a broken one. Campaign values use `_` only (Stay22 splits on `-`).
+  Since 2026-12-16 (owner: "let's add our VRBOs") the box also offers Vrbo whole homes when a
+  verified market covers the venue (`lib/vrboMarkets.nearestVrboMarket`, 30 miles), each event page
+  repeats both under its ticket button (`app/components/StayNearbyStrip.js`), Florida
+  `/things-to-do/[city]` pages carry "Where to stay in <city>", and the statewide holiday pages carry
+  trip-base picks (`app/components/StayCityPicks.js`, `lib/stayCities.js`; New Year's prefills Dec 31).
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people

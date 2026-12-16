@@ -718,3 +718,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
 - Rule or check: event page sign-up closes the between slot (test-newsletter placement probe, source event_top, area named, email only when the area is known). A place title says "Hours & Directions" only when displayHourLines(p.hours) is not empty (test-seo-title-fit). Event titles were left alone: the SEO engine's SEO-RSI-2026-12-14-ITER1 test pins treated and control pages (docs/seo/rsi-experiment-ledger.md); a template change would contaminate it.
 - Status: NEW
+### 2026-12-16 · claude.exe (Wayfind lane) · stay nearby everywhere (hotels and Vrbo)
+- What happened: The event page hotel box was the best converting hotel spot on the site (about one tap for every five views since Dec 6), yet Christmas, New Year's and city pages had no hotel option at all, and no page offered Vrbo homes next to hotels.
+- Real cause: The stay box was built as an event page standard only, and the Vrbo route existed for five verified markets with no way to match a venue point to them.
+- Rule or check that prevents it: lib/stayNearby.stayOptions gives hotels plus Vrbo (nearest verified market within 30 miles) for any place; event pages show it under the ticket button and after the map; city and holiday pages carry it. Server side PostHog counts most of the "hotel_booking" redirects from Beijing, Santa Clara, Singapore and Hong Kong datacenters as human, so judge hotel placements by US visitors and by florida_event_stay, not raw totals. Locked by scripts/test-stay-nearby-box.mjs.
+- Status: PROMOTED → scripts/test-stay-nearby-box.mjs

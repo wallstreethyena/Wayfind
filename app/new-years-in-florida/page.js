@@ -11,6 +11,9 @@ import { withNyeRowExtras } from "../../lib/newYearsEveExtras";
 import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
+import StayCityPicks from "../components/StayCityPicks.js";
+import { cityStayPicks } from "../../lib/stayCities.js";
+import { homesSurfaceFor, stayNightLabel } from "../../lib/stayNearby.js";
 import NewsletterSignup from "../components/NewsletterSignup";
 import NewYearsHelp from "../components/NewYearsHelp";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
@@ -153,6 +156,9 @@ export default async function Page() {
   ));
   const itemList = nyeItemListSchema(model.all.slice(0, INITIAL_LIMIT), { siteUrl: SITE_URL, name: title, url: URL_ });
   const faq = nyeHubFaq(model);
+  // Where to stay for New Year's Eve (owner 2026-12-16): one night, Dec 31 to
+  // Jan 1, prefilled for every trip base; hotels plus Vrbo homes.
+  const nyeStay = cityStayPicks({ surface: "nye_hub_stay", start: `${year}-12-31`, today: model.today });
   const faqSchema = nyeFaqSchema(faq);
 
   return (
@@ -188,6 +194,10 @@ export default async function Page() {
           <NewYearsHolidayBrowse rows={rows} regions={areaOptions} initialLimit={INITIAL_LIMIT}
             signup={<NewsletterSignup source="new-years" theme="nye" back="/new-years-in-florida" heading="Never miss a holiday weekend" style={{ padding: 0, margin: "4px 0", maxWidth: "none" }} />} />
           <HolidayPromoSlot surface="new-years-in-florida" today={model.today} />
+          <StayCityPicks picks={nyeStay} surface="nye_hub_stay" homesSurface={homesSurfaceFor("nye_hub_stay")}
+            title={<>Where to stay for New Year&rsquo;s Eve</>}
+            sub="Skip the late drive home after the fireworks. Pick a base and book a room or a whole home for the night."
+            nights={stayNightLabel(nyeStay[0]?.hotels?.dates)} />
           <nav className={styles.regionNav} aria-label="New Year's Eve guides by area" data-nye-area-nav="">
             <h2>{regionLinks.length ? <>Explore New Year&rsquo;s Eve by area</> : <>Plan your night</>}</h2>
             <ul>
