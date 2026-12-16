@@ -163,6 +163,10 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
 }
 /* 7. the stay options are on every page type that plans a trip */
 {
+  const { STAY_NEARBY_CSS } = await import(REPO + "lib/stayNearbyCss.js");
+  const ext = readFileSync(REPO + "app/components/stayNearby.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  ok(ext === STAY_NEARBY_CSS.trim(), "the external stay CSS matches the inline copy");
+  ok(/cssLoaded/.test(strip(readFileSync(REPO + "lib/landingPage.js", "utf8"))) && /stayNearby\.css/.test(readFileSync(REPO + "lib/landingPage.js", "utf8")), "city pages load the external CSS and skip the inline copy");
   const box2 = strip(readFileSync(REPO + "app/components/StayNearbyBox.js", "utf8"));
   ok(/data-wf-stay-option="vacation_homes"/.test(box2) && /provider: "vrbo"|"vrbo"/.test(box2), "the box draws the Vrbo option and tracks it as vrbo");
   ok(/\bvacationHomesLink\(/.test(where) && /\bhomes=\{homesLink\}/.test(where), "EventWhere passes Vrbo homes to the box");

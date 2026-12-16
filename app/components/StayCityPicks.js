@@ -7,7 +7,8 @@
 // our own /api/*/go routes. Not sticky, no overlay.
 import { useEffect, useRef } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
-import "./stayNearby.css";
+import { styleHtml } from "../../lib/styleHtml.js";
+import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
 
 
 function tap(provider, surface, offerId, category) {
@@ -23,7 +24,7 @@ function tap(provider, surface, offerId, category) {
   };
 }
 
-export default function StayCityPicks({ picks = [], surface, homesSurface = null, title = "Where to stay", sub = "", nights = "" }) {
+export default function StayCityPicks({ picks = [], surface, homesSurface = null, title = "Where to stay", sub = "", nights = "", cssLoaded = false }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -39,6 +40,7 @@ export default function StayCityPicks({ picks = [], surface, homesSurface = null
   if (!Array.isArray(picks) || !picks.length) return null;
   return (
     <section className="wf-staycities" data-wf-stay-cities="1" aria-labelledby={`${surface}-h`} ref={ref}>
+      {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staycities-k">Make it a trip</p>
       <h2 id={`${surface}-h`}>{title}</h2>
       {sub ? <p className="wf-staycities-d">{sub}</p> : null}

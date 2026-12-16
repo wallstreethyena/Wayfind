@@ -10,7 +10,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
-import "./stayNearby.css";
+import { styleHtml } from "../../lib/styleHtml.js";
+import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
 
 
 // The shared static page shows the next eligible night. After hydration a
@@ -63,7 +64,7 @@ function tapHandler(provider, surface, contentId, category) {
  * trip options (a car rental pick is planned in its own task) rendered as
  * further option cards; it is empty today.
  */
-export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null, homes = null, homesSurface = null, kicker = "Make a night of it", title = null, extra = null }) {
+export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null, homes = null, homesSurface = null, kicker = "Make a night of it", title = null, extra = null, cssLoaded = false }) {
   const choice = useEventStayChoice();
   if (choice) {
     href = choice.href;
@@ -88,6 +89,7 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
   const heading = title || `Stay near ${place}`;
   return (
     <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={heading} ref={ref}>
+      {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staybox-k">{kicker}</p>
       <p className="wf-staybox-t">{heading}</p>
       <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}, then book in a few taps.</>}</p>

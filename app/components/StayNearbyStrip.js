@@ -9,7 +9,8 @@
 // lib/stayNearby.stayOptions. Not sticky, never overlays anything.
 import { useEffect, useRef } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
-import "./stayNearby.css";
+import { styleHtml } from "../../lib/styleHtml.js";
+import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
 
 
 function onTap(provider, surface, contentId, category) {
@@ -25,7 +26,7 @@ function onTap(provider, surface, contentId, category) {
   };
 }
 
-export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface, homesSurface = null, contentId = null, place = "" }) {
+export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface, homesSurface = null, contentId = null, place = "", cssLoaded = false }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -43,6 +44,7 @@ export default function StayNearbyStrip({ hotelsHref, homesHref = null, surface,
   const where = String(place || "").trim();
   return (
     <div className="wf-staystrip" data-wf-stay-strip="1" ref={ref}>
+      {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
       <p className="wf-staystrip-q"><b>Staying over?</b> Book a room{where ? <> near {where}</> : " nearby"} before the good ones go.</p>
       <div className="wf-staystrip-a">
         <a className="wf-staystrip-btn" href={hotelsHref} rel="nofollow sponsored" data-commerce-owner="StayNearbyStrip" onClick={onTap("stay22", surface, contentId, "hotels")}>Hotels <span aria-hidden="true">↗</span></a>
