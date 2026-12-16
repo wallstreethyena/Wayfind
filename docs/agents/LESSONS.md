@@ -805,6 +805,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
 - Status: NEW
 
+### 2026-12-16 · claude.exe (Wayfind lane) · spring break hub by category
+- What happened: The owner asked on a call for the top 10 spring break categories, plus Spring break parties and Festivals and parades, on a page that looks like the Christmas page with a Florida spring break background. The spring break hub was an editorial page listing only events, off the holiday page standard.
+- Real cause: The hub was built before the holiday page standard and only knew curated events; the iconic spring break categories (beaches, theme parks, springs, boat trips) are places, and almost none of the 2027 spring events had a licensed photo, so a card per event would have drawn empty photo boxes.
+- Rule or check that prevents it: lib/springBreakCategories.js builds the sections from places with a licensed photo of that exact place and from dated curated rows; an event with no reviewed photo gets an honestly labelled area photo of its own city, or is listed by name and date under the cards, never an empty card. The hub is now on the holiday standard (data-sb-hub). Keyword tools (Ahrefs, Semrush, Ubersuggest) had no credit that day, so the categories came from published spring break rankings; rerun them with search volumes in January. Locked by scripts/test-spring-break-categories.mjs.
+- Status: PROMOTED → scripts/test-spring-break-categories.mjs
+
 ### 2026-12-16 · claude.exe · Greenville from the visitor homepage search
 - What happened: Typing Greenville in the visitor homepage's "Where are you headed?" box answered with statewide Florida tips, so the owner saw Greenville "not working" although the app already had its own Greenville home.
 - Real cause: Since Dec 7 a fresh arrival at "/" gets the selling homepage (/start), whose box only resolves Florida metros. The Greenville city switch lived only in the full app's search bar.
