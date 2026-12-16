@@ -44,7 +44,7 @@ globalThis.fetch = async () => { throw new Error("network disabled in test"); };
 for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_KEY"]) delete process.env[k];
 
 const {
-  endedEventStillOn, stillOnDatabaseEvents, endedEventPoint, endedWindow, endedStillOnIntro, loadEndedEventStillOn,
+  endedEventStillOn, stillOnDatabaseEvents, endedEventPoint, endedWindow, endedStillOnIntro, loadEndedEventStillOn, unprovenVenuePhoto,
   EVENT_ENDED_SURFACE, EVENT_ENDED_HEADING, EVENT_ENDED_MAX, EVENT_NEARBY_MAX_MI,
 } = await import(REPO + "lib/eventNearbyPicks.js");
 const { christmasBrowseListings, withChristmasTourListings } = await import(REPO + "lib/christmasBrowse.js");
@@ -88,6 +88,23 @@ for (const p of kkOpts) {
 ok(kkOpts.every((p, i) => i === 0 || kkOpts[i - 1].distMi <= p.distMi), "options are ordered by distance only");
 const shuffled = endedEventStillOn({ listings: [...listings].reverse(), dealsById: liveDeals, rows: [], event: kkEvent, at: kkAt, today: TODAY });
 ok(JSON.stringify(shuffled.map((p) => p.id)) === JSON.stringify(kkOpts.map((p) => p.id)), "input order changes nothing (never ranked by partner)");
+
+// 1b. A bare venue proxy photo is never trusted (live 2026-12-16: the Fever
+// Candlelight options drew "photo unavailable" on this page). The same option
+// with only a proxy photo is skipped; with a real photo after it, the proxy is
+// dropped and the real photo leads.
+const PROXY = "/api/photo?ref=places%2FChIJs6DLqKsV24gRjzsJPUKBAfQ%2Fphotos%2Fwfplacediscovery&w=800";
+ok(unprovenVenuePhoto(PROXY) && unprovenVenuePhoto("/api/photo?place=ChIJs6DLqKsV24gRjzsJPUKBAfQ&w=640"), "a bare venue proxy photo is unproven");
+ok(!unprovenVenuePhoto(PROXY + "&s=event") && !unprovenVenuePhoto("/place-photos/a.jpg") && !unprovenVenuePhoto("https://example.org/a.jpg"), "a credited proxy, a hosted photo and an https photo are not");
+const firstId = kkOpts[0] && kkOpts[0].id;
+const proxyOnly = listings.map((c) => c.id === firstId ? { ...c, image: PROXY, photos: [{ src: PROXY, alt: "x" }] } : c);
+const noProxy = endedEventStillOn({ listings: proxyOnly, dealsById: liveDeals, rows: [], event: kkEvent, at: kkAt, today: TODAY });
+ok(firstId && !noProxy.some((p) => p.id === firstId), "an option whose only photo is a venue proxy is skipped (never a blank photo box)");
+ok(noProxy.every((p) => p.photos.every((ph) => !unprovenVenuePhoto(ph.src))), "no ended page option carries a venue proxy photo");
+const real = (listings.find((c) => c.id === firstId) || {}).photos || [];
+const proxyFirst = listings.map((c) => c.id === firstId ? { ...c, photos: [{ src: PROXY, alt: "x" }, ...real] } : c);
+const kept = endedEventStillOn({ listings: proxyFirst, dealsById: liveDeals, rows: [], event: kkEvent, at: kkAt, today: TODAY }).find((p) => p.id === firstId);
+ok(kept && kept.photos[0].src === (real[0] && real[0].src), "a proxy ahead of a real photo is dropped and the real photo leads");
 
 // 2. Partner first, official page otherwise. Tampa on Dec 16 has both kinds
 // near it: the partner rows book through our /go route with this section's
