@@ -160,6 +160,10 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
   ok(picks.length === STAY_CITY_BASES.length && picks.length >= 4, "every trip base gets options");
   ok(picks.every((p) => new URL(p.hotels.href, "https://x.test").searchParams.get("checkin") === "2026-12-31"), "New Year's picks prefill Dec 31");
   ok(picks.filter((p) => p.homes).length >= 4, "most trip bases also offer Vrbo homes");
+  const { nyeHotelLinks } = await import(REPO + "lib/newYearsEveBooking.js");
+  const nye = nyeHotelLinks(["tampa-bay", "orlando", "panhandle"], { today: "2026-12-16", year: 2026 });
+  ok(nye.find((h) => h.id === "tampa-bay")?.homes?.market === "Tampa" && nye.find((h) => h.id === "orlando")?.homes?.href.startsWith("/api/commerce/go?provider=vrbo"), "New Year's areas a Vrbo market covers offer homes");
+  ok(nye.find((h) => h.id === "panhandle") && !nye.find((h) => h.id === "panhandle").homes, "an area with no verified market offers hotels only");
 }
 /* 7. the stay options are on every page type that plans a trip */
 {
@@ -174,7 +178,8 @@ ok(/We may earn a commission/.test(box), "the box carries its partner disclosure
     ["app/florida-events/[slug]/page.js", /<StayNearbyStrip[\s/>]/],
     ["app/events/[city]/[slug]/page.js", /<StayNearbyStrip[\s/>]/],
     ["app/christmas-in-florida/page.js", /<StayCityPicks[\s/>]/],
-    ["app/new-years-in-florida/page.js", /<StayCityPicks[\s/>]/],
+    ["app/new-years-in-florida/page.js", /<NewYearsBookNight[\s/>]/],
+    ["app/components/NewYearsBookNight.js", /data-nye-vrbo=/],
     ["lib/landingPage.js", /<StayNearbyBox[\s/>]/],
   ];
   for (const [f, rx] of wants) ok(rx.test(strip(readFileSync(REPO + f, "utf8"))), `${f} renders its stay options`);

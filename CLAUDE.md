@@ -385,7 +385,8 @@ one production chunk was swept.
   verified market covers the venue (`lib/vrboMarkets.nearestVrboMarket`, 30 miles), each event page
   repeats both under its ticket button (`app/components/StayNearbyStrip.js`), Florida
   `/things-to-do/[city]` pages carry "Where to stay in <city>", and the statewide holiday pages carry
-  trip-base picks (`app/components/StayCityPicks.js`, `lib/stayCities.js`; New Year's prefills Dec 31).
+  trip-base picks: Christmas through `app/components/StayCityPicks.js` (`lib/stayCities.js`), New Year's
+  through its own booking box (`app/components/NewYearsBookNight.js`, Dec 31 hotels plus Vrbo homes).
   Locked by `scripts/test-stay-nearby-box.mjs`.
 - **Event page standards (owner rule 2026-12-04, global)**: every event page, current and future
   (`/florida-events/[slug]` and `/events/[city]/[slug]`), carries (1) a FAQ of the questions people
