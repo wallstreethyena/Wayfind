@@ -125,6 +125,7 @@ ok(/personalized \? applyAffinity\(list, affinities\) : list/.test(home), "no co
 // this file exists to prevent — so both assertions now point at the surface
 // that owns them: the Personalization row at the bottom of Favorites.
 const saved = readFileSync(new URL("../app/components/screens/Saved.js", import.meta.url), "utf8");
+const tasteSheetSrc = readFileSync(new URL("../app/components/sheets/TasteSheet.js", import.meta.url), "utf8");
 ok(!home.includes("Picked for you") && !home.includes("Personalize my feed") && !home.includes("Want a feed that learns what you like?"), "the home feed carries NO personalization surface — the feed is the feed");
 // The three checks above are COPY checks, and copy gets reworded. The two below
 // are structural, and they exist because of how #392 nearly came back: its
@@ -153,7 +154,7 @@ ok(!/screen === "saved"[^\n]*AuthWall/.test(home), "Favorites remains reachable 
 ok(!/textOverflow: "ellipsis" \}\}>\{sub\}/.test(saved), "…and that label can never be cut off with an ellipsis on a narrow screen");
 ok(/never changes a place's Wayfind Score/.test(saved), "…and says, where a person can actually read it, that taste never touches the Score");
 ok(/Turn on personalization/.test(saved) && /setConsent\("on"\)/.test(saved), "the consent ask is a real choice — opt-IN, and off is the default until tapped");
-ok(/className="wf-taste-btn is-quiet">Turn off</.test(home) && /setConsent\("off"\); setTasteOpen\(false\)/.test(home), "'turn it off' is a real control that STOPS re-ranking without erasing — separate from Reset, which wipes");
+ok(/className="wf-taste-btn is-quiet">Turn off</.test(tasteSheetSrc) && /setConsent\("off"\); setTasteOpen\(false\)/.test(home), "'turn it off' is a real control that STOPS re-ranking without erasing — separate from Reset, which wipes");
 ok(/_vec\.category\) for .* affinities\.catW\[k\] = \(affinities\.catW\[k\] \|\| 0\) \+ v \* 0\.4/.test(home), "the DURABLE per-user vector folds into ranking — taste persists across sessions");
 // v7.08 — setLocal() (lib/localStore.js) replaced the bare setItem here.
 // Same requirement, finally met: the production store was measured five
@@ -190,7 +191,7 @@ ok(home.includes("function forgetTasteItem"), "per-item forget ships");
 // company reserves the right to sell data in the future, and that promise is
 // removed from casual UI copy on purpose (see app/privacy/page.js for the
 // actual legal disclosure). The panel still transparently states what it does.
-ok(home.includes("Your taste") && home.includes("Everything Wayfind has learned from what you like, save, and share"), "the transparency panel exists and states what it shows");
+ok(tasteSheetSrc.includes("Your taste") && tasteSheetSrc.includes("Everything Wayfind has learned from what you like, save, and share"), "the transparency panel exists and states what it shows");
 ok(!home.includes("never sold") && !home.includes("never sold, never shared"), "the taste panel and consent card no longer make a never-sold promise");
 
 // --- v6.45 (owner, with screenshots: "Wtf is this how can we fix it?") ------
@@ -230,15 +231,15 @@ ok(tasteChips(null).length === 0 && tasteChips({}).length === 0 && tasteChips({ 
 ok(!/\{c\.w >= 0 \? "" : "not "\}\{c\.val\}/.test(home), "the panel no longer renders the RAW stored value as the chip body");
 // 3. ...but act on the RAW value(s). Forgetting by the label would silently
 //    delete nothing at all, and the user would think it worked.
-ok(/forgetTasteItem\(c\.dim, c\.vals\)/.test(home), "forget addresses the RAW stored key(s) — deleting by label would no-op and lie");
-ok(/aria-label=\{"Forget " \+ c\.label\}/.test(home), "…while the accessible name is the human label, not the database token");
+ok(/onForget\(c\.dim, c\.vals\)/.test(tasteSheetSrc) && /<TasteSheet[\s\S]{0,400}onForget=\{forgetTasteItem\}/.test(home), "forget addresses the RAW stored key(s) — deleting by label would no-op and lie");
+ok(/aria-label=\{"Forget " \+ c\.label\}/.test(tasteSheetSrc), "…while the accessible name is the human label, not the database token");
 // The premium styling shipped in WF_TASTE_CSS but nothing consumed it, and the
 // inline remove control was an 18px dot (WCAG 2.5.8 requires 24).
 const css = readFileSync(new URL("../app/components/css.js", import.meta.url), "utf8");
 for (const cls of ["wf-taste-sheet", "wf-taste-body", "wf-taste-mark", "wf-taste-cloud", "wf-taste-chip", "wf-taste-x", "wf-taste-btn"]) {
-  ok(css.includes("." + cls) && home.includes(cls), `${cls} is both defined in css.js and USED by the panel — no dead CSS, no orphan class`);
+  ok(css.includes("." + cls) && tasteSheetSrc.includes(cls), `${cls} is both defined in css.js and USED by the panel — no dead CSS, no orphan class`);
 }
-ok(!/width: 18, height: 18, borderRadius: "50%"/.test(home), "the 18px remove dot is gone — .wf-taste-x is 24px, the WCAG 2.5.8 minimum");
+ok(!/width: 18, height: 18, borderRadius: "50%"/.test(tasteSheetSrc), "the 18px remove dot is gone — .wf-taste-x is 24px, the WCAG 2.5.8 minimum");
 
 // --- v6.50 (owner, with screenshot: "the export data that is weird / just say
 // Reset") — the raw-JSON download read as an unexplained, alarming control in
@@ -248,9 +249,9 @@ ok(!/width: 18, height: 18, borderRadius: "50%"/.test(home), "the 18px remove do
 // deliberate re-add, not a silent regression of this removal.
 ok(!home.includes("function exportTaste"), "the raw-JSON export was removed per owner request — it is not just hidden, the code is gone");
 ok(!home.includes("wayfind-my-taste.json") && !home.includes("Export my data"), "no trace of the export control remains in the panel");
-ok(!/wf-taste-btn is-primary/.test(home), "the now-unused is-primary button variant is gone from the markup, not just unreferenced");
+ok(!/wf-taste-btn is-primary/.test(home) && !/wf-taste-btn is-primary/.test(tasteSheetSrc), "the now-unused is-primary button variant is gone from the markup, not just unreferenced");
 ok(!/\.wf-taste-btn\.is-primary\{/.test(css), "…and its CSS rule is gone too — no dead styling left behind");
-ok(/className="wf-taste-btn is-danger">Reset</.test(home), "the sole remaining control is a plain \"Reset\", not \"Reset & forget all\" — one honest verb, not two");
+ok(/className="wf-taste-btn is-danger">Reset</.test(tasteSheetSrc), "the sole remaining control is a plain \"Reset\", not \"Reset & forget all\" — one honest verb, not two");
 // WHERE IT LIVES. v6.50 moved the consent card out of .wf-topbar and into the
 // scrolling body; v6.56 took it off the home feed entirely (owner: "not in
 // their face at the main page that is too much and it messes with the flow").

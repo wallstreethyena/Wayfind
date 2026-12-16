@@ -53,8 +53,12 @@ ok(!/=>/.test(data.replace(/^\s*\/\/.*$/gm, "")), "curatedData.js contains no ar
 ok(!/<[A-Za-z]/.test(data.replace(/^\s*\/\/.*$/gm, "")), "curatedData.js renders nothing — no JSX in a data module");
 
 // 4) The predicates the geo guardrail is pinned to did NOT travel with the data.
-for (const sym of ["function inCuratedRegion(", "function faveTier(", "function featuredBoost(", "const curatedFor =", "function wayfindNotes(", "function curatedNote("]) {
+const detailSrc = read("app/components/sheets/Detail.js");
+for (const sym of ["function inCuratedRegion(", "function faveTier(", "function featuredBoost(", "const curatedFor ="]) {
   ok(home.includes(sym), `${sym.trim()} is still in app/home.js — check-geo-gated-boosts.mjs reads that file directly and would go blind if this moved`);
+}
+for (const sym of ["function _defaultWayfindNotes(", "function _defaultCuratedNote("]) {
+  ok(detailSrc.includes(sym), `${sym.trim()} lives in extracted Detail.js alongside its notes`);
 }
 
 // 5) The data itself is still reachable through the shell grep, which is the whole

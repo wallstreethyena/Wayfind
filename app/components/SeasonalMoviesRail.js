@@ -8,6 +8,7 @@
 // from the API payload, so the registry stays out of the client). If ctaLive were ever false
 // production renders nothing: an affiliate card without its buy button is not allowed.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { innerScrollportOf } from "../../lib/stagedMount.js";
 import { commerceHref } from "../../lib/commerce.js";
 import RailCard, { RailDots, RailNav } from "./RailCard";
 import RailHeading from "./RailHeading";
@@ -116,7 +117,6 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
       return undefined;
     }
     let cancelled = false;
-    let fallbackTimer = null;
     let noopProbeTimer = null;
     let io = null;
     let listening = false;
@@ -128,12 +128,12 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
     };
     const armReady = () => {
       if (cancelled) return;
-      if (fallbackTimer !== null) { clearTimeout(fallbackTimer); fallbackTimer = null; }
       if (noopProbeTimer !== null) { clearTimeout(noopProbeTimer); noopProbeTimer = null; }
       detach();
       if (io) { try { io.disconnect(); } catch {} io = null; }
       setFetchReady(true);
     };
+    const scrollRoot = innerScrollportOf(sectionRef.current);
     io = new IntersectionObserver((entries) => {
       if (!entries || !entries.length) return;
       if (noopProbeTimer !== null) { clearTimeout(noopProbeTimer); noopProbeTimer = null; }
@@ -145,14 +145,12 @@ export default function SeasonalMoviesRail({ collection = "fall", active = true,
         listening = true;
         for (const ev of INTERACT) window.addEventListener(ev, armReady, { once: true, passive: true, capture: true });
       }
-      if (fallbackTimer === null) fallbackTimer = setTimeout(armReady, 25000);
-    }, { rootMargin: "450px 0px" });
+    }, { root: scrollRoot, rootMargin: "450px 0px" });
     io.observe(sectionRef.current);
     // If an observer implementation never emits entries (e.g. test stub), proceed promptly.
     noopProbeTimer = setTimeout(armReady, 60);
     return () => {
       cancelled = true;
-      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
       if (noopProbeTimer !== null) clearTimeout(noopProbeTimer);
       detach();
       if (io) { try { io.disconnect(); } catch {} io = null; }
