@@ -582,6 +582,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Exercise actual signed-out iPhone-size typing, keyboard selection, entered results and city controls, and assert zero provider lookups. Keep the owned guide distinct from native inventory.
 - Status: NEW
 
+### 2026-12-14 · cursor · Redingtons parade status
+- What happened: The canceled Redingtons parade already had a status URL. The St. Pete Beach city page does not call the Horan Park viewing party free.
+- Real cause: An excluded research row with a cancellation note already renders the called-off page, so a second page would duplicate it. The city listing names beer, wine, and food and does not say admission is free.
+- Rule or check that prevents it: Update the existing slug. Do not call a viewing party free unless the official page says so.
+- Status: NEW
+
+### 2026-12-14 · cursor · Redingtons parade status
+- What happened: The new status test was listed in guards.txt and CI still failed.
+- Real cause: A guard also needs a line in scripts/lib/guard-expectations.tsv. The manifest check does not cover that file.
+- Rule or check that prevents it: Run node scripts/check-guard-registry.mjs before pushing a new guard.
+- Status: NEW
+
 ### 2026-12-14 · codex · Event schedules and visit planning
 - What happened: A multi-run display ended after its first run. Same-page shortcuts appeared to lead to the homepage in click reports.
 - Real cause: Only the first calendar entry was represented. Fragment URLs were resolved against the origin alone.
