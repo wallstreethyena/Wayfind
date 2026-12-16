@@ -2,7 +2,7 @@ import { SITE_URL } from "../../lib/site";
 import SeasonalEditorialPage from "../components/SeasonalEditorialPage";
 import ShareButton from "../components/ShareButton";
 import SeasonalSearchHub from "../components/SeasonalSearchHub";
-import ValentinesListings, { ValentinesFaq } from "../components/ValentinesListings";
+import ValentinesListings, { ValentinesFaq, ValentinesTopPicks } from "../components/ValentinesListings";
 import { guideContextPhoto } from "../../lib/guideContextPhotos.js";
 import { pageShareUrl } from "../../lib/pageShareUrl";
 import { seasonalSearchHub } from "../../lib/seasonalSearch";
@@ -75,6 +75,7 @@ export default async function Page() {
       actions={<ShareButton url={pageShareUrl("/valentines-day-in-florida")} title={title} text={description} tone="dark" event="page_share" meta={{ surface: VALENTINES_SURFACE }} />}
     >
       <div data-valentines-hub="">
+        <ValentinesTopPicks cards={model.topPicks} surface={VALENTINES_SURFACE} />
         {tableRows.length ? (
           <section className={styles.section} aria-labelledby="vday-quick-table">
             <div className={styles.sectionHead}>
