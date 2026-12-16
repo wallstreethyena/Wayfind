@@ -763,3 +763,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the Christmas classifier and twin detector key on the title, and a ticket seller's catalog reuses one title across venues; "Candlelight" also never matches the lights word.
 - Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
 - Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog apply split
+- What happened: the merged Fever catalog migration (492,804 bytes, #3662) could not be applied, so it was replaced, before any apply, by 14 row parts of about 40 KB plus a separate ticket link file.
+- Real cause: the Supabase connector's apply takes the SQL as one tool argument, and the largest file ever applied exactly through it was 69 KB, so files over about 60 KB are not safe to send that way; the single file was written without checking how it would reach production.
+- Rule or check that prevents it: split a large data migration into self-contained parts of about 40 KB before the first pull request, each with its own lock, conflict check, identity check and an md5 of its own document, so a bad copy raises instead of inserting.
+- Status: NEW
