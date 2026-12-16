@@ -116,6 +116,8 @@ const rows = [
   { ...base, slug: "far-show-2026", event_id: "far-show-2026", event_name: "Far Show", lat: 30.33, lng: -81.66 },
   { ...base, slug: "nophoto-show-2026", event_id: "nophoto-show-2026", event_name: "No Photo", hero_image: "" },
   { ...base, slug: "bad-photo-2026", event_id: "bad-photo-2026", event_name: "Bad Photo", hero_image: "javascript:alert(1)" },
+  // Live 2026-12-16: a venue proxy request drew "photo unavailable" on the Kris Kringle Village page.
+  { ...base, slug: "proxy-photo-2026", event_id: "proxy-photo-2026", event_name: "Proxy Photo", hero_image: "/api/photo?ref=places%2FChIJocBMRq9r24gR8FeYXS2uNvk%2Fphotos%2Fwfplacediscovery&w=800" },
   { ...base, slug: "the-ended-one", event_id: "the-ended-one", event_name: "The Ended One" },
 ];
 const db = stillOnDatabaseEvents(rows, { event: { id: "the-ended-one", slug: "the-ended-one" }, at: AT, today: TODAY });
