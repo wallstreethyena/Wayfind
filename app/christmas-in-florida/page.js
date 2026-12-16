@@ -1,4 +1,7 @@
 import NewsletterSignup from "../components/NewsletterSignup";
+import StayCityPicks from "../components/StayCityPicks.js";
+import { cityStayPicks } from "../../lib/stayCities.js";
+import { homesSurfaceFor } from "../../lib/stayNearby.js";
 import AirportRides from "../components/AirportRides";
 import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import { SITE_URL } from "../../lib/site";
@@ -213,6 +216,11 @@ export default async function Page() {
       <PlanWithFriends surface="christmas_in_florida" title="Going with friends? Let the group pick." sub="Pick a few Christmas spots, send one link to your group text, and everyone votes on the place and the night. Friends vote without an account." style={{ margin: "0 0 22px" }} />
       <ChristmasBrowse initial={first} facets={{ ...christmasBrowseFacets(), pills: christmasBrowsePills(listings) }} today={today} weekend={weekend} />
       <HolidayPromoSlot surface="christmas-in-florida" today={today} />
+      {/* Where to stay (owner 2026-12-16): hotels and Vrbo homes for the main
+          trip bases, after the listings, before the creator posts. */}
+      <StayCityPicks picks={cityStayPicks({ surface: "christmas_hub_stay", today })} surface="christmas_hub_stay" homesSurface={homesSurfaceFor("christmas_hub_stay")}
+        title="Where to stay for a Christmas lights trip"
+        sub="Seeing the lights in another town? Pick a base and book a hotel or a whole home close to the shows." />
       <ChristmasCreatorPosts posts={creatorPosts} covers={creatorCovers} />
       <ChristmasLightsLinks today={today} />
       <ChristmasTopicNav today={today} />
