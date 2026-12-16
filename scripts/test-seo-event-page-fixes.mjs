@@ -57,6 +57,8 @@ for (const [slug, [raw, want]] of Object.entries(NOTES)) {
 // A parenthetical that carries the bookkeeping goes; the sentence around it stays.
 ok(visitorScheduleNote("Sun Nov 15; doors 6:30 PM (show time not printed, so start_time null). $46.70 / $50.50. All ages.") === "Sun Nov 15; doors 6:30 PM. $46.70 / $50.50. All ages.", "a bookkeeping parenthetical is cut, the facts around it kept");
 // Only the clause that carries it goes.
+ok(visitorScheduleNote("Sat Dec 19 at 7:30 PM; Sun Dec 20 at 3 PM. Start time left blank because it varies by day.") === "Sat Dec 19 at 7:30 PM; Sun Dec 20 at 3 PM.", "a left blank sentence is cut, the hours kept");
+ok(visitorScheduleNote("Fourth Sunday monthly. Official: 9am to 2pm. This row is 2026-12-27.") === "Fourth Sunday monthly. Official: 9am to 2pm.", "a row note is cut");
 ok(visitorScheduleNote("Admission price not printed on the park page; left null.") === "Admission price not printed on the park page.", "a bookkeeping clause after ; is cut");
 // The research placeholder word alone says nothing.
 ok(visitorScheduleNote("2026 season confirmed, dates not announced yet. unannounced") === "2026 season confirmed, dates not announced yet.", "a bare unannounced placeholder is dropped");

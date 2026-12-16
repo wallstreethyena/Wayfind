@@ -659,3 +659,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · SEO engine
+- What happened: The Gasparilla 2027 guide sat on the site for two weeks and Google had never seen it, and event pages answered "What time does it start?" with a date alone.
+- Real cause: A sitemap entry and one hub link were treated as enough for discovery, and the FAQ question wording never looked at whether the row had a start time.
+- Rule or check that prevents it: Check a new guide with Search Console URL Inspection, and put a dated guide people will search for soon in `FOOTER_GUIDE_LEADS` (`lib/footerGuides.js`). The FAQ asks for a time only when the answer has one. Locked by `scripts/test-seasonal-search.mjs` and `scripts/test-event-page-standards.mjs`.
+- Status: PROMOTED → scripts/test-event-page-standards.mjs
