@@ -147,7 +147,6 @@ const VENUE_COVERS_2026_12_07 = [
   "palm-beach-food-and-wine-festival-2026",
   "galbani-taste-of-little-italy-2027",
   "fiesta-day-2027",
-  "st-pete-tacos-and-tequila-festival-2027",
   "taste-of-st-augustine-2027",
   "community-nutcracker-jacksonville-2026",
   "st-george-island-brewfest-2027",
@@ -159,6 +158,8 @@ const VENUE_COVERS_2026_12_07 = [
 const DROPPED_VENUE_COVERS = [
   "tampa-bay-juneteenth-festival-2027",
   "isle-of-eight-flags-shrimp-festival-2027",
+  // 2026-12-16: the festival moved from Vinoy Park to St. Petersburg Distillery, so the Vinoy Park cover would show the wrong venue.
+  "st-pete-tacos-and-tequila-festival-2027",
 ];
 for (const id of VENUE_COVERS_2026_12_07) {
   const row = { event_id: id, slug: id, event_name: "Stored cover probe " + id.replace(/[^a-z]/g, ""), hero_image: "" };
