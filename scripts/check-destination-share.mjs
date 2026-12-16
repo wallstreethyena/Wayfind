@@ -61,6 +61,9 @@ const STANDARD = {
   // 2026-12-04: Florida head-to-head comparison hub and pages, own ShareButton.
   // 2026-12-10: Grand Openings hub and story pages, own ShareButton.
   "app/grand-openings/page.js": "app/grand-openings/page.js",
+  // 2026-12-16: Florida airport arrival hub and airport pages, own ShareButton.
+  "app/airports/page.js": "app/airports/page.js",
+  "app/airports/[slug]/page.js": "app/airports/[slug]/page.js",
   "app/grand-openings/[slug]/page.js": "app/grand-openings/[slug]/page.js",
   "app/compare/page.js": "app/compare/page.js",
   "app/compare/[slug]/page.js": "app/compare/[slug]/page.js",

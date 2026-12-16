@@ -12,6 +12,8 @@ import CommerceClickBeacon from "../components/CommerceClickBeacon";
 import FieldVitals from "../components/FieldVitals";
 import HolidayPromoSlot from "../components/HolidayPromoSlot";
 import NewsletterSignup from "../components/NewsletterSignup";
+import AirportRides from "../components/AirportRides";
+import { MAIN_AIRPORT_CODES, airportByCode } from "../../lib/airports.js";
 import NewYearsHelp from "../components/NewYearsHelp";
 import { pickCharacter, santaSeasonOpen } from "../components/companionCharacter";
 import { TicketCardStyles } from "../components/ChristmasTicketCard";
@@ -243,6 +245,8 @@ export default async function Page({ topic: topicSlug = null } = {}) {
             </ul>
           </nav>
           <NewYearsEveRails rails={rails} photosById={photosById} />
+          {/* Flying in for New Year's (owner 2026-12-16). Below the rails; changes none of the standard pieces. */}
+          <AirportRides airports={MAIN_AIRPORT_CODES.map(airportByCode)} surface="nye_airports" kicker="Flying in for New Year's?" title="Rent a car or book your airport ride" style={{ margin: "22px 0" }} />
           {faq.length ? (
             <section className={styles.more} aria-labelledby="nye-faq-heading" data-nye-faq="">
               <h2 id="nye-faq-heading">{topic ? title : <>New Year&rsquo;s Eve {year} in Florida</>}: common questions</h2>
