@@ -171,7 +171,7 @@
     "file": "supabase/migrations/20261216190000_wf_events_fever_florida_catalog.sql",
     "sha256": "07c5159eee414f0d4698317687ca206cc01d7dd1dad20c7f5830aee3ca9c05c3",
     "decision_owner": "wallstreethyena",
-    "tracking": "claude/fever-florida-catalog (draft pull request)",
+    "tracking": "#3662",
     "reason": "NOT APPLIED. Adds 297 curated wf_events rows for Fever's current Florida catalog (Candlelight concerts, Fever Originals, shows, exhibitions, Christmas and New Year's Eve events), each with its exact feverup.com/m/<id> ticket link, and points the NightGarden and Luminosa ticket links at their exact Fever plans (guarded on the old values). Additive; the insert raises instead of colliding with an existing listing. Apply the exact merged bytes, verify the 297 rows and the two links, then record the receipt."
   }
 ]
