@@ -1,7 +1,7 @@
 "use client";
 // Preserve the event content key and public props; share the same real save
 // control and store with FieldGuideArticle (Measurement v2).
-import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../../lib/gulfportParade.js";
+import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../../lib/gulfportParadeIds.js";
 import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../../lib/madeiraParadeIds.js";
 import SaveContentButton from "../../components/SaveContentButton";
 

@@ -9,7 +9,7 @@ import SoldOutStamp, { SOLD_OUT_STAMP_CSS } from "./SoldOutStamp.js";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { planRowOrganizerClick } from "../../lib/partnerClick.js";
 import { secondaryTicketPrimaryMatches } from "../../lib/secondaryTicketPrimary.js";
-import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../lib/gulfportParade.js";
+import { GULFPORT_PARADE, GULFPORT_ALIAS } from "../../lib/gulfportParadeIds.js";
 import { MADEIRA_PARADE_RESEARCH, MADEIRA_PARADE_EVENT } from "../../lib/madeiraParadeIds.js";
 import { useContentCardActions } from "../../lib/contentCardActions.js";
 import { openShareFlow } from "../../lib/shareFlow.js";
