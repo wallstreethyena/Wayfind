@@ -3161,3 +3161,5 @@ node scripts/test-bm3-tbt.mjs
 node scripts/test-bm4-idle-fallback.mjs
 # Daily improvement loop: backlog, weights, and the latest production scan stay valid.
 node scripts/test-improvement-loop.mjs
+# 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
+node scripts/test-fever-florida-catalog.mjs
