@@ -54,7 +54,7 @@ ok(beaches.some((row) => row.options.length), "a beach inside a verified Vrbo ma
 const tours = springBreakPlaceRows("boat-trips", { today: TODAY });
 ok(tours.every((row) => /&intent=search$/.test(row.cta.href) && /tours/i.test(row.cta.label)), "tour buttons are honest Viator searches labelled as tours, never a Book paint");
 // Red control: a place whose photo is not in the reviewed manifest is dropped, not drawn empty.
-const fakePlace = { section: "springs", id: "zz-fake", name: "Fake Spring", city: "Nowhere", chip: "Spring", photo: { kind: "guide", slug: "no-such-guide", name: "nothing" }, go: "tours", q: "x" };
+const fakePlace = { section: "springs", id: "zz-fake", name: "Fake Spring", city: "Nowhere", chip: "Spring", photoRef: { kind: "guide", slug: "no-such-guide", name: "nothing" }, go: "tours", q: "x" };
 const realSpring = SB_PLACES.find((p) => p.section === "springs");
 const control = springBreakPlaceRows("springs", { today: TODAY, places: [realSpring, fakePlace] });
 ok(control.length === 1 && control[0].id === "sb-" + realSpring.id, "control: a place with no licensed photo is left out, a real one stays");
