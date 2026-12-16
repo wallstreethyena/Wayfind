@@ -297,6 +297,18 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Count distinct network and original order references with dates. Report unidentified records, amendments and visitor links separately.
 - Status: NEW
 
+### 2026-12-11 · codex (Wayfind lane) · Public event corrections
+- What happened: Two pages sent spectators to different Gulfport addresses.
+- Real cause: The boat launch and the public viewing point were treated as the same place.
+- Rule or check that prevents it: Check both links against the public viewing location and preserve separate events if their dates disagree.
+- Status: NEW
+
+### 2026-12-11 · codex (Wayfind lane) · Offer visibility and Group Vote
+- What happened: A visit does not tell us whether a ticket button appeared on screen. Background refreshes can also look like invite openings.
+- Real cause: Loading data and seeing a choice are separate steps.
+- Rule or check that prevents it: Count each eligible visible link once. Count only the initial invite request and accepted state changes. Keep private links and personal details out of these counters. Test blocked storage and opt outs.
+- Status: NEW
+
 ### 2026-12-12 · codex · Search release
 - What happened: The time display regression check caught a change to the all-day fallback in the weekend branch.
 - Real cause: Extra schedule hints ran before the explicit all-day flag.
@@ -713,6 +725,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
 - Rule: when rechecking partners, look for the organizer as the Viator "Supplied by" name. A different operator's similar tour is never a match. Of 20 holiday events rechecked on Dec 16, only Enchant had one.
 
+### 2026-12-16 · claude.exe (Wayfind lane) · New Year's topic pages and booking box
+- What happened: The New Year's hub and area pages ranked for "new years eve <city>" but nothing answered the plan people search (fireworks, Noon Year's Eve, parties, cruises, drops), and theme park New Year's cards said "included with admission" with no way to buy admission.
+- Real cause: Holiday pages were built by area only, and organizer listings without their own ticket link never checked the reviewed partner deal registry.
+- Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
+- Status: NEW
+
 ## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
 - What happened: the Dec 12 sign-up spot (after the map and 12 nearby picks) took no sign-ups in four days; 13 subscribers in all. Store and mall pages were found as "<store> hours" (one at spot 3.9, 4,277 impressions, no click) while their titles never said hours.
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
@@ -721,6 +739,11 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The owner wanted award winners offered a free featured month at the top of their city page, clearly labeled and never touching the score.
 - Real cause: The only paid surface (lib/sponsoredPlaces.js) is geo gated, home column only and labeled "Sponsored · Paid partner", which is untrue for a free month.
 - Rule or check that prevents it: Featured spots live in `lib/featuredSpots.js`, render above and outside the ranked list on /things-to-do and /restaurants city pages, stay off until `acceptedOn` and a dated run are filled in, and carry no score or rank. Locked by `scripts/check-featured-spots.mjs`.
+
+### 2026-12-16 · claude.exe (Wayfind lane) · airport pages and car rentals
+- What happened: Gabe saw no car rentals on the site although Rentcars (Awin) and the Kiwitaxi and Welcome Pickups transfer programs (Travelpayouts) were approved and tracking for months.
+- Real cause: the programs were wired as a few one-off offers (three airports on a "worth the drive" rail, two transfer home pages on place cards), with no page or template that a visitor flying in would ever reach.
+- Rule or check that prevents it: when a program is approved, place it on the templates where its customer is (here: airport pages, plus a "Flying in?" box on city, town, event and holiday pages), not only on one rail. A new guard file also needs its line in scripts/lib/guard-expectations.tsv and, when it protects money, an entry in scripts/lib/guard-registry-overrides.json. Locked by `scripts/test-airport-pages.mjs`.
 - Status: NEW
 
 ### 2026-12-16 · claude (Wayfind lane) · Christmas research dates beat fresher verified dates

@@ -280,6 +280,8 @@ node scripts/test-beaches-page.mjs
 # (Stay22 roam area link with the event point and dates); a new event template
 # that forgets it fails here.
 node scripts/test-stay-nearby-box.mjs
+# Florida airport pages + "Flying in?" box: facts sourced, every button tracked, mounted on city/town/event/holiday pages.
+node scripts/test-airport-pages.mjs
 node scripts/test-buzz.mjs
 node scripts/test-trending-rails.mjs
 node scripts/test-trend-vocab.mjs
@@ -2951,6 +2953,8 @@ node scripts/check-partner-deep-links.mjs
 node scripts/test-latest-reel.mjs
 node scripts/test-new-years-eve.mjs
 node scripts/test-new-years-parity.mjs
+# New Year's Eve topic pages + booking box (owner 2026-12-16): no collisions, listing-backed topics, partner buttons via /go routes.
+node scripts/test-new-years-topics.mjs
 node scripts/test-spring-break.mjs
 node scripts/test-holiday-report.mjs
 node scripts/test-lights-index.mjs

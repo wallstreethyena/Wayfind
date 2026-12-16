@@ -1352,6 +1352,14 @@
   },
   "owner": "Revenue QA"
  },
+ "scripts/test-new-years-topics.mjs": {
+  "protects": "The New Year's Eve topic pages (lib/newYearsEveTopics.js) and the booking box (lib/newYearsEveBooking.js): topic slugs never collide with area ids, topics keep only real matching listings with a page and site map row only above the minimum, questions answered only from listings, every hotel and experience button through /api/hotels/go or /api/commerce/go with a surface, theme park listings selling park admission through the reviewed Undercover Tourist deal.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "2026-12-16: the New Year's topic pages and booking box carry hotel, Viator and park ticket buttons for the Dec 31 spending peak. A raw partner link loses the commission, a thin topic page is a low-quality page offered to Google, and an invented fact misleads a buyer."
+  },
+  "owner": "Revenue QA"
+ },
  "scripts/test-spring-break.mjs": {
   "protects": "The spring break 2027 pages (lib/springBreak.js): only curated rows running Mar 1 to Apr 11, 2027 that pass the /florida-events trust gates, no invented price, free or sold-out claim, sorting by start date, and area pages (and sitemap rows) only with at least 3 real listings, retired after the window.",
   "blastRadius": {
@@ -1481,10 +1489,18 @@
   "owner": "Revenue QA"
  },
  "scripts/test-bm3-taps-tourstrip-ui.mjs": {
-  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX ↗' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book ↗' when price is absent, zero, or invalid (never estimated).",
+  "protects": "TourStrip visible card refresh renders review counts, duration, and 'Book from $XX \u2197' strictly from the exact Viator partner-feed product row when fromPrice > 0, and falls back to plain 'Book \u2197' when price is absent, zero, or invalid (never estimated).",
   "blastRadius": {
    "category": "trust",
    "detail": "Showing an estimated, $0, or fabricated price on a booking CTA violates pricing honesty and erodes visitor trust at the moment of handoff."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-airport-pages.mjs": {
+  "protects": "Every Florida airport page and \"Flying in?\" box shows only facts sourced from the airport's own pages, and every car rental and airport ride button resolves to that program's own airport page and builds a tracked Awin or Travelpayouts link through /api/commerce/go; the box stays mounted on city, town, event and holiday pages.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A mis-registered or untracked airport offer sends visitors to the partner with no commission, or to the wrong airport; a dropped mount silently removes the car rental and ride buttons Gabe asked for on 2026-12-16."
   },
   "owner": "Revenue QA"
  }
