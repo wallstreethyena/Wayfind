@@ -38,7 +38,8 @@ const fetchHubEvents = cachedCuratedEventList("fetchHubEvents", ["florida-events
 
 const TITLE = "Florida Events 2026: Verified Dates & Festivals";
 const DESC = "Verified Florida events for 2026 and 2027, checked against official sources: holiday parades, light shows, New Year's Eve, Gasparilla, concerts and fairs.";
-const _og = SITE_URL + "/og/florida-events-2026-worth-leaving-home-v2.jpg";
+// Use the same vault-backed card for both Open Graph and X.
+const _og = SITE_URL + "/api/og?t=Florida%20events%20worth%20leaving%20home%20for&sub=Dates%20actually%20checked&cta=See%20the%20list";
 
 export const metadata = {
   title: TITLE + " | Wayfind",
@@ -205,6 +206,25 @@ export default async function FloridaEventsHub() {
       {/* Every eligible event, not just the eight per rail: the rails cap, so
           without this the rest were linked from the sitemap alone. */}
       {model.skipped ? null : <FloridaEventsDirectory events={model.eligible} today={siteTodayStr(now)} />}
+
+      {/* 2026-12-15 (SEO engine, RSI iter 1): crawlable links to two Q1 2027 festivals
+          that had no static link from this hub. Server rendered anchors, no client JS.
+          Each drops out after its last day. Dates are from the organisers' own sites. */}
+      {(() => {
+        const upcoming2027 = [
+          { href: "/florida-events/fellsmere-frog-leg-festival-2027", label: "Fellsmere Frog Leg Festival 2027", when: "Jan. 21 to 24, free entry and parking", last: "2027-01-24" },
+          { href: "/florida-events/clewiston-sugar-festival-2027", label: "Clewiston Sugar Festival 2027", when: "March 12 to 13, free and family friendly", last: "2027-03-13" },
+        ].filter((f) => today <= f.last);
+        if (!upcoming2027.length) return null;
+        return (
+          <section aria-label="Upcoming 2027 Florida festivals" data-florida-events-2027-links="">
+            <h2 style={S.railTitle}>Upcoming 2027 Florida festivals</h2>
+            <ul style={{ margin: "0 0 6px", paddingLeft: 20 }}>
+              {upcoming2027.map((f) => <li key={f.href}><a style={S.link} href={f.href}>{f.label}</a>: {f.when}</li>)}
+            </ul>
+          </section>
+        );
+      })()}
 
       <p style={S.foot} data-florida-events-links="">
         Planning around one of these? Explore{" "}

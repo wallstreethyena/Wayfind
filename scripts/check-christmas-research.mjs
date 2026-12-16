@@ -303,6 +303,43 @@ ok(!RAW.some((r) => /googleusercontent|maps\.googleapis\.com\/maps\/api\/place\/
     "Oven Park retains its Christmas Day occurrence if the paired database listing is unavailable");
 }
 
+// The public date filter and event planner share reviewed days. An older,
+// empty season calendar must give way to confirmed Christmas Day service.
+{
+  const today = "2026-12-14";
+  const christmas = "2026-12-25";
+  const dbEvent = (id, title, city, start, end, tag) => ({
+    event_id: id, slug: id, event_name: title, city, state: "FL", start_date: start, end_date: end,
+    tags: ["christmas", tag], event_status: "scheduled", source_tier: 1, verification_confidence: "high",
+    card_hook: title,
+  });
+  const liveRows = [
+    dbEvent("universal-orlando-holidays-2026", "Holidays at Universal Orlando", "Orlando", "2026-11-14", "2027-01-03", "theme-park"),
+    dbEvent("nightgarden-fairchild-2026", "NightGarden at Fairchild", "Coral Gables", "2026-11-12", "2027-01-03", "lights"),
+    dbEvent("luminosa-jungle-island-miami-2026", "Luminosa: Miami Reimagined in Lights at Jungle Island", "Miami", "2026-11-25", "2027-01-10", "lights"),
+    dbEvent("selby-lights-in-bloom-2026", "Lights in Bloom", "Sarasota", "2026-12-05", "2027-01-02", "lights"),
+    dbEvent("naples-night-lights-2026", "Night Lights in the Garden", "Naples", "2026-11-27", "2027-01-03", "lights"),
+  ];
+  const listings = christmasBrowseListings(liveRows, today);
+  const onDate = (date) => filterChristmasBrowse(listings, parseChristmasBrowseQuery({ date }), today);
+  const restored = [
+    "universal-orlando-holidays-2026", "islands-adventure-grinchmas-2026", "universal-studios-holiday-parade-2026",
+    "babcock-ranch-holiday-lit-path-2026", "titusville-pritchard-house-victorian-christmas-2026",
+    "nightgarden-fairchild-2026", "luminosa-jungle-island-miami-2026", "margaritaville-orlando-hot-chocolate-bar-2026",
+  ];
+  const selected = onDate(christmas);
+  for (const id of restored) {
+    const matches = selected.filter((card) => card.id === id);
+    ok(matches.length === 1 && matches[0].detailHref === `/florida-events/${id}`
+      && christmasBrowsePage(matches, parseChristmasBrowseQuery({ date: christmas }), today).cards[0]?.visitDate === christmas,
+    `${id}: the public filter has one verified Christmas Day result that carries the date into the event detail`);
+  }
+  const closed = ["selby-lights-in-bloom-2026", "naples-night-lights-2026", "mckee-jungle-lights-2026", "asolo-wonderful-life-2026"];
+  ok(closed.every((id) => !selected.some((card) => card.id === id) && onDate("2026-12-26").some((card) => card.id === id))
+    && !selected.some((card) => card.id === "wob-brandon-christmas-pop-up-2026"),
+  "reported holiday closures and an unconfirmed branch stay off December 25 while adjacent confirmed dates remain available");
+}
+
 // ── 1. One card per experience ──────────────────────────────────────────────
 {
   const canonical = new Set(CHRISTMAS_RESEARCH_CANONICAL.map((r) => r.id));

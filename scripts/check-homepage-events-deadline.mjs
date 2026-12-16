@@ -75,6 +75,7 @@ const deps = {
   "./home": { default: Home },
   "./homeHeading.module.css": { default: { heading: "fixture-home-heading" } },
   "./components/SiteDaySeed": { default: function SiteDaySeed() {} },
+  "./components/HomeShellStyles": { default: function HomeShellStyles() { return null; } },
   // Weekly email signup: a static server form passed into <Home> as markup; no data read.
   "./components/NewsletterSignup": { default: function NewsletterSignup() { return null; } },
   // Plan this with friends (2026-12-11): a static server link into Group Vote passed into <Home> as markup; no data read.

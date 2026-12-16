@@ -1,4 +1,5 @@
 "use client";
+import WayfindWordmark from "../components/WayfindWordmark.js";
 import { shareOut } from "../../lib/shareOut.js";
 import { concreteSharePlaceId, groupPlanHref } from "../../lib/shareContext.js";
 import { addStopToStoredTrips } from "../../lib/itineraryAdd.js";
@@ -1336,12 +1337,7 @@ export default function AskClient({ inv, bad = false }) {
             </div>
             <div className="wfx-mark">
               <span>arranged with</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2.6c-4.1 0-7.4 3.3-7.4 7.4 0 5 6.4 10.7 6.9 11.1a.8.8 0 0 0 1 0c.5-.4 6.9-6.1 6.9-11.1 0-4.1-3.3-7.4-7.4-7.4Z"
-                  fill="none" stroke="#9B6BA8" strokeWidth="2.1" />
-                <circle cx="12" cy="9.8" r="2.6" fill="#9B6BA8" />
-              </svg>
-              <span>wayfind</span>
+              <WayfindWordmark width={88} />
             </div>
           </>
         )}

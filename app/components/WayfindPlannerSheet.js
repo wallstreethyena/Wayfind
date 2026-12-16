@@ -250,9 +250,8 @@ const PLANNER_CSS = `
 .wfp-av{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#A2A2A7,#7C7C82);overflow:hidden;display:grid;place-items:center}
 .wfp-av{position:relative}
 .wfp-av svg{position:absolute;width:170%!important;height:224%!important;left:-32%;top:-34%}
-.wfp-av.wf{background:#F97316;color:#fff;font-weight:800;font-size:14px}
+.wfp-av.wf,.wfp-host.wf{background:#000 url("/icon-192.png") center/contain no-repeat}
 .wfp-head .wfp-av{width:46px;height:46px}
-.wfp-head .wfp-av.wf{font-size:20px}
 .wfp-name{font-size:12px;font-weight:500;color:#fff;display:flex;align-items:center;gap:2px}
 .wfp-name small{color:#8E8E93;font-size:12px}
 .wfp-close{all:unset;position:absolute;left:4px;top:22px;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;color:#0A84FF}
@@ -265,7 +264,7 @@ const PLANNER_CSS = `
 .wfp-row.gap{margin-top:9px}
 .wfp-host{flex:none;width:46px;height:60px;margin-bottom:-2px;visibility:hidden}
 .wfp-host img{width:100%;height:100%;object-fit:contain;display:block}
-.wfp-host.wf{width:28px;height:28px;border-radius:50%;background:#F97316;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.wfp-host.wf{width:28px;height:28px;border-radius:50%}
 .wfp-row.last .wfp-host{visibility:visible}
 .wfp-row.assistant .wfp-host{animation:wfp-hop .5s cubic-bezier(.3,.7,.35,1.4) both}
 @keyframes wfp-hop{0%{transform:translateY(6px) scale(.9)}60%{transform:translateY(-3px) scale(1.04)}100%{transform:none}}
@@ -355,7 +354,7 @@ function PlannerAvatar({ voice }) {
       </span>
     );
   }
-  return <span className="wfp-av wf" aria-hidden="true">W</span>;
+  return <span className="wfp-av wf" aria-hidden="true" />;
 }
 
 // The host next to his own bubbles. Santa is his round contact photo, as in iPhone Messages (owner approved the
@@ -375,7 +374,7 @@ function HostFigure({ voice }) {
       </span>
     );
   }
-  return <span className="wfp-host wf" aria-hidden="true">W</span>;
+  return <span className="wfp-host wf" aria-hidden="true" />;
 }
 
 function stampTime() {

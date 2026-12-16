@@ -23,9 +23,21 @@ const ok = (condition, message) => {
   assertions += 1;
   if (!condition) { console.error("test-reengage-edges: FAIL — " + message); failures += 1; }
 };
+const RealDate = Date;
+const realNow = RealDate.now.bind(RealDate);
+const ROLLOVER_NOW = RealDate.parse("2026-12-31T23:59:59.999-05:00"); // 1 ms before second/minute/ET-day/month/year rollover (already next day in UTC)
+async function withClock(ms, fn) {
+  const prev = globalThis.Date;
+  globalThis.Date = new Proxy(RealDate, {
+    apply(_t, _thisArg, args) { return args.length ? RealDate(...args) : new RealDate(ms).toString(); },
+    construct(target, args, newTarget) { return Reflect.construct(target, args.length ? args : [ms], newTarget === globalThis.Date ? RealDate : newTarget); },
+    get(target, prop, receiver) { return prop === "now" ? () => ms : Reflect.get(target, prop, receiver); },
+  });
+  try { return await fn(); } finally { globalThis.Date = prev; }
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (p, ms) => Promise.race([Promise.resolve(p).then(() => true, () => true), sleep(ms).then(() => false)]);
-const until = async (pred, ms = 3000) => { const end = Date.now() + ms; while (Date.now() < end) { if (pred()) return true; await sleep(10); } return pred(); };
+const until = async (pred, ms = 3000) => { const end = realNow() + ms; while (realNow() < end) { if (pred()) return true; await sleep(10); } return pred(); };
 
 // ── environment ─────────────────────────────────────────────────────────────
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"; // the fake secret Resend publishes in its docs, never a real one
@@ -180,7 +192,7 @@ const seedForConversion = () => {
   world({ contacts: [contact()], pushSubs: [sub()], queue: [emailRowA, pushRowA, dropOld, otherAnon, sent] });
   return { emailRowA, pushRowA, dropOld, otherAnon, sent };
 };
-{
+await withClock(ROLLOVER_NOW, async () => {
   // B2 part 1: with every re-engagement store hung, the call still returns (never awaited)
   const rows = seedForConversion();
   S.hang = true;
@@ -220,14 +232,14 @@ const seedForConversion = () => {
   seedForConversion();
   await started(events, { headers: hdrs("wf_anon_id=" + ANON, "https://www.gowayfind.com/api/viator/go?offer=x") });
   ok(await until(() => S.queue.some((x) => x.trigger_type === "affiliate_drop" && x.dedupe_key === todayET())) && S.queue.find((x) => x.dedupe_key === todayET()).payload.path === "/", "B2 an /api/ Referer path became the drop landing path");
-}
+});
 {
   // B3 negatives: zero re-engagement calls, after a positive control proves the wait is long enough
   seedForConversion();
   await started(events);
-  const t0 = Date.now();
+  const t0 = realNow();
   ok(await until(() => reengageCalls().length > 0), "B3 positive control: the seam made no call");
-  const settleMs = Math.max(250, (Date.now() - t0) * 4);
+  const settleMs = Math.max(250, (realNow() - t0) * 4);
   const neg = async (label, fn) => {
     seedForConversion();
     const p = fn();
@@ -311,7 +323,7 @@ const seedForConversion = () => {
 }
 
 // ── B16. the signal route, EXECUTED ─────────────────────────────────────────
-{
+await withClock(ROLLOVER_NOW, async () => {
   const post = (body, { cookie = "wf_anon_id=" + ANON, headers = {} } = {}) => signalRoute.POST(new Request("https://www.gowayfind.com/api/reengage/signal", {
     method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}), ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
   }));
@@ -426,7 +438,7 @@ const seedForConversion = () => {
   ok(queued === notQueued && queued === '{"ok":true}', "B16 the response differs when a row was queued: " + queued + " vs " + notQueued);
   const flagged = await post({ kind: "return_visit" });
   ok(flagged.headers.get("cache-control") === "no-store", "B16 the signal response is cacheable");
-}
+});
 function state(r) { return `${r.status}/${r.cancelled_reason || "-"}`; }
 
 // ── B14. the Svix signature and the webhook gate, EXECUTED ───────────────────
@@ -457,7 +469,7 @@ const signed = (obj, { id = "msg_test_1", ts = Math.floor(Date.now() / 1000), se
 }
 const hook = (req) => hookRoute.POST(req);
 const bounce = (to, type = "Permanent") => ({ type: "email.bounced", created_at: new Date().toISOString(), data: { email_id: "e1", to, bounce: { type, subType: "General", message: "x" } } });
-{
+await withClock(ROLLOVER_NOW, async () => {
   // no secret: 503 and the body is never read
   delete process.env.WF_RESEND_WEBHOOK_SECRET;
   world();
@@ -492,10 +504,14 @@ const bounce = (to, type = "Permanent") => ({ type: "email.bounced", created_at:
   ok(bigRes.status === 413 && calls.length === 0, "B14 a body over 65,536 bytes was not 413 with zero calls: " + bigRes.status);
   const ctl = await hook(signed({ type: "email.delivered", data: { to: [EMAIL] } }));
   ok(ctl.status === 200 && calls.length === 0, "B14 positive control: a correctly signed, ignorable event was not 200 with zero calls: " + ctl.status);
-}
+  for (const [label, offset] of [["300 s old", -300], ["300 s ahead", 300]]) {
+    const res = await hook(signed({ type: "email.delivered", data: { to: [EMAIL] } }, { ts: Math.floor(Date.now() / 1000) + offset }));
+    ok(res.status === 200 && calls.length === 0, `B14 ${label} boundary was not 200 with zero calls: ${res.status}`);
+  }
+});
 
 // ── B15. what a verified event does ─────────────────────────────────────────
-{
+await withClock(ROLLOVER_NOW, async () => {
   const seed = () => {
     const email = qrow({ contact_id: 7, channel: "email", step: 1, dedupe_key: PLAN_REF, payload: { plan: SNAP } });
     const email2 = qrow({ contact_id: 7, channel: "email", step: 2, dedupe_key: PLAN_REF, payload: { plan: SNAP } });
@@ -559,7 +575,7 @@ const bounce = (to, type = "Permanent") => ({ type: "email.bounced", created_at:
   ok(patch && patch.u.includes(`email_hash=eq.${R.emailHash(EMAIL)}`) && patch.u.includes("status=eq.subscribed"), "B15 the contact PATCH is not keyed by email_hash and status=subscribed: " + (patch && patch.u));
   const post0 = calls.find((c) => c.method === "POST" && c.u.includes("wf_reengage_suppressions"));
   ok(post0 && /on_conflict=provider_event_id/.test(post0.u) && /resolution=ignore-duplicates/.test(post0.headers.Prefer), "B15 the suppression insert lacks on_conflict=provider_event_id with ignore-duplicates: " + (post0 && post0.u));
-}
+});
 
 // ── the whole run ───────────────────────────────────────────────────────────
 {

@@ -12,7 +12,7 @@ export default function manifest() {
     // The replacement is the owner's own line. It is emotional and aspirational
     // and makes ZERO factually unbackable claim — which is the whole doctrine:
     // emotion in the promise, specificity as the proof.
-    description: "AI Local Decision Engine for Sarasota and Tampa Bay. Tell us the mood. Get your one move.",
+    description: "AI Local Decision Engine for Florida. Tell us the mood. Get your one move.",
     start_url: "/",
     display: "standalone",
     background_color: "#000000",
