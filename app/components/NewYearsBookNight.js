@@ -56,6 +56,18 @@ export default function NewYearsBookNight({ regions = [], region = null, topic =
             </li>
           ))}
         </ul>
+        {hotels.some((h) => h.homes) ? <>
+          <h3>Or a whole home on Vrbo</h3>
+          <ul className="nyb-hotels">
+            {hotels.filter((h) => h.homes).map((h) => (
+              <li key={h.id}>
+                <a href={h.homes.href} rel="sponsored nofollow" data-nye-vrbo={h.id} aria-label={`Vrbo vacation homes around ${h.homes.market || h.place}`}>
+                  <span>{h.homes.market || h.place}<small>Vrbo homes</small></span><span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </> : null}
       </> : null}
       {experiences.length ? <>
         <h3>Before midnight: evening experiences to book</h3>
@@ -78,7 +90,7 @@ export default function NewYearsBookNight({ regions = [], region = null, topic =
           ))}
         </ul>
       </> : null}
-      <p className="nyb-note">Prices and times are set by Viator and Stay22&rsquo;s hotel partners and can change. Check the Dec 31 availability on the booking page.</p>
+      <p className="nyb-note">Prices and times are set by Viator, Vrbo and Stay22&rsquo;s hotel partners and can change. Check the Dec 31 availability on the booking page.</p>
     </section>
   );
 }

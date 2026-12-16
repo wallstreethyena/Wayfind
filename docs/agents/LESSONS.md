@@ -770,8 +770,37 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: "Still happening near you" (CLAUDE.md, owner rule 2026-12-16): every ended, called off or sold out page leads with live options near it, real photos, their own dates and ticket buttons (partner first, official page otherwise). One builder, `endedEventStillOn` in `lib/eventNearbyPicks.js`. Locked by `scripts/test-ended-event-still-on.mjs`, red-proved by turning off the official fallback and by hiding the section.
 - Status: PROMOTED → scripts/test-ended-event-still-on.mjs
 
+### 2026-12-16 · claude (Wayfind lane) · a moved event kept its old venue photo
+- What happened: The St. Pete Tacos and Tequila Festival moved from Vinoy Park to St. Petersburg Distillery. Clearing the database hero photo did not help: the page still showed a Vinoy Park "Venue photo" from the static gallery.
+- Real cause: Venue covers in `lib/christmasStaticGalleryAdditions.js` are keyed by event slug, not by venue, so a venue change leaves them in place.
+- Rule or check that prevents it: When an event moves venue, look for its slug in the static gallery and drop any venue-context photo of the old venue (here added to DROPPED_VENUE_COVERS in scripts/test-event-search-card-photos.mjs).
+
 ### 2026-12-16 · claude.exe (Wayfind lane) · Fever Florida catalog
 - What happened: a Fever program name such as "Candlelight: Christmas Classics" runs at many venues on the same night, so the Christmas twin detector read two different Fort Myers concerts as one event, and the name fallback would have filed every Candlelight carol under towns and markets.
 - Real cause: the Christmas classifier and twin detector key on the title, and a ticket seller's catalog reuses one title across venues; "Candlelight" also never matches the lights word.
 - Rule or check that prevents it: a seller catalog import gives every holiday row an explicit rail, runs findChristmasTwinCandidates over the new rows before the migration ships, and reviews each pair. Locked by scripts/test-fever-florida-catalog.mjs.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · stay nearby everywhere (hotels and Vrbo)
+- What happened: The event page hotel box was the best converting hotel spot on the site (about one tap for every five views since Dec 6), yet Christmas, New Year's and city pages had no hotel option at all, and no page offered Vrbo homes next to hotels.
+- Real cause: The stay box was built as an event page standard only, and the Vrbo route existed for five verified markets with no way to match a venue point to them.
+- Rule or check that prevents it: lib/stayNearby.stayOptions gives hotels plus Vrbo (nearest verified market within 30 miles) for any place; event pages show it under the ticket button and after the map; city and holiday pages carry it. Server side PostHog counts most of the "hotel_booking" redirects from Beijing, Santa Clara, Singapore and Hong Kong datacenters as human, so judge hotel placements by US visitors and by florida_event_stay, not raw totals. Locked by scripts/test-stay-nearby-box.mjs.
+- Status: PROMOTED → scripts/test-stay-nearby-box.mjs
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog apply split
+- What happened: the merged Fever catalog migration (492,804 bytes, #3662) could not be applied, so it was replaced, before any apply, by 14 row parts of about 40 KB plus a separate ticket link file.
+- Real cause: the Supabase connector's apply takes the SQL as one tool argument, and the largest file ever applied exactly through it was 69 KB, so files over about 60 KB are not safe to send that way; the single file was written without checking how it would reach production.
+- Rule or check that prevents it: split a large data migration into self-contained parts of about 40 KB before the first pull request, each with its own lock, conflict check, identity check and an md5 of its own document, so a bad copy raises instead of inserting.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · Fever catalog venue photos
+- What happened: 291 Fever rows got a venue hero `/api/photo?ref=places/<place_id>/photos/wfplacediscovery`, but only 16 of their 77 venues (59 rows) have a licensed or owned photo; 9 more (26 rows) show a stored Google copy, and the other 52 (206 rows) show the brand "Photo not available" tile, because the Google photo allowance was already at its monthly cap.
+- Real cause: a wfplacediscovery URL is only a pointer to the place. As a bare `<img>` it answers 404 unless the venue has an owned photo in wf_inventory.signals or an active wf_place_photo row; the event page asks the credited lane (`s=detail&fmt=json`), which adds a stored Google copy and, while the allowance lasts, a new paid Google photo. Clearing hero_image changes nothing, because the page then asks for the same place's photo. wf_place_photo needs a wf_inventory row for the place, so a venue with no inventory row cannot take a Commons photo through the free lane.
+- Rule or check that prevents it: before a catalog import ships venue heroes, check each place_id against wf_inventory (owned gallery), wf_place_photo (status active) and wf_google_photo_store (state ready), and list the venues with none so a photo wave can add a licensed photo before launch.
+- Status: NEW
+
+### 2026-12-16 · claude.exe (Wayfind lane) · #3670 Fever venue Commons photos
+- What happened: the first push of a credited wf_place_photo migration failed the image publication gate with IMG_CREDIT_MISSING on every row, and the Commons credit page links were counted as extra images.
+- Real cause: scripts/check-new-content-images.mjs judged each URL literal in a SQL statement alone, so it never saw the license and attribution columns written in the same row; photo batches had always lived in supabase/photo-batches, so no credited image insert had gone through supabase/migrations before.
+- Rule or check that prevents it: the gate now reads a multi-row insert with license and attribution_text columns row by row with each row's own credit (tests in test-image-publication-gate.mjs). Also: a venue with no wf_inventory row gets a minimal excluded anchor row (status EXCLUDED, source event_venue_photo_anchor) before its wf_place_photo row.
 - Status: NEW
