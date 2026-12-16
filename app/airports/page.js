@@ -7,6 +7,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 
 export const revalidate = 86400;
 
+const HERO = AIRPORTS.find((a) => a.code === "MCO").photo;
 const TITLE = "Florida airports: rental cars, airport rides and getting around";
 const DESCRIPTION = "Flying into Florida? For Orlando, Tampa, Miami, Fort Lauderdale, Sarasota and 9 more airports: where the rental counters are, rides into town, trains and buses, checked against each airport's own pages.";
 
@@ -14,8 +15,8 @@ export const metadata = {
   title: "Florida airports: rental cars and airport rides | Wayfind",
   description: DESCRIPTION,
   alternates: { canonical: SITE_URL + "/airports" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: SITE_URL + "/airports", images: [{ url: AIRPORTS[0].photo.src, width: 1600, height: 900, alt: AIRPORTS[0].photo.alt }] },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [AIRPORTS[0].photo.src] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: SITE_URL + "/airports", images: [{ url: HERO.src, width: 1600, height: 900, alt: HERO.alt }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [HERO.src] },
 };
 
 const CSS = `
