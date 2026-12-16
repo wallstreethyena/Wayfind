@@ -717,4 +717,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: the Dec 12 sign-up spot (after the map and 12 nearby picks) took no sign-ups in four days; 13 subscribers in all. Store and mall pages were found as "<store> hours" (one at spot 3.9, 4,277 impressions, no click) while their titles never said hours.
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
 - Rule or check: event page sign-up closes the between slot (test-newsletter placement probe, source event_top, area named, email only when the area is known). A place title says "Hours & Directions" only when displayHourLines(p.hours) is not empty (test-seo-title-fit). Event titles were left alone: the SEO engine's SEO-RSI-2026-12-14-ITER1 test pins treated and control pages (docs/seo/rsi-experiment-ledger.md); a template change would contaminate it.
+### 2026-12-16 · claude.exe (Wayfind lane) · Featured spots for award winners
+- What happened: The owner wanted award winners offered a free featured month at the top of their city page, clearly labeled and never touching the score.
+- Real cause: The only paid surface (lib/sponsoredPlaces.js) is geo gated, home column only and labeled "Sponsored · Paid partner", which is untrue for a free month.
+- Rule or check that prevents it: Featured spots live in `lib/featuredSpots.js`, render above and outside the ranked list on /things-to-do and /restaurants city pages, stay off until `acceptedOn` and a dated run are filled in, and carry no score or rank. Locked by `scripts/check-featured-spots.mjs`.
 - Status: NEW
