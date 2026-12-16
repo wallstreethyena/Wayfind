@@ -707,4 +707,3 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: A sitemap entry and one hub link were treated as enough for discovery, and the FAQ question wording never looked at whether the row had a start time.
 - Rule or check that prevents it: Check a new guide with Search Console URL Inspection, and put a dated guide people will search for soon in `FOOTER_GUIDE_LEADS` (`lib/footerGuides.js`). The FAQ asks for a time only when the answer has one. Locked by `scripts/test-seasonal-search.mjs` and `scripts/test-event-page-standards.mjs`.
 - Status: PROMOTED → scripts/test-event-page-standards.mjs
-||||||| b1a536cde
