@@ -37,7 +37,7 @@ import { findChristmasTwinCandidates } from "../lib/christmasTwins.js";
 import { checkImageRecord } from "../lib/imagePublicationGate.js";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const MIGRATION = process.env.FEVER_CATALOG_MIGRATION || "supabase/migrations/20261216190000_wf_events_fever_florida_catalog.sql";
+const MIGRATION = process.argv[2] || "supabase/migrations/20261216190000_wf_events_fever_florida_catalog.sql";
 const FLOOR = "2026-12-16";
 const DASH = /[‐-―−-]/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
