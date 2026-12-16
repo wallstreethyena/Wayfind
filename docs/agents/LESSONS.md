@@ -713,6 +713,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).
 - Rule: when rechecking partners, look for the organizer as the Viator "Supplied by" name. A different operator's similar tour is never a match. Of 20 holiday events rechecked on Dec 16, only Enchant had one.
 
+### 2026-12-16 · claude.exe (Wayfind lane) · New Year's topic pages and booking box
+- What happened: The New Year's hub and area pages ranked for "new years eve <city>" but nothing answered the plan people search (fireworks, Noon Year's Eve, parties, cruises, drops), and theme park New Year's cards said "included with admission" with no way to buy admission.
+- Real cause: Holiday pages were built by area only, and organizer listings without their own ticket link never checked the reviewed partner deal registry.
+- Rule or check that prevents it: Topic pages render the hub's own page narrowed to listings (one frame, no copy of its CSS); an organizer listing with no ticket link falls back to `eventTicketCta`. Locked by `scripts/test-new-years-topics.mjs`.
+- Status: NEW
+
 ## 2026-12-16 · claude.exe · weekly picks sign-up under the ticket picks, store titles say Hours
 - What happened: the Dec 12 sign-up spot (after the map and 12 nearby picks) took no sign-ups in four days; 13 subscribers in all. Store and mall pages were found as "<store> hours" (one at spot 3.9, 4,277 impressions, no click) while their titles never said hours.
 - Real cause: the sign-up sat several phone screens down and asked for two fields; place titles named the place and city only.
@@ -721,6 +727,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - What happened: The owner wanted award winners offered a free featured month at the top of their city page, clearly labeled and never touching the score.
 - Real cause: The only paid surface (lib/sponsoredPlaces.js) is geo gated, home column only and labeled "Sponsored · Paid partner", which is untrue for a free month.
 - Rule or check that prevents it: Featured spots live in `lib/featuredSpots.js`, render above and outside the ranked list on /things-to-do and /restaurants city pages, stay off until `acceptedOn` and a dated run are filled in, and carry no score or rank. Locked by `scripts/check-featured-spots.mjs`.
+- Status: NEW
+
+### 2026-12-16 · claude (Wayfind lane) · Christmas research dates beat fresher verified dates
+- What happened: An owner-requested recheck found WEC Winter Wonderland now runs to Dec 27 and Pinecrest Nights of Lights to Dec 27. The database rows were fixed, but the event pages kept showing Dec 23, because `mergeChristmasResearch` prefers the research packet's dates over the wf_events row for every claimed listing.
+- Real cause: The research packet (`data/christmas-2026-research.json`) is a second source of event dates that the daily event-truth run never rechecks. 125 of its 286 upcoming listings were last checked on Oct 13.
+- Rule or check that prevents it: A date fix to a wf_events row that has a Christmas research twin must also land in the research overlay (this time `lib/christmasResearchRecheck20261216.js`). When rechecking events, recheck the published research listings too, not only wf_events.
 - Status: NEW
 
 ### 2026-12-16 · claude (Wayfind lane) · ended event pages were dead ends
