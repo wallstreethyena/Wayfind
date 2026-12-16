@@ -677,3 +677,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The scan treated the title, the meta description, and the body as one string.
 - Rule or check that prevents it: Body copy stays a normal fix. A title, a meta description, or a URL that contains the word is status needs_gabe, and the picker skips it. Locked by `scripts/test-improvement-loop.mjs`.
 - Status: NEW
+
+### 2026-12-16 · cursor (Wayfind lane) · holiday image hold
+- What happened: The Seminole Heights carol was taken off the Christmas image hold because a daytime church file existed. Enchant stayed off the hold.
+- Real cause: A hosted venue file was treated as owner clearance. The carol was already held on main, and the owner had not cleared it. Enchant was cleared because the owner approved that photo.
+- Rule or check that prevents it: A held id stays held until the owner says so. A venue stand-in does not clear it. Search may still show that file. The year-round Places photo stays blocked.
+- Status: NEW
