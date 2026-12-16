@@ -606,6 +606,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Santa cards carry a hosted photo, and the visible chat card paints it through the image optimizer. An event proxy does not start a client lookup. test-santa-chat and test-santa-multi-part lock that.
 - Status: NEW
 
+### 2026-12-16 · cursor (Wayfind lane) · holiday photo guard failures
+- What happened: After main landed under the holiday photo branch, two Christmas photo tests and the dependency audit failed.
+- Real cause: Enchant and the Benchmark TSO card now have hosted photos, so the old empty-tile and stored-ref expectations no longer match. Babel still pinned a vulnerable semver 6.
+- Rule or check that prevents it: A hosted gallery lifts the image hold. The backfill empty-card test uses a held event that still has no gallery. Babel's semver stays on 6.3.2.
+- Status: NEW
+
 ### 2026-12-14 · cursor (Wayfind lane) · RailCard photo size props
 - What happened: Adding width and height on the shelf photo failed the house card and photo honesty guards.
 - Real cause: Those guards read a short slice of RailCard. A greater-than sign inside the photo tag, or extra lines before the rank, fell outside the slice.
