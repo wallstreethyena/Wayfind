@@ -140,6 +140,9 @@ const EXPLICIT_CROSS_CARD_SOURCES = new Map([
   // Cajun Boil Brickell: Greater Miami Convention and Visitors Bureau page and
   // Brightline's Miami things to do page (station distance).
   ["ChIJb_UaEui32YgRfOvIVJcITas", new Set(["miamiandbeaches.com", "gobrightline.com"])],
+  // Pop's Sunset Grill (canonical card, rewritten for the award): the
+  // Sarasota Herald-Tribune story on its 1940s roots, read through Yahoo.
+  ["ChIJvYtWPXtbw4gR4vWll6xKQCM", new Set(["yahoo.com"])],
   // Ichiban Tampa: OpenTable listing (hours, booking).
   ["ChIJXze1LS_FwogRIeQKUSTt268", new Set(["opentable.com"])],
   // Kingdom Sushi: the International Drive district guide, its own Toast
