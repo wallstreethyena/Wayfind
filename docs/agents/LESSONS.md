@@ -841,3 +841,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: two layers. The /start box only resolves Florida metros (lib/insiderTipsPreview.js), so a market unlocked outside Florida had no door there. Then, in the app, the generic feed snapshot sessionStorage["wf_pos"] (30 minute TTL) restores center and locName on a bare "/" after the wf_center pin is read, so an older Tampa snapshot beat the newer Greenville pin.
 - Rule or check that prevents it: a market unlocked outside Florida needs a door on /start (lib/startAreaHandoff.js); a generic position restore never brings back a place older than a manual pin chosen since (dropStaleRestoredCenter in lib/restorePosition.js). Both locked by scripts/test-start-area-handoff.mjs. Any page that pre-seeds wf_center before opening "/" (PaidLanding too) now wins over a stale feed snapshot.
 - Status: PROMOTED → scripts/test-start-area-handoff.mjs
+
+### 2026-12-17 · codex · Plan My Day verified recommendations
+- What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
+- Real cause: The planner needs separate results for proven fit and useful local context.
+- Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
+- Status: NEW
