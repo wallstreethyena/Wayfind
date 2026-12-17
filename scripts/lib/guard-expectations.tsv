@@ -1202,7 +1202,7 @@ scripts/test-place-share-metadata.mjs	0	CALL	blocks-ci-and-deploy	1	-	69	0	0	144
 scripts/test-place-suggestions.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	41	1	0	118b2fd364e3f09a18419f254667082f85805150c1a8260b97a0d00afc197505
 scripts/test-places-photo-breaker.mjs	0	CALL	blocks-ci-and-deploy	1	-	31	0	0	155b8dade6f47b1ce08e45c0f31a60e615b42e8d09d4badb1c7f68c5a3e6b8c4
 scripts/test-plan-my-night.mjs	0	CALL	blocks-ci-and-deploy	1	-	63	0	0	c32c5917431b9966b4e48338f94d9b502c8a29ad3a60ad58f6bc1750663c3317
-scripts/test-plan-stop-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	112	0	0	6c5d9e6fc1a4189594dcb0de524ca4701d6e498a557fbe42938cca7552327673
+scripts/test-plan-stop-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	120	0	0	6be7df1d416ab6ac265cbbf7811516f4d4b63e1da278437221b0ad1165b01183
 scripts/test-plan-with-friends.mjs	0	RENDER	blocks-ci-and-deploy	1	-	17	0	0	42103e1ee45c07ba4860c8047bb04c553d20fad08004d7dd1be7a0b2f60506af
 scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	0e38590eed61bd7efcf2e8061a645a46a2cf5bb2c33b081868b5c6e2e74f2e72
 scripts/test-planner-book-actions.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	314a0930884178db2f89356aadd0e4f152b9edd4c7191b3f1ab1f9672c4e1322

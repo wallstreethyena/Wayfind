@@ -14,6 +14,7 @@ import { normalizeGroundedCandidate, buildDeterministicPlan, parseAndValidateCla
 import { parsePlannerRequest } from "../lib/plannerParse.js";
 import { stopFitKind, fitsTimeOfDay, clockMinutes, repeatKey, fitSlotLabels, clearMisfitSlots, dedupeDayStops, canJoinDay } from "../lib/planStopFit.js";
 import { markBookableCandidates } from "../lib/plannerBookActions.js";
+import { parsedFromNotes, validateNotesIntent } from "../lib/planMyDay.js";
 
 let failed = 0;
 const ok = (cond, msg) => {
@@ -78,6 +79,16 @@ ok(!canJoinDay(place("Lake Park", "park"), [place("SeaWorld Orlando", "amusement
 ok(canJoinDay(place("Dinner Spot", "restaurant"), [place("SeaWorld Orlando", "amusement_park")]), "a theme park day still gets dinner");
 ok(!canJoinDay(place("Venture Outdoors", "hiking_area"), [event("Universal Orlando Holidays")]), "a theme park's holiday event day takes no hike (live Dec 17)");
 ok(!canJoinDay(event("SeaWorld Orlando Christmas Celebration"), [place("Lake Trail", "hiking_area")]), "a hike day takes no theme park event");
+
+ok(stopFitKind(event("Do The Ugly Sweater Pub Crawl Sarasota")) === "night", "a pub crawl is an evening stop, not a 2 PM feature (live Dec 17)");
+
+// ── A weekend with two named dates is two days (live Dec 17) ───────────
+{
+  const days = (notes, intent = {}) => parsedFromNotes(notes, validateNotesIntent(intent, "2026-12-17"), "2026-12-17").parsed.dates.days;
+  ok(days("Sarasota weekend, Saturday Dec 19 and Sunday Dec 20").join() === "2026-12-19,2026-12-20", "a Saturday weekend runs through Sunday");
+  ok(days("Sarasota Dec 19 and Dec 20", { days: 2 }).join() === "2026-12-19,2026-12-20", "the model's day count wins when the notes name two dates");
+  ok(days("Tampa Saturday Dec 19").length === 1, "one named date stays one day");
+}
 
 // ── Slotting by kind, not by list position ─────────────────────────────
 {
