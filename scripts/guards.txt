@@ -3176,6 +3176,8 @@ node scripts/test-fever-florida-catalog.mjs
 node scripts/check-featured-spots.mjs
 # 2026-12-16 Guest stay guide (/stay/[area]) for vacation rental QR cards: never shows hotels or other rentals, noindex, credited hero photos, ?home= sanitized.
 node scripts/check-guest-stay-page.mjs
+# Visitor homepage: Greenville in "Where are you headed?" opens the app's Greenville home (owner 2026-12-16).
+node scripts/test-start-area-handoff.mjs
 
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
