@@ -5,6 +5,7 @@
 // be_ tables through Supabase row level security
 // (supabase/migrations/20261209190000_be_resident_portal.sql).
 import BellEstatesClient from "./BellEstatesClient.js";
+import BellEstatesAppGate from "./BellEstatesAppGate.js";
 import { BE_CSS } from "./bellEstatesCss.js";
 import { styleHtml } from "../../lib/styleHtml.js";
 
@@ -21,7 +22,9 @@ export default function BellEstatesPage() {
     // backdrop (Christmas lights, snow; lib/christmasBackdrop.js SITE_GATE) stays off.
     <div className="be-root" data-wf-own-theme="bell-estates">
       <style dangerouslySetInnerHTML={styleHtml(BE_CSS)} />
-      <BellEstatesClient />
+      <BellEstatesAppGate>
+        <BellEstatesClient />
+      </BellEstatesAppGate>
     </div>
   );
 }
