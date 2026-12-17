@@ -154,6 +154,19 @@ ok(good.photos && good.photos[0] && good.photos[0].src === "/place-photos/x/one.
 ok(/Dec 18/.test(good.when || ""), "the database option shows its own dates (" + good.when + ")");
 const merged = endedEventStillOn({ listings: [], rows, event: { id: "the-ended-one", slug: "the-ended-one" }, at: AT, today: TODAY });
 ok(merged.length === 1, "merged with no Christmas listings, the good database row still shows");
+// Live 2026-12-16 on the Barker page: one show from two sources, the second
+// name carrying "(Westcoast Black Theatre Troupe)", drew two cards.
+const twin = [
+  { ...base, slug: "motown-a-2026", event_id: "motown-a-2026", event_name: "A Motown Christmas", category: "theater" },
+  { ...base, slug: "motown-b-2026", event_id: "motown-b-2026", event_name: "A Motown Christmas (Westcoast Black Theatre Troupe)", category: "market" },
+];
+const twinOut = endedEventStillOn({ listings: [], rows: twin, event: { id: "x" }, at: AT, today: TODAY });
+ok(twinOut.length === 1 && twinOut[0].slug === "motown-a-2026", "one show listed twice (a trailing \"(...)\" on one name) shows once (" + twinOut.map((p) => p.slug).join(", ") + ")");
+const tour = [
+  { ...base, slug: "snc-srq-2026", event_id: "snc-srq-2026", event_name: "Straight No Chaser (Sarasota)" },
+  { ...base, slug: "snc-brd-2026", event_id: "snc-brd-2026", event_name: "Straight No Chaser (Bradenton)", city: "Bradenton", lat: 27.4989, lng: -82.5748 },
+];
+ok(endedEventStillOn({ listings: [], rows: tour, event: { id: "x" }, at: AT, today: TODAY }).length === 2, "control: one tour in two towns stays two options");
 
 // 4. Negative controls.
 ok(endedEventStillOn({ listings, rows, event: kkEvent, at: null, today: TODAY }).length === 0, "no point: no options");
