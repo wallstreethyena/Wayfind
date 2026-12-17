@@ -720,6 +720,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Buttons on an AI-made plan come only from `lib/plannerBookActions.js` (event ticket deals, the card's own tracked ticket, a place's one verified Viator product, Stay22 hotels for the exact nights, a live Rentcars airport offer). The model never writes a link. `scripts/test-planner-book-actions.mjs` resolves every button the way its route does and fails if one lacks Wayfind's partner id.
 - Status: PROMOTED → scripts/test-planner-book-actions.mjs
 
+### 2026-12-16 · claude.exe (Wayfind lane) · trip planner stop fit
+- What happened: A live New Year's Eve plan came back as three coffee shops and an evening hike, with a theme park at 7 PM on another day.
+- Real cause: The planner gave each stop a time by its place in the list, not by what it is, and its "dinner" pick accepted any food place, coffee shops included. Nothing stopped a day from repeating the same kind of place, and an OpenAI plan's times were taken as given.
+- Rule or check that prevents it: `lib/planStopFit.js` is the one rulebook for both planners: one coffee stop a day, no repeat of the same kind of place, daylight places only in daylight, the evening for dinner, shows, fireworks or lights, a one night only event (New Year's fireworks) added after dinner, and candidates with a real tracked book button marked `bookable` so they win close calls. `scripts/test-plan-stop-fit.mjs` fails on the old planner with the exact reported plan.
+- Status: PROMOTED → scripts/test-plan-stop-fit.mjs
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
 - What happened: The holiday shelf photo test was in the guard list and still failed the registry.
 - Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.

@@ -90,7 +90,7 @@ import {
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage } from "../../../lib/santaIntent.js";
-import { attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
+import { markBookableCandidates, attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
 import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
@@ -1988,6 +1988,13 @@ export async function POST(req) {
       source,
     });
   }
+
+  // Bookable stops first (owner 2026-12-16): mark which candidates carry a
+  // real tracked book or ticket button before the model or the fallback picks.
+  await markBookableCandidates(candidates, {
+    surface: voice === "santa" ? "santa_planner" : "planner_trip",
+    rank: (c) => candidateQualityScore(c, parsed.preferences || {}),
+  }, { fetchPlaceProducts: (ids) => fetchPlaceProducts(ids, { timeoutMs: 1500 }) });
 
   // 3b. Multi-stop / multi-day Trip Proposal (requires user confirmation via `Save itinerary` before committing!)
   let proposedPlan = null;
