@@ -10,6 +10,7 @@ import { isGreenvilleCenter } from "../lib/greenvilleEntry.js";
 import { centerAgreesWithLabel, storedPinFresh } from "../lib/locationHonesty.js";
 import { homeFor, HOME_APP_COOKIE } from "../lib/homeRouting.js";
 import { metroForQuery } from "../lib/insiderTipsPreview.js";
+import { dropStaleRestoredCenter } from "../lib/restorePosition.js";
 
 const now = Date.parse("2026-12-16T22:00:00Z");
 let checks = 0;
@@ -53,4 +54,29 @@ ok(/document\.cookie = hand\.cookie/.test(goTo[1]), "goToArea sets the app cooki
 ok(/window\.location\.assign\(hand\.href\)/.test(goTo[1]), "goToArea opens the app");
 ok(!/fetch\(|\/api\//.test(goTo[1]), "goToArea calls no API");
 
-console.log(`test-start-area-handoff: ${checks} checks; Greenville opens the app's Greenville home, Florida towns keep the tips`);
+// The app must let the handed-off pin win over an older feed snapshot.
+// Live repro 2026-12-16: reader browsing Tampa, types Greenville on the
+// visitor homepage, lands on "/" and the generic wf_pos snapshot put Tampa back.
+{
+  const tampa = { ts: now - 60000, top: 400, cat: "food", center: { lat: 27.9506, lng: -82.4572 }, locName: "Tampa, FL" };
+  const pin = startAreaHandoff("Greenville", now).center;
+  const r = dropStaleRestoredCenter(tampa, true, pin);
+  ok(!r.center && !r.locName, "a newer Greenville pin drops the older Tampa snapshot's place");
+  ok(r.top === 400 && r.cat === "food", "the rest of the snapshot survives");
+  // Controls: each of these keeps the snapshot's place.
+  ok(dropStaleRestoredCenter(tampa, false, pin).center, "a Back/Forward (entry) restore keeps its place");
+  ok(dropStaleRestoredCenter(tampa, true, { ...pin, ts: now - 120000 }).center, "an older pin does not beat a newer snapshot");
+  ok(dropStaleRestoredCenter(tampa, true, { ...pin, manual: false }).center, "a non-manual pin (GPS or IP) does not beat the snapshot");
+  ok(dropStaleRestoredCenter(tampa, true, null).center, "no pin, nothing dropped");
+  const same = { ...tampa, center: { lat: pin.lat, lng: pin.lng } };
+  ok(dropStaleRestoredCenter(same, true, pin).center, "same point, nothing dropped");
+  ok(dropStaleRestoredCenter(null, true, pin) === null, "no snapshot stays null");
+}
+// And app/home.js reads positions through it, for the generic snapshot only.
+const home = readFileSync(new URL("../app/home.js", import.meta.url), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+ok(/import\s*\{[^}]*\bdropStaleRestoredCenter\b[^}]*\}\s*from\s*"\.\.\/lib\/restorePosition\.js"/.test(home), "home.js imports dropStaleRestoredCenter");
+ok(/const p = dropStaleRestoredCenter\(JSON\.parse\(entryRaw \|\| genericRaw \|\| "null"\), !!genericRaw, storedPin\);/.test(home), "readPosition passes the snapshot through dropStaleRestoredCenter");
+ok(/storedPin = JSON\.parse\(window\.localStorage\.getItem\("wf_center"\)/.test(home), "readPosition reads the stored pin");
+
+console.log(`test-start-area-handoff: ${checks} checks; Greenville opens the app's Greenville home (and beats an older feed snapshot), Florida towns keep the tips`);
