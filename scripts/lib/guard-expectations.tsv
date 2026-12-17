@@ -518,7 +518,7 @@ scripts/check-unbound-refs.mjs	0	STRUCTURAL	blocks-ci-and-deploy	1	-	0	1	0	769e7
 scripts/check-unified-commerce-rail.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	49	0	0	3ddf626c703e9afd0a9da25aa9ca4c327ce0822647f7567509d082ba3ce1a12c
 scripts/check-universal-holiday-food-affiliate.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	9	0	0	360030719f2ef012c80b742b0be0d4134dfc24092262adb7101dcff07bb4ee3c
 scripts/check-universal-holiday-guide.mjs	0	RENDER	blocks-ci-and-deploy	1	-	65	0	0	790e91b551126f960dc6982c150b3c9ee903de78b5e1f459acfe1663e37b5376
-scripts/check-universal-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	47	0	0	e3f904126b2fa853099b06a61b922223c8ad011f8a2d3bb11fb2d0cd756bc837
+scripts/check-universal-links.mjs	0	CALL	blocks-ci-and-deploy	1	-	50	0	0	23bcbb1fe6af2994a94510081603e7773dc7deca57b759efa95f4abd76e6a62c
 scripts/check-untracked-affiliate-links.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	19	0	0	c03311510e3466de486b057db919182ae294377ceac623c40299db21942c8be4
 scripts/check-ut-crawler-clicks.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	18	1	2	6a88c30c40adf797bc10e983cd13e72d154bf865436838b5583c09a69b637b5a
 scripts/check-ux.mjs	0	CALL	unwired	0	-	87	0	0	dc8e1f3cf5b0a257553a70891377459ed849a5b4b2240471d7188a67c86bb049
@@ -1385,6 +1385,7 @@ scripts/test-spring-break-categories.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue Q
 scripts/test-spring-break.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	21	0	0	b8914c240ab1e55dc81bdeba94150f39282c90fb1ef4ff2e9f5debd0ca8878fd
 scripts/test-staged-rails.mjs	0	RENDER	blocks-ci-and-deploy	1	-	45	0	0	dccde4348eab604c2ae56e12ee2bc9036cce58f4ca741ec38afa77c7e0bf7ac7
 scripts/test-stale-tab.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	4e023919ebef1c7dd7c381ffd5a90f727cb1d140b689851b280ca4da768ad44f
+scripts/test-start-area-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	21	0	0	7ace03480737518206204ef0a9d7fd6b08da6e0e1a6ab0c0d6e0286d9e3295a8
 scripts/test-stay-nearby-box.mjs	0	CALL	blocks-ci-and-deploy	1	-	77	0	0	ff48299ac0b5e31696fd5cf789b5ba0f34330202519ff80eb193de9b118f6f9d
 scripts/test-stored-photo-cdn.mjs	0	CALL	blocks-ci-and-deploy	1	-	20	0	0	3837d2f600753e9394ad0809c02771799c00a5c8c41e9623e6e4e0c71cf4d545
 scripts/test-stubhub-dark.mjs	0	CALL	blocks-ci-and-deploy	1	-	33	0	0	0bd51a90d78dfccb5c782bc89065890d9d38cdbab8bdc8ce5d71f595b7adfcd2
