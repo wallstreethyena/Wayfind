@@ -13,6 +13,8 @@ import {
 } from "../../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../../lib/newYearsEve";
 import styles from "../../guides/guides.module.css";
+import { styleHtml } from "../../../lib/styleHtml";
+import { WF_PLACE_CARD_CSS } from "../../components/css";
 
 // /valentines-day-in-florida/<region>: one area's Valentine's Day 2027 plans,
 // for searches like "valentine's day tampa" or "things to do in orlando for
@@ -83,6 +85,7 @@ export default async function Page({ params }) {
       facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a date" }}
       backHref={VALENTINES_HUB_PATH} backLabel="All of Florida" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />}>
+      <style data-vday-card-css="" dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
       <div data-valentines-region={region.id}>
         <section className={styles.section} aria-labelledby="vday-region-table">
           <div className={styles.sectionHead}><h2 id="vday-region-table">Valentine&rsquo;s 2027 in {region.label}: quick facts</h2><span>Feb 12 to 15</span></div>

@@ -811,6 +811,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: lib/springBreakCategories.js builds the sections from places with a licensed photo of that exact place and from dated curated rows; an event with no reviewed photo gets an honestly labelled area photo of its own city, or is listed by name and date under the cards, never an empty card. The hub is now on the holiday standard (data-sb-hub). Keyword tools (Ahrefs, Semrush, Ubersuggest) had no credit that day, so the categories came from published spring break rankings; rerun them with search volumes in January. Locked by scripts/test-spring-break-categories.mjs.
 - Status: PROMOTED → scripts/test-spring-break-categories.mjs
 
+### 2026-12-17 · Claude (Duet thread) · Valentine's rails shipped without card styles
+- What happened: the Valentine's hub and area pages rendered RailCard rails (date ideas, romantic dinners) as plain stacked text with raw arrow buttons on the live site. The guard test passed because it checks markup, not styles.
+- Real cause: RailCard needs WF_PLACE_CARD_CSS injected by the page (the New Year's page does this); the Valentine's pages never injected it, so even the older "Book a date" rail was unstyled.
+- Rule or check that prevents it: any page that renders RailCard or a .wf-rail must inject `styleHtml(WF_PLACE_CARD_CSS)`; test-valentines now asserts both Valentine's pages do. Always look at new rails on the live page at phone width before calling them done.
+- Status: NEW
+
+
 ### 2026-12-16 · claude (Wayfind lane) · Best of 2026 food awards
 - What happened: a first ranking for five new award categories (Mexican, seafood, sushi, pizza, steakhouse) matched places by words in their names and then by wf_inventory.cuisines; both crowned wrong places (Peruvian chicken spots as "sushi" and "steakhouse", a hibachi grill as a steakhouse, a fishing charter as seafood).
 - Real cause: wf_inventory.cuisines and google_types are loose multi labels, so a place carries many cuisines it only touches. Two #1s also failed a real check: one was a small plates lounge with unconfirmed open status, one a brewery kitchen with half a burger menu.
