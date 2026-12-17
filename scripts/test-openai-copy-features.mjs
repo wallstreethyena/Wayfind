@@ -145,7 +145,8 @@ ok(nameMatches("Zoo Lights", "ZooTampa Christmas: Zoo Lights") && nameMatches("t
   const partial = prefs("Tampa, no theme parks but we love bars.", null);
   ok(partial.avoid.includes("theme_parks") && partial.interests.includes("bars") && !partial.avoid.includes("bars"), "a new positive preference ends the exclusion");
   ok(prefs("Tampa, skip Bar Louie and enjoy other bars. Skip Disney but visit other theme parks.", null).avoid.length === 0, "a single excluded venue does not ban its whole category");
-  ok(notesCacheKey("Tampa, no bars", today).startsWith("plannotes4|"), "older note plans cannot serve stops that conflict with these exclusions");
+  const [, exclusionsCacheVersion] = /^plannotes(\d+)\|/.exec(notesCacheKey("Tampa, no bars", today)) || [];
+  ok(Number(exclusionsCacheVersion) >= 4, "older note plans cannot serve stops that conflict with these exclusions");
 }
 
 // ── 3. Real links only ──────────────────────────────────────────────────────
