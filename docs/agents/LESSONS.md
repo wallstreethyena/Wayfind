@@ -696,6 +696,42 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Cancel silent-stub timers once `IO` delivers entries without arming a 25s dump, pass `innerScrollportOf(el)` as `IO` `root`, wire `ChristmasTourRail` `sectionRef`, and lock both in `scripts/test-bm4-idle-fallback.mjs`.
 - Status: PROMOTED → scripts/test-bm4-idle-fallback.mjs
 
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings photos
+- What happened: Just opened, Coming soon, and the Florida openings page painted the chalkboard for places that already had a photo, including Texas Roadhouse Parrish.
+- Real cause: most entries had no place id, and the ones that did forced a no spend lookup, so a Google photo reference never painted. The Florida page only paints a hosted file stored on the entry, and every entry's photo was empty.
+- Rule or check that prevents it: openingShelfPhoto uses a hosted file at card size first, then that place's own photo ladder, and the openings page uses the same hosted file. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings second photo pass
+- What happened: The first pass left most Just opened cards and every Coming soon card on the chalkboard, and the Florida page still ignored a matched place photo.
+- Real cause: new stores were not linked to their own place id, and a Coming soon project with no rendering had no allowed picture until a brand press photo could be labeled as not the location.
+- Rule or check that prevents it: a brand press photo sets photo.brand and the card prints "Brand photo, not this place". A matched place id uses the same ladder on the overlay and on /grand-openings. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings exact listings
+- What happened: Most Just opened cards were still empty after the first photo pass because the place id on file was a different branch, or there was no place id at all.
+- Real cause: town center coordinates are not the business. A nearby listing with the same name is a different address, so it cannot fill the card.
+- Rule or check that prevents it: a place id is set only when the Google listing street matches the opening, and that listing already has a photo. The Florida page uses the same ladder. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos
+- What happened: Coming soon cards stayed on the chalkboard after the exact listings were filled, including chains that publish their own press photos.
+- Real cause: a rendering of that project was missing, and a brand photo was left off unless it was labeled as not the place.
+- Rule or check that prevents it: photo.brand prints "Brand photo, not this place", and the license says not this location. A rendering of that project does not get the brand label. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Grand Openings guard floor
+- What happened: the openings photo checks made the guard registry fail on the Grand Openings pull request.
+- Real cause: scripts/test-grand-openings.mjs grew from 69 recorded checks to 81, and the recorded line was not updated with it.
+- Rule or check that prevents it: raise the floor in scripts/lib/guard-expectations.tsv in the same change. check-guard-registry.mjs.
+- Status: NEW
+
+### 2026-12-15 · cursor (Wayfind lane) · Coming soon brand photos, third pass
+- What happened: Starbucks, Nordstrom Rack, Hermes, and Cousin Vinny's were still on the chalkboard after two photo passes.
+- Real cause: a rendering of those exact places was not available, and a brand press photo had not been saved yet.
+- Rule or check that prevents it: a brand press photo sets photo.brand, the card prints "Brand photo, not this place", and the license says not this location. A named other store is not used. Locked in scripts/test-grand-openings.mjs.
+- Status: NEW
+
 ### 2026-12-15 · cursor (Wayfind lane) · improvement loop
 - What happened: The first production read treated every market as already on the shared rails, next year's festivals as already over, and designed holiday art as a missing photo.
 - Real cause: Rail class names are inlined in a stylesheet on every page, a yearless month was taken as this year, and the monogram class is also the honest illustration tile.

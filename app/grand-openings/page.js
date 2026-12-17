@@ -37,13 +37,18 @@ function byArea(entries) {
 
 function Shelf({ id, title, note, entries, today }) {
   if (!entries.length) return null;
+  let eagerLeft = 2;
   return <section id={id} aria-label={title} data-openings-section={id}>
     <h2 className="go-h2">{title}</h2>
     <p className="go-h2-note">{note}</p>
     {byArea(entries).map((group) => <div key={group.area} data-openings-area={group.area}>
       <h3 className="go-h3">{group.label}</h3>
       <div className="go-grid">
-        {group.entries.map((entry) => <OpeningCard key={entry.slug} entry={entry} today={today} />)}
+        {group.entries.map((entry) => {
+          const eager = eagerLeft > 0;
+          if (eager) eagerLeft -= 1;
+          return <OpeningCard key={entry.slug} entry={entry} today={today} eager={eager} />;
+        })}
       </div>
     </div>)}
   </section>;
