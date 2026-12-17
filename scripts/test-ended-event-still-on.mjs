@@ -188,6 +188,7 @@ ok(!empty.includes("data-still-happening") && empty.includes("This event has end
 const page = readFileSync(REPO + "app/florida-events/[slug]/page.js", "utf8");
 ok(/loadEndedEventStillOn\(/.test(page) && /stillOn=\{stillOn\}/.test(page), "page.js loads the options for every ended page and hands them in");
 ok(/soldOut \? \{ heading: EVENT_ENDED_HEADING/.test(page), "a sold out page's picks use the same heading");
+ok(/mapPoint && soldOut\s*\?\s*await loadEndedEventStillOn\(/.test(page) && /surface: EVENT_ENDED_SURFACE/.test(page), "a sold out page loads the ended page's options (official pages too), with that surface");
 const rules = readFileSync(REPO + "CLAUDE.md", "utf8");
 ok(/Still happening near you/.test(rules) && /test-ended-event-still-on/.test(rules), "CLAUDE.md carries the rule and names this guard");
 
