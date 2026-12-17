@@ -811,6 +811,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: lib/springBreakCategories.js builds the sections from places with a licensed photo of that exact place and from dated curated rows; an event with no reviewed photo gets an honestly labelled area photo of its own city, or is listed by name and date under the cards, never an empty card. The hub is now on the holiday standard (data-sb-hub). Keyword tools (Ahrefs, Semrush, Ubersuggest) had no credit that day, so the categories came from published spring break rankings; rerun them with search volumes in January. Locked by scripts/test-spring-break-categories.mjs.
 - Status: PROMOTED → scripts/test-spring-break-categories.mjs
 
+### 2026-12-17 · Claude (Duet thread) · Valentine's rails shipped without card styles
+- What happened: the Valentine's hub and area pages rendered RailCard rails (date ideas, romantic dinners) as plain stacked text with raw arrow buttons on the live site. The guard test passed because it checks markup, not styles.
+- Real cause: RailCard needs WF_PLACE_CARD_CSS injected by the page (the New Year's page does this); the Valentine's pages never injected it, so even the older "Book a date" rail was unstyled.
+- Rule or check that prevents it: any page that renders RailCard or a .wf-rail must inject `styleHtml(WF_PLACE_CARD_CSS)`; test-valentines now asserts both Valentine's pages do. Always look at new rails on the live page at phone width before calling them done.
+- Status: NEW
+
 ### 2026-12-16 · Claude (Duet thread) · #3677 Valentine's popular date ideas and romantic restaurants
 - What happened: the owner asked for the most popular Valentine's attractions and romantic restaurants on the Valentine's pages. Search volume tools were not on the plan (Ahrefs answered "Insufficient plan"), and wf_inventory locality is blank on many rows, so area picks could not come from a locality filter alone.
 - Real cause: no keyword volume source on this account; locality is not filled for many inventory rows.

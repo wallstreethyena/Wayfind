@@ -220,4 +220,7 @@ ok(doc3.querySelectorAll("[data-vday-top-picks] a[data-vday-book]").length === t
 ok(/<ValentinesTopPicks[\s/>]/.test(page), "the hub mounts the most popular rail");
 ok(/<ValentinesStayBox[\s/>]/.test(readFileSync(rpUrl, "utf8")), "each area page mounts the weekend stay box");
 
+const cardCss = /styleHtml\(WF_PLACE_CARD_CSS\)/;
+ok(cardCss.test(page) && cardCss.test(readFileSync(rpUrl, "utf8")), "both Valentine's pages load the place card styles their rails need");
+
 console.log(`test-valentines: OK (${n} assertions)`);
