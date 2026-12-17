@@ -666,6 +666,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Read the current venue-linked schedule through the end of the requested date window and compare exact times and performers before updating Wayfind.
 - Status: NEW
 
+### 2026-12-14 · codex · Match each local trend citation to its venue
+- What happened: A Sarasota museum pick pointed to a performing arts hall's calendar.
+- Real cause: An inline citation proved which numbered line it belonged to, but the line could still identify the wrong venue.
+- Rule or check that prevents it: Look for the venue in the citation title, host or path before caching the pick. Exercise mixed good and bad citations together and confirm a second visitor uses the filtered result.
+- Status: NEW
+
 ### 2026-12-14 · codex · Recover verified Christmas Day coverage
 - What happened: Christmas Day browse fell from 104 to 83 listings after date filtering adopted reviewed visitor calendars.
 - Real cause: The new calendar gate removed real holiday closures and also suppressed venues whose published Christmas Day schedules had not been recorded in the shared date registry.
