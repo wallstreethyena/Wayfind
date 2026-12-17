@@ -96,6 +96,20 @@ export const AASA = Object.freeze({
             comment: "Association documents are not user-facing pages",
           },
           {
+            // The Bell Estates resident portal is one condo association's
+            // private page, not part of the Wayfind app (App Store readiness
+            // 2026-12-16): its links stay in Safari. Both forms: "/bell-estates"
+            // alone does not match "/bell-estates/*" and the reverse.
+            "/": "/bell-estates",
+            exclude: true,
+            comment: "Private resident portal, not part of the app",
+          },
+          {
+            "/": "/bell-estates/*",
+            exclude: true,
+            comment: "Private resident portal, not part of the app",
+          },
+          {
             "/": "/*",
             comment: "Every user-facing Wayfind page opens in the app",
           },
