@@ -3176,3 +3176,7 @@ node scripts/test-fever-florida-catalog.mjs
 node scripts/check-featured-spots.mjs
 # Visitor homepage: Greenville in "Where are you headed?" opens the app's Greenville home (owner 2026-12-16).
 node scripts/test-start-area-handoff.mjs
+
+# Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
+# Report hides a post + emails the team, Block, contact shown, browser writes removed.
+node scripts/test-review-safety.mjs
