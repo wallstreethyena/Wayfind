@@ -3177,6 +3177,8 @@ node scripts/test-improvement-loop.mjs
 node scripts/test-fever-florida-catalog.mjs
 # 2026-12-16 Featured spots: a labeled "Featured" block a business can hold at the top of a city page. Off until a written yes and dated run, no score or rank in the block, above and outside the ranked list, and nothing that scores or orders places imports the registry.
 node scripts/check-featured-spots.mjs
+# Visitor homepage: Greenville in "Where are you headed?" opens the app's Greenville home (owner 2026-12-16).
+node scripts/test-start-area-handoff.mjs
 
 # Community takes safety (App Store guideline 1.2, 2026-12-16): filter before save,
 # Report hides a post + emails the team, Block, contact shown, browser writes removed.
