@@ -74,6 +74,10 @@ ok(!fitsTimeOfDay(place("Kahwa Coffee", "coffee_shop"), 15 * 60), "coffee at 3 P
 ok(fitsTimeOfDay(place("Columbia Restaurant", "restaurant"), 18 * 60 + 30) && fitsTimeOfDay(place("Ulele", "restaurant"), 12 * 60 + 30), "a restaurant fits lunch and dinner");
 const twoCoffees = [place("Coffee One", "coffee_shop")];
 ok(!canJoinDay(place("Coffee Two", "cafe"), twoCoffees), "a second coffee stop cannot join a day");
+ok(!canJoinDay(place("Lake Park", "park"), [place("SeaWorld Orlando", "amusement_park")]), "a theme park day takes no second daytime outing");
+ok(canJoinDay(place("Dinner Spot", "restaurant"), [place("SeaWorld Orlando", "amusement_park")]), "a theme park day still gets dinner");
+ok(!canJoinDay(place("Venture Outdoors", "hiking_area"), [event("Universal Orlando Holidays")]), "a theme park's holiday event day takes no hike (live Dec 17)");
+ok(!canJoinDay(event("SeaWorld Orlando Christmas Celebration"), [place("Lake Trail", "hiking_area")]), "a hike day takes no theme park event");
 
 // ── Slotting by kind, not by list position ─────────────────────────────
 {
@@ -122,6 +126,8 @@ ok(!canJoinDay(place("Coffee Two", "cafe"), twoCoffees), "a second coffee stop c
     place("Toothsome Chocolate Emporium", "restaurant", { ...at, rating: 4.5, wfScore: 84 }),
     place("Yellow Dog Eats", "american_restaurant", { ...at, rating: 4.6, wfScore: 85 }),
     place("Ravello Italian Kitchen", "italian_restaurant", { ...at, rating: 4.6, wfScore: 85 }),
+    place("Zaza Cuban Comfort Food", "cuban_restaurant", { ...at, rating: 4.8, wfScore: 93 }),
+    place("Zaza Cuban Comfort Food", "cuban_restaurant", { ...at, lat: 28.6, rating: 4.8, wfScore: 93 }),
     event("Magic of Lights Orlando", { ...at, start_date: "2026-11-20", end_date: "2027-01-04", start_time: "6:00 PM", bookable: true }),
   ];
   const catalog = new Map(pool.map((c) => [String(c.id), c]));
@@ -135,6 +141,8 @@ ok(!canJoinDay(place("Coffee Two", "cafe"), twoCoffees), "a second coffee stop c
   ok(bookableUsed >= 2, `Orlando kids: bookable stops come first (${bookableUsed} of 4 used)`);
   ok(plan.days.every((d) => d.stops.some((s) => stopFitKind(catalog.get(String(s.id))) === "meal" && clockMinutes(s.slotLabel) >= 17 * 60)),
     "Orlando kids: every day ends with dinner at dinner time");
+  const allNames = plan.days.flatMap((d) => d.stops.map((s) => s.name));
+  ok(new Set(allNames).size === allNames.length, `Orlando kids: no place name twice on the trip, even a chain's other branch (${allNames.join(" | ")})`);
 }
 
 // ── Sarasota weekend: bookable wins a close call ───────────────────────
