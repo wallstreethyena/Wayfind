@@ -720,6 +720,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Buttons on an AI-made plan come only from `lib/plannerBookActions.js` (event ticket deals, the card's own tracked ticket, a place's one verified Viator product, Stay22 hotels for the exact nights, a live Rentcars airport offer). The model never writes a link. `scripts/test-planner-book-actions.mjs` resolves every button the way its route does and fails if one lacks Wayfind's partner id.
 - Status: PROMOTED → scripts/test-planner-book-actions.mjs
 
+### 2026-12-16 · claude.exe (Wayfind lane) · trip planner stop fit
+- What happened: A live New Year's Eve plan came back as three coffee shops and an evening hike, with a theme park at 7 PM on another day.
+- Real cause: The planner gave each stop a time by its place in the list, not by what it is, and its "dinner" pick accepted any food place, coffee shops included. Nothing stopped a day from repeating the same kind of place, and an OpenAI plan's times were taken as given.
+- Rule or check that prevents it: `lib/planStopFit.js` is the one rulebook for both planners: one coffee stop a day, no repeat of the same kind of place, daylight places only in daylight, the evening for dinner, shows, fireworks or lights, a one night only event (New Year's fireworks) added after dinner, and candidates with a real tracked book button marked `bookable` so they win close calls. `scripts/test-plan-stop-fit.mjs` fails on the old planner with the exact reported plan.
+- Status: PROMOTED → scripts/test-plan-stop-fit.mjs
+
 ### 2026-12-16 · cursor (Wayfind lane) · holiday shelf guard registry
 - What happened: The holiday shelf photo test was in the guard list and still failed the registry.
 - Real cause: scripts/lib/guard-expectations.tsv had no line for it, and the Santa and search photo tests had new assertion counts.
@@ -810,6 +816,13 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: The hub was built before the holiday page standard and only knew curated events; the iconic spring break categories (beaches, theme parks, springs, boat trips) are places, and almost none of the 2027 spring events had a licensed photo, so a card per event would have drawn empty photo boxes.
 - Rule or check that prevents it: lib/springBreakCategories.js builds the sections from places with a licensed photo of that exact place and from dated curated rows; an event with no reviewed photo gets an honestly labelled area photo of its own city, or is listed by name and date under the cards, never an empty card. The hub is now on the holiday standard (data-sb-hub). Keyword tools (Ahrefs, Semrush, Ubersuggest) had no credit that day, so the categories came from published spring break rankings; rerun them with search volumes in January. Locked by scripts/test-spring-break-categories.mjs.
 - Status: PROMOTED → scripts/test-spring-break-categories.mjs
+
+### 2026-12-17 · Claude (Duet thread) · Valentine's rails shipped without card styles
+- What happened: the Valentine's hub and area pages rendered RailCard rails (date ideas, romantic dinners) as plain stacked text with raw arrow buttons on the live site. The guard test passed because it checks markup, not styles.
+- Real cause: RailCard needs WF_PLACE_CARD_CSS injected by the page (the New Year's page does this); the Valentine's pages never injected it, so even the older "Book a date" rail was unstyled.
+- Rule or check that prevents it: any page that renders RailCard or a .wf-rail must inject `styleHtml(WF_PLACE_CARD_CSS)`; test-valentines now asserts both Valentine's pages do. Always look at new rails on the live page at phone width before calling them done.
+- Status: NEW
+
 
 ### 2026-12-16 · claude (Wayfind lane) · Best of 2026 food awards
 - What happened: a first ranking for five new award categories (Mexican, seafood, sushi, pizza, steakhouse) matched places by words in their names and then by wf_inventory.cuisines; both crowned wrong places (Peruvian chicken spots as "sushi" and "steakhouse", a hibachi grill as a steakhouse, a fishing charter as seafood).
