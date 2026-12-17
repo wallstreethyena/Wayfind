@@ -13,6 +13,7 @@ import { loadComponent } from "./lib/jsxLoad.mjs";
 import {
   VALENTINES_DAY, VALENTINES_FROM, VALENTINES_TO, VALENTINES_EXPERIENCES, VALENTINES_MIN_REGION_ITEMS, VALENTINES_REGIONS,
   inValentinesWindow, valentinesModel, valentinesRegionPageIds, valentinesExperienceCard, valentinesExperienceHref, valentinesFaq, valentinesFaqSchema,
+  VALENTINES_RESTAURANTS, VALENTINES_MIN_RESTAURANTS, valentinesRestaurantCard, valentinesTopPicks, valentinesStay, valentinesRegionFaq,
 } from "../lib/valentines.js";
 import { SPRING_BREAK_REGIONS } from "../lib/springBreak.js";
 import { SEASONAL_SEARCH_HUBS } from "../lib/seasonalSearch.js";
@@ -172,5 +173,51 @@ ok(entries.length === expectedDescriptions.length && entries.every((entry, i) =>
   "the tour descriptions disclosure renders the full copy in booking order");
 ok([...document.querySelectorAll("#vday-listings p")].some((p) =>
   p.textContent.includes("links may earn Wayfind a commission")), "the listing keeps its visible affiliate disclosure");
+
+// 2026-12-16: most popular date ideas and romantic restaurants (owner, voice).
+const liveRow = (over = {}) => ({ status: "OPERATIONAL", excluded: false, primary_type: "fine_dining_restaurant", signals: { rating: 4.7, reviews: 1200, priceNum: 4 }, ...over });
+const livePlaces = new Map(VALENTINES_RESTAURANTS.map((r) => [r.placeId, liveRow()]));
+const mr = valentinesModel([row()], TODAY, { now: NOW, livePlaces });
+ok(VALENTINES_RESTAURANTS.length === new Set(VALENTINES_RESTAURANTS.map((r) => r.placeId)).size, "each restaurant is picked once");
+ok(VALENTINES_RESTAURANTS.every((r) => VALENTINES_REGIONS.some((g) => g.id === r.region) && /^ChIJ[A-Za-z0-9_-]{20,}$/.test(r.placeId)), "every restaurant pick names a real area and a Google place id");
+ok(VALENTINES_RESTAURANTS.every((r) => !/[‒-―−]|\s-\s/.test(r.name + r.pitch + r.town) && !/\bbest\b|#1/i.test(r.pitch)), "restaurant copy has no dashes and no superlatives");
+ok(mr.regions.every((r) => r.restaurants.length === 0 || r.restaurants.length >= VALENTINES_MIN_RESTAURANTS), "an area shows a full set of dinner picks or none");
+ok(mr.regions.filter((r) => r.restaurants.length).length >= 6, "most areas get romantic dinner picks");
+ok(mr.regions.every((r) => r.restaurants.every((c, i, a) => i === 0 || (a[i - 1].score ?? -1) >= (c.score ?? -1))), "dinner picks are ordered by the Wayfind Score");
+const anyCard = mr.regions.find((r) => r.restaurants.length).restaurants[0];
+ok(anyCard.photo.startsWith("/api/photo?place=") && anyCard.photo.includes("nospend=1"), "a dinner card shows the place's own stored photo and never spends");
+ok(anyCard.href.startsWith("/places/") && Number.isFinite(anyCard.score), "a dinner card links to the Wayfind place page and carries a score");
+const base0 = VALENTINES_RESTAURANTS[0];
+ok(valentinesRestaurantCard(base0, liveRow()) !== null, "positive control: a live operating pick renders");
+ok(valentinesRestaurantCard(base0, undefined) === null, "a pick missing from the live read is dropped");
+ok(valentinesRestaurantCard(base0, liveRow({ status: "CLOSED_PERMANENTLY" })) === null, "a closed restaurant is dropped");
+ok(valentinesRestaurantCard(base0, liveRow({ excluded: true })) === null, "an excluded place is dropped");
+ok(valentinesRestaurantCard(base0, liveRow({ signals: {} })) === null, "a pick with no rating is dropped");
+ok(valentinesModel([row()], TODAY, { now: NOW }).regions.every((r) => r.restaurants.length === 0), "a failed live read shows no dinner cards, never stale ones");
+const pagesWith = valentinesRegionPageIds(valentinesModel([row()], TODAY, { now: NOW, livePlaces }));
+ok(JSON.stringify(pagesWith) === JSON.stringify(valentinesRegionPageIds(valentinesModel([row()], TODAY, { now: NOW }))), "restaurants never change which area pages exist");
+const top = mr.topPicks;
+ok(top.length >= 6 && new Set(top.map((c) => c.region)).size === top.length, "the most popular list spans the state, one per area");
+ok(top.every((c, i, a) => i === 0 || a[i - 1].reviews >= c.reviews), "the most popular list is ordered by real bookings (Viator reviews), never by commission");
+ok(valentinesTopPicks([]).length === 0, "no experiences, no popular list");
+const stay = valentinesStay("tampa-bay", TODAY);
+ok(stay && stay.hotels.href.startsWith("/api/hotels/go?") && stay.hotels.href.includes("checkin=2027-02-13") && stay.hotels.href.includes("surface=valentines_stay"), "the area hotel box goes through the tracked hotel route for Valentine's Saturday");
+ok(!stay.homes || stay.homes.href.startsWith("/api/commerce/go?provider=vrbo"), "Vrbo homes go through the commerce route");
+ok(valentinesStay("nowhere", TODAY) === null, "an unknown area gets no stay box");
+const fr = valentinesFaq(mr);
+ok(fr.some((f) => /most popular Valentine's date ideas/.test(f.q)) && fr.some((f) => /romantic Valentine's dinner/.test(f.q)), "the hub FAQ answers popular date ideas and romantic dinners");
+ok(fr.every((f) => !/[‒-―−]/.test(f.q + f.a)), "new FAQ copy has no dashes");
+const tbv = mr.regions.find((r) => r.id === "tampa-bay");
+ok(valentinesRegionFaq(tbv, tbv).some((f) => /romantic restaurants/.test(f.q)), "an area FAQ names its romantic restaurants");
+const markup2 = renderToStaticMarkup(createElement(Listings, { model: mr, surface: "valentines_hub" }));
+const doc2 = new JSDOM(markup2).window.document;
+const dinner = [...doc2.querySelectorAll('[data-vday-restaurants="tampa-bay"] .wf-place-card')];
+ok(dinner.length === tbv.restaurants.length && dinner.every((card) => card.querySelector('[data-card-photo-request*="nospend=1"]') && card.querySelector(".wayfind-score-badge") && card.querySelector("a[data-vday-dinner]")?.getAttribute("href").startsWith("/places/")), "the dinner rail renders every pick with its credited stored photo, the Wayfind Score and a link");
+ok(!dinner.some((card) => /commission/i.test(card.textContent)), "no commission line on a card");
+const { ValentinesTopPicks } = await loadComponent(listingsPath, root);
+const doc3 = new JSDOM(renderToStaticMarkup(createElement(ValentinesTopPicks, { cards: top, surface: "valentines_hub" }))).window.document;
+ok(doc3.querySelectorAll("[data-vday-top-picks] a[data-vday-book]").length === top.length, "the popular rail books every pick through the tracked route");
+ok(/<ValentinesTopPicks[\s/>]/.test(page), "the hub mounts the most popular rail");
+ok(/<ValentinesStayBox[\s/>]/.test(readFileSync(rpUrl, "utf8")), "each area page mounts the weekend stay box");
 
 console.log(`test-valentines: OK (${n} assertions)`);
