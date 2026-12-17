@@ -59,6 +59,8 @@ import * as Ranking from "../../../lib/ranking";
 import * as Tags from "../../../lib/tags";
 import * as Aff from "../../../lib/affiliates";
 import { supabase } from "../../../lib/supabase";
+import { blockedMembers, reportedPosts, blockMember, markReported, visiblePosts } from "../../../lib/reviewBlocks.js";
+import { REPORT_REASONS, REVIEW_CONTACT_EMAIL } from "../../../lib/reviewSafetyCopy.js";
 import { isNative, nativePickPhoto } from "../../../lib/native";
 import BookingCTA, { hasBookingCTA } from "../BookingCTA";
 import BookItLink from "../BookItLink";
@@ -1089,6 +1091,30 @@ export default function DetailSheet({ ctx }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [noteLen, setNoteLen] = useState(0);
   const photoInputRef = useRef(null);
+  // Community takes safety (App Store guideline 1.2, 2026-12-16): each person's
+  // own Block list and the posts they reported, plus the open Report / Block
+  // chooser on one post at a time.
+  const [safety, setSafety] = useState({ blocked: [], reported: [] });
+  const [reportFor, setReportFor] = useState(null);
+  const [blockFor, setBlockFor] = useState(null);
+  useEffect(() => { setSafety({ blocked: blockedMembers(user), reported: reportedPosts() }); }, [user && user.id]);
+  useEffect(() => { setReportFor(null); setBlockFor(null); }, [detail && detail.id]);
+  async function reportPost(cp, reason) {
+    setReportFor(null);
+    setSafety((s0) => ({ ...s0, reported: markReported(cp.id) }));
+    try { logEvent("review_report", detail, { reason }); } catch (e) {}
+    try {
+      const r = await fetch("/api/reviews/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ comment_id: cp.id, reason, userId: user ? user.id : null }) });
+      showToast(r.ok ? "Thanks. We hid it and will review it within 24 hours." : "Hidden for you. Email " + REVIEW_CONTACT_EMAIL + " if it needs a closer look.");
+    } catch (e) { showToast("Hidden for you. Email " + REVIEW_CONTACT_EMAIL + " if it needs a closer look."); }
+  }
+  async function blockPoster(cp) {
+    setBlockFor(null);
+    const blocked = await blockMember(cp.user_id, { user, supabase });
+    setSafety((s0) => ({ ...s0, blocked }));
+    try { logEvent("review_block", detail, {}); } catch (e) {}
+    showToast("Blocked. You won't see posts from " + (cp.author || "this member") + ".");
+  }
   useEffect(() => {
     // Reset on a place change — an attached-but-unsaved photo from the last
     // place shouldn't silently ride along to this one.
@@ -1178,16 +1204,23 @@ export default function DetailSheet({ ctx }) {
       const uploaded = await uploadPendingPhotos();
       const photos = [...existingPhotoUrls, ...uploaded].slice(0, COMMENT_MAX_PHOTOS);
       const author = ((_u.email || "member").split("@")[0] || "member").slice(0, 24);
-      const res = await supabase.from("comments").upsert(
-        { place_id: detail.id, place_name: detail.name || "", user_id: _u.id, author, type: commentType, body: v, photos, updated_at: new Date().toISOString() },
-        { onConflict: "user_id,place_id" }
-      );
-      if (res && res.error) {
-        showToast("Couldn't post: " + String((res.error && res.error.message) || "server error").slice(0, 90) + " — saved on this device");
-        try { console.error("[wayfind comment]", res.error.message || res.error); } catch (e2) {}
+      // Posts go through the content filter on the server (App Store guideline
+      // 1.2): /api/reviews/post checks the text and photos, then saves.
+      const _tok = _sd && _sd.session && _sd.session.access_token;
+      const resp = await fetch("/api/reviews/post", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + _tok },
+        body: JSON.stringify({ place_id: detail.id, place_name: detail.name || "", author, type: commentType, body: v, photos }),
+      });
+      const res = await resp.json().catch(() => null);
+      if (!resp.ok || !res || !res.ok) {
+        // A post the filter turned away keeps none of the photos it just uploaded.
+        if (resp.status === 422 && uploaded.length) { try { supabase.storage.from(COMMENT_PHOTO_BUCKET).remove(uploaded).then(() => {}, () => {}); } catch (e3) {} }
+        showToast(((res && res.error) || "Couldn't post right now.") + (resp.status === 422 ? "" : " Saved on this device."));
+        try { console.error("[wayfind comment]", resp.status, res && res.code); } catch (e2) {}
       } else {
         showToast(commentType + (uploaded.length < pendingPhotos.length ? " posted (some photos failed to upload)" : " posted"));
-        setPlacePosts((pp) => [{ place_id: detail.id, user_id: _u.id, author, type: commentType, body: v, photos, created_at: new Date().toISOString() }, ...(pp || []).filter((x) => x.user_id !== _u.id)]);
+        setPlacePosts((pp) => [{ id: res.post && res.post.id, place_id: detail.id, user_id: _u.id, author, type: commentType, body: v, photos, created_at: new Date().toISOString() }, ...(pp || []).filter((x) => x.user_id !== _u.id)]);
         // 2026-08-01 (owner: "after the user posts it pushes but it looks like
         // it remained in the editorial"). A successful post used to leave the
         // draft box showing the SAME text and photos that now also appear in
@@ -1950,7 +1983,7 @@ export default function DetailSheet({ ctx }) {
                     </div>
                     </>)}
                   </div>
-                  {placePosts.length > 0 ? placePosts.slice(0, 6).map((cp, i) => (
+                  {(() => { const shown = visiblePosts(placePosts, { blocked: safety.blocked, reported: safety.reported, userId: user ? user.id : null }); return shown.length > 0 ? (<>{shown.slice(0, 6).map((cp, i) => (
                     <div key={cp.id || i} style={{ paddingTop: 10, marginTop: i ? 10 : 0, borderTop: `1px solid ${C.border}` }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 3 }}>
                         <span style={{ fontSize: 11.5, fontWeight: 800, color: C.light }}>{cp.author || "member"}</span>
@@ -1965,7 +1998,31 @@ export default function DetailSheet({ ctx }) {
                             )}
                           </span>
                         )}
+                        {!(user && cp.user_id === user.id) && cp.id && (
+                          <span style={{ marginLeft: "auto", display: "inline-flex", gap: 12 }}>
+                            <button onClick={() => { setBlockFor(null); setReportFor(reportFor === cp.id ? null : cp.id); }} aria-expanded={reportFor === cp.id} style={{ background: "transparent", border: "none", color: C.muted, fontSize: 10.5, fontWeight: 700, cursor: "pointer", padding: 0 }}>Report</button>
+                            <button onClick={() => { setReportFor(null); setBlockFor(blockFor === cp.id ? null : cp.id); }} aria-expanded={blockFor === cp.id} style={{ background: "transparent", border: "none", color: C.muted, fontSize: 10.5, fontWeight: 700, cursor: "pointer", padding: 0 }}>Block</button>
+                          </span>
+                        )}
                       </div>
+                      {reportFor === cp.id && (
+                        <div role="group" aria-label="Why are you reporting this post?" style={{ margin: "6px 0 8px", padding: "10px 12px", background: C.adim, border: `1px solid ${C.border}`, borderRadius: 12 }}>
+                          <div style={{ fontSize: 12, fontWeight: 800, color: C.light, marginBottom: 8 }}>What's wrong with this post?</div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                            {Object.entries(REPORT_REASONS).map(([k, label]) => (
+                              <button key={k} onClick={() => reportPost(cp, k)} style={{ padding: "6px 11px", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 999, color: C.text, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>{label}</button>
+                            ))}
+                          </div>
+                          <div style={{ fontSize: 10.5, color: C.muted, marginTop: 8 }}>We hide it right away and review it within 24 hours.</div>
+                        </div>
+                      )}
+                      {blockFor === cp.id && (
+                        <div style={{ margin: "6px 0 8px", padding: "10px 12px", background: C.adim, border: `1px solid ${C.border}`, borderRadius: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                          <span style={{ fontSize: 12, color: C.text, flex: "1 1 160px" }}>Block {cp.author || "this member"}? You won't see their posts anywhere on Wayfind.</span>
+                          <button onClick={() => blockPoster(cp)} style={{ padding: "6px 12px", background: "transparent", border: "1px solid #F26D6D", borderRadius: 999, color: "#F26D6D", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>Block</button>
+                          <button onClick={() => setBlockFor(null)} style={{ padding: "6px 10px", background: "transparent", border: "none", color: C.muted, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
+                        </div>
+                      )}
                       <div style={{ fontSize: 12.5, color: C.text, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{cp.body}</div>
                       {Array.isArray(cp.photos) && cp.photos.length > 0 && (
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
@@ -1975,9 +2032,11 @@ export default function DetailSheet({ ctx }) {
                         </div>
                       )}
                     </div>
-                  )) : (
+                  ))}
+                    <div style={{ fontSize: 10.5, color: C.muted, marginTop: 12 }}>Posts are checked before they go up. Questions about a post? <a href={"mailto:" + REVIEW_CONTACT_EMAIL} style={{ color: C.muted }}>{REVIEW_CONTACT_EMAIL}</a></div>
+                  </>) : (
                     <div style={{ fontSize: 11.5, color: C.muted, marginTop: 10 }}>Be the first to share a tip for this place.</div>
-                  )}
+                  ); })()}
                 </div>
               )}
               {/* v7.15 (owner, 2026-08-11): the experience-tag bubble row is
