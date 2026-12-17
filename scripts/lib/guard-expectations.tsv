@@ -1207,6 +1207,7 @@ scripts/test-plan-stop-fit.mjs	0	CALL	blocks-ci-and-deploy	1	-	129	0	0	12149f978
 scripts/test-plan-with-friends.mjs	0	RENDER	blocks-ci-and-deploy	1	-	17	0	0	42103e1ee45c07ba4860c8047bb04c553d20fad08004d7dd1be7a0b2f60506af
 scripts/test-planner-arrival.mjs	0	CALL	blocks-ci-and-deploy	1	-	67	0	0	0e38590eed61bd7efcf2e8061a645a46a2cf5bb2c33b081868b5c6e2e74f2e72
 scripts/test-planner-book-actions.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	314a0930884178db2f89356aadd0e4f152b9edd4c7191b3f1ab1f9672c4e1322
+scripts/test-planner-card-evidence.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	e891e7da56dc0411bf01b1bf951079e7a4a79e1c6c0fea114a337a12f2c59a1c
 scripts/test-planner-conversation.mjs	0	RENDER	blocks-ci-and-deploy	1	-	54	0	0	07da6bcdf28f09f2690b0771b0a7de8e8fb2b65d4b307343439b54f54f64263f
 scripts/test-planner-daypart-evidence.mjs	0	CALL	blocks-ci-and-deploy	1	-	5	0	0	f6825bc970d66b90d9a22f2f2621ca89effd5d336feac9467dd20e25d47670a2
 scripts/test-planner-daypart-runtime.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	d4d5d8a63153dace38a0d78169af5e72938031c24e28b21d0ad0e5cff5cc57bf

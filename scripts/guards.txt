@@ -3190,3 +3190,4 @@ node scripts/test-review-safety.mjs
 node scripts/test-planner-daypart-evidence.mjs
 node scripts/test-planner-daypart-store.mjs
 node scripts/test-planner-daypart-runtime.mjs
+node scripts/test-planner-card-evidence.mjs
