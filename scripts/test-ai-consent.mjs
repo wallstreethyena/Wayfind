@@ -42,6 +42,7 @@ const gates = [
   ["app/components/BooCompanion.js", "const send = useCallback(async", "fetch(santaNow() ? santaApiFor("],
   ["app/components/screens/Itinerary.js", "const runInlineAskWayfind", 'fetch("/api/planner"'],
   ["app/components/ReserveConcierge.js", "const runTurn = useCallback(async", "conciergeTurn({"],
+  ["app/plan-my-day/ItineraryBuilder.js", "const build = useCallback(async", 'fetch("/api/plan-my-day"'],
 ];
 for (const [file, start, call] of gates) {
   const src = read(file);
@@ -62,4 +63,4 @@ const privacy = read("app/privacy/page.js");
 assert.ok(/id="ai"/.test(privacy) && /OpenAI and Anthropic/.test(privacy), "the privacy policy explains it"); n++;
 assert.ok(/Push notifications/.test(privacy), "the privacy policy covers push notifications"); n++;
 
-console.log(`test-ai-consent: ${n} checks OK (no send without a yes, 4 chats gated before their AI request, sheet mounted once, privacy policy)`);
+console.log(`test-ai-consent: ${n} checks OK (no send without a yes, ${gates.length} chats gated before their AI request, sheet mounted once, privacy policy)`);

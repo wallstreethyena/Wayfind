@@ -12,6 +12,7 @@ import { dayPlanStopTiming } from "../../lib/dayPlanTiming.js";
 import { track } from "../../lib/track.js";
 import { reengageEnabled, noteDraft, PLAN_REF_RX } from "../../lib/reengageClient.js";
 import PlanTripBook from "../components/PlanTripBook.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 const STORE_KEY = "wf_itinerary_v1";
 const PREFS_KEY = "wf_planner_prefs_v1"; // the visitor's last request in this browser only, so the next visit starts where they left off
@@ -234,6 +235,9 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
   useEffect(() => { writeStore(state); }, [state]);
 
   const build = useCallback(async () => {
+    // Typed notes go to OpenAI to read the trip (App Store 5.1.2): ask once
+    // first. Quick picks send only the chosen city, day and vibe, so they skip it.
+    if (mode === "notes" && !(await ensureAiConsent({ surface: "plan_my_day" }))) return;
     setBusy(true); setError("");
     try {
       const payload = mode === "notes" ? { notes, notesArea: notesArea || undefined } : { area, when, vibe };
