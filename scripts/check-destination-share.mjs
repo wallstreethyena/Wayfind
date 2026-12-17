@@ -166,6 +166,7 @@ const EQUIVALENT = {
   "app/nearby/page.js": { via: "app/nearby/client.js", file: "app/components/IntentPageClient.js", label: /Share this list/ },
   "app/best-beaches/[metro]/page.js": { via: "app/best-beaches/[metro]/page.js", file: "app/best-beaches/[metro]/parts.js", label: /Share this ranking/ },
   "app/creators/[handle]/page.js": { via: "lib/creatorPages.js", file: "app/components/CreatorShareButton.js", label: /Share this page/ },
+  "app/stay/[area]/page.js": { via: "app/stay/[area]/page.js", file: "app/stay/[area]/ShareStay.js", label: /Send this guide to your group/ },
 };
 
 // EXEMPT: not a destination someone shares. HANDOFF pages must prove they
