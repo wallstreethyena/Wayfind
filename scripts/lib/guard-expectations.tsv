@@ -743,6 +743,7 @@ scripts/test-data-manager-ingest-contract.mjs	0	CALL	blocks-ci-and-deploy	1	Reve
 scripts/test-datamanager-validation-probe.mjs	0	CALL	blocks-ci-and-deploy	1	Revenue QA	32	0	0	1b1419ab4da0314863f173751359471ef589e9939e32888c731d5c55e01549be
 scripts/test-date-night-intent.mjs	0	RENDER	blocks-ci-and-deploy	1	-	133	0	0	40238017982ca431d3b323aa992217379ef3f2275497f7e0bf4d50db0495bbbc
 scripts/test-datenight-tag.mjs	0	RENDER	blocks-ci-and-deploy	1	-	13	0	0	e0ffa6a3a36c71b43d2f5bcec5e1f09b8c91aa7659825c635abb56345b55e1a6
+scripts/test-day-plan-verified-recommendations.mjs	0	CALL	blocks-ci-and-deploy	1	-	22	0	0	1989533b29c50226a0bee696426763c3ba8ea179d5255de415f1aaef303c8208
 scripts/test-dayparts.mjs	0	CALL	blocks-ci-and-deploy	1	-	99	0	0	2e079d041b6d0fc43c1aee017467e3e0a11d5d5aa8123fbb07e34bc7080d161f
 scripts/test-db-cursor-collation.mjs	0	CALL	blocks-ci-and-deploy	1	-	29	0	0	3ece55e6a3e96cc5643e5d8d720dae642216ce0174851afd35bca7eb612681da
 scripts/test-deal-rails.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	29	0	0	4183577747c24d8d1c3880f1b60978101b37e57d98190ba5fb756894456fde96
