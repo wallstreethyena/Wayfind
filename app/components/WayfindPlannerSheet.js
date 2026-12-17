@@ -68,6 +68,7 @@ import { parsePlannerCity } from "../../lib/plannerParse.js";
 import { resolveOrganizeTrip, organizePreview } from "../../lib/organizeTrips.js";
 import { isTrackedGoHref } from "../../lib/trackedGoHref.js";
 import PlanTripBook from "./PlanTripBook.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 // Reserve lives inside this one Santa thread (owner 2026-11-14). The existing, proven concierge and picks are
 // loaded on demand and drawn as bubbles and tool cards here; none of it ships until a table is asked for.
@@ -711,6 +712,8 @@ export default function WayfindPlannerSheet() {
     if (!text || loading) return;
     if (submittingRef.current) return;
     if (reserveSnapRef.current.busy) return; // one request chain at a time
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "planner" }))) return;
     const sessionGeneration = sessionGenerationRef.current;
 
     const effVoice = overrideOpts.voice || voice || defaultVoiceForPath(pathname);

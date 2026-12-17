@@ -32,6 +32,7 @@ import FooterVeil from "./components/FooterVeil";
 import PoweredByStrip from "./components/PoweredByStrip";
 import NativeShellInit from "./components/NativeShellInit";
 import NativeOfflineOverlay from "./components/NativeOfflineOverlay";
+import AiConsentHost from "./components/AiConsentHost";
 import ReengageMount from "./components/ReengageMount";
 // Boo, the Halloween companion (Oct 1 to Nov 1). The loader is a client component
 // holding the next/dynamic ssr:false boundary (scripts/check-boo-companion.mjs).
@@ -260,6 +261,9 @@ export default function RootLayout({ children }) {
             app/components/NativeOfflineOverlay.js and its lazy
             app/components/native/OfflineOverlay.js. */}
         <NativeOfflineOverlay />
+        {/* One-time "before our AI answers" sheet (App Store 5.1.2(i)); renders
+            nothing until a chat calls ensureAiConsent() (lib/aiConsent.js). */}
+        <AiConsentHost />
         <PostHogProvider>
         {/* v5.38 a11y: keyboard users can jump past the app chrome. The link
             is visually hidden until focused, then appears top-left. */}
