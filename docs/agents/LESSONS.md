@@ -738,6 +738,8 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: Check a new guide with Search Console URL Inspection, and put a dated guide people will search for soon in `FOOTER_GUIDE_LEADS` (`lib/footerGuides.js`). The FAQ asks for a time only when the answer has one. Locked by `scripts/test-seasonal-search.mjs` and `scripts/test-event-page-standards.mjs`.
 - Status: PROMOTED → scripts/test-event-page-standards.mjs
 
+- Dec 17 live check: after the Universal holiday event the planner still added a cathedral at 2 PM, because a church is a "flexible" stop, not a "daytime" one. A theme park day now blocks both kinds; coffee before and dinner or night plans after are still allowed. Check every stop kind when writing a day rule, not just the obvious one.
+
 ## 2026-12-16 · claude (Wayfind lane) · Organizers sometimes sell their own ticket on Viator
 - What happened: Enchant Christmas St. Petersburg kept an "Official Tickets" button to the organizer, but Enchant Christmas LLC itself supplies the same admission ticket on Viator (5502830P10).
 - Fix: mapped the three Enchant ids in lib/eventTicketDeals.js and added the catalog row to wf_experiences (the Viator resolver reads that table, so a mapping without the row fails to the event page).

@@ -79,6 +79,9 @@ ok(!canJoinDay(place("Lake Park", "park"), [place("SeaWorld Orlando", "amusement
 ok(canJoinDay(place("Dinner Spot", "restaurant"), [place("SeaWorld Orlando", "amusement_park")]), "a theme park day still gets dinner");
 ok(!canJoinDay(place("Venture Outdoors", "hiking_area"), [event("Universal Orlando Holidays")]), "a theme park's holiday event day takes no hike (live Dec 17)");
 ok(!canJoinDay(event("SeaWorld Orlando Christmas Celebration"), [place("Lake Trail", "hiking_area")]), "a hike day takes no theme park event");
+ok(!canJoinDay(place("St. James Catholic Cathedral", "church"), [event("Universal Orlando Holidays")]), "a theme park day takes no flexible outing either (cathedral after Universal, live Dec 17)");
+ok(!canJoinDay(event("Universal Orlando Holidays"), [place("St. James Catholic Cathedral", "church")]), "a day with an outing takes no theme park");
+ok(canJoinDay(place("XO Coffee Shop", "coffee_shop"), [event("SeaWorld Orlando Christmas Celebration")]), "a theme park day can still start with coffee");
 
 ok(stopFitKind(event("Do The Ugly Sweater Pub Crawl Sarasota")) === "night", "a pub crawl is an evening stop, not a 2 PM feature (live Dec 17)");
 
