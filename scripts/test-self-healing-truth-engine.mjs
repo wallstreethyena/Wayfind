@@ -247,7 +247,7 @@ const eq = (a, b, msg) => {
 // ── 3. Owned Hours Persistence & Open-State Red Team ───────────────────────
 {
   const allowlistedIds = listPublishReadyAtlasIds();
-  eq(allowlistedIds.length, 508, "508 allowlisted Atlas place IDs (481 + 27 Best of 2026 food winner cards, 2026-12-16)");
+  eq(allowlistedIds.length, 507, "507 allowlisted Atlas place IDs (481 + 26 Best of 2026 food winner cards, 2026-12-16)");
 
   let withHours = 0;
   let withStructuredPeriods = 0;
@@ -269,10 +269,10 @@ const eq = (a, b, msg) => {
       }
     }
   }
-  eq(withHours, 447, "447 of 508 Atlas cards carry visitor-clean owned hours (4 internal audit notes rejected)");
+  eq(withHours, 446, "446 of 507 Atlas cards carry visitor-clean owned hours (4 internal audit notes rejected)");
   ok(withStructuredPeriods >= 280, `at least 280 Atlas cards parse into structured periods (got ${withStructuredPeriods})`);
-  eq(withStructuredPeriods + withProseOnly, 447, "every clean owned hours string produces either structured periods or prose weekdayDescriptions");
-  eq(skeletonSurvived, 447, "100% of clean owned hours (447/447) survive inventoryToSkeleton for /p/[id] pages");
+  eq(withStructuredPeriods + withProseOnly, 446, "every clean owned hours string produces either structured periods or prose weekdayDescriptions");
+  eq(skeletonSurvived, 446, "100% of clean owned hours (446/446) survive inventoryToSkeleton for /p/[id] pages");
   eq(atlasPlaceFor("ChIJrdwEqrURw4gRLAb8rKRkYqQ")?.oh, null, "Skinny's Place internal conflict note is rejected and never leaks to visitors");
 
   // Edge cases in parseOwnedHours & businessStatus:

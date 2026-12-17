@@ -60,8 +60,8 @@ const index = indexAtlasCards(cards);
 // 2026-10-03: owner-requested Best Breakfast 2026 winners editorial (La Croisette, Bistro Café, Eggs Up Grill, two Keke's) → 459 + 5 = 464.
 // 2026-10-20: owner-requested Best Cafés 2026 winners editorial (Café Bastille, Tealicious, Dolce and Bake, Hashtag Café, Joy Coffee, ATRIA Cafe) → 464 + 6 = 470.
 // 2026-11-13: Best Experiences 2026 winners editorial (11 new cards; Gatorland already had one) → 470 + 11 = 481.
-// 2026-12-16: Best of 2026 food winners editorial (Mexican, seafood, sushi, pizza, steakhouse: 30 winners, 27 new cards; Bubba Gump, Anna Maria Oyster Bar Ellenton and Dry Dock already had one) → 481 + 27 = 508.
-const PUBLISH_READY = 508;
+// 2026-12-16: Best of 2026 food winners editorial (Mexican, seafood, sushi, pizza, steakhouse: 30 winners, 26 new cards; Bubba Gump, Anna Maria Oyster Bar Ellenton, Dry Dock and Pop's Sunset Grill already had one) → 481 + 26 = 507.
+const PUBLISH_READY = 507;
 
 // ── 1. allowlist size + the three live-404 examples open ──────────────────
 const allow = listPublishReadyAtlasIds();
