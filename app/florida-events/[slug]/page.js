@@ -7,7 +7,7 @@ import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/e
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, EVENT_ENDED_HEADING } from "../../../lib/eventNearbyPicks.js";
+import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE } from "../../../lib/eventNearbyPicks.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
@@ -555,7 +555,16 @@ export default async function CuratedEventPage({ params }) {
   // ticket cards (lib/eventNearbyPicks.js). An event without its own buy
   // button shows them near the top; an event with one keeps its own button
   // first and shows them after Where. A failed read shows nothing.
-  const nearbyPicks = mapPoint
+  // A sold out page (owner rule 2026-12-16) gets the same "Still happening near
+  // you" options as an ended page: partner or official ticket pages, database
+  // events and the two week window. Live 2026-12-16: the Barker Project page
+  // was sold out with no partner seller near Sarasota, so the partner only
+  // shelf drew nothing and the page had no option cards at all.
+  const nearbyPicks = mapPoint && soldOut
+    ? await loadEndedEventStillOn({
+      city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
+    }, mapPoint, siteTodayStr())
+    : mapPoint
     ? await loadEventNearbyPicks({
       city: e.city,
       id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
@@ -566,7 +575,7 @@ export default async function CuratedEventPage({ params }) {
   const nearbyPicksTop = !ticket && !tampaRnb;
   const nearbyPicksSection = (placement) => (
     <EventNearbyPicks picks={nearbyPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
-      {...(soldOut ? { heading: EVENT_ENDED_HEADING, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})} />
+      {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})} />
   );
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
