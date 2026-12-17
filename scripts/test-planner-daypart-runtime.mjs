@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { collectPlannerContext } from '../lib/trendSources/floridaDaypartRuntime.mjs';
+import { collectPlannerContext, loadPlannerContext } from '../lib/trendSources/floridaDaypartRuntime.mjs';
 
 const now = Date.parse('2026-12-17T17:03:00Z');
 const service = { url: 'https://mock.supabase.co', key: 'fixture-not-a-secret' };
@@ -13,8 +13,17 @@ const fetchImpl = async (url, options) => {
   assert(options.signal instanceof AbortSignal);
   if (url.startsWith(service.url)) {
     assert.equal(options.headers.apikey, service.key);
+    const q = new URL(url);
+    assert.equal(q.pathname, '/rest/v1/wf_places_cache');
+    if (options.method === 'GET') {
+      assert.equal(q.searchParams.get('k'), 'eq.planner-context:florida:v1');
+      assert.equal(q.searchParams.get('select'), 'v,exp');
+      assert.equal(q.searchParams.get('limit'), '1');
+      assert(q.searchParams.get('exp').startsWith('gt.'));
+      assert.equal(options.body, undefined);
+      return Response.json([{ v: rows.get('planner-context:florida:v1'), exp: new Date(now + 12*3600000).toISOString() }]);
+    }
     assert.equal(options.method, 'POST');
-    assert.equal(new URL(url).pathname, '/rest/v1/wf_places_cache');
     const body = JSON.parse(options.body);
     if (options.headers.Prefer.startsWith('resolution=ignore-duplicates') && rows.has(body.k)) return Response.json([]);
     rows.set(body.k, body.v);
@@ -41,4 +50,17 @@ assert(!JSON.stringify(snapshot).includes('holiday lights'));
 fail = true;
 assert.deepEqual(await collectPlannerContext(service, { ...opts, now: now + 5 * 3600000 }), { status: 'source_unavailable' });
 assert.equal(rows.get('planner-context:florida:v1'), snapshot);
+const priorCalls = calls;
+assert.equal(await loadPlannerContext(service, { now, fetchImpl }), null);
+assert.equal(calls, priorCalls);
+assert.deepEqual(await loadPlannerContext(service, opts), snapshot);
+assert.equal(publicCalls, 2);
+assert.equal(await loadPlannerContext(service, { ...opts, now: now + 12*3600000 }), null);
+rows.set('planner-context:florida:v1', { ...snapshot, clues: [
+  { ...snapshot.clues[0], title: 'unused raw value' }, { ...snapshot.clues[0] },
+  { ...snapshot.clues[0], topic: 'night_market', expires: now - 1 },
+  { ...snapshot.clues[0], topic: 'parades', scope: 'city_demand' },
+] });
+assert.deepEqual(await loadPlannerContext(service, opts), snapshot);
+assert.equal(await loadPlannerContext(service, { ...opts, fetchImpl: async () => { throw new Error('outage'); } }), null);
 console.log('Florida daypart production transport with mock responses: PASS');
