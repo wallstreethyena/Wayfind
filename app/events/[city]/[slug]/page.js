@@ -43,8 +43,8 @@ import { eventPlaceholder } from "../../../../lib/eventPlaceholder.js";
 import { providerEventJsonLd } from "../../../../lib/providerEventJsonLd.js";
 import { applyStoredStartCorrection } from "../../../../lib/eventStartRefresh.js";
 import { styleHtml } from "../../../../lib/styleHtml.js";
-import { weekendVisit, showCalendar } from "../../../../lib/weekendVisit.js";
-import { eventCostSummary, eventHoursOnDay, eventMonthDay } from "../../../../lib/eventVisitFacts.js";
+import { weekendPickFactLine, weekendVisit, showCalendar } from "../../../../lib/weekendVisit.js";
+import { eventMonthDay } from "../../../../lib/eventVisitFacts.js";
 import { eventInWeekendRegion, regionalWeekendPicks, weekendRegion } from "../../../../lib/regionalWeekend.js";
 import { readWeekendEvents } from "../../../../lib/weekendEventsRead.js";
 import NewsletterSignup from "../../../components/NewsletterSignup";
@@ -313,7 +313,7 @@ async function EventListPage({ params }) {
                     </h3>
                     <p style={{ margin: "0 0 6px", fontSize: 14 }}>{event.card_hook}</p>
                     <p style={{ margin: 0, color: "#A8B6CA", fontSize: 13, lineHeight: 1.6 }}>
-                      {fmtDay(day)} · {weekendVisit(event, day)?.hours || eventHoursOnDay({ ...event, occurrence_dates: [day] }, day) || "Check hours"} · {weekendVisit(event, day)?.price || eventCostSummary(event)}
+                      {fmtDay(day)} · {weekendPickFactLine(event, day)}
                     </p>
                     {event.parking_tip && <p style={{ margin: "4px 0 0", fontSize: 13 }}>{event.parking_tip}</p>}
                   </li>
