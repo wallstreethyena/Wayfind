@@ -72,6 +72,7 @@ const STANDARD = {
   "app/itineraries/[slug]/page.js": "app/components/CommunityTripPage.js",
   "app/community/page.js": "app/community/page.js",
   "app/itineraries/page.js": "app/itineraries/page.js",
+  "app/south-carolina/page.js": "app/south-carolina/page.js",
   "app/leaderboard/page.js": "app/leaderboard/page.js",
   "app/guides/universal-orlando-christmas-2026/page.js": "app/guides/universal-orlando-christmas-2026/page.js",
   "app/fall-in-florida/page.js": "app/components/SeasonalSearchHub.js",
