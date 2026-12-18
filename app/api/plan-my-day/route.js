@@ -194,6 +194,8 @@ export async function POST(req) {
       if (!built.ok) {
         recordGap(gapRow({ mode: "notes", outcome: "NO_PLAN", parsed: wx.parsed, unmatched: built.unmatched, weatherLean: wx.w && wx.w.lean }));
         const messages = {
+          invalid_time_window: "Please check the start and end times. The end must be after the start.",
+          time_window_unverified: "We couldn’t verify stops that fit those hours. Try a wider window or different date.",
           no_timed_show: "We couldn’t verify an evening performance for that date in this city. Try a different date or city.",
           no_dinner: "We found an evening performance, but couldn’t match a nearby restaurant to your dinner plans. Try another date or city.",
         };
