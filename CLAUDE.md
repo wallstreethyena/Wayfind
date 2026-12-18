@@ -411,6 +411,14 @@ one production chunk was swept.
   `endedEventStillOn` / `loadEndedEventStillOn` in `lib/eventNearbyPicks.js` (ISR safe reads),
   drawn by `app/components/EventNearbyPicks.js` in `EndedEvent.js`; the sold out live page uses
   the same heading. Locked by `scripts/test-ended-event-still-on.mjs`.
+- **This weekend row and more to book (owner 2026-12-18, global)**: every document page (not "/",
+  `/p/<id>`, embeds, API or email routes) draws the slim, non-sticky `app/components/SiteQuickNav.js`
+  row above `<main>`: "This weekend" first (opens `/this-weekend`, the same selling page a fresh
+  visitor gets at "/", canonical "/"), then each holiday ticket page until its day has passed
+  (`lib/siteQuickNav.js`). Add a new season there, never a second menu. A live event page whose
+  partner shelf is empty shows "More to do near here, with tickets" from the same builder as Still
+  happening near you, with its own surface `event_more_nearby`. Measure taps by `element_click` on
+  `data-wf-quick-nav` and by that surface. Locked by `scripts/test-site-quick-nav.mjs`.
 - **Best-paying partner wins a duplicate (owner rule 2026-12-18, global)**: "As long as it's not
   repetitive or duplicate. If it is duplicate, the decision should be which one pays me more."
   When the same event, show, tour or ticket is sold by more than one partner, Wayfind lists it
