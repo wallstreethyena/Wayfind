@@ -55,6 +55,7 @@ import { ticketDecisionLine } from "../../../lib/ticketDecisionLine.js";
 import EventOfferExposure from "../../components/EventOfferExposure.js";
 import { ticketPrice as christmasTicketPrice, jollywoodDetailSellerDecision } from "../../../lib/christmasTickets.js";
 import { secondaryEventTicketAction } from "../../../lib/secondaryEventTickets.js";
+import { loadPartnerRates } from "../../../lib/partnerRatesServer.js";
 import { eventMapPoint, isApproximateLocation } from "../../../lib/eventLocation";
 import ShareButton from "../../components/ShareButton";
 import SaveEventButton from "./SaveEventButton.js";
@@ -436,7 +437,7 @@ export default async function CuratedEventPage({ params }) {
   // ONE ticket button: the affiliate deal when the registry has one, else the
   // organiser's own verified ticket link (rel nofollow, not sponsored). Same
   // gates the card uses (lib/curatedEvents.eventDetailTicketAction).
-  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page" });
+  const primaryTicket = eventDetailTicketAction(e, { surface: "florida_event_page", rates: await loadPartnerRates() });
   const sellerDate = jollywoodDetailSellerDecision(e, primaryTicket, siteTodayStr());
   const ticket = sellerDate?.action || primaryTicket;
   // Price, date and honest urgency right above the ticket button (owner

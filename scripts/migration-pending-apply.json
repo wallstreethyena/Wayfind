@@ -166,5 +166,12 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
+  },
+  {
+    "file": "supabase/migrations/20261218130000_wf_partner_feeds.sql",
+    "sha256": "9465a121c04d0101e8515a81d1af50a66e4b93ff37b0dc48451d31b7d392c0cf",
+    "decision_owner": "wallstreethyena",
+    "tracking": "#3700",
+    "reason": "Additive: three new deny-all tables (wf_partner_rates, wf_partner_products, wf_partner_feed_runs) for the partner-feeds cron and the best-paying-partner rule (owner rule 2026-12-18). No existing table changes. Applied from the merged bytes right after #3700 merges; receipt follows."
   }
 ]

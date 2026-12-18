@@ -419,6 +419,18 @@ one production chunk was swept.
   partner shelf is empty shows "More to do near here, with tickets" from the same builder as Still
   happening near you, with its own surface `event_more_nearby`. Measure taps by `element_click` on
   `data-wf-quick-nav` and by that surface. Locked by `scripts/test-site-quick-nav.mjs`.
+- **Best-paying partner wins a duplicate (owner rule 2026-12-18, global)**: "As long as it's not
+  repetitive or duplicate. If it is duplicate, the decision should be which one pays me more."
+  When the same event, show, tour or ticket is sold by more than one partner, Wayfind lists it
+  ONCE and its button goes to the partner with the highest known commission rate. Every surface
+  that can offer more than one seller for the same thing picks through
+  `lib/partnerChoice.js` (`choosePartner` / `orderByPayout`), never its own order. Rates come
+  from the partners' own terms: `wf_partner_rates`, read from the network by
+  `/api/cron/partner-feeds` (`lib/partnerFeeds.js`), plus owner-recorded terms in the
+  `PARTNER_RATES_MANUAL` server env. Partner terms never go in this public repo. An unknown
+  rate is never guessed: that partner keeps its place in the old order. Server pages pass
+  `rates: await loadPartnerRates()` (`lib/partnerRatesServer.js`). Locked by
+  `scripts/test-partner-choice.mjs`.
 - **Get alerts on every event page (owner standard 2026-12-04)**: every event page template
   renders `app/components/EventAlertSignup.js` (zero JS form, off until `EVENT_ALERTS_ENABLED=1`).
   An alert email only goes out for a verified change read from the page's own data (on sale,
