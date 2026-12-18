@@ -11,9 +11,10 @@
 //   1. every row's ticket and event links are exactly https://feverup.com/m/<fever id>,
 //      and its event_id and slug end in that same id (the button opens the plan the row
 //      describes, never a city page);
-//   2. the button the event page and the card draw is that Fever page
-//      (eventDetailTicketAction, curatedToFeedEvent), and a tap is counted as an
-//      organizer click on feverup.com (planOrganizerClick), with no Fever special case;
+//   2. the button the event page and the card draw opens that Fever page through
+//      Fever's Impact tracking link (owner 2026-12-18: "Yes, switch them";
+//      lib/affiliates.feverOutUrl, locked in scripts/test-fever-impact-link.mjs), and a
+//      tap is still counted as an organizer click on feverup.com (planOrganizerClick);
 //   3. coordinates sit inside Florida, no date is before December 16, 2026 (the day the
 //      plans were read), and every select nights row has its exact days in
 //      lib/eventOccurrences.js through lib/eventOccurrencesFever202612.js;
@@ -31,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import { occurrenceDatesFor } from "../lib/eventOccurrences.js";
 import { FEVER_OCCURRENCES_2026_12 } from "../lib/eventOccurrencesFever202612.js";
 import { eventDetailTicketAction, curatedToFeedEvent } from "../lib/curatedEvents.js";
+import { feverImpactLink } from "../lib/affiliates.js";
 import { planOrganizerClick } from "../lib/partnerClick.js";
 import { christmasEventRail } from "../lib/christmasIntentRails.js";
 import { CHRISTMAS_EVENT_RAIL } from "../lib/christmasDiscoveries2026.js";
@@ -120,9 +122,10 @@ for (const row of rows) {
   // 2. the button
   const dbRow = { ...row, event_status: "scheduled", state: "FL", verification_confidence: "high", source_tier: 1 };
   const action = eventDetailTicketAction(dbRow, { today: FLOOR });
-  ok(action && action.kind === "organizer" && action.href === url, `${row.event_id}: event page button opens ${url} (got ${action && action.href})`);
+  const pageHref = feverImpactLink(url, "florida_event_page");
+  ok(action && action.kind === "organizer" && action.href === pageHref, `${row.event_id}: event page button opens ${url} through Fever's Impact link ${pageHref} (got ${action && action.href})`);
   const feed = curatedToFeedEvent(dbRow);
-  ok(feed && feed.url === url, `${row.event_id}: card button opens ${url} (got ${feed && feed.url})`);
+  ok(feed && feed.url === feverImpactLink(url), `${row.event_id}: card button opens ${url} through Fever's Impact link (got ${feed && feed.url})`);
   const click = planOrganizerClick({ href: action.href, locationHost: "gowayfind.com", surface: "florida_event_page", contentId: row.slug, mint: () => "click-test" });
   ok(click && click.ctx.merchant === "feverup.com" && click.ctx.provider === "organizer", `${row.event_id}: tap is counted as a feverup.com organizer click`);
   // 4. placement
