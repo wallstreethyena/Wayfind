@@ -103,5 +103,30 @@ const box = strip(readFileSync(REPO + "app/components/AirportRides.js", "utf8"))
 ok(!/position:\s*(fixed|sticky)/.test(box) && !/"use client"/.test(box), "the box is server rendered and never sticky");
 ok(/rel="sponsored nofollow noopener"/.test(box), "partner buttons are marked sponsored");
 
+// 6. Editorial decisions and evidence.
+const { airportEditorial, airportDisplayCode, ADDITIONAL_PASSENGER_AIRPORTS } = await import(REPO + "lib/airportEditorial.js");
+const tampa = airportEditorial("TPA");
+ok(airportDisplayCode("PBI") === "DJT" && airportDisplayCode("TPA") === "TPA", "current public airport code does not change booking registry aliases");
+ok(AIRPORTS.every(a => airportEditorial(a.code)?.hotels?.length && airportEditorial(a.code).hotels.every(h=>h.source.startsWith("https://"))), "every major airport has a verified named hotel");
+ok(AIRPORTS.every(a => airportEditorial(a.code)?.dining.length), "each existing airport page has a sourced food decision");
+ok(new Set([...AIRPORTS.map(a=>a.code === "PBI" ? "DJT" : a.code), ...ADDITIONAL_PASSENGER_AIRPORTS.map(a=>a[0])]).size === 26, "26 unique passenger airport entry points, no Palm Beach duplicate");
+ok(airportEditorial("DJT")?.dining === airportEditorial("PBI")?.dining, "Palm Beach aliases share the same editorial data");
+ok(["Main Terminal","Airside A","Airside C","Airside E","Airside F"].every(z=>tampa.dining.some(p=>p.zone.startsWith(z))), "TPA covers all departure airsides and pre-security");
+ok(AIRPORTS.flatMap(a=>airportEditorial(a.code)?.dining || []).every(d=>d.zone && d.name && d.order && d.why && d.source.startsWith("https://")), "every recommendation provides area, actual choice and source");
+ok(tampa.dining.some(d=>d.name === "Ducky’s" && d.zone.includes("A9") && d.order.includes("Grouper")), "TPA Airside A grouper pick is in the right location");
+ok(tampa.friction.length === 3 && tampa.friction.every(f=>new Set(f.reports).size >= 2 && f.source.startsWith("https://")), "only independently repeated TPA issues appear");
+ok(tampa.hotels.length === 3 && tampa.hotels.every(h=>h.fit && h.source.startsWith("https://")), "Tampa hotels match distinct goals with property links");
+ok(!!partnerOfferById(tampa.experience.offer, tampa.experience.provider), "TPA arrival activity resolves to current provider registry");
+ok(ADDITIONAL_PASSENGER_AIRPORTS.every(([c,n,u,t])=>c.length === 3 && n && u.startsWith("https://") && t), "official-only airports include a source and useful decision");
+const { REGIONAL_AIRPORT_GUIDES, regionalAirportPath, regionalAirportBySlug } = await import(REPO+"lib/airportRegionalGuides.js");
+ok(REGIONAL_AIRPORT_GUIDES.length === 12 && new Set(REGIONAL_AIRPORT_GUIDES.map(a=>a.code)).size === 12, "12 smaller airports each have a canonical guide");
+ok(REGIONAL_AIRPORT_GUIDES.every(a=>a.ground && a.hotel && a.groundSource.startsWith("https://") && a.hotelSource.startsWith("https://") && regionalAirportBySlug(a.slug) === a && regionalAirportPath(a) === "/airports/"+a.slug), "regional guides expose first-party rental, pickup and hotel facts");
+ok(/REGIONAL_AIRPORT_GUIDES\.map\(\(a\) => \(\{ url: SITE_URL \+ regionalAirportPath\(a\)/.test(sitemap), "each regional canonical is in the sitemap");
+ok(AIRPORTS.flatMap(a=>airportEditorial(a.code)?.friction || []).every(f=>new Set(f.reports).size >= 2 && f.source.startsWith("https://")), "repeat-issue requirement holds across Florida airport guides");
+const editorialPage = readFileSync(REPO+"app/airports/[slug]/page.js", "utf8");
+ok((editorialPage.match(/const \{ slug \} = await params;/g) || []).length === 2, "airport metadata and page both await Next.js dynamic route params");
+ok(editorialPage.includes('id="food-drinks"') && editorialPage.includes('id="avoid-mixups"'), "editorial guide sections render on the existing canonical airport page");
+ok(editorialPage.includes('airportGoHref(editorial.experience.provider') && !editorialPage.includes('href={editorial.experience.offer}'), "arrival activity remains inside central commerce routing");
+
 if (fail.length) { console.error("test-airport-pages: FAIL\n - " + fail.join("\n - ")); process.exit(1); }
 console.log(`test-airport-pages: OK (${pass} checks, ${AIRPORTS.length} airports, ${pairs.length} booking buttons)`);
