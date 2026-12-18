@@ -1543,5 +1543,13 @@
    "detail": "An untracked Fever link earns nothing; a loose host test would wrap a look-alike domain under Wayfind's Impact id; a double wrap breaks attribution."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-partner-choice.mjs": {
+  "protects": "When the same event, show, tour or ticket is sold by more than one partner, Wayfind shows it once and the button goes to the partner with the highest known commission rate; an unknown rate keeps the old order; the CJ partner feed reader stores terms and Florida products honestly and the cron is closed without its secret.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A regression can send buyers to a lower-paying partner, show the same listing twice, guess a rate, or report a missing feed as empty."
+  },
+  "owner": "Revenue QA"
  }
 }

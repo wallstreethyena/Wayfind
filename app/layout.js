@@ -10,6 +10,9 @@ import "./siteFooter.css";
 import { fontVariables } from "./fonts";
 import { SITE_URL } from "../lib/site";
 import SeasonalSearchNav from "./components/SeasonalSearchNav";
+import { siteTodayStr } from "../lib/siteTime";
+import SiteQuickNav from "./components/SiteQuickNav";
+import { quickNavItems } from "../lib/siteQuickNav.js";
 import { cardActionBridgeScript } from "../lib/cardActionAttrs";
 import { partnerTapGuardScript, PARTNER_TAP_CSS } from "../lib/partnerTapGuard.js";
 import { chunkRecoveryScript } from "../lib/chunkRecovery";
@@ -376,6 +379,10 @@ export default function RootLayout({ children }) {
             so the control cannot cover copy. The app shell ("/" and /p) never
             takes that opt-in. */}
         <div id="wf-scroll">
+        {/* Quick links row (owner 2026-12-18): "This weekend" plus the live
+            holiday ticket pages, at the top of every document page. Draws
+            nothing on "/" and "/p/<id>" (lib/siteQuickNav.js). */}
+        <SiteQuickNav items={quickNavItems(siteTodayStr())} />
         <main id="wf-main" style={{ minHeight: "100dvh" }}>{children}</main>
         {/* v8.46.1 — THE PAIRING LAW REACHES THE PRIMER. Placed right after
             #wf-main (still synchronous inline HTML before hydration) so /start
