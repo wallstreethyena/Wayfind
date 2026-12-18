@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parsePlanBudget as budget,parsePlanParty as parse,proveOptionalPlanBudget as prove} from '../lib/planDayBudget.js';
+import {parsePlanBudget as budget,parsePlanParty as parse,proveOptionalPlanBudget as prove,planDayBudgetCheck} from '../lib/planDayBudget.js';
 assert.deepEqual(budget("a day out with my family"),{total:null,perPerson:null,ambiguous:false});
 assert.deepEqual(budget("$80 total."),{total:{cents:8000,inclusive:true},perPerson:null,ambiguous:false});
 assert.deepEqual(budget("under $80"),{total:{cents:8000,inclusive:false},perPerson:null,ambiguous:false});
@@ -57,4 +57,15 @@ const exactThree = prove({limits:budget("$80 total"),party:parse("Two adults and
 assert.equal(exactThree.verdict,"over");
 assert.equal(exactThree.totalCents,8400);
 assert.equal(prove({limits:budget("no budget"),party:parse("Two adults and my 7-year-old"),required:[need("tickets")],quotes:perHead}).verdict,"not_requested");
+
+const sarasota = "Sarasota with two adults and kids ages 7 and 10, 80 dollars max including lunch and parking";
+assert.equal(planDayBudgetCheck("Sarasota Saturday afternoon with my family; no budget limit"), null);
+assert.equal(planDayBudgetCheck("Sarasota on the weekend, budget friendly please"), null);
+assert.deepEqual(planDayBudgetCheck(sarasota), {verdict:"unknown",totalLimit:{cents:8000,inclusive:true},perPersonLimit:null});
+assert.equal(planDayBudgetCheck(sarasota,{required,quotes:[q("tickets",[line(0)])]}).verdict,"unknown");
+assert.equal(planDayBudgetCheck(sarasota,{required,quotes}).verdict,"within");
+assert.equal(planDayBudgetCheck(sarasota,{required,quotes:[...quotes.slice(0,2),q("parking",[line(1)])]}).verdict,"over");
+assert.equal(planDayBudgetCheck("Sarasota on Saturday, zero spending").totalLimit.cents,0);
+assert.equal(planDayBudgetCheck("Free event and a nice dinner"),null);
+assert.deepEqual(planDayBudgetCheck("We've got $80 for four people").totalLimit,{cents:8000,inclusive:true});
 console.log('strict optional budget fixtures passed');
