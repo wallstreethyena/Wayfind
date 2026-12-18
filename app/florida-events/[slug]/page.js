@@ -7,7 +7,7 @@ import { experienceDiscoveryHref, experienceDiscoveryNear } from "../../../lib/e
 import { christmasLiveEventPageRow, christmasEndedResearchPageRow, retiredChristmasEventTarget } from "../../../lib/christmasEventPage.js";
 import { eventOverviewCopy, usesVerifiedEventFactsOnly, withVerifiedEventFacts } from "../../../lib/eventOverviewCopy.js";
 import { readWhyGo } from "../../../lib/eventWhyGo.js";
-import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE } from "../../../lib/eventNearbyPicks.js";
+import { loadEventNearbyPicks, loadEndedEventStillOn, endedEventPoint, endedStillOnIntro, eventMoreIntro, EVENT_ENDED_HEADING, EVENT_ENDED_SURFACE, EVENT_MORE_HEADING, EVENT_MORE_SURFACE, EVENT_MORE_MAX } from "../../../lib/eventNearbyPicks.js";
 import EventNearbyPicks from "../../components/EventNearbyPicks.js";
 import { eventPlaceholder } from "../../../lib/eventPlaceholder.js";
 import { visitorScheduleNote } from "../../../lib/visitorScheduleNote.js";
@@ -573,10 +573,23 @@ export default async function CuratedEventPage({ params }) {
       occurrence_dates: e.occurrence_dates,
     }, mapPoint, siteTodayStr())
     : [];
+  // More to do near here (owner 2026-12-18, drop-off study): a live page whose
+  // partner shelf is empty shows the ended page's options instead (Christmas
+  // ticket rows partner first, else the official ticket page, then database
+  // events), next two weeks, same distance, its own heading and click surface
+  // (lib/eventNearbyPicks.js; locked by scripts/test-site-quick-nav.mjs).
+  const morePicks = mapPoint && !soldOut && !nearbyPicks.length
+    ? await loadEndedEventStillOn({
+      city: e.city, id: e.event_id, event_id: e.event_id, slug: e.slug || params.slug, christmas_research_id: e.christmas_research_id,
+    }, mapPoint, siteTodayStr(), { surface: EVENT_MORE_SURFACE, max: EVENT_MORE_MAX })
+    : [];
+  const showMore = !nearbyPicks.length && morePicks.length > 0;
+  const shelfPicks = showMore ? morePicks : nearbyPicks;
   const nearbyPicksTop = !ticket && !tampaRnb;
   const nearbyPicksSection = (placement) => (
-    <EventNearbyPicks picks={nearbyPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
-      {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})} />
+    <EventNearbyPicks picks={shelfPicks} eventName={e.short_title || e.event_name} isFree={eventIsFree(e)} placement={placement}
+      {...(soldOut ? { heading: EVENT_ENDED_HEADING, surface: EVENT_ENDED_SURFACE, intro: endedStillOnIntro({ name: e.short_title || e.event_name, city: e.city, word: "Sold out" }) } : {})}
+      {...(showMore ? { heading: EVENT_MORE_HEADING, surface: EVENT_MORE_SURFACE, intro: eventMoreIntro({ name: e.short_title || e.event_name, city: e.city, isFree: eventIsFree(e) }) } : {})} />
   );
   // Event JSON-LD only with a real date: a confirmed season with no dates yet
   // gets none (it would publish a fake startDate).
@@ -917,7 +930,7 @@ export default async function CuratedEventPage({ params }) {
           Nearby picks are temporarily unavailable.
         </p>
       ) : null}
-      {!nearbyPicksTop && nearbyPicks.length ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
+      {!nearbyPicksTop && shelfPicks.length ? <div style={{ maxWidth: 820, margin: "12px auto 0" }}>{nearbyPicksSection("after_where")}</div> : null}
       </>}
       contentId="event-planning"
       contentSection={e.skip_if || e.insider_tip || e.parking_tip || e.fun_fact || e.pairing ? "Planning tips" : undefined}
