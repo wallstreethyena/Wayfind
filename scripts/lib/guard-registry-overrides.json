@@ -1519,5 +1519,29 @@
    "detail": "A mis-registered or untracked airport offer sends visitors to the partner with no commission, or to the wrong airport; a dropped mount silently removes the car rental and ride buttons Gabe asked for on 2026-12-16."
   },
   "owner": "Revenue QA"
+ },
+ "scripts/test-christmas-tickets.mjs": {
+  "protects": "The Christmas ticket cards: only live listings, no card twice, partner deals never reorder the cards, every button is our /api/*/go route or the row's own https official page (a Fever page through Fever's Impact link), approved labels, dash free copy and a real photo or the designed tile.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "A wrong or raw button on the Christmas cards sends buyers to another page or loses the partner commission on the season's busiest ticket list."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-fever-florida-catalog.mjs": {
+  "protects": "Fever's Florida catalog: every row's button opens its own Fever plan through Fever's Impact link, taps count as feverup.com organizer clicks, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "About 300 Fever plans: a wrong plan link sends buyers to the wrong show, an untracked link earns nothing, a wrong date lists a show that is over."
+  },
+  "owner": "Revenue QA"
+ },
+ "scripts/test-fever-impact-link.mjs": {
+  "protects": "The Fever earning link (owner 2026-12-18): feverup.com links leave through https://fever.pxf.io/c/7475855/1943759/16345?u=..., subId1 carries the surface, a tracked link is never wrapped twice, look-alike hosts are untouched, schema.org keeps the canonical page, and taps still count as feverup.com organizer clicks.",
+  "blastRadius": {
+   "category": "revenue",
+   "detail": "An untracked Fever link earns nothing; a loose host test would wrap a look-alike domain under Wayfind's Impact id; a double wrap breaks attribution."
+  },
+  "owner": "Revenue QA"
  }
 }

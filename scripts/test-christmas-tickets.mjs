@@ -5,6 +5,7 @@
 // exactly as the registry builds them (never built here), honest prices, a
 // dash free page, no empty photo slot, and an order that never reads the
 // partner or the commission.
+import { isFeverUrl, isFeverImpactLink, unwrapFeverImpactLink } from "../lib/affiliates.js";
 import { mergeChristmasResearch } from "../lib/christmasResearch.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -363,7 +364,10 @@ for (const today of ["2026-10-30", "2026-12-20", "2027-01-01"]) {
     const live = card.season_undated !== true && (card.occurrence_dates?.length ? card.occurrence_dates.some((d) => d >= today) : (card.end_date || (card.closing_unannounced ? "9999-12-31" : card.start_date)) >= today);
     ok(live, today + ": " + row.id + " is upcoming or ongoing");
     ok(/^\/api\/[a-z0-9/_-]+\/go\?/i.test(row.cta.href) || /^https:\/\/[^/\s]+\.[^/\s]+/.test(row.cta.href), row.id + " href is our /api/*/go or an https official page: " + row.cta.href);
-    ok(row.cta.kind !== "organizer" || (new URL(row.cta.href).hostname === new URL(card.official_ticket_url).hostname && new URL(row.cta.href).pathname.replace(/\/$/, "") === new URL(card.official_ticket_url).pathname.replace(/\/$/, "")), row.id + " organizer link is the row's own official_ticket_url");
+    // A Fever page leaves through Fever's Impact link (owner 2026-12-18); it still opens the row's own page.
+    const orgHref = row.cta.kind === "organizer" ? unwrapFeverImpactLink(row.cta.href) : "";
+    ok(row.cta.kind !== "organizer" || (new URL(orgHref).hostname === new URL(card.official_ticket_url).hostname && new URL(orgHref).pathname.replace(/\/$/, "") === new URL(card.official_ticket_url).pathname.replace(/\/$/, "")), row.id + " organizer link is the row's own official_ticket_url");
+    ok(row.cta.kind !== "organizer" || !isFeverUrl(card.official_ticket_url) || isFeverImpactLink(row.cta.href), row.id + " a Fever organizer link goes through Fever's Impact link: " + row.cta.href);
     ok(["Get Park Tickets", "Get Tickets", "Book Tour ↗", "Official Tickets"].includes(row.cta.label), row.id + " label approved: " + row.cta.label);
     for (const [k, v] of Object.entries({ name: row.name, chip: row.chip, city: row.city, venue: row.venue, when: row.when, price: row.price.text, unit: row.price.unit || "", via: row.cta.via, label: row.cta.label })) {
       ok(typeof v === "string" && !DASH.test(v), row.id + " " + k + " is dash free: " + v);
