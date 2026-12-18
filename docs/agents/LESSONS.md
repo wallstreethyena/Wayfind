@@ -847,3 +847,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: the outbound layer only knew Ticketmaster as an Impact brand (ticketOutUrl, isTicketmasterFamily); a second Impact brand had no wrapper, and the outbound href was built in several places (curatedEvents gates, Christmas cards, home cards, poster cards, Santa chat, /events pages), so no single change could add one.
 - Rule or check that prevents it: an earning brand gets one wrapper in lib/affiliates.js applied at the outbound gates (eventOutboundUrl, eventWebsiteUrl, eventOrganizerTicketUrl, ticketOutUrl), stored data stays canonical, and schema markup, merchant names and host captions unwrap it. Locked by scripts/test-fever-impact-link.mjs.
 - Status: NEW
+
+### 2026-12-18 · claude.exe (Wayfind lane) · Best-paying partner wins duplicates, and partner feeds (#3700, #3703)
+- What happened: a Ticketmaster-first search missed four Christmas theater shows TicketNetwork had seats for. The owner asked for every partner's inventory and, for a show sold by several partners, one listing with the best-paying partner.
+- Real cause: only Ticketmaster reached the site through a live feed; every other partner was hand rows. The event button took the first partner in a fixed list, and no commission rate was used anywhere. CJ_API_TOKEN is a sensitive Vercel value, so a feed's shape can only be learned from a production cron run.
+- Rule or check that prevents it: every surface with more than one seller for the same thing picks through lib/partnerChoice.js (known rates reorder, unknown keeps its place); rates come from the partner's own terms in the private wf_partner_rates table, never this repo. Feed readers record what the network returned (wf_partner_feed_runs) so an empty feed says why. Locked by scripts/test-partner-choice.mjs; rule in CLAUDE.md.
+- Status: NEW

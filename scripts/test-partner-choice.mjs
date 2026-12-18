@@ -161,3 +161,26 @@ n++;
 }
 
 console.log(`test-partner-choice: ${n} checks passed (payout order, unknown-rate fallback, dedupe, CJ terms and feed parsing, cron auth, event page wiring)`);
+
+// ── Whole-catalog fallback when CJ's keyword search finds nothing ──
+{
+  const { fetchCjProducts, isFloridaProduct } = await import("../lib/partnerFeeds.js");
+  assert.equal(isFloridaProduct({ title: "Hamilton - Straz Center - Tampa" }), true);
+  assert.equal(isFloridaProduct({ title: "Hamilton - Fox Theatre - Atlanta, GA" }), false);
+  assert.equal(isFloridaProduct({ title: "Show - Hollywood, CA" }), false);
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const q = JSON.parse(init.body).query;
+    calls.push(q);
+    if (q.includes("keywords:")) return Response.json({ data: { shoppingProducts: { totalCount: 0, resultList: [] } } });
+    return Response.json({ data: { shoppingProducts: { totalCount: 2, resultList: [
+      { id: "fl1", title: "A Christmas Carol - Ruth Eckerd Hall - Clearwater, FL", advertiserName: "TicketNetwork" },
+      { id: "ga1", title: "A Christmas Carol - Alliance Theatre - Atlanta, GA", advertiserName: "TicketNetwork" },
+    ] } } });
+  };
+  const got = await fetchCjProducts({ token: "t", cid: "1", pid: null, partnerIds: ["111"], keywords: ["Tampa"], fetchImpl });
+  assert.deepEqual(got.products.map((p) => p.product_id), ["fl1"], "only the Florida product is kept");
+  assert.deepEqual(got.diag.catalog["111"], { total: 2, scanned: 2, florida: 1 });
+  assert.ok(calls.some((q) => !q.includes("keywords:")), "the whole catalog was read without keywords");
+  console.log("test-partner-choice: catalog fallback OK (Florida filter, per-partner totals)");
+}
