@@ -266,6 +266,11 @@ ok(!secondaryTicketPrimaryMatches({ ...reviewedTmPrimary, href: reviewedTmPrimar
   ok(p("$10 admission, children 5 and under free; $35 ride wristband").amount === 10, "a ride wristband add on is never the from price");
   ok(p("$26.90 per passenger vehicle, up to 8 people").unit === "per passenger vehicle", "the unit rides with the price");
   ok(ticketPrice(base({ id: "q", price_note: "", price_kind: "unannounced", is_free: null, price_label: "Price not announced" })).text === "Price not announced", "no note, unannounced: Price not announced");
+  const daytonaNote = "$33.99 online or $37 at the gate Monday through Thursday; $36.99 online or $42 at the gate for any day, including Saturday. Prices are for one standard vehicle.";
+  const daytonaPrice = p(daytonaNote, { id: "magic-of-lights-daytona-2026" });
+  ok(daytonaPrice.amount === 36.99 && daytonaPrice.unit === "per vehicle (any day)", "Daytona badge uses the any-day fare, not the weekday-only minimum");
+  ok(p(daytonaNote, { event_id: "magic-of-lights-daytona-2026" }).amount === 36.99, "Daytona detail uses the same any-day fare");
+  ok(p("November tickets from $20", { id: "magic-of-lights-daytona-2026" }).kind === "note", "Daytona legacy price never becomes a badge");
   // 2026-11-19: an organizer sold out row says so, never a price or "not announced".
   ok(ticketPrice(base({ id: "so", price_note: "$189", ticket_status: "sold_out" })).text === "Sold out", "sold out: the price line says Sold out");
   ok(ticketPrice(base({ id: "so2", ticket_status: "on_sale", price_note: "$189" })).text !== "Sold out", "on sale: never Sold out");
