@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {parsePlanBudget as budget,parsePlanParty as parse,proveOptionalPlanBudget as prove,planDayBudgetCheck} from '../lib/planDayBudget.js';
 assert.deepEqual(budget("a day out with my family"),{total:null,perPerson:null,ambiguous:false});
 assert.deepEqual(budget("$80 total."),{total:{cents:8000,inclusive:true},perPerson:null,ambiguous:false});
@@ -68,4 +69,13 @@ assert.equal(planDayBudgetCheck(sarasota,{required,quotes:[...quotes.slice(0,2),
 assert.equal(planDayBudgetCheck("Sarasota on Saturday, zero spending").totalLimit.cents,0);
 assert.equal(planDayBudgetCheck("Free event and a nice dinner"),null);
 assert.deepEqual(planDayBudgetCheck("We've got $80 for four people").totalLimit,{cents:8000,inclusive:true});
+
+// Keep both response paths wired even when the recommendation feature is off.
+const route = readFileSync(new URL("../app/api/plan-my-day/route.js", import.meta.url), "utf8");
+const ui = readFileSync(new URL("../app/plan-my-day/ItineraryBuilder.js", import.meta.url), "utf8");
+assert.match(route, /if \(notes\) \{\s*const budgetCheck = planDayBudgetCheck\(notes\);/);
+assert.match(route, /return json\(withBudgetCheck\(fromCache\(hit\.v, clientIp\(req\)\), budgetCheck\)\);/);
+assert.match(route, /return json\(withBudgetCheck\(withPlanRef\(out\), budgetCheck\)\);/);
+assert.match(ui, /budgetUnverified: d\.budgetCheck\?\.verdict === "unknown"/);
+assert.match(ui, /state\.budgetUnverified \? \(\s*<p role="note"[^>]*>We couldn’t verify that the whole plan fits your budget/);
 console.log('strict optional budget fixtures passed');
