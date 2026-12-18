@@ -859,3 +859,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: only Ticketmaster reached the site through a live feed; every other partner was hand rows. The event button took the first partner in a fixed list, and no commission rate was used anywhere. CJ_API_TOKEN is a sensitive Vercel value, so a feed's shape can only be learned from a production cron run.
 - Rule or check that prevents it: every surface with more than one seller for the same thing picks through lib/partnerChoice.js (known rates reorder, unknown keeps its place); rates come from the partner's own terms in the private wf_partner_rates table, never this repo. Feed readers record what the network returned (wf_partner_feed_runs) so an empty feed says why. Locked by scripts/test-partner-choice.mjs; rule in CLAUDE.md.
 - Status: NEW
+
+### 2026-12-18 · OpenAI Codex (Wayfind lane) · Label unverified itinerary budgets
+- What happened: the planner could select a free stop without knowing the cost of lunch, parking, and other required stops.
+- Real cause: display prices are not dated, itemized quotes for the whole party.
+- Rule or check that prevents it: apply the server-side budget check to both fresh and cached notes results, separately from optional cards. No hard budget means no warning; incomplete total costs never earn a verified fit. Locked by scripts/test-plan-day-budget.mjs.
+- Status: PROMOTED → scripts/test-plan-day-budget.mjs

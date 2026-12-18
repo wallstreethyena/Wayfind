@@ -253,7 +253,7 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
       const planRef = typeof d.planRef === "string" && PLAN_REF_RX.test(d.planRef) ? d.planRef : null;
       const areaSlug = mode === "picks" ? area : "";
       const areaName = (mode === "picks" && (areas.find((a) => a.slug === area) || {}).name) || (d.itinerary && d.itinerary.city) || "";
-      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], excluded: d.excluded || [], weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
+      setState({ itinerary: d.itinerary, pool: d.pool || [], unmatched: d.unmatched || [], excluded: d.excluded || [], budgetUnverified: d.budgetCheck?.verdict === "unknown", weather: d.weather && typeof d.weather.note === "string" ? { note: d.weather.note } : null, planRef, areaName, entrySource: entrySource.current });
       try {
         const days = d.itinerary && Array.isArray(d.itinerary.days) ? d.itinerary.days : [];
         track("itinerary_generated", { area: areaSlug, mode, days: days.length, stops: days.reduce((n, x) => n + (Array.isArray(x.stops) ? x.stops.length : 0), 0), entry_source: entrySource.current });
@@ -365,6 +365,9 @@ export default function ItineraryBuilder({ areas, whens, vibes }) {
             </div>
           </div>
           {saveStatus === "error" ? <p role="alert" style={{ color: "#FCA5A5" }}>Couldn’t save this plan on this device. Try again.</p> : null}
+          {state.budgetUnverified ? (
+            <p role="note" style={{ color: T.gold, fontSize: 13.5, margin: "12px 0 0" }}>We couldn’t verify that the whole plan fits your budget. Check any meal, parking and ticket costs before you go.</p>
+          ) : null}
           {state.weather && state.weather.note ? (
             <p role="note" style={{ color: "#BAE6FD", background: "rgba(14,165,233,.10)", border: "1px solid rgba(56,189,248,.35)", borderRadius: 12, padding: "8px 12px", fontSize: 13.5, margin: "12px 0 0" }}>{state.weather.note}</p>
           ) : null}
