@@ -859,3 +859,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: only Ticketmaster reached the site through a live feed; every other partner was hand rows. The event button took the first partner in a fixed list, and no commission rate was used anywhere. CJ_API_TOKEN is a sensitive Vercel value, so a feed's shape can only be learned from a production cron run.
 - Rule or check that prevents it: every surface with more than one seller for the same thing picks through lib/partnerChoice.js (known rates reorder, unknown keeps its place); rates come from the partner's own terms in the private wf_partner_rates table, never this repo. Feed readers record what the network returned (wf_partner_feed_runs) so an empty feed says why. Locked by scripts/test-partner-choice.mjs; rule in CLAUDE.md.
 - Status: NEW
+
+### 2026-12-18 · codex · Florida airport guide editorial
+- What happened: A traveler already past TSA needed the best nearby meal and drink, but an airport-wide venue list would have sent them to the wrong checkpoint.
+- Real cause: Airport brand, terminal, and security area are different from a concession’s specific location; location-level menus are not interchangeable. Old lounge or curb advice can outlive its benefit.
+- Rule or check that prevents it: Lead with the boarding-pass zone, check menus at that airport, require independent repeat reports before elevating an issue, verify remedies against the operator, and keep travel CTAs in canonical tracked routes. Give smaller airports official rental and hotel options where tracked offers are not verified.
+- Status: NEW
