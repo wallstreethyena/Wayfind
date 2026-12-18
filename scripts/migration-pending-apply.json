@@ -166,12 +166,5 @@
     "decision_owner": "wallstreethyena",
     "tracking": "#3624 (Dec 14 approved Parrish poster curation)",
     "reason": "NOT APPLIED. Adds one organizer-confirmed December 20 outing in Lakewood Ranch with its official address, times and information link. Price and registration are unspecified. Apply exact merged bytes, verify the event and ledger, then record the separate receipt."
-  },
-  {
-    "file": "supabase/migrations/20261216230000_comments_review_safety.sql",
-    "sha256": "590dd810306f598c52f134c4a6e49fbfe046b95908635dc992841a21d4e5e367",
-    "decision_owner": "wallstreethyena",
-    "tracking": "#3674 (App Store readiness 2026-12-16)",
-    "reason": "Community takes safety for App Store guideline 1.2 (owner go-ahead on the 2026-12-16 voice call). Adds comments.hidden_at/hidden_reason, removes the browser insert/update policies (posting now goes through /api/reviews/post with the content filter, service role write), and hides hidden posts from public reads (own posts stay visible). Apply the exact merged bytes after the code is live; reverse statements are in the file header. Not applied."
   }
 ]
