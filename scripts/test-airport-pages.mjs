@@ -124,6 +124,7 @@ ok(REGIONAL_AIRPORT_GUIDES.every(a=>a.ground && a.hotel && a.groundSource.starts
 ok(/REGIONAL_AIRPORT_GUIDES\.map\(\(a\) => \(\{ url: SITE_URL \+ regionalAirportPath\(a\)/.test(sitemap), "each regional canonical is in the sitemap");
 ok(AIRPORTS.flatMap(a=>airportEditorial(a.code)?.friction || []).every(f=>new Set(f.reports).size >= 2 && f.source.startsWith("https://")), "repeat-issue requirement holds across Florida airport guides");
 const editorialPage = readFileSync(REPO+"app/airports/[slug]/page.js", "utf8");
+ok((editorialPage.match(/const \{ slug \} = await params;/g) || []).length === 2, "airport metadata and page both await Next.js dynamic route params");
 ok(editorialPage.includes('id="food-drinks"') && editorialPage.includes('id="avoid-mixups"'), "editorial guide sections render on the existing canonical airport page");
 ok(editorialPage.includes('airportGoHref(editorial.experience.provider') && !editorialPage.includes('href={editorial.experience.offer}'), "arrival activity remains inside central commerce routing");
 

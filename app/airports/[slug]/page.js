@@ -23,10 +23,11 @@ function heading(a) {
   return airportEditorial(a.code) ? `${a.city} airport (${airportDisplayCode(a.code)}): where to eat, drink and stay` : `${a.city} airport (${airportDisplayCode(a.code)}): rental cars, rides and getting around`;
 }
 
-export function generateMetadata({ params }) {
-  const a = airportBySlug(params.slug);
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const a = airportBySlug(slug);
   if (!a) {
-    const regional = regionalAirportBySlug(params.slug);
+    const regional = regionalAirportBySlug(slug);
     if (!regional) return {};
     const title = `${regional.name} airport (${regional.code}): food, hotels and ground transport`;
     return { title, description: `Where to eat, get a ride and stay near ${regional.name}. Check the right terminal and operator before you go.`, alternates: { canonical: SITE_URL + regionalAirportPath(regional) } };
@@ -111,10 +112,11 @@ function RegionalAirportPage({ guide }) {
   );
 }
 
-export default function Page({ params }) {
-  const a = airportBySlug(params.slug);
+export default async function Page({ params }) {
+  const { slug } = await params;
+  const a = airportBySlug(slug);
   if (!a) {
-    const regional = regionalAirportBySlug(params.slug);
+    const regional = regionalAirportBySlug(slug);
     if (!regional) notFound();
     return <RegionalAirportPage guide={regional} />;
   }
