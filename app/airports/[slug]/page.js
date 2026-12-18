@@ -46,7 +46,7 @@ export async function generateMetadata({ params }) {
 const CSS = `
 .wf-apt{max-width:860px;margin:0 auto;padding:18px 14px 60px;background:#0D1117;color:#E6EDF3;font-family:var(--wf-sans);line-height:1.6}
 .wf-apt-back{display:inline-block;font-size:13px;font-weight:700;color:#8b93a1;text-decoration:none;margin:0 0 12px}
-.wf-apt-hero{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/9;min-height:220px;background:#17202E}
+.wf-apt-hero{position:relative;width:100%;max-width:100%;border-radius:22px;overflow:hidden;aspect-ratio:16/9;min-height:220px;background:#17202E}
 .wf-apt-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wf-apt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,17,23,0) 35%,rgba(13,17,23,.88))}
 .wf-apt-cap{position:absolute;left:16px;right:16px;bottom:30px;z-index:1}
@@ -75,7 +75,7 @@ const CSS = `
 .wf-apt-ways p{margin:2px 0 4px;font-size:14px;color:#CBD5E1}
 .wf-apt-links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
 .wf-apt-links a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,163,184,.3);color:#E2E8F0;font-size:13.5px;font-weight:750;text-decoration:none}
-@media (max-width:560px){.wf-apt{padding:12px 10px 48px}.wf-apt-hero{border-radius:16px}.wf-apt-btn{width:100%}}
+@media (max-width:560px){.wf-apt{padding:12px 10px 48px}.wf-apt-hero{border-radius:16px}.wf-apt-btn{width:100%;box-sizing:border-box;text-align:center}}
 `;
 
 function RegionalAirportPage({ guide }) {
