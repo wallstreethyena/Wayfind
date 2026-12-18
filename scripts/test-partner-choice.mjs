@@ -184,3 +184,23 @@ console.log(`test-partner-choice: ${n} checks passed (payout order, unknown-rate
   assert.ok(calls.some((q) => !q.includes("keywords:")), "the whole catalog was read without keywords");
   console.log("test-partner-choice: catalog fallback OK (Florida filter, per-partner totals)");
 }
+
+// ── The partner feed runs once a day (it ran every 20 minutes only while its first runs were read) ──
+{
+  const vercel = JSON.parse((await import("node:fs")).readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const jobs = (vercel.crons || []).filter((c) => c.path === "/api/cron/partner-feeds");
+  assert.equal(jobs.length, 1, "exactly one partner-feeds cron");
+  const [min, hour] = jobs[0].schedule.split(/\s+/);
+  assert.ok(/^\d+$/.test(min) && /^\d+$/.test(hour), "partner-feeds runs once a day, not every few minutes: " + jobs[0].schedule);
+  console.log("test-partner-choice: partner-feeds cron is daily (" + jobs[0].schedule + ")");
+}
+
+// ── The partner feed runs once a day (every 20 minutes was only for reading its first runs) ──
+{
+  const vercel = JSON.parse((await import("node:fs")).readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const jobs = (vercel.crons || []).filter((c) => c.path === "/api/cron/partner-feeds");
+  assert.equal(jobs.length, 1, "exactly one partner-feeds cron");
+  const [min, hour] = jobs[0].schedule.split(/\s+/);
+  assert.ok(/^\d+$/.test(min) && /^\d+$/.test(hour), "partner-feeds runs once a day: " + jobs[0].schedule);
+  console.log("test-partner-choice: partner-feeds cron is daily (" + jobs[0].schedule + ")");
+}
