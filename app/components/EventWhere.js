@@ -31,6 +31,7 @@ import EventMapPlaces from "./EventMapPlaces.js";
 import EventNearbyReanchor from "./EventNearbyReanchor.js";
 import { WF_PLACE_CARD_CSS } from "./css.js";
 import { websiteHost } from "../../lib/placeWhere.js";
+import { isFeverImpactLink } from "../../lib/affiliates.js";
 import { APPROXIMATE_LOCATION_LINE } from "../../lib/eventLocation.js";
 import { Suspense } from "react";
 import { eventNearbyPlaces } from "../../lib/eventNearbyPlaces.js";
@@ -144,7 +145,7 @@ export default function EventWhere({ venue, address, drivingDestination, directi
                 <a className="wfw-btn wfw-site" href={directionsHref} target="_blank" rel="noopener nofollow" aria-label={"Open in Apple Maps for " + driveName}>Open in Apple Maps <span aria-hidden="true">↗</span></a>
               ) : null}
               {website ? (
-                <a className="wfw-btn wfw-site wfw-official" href={website} target="_blank" rel={(sponsoredWebsite ? "sponsored " : "") + "nofollow noopener"} {...(ticketLink ? { "data-wf-ticket": "1" } : {})}>
+                <a className="wfw-btn wfw-site wfw-official" href={website} target="_blank" rel={(sponsoredWebsite || isFeverImpactLink(website) ? "sponsored " : "") + "nofollow noopener"} {...(ticketLink ? { "data-wf-ticket": "1" } : {})}>
                   <span>Official site <span aria-hidden="true">↗</span></span>{host ? <>{" "}<small>{host}</small></> : null}
                 </a>
               ) : null}
