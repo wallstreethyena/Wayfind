@@ -842,6 +842,12 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Rule or check that prevents it: a market unlocked outside Florida needs a door on /start (lib/startAreaHandoff.js); a generic position restore never brings back a place older than a manual pin chosen since (dropStaleRestoredCenter in lib/restorePosition.js). Both locked by scripts/test-start-area-handoff.mjs. Any page that pre-seeds wf_center before opening "/" (PaidLanding too) now wins over a stale feed snapshot.
 - Status: PROMOTED → scripts/test-start-area-handoff.mjs
 
+### 2026-12-18 · claude.exe (Wayfind lane) · Fever links through Impact
+- What happened: about 300 Fever plans had verified feverup.com ticket buttons, and every one of them left Wayfind as a bare organizer link that could not earn, although Fever runs through the same Impact account as Ticketmaster.
+- Real cause: the outbound layer only knew Ticketmaster as an Impact brand (ticketOutUrl, isTicketmasterFamily); a second Impact brand had no wrapper, and the outbound href was built in several places (curatedEvents gates, Christmas cards, home cards, poster cards, Santa chat, /events pages), so no single change could add one.
+- Rule or check that prevents it: an earning brand gets one wrapper in lib/affiliates.js applied at the outbound gates (eventOutboundUrl, eventWebsiteUrl, eventOrganizerTicketUrl, ticketOutUrl), stored data stays canonical, and schema markup, merchant names and host captions unwrap it. Locked by scripts/test-fever-impact-link.mjs.
+- Status: NEW
+
 ### 2026-12-17 · codex · Plan My Day verified recommendations
 - What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
 - Real cause: The planner needs separate results for proven fit and useful local context.

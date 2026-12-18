@@ -3176,6 +3176,8 @@ node scripts/test-bm4-idle-fallback.mjs
 node scripts/test-improvement-loop.mjs
 # 2026-12-16 Fever's Florida catalog: every row's button opens its own Fever plan, dates on or after the collection day, Florida coordinates, day lists for select nights, Christmas and New Year's placement by tag.
 node scripts/test-fever-florida-catalog.mjs
+# 2026-12-18 Fever Impact tracking (owner: "Yes, switch them"): every outbound feverup.com link leaves through fever.pxf.io/c/7475855/1943759/16345?u=..., subId1 = surface, never wrapped twice, look-alike hosts untouched, schema keeps the canonical page, taps still count as feverup.com organizer clicks.
+node scripts/test-fever-impact-link.mjs
 # 2026-12-16 Featured spots: a labeled "Featured" block a business can hold at the top of a city page. Off until a written yes and dated run, no score or rank in the block, above and outside the ranked list, and nothing that scores or orders places imports the registry.
 node scripts/check-featured-spots.mjs
 # 2026-12-16 Guest stay guide (/stay/[area]) for vacation rental QR cards: never shows hotels or other rentals, noindex, credited hero photos, ?home= sanitized.
