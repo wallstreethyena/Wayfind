@@ -175,6 +175,7 @@ const EQUIVALENT = {
 const EXEMPT = {
   "app/plan-my-trip/page.js": { kind: "shell", why: "a permanent redirect to /plan-my-day (the owner's name for the planner, 2026-12-16); it renders nothing, and /plan-my-day carries the standard share" },
   "app/start/page.js": { kind: "shell", why: "the selling homepage served at / to arriving visitors (lib/homeRouting.js); every weekend tile, tip card and Christmas card links to its own event or place page, which carries the standard share" },
+  "app/this-weekend/page.js": { kind: "shell", why: "the same selling homepage as app/start, at a linkable address for the This weekend button (lib/siteQuickNav.js); every tile and card links to its own event or place page, which carries the standard share" },
   "app/preview/insider-tips/page.js": { kind: "internal", why: "noindex homepage mockup for the owner to review before anything ships; not a public destination, and each tip card links to its place page, which carries the standard share" },
   "app/bell-estates/page.js": { kind: "internal", why: "private signed-in resident portal for Bell Estates Condominium Association (noindex, not a Wayfind destination); nothing on it is meant to be shared" },
   "app/group-plans/page.js": { kind: "internal", why: "private signed-in organizer dashboard; individual invite/final-plan capabilities are shared from inside the plan" },
