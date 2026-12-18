@@ -2574,6 +2574,7 @@ node scripts/test-location-ask-once.mjs
 # unapplied wf_itineraries migration (PGlite only — production is not contacted).
 node scripts/test-itinerary-dates-render.mjs
 node scripts/test-itinerary-plan.mjs
+node scripts/test-day-plan-verified-recommendations.mjs
 node scripts/test-itinerary-rls.mjs
 node scripts/test-guide-email.mjs
 

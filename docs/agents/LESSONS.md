@@ -859,3 +859,9 @@ A job with nothing to learn still gets one line: `### date · lane · PR — not
 - Real cause: only Ticketmaster reached the site through a live feed; every other partner was hand rows. The event button took the first partner in a fixed list, and no commission rate was used anywhere. CJ_API_TOKEN is a sensitive Vercel value, so a feed's shape can only be learned from a production cron run.
 - Rule or check that prevents it: every surface with more than one seller for the same thing picks through lib/partnerChoice.js (known rates reorder, unknown keeps its place); rates come from the partner's own terms in the private wf_partner_rates table, never this repo. Feed readers record what the network returned (wf_partner_feed_runs) so an empty feed says why. Locked by scripts/test-partner-choice.mjs; rule in CLAUDE.md.
 - Status: NEW
+
+### 2026-12-17 · codex · Plan My Day verified recommendations
+- What happened: A signal that points toward a local event was easy to mistake for evidence of popularity or plan fit.
+- Real cause: The planner needs separate results for proven fit and useful local context.
+- Rule or check that prevents it: Keep candidate clues private, pass only verified listing cards into the view, and hide expired evidence while leaving the plan intact.
+- Status: NEW
