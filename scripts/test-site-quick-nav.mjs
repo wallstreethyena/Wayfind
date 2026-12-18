@@ -119,6 +119,12 @@ ok(/<InsiderTipsClient\b/.test(tw) && /<InsiderTipsClient\b/.test(start), "/this
 ok(/source="this-weekend"/.test(tw), "its email sign-up is counted apart");
 const css = read("app/components/SiteQuickNav.js");
 ok(!/position:\s*(sticky|fixed)/.test(css), "SiteQuickNav CSS is never sticky or fixed");
+// Live 2026-12-18: the first release drew the row under the fixed Christmas
+// garland (36px, --wf-fixed-top), so the pills were half hidden.
+ok(/#wf-scroll>\.wf-qnav\{margin-top:calc\(var\(--wf-fixed-top,0px\)/.test(css), "the layout's row starts below the fixed garland (--wf-fixed-top)");
+ok(/#wf-scroll>\.wf-qnav\+#wf-main\{padding-top:0!important\}/.test(css), "and takes over the garland gap #wf-main keeps, so there is no double gap");
+const xmas = read("lib/christmasBackdrop.js");
+ok(/--wf-fixed-top:36px/.test(xmas) && /#wf-main:not\(:has\(\.wf-shell\)\)\{padding-top:36px\}/.test(xmas), "control: the garland still sets --wf-fixed-top and the #wf-main gap this rule relies on");
 
 // 6. More to do near here.
 const {

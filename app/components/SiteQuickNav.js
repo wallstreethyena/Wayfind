@@ -3,7 +3,10 @@
 // (owner 2026-12-18). Rules and the list: lib/siteQuickNav.js. The server
 // layout passes the links for today, so server and client draw the same row.
 // Not sticky (owner 2026-11-25 disliked a sticky ticket button). Phones get a
-// one-line swipe row; every link is at least 44px tall.
+// one-line swipe row; every link is at least 44px tall. In the layout it sits
+// right under the fixed Christmas garland (--wf-fixed-top, lib/christmasBackdrop.js)
+// and takes over the gap #wf-main keeps for it; live 2026-12-18 the first
+// release drew the row under the lights, half hidden.
 // Locked by scripts/test-site-quick-nav.mjs.
 import { usePathname } from "next/navigation";
 import { quickNavCurrent, quickNavHidden } from "../../lib/siteQuickNav.js";
@@ -20,6 +23,8 @@ const CSS = `
 .wf-qnav a.wf-qnav-primary:hover{background:#FDE047}
 .wf-qnav a[aria-current="page"]{box-shadow:inset 0 0 0 2px #FFFFFF}
 @media(min-width:720px){.wf-qnav-row{justify-content:center;padding:10px 20px}}
+#wf-scroll>.wf-qnav{margin-top:calc(var(--wf-fixed-top,0px) + var(--wf-nav-gap,0px))}
+#wf-scroll>.wf-qnav+#wf-main{padding-top:0!important}
 `;
 
 export default function SiteQuickNav({ items = [], always = false }) {
