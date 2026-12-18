@@ -46,4 +46,15 @@ assert.equal(fit("$80 total",[...quotes.slice(0,2),q("parking",[line(1)],{partyS
 assert.equal(fit("$80 total",quotes,{required:[need("tickets"),{id:"lunch",date:"2026-02-31"}]}).verdict,"unknown");
 assert.equal(fit("$25 per person",[],{required:[need("lunch")],party:parse("family of four")}).verdict,"unknown");
 assert.equal(fit("$10 per person",[quotes[1]],{required:[need("lunch")],party:parse("family of four")}).verdict,"within");
+
+const perHead = [q("tickets",[line(2800,"person")])];
+for(const request of ["Two adults and my 7-year-old", "Two adults and a seven-year-old", "Two adults with my 7‑year‑old", "Two adults and a 7 year old"]) {
+  const result = prove({limits:budget("$80 total"),party:parse(request),required:[need("tickets")],quotes:perHead});
+  assert.equal(result.verdict,"unknown",request);
+  assert.equal(result.reason,"ambiguous_party",request);
+}
+const exactThree = prove({limits:budget("$80 total"),party:parse("Two adults and one child aged 7"),required:[need("tickets")],quotes:perHead});
+assert.equal(exactThree.verdict,"over");
+assert.equal(exactThree.totalCents,8400);
+assert.equal(prove({limits:budget("no budget"),party:parse("Two adults and my 7-year-old"),required:[need("tickets")],quotes:perHead}).verdict,"not_requested");
 console.log('strict optional budget fixtures passed');
