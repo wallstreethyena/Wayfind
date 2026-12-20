@@ -32,6 +32,7 @@ import { unstable_cache } from "next/cache";
 import { christmasResearchSitemapRows, withoutChristmasWatchlistTwins, CHRISTMAS_SEASON_END } from "../lib/christmasResearch";
 import { siteTodayStr } from "../lib/siteTime";
 import { NYE_CONTENT_UPDATED, NYE_ENDS_ON, nyeModel, nyeRegionPageIds, nyeRegionPath } from "../lib/newYearsEve.js";
+import { nyeLiveTopics } from "../lib/newYearsEveTopics.js";
 import { SPRING_BREAK_CONTENT_UPDATED, SPRING_BREAK_HUB_PATH, springBreakModel, springBreakRegionPageIds, springBreakRegionPath } from "../lib/springBreak.js";
 import { VALENTINES_CONTENT_UPDATED, valentinesModel, valentinesRegionPageIds, valentinesRegionPath } from "../lib/valentines.js";
 import { WEEKEND_CONTENT_UPDATED, WEEKEND_HUB_PATH, WEEKEND_ITINERARIES, weekendPath } from "../lib/weekendItineraries.js";
@@ -52,6 +53,7 @@ import { EMBED_HUB_PATH } from "../lib/trustEmbed.js";
 import { grokBuzzEnabled, BUZZ_PATH } from "../lib/grokBuzz.js";
 import { FLORIDA_WEEKEND_PATH } from "../lib/floridaWeekend.js";
 import { EDITORIAL_INDEX_PATH, EDITORIAL_INDEX_UPDATED, guidePath, publishedGuides } from "../lib/editorialIndex.js";
+import { AIRPORTS, AIRPORTS_CHECKED_ON, airportPath } from "../lib/airports.js";
 
 export const revalidate = 3600;
 // Never prerendered at build: the build-phase events read is a deliberate
@@ -173,7 +175,12 @@ export default async function sitemap() {
   // listings for a page, the same rule the route applies. A failed events read
   // above leaves eventRows empty, which only drops the curated half.
   let nyeRegions = [];
-  try { nyeRegions = nyeRegionPageIds(nyeModel(eventRows, christmasDay)).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })); } catch { nyeRegions = []; }
+  try {
+    const nye = nyeModel(eventRows, christmasDay);
+    // Topic pages (lib/newYearsEveTopics.js) with enough listings, while the season is live.
+    const topics = nyeLive ? nyeLiveTopics(nye).map((t) => ({ url: SITE_URL + t.path, ...nyeLastModified })) : [];
+    nyeRegions = [...nyeRegionPageIds(nye).map((id) => ({ url: SITE_URL + nyeRegionPath(id), ...nyeLastModified })), ...topics];
+  } catch { nyeRegions = []; }
   // Spring break 2027 (lib/springBreak.js): the hub, plus areas with enough listings.
   let springBreak = [];
   try { springBreak = [{ url: SITE_URL + SPRING_BREAK_HUB_PATH, ...springBreakLastModified }, ...springBreakRegionPageIds(springBreakModel(eventRows, siteTodayStr())).map((id) => ({ url: SITE_URL + springBreakRegionPath(id), ...springBreakLastModified }))]; } catch { springBreak = []; }
@@ -186,6 +193,8 @@ export default async function sitemap() {
   const compare = compareSitemapRows(SITE_URL);
   // Grand Openings (owner 2026-12-10): the hub and every opening still showing today.
   const grandOpenings = grandOpeningsSitemapRows(SITE_URL, siteTodayStr());
+  // 2026-12-16: Florida airport arrival pages (lib/airports.js), dated by their fact check.
+  const airports = [{ url: SITE_URL + "/airports", lastModified: new Date(`${AIRPORTS_CHECKED_ON}T12:00:00Z`) }, ...AIRPORTS.map((a) => ({ url: SITE_URL + airportPath(a), lastModified: new Date(`${AIRPORTS_CHECKED_ON}T12:00:00Z`) }))];
   const crown = CROWN_PUBLISHED ? [{ url: `${SITE_URL}${CROWN_PATH}` }] : [];
   // Data reports (2026-11-27): the Florida Holiday Events Report, Article + Dataset JSON-LD.
   // 2026-12-04: the Florida Holiday Lights Index, Article + Dataset + ItemList JSON-LD.
@@ -229,5 +238,5 @@ export default async function sitemap() {
   const weekendUpdated = new Date(`${WEEKEND_CONTENT_UPDATED}T12:00:00Z`);
   const weekends = [{ url: SITE_URL + WEEKEND_HUB_PATH, lastModified: weekendUpdated }, ...WEEKEND_ITINERARIES.map((it) => ({ url: SITE_URL + weekendPath(it.slug), lastModified: weekendUpdated }))];
   // Never offer 301-redirected consolidation sources in the sitemap.
-  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
+  return [...core, ...seasonal, ...floridaWeekend, ...reports, ...editorialIndex, ...christmasTopics, ...compare, ...grandOpenings, ...airports, ...nyeRegions, ...springBreak, ...valentines, ...weekends, ...guides, ...localGuideSitemapRows(), ...culture, ...landing, ...hubs, ...trending, ...creators, ...partners, ...bestBeaches, ...eventWindows, ...floridaEvents, ...seriesHubs, ...dedicatedGuides, ...crown, ...community, ...buzzing, ...places].filter((row) => row && row.url && !isSeoRedirectedPath(row.url));
 }
