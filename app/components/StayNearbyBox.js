@@ -11,18 +11,8 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { emitCommerce, mintClickId } from "../../lib/commerce.js";
 import { selectedEventStayLink, stayNightLabel } from "../../lib/stayNearby.js";
 import { styleHtml } from "../../lib/styleHtml.js";
+import { STAY_NEARBY_CSS } from "../../lib/stayNearbyCss.js";
 
-const CSS = `
-.wf-staybox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin:16px 14px 6px;padding:16px;border-radius:18px;border:1px solid rgba(249,115,22,.28);background:linear-gradient(135deg,rgba(249,115,22,.12),rgba(23,32,46,.6) 60%);min-width:0}
-.wf-staybox-copy{min-width:0;flex:1 1 240px}
-.wf-staybox-k{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#F97316}
-.wf-staybox-t{margin:0;font-size:18px;font-weight:850;line-height:1.2;color:#F8FAFC;overflow-wrap:anywhere}
-.wf-staybox-d{margin:5px 0 0;font-size:13.5px;line-height:1.45;color:#CBD5E1}
-.wf-staybox-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:13px;background:#F97316;border:1px solid #F97316;color:#0D1117;font-size:14.5px;font-weight:850;text-decoration:none;white-space:nowrap;box-shadow:0 10px 26px rgba(249,115,22,.25);transition:transform .15s ease}
-.wf-staybox-btn:hover{transform:translateY(-1px)}
-.wf-staybox-note{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.4;color:#94A3B8}
-@media (max-width:560px){.wf-staybox{margin:14px 10px 4px;padding:14px}.wf-staybox-btn{width:100%}}
-`;
 
 // The shared static page shows the next eligible night. After hydration a
 // date-filtered visit can select another confirmed night for BOTH hotel surfaces.
@@ -46,13 +36,42 @@ export function useEventStayChoice() {
   return choice && choice.input === input ? choice.link : null;
 }
 
-export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null }) {
+const ICON_HOTEL = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14"/><path d="M15 11h4a2 2 0 0 1 2 2v8"/><path d="M7 9h4M7 13h4M7 17h4M2 21h20"/></svg>
+);
+const ICON_HOME = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+);
+
+// Mint the click id INTO the tapped link (never at hydration) and record the tap.
+function tapHandler(provider, surface, contentId, category) {
+  return (e) => {
+    const clickId = mintClickId();
+    try {
+      const a = e.currentTarget;
+      const u = new URL(a.getAttribute("href"), window.location.origin);
+      u.searchParams.set("click_id", clickId);
+      a.setAttribute("href", u.pathname + u.search);
+    } catch {}
+    try { emitCommerce("commerce_cta_clicked", { surface, provider, offer_id: contentId || (provider === "vrbo" ? "vrbo-area" : "stay-area"), category, click_id: clickId }); } catch {}
+  };
+}
+
+/**
+ * The "Stay near <venue>" box: options, not orders. Hotels (Stay22 area link)
+ * always; Vrbo whole homes when a verified market covers the place
+ * (lib/stayNearby.vacationHomesLink). `extra` is a reserved slot for more
+ * trip options (a car rental pick is planned in its own task) rendered as
+ * further option cards; it is empty today.
+ */
+export default function StayNearbyBox({ href, venue, nights = "", surface, contentId = null, homes = null, homesSurface = null, kicker = "Make a night of it", title = null, extra = null, cssLoaded = false }) {
   const choice = useEventStayChoice();
   if (choice) {
     href = choice.href;
     nights = stayNightLabel(choice.dates);
   }
   const ref = useRef(null);
+  const hasHomes = Boolean(homes && homes.href);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
@@ -60,41 +79,50 @@ export default function StayNearbyBox({ href, venue, nights = "", surface, conte
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
       try { emitCommerce("commerce_impression", { surface, provider: "stay22", offer_id: contentId || "stay-area", category: "hotels" }); } catch {}
+      if (hasHomes) { try { emitCommerce("commerce_impression", { surface: homesSurface || surface, provider: "vrbo", offer_id: contentId || "vrbo-area", category: "vacation_rentals" }); } catch {} }
     }, { threshold: [0.5] });
     io.observe(el);
     return () => { try { io.disconnect(); } catch {} };
-  }, [surface, contentId]);
+  }, [surface, contentId, hasHomes, homesSurface]);
   if (!href) return null;
   const place = String(venue || "").trim() || "the venue";
+  const heading = title || (hasHomes ? `Hotels and homes near ${place}` : `Hotels near ${place}`);
   return (
-    <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={`Hotels near ${place}`} ref={ref}>
-      <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <div className="wf-staybox-copy">
-        <p className="wf-staybox-k">Stay nearby</p>
-        <p className="wf-staybox-t">Hotels near {place}</p>
-        <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}.</>}</p>
+    <aside className="wf-staybox" data-wf-stay-nearby="1" aria-label={heading} ref={ref}>
+      {cssLoaded ? null : <style dangerouslySetInnerHTML={styleHtml(STAY_NEARBY_CSS)} />}
+      <p className="wf-staybox-k">{kicker}</p>
+      <p className="wf-staybox-t">{heading}</p>
+      <p className="wf-staybox-d">{nights ? <>{nights}, 2 adults. Change dates on the next page.</> : <>Compare hotels and rentals near {place}.</>}</p>
+      <div className="wf-staybox-opts">
+        <div className="wf-staybox-opt" data-wf-stay-option="hotels">
+          <div className="wf-staybox-oh">
+            <span className="wf-staybox-ic">{ICON_HOTEL}</span>
+            <div style={{ minWidth: 0 }}>
+              <p className="wf-staybox-on">Hotels nearby</p>
+              <p className="wf-staybox-os">Compare Booking.com, Expedia and more{nights ? " for your night" : ""}.</p>
+            </div>
+          </div>
+          <a className="wf-staybox-btn" href={href} rel="nofollow sponsored" data-commerce-owner="StayNearbyBox" onClick={tapHandler("stay22", surface, contentId, "hotels")}>
+            <span>See hotels nearby</span><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        {homes && homes.href ? (
+          <div className="wf-staybox-opt" data-wf-stay-option="vacation_homes">
+            <div className="wf-staybox-oh">
+              <span className="wf-staybox-ic">{ICON_HOME}</span>
+              <div style={{ minWidth: 0 }}>
+                <p className="wf-staybox-on">Vacation homes</p>
+                <p className="wf-staybox-os">Whole homes {homes.market ? <>around {homes.market}</> : "nearby"} on Vrbo, good for families and groups.</p>
+              </div>
+            </div>
+            <a className="wf-staybox-btn wf-staybox-btn2" href={homes.href} rel="nofollow sponsored" data-commerce-owner="StayNearbyBox" onClick={tapHandler("vrbo", homesSurface || surface, contentId, "vacation_rentals")}>
+              <span>See Vrbo homes</span><span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        ) : null}
+        {extra}
       </div>
-      <a
-        className="wf-staybox-btn"
-        href={href}
-        rel="nofollow sponsored"
-        data-commerce-owner="StayNearbyBox"
-        onClick={(e) => {
-          // Native same-tab leave through our go route; analytics never blocks it.
-          const clickId = mintClickId();
-          try {
-            const a = e.currentTarget;
-            const u = new URL(a.getAttribute("href"), window.location.origin);
-            u.searchParams.set("click_id", clickId);
-            a.setAttribute("href", u.pathname + u.search);
-          } catch {}
-          try { emitCommerce("commerce_cta_clicked", { surface, provider: "stay22", offer_id: contentId || "stay-area", category: "hotels", click_id: clickId }); } catch {}
-        }}
-      >
-        <span>See hotels nearby</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-      <p className="wf-staybox-note">{nights ? "Opens Booking.com, Expedia or another trusted partner with your dates filled in." : "Opens Booking.com, Expedia or another trusted partner."} We may earn a commission; it never changes our rankings.</p>
+      <p className="wf-staybox-note">Opens Booking.com, Expedia, Vrbo or another trusted partner{nights ? " with your dates filled in" : ""}. We may earn a commission; it never changes our rankings.</p>
     </aside>
   );
 }

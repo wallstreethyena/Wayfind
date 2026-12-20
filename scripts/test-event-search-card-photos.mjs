@@ -84,8 +84,8 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
   assert.equal(card.photo, cover);
 }
 
-// Enchant St. Pete is still held and still has no stored photo. A year-round
-// hero must not become the search card.
+// Enchant St. Pete now has the maze photos, so the hold is lifted. Search
+// leads with that file rather than the year-round Places URL.
 {
   const row = {
     event_id: "enchant-stpete-2026",
@@ -94,12 +94,12 @@ const yearRound = "/api/photo?place=ChIJsearchcardhold0001&w=640";
     place_id: "ChIJkXdv95vhwogR3e84WZCqrJ4",
     hero_image: "/api/photo?place=ChIJkXdv95vhwogR3e84WZCqrJ4&w=640",
   };
-  assert.equal(eventStaticCover(row), "");
-  assert.equal(CHRISTMAS_INTENT_IMAGE_HOLDS.has(row.event_id), true);
-  assert.equal(fallEventCardImageSrc(row), null);
-  assert.equal(eventVenueImageSrc(row), "");
+  const cover = eventStaticCover(row);
+  assert.match(cover, /\/place-photos\/batch-2026-12-14-holiday-shelf\/enchant-stpete-2026\/hs_ad05bb3e93ffd7f8\.jpg$/);
+  publicFile(cover);
+  assert.equal(CHRISTMAS_INTENT_IMAGE_HOLDS.has(row.event_id), false);
   const card = await searchCard(row);
-  assert.equal(card.photo, undefined);
+  assert.equal(card.photo, cover);
 }
 
 // NightGarden's hold was the pumpkin venue shot. The official night photos
@@ -147,7 +147,6 @@ const VENUE_COVERS_2026_12_07 = [
   "palm-beach-food-and-wine-festival-2026",
   "galbani-taste-of-little-italy-2027",
   "fiesta-day-2027",
-  "st-pete-tacos-and-tequila-festival-2027",
   "taste-of-st-augustine-2027",
   "community-nutcracker-jacksonville-2026",
   "st-george-island-brewfest-2027",
@@ -159,6 +158,8 @@ const VENUE_COVERS_2026_12_07 = [
 const DROPPED_VENUE_COVERS = [
   "tampa-bay-juneteenth-festival-2027",
   "isle-of-eight-flags-shrimp-festival-2027",
+  // 2026-12-16: the festival moved from Vinoy Park to St. Petersburg Distillery, so the Vinoy Park cover would show the wrong venue.
+  "st-pete-tacos-and-tequila-festival-2027",
 ];
 for (const id of VENUE_COVERS_2026_12_07) {
   const row = { event_id: id, slug: id, event_name: "Stored cover probe " + id.replace(/[^a-z]/g, ""), hero_image: "" };

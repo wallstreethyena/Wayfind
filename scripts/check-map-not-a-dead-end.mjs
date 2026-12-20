@@ -35,7 +35,7 @@ const ok = (cond, msg) => cond ? pass++ : fails.push(msg);
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`);
 
 // ── 0. app/home.js REACHES the rule (a pure function nothing calls is inert) ─
-ok(/import \{ sanitizeRestoredPosition \} from "\.\.\/lib\/restorePosition\.js";/.test(home),
+ok(/import \{[^}]*\bsanitizeRestoredPosition\b[^}]*\} from "\.\.\/lib\/restorePosition\.js";/.test(home),
   "app/home.js must import sanitizeRestoredPosition — a rule the app does not import cannot protect it");
 ok(/return sanitizeRestoredPosition\(p, !!genericRaw, SCREEN_PATH\);/.test(home),
   "readPosition must RETURN through sanitizeRestoredPosition, passing whether the snapshot was generic and SCREEN_PATH as the standalone list");
