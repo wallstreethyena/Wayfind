@@ -28,6 +28,10 @@ const dc = home.match(/const DEFAULT_CENTER = \{ lat: ([\d.-]+), lng: ([\d.-]+)/
 ok(!!dc, "DEFAULT_CENTER not found in home.js");
 ok(layout.includes(`lat:${dc[1]},lng:${dc[2]}`), `primer fallback coords drifted from DEFAULT_CENTER (${dc[1]},${dc[2]}) — they must match or first-time visitors prime the wrong market`);
 ok(/radius=25/.test(layout), "primer must request radius 25 — the client's exact query");
+// Owner report 2026-12-19: an old Greenville, SC pick primed the posters for
+// days. The primer uses the page's own stored-pin age rule (storedPinFresh).
+ok(/STORED_PIN_TTL_MS/.test(layout) && /var T=" \+ STORED_PIN_TTL_MS \+ "/.test(layout) && /Number\(o\.ts\)>0&&t>=0&&t<T&&agrees\(o\)/.test(layout),
+  "the primer must skip a wf_center older than STORED_PIN_TTL_MS (or undated) — the page will not restore it, so it must not steer first paint");
 ok(/catch\(function\(\)\{return null\}\)/.test(layout), "the primed fetch must fail soft to null, never reject into the consumer");
 // v6.55: primer + client hit the GET twin with 2dp-rounded coords so the CDN
 // can answer repeat cold loads (s-maxage on the route). POST stays for

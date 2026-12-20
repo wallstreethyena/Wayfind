@@ -79,7 +79,7 @@ export default function PosterEventCard({ event, rank = null, surface = "poster_
       label: "Tickets ↗",
       href: ticket.href,
       external: true,
-      sponsored: ticket.affiliate || !!event.ticketVia,
+      sponsored: ticket.affiliate || !!ticket.sponsored || !!event.ticketVia,
       disclose: !!ticketClick,
       commerce: ticketClick,
     } : null}

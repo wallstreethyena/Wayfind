@@ -1,0 +1,7 @@
+-- Reverts only rows still holding this batch. NOT APPLIED.
+begin;
+update wf_inventory set signals = (coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery') where place_id = 'ChIJew4bcA9Aw4gR3bU-SA7qAgU' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-14-holiday-shelf/leslie-odom-jr-christmas-tour-sarasota-2026/hs_77bc828193077dfd.jpg"]'::jsonb;
+update wf_inventory set signals = (coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery') where place_id = 'ChIJSV2_Mo3EwogRc8CZwwOroSs' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-14-holiday-shelf/trans-siberian-orchestra-tampa-2026/hs_79850cd4fa9a4ce0.jpg"]'::jsonb;
+update wf_inventory set signals = (coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery') where place_id = 'ChIJY8ox6qHGwogRuVDBPjx0laE' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-14-holiday-shelf/seminole-heights-candlelight-carols-2026/hs_8fdffe211e7184f0.jpg"]'::jsonb;
+update wf_inventory set signals = (coalesce(signals,'{}'::jsonb) - 'photos' - 'photo_gallery') where place_id = 'ChIJbTdu29E_24gRK68-KIMT5iw' and signals->'photos' = '["https://www.gowayfind.com/place-photos/batch-2026-12-14-holiday-shelf/lakes-park-holiday-express-2026/hs_daf2ee9321cc80e2.jpg", "https://www.gowayfind.com/place-photos/batch-2026-12b/ChIJbTdu29E_24gRK68-KIMT5iw/pl_0532bb5ddd343f21.jpg"]'::jsonb;
+commit;
