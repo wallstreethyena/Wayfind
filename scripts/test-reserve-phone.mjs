@@ -635,6 +635,9 @@ const storedBlob = (repo) => JSON.stringify({ requests: repo.requests, audits: r
   const defineGlobal = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   for (const k of ["window", "document", "HTMLElement", "Node", "Event", "CustomEvent", "MouseEvent"]) defineGlobal(k, w[k]);
   defineGlobal("navigator", w.navigator);
+  // The visitor here already said yes to AI answers (lib/aiConsent.js, App Store 5.1.2(i)); the
+  // one-time sheet itself is covered by scripts/test-ai-consent.mjs.
+  w.localStorage.setItem("wf_ai_consent_v1", "yes");
   globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
   globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
