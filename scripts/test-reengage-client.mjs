@@ -502,6 +502,8 @@ const containsAt = (win) => surfaces(win).some((s) => String(s).includes("@"));
     globalThis.document = dom.window.document;
     const events = [];
     window.posthog = { capture: (name, properties) => { if (name.startsWith("itinerary_")) events.push([name, properties]); } };
+    // This visitor already said yes to the one-time AI permission (lib/aiConsent.js).
+    window.localStorage.setItem("wf_ai_consent_v1", "yes");
     window.localStorage.setItem("wf_planner_prefs_v1", JSON.stringify({ mode: expectedArea === "orlando" ? "notes" : "picks", area: "tampa" }));
     let requests = 0;
     let payload;
