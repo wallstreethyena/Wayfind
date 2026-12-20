@@ -41,7 +41,7 @@ globalThis.fetch = async (input, init = {}) => {
   return new Response("[]", { status: 200, headers: { "content-type": "application/json", "content-range": "0-0/0" } });
 };
 
-const { loadEventNearbyPicks } = await import(REPO + "lib/eventNearbyPicks.js");
+const { loadEventNearbyPicks, loadEndedEventStillOn } = await import(REPO + "lib/eventNearbyPicks.js");
 const { readChristmasTicketDeals } = await import(REPO + "lib/christmasTickets.js");
 
 // 1. The defaults.
@@ -53,6 +53,14 @@ ok(deals.length >= 1, "control: the default deals read runs (wf_deals requests: 
 const noStore = calls.filter((c) => c.cache === "no-store");
 ok(noStore.length === 0, "no request from the event page reader is no-store (" + noStore.map((c) => c.url.split("?")[0]).join(", ") + ")");
 ok(!calls.some((c) => /\/rest\/v1\/wf_inventory\b/.test(c.url)), "the hospitality places (never a pick) are not read");
+
+// 1b. The ended page's "Still happening near you" read (owner rule
+// 2026-12-16) with its defaults: the same ISR safe clients, and its own
+// wf_events read when the page hands in no rows.
+calls.length = 0;
+await loadEndedEventStillOn({ id: "isr-check-ended", city: "Bonita Springs" }, { lat: 26.355, lng: -81.784 }, "2026-12-16");
+ok(calls.some((c) => /\/rest\/v1\/wf_events\b/.test(c.url)), "control: the ended page read runs (wf_events)");
+ok(!calls.some((c) => c.cache === "no-store"), "no request from the ended page reader is no-store");
 
 // 2. Negative control: the live client is caught by the same recorder.
 calls.length = 0;

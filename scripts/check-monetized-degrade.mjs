@@ -174,6 +174,14 @@ const KNOWN_UNMONETIZED = new Set([
   "isTicketmasterFamily", // boolean predicate (host is TM-family?), returns no URL — same class as isTicketyPlace
   "tmImpactLink",         // literal-default credential (IMPACT_SID etc.), covered by check-untracked-affiliate-links
   "ticketOutUrl",         // delegates to tmImpactLink; same literal-default class
+  // Fever through Impact (owner 2026-12-18), the same literal-default class as tmImpactLink:
+  // SID, ad and program fall back to verified literals, pinned by check-untracked-affiliate-links,
+  // and test-fever-impact-link asserts the exact attributed URL by call.
+  "isFeverUrl",           // boolean predicate (host is feverup.com?), returns no URL
+  "isFeverImpactLink",    // boolean predicate (already our Fever Impact link?), returns no URL
+  "unwrapFeverImpactLink",// returns the canonical feverup.com page for schema/captions, never an outbound href
+  "feverImpactLink",      // literal-default credential (IMPACT_SID, FEVER_IMPACT_AD, FEVER_IMPACT_PROGRAM)
+  "feverOutUrl",          // delegates to feverImpactLink; same literal-default class
   "experienceGoUrl",      // returns our OWN /api/viator/go route — attribution happens server-side at the 302
   // uberEatsGoUrl deleted 2026-08-26 with /api/eats/go — see the BUILDERS note.
   "ticketmasterGoUrl",    // returns our OWN /api/ticketmaster/go route — same server-side-attribution class as experienceGoUrl
