@@ -1,5 +1,5 @@
 "use client";
-import { looksLikeOutingRequest, saveSearchPlannerDraft, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
+import { searchOutingAction, saveSearchPlannerDraft, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
@@ -11295,7 +11295,10 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
               sheet on demand, forever, and must never consult introSeen(). */}
         </div>
         )}
-        {(screen !== "map" || mapSearchOpen) && looksLikeOutingRequest(query) && (
+        {(screen !== "map" || mapSearchOpen) && searchOutingAction(query, greenvilleHome) === "greenville" && (
+          <div className="wf-search-recovery"><a href={GREENVILLE_HREF}>Explore Greenville</a></div>
+        )}
+        {(screen !== "map" || mapSearchOpen) && searchOutingAction(query, greenvilleHome) === "planner" && (
           <div className="wf-search-recovery">
             <button type="button" onClick={() => {
               let saved = false;

@@ -1324,7 +1324,7 @@ scripts/test-search-food-synonyms.mjs	0	CALL	blocks-ci-and-deploy	1	-	25	0	0	964
 scripts/test-search-free-modifier.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	585dd976468b1a1f7c0c3e99ccfbb0f74254c68c67d7dea67c9cea43b9c8d2dc
 scripts/test-search-moment-truth.mjs	0	CALL	blocks-ci-and-deploy	1	-	44	0	0	269bde11722cf2563f4ab39c13ab47110a81f9db43052f0ff185587dd95ba5c4
 scripts/test-search-nearby-first.mjs	0	CALL	blocks-ci-and-deploy	1	-	30	0	0	93cb20c5652a94f749c91a7b97721066bf8deee80caa26c70f0a25074823e736
-scripts/test-search-planner-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	26	0	0	8e8bb142e91a20b317215c92de4dd01434c49729c944857a6308c83efdbd334b
+scripts/test-search-planner-handoff.mjs	0	CALL	blocks-ci-and-deploy	1	-	36	0	0	5b64ce5ad0c89425ad7ba831d58e67342e51f678d99772a3397a7528293e133f
 scripts/test-search-sku-accounting.mjs	1	CALL	blocks-ci-and-deploy	1	Revenue QA	14	0	0	19b998eb08ec428ea56f3137cd0f00dedce5308bb7df386a17c1e42e54f258e5
 scripts/test-search-taxonomy.mjs	0	CALL	blocks-ci-and-deploy	1	-	57	0	0	b8723d3a87306955abc0f28f1b33dae807ea1939384f957edcee05bfcb8dd7f9
 scripts/test-search-understand-backup.mjs	0	CALL	blocks-ci-and-deploy	1	-	46	0	0	dbbdc694b2274c46ebb90c9d9e63537fe0b851a0b1ec4b83a08ac73226e2c250

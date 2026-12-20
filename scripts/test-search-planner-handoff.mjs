@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { looksLikeOutingRequest, saveSearchPlannerDraft, takeSearchPlannerDraft, matchSearchPlannerHint, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
+import { searchOutingAction, looksLikeOutingRequest, saveSearchPlannerDraft, takeSearchPlannerDraft, matchSearchPlannerHint, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
 
 const req = "Sarasota Saturday after 6, three people, $80 total, indoors if rain";
 const mem = () => {
@@ -38,4 +38,17 @@ assert.match(builder, /setNotes\(searchDraft\.current\.notes\)/);
 assert.match(builder, /onClick=\{\(\) => \{ setNotesArea\(searchAreaHint\.slug\)/);
 assert.match(builder, /ensureAiConsent\(/);
 assert.doesNotMatch(builder, /searchDraft[^\n]*\b(?:fetch|build)\(/);
-console.log("Search-to-planner handoff: 32 focused assertions passed");
+const greenville = "What can we do indoors in downtown Greenville today for a group of six under $80 total?";
+for (const pinned of [false, true]) {
+  assert.equal(searchOutingAction(greenville, pinned), "greenville");
+  assert.equal(searchOutingAction("Plan my day in Greenville, SC", pinned), "greenville");
+  assert.equal(searchOutingAction("Plan my day in Greenville, NC", pinned), null);
+  assert.equal(searchOutingAction("Plan my day in Greenville or Charlotte", pinned), null);
+  assert.equal(searchOutingAction("Plan my day in Greenville and Sarasota", pinned), null);
+}
+assert.equal(searchOutingAction(req, false), "planner");
+assert.equal(searchOutingAction("Plan my day", true), null);
+assert.equal(saveSearchPlannerDraft(s, greenville, "Tampa, FL", now), false);
+assert.match(home, /href=\{GREENVILLE_HREF\}>Explore Greenville/);
+assert.match(home, /searchOutingAction\(query, greenvilleHome\) === "planner"/);
+console.log("Search-to-planner handoff and Greenville destination guard passed");
