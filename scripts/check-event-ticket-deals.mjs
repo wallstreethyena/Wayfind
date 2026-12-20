@@ -81,6 +81,9 @@ for (const [eventId, raw] of entries) {
     const REVIEWED_VIATOR_EVENTS = {
       "zootampa-christmas-wild-2026": { code: "28841P3", path: "/tours/Tampa/Christmas-in-the-Wild-at-Tampas-Lowry-Park-Zoo/d666-28841P3" },
       "zootampa-christmas-in-the-wild-2026": { code: "28841P3", path: "/tours/Tampa/Christmas-in-the-Wild-at-Tampas-Lowry-Park-Zoo/d666-28841P3" },
+      "enchant-stpete-2026": { code: "5502830P10", path: "/tours/St-Petersburg/Enchant-Christmas-St-Petersburg-Ticket/d5403-5502830P10" },
+      "enchant-christmas-st-petersburg-2026": { code: "5502830P10", path: "/tours/St-Petersburg/Enchant-Christmas-St-Petersburg-Ticket/d5403-5502830P10" },
+      "enchant-st-petersburg-2026": { code: "5502830P10", path: "/tours/St-Petersburg/Enchant-Christmas-St-Petersburg-Ticket/d5403-5502830P10" },
     };
     const reviewed = REVIEWED_VIATOR_EVENTS[eventId];
     ok(!!reviewed && norm.offerId === reviewed.code && norm.product === "event-ticket",

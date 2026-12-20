@@ -26,7 +26,7 @@ if(MUTATION){const recovery=/const identity = await getInventoryIdentity\(id, \{
 let durableUrl=null;const durableAsked=[];
 const builders = Function("getInventoryIdentity", "SITE_URL", "placeCanonical", "fallCardClass", "siteTodayStr", "durablePlaceUrl",
   "notFound", "isGooglePlaceId", "editorialSharePlaceName", "trimDescriptionToLimit", "headers", "retiredLunchLaunchTarget",
-  "homeShellData", "placeHeroPreloadSrc", "preload", "React", "Home", "redirect", "placePath", "confirmedClosure",
+  "homeShellData", "placeHeroPreloadSrc", "preload", "React", "Home", "HomeShellStyles", "redirect", "placePath", "confirmedClosure",
   ts.transpileModule([declaration("s"), declaration("shareRouteId"), metadataSource, declaration("PlaceSharePage"),
     "return { metadata: generateMetadata, page: PlaceSharePage };"].join("\n"), {
     fileName: "share-page.tsx", compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, module: ts.ModuleKind.None },
@@ -34,7 +34,7 @@ const builders = Function("getInventoryIdentity", "SITE_URL", "placeCanonical", 
 )(getInventoryIdentity, "https://www.gowayfind.com", () => null, () => "", () => "2026-10-04",
   async id => { durableAsked.push(id); return durableUrl; }, notFound, isGooglePlaceId, editorialSharePlaceName, trimDescriptionToLimit,
   async () => new Headers(), () => null, async () => ({ railMenu: [], localEditGuides: [] }), async () => null, () => {},
-  { createElement: (_, props) => props }, "Home", redirect, placePath, confirmedClosure);
+  { createElement: (_, props) => props }, "Home", "HomeShellStyles", redirect, placePath, confirmedClosure);
 const metadata = builders.metadata;
 const originalFetch=globalThis.fetch,originalNow=Date.now;
 const keys=["SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","NEXT_PUBLIC_SUPABASE_URL","NEXT_PUBLIC_SUPABASE_ANON_KEY"];

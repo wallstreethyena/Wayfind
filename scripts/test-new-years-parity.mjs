@@ -31,6 +31,28 @@ import { styleHtml } from "../lib/styleHtml.js";
 import { isNewYearsPath, newYearsPlannerDetail, santaDockOnPath, pickCharacter, santaSeasonOpen } from "../app/components/companionCharacter.js";
 import { collectPlannerArrival, resolvePlannerOpen } from "../lib/plannerArrival.js";
 
+const require = createRequire(import.meta.url);
+const nativeSetImmediate = globalThis.setImmediate;
+let pendingReactTicks = 0;
+const reactIdleWaiters = [];
+globalThis.setImmediate = (fn, ...args) => {
+  pendingReactTicks += 1;
+  return nativeSetImmediate(() => {
+    try { fn(...args); }
+    finally {
+      pendingReactTicks -= 1;
+      if (pendingReactTicks === 0 && reactIdleWaiters.length) {
+        while (reactIdleWaiters.length) reactIdleWaiters.shift()();
+      }
+    }
+  });
+};
+require("scheduler");
+globalThis.setImmediate = nativeSetImmediate;
+const flushReact = () => (pendingReactTicks === 0
+  ? Promise.resolve()
+  : new Promise((resolve) => { reactIdleWaiters.push(resolve); }));
+
 let n = 0;
 function ok(cond, msg) {
   n++;
@@ -382,7 +404,6 @@ const { window } = new JSDOM('<div id="root"></div>', { url: sharedAddress, pret
 const globals = { window, document: window.document, navigator: window.navigator, CustomEvent: window.CustomEvent };
 const previousGlobals = Object.getOwnPropertyDescriptors(globalThis);
 for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
-const require = createRequire(import.meta.url);
 const { hydrateRoot } = require("react-dom/client");
 const { flushSync } = require("react-dom");
 const container = window.document.querySelector("#root");
@@ -429,7 +450,8 @@ try {
   flushSync(() => {
     root = hydrateRoot(container, view, { onRecoverableError: (error) => hydrationErrors.push(error.message) });
   });
-  await new Promise(setImmediate);
+  ok(pendingReactTicks > 0, "hydration scheduled passive effects through the tracked scheduler");
+  await flushReact();
   const lateTab = select('[data-daypart="late"]');
   const midnightFireworks = tampaBay.filter((row) => row.fireworks && matchesNyeWhen(row, "late"));
   ok(lateTab.getAttribute("aria-pressed") === "true" && lateTab.textContent.includes(`(${midnightFireworks.length})`)
