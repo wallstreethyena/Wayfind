@@ -25,6 +25,7 @@ import { styleHtml } from "../../lib/styleHtml.js";
 import { watchRootPresence } from "../../lib/rootPresence.js";
 import { maybeHandoffCompanionToPlanner, openWayfindPlanner } from "../../lib/plannerCompanionBridge.js";
 import { bookingVisibilityOn } from "../../lib/bookingVisibilityFlags.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 // Table picks for "book Ulele Friday at 7 for 4": a lazy chunk, fetched only when a reservation request is typed.
 const ReservePicks = lazy(() => import("./ReservePicks.js"));
@@ -1714,6 +1715,8 @@ export default function BooCompanion() {
       closeSheet();
       return;
     }
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "companion" }))) return;
     pendingRef.current = true;
     setPending(true);
     setDraft("");

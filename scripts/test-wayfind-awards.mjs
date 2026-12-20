@@ -29,7 +29,27 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/
 
 // ── 1. The registry, CALLED ────────────────────────────────────────────────
 const ids = awardedPlaceIds();
-ok(ids.length === 24, "Best Breakfast 2026 + Best Cafés 2026 + Best Experiences 2026 have 6 + 6 + 12 winning locations (got " + ids.length + ")");
+ok(ids.length === 54, "Best Breakfast 2026 + Best Cafés 2026 + Best Experiences 2026 + Best of 2026 food have 6 + 6 + 12 + 30 winning locations (got " + ids.length + ")");
+// Best of 2026 food categories (owner, 2026-12-16): one #1 per area in five
+// categories, each its own award so the card label stays short.
+{
+  const FOOD = { "best-mexican-2026": 4, "best-seafood-2026": 9, "best-sushi-2026": 5, "best-pizza-2026": 7, "best-steakhouse-2026": 5 };
+  const food = AWARDS.filter((a) => a.series === "best-food-2026");
+  ok(food.length === 5 && food.every((a) => a.year === 2026 && FOOD[a.id] === a.winners.length), "Best of 2026 food is 5 city awards with 4 + 9 + 5 + 7 + 5 winners");
+  ok(wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").label === "Best Mexican 2026 · Orlando area" && wayfindAwardFor("ChIJ0UoZeFBv54gRiK9-iP-sux8").detail === "#1 near Orlando",
+    "Las Carretas (Winter Park mailing address) is #1 NEAR Orlando, never placed in it");
+  ok(wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").label === "Best Seafood 2026 · AMI" && wayfindAwardFor("ChIJ_dOgv38Rw4gRlg8RRjPMuV8").detail === "#1 in Anna Maria Island",
+    "Kiwi Style Fish and Chips (Holmes Beach, on the island) is #1 in Anna Maria Island");
+  ok(wayfindAwardFor("ChIJy_kXMwA5w4gRrR3QiupGkCA").label === "Best Steakhouse 2026 · LWR area", "Fleming's UTC label fits the band (LWR area)");
+  ok(wayfindAwardFor("ChIJ_XlVmaB_54gRwZxANo6sBMg").label === "Best Sushi 2026 · Orlando", "Kingdom Sushi wears Best Sushi 2026 · Orlando");
+  // Set aside on the open / really-that-kind check, and the hibachi rule: no award.
+  for (const [pid, why] of [
+    ["ChIJjRM6Mu3jwogRkb__hwC5jpE", "Pulpo Kitchen (Latin small plates lounge, not a seafood house)"],
+    ["ChIJr4KF4PdBw4gRKbDkKXPXZDg", "PigFish @ Calusa (brewery kitchen, half burgers)"],
+    ["ChIJtbpSAuZx54gRwmZZTHX15Hk", "Kobé Japanese Steakhouse (hibachi, not a steakhouse)"],
+    ["ChIJw_fDiUW12YgRcL8rV7CpygY", "Don Sombrero (Mexican #2 in Miami, tied score, fewer reviews)"],
+  ]) ok(wayfindAwardFor(pid) === null, why + " wears no award");
+}
 ok(AWARDS.slice(0, 2).map((a) => a.id).join() === "best-breakfast-2026,best-cafes-2026", "the two city series awards are registered first");
 ok(AWARDS.slice(0, 2).every((a) => a.winners.length === 6), "each city series award has its 6 winning locations");
 // Best Experiences 2026 (owner, 2026-11-13): one statewide #1 per Things to do

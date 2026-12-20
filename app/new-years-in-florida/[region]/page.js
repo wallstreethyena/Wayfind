@@ -13,6 +13,9 @@ import { nyeSarasotaPhoto } from "../../../lib/newYearsSarasotaPhotos.js";
 import { siteTodayParts } from "../../../lib/siteTime.js";
 import { eventClockLabel } from "../../../lib/eventVisitFacts.js";
 import styles from "../../guides/guides.module.css";
+import NewYearsHub from "../page.js";
+import NewYearsBookNight from "../../components/NewYearsBookNight";
+import { NYE_MIN_TOPIC_EVENTS, nyeLiveTopics, nyeTopic, nyeTopicCards, nyeTopicPath } from "../../../lib/newYearsEveTopics.js";
 
 // /new-years-in-florida/<region>: one area's Dec 31, 2026 listings, for
 // searches like "new years eve tampa 2026". A region with fewer than
@@ -20,7 +23,30 @@ import styles from "../../guides/guides.module.css";
 // no thin page is offered to search engines. Per request, like the hub.
 export const dynamic = "force-dynamic";
 
+// Topic pages (lib/newYearsEveTopics.js) share this segment with the areas:
+// /new-years-in-florida/fireworks renders the hub's own page narrowed to its
+// listings. Area ids and topic slugs never overlap (checked in
+// scripts/test-new-years-topics.mjs).
+function topicMetadata(topic) {
+  const year = siteTodayParts().y;
+  const url = SITE_URL + nyeTopicPath(topic.slug);
+  const title = topic.title(year);
+  const description = topic.description(year);
+  const imageUrl = SITE_URL + (year === 2026 ? "/og/florida-new-years-eve-2026.jpg" : "/api/og?t=" + encodeURIComponent(title));
+  return {
+    title: fitSeoTitle([title, topic.h1(year)], { budget: 50 }),
+    description,
+    keywords: topic.keywords,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
+    openGraph: { title, description, url, type: "website", siteName: "Wayfind", images: [{ url: imageUrl, alt: topic.h1(year) + " on Wayfind", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: imageUrl, alt: topic.h1(year) + " on Wayfind" }] },
+  };
+}
+
 export function generateMetadata({ params }) {
+  const topic = nyeTopic(params?.region);
+  if (topic) return topicMetadata(topic);
   const region = nyeRegion(params?.region);
   if (!region) return { title: "New Year's Eve in Florida | Wayfind", robots: { index: false } };
   const url = SITE_URL + nyeRegionPath(region.id);
@@ -63,7 +89,17 @@ function summary(region, cards) {
   return parts.join(" ");
 }
 
+async function TopicPage({ topic }) {
+  // Like the hub, a failed events read degrades to the repo's own listings
+  // rather than a 500; only a healthy read with too few listings is a 404.
+  const model = await nyePageModel();
+  if (!model.degraded && nyeTopicCards(topic, model).length < NYE_MIN_TOPIC_EVENTS) notFound();
+  return <NewYearsHub topic={topic.slug} />;
+}
+
 export default async function Page({ params }) {
+  const topic = nyeTopic(params?.region);
+  if (topic) return <TopicPage topic={topic} />;
   const region = nyeRegion(params?.region);
   if (!region) notFound();
   const model = await nyePageModel({ strict: true });
@@ -108,6 +144,7 @@ export default async function Page({ params }) {
       ? [{ ...show, href: card.officialHref }] : [];
   }) : [];
   const q1Links = nyeRegionQ1Links(region.id);
+  const topicLinks = nyeLiveTopics(model);
   return <>
     <CommerceClickBeacon surface="nye_hub" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collection).replace(/</g, "\\u003c") }} />
@@ -131,6 +168,15 @@ export default async function Page({ params }) {
           <NyeCardGrid cards={view.cards} photosById={photosById} />
           <NyeListingNote />
         </section>
+        <NewYearsBookNight region={region.id} today={model.today} year={model.year} heading={`Book the rest of your night in ${region.label}`} id="nye-region-book" />
+        {topicLinks.length ? (
+          <section className={styles.section} aria-labelledby="nye-region-topics" data-nye-topic-nav="">
+            <div className={styles.sectionHead}><h2 id="nye-region-topics">New Year&rsquo;s Eve across Florida by plan</h2></div>
+            <ul className={styles.relatedLinks}>
+              {topicLinks.map((t) => <li key={t.slug}><a href={t.path}>{t.label} on New Year&rsquo;s Eve in Florida ({t.count})</a></li>)}
+            </ul>
+          </section>
+        ) : null}
         {faq.length ? (
           <section className={styles.section} aria-labelledby="nye-region-faq" data-nye-region-faq="">
             <div className={styles.sectionHead}><h2 id="nye-region-faq">New Year&rsquo;s Eve in {region.label}: common questions</h2></div>
