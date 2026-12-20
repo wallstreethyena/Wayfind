@@ -90,6 +90,7 @@ import {
 import { GET as siteSearch } from "../search/route.js";
 import { GET as christmasBrowseGet } from "../christmas/browse/route.js";
 import { classifySantaMessage } from "../../../lib/santaIntent.js";
+import { markBookableCandidates, attachPlanBooking, fetchPlaceProducts } from "../../../lib/plannerBookActions.js";
 import { buildPickVoicePrompt, parsePickVoice, applyPickVoice, sceneFacts } from "../../../lib/plannerPickVoice.js";
 import {
   isConversationTurn, isPlanInput, conversationSystem, conversationUser, draftForConversation,
@@ -376,6 +377,26 @@ async function gatherServerCandidates(parsed, { point = null, savedPlaces = [], 
   const keepMeal = ["food", "breakfast", "brunch", "dinner"].some((interest) => ints.has(interest));
   return candidates.filter((candidate) => matchesExperienceFacets(candidate.experienceProfile, ["free"])
     || (keepMeal && candidate.itemType === "place" && candidate.experienceProfile?.category === "food"));
+}
+
+// Every proposed plan leaves with its book buttons (lib/plannerBookActions.js):
+// event tickets from Wayfind's ticket deals, a place's one verified Viator
+// product, and the trip row (hotels for the nights, airport rental car). The
+// model never writes a link; a failure here returns the plan without buttons.
+async function withPlanBooking(payload) {
+  const plan = payload && payload.proposedPlan;
+  if (!plan || !Array.isArray(plan.days)) return payload;
+  try {
+    const catalog = payload.candidateCatalog && typeof payload.candidateCatalog === "object" ? payload.candidateCatalog : {};
+    const lookup = (id) => catalog[id] || null;
+    const placeIds = plan.days.flatMap((d) => (d.stops || []).map((s) => String(s.id)))
+      .filter((id) => lookup(id) && lookup(id).itemType !== "event");
+    const products = await fetchPlaceProducts(placeIds);
+    const surface = payload.voice === "santa" ? "santa_planner" : "planner_trip";
+    return { ...payload, proposedPlan: attachPlanBooking(plan, lookup, { surface, products }) };
+  } catch {
+    return payload;
+  }
 }
 
 function buildSlimCatalog(proposedPlan, candidates, seedPlace = null, timing = null) {
@@ -1382,7 +1403,10 @@ export async function POST(req) {
   });
   const contextCity = outing?.city || pageCity;
   // `facts` on a pick is the server's own fact sheet for the host's words; it never leaves in a reply.
-  const okJson = (payload) => jsonNoStore({ ok: true, entitlement, ...payload,
+  // Book buttons on every proposed plan (owner 2026-12-16): attached here from
+  // Wayfind's own tracked partner routes, after the model picked the stops.
+  const okJson = async (rawPayload) => okJsonNow(await withPlanBooking(rawPayload));
+  const okJsonNow = (payload) => jsonNoStore({ ok: true, entitlement, ...payload,
     ...(!payload.followUps && santaHost && payload.mode === "empty_inventory" && outing?.city && outing.startDate
       ? { followUps: outingNext(outing.city, outing.startDate, outing.startDate === today, true) } : {}), ...(Array.isArray(payload?.picks) ? { picks: applyPickVoice(payload.picks) } : {}), ...(santaHost ? { outing } : {}) });
   const voiced = async (resultPromise, said) => voiceRecommendation(await resultPromise, { message: said, voice, history: conversationHistory, limited: () => isRateLimited(clientIp(req)), nowMs });
@@ -1964,6 +1988,13 @@ export async function POST(req) {
       source,
     });
   }
+
+  // Bookable stops first (owner 2026-12-16): mark which candidates carry a
+  // real tracked book or ticket button before the model or the fallback picks.
+  await markBookableCandidates(candidates, {
+    surface: voice === "santa" ? "santa_planner" : "planner_trip",
+    rank: (c) => candidateQualityScore(c, parsed.preferences || {}),
+  }, { fetchPlaceProducts: (ids) => fetchPlaceProducts(ids, { timeoutMs: 1500 }) });
 
   // 3b. Multi-stop / multi-day Trip Proposal (requires user confirmation via `Save itinerary` before committing!)
   let proposedPlan = null;
