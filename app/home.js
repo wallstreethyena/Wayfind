@@ -1,4 +1,5 @@
 "use client";
+import { looksLikeOutingRequest, saveSearchPlannerDraft, SEARCH_PLANNER_PATH } from "../lib/searchPlannerHandoff.mjs";
 import PlaceDistance, { usePlaceDistance } from "./components/PlaceDistance.js";
 import { Component, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEdgeFade } from "./components/EdgeFade";
@@ -11293,6 +11294,16 @@ function PageInner({ initialEvents = null, localEditGuides = null, thisWeekEvent
           {/* The once-ever flag gates the AUTO-show only. This button opens the
               sheet on demand, forever, and must never consult introSeen(). */}
         </div>
+        )}
+        {(screen !== "map" || mapSearchOpen) && looksLikeOutingRequest(query) && (
+          <div className="wf-search-recovery">
+            <button type="button" onClick={() => {
+              let saved = false;
+              try { saved = saveSearchPlannerDraft(window.sessionStorage, query, locName); } catch { /* storage unavailable */ }
+              if (saved) window.location.assign(SEARCH_PLANNER_PATH);
+              else showToast("Could not carry your search over. Your text is still here.");
+            }}>Build a plan with AI</button>
+          </div>
         )}
         {searchBusy && <div className="wf-search-feedback wf-search-loading" role="status" aria-live="polite"><span>Searching Wayfind<span className="wf-search-dots" aria-hidden="true"><i /><i /><i /></span></span><span className="wf-search-track" aria-hidden="true"><span /></span></div>}
         {searchFeedback && !searchBusy && <div className="wf-search-feedback" role="status" aria-live="polite">{searchFeedback}</div>}
