@@ -266,6 +266,10 @@
       "schedule": "25 * * * *"
     },
     {
+      "path": "/api/cron/partner-feeds",
+      "schedule": "37 9 * * *"
+    },
+    {
       "path": "/api/cron/reengage-dispatch",
       "schedule": "*/5 * * * *"
     }

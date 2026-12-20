@@ -25,17 +25,20 @@ const CSS = `
 @media(max-width:719px){.wf-np-row{grid-auto-columns:min(80vw,300px)}}
 `;
 
-export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top" }) {
+// "Still happening near you" (owner rule 2026-12-16) reuses this section on
+// ended, called off and sold out pages: same cards, its own heading, intro
+// and click surface (lib/eventNearbyPicks.js endedEventStillOn).
+export default function EventNearbyPicks({ picks, eventName = "", isFree = false, placement = "top", heading = EVENT_NEARBY_HEADING, intro = null, surface = EVENT_NEARBY_SURFACE }) {
   const rows = Array.isArray(picks) ? picks.filter(Boolean) : [];
   if (!rows.length) return null;
-  const sameDay = rows.find((row) => row.sharedDate && row.distMi <= 15);
+  const sameDay = intro ? null : rows.find((row) => row.sharedDate && row.distMi <= 15);
   return (
-    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})}>
+    <section className="wf-nearby-picks" aria-labelledby="wf-nearby-picks-h" data-event-nearby-picks={rows.length} data-placement={placement} {...(isFree ? { "data-free-event": "" } : {})} {...(surface !== EVENT_NEARBY_SURFACE ? { "data-still-happening": rows.length } : {})}>
       <TicketCardStyles />
       <style dangerouslySetInnerHTML={styleHtml(CSS)} />
-      <h2 id="wf-nearby-picks-h">{EVENT_NEARBY_HEADING}</h2>
+      <h2 id="wf-nearby-picks-h">{heading}</h2>
       <p className="wf-np-intro">
-        {eventNearbyIntro({ name: eventName, isFree })}
+        {intro || eventNearbyIntro({ name: eventName, isFree })}
         {sameDay ? <> Also on {sameDay.sharedDate}{" · "}
           <a href={"#np-" + sameDay.id}>{sameDay.name}</a>. Check times before booking.
         </> : null}
@@ -48,13 +51,13 @@ export default function EventNearbyPicks({ picks, eventName = "", isFree = false
               chrome={{ eventPage: "Event page" }}
               idPrefix="np-"
               headingLevel={3}
-              surface={EVENT_NEARBY_SURFACE}
+              surface={surface}
               sharePath="https://www.gowayfind.com/christmas-in-florida"
             />
           </div>
         ))}
       </div>
-      <CommerceClickBeacon surface={EVENT_NEARBY_SURFACE} />
+      <CommerceClickBeacon surface={surface} />
     </section>
   );
 }

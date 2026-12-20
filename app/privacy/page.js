@@ -18,7 +18,7 @@ export default function Privacy() {
     <div style={S.page} className="wf-page-canvas">
       <div style={S.wrap}>
         <h1 style={S.h1}>Privacy &amp; Disclosures</h1>
-        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 11, 2026</div>
+        <div style={S.date}>Wayfind &middot; Operated by WAYFIND LLC &middot; Effective August 1, 2026 &middot; Updated December 16, 2026</div>
 
         <h2 style={S.h2}>What Wayfind is</h2>
         <p style={S.p}>Wayfind is an AI Local Decision Engine for Florida, founded in Sarasota and Tampa Bay. It picks the right thing to do near you. You can use most of it without an account. WAYFIND LLC is the data controller for the personal information described here.</p>
@@ -27,6 +27,7 @@ export default function Privacy() {
         <p style={S.p}>If you create an account: your email address. If you choose Sign in with Apple, Apple may provide the email address you choose to share (including a private relay address) and, on the first authorization, the name you choose to share. Authentication credentials are managed by Supabase and Apple; Wayfind does not receive or store plaintext passwords. Supabase stores salted password hashes for password-based accounts.</p>
         <p style={S.p}>If you sign up for the weekly email: your email address, the area you picked, and when and where you agreed to get it. Every email has a one click unsubscribe.</p>
         <p style={S.p}>If you use features: places you save, like, or write tips about, and coupons you keep. Your search location is used to find nearby places and power results. Preferences for signed-out visitors (saved spots, likes, settings) are stored on your own device and never leave it unless you sign in.</p>
+        <p style={S.p}>If you post a tip, review or photo on a place page, it is public, shown with the name you post under. Before it goes up, its text and photos are checked by OpenAI&rsquo;s moderation service. Anyone can report a post; a reported post is hidden while we review it, and you can block a member so you no longer see their posts.</p>
 
         <h2 style={S.h2}>How long we keep it</h2>
         <p style={S.li}>&bull; <b>Account data</b> (email, saved places, tips): kept while your account exists; deleted when your account is deleted.</p>
@@ -77,8 +78,14 @@ export default function Privacy() {
         <h2 style={S.h2}>Affiliate disclosure</h2>
         <p style={S.p}>Some links to tickets, tours, hotels, and experiences (for example via Viator, GetYourGuide, Stay22 and its booking partners, and Travelpayouts and its partner brands such as Tiqets, Klook and TicketNetwork) are affiliate links. If you book through them, Wayfind may earn a commission. Commissions never influence our merit-based Wayfind Score. Where a placement is sponsored or commercially promoted, it is clearly labeled as such.</p>
 
+        <h2 id="ai" style={S.h2}>AI features</h2>
+        <p style={S.p}>Wayfind&rsquo;s planner, the Santa and Wayfind chat, the trip workspace&rsquo;s &ldquo;Ask Wayfind&rdquo; and the table concierge use AI to write their answers. The first time you send one a message, Wayfind asks for your permission. If you agree, what you type and the trip or place you are asking about are sent to OpenAI and Anthropic, which process it to write the answer. If you choose Not now, nothing is sent. Your answer is remembered on that device; clearing the site&rsquo;s data in your browser or app resets it. Please don&rsquo;t type private details such as card numbers or passwords into a chat.</p>
+
+        <h2 style={S.h2}>Push notifications</h2>
+        <p style={S.p}>In the Wayfind iPhone app, notifications are off until you turn them on. If you do, we store your device&rsquo;s push token, linked to your account when you are signed in, and use Apple&rsquo;s push service to send them. The token is removed when you delete your account or when Apple tells us it is no longer valid. You can turn notifications off at any time in your iPhone&rsquo;s Settings.</p>
+
         <h2 style={S.h2}>Service providers</h2>
-        <p style={S.p}>Wayfind runs on Vercel and uses Google Maps Platform for places and maps, Supabase for accounts and data, Apple for optional Sign in with Apple authentication, PostHog and Google Analytics (GA4) for analytics, Resend for email, and Stay22 and Travelpayouts for booking-link optimization and affiliate tracking. Stay22&rsquo;s booking-link script runs only on the pages where it has a hotel-search link to optimize, not site-wide; Travelpayouts attribution runs through a server-side redirect link rather than a page script. Each may set a cookie on its own domain to attribute a booking and processes only what is needed to provide the service.</p>
+        <p style={S.p}>Wayfind runs on Vercel and uses Google Maps Platform for places and maps, Supabase for accounts and data, Apple for optional Sign in with Apple authentication, PostHog and Google Analytics (GA4) for analytics, OpenAI and Anthropic for AI answers and for checking posts, Meta for ad measurement on the website (not inside the iPhone app), Resend for email, and Stay22 and Travelpayouts for booking-link optimization and affiliate tracking. Stay22&rsquo;s booking-link script runs only on the pages where it has a hotel-search link to optimize, not site-wide; Travelpayouts attribution runs through a server-side redirect link rather than a page script. Each may set a cookie on its own domain to attribute a booking and processes only what is needed to provide the service.</p>
 
         <h2 style={S.h2}>Contact</h2>
         <p style={S.p}>WAYFIND LLC &middot; <a style={S.a} href="mailto:privacy@gowayfind.com">privacy@gowayfind.com</a></p>
