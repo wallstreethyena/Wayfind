@@ -15,7 +15,7 @@ import EventExperienceStyles from "../../../components/EventExperienceStyles.js"
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { resolveEventById, idFromSlug } from "../../../../lib/eventResolve.js";
-import { isTicketmasterFamily } from "../../../../lib/affiliates.js";
+import { isTicketmasterFamily, isFeverUrl, feverOutUrl } from "../../../../lib/affiliates.js";
 import { isEventWindow, EVENT_WINDOWS, windowRange, filterByWindow, spreadAcrossDays } from "../../../../lib/eventsList.js";
 import { fitSeoTitle } from "../../../../lib/seoTitleFit.js";
 import { LANDING_CITIES } from "../../../../lib/landing.js";
@@ -29,6 +29,8 @@ import { eventPairings, pairingHref } from "../../../../lib/eventPairings.js";
 import { timeEventPairings } from "../../../../lib/eventOutingTiming.js";
 import { anchorEventVenue } from "../../../../lib/venueAnchor.js";
 import EventWhere from "../../../components/EventWhere.js";
+import StayNearbyStrip from "../../../components/StayNearbyStrip.js";
+import { stayOptions, homesSurfaceFor } from "../../../../lib/stayNearby.js";
 import EventStory from "./EventStory.js";
 import EventPlan from "./EventPlan.js";
 import EventActions from "./EventActions.js";
@@ -333,6 +335,9 @@ async function EventListPage({ params }) {
             <div className="wf-rail" data-rail={`event-window-${params.city}-${params.slug}`} role="region" tabIndex={0} aria-label={`Events ${win.label.toLowerCase()} in ${city.name}`}>
             {events.map((e, idx) => {
               const internal = e.destKind === "internal";
+              // A Fever page leaves through Fever's Impact link (owner 2026-12-18).
+              const fever = !internal && isFeverUrl(e.dest);
+              const out = fever ? feverOutUrl(e.dest, "events_window") : e.dest;
               const visit = internal ? weekendVisit(e, e.date) : null;
               const calendar = showCalendar(e);
               // Preserve explicit times and all-day listings. Supplement only missing hours.
@@ -361,12 +366,12 @@ async function EventListPage({ params }) {
                 eyebrow="Event"
                 when={when}
                 facts={[e.venue || city.name, visit?.price || e.price || null].filter(Boolean)}
-                href={e.dest}
+                href={out}
                 external={!internal}
                 actionItem={{ id: e.id, type: "event", title: e.name, image, url: e.dest, provider: e.source || null }}
                 cta={calendar && !e.ticketed
                   ? { label: "Official schedule ↗", href: calendar, external: true, sponsored: false }
-                  : { label: actionLabel, href: e.dest, external: !internal, sponsored: e.ticketed }}
+                  : { label: actionLabel, href: out, external: !internal, sponsored: e.ticketed || fever }}
                 ariaLabel={`Open ${e.name}`}
               />;
             })}
@@ -451,11 +456,20 @@ export default async function EventPage({ params }) {
   // TicketButton's /api/ticketmaster/go wrapper (founder P0 above), so it is
   // never handed to the plain website button; the organiser sites the local
   // seeds carry (frrm.org, mywatersideplace.com) are.
-  const site = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
+  // A Fever page leaves through Fever's Impact link here too (owner 2026-12-18).
+  const siteRaw = external && !isTicketmasterFamily(external) ? websiteUrl({ url: external }) : null;
+  const site = siteRaw ? feverOutUrl(siteRaw, "event_detail_site") : null;
   // Ranked nearby places for the map pins + numbered cards — [] when there is
   // nothing honestly nearby (lib/eventPairings.js), and then no shelf at all.
   const lat = e.lat == null || e.lat === "" ? NaN : Number(e.lat);
   const lng = e.lng == null || e.lng === "" ? NaN : Number(e.lng);
+  // Hotels + Vrbo homes right under the ticket button (owner 2026-12-16).
+  const stayTop = cancelled ? null : stayOptions({
+    surface: "event_page_stay_top", homesSurface: homesSurfaceFor("event_page_stay_top"), content: e.id,
+    start: e.date, end: e.end_date || e.endDate || null,
+    lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null,
+    address: [e.venue || e.city || "", streetLine].filter(Boolean).join(", "), city: e.city,
+  });
   // name/date/time/segment/genre feed lib/eventOuting.js's classifyEvent so
   // the picks below are BEFORE/AFTER this specific event (a symphony, a
   // ballgame, a kids' matinee), not a generic top-rated shelf near the point.
@@ -540,6 +554,7 @@ export default async function EventPage({ params }) {
           ) : null}
           story={<EventStory eventId={e.id} initialStory={initialStory} organizerNotes={organizerNotes} />}
           actions={<>
+            {stayTop ? <StayNearbyStrip hotelsHref={stayTop.hotels.href} homesHref={stayTop.homes?.href || null} surface="event_page_stay_top" homesSurface={homesSurfaceFor("event_page_stay_top")} contentId={e.id} place={e.venue || e.city || ""} /> : null}
             <EventActions event={{ ...e, url: `${CANON}/events/${params.city}/${params.slug}` }} />
             {calendarFacts ? <div style={{ marginTop: 10 }}><SaveToCalendar facts={calendarFacts} pagePath={pagePath} surface="provider_event_page" eventId={e.id} block /></div> : null}
             {/* Plan this with friends (owner 2026-12-11): Group Vote on the venue. */}

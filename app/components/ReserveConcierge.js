@@ -22,6 +22,7 @@ import { consentParagraph } from "../../lib/bookingAgent/copy.js";
 import { isTerminal } from "../../lib/bookingAgent/stateMachine.js";
 import { trackReserve, savePendingReserve, clearPendingReserve } from "../../lib/reserveOpen.js";
 import { phoneGuestLine } from "../../lib/reservePhone/copy.js";
+import { ensureAiConsent } from "../../lib/aiConsent.js";
 
 const NAME_NEEDED = ["INVALID_NAME", "NAME_REQUIRED", "NEEDS_NAME", "PROFILE_REQUIRED", "NEEDS_PROFILE", "GUEST_NAME_REQUIRED"];
 const KEEP = ["booked", "requested", "cancelled", "phone_outcome", "agent_progress", "live_browser", "directions", "tickets"]; // cards that stay in the thread after later messages
@@ -583,6 +584,8 @@ export default function ReserveConcierge({ initialPlace, initialMessage, embedde
     const messages = history.slice(Math.max(0, end - 12), end);
     while (messages[0] && messages[0].role !== "user") messages.shift();
     if (!messages.length) return;
+    // App Store 5.1.2(i): ask once before typed text goes to an AI company.
+    if (!(await ensureAiConsent({ surface: "reserve" }))) return;
     const context = pid.current ? { placeId: pid.current } : {};
     if (guest.current?.guestName && guest.current.placeId === context.placeId) context.hasGuestName = true;
     last.current = { kind: "turn" };
