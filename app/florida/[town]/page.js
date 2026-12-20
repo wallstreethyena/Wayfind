@@ -20,6 +20,8 @@ import { listIndexedIds } from "../../../lib/placeIndex.js";
 import { selectEligiblePlaceLinks } from "../../../lib/hubPlaceLinks.js";
 import { styleHtml } from "../../../lib/styleHtml.js";
 import NewsletterSignup from "../../components/NewsletterSignup";
+import AirportRides from "../../components/AirportRides";
+import { airportByCode } from "../../../lib/airports.js";
 import { regionForCity } from "../../../lib/newsletter.js";
 import { townTopListLd } from "../../../lib/townHubSchema.js";
 import { nyeRegionCrossLinkFor } from "../../../lib/newYearsEve.js";
@@ -178,6 +180,8 @@ export default async function Page({ params }) {
         <a style={S.a} href="/why-locals-go">Why locals go</a> · <a style={S.a} href="/florida/this-weekend">This weekend in Florida</a> · <a style={S.a} href="/compare">Florida showdowns</a>
         {nyeLink ? <> · <a style={S.a} href={nyeLink.href} data-town-nye-region={nyeLink.id}>{nyeLink.label}</a></> : null}
       </p>
+      {/* Flying in? (owner 2026-12-16): every town hub sits between SRQ and TPA. */}
+      <AirportRides airports={(t.metro === "tampa" ? ["TPA", "SRQ"] : ["SRQ", "TPA"]).map(airportByCode)} surface="town_page_airports" title={"Flying in to visit " + t.title + "?"} style={{ margin: "18px 0 22px" }} />
       <NewsletterSignup source="town" region={regionForCity(params.town)} back={`/florida/${params.town}`} style={{ padding: 0 }} />
       <div style={S.disclosure}>Researched from local sources, official venue information, and verified visitor data. Listings rank on merit — see <a style={S.a} href="/how-wayfind-ranks">how Wayfind ranks</a> and our <a style={S.a} href="/editorial-policy">editorial policy</a>.</div>
     </main>

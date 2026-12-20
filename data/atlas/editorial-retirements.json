@@ -16,7 +16,7 @@
     {
       "placeId": "ChIJvYtWPXtbw4gRsWlOnut5anE",
       "name": "Pop's Sunset Grill (#441)",
-      "reason": "Duplicate of live Pop's Sunset Grill (same address, 112 Circuit Rd, Nokomis)"
+      "reason": "Duplicate of live Pop's Sunset Grill (same address, 112 Circuit Rd, Nokomis); since 2026-12-17 the live card itself sits on this id, so an Atlas-590 re-ingest must still skip the row"
     },
     {
       "placeId": "ChIJ1xoFMTYQw4gRmslQtAXM8A4",

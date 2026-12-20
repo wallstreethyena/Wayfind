@@ -3,16 +3,18 @@ import { SITE_URL } from "../../../lib/site";
 import SeasonalEditorialPage from "../../components/SeasonalEditorialPage";
 import ShareButton from "../../components/ShareButton";
 import CommerceClickBeacon from "../../components/CommerceClickBeacon";
-import { ValentinesRegionBlock, ValentinesListingNote } from "../../components/ValentinesListings";
+import { ValentinesRegionBlock, ValentinesListingNote, ValentinesStayBox } from "../../components/ValentinesListings";
 import RegionFaqBlock from "../RegionFaqBlock";
 import { guideContextPhoto } from "../../../lib/guideContextPhotos.js";
 import { valentinesPageModel } from "../../../lib/valentinesData";
 import {
   VALENTINES_HUB_PATH, VALENTINES_SURFACE, valentinesRegion, valentinesRegionPath,
-  valentinesRegionQuickSummary, valentinesRegionFaq, valentinesRegionCrossLinks,
+  valentinesRegionQuickSummary, valentinesRegionFaq, valentinesRegionCrossLinks, valentinesStay,
 } from "../../../lib/valentines";
 import { nyeItemListSchema as seasonItemListSchema } from "../../../lib/newYearsEve";
 import styles from "../../guides/guides.module.css";
+import { styleHtml } from "../../../lib/styleHtml";
+import { WF_PLACE_CARD_CSS } from "../../components/css";
 
 // /valentines-day-in-florida/<region>: one area's Valentine's Day 2027 plans,
 // for searches like "valentine's day tampa" or "things to do in orlando for
@@ -42,7 +44,8 @@ function summary(region, view) {
   const parts = [];
   if (view.experiences.length) parts.push(`${view.experiences.length} romantic experience${view.experiences.length === 1 ? "" : "s"} you can book`);
   if (view.events.length) parts.push(`${view.events.length} event${view.events.length === 1 ? "" : "s"} running Feb 12 to 15`);
-  text += " " + parts.join(" and ") + ".";
+  if (view.restaurants && view.restaurants.length) parts.push(`${view.restaurants.length} romantic restaurants for dinner`);
+  text += " " + (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts.join("")) + ".";
   const top = view.experiences[0];
   if (top) text += ` The highest rated is ${top.name} (${top.rating.toFixed(1)} stars on Viator).`;
   return text;
@@ -67,6 +70,7 @@ export default async function Page({ params }) {
   const faq = valentinesRegionFaq(region, view);
   const crossLinks = valentinesRegionCrossLinks(region.id);
   const others = model.regions.filter((r) => r.hasPage && r.id !== region.id);
+  const stay = valentinesStay(region.id, model.today);
   return <>
     <CommerceClickBeacon surface={VALENTINES_SURFACE} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
@@ -81,6 +85,7 @@ export default async function Page({ params }) {
       facts={{ when: "February 12 to 15, 2027", cost: "Prices vary by plan", audience: "Couples looking for a date" }}
       backHref={VALENTINES_HUB_PATH} backLabel="All of Florida" jumpHref="#vday-listings" jumpLabel="See Valentine's plans"
       actions={<ShareButton url={shareUrl} title={region.title} text={region.description} tone="dark" event="page_share" meta={{ surface: "valentines_region", region: region.id }} />}>
+      <style data-vday-card-css="" dangerouslySetInnerHTML={styleHtml(WF_PLACE_CARD_CSS)} />
       <div data-valentines-region={region.id}>
         <section className={styles.section} aria-labelledby="vday-region-table">
           <div className={styles.sectionHead}><h2 id="vday-region-table">Valentine&rsquo;s 2027 in {region.label}: quick facts</h2><span>Feb 12 to 15</span></div>
@@ -116,6 +121,7 @@ export default async function Page({ params }) {
         <section id="vday-listings" className={styles.section} aria-labelledby="vday-h">
           <div className={styles.sectionHead}><h2 id="vday-h">Valentine&rsquo;s plans in {region.place}</h2><span>{view.count} picks</span></div>
           <ValentinesRegionBlock region={view} surface={VALENTINES_SURFACE} />
+          <ValentinesStayBox stay={stay} />
           <ValentinesListingNote />
         </section>
         <RegionFaqBlock regionLabel={region.label} faq={faq} />

@@ -33,6 +33,9 @@ const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></
 const w = dom.window;
 const defineGlobal = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 for (const k of ["window", "document", "HTMLElement", "Node", "Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "sessionStorage", "localStorage", "getComputedStyle"]) defineGlobal(k, w[k]);
+// The visitor here already said yes to AI answers (lib/aiConsent.js, App Store 5.1.2(i)); the
+// one-time sheet itself is covered by scripts/test-ai-consent.mjs.
+w.localStorage.setItem("wf_ai_consent_v1", "yes");
 defineGlobal("navigator", w.navigator);
 defineGlobal("requestAnimationFrame", w.requestAnimationFrame.bind(w));
 defineGlobal("cancelAnimationFrame", w.cancelAnimationFrame.bind(w));
